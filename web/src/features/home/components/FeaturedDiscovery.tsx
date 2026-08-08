@@ -6,6 +6,11 @@ import { Button } from '@buybuild/ui/Button';
 import { ContactPanel } from '@buybuild/ui/ContactPanel';
 import { FEATURED_MATERIALS, FEATURED_PROPERTIES, FEATURED_SERVICES } from '../fixtures';
 import { formatINR, formatArea } from '../../../lib/formatters';
+import { HomepageHomeLoanAd } from './HomepageHomeLoanAd';
+import {
+  HOMEPAGE_PROPERTY_FINANCE_ADS,
+  HOMEPAGE_SPONSORED_DISCOVERY,
+} from '../ads/homepageAdFixtures';
 
 export function FeaturedDiscovery() {
   const [propertiesState, setPropertiesState] = useState(FEATURED_PROPERTIES);
@@ -264,6 +269,9 @@ export function FeaturedDiscovery() {
               </div>
             ))}
           </div>
+
+          {/* Placement 3: Compact Home Loan Advertisement (Near Properties Section) */}
+          <HomepageHomeLoanAd campaign={HOMEPAGE_PROPERTY_FINANCE_ADS.find((b) => b.active)} />
         </div>
 
         {/* Featured Materials Suite */}
@@ -326,6 +334,59 @@ export function FeaturedDiscovery() {
                 </div>
               </Card>
             ))}
+
+            {/* Placement 2: Sponsored Discovery Card (Inserted inside Featured Discovery Grid) */}
+            {(() => {
+              const activeSpCard = HOMEPAGE_SPONSORED_DISCOVERY.find((c) => c.active);
+              if (!activeSpCard) return null;
+              return (
+                <Card
+                  data-testid="sponsored-discovery-card"
+                  interactive
+                  className="p-0 overflow-hidden flex flex-col h-full bg-white border border-amber-300/80 shadow-xs"
+                >
+                  <div className="relative h-44 w-full bg-slate-100 overflow-hidden">
+                    <img
+                      src={activeSpCard.image || '/ultratech_cement_bags.jpg'}
+                      alt={activeSpCard.headline}
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute top-3 left-3 flex gap-2">
+                      <Badge
+                        variant="secondary"
+                        className="bg-amber-400 text-slate-950 font-black text-[10px] uppercase"
+                      >
+                        ⚡ {activeSpCard.disclosureLabel}
+                      </Badge>
+                    </div>
+                  </div>
+                  <div className="p-5 flex flex-col flex-1 justify-between space-y-4 text-left">
+                    <div>
+                      <span className="text-[10px] font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded uppercase tracking-wider block w-fit mb-1">
+                        By {activeSpCard.advertiserName}
+                      </span>
+                      <h4 className="font-heading font-bold text-lg text-slate-900">
+                        {activeSpCard.headline}
+                      </h4>
+                      <p className="text-xs text-slate-500 mt-1 line-clamp-2">
+                        {activeSpCard.supportingText}
+                      </p>
+                    </div>
+                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                      <a href={activeSpCard.destination} className="w-full">
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          className="w-full text-xs font-bold py-2 justify-center"
+                        >
+                          {activeSpCard.ctaLabel || 'Learn More'} →
+                        </Button>
+                      </a>
+                    </div>
+                  </div>
+                </Card>
+              );
+            })()}
           </div>
         </div>
 
