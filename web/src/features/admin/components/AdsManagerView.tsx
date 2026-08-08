@@ -60,7 +60,8 @@ export function AdsManagerView() {
             </h2>
           </div>
           <p className="text-xs text-slate-500 font-semibold mt-1">
-            Manage running advertisements, video/image background hero banners, and active campaign placements across the marketplace.
+            Manage running advertisements, video/image background hero banners, and active campaign
+            placements across the marketplace.
           </p>
         </div>
 
@@ -76,19 +77,29 @@ export function AdsManagerView() {
       {/* Campaign Performance Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-1">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Total Campaigns</span>
-          <span className="text-2xl font-black text-slate-900 block font-heading">{ads.length}</span>
+          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+            Total Campaigns
+          </span>
+          <span className="text-2xl font-black text-slate-900 block font-heading">
+            {ads.length}
+          </span>
           <span className="text-[11px] font-bold text-emerald-600 block">System Active</span>
         </div>
 
         <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-1">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Running Background Ads</span>
-          <span className="text-2xl font-black text-emerald-700 block font-heading">{activeAdsCount}</span>
+          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+            Running Background Ads
+          </span>
+          <span className="text-2xl font-black text-emerald-700 block font-heading">
+            {activeAdsCount}
+          </span>
           <span className="text-[11px] font-bold text-slate-500 block">Live on Marketplace</span>
         </div>
 
         <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-1">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Total Impressions</span>
+          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+            Total Impressions
+          </span>
           <span className="text-2xl font-black text-slate-900 block font-heading">
             {totalImpressions.toLocaleString()}
           </span>
@@ -96,7 +107,9 @@ export function AdsManagerView() {
         </div>
 
         <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-1">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Total Clicks</span>
+          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+            Total Clicks
+          </span>
           <span className="text-2xl font-black text-amber-600 block font-heading">
             {totalClicks.toLocaleString()}
           </span>
@@ -146,9 +159,7 @@ export function AdsManagerView() {
                   <h4 className="font-heading font-black text-base text-white line-clamp-1 leading-snug">
                     {ad.title}
                   </h4>
-                  <p className="text-xs text-slate-200 line-clamp-1 font-medium">
-                    {ad.subtitle}
-                  </p>
+                  <p className="text-xs text-slate-200 line-clamp-1 font-medium">{ad.subtitle}</p>
                 </div>
 
                 <div className="absolute top-3 right-3 z-20">
@@ -162,15 +173,21 @@ export function AdsManagerView() {
               <div className="p-5 space-y-4">
                 <div className="flex items-center justify-between text-xs text-slate-500 font-semibold border-b border-slate-100 pb-3">
                   <div>
-                    <span className="text-slate-400 block text-[10px] font-black uppercase">Advertiser</span>
+                    <span className="text-slate-400 block text-[10px] font-black uppercase">
+                      Advertiser
+                    </span>
                     <span className="text-slate-900 font-bold">{ad.advertiserName}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[10px] font-black uppercase">Placement</span>
+                    <span className="text-slate-400 block text-[10px] font-black uppercase">
+                      Placement
+                    </span>
                     <span className="text-[#053A35] font-bold">{ad.placement}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[10px] font-black uppercase">Clicks</span>
+                    <span className="text-slate-400 block text-[10px] font-black uppercase">
+                      Clicks
+                    </span>
                     <span className="text-amber-600 font-extrabold">{ad.clicks}</span>
                   </div>
                 </div>
@@ -252,9 +269,7 @@ export function AdsManagerView() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Advertiser Name
-              </label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Advertiser Name</label>
               <input
                 type="text"
                 value={advertiserName}
@@ -306,9 +321,7 @@ export function AdsManagerView() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Background Type
-              </label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Background Type</label>
               <select
                 value={bgType}
                 onChange={(e) => setBgType(e.target.value as AdBanner['bgType'])}

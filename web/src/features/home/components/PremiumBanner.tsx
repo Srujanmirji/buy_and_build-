@@ -19,7 +19,8 @@ export function PremiumBanner() {
           </h2>
 
           <p className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-xl">
-            Get full contact details, exclusive discounts on materials, priority support and early access to the best deals on the platform.
+            Get full contact details, exclusive discounts on materials, priority support and early
+            access to the best deals on the platform.
           </p>
 
           <div className="flex flex-wrap items-center gap-4 pt-2">
@@ -62,9 +63,7 @@ export function PremiumBanner() {
             <h3 className="font-bold text-xs uppercase tracking-wider text-slate-200">
               MATERIAL DISCOUNTS
             </h3>
-            <p className="text-xs text-slate-400 leading-normal">
-              On every order, all categories
-            </p>
+            <p className="text-xs text-slate-400 leading-normal">On every order, all categories</p>
           </div>
 
           {/* Card 3 */}
@@ -73,9 +72,7 @@ export function PremiumBanner() {
             <h3 className="font-bold text-xs uppercase tracking-wider text-slate-200">
               PRIORITY SUPPORT
             </h3>
-            <p className="text-xs text-slate-400 leading-normal">
-              Dedicated response line
-            </p>
+            <p className="text-xs text-slate-400 leading-normal">Dedicated response line</p>
           </div>
 
           {/* Card 4 */}

@@ -2,7 +2,9 @@ import type { AdminMetrics } from '../fixtures';
 
 interface AdminOverviewProps {
   metrics: AdminMetrics;
-  onNavigateTab: (tab: 'moderation' | 'kyc' | 'localities' | 'audit' | 'users' | 'ledger' | 'abuse') => void;
+  onNavigateTab: (
+    tab: 'moderation' | 'kyc' | 'localities' | 'audit' | 'users' | 'ledger' | 'abuse',
+  ) => void;
 }
 
 export function AdminOverview({ metrics: _metrics, onNavigateTab }: AdminOverviewProps) {
@@ -194,9 +196,7 @@ export function AdminOverview({ metrics: _metrics, onNavigateTab }: AdminOvervie
         {/* Left Column: KYC Action Queue Table */}
         <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-            <h3 className="font-heading font-extrabold text-lg text-slate-900">
-              KYC Action Queue
-            </h3>
+            <h3 className="font-heading font-extrabold text-lg text-slate-900">KYC Action Queue</h3>
             <button
               type="button"
               onClick={() => onNavigateTab('kyc')}
@@ -325,7 +325,10 @@ export function AdminOverview({ metrics: _metrics, onNavigateTab }: AdminOvervie
               </div>
               <div>
                 <p className="font-bold text-slate-900">
-                  Sarah Jenkins <span className="font-medium text-slate-600">approved KYC for BuildRight Cement Co.</span>
+                  Sarah Jenkins{' '}
+                  <span className="font-medium text-slate-600">
+                    approved KYC for BuildRight Cement Co.
+                  </span>
                 </p>
                 <p className="text-[10px] text-slate-400 font-semibold mt-0.5">10 mins ago</p>
               </div>
@@ -337,7 +340,10 @@ export function AdminOverview({ metrics: _metrics, onNavigateTab }: AdminOvervie
               </div>
               <div>
                 <p className="font-bold text-slate-900">
-                  System Auto-Moderation <span className="font-medium text-slate-600">suspended listing &quot;Bulk Steel TMT Bars - Suspect Pricing&quot;</span>
+                  System Auto-Moderation{' '}
+                  <span className="font-medium text-slate-600">
+                    suspended listing &quot;Bulk Steel TMT Bars - Suspect Pricing&quot;
+                  </span>
                 </p>
                 <p className="text-[10px] text-slate-400 font-semibold mt-0.5">45 mins ago</p>
               </div>
@@ -349,7 +355,10 @@ export function AdminOverview({ metrics: _metrics, onNavigateTab }: AdminOvervie
               </div>
               <div>
                 <p className="font-bold text-slate-900">
-                  Admin User <span className="font-medium text-slate-600">added new category &quot;Industrial HVAC Systems&quot;</span>
+                  Admin User{' '}
+                  <span className="font-medium text-slate-600">
+                    added new category &quot;Industrial HVAC Systems&quot;
+                  </span>
                 </p>
                 <p className="text-[10px] text-slate-400 font-semibold mt-0.5">2 hours ago</p>
               </div>

@@ -1,7 +1,15 @@
 export interface MaterialSKU {
   id: string;
   name: string;
-  category: 'Cement' | 'Steel' | 'Plywood' | 'Paints' | 'Electrical' | 'Plumbing' | 'Hardware' | 'Kitchen & Bath';
+  category:
+    | 'Cement'
+    | 'Steel'
+    | 'Plywood'
+    | 'Paints'
+    | 'Electrical'
+    | 'Plumbing'
+    | 'Hardware'
+    | 'Kitchen & Bath';
   brand: string;
   specification: string;
   pricePaise: number;

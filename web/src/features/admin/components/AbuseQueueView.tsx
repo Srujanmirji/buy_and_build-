@@ -2,7 +2,9 @@ import { useState } from 'react';
 
 export function AbuseQueueView() {
   const [selectedReportId, setSelectedReportId] = useState('REP-88902');
-  const [reportAction, setReportAction] = useState<'pending' | 'warned' | 'dismissed' | 'removed'>('pending');
+  const [reportAction, setReportAction] = useState<'pending' | 'warned' | 'dismissed' | 'removed'>(
+    'pending',
+  );
 
   return (
     <div className="space-y-6" data-testid="abuse-queue">
@@ -49,7 +51,8 @@ export function AbuseQueueView() {
                 Fraudulent Materials
               </h4>
               <p className="text-xs text-slate-600 font-medium line-clamp-2 mt-1">
-                User claims the listed &apos;Premium Grade TMT Bars&apos; are counterfeit and rusted...
+                User claims the listed &apos;Premium Grade TMT Bars&apos; are counterfeit and
+                rusted...
               </p>
             </div>
 
@@ -83,7 +86,8 @@ export function AbuseQueueView() {
                 Wrong Category
               </h4>
               <p className="text-xs text-slate-600 font-medium line-clamp-2 mt-1">
-                Excavator rental listed under &apos;Small Hand Tools&apos; to avoid premium category fee...
+                Excavator rental listed under &apos;Small Hand Tools&apos; to avoid premium category
+                fee...
               </p>
             </div>
 
@@ -113,11 +117,10 @@ export function AbuseQueueView() {
             </div>
 
             <div>
-              <h4 className="font-heading font-extrabold text-base text-slate-900">
-                Out of Stock
-              </h4>
+              <h4 className="font-heading font-extrabold text-base text-slate-900">Out of Stock</h4>
               <p className="text-xs text-slate-600 font-medium line-clamp-2 mt-1">
-                Seller constantly marks items out of stock after order placement to force higher pricing...
+                Seller constantly marks items out of stock after order placement to force higher
+                pricing...
               </p>
             </div>
 
@@ -144,7 +147,8 @@ export function AbuseQueueView() {
                 </span>
               </div>
               <p className="text-xs text-slate-500 font-semibold mt-1">
-                Submitted by user <span className="text-[#053A35] font-bold">U-4991</span> on Oct 24, 2023
+                Submitted by user <span className="text-[#053A35] font-bold">U-4991</span> on Oct
+                24, 2023
               </p>
             </div>
 
@@ -226,7 +230,9 @@ export function AbuseQueueView() {
                   User Comments
                 </span>
                 <p className="text-[11px] text-slate-700 italic font-medium leading-relaxed mt-1 bg-white p-2.5 rounded-lg border border-slate-200">
-                  &quot;The material delivered does not match the photos at all. It is heavily rusted, lacks the proper ISI stamping, and appears to be scrap metal rather than new TMT bars. Seller is refusing to return calls.&quot;
+                  &quot;The material delivered does not match the photos at all. It is heavily
+                  rusted, lacks the proper ISI stamping, and appears to be scrap metal rather than
+                  new TMT bars. Seller is refusing to return calls.&quot;
                 </p>
               </div>
             </div>

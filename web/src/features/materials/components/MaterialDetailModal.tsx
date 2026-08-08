@@ -81,11 +81,15 @@ export function MaterialDetailModal({
             </div>
             <div>
               <span className="text-slate-500 block">Min Order Requirement:</span>
-              <span className="font-bold text-slate-900">{sku.minOrderQty} {sku.unit}(s)</span>
+              <span className="font-bold text-slate-900">
+                {sku.minOrderQty} {sku.unit}(s)
+              </span>
             </div>
             <div>
               <span className="text-slate-500 block">Delivery Fulfillment:</span>
-              <span className="font-bold text-slate-900">{sku.deliveryTime || 'Bangalore Express Hub'}</span>
+              <span className="font-bold text-slate-900">
+                {sku.deliveryTime || 'Bangalore Express Hub'}
+              </span>
             </div>
           </div>
         </div>
@@ -96,7 +100,8 @@ export function MaterialDetailModal({
           <div className="text-xs space-y-0.5">
             <p className="font-extrabold text-amber-900">HomeRun Scan-on-Delivery Guarantee</p>
             <p className="text-amber-800/90 font-medium">
-              Every item has a tamper-proof QR seal. Scan with your phone on delivery to view official manufacturer batch test certificate.
+              Every item has a tamper-proof QR seal. Scan with your phone on delivery to view
+              official manufacturer batch test certificate.
             </p>
           </div>
         </div>

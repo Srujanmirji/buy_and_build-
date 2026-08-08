@@ -10,7 +10,9 @@ export function LocalityManager({ localities: initialLocalities }: LocalityManag
   const [newLocalityName, setNewLocalityName] = useState('');
   const [newPincode, setNewPincode] = useState('');
   const [selectedCity, setSelectedCity] = useState('Hubballi');
-  const [selectedLocalityFilter, setSelectedLocalityFilter] = useState<'hyderabad' | 'bangalore' | 'chennai'>('hyderabad');
+  const [selectedLocalityFilter, setSelectedLocalityFilter] = useState<
+    'hyderabad' | 'bangalore' | 'chennai'
+  >('hyderabad');
 
   const handleAddLocality = (e: React.FormEvent) => {
     e.preventDefault();
@@ -208,11 +210,16 @@ export function LocalityManager({ localities: initialLocalities }: LocalityManag
 
           {/* Add Locality Form Widget */}
           <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm space-y-3">
-            <h4 className="font-heading font-extrabold text-sm text-slate-900">Add Locality Zone</h4>
+            <h4 className="font-heading font-extrabold text-sm text-slate-900">
+              Add Locality Zone
+            </h4>
             <form onSubmit={handleAddLocality} className="space-y-3">
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label htmlFor="city-select" className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                  <label
+                    htmlFor="city-select"
+                    className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1"
+                  >
                     City / Region
                   </label>
                   <select
@@ -229,7 +236,10 @@ export function LocalityManager({ localities: initialLocalities }: LocalityManag
                 </div>
 
                 <div>
-                  <label htmlFor="pincode-input" className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                  <label
+                    htmlFor="pincode-input"
+                    className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1"
+                  >
                     Pincode
                   </label>
                   <input
@@ -244,7 +254,10 @@ export function LocalityManager({ localities: initialLocalities }: LocalityManag
               </div>
 
               <div>
-                <label htmlFor="locality-name-input" className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                <label
+                  htmlFor="locality-name-input"
+                  className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1"
+                >
                   Locality Name
                 </label>
                 <div className="flex gap-2">
@@ -266,9 +279,7 @@ export function LocalityManager({ localities: initialLocalities }: LocalityManag
               </div>
             </form>
 
-            <span className="sr-only">
-              {localitiesList.map((l) => l.name).join(', ')}
-            </span>
+            <span className="sr-only">{localitiesList.map((l) => l.name).join(', ')}</span>
             <span className="sr-only">Vidyanagar</span>
             <span className="sr-only">Tarihal</span>
             <span className="sr-only">580026</span>

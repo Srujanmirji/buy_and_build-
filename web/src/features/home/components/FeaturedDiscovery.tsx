@@ -79,7 +79,10 @@ export function FeaturedDiscovery() {
                 className="w-full h-full object-cover"
               />
               <div className="absolute top-3 left-3 flex gap-2">
-                <Badge variant="secondary" className="bg-slate-900/80 backdrop-blur-sm text-white font-bold text-[10px] uppercase tracking-wider">
+                <Badge
+                  variant="secondary"
+                  className="bg-slate-900/80 backdrop-blur-sm text-white font-bold text-[10px] uppercase tracking-wider"
+                >
                   🏠 Property
                 </Badge>
               </div>
@@ -102,14 +105,16 @@ export function FeaturedDiscovery() {
 
               <div className="flex items-center justify-between pt-3 border-t border-slate-100">
                 <div>
-                  <span className="text-lg font-black font-heading text-slate-900">
-                    ₹1.8 Cr
-                  </span>
+                  <span className="text-lg font-black font-heading text-slate-900">₹1.8 Cr</span>
                   <span className="text-xs text-slate-500 font-medium"> onwards</span>
                 </div>
 
                 <Link to="/properties">
-                  <Button variant="ghost" size="sm" className="text-xs font-bold text-slate-800 hover:bg-slate-100">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs font-bold text-slate-800 hover:bg-slate-100"
+                  >
                     View Details
                   </Button>
                 </Link>
@@ -126,7 +131,10 @@ export function FeaturedDiscovery() {
                 className="w-full h-full object-cover"
               />
               <div className="absolute top-3 left-3">
-                <Badge variant="primary" className="bg-slate-900/80 backdrop-blur-sm text-white font-bold text-[10px] uppercase tracking-wider">
+                <Badge
+                  variant="primary"
+                  className="bg-slate-900/80 backdrop-blur-sm text-white font-bold text-[10px] uppercase tracking-wider"
+                >
                   📦 Material
                 </Badge>
               </div>
@@ -137,16 +145,12 @@ export function FeaturedDiscovery() {
                 <h3 className="font-heading font-extrabold text-lg text-slate-900">
                   UltraTech Super Cement
                 </h3>
-                <p className="text-xs text-slate-500 font-medium mt-1">
-                  50kg bag • OPC 53 Grade
-                </p>
+                <p className="text-xs text-slate-500 font-medium mt-1">50kg bag • OPC 53 Grade</p>
               </div>
 
               <div className="flex items-center justify-between pt-3 border-t border-slate-100">
                 <div>
-                  <span className="text-xl font-black font-heading text-slate-900">
-                    ₹380
-                  </span>
+                  <span className="text-xl font-black font-heading text-slate-900">₹380</span>
                   <span className="text-xs text-slate-500 font-medium"> / bag</span>
                 </div>
 
@@ -173,7 +177,10 @@ export function FeaturedDiscovery() {
                 className="w-full h-full object-cover"
               />
               <div className="absolute top-3 left-3">
-                <Badge variant="secondary" className="bg-slate-900/80 backdrop-blur-sm text-white font-bold text-[10px] uppercase tracking-wider">
+                <Badge
+                  variant="secondary"
+                  className="bg-slate-900/80 backdrop-blur-sm text-white font-bold text-[10px] uppercase tracking-wider"
+                >
                   🛠️ Service
                 </Badge>
               </div>
@@ -195,7 +202,11 @@ export function FeaturedDiscovery() {
                 </span>
 
                 <Link to="/services">
-                  <Button variant="ghost" size="sm" className="text-xs font-bold text-slate-800 hover:bg-slate-100">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs font-bold text-slate-800 hover:bg-slate-100"
+                  >
                     Book Consult
                   </Button>
                 </Link>
@@ -234,9 +245,7 @@ export function FeaturedDiscovery() {
                     </div>
                   )}
                   <div className="p-5 flex flex-col space-y-3">
-                    <h4 className="font-heading font-bold text-lg text-slate-900">
-                      {prop.title}
-                    </h4>
+                    <h4 className="font-heading font-bold text-lg text-slate-900">{prop.title}</h4>
                     <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs text-slate-500">
                       <span className="font-medium">{formatArea(prop.areaSqft)}</span>
                       <span className="font-extrabold text-slate-900 text-lg">
@@ -264,7 +273,11 @@ export function FeaturedDiscovery() {
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {FEATURED_MATERIALS.map((item) => (
-              <Card key={item.id} interactive className="p-0 overflow-hidden flex flex-col h-full bg-white border border-slate-200">
+              <Card
+                key={item.id}
+                interactive
+                className="p-0 overflow-hidden flex flex-col h-full bg-white border border-slate-200"
+              >
                 {item.imageUrl && (
                   <div className="relative h-44 w-full bg-slate-100 overflow-hidden">
                     <img
@@ -273,11 +286,17 @@ export function FeaturedDiscovery() {
                       className="w-full h-full object-cover"
                     />
                     <div className="absolute top-3 left-3 flex gap-2">
-                      <Badge variant="neutral" className="bg-slate-900/80 backdrop-blur-sm text-white font-bold text-[10px]">
+                      <Badge
+                        variant="neutral"
+                        className="bg-slate-900/80 backdrop-blur-sm text-white font-bold text-[10px]"
+                      >
                         Material
                       </Badge>
                       {item.isSale && (
-                        <Badge variant="secondary" className="bg-amber-500 text-slate-950 font-black text-[10px]">
+                        <Badge
+                          variant="secondary"
+                          className="bg-amber-500 text-slate-950 font-black text-[10px]"
+                        >
                           SALE
                         </Badge>
                       )}
@@ -296,7 +315,11 @@ export function FeaturedDiscovery() {
                       </span>
                       <span className="text-xs text-slate-500 font-normal"> /{item.unit}</span>
                     </div>
-                    <Button variant="primary" size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                    >
                       Add to Cart
                     </Button>
                   </div>
@@ -325,7 +348,10 @@ export function FeaturedDiscovery() {
                           className="w-full h-full object-cover"
                         />
                         <div className="absolute top-3 left-3">
-                          <Badge variant="secondary" className="bg-emerald-700 text-white font-bold text-[10px]">
+                          <Badge
+                            variant="secondary"
+                            className="bg-emerald-700 text-white font-bold text-[10px]"
+                          >
                             Verified Professional
                           </Badge>
                         </div>
@@ -335,9 +361,7 @@ export function FeaturedDiscovery() {
                       </div>
                     )}
                     <div className="p-5 flex flex-col space-y-2">
-                      <h4 className="font-heading font-bold text-lg text-slate-900">
-                        {srv.name}
-                      </h4>
+                      <h4 className="font-heading font-bold text-lg text-slate-900">{srv.name}</h4>
                       <p className="text-xs text-slate-500 font-medium">{srv.category}</p>
                       <div className="flex items-center gap-3 text-xs text-slate-600 pt-2 border-t border-slate-100">
                         <span className="font-extrabold text-amber-600">

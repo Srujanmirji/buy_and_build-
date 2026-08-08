@@ -7,6 +7,14 @@ import { MATERIALS_CATALOG } from './fixtures';
 import type { CartItem, MaterialSKU } from './types';
 import { formatINR } from '../../lib/formatters';
 import { useAdsStore } from '../../lib/adsStore';
+import { SponsoredBanner } from './components/SponsoredBanner';
+import { SponsoredProductBadge } from './components/SponsoredProductBadge';
+import { FeaturedBrands } from './components/FeaturedBrands';
+import {
+  SPONSORED_BANNERS,
+  SPONSORED_PRODUCT_CAMPAIGNS,
+  FEATURED_BRAND_CAMPAIGNS,
+} from './ads/adFixtures';
 
 export function MaterialsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -141,8 +149,40 @@ export function MaterialsPage() {
     return 0;
   });
 
+  // Compute Grid Items with Sponsored Product Insertions after every 6 organic items
+  const activeSponsoredCampaigns = SPONSORED_PRODUCT_CAMPAIGNS.filter((c) => c.isActive);
+  const gridItems: Array<{
+    isSponsored?: boolean;
+    adLabel?: 'Sponsored' | 'Ad';
+    advertiserName?: string;
+    prod: MaterialSKU;
+  }> = [];
+
+  filteredProducts.forEach((prod, index) => {
+    gridItems.push({ prod });
+
+    if ((index + 1) % 6 === 0) {
+      const sponsoredIndex = Math.floor(index / 6) % activeSponsoredCampaigns.length;
+      const campaign = activeSponsoredCampaigns[sponsoredIndex];
+      if (campaign) {
+        const sponsoredSku =
+          MATERIALS_CATALOG.find((m) => m.id === campaign.sponsoredProductId) ||
+          MATERIALS_CATALOG[0];
+        gridItems.push({
+          isSponsored: true,
+          adLabel: campaign.label,
+          advertiserName: campaign.advertiserName,
+          prod: sponsoredSku,
+        });
+      }
+    }
+  });
+
   return (
-    <div className="bg-slate-50 min-h-screen pb-24 font-sans text-slate-900" data-testid="materials-page">
+    <div
+      className="bg-slate-50 min-h-screen pb-24 font-sans text-slate-900"
+      data-testid="materials-page"
+    >
       {/* Hidden Accessible H1 for Automated Route Test Suite */}
       <h1 className="sr-only">Construction Materials Marketplace</h1>
 
@@ -235,9 +275,12 @@ export function MaterialsPage() {
 
       {/* Hero Section & Dynamic Admin Background Ads */}
       {(() => {
-        const activeAd = activeMaterialsHeroAds[currentAdIndex % (activeMaterialsHeroAds.length || 1)] || {
+        const activeAd = activeMaterialsHeroAds[
+          currentAdIndex % (activeMaterialsHeroAds.length || 1)
+        ] || {
           title: 'Genuine Construction & Interior Materials Delivered in 60 Minutes.',
-          subtitle: 'Order UltraTech Cement, CenturyPly, Polycab Wires, Asian Paints, and Sinks directly to your site in Bangalore with QR-verified authenticity certificates.',
+          subtitle:
+            'Order UltraTech Cement, CenturyPly, Polycab Wires, Asian Paints, and Sinks directly to your site in Bangalore with QR-verified authenticity certificates.',
           badgeText: '⚡ INSTANT SITE DELIVERY • 100% GENUINE MANUFACTURER CERTIFIED',
           ctaText: 'Get Wholesale Quote',
           ctaLink: '#quote',
@@ -265,7 +308,9 @@ export function MaterialsPage() {
                 className="absolute inset-0 w-full h-full object-cover opacity-35 pointer-events-none"
               />
             ) : (
-              <div className={`absolute inset-0 bg-gradient-to-br ${activeAd.bgValue} opacity-95`} />
+              <div
+                className={`absolute inset-0 bg-gradient-to-br ${activeAd.bgValue} opacity-95`}
+              />
             )}
 
             {/* Dark Gradient Overlay for High Contrast */}
@@ -341,39 +386,40 @@ export function MaterialsPage() {
                 )}
               </div>
 
-          {/* Quick Contractor Bulk Desk Card */}
-          <div className="lg:col-span-4 bg-white text-slate-900 p-6 rounded-3xl shadow-xl border border-slate-100 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <span className="text-[10px] font-black uppercase text-[#EF0000] tracking-wider block">
-                  BUILDER &amp; ARCHITECT DESK
-                </span>
-                <h3 className="font-heading font-black text-lg text-slate-900">
-                  Bulk Site Procurement
-                </h3>
+              {/* Quick Contractor Bulk Desk Card */}
+              <div className="lg:col-span-4 bg-white text-slate-900 p-6 rounded-3xl shadow-xl border border-slate-100 space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <div>
+                    <span className="text-[10px] font-black uppercase text-[#EF0000] tracking-wider block">
+                      BUILDER &amp; ARCHITECT DESK
+                    </span>
+                    <h3 className="font-heading font-black text-lg text-slate-900">
+                      Bulk Site Procurement
+                    </h3>
+                  </div>
+                  <span className="text-2xl">🏗️</span>
+                </div>
+                <p className="text-xs text-slate-600 font-medium leading-relaxed">
+                  Constructing an apartment building, villa, or commercial space? Contact HomeRun
+                  Desk for GST credit invoices and project pricing.
+                </p>
+                <a
+                  href="tel:+919972966515"
+                  onClick={() => {
+                    if ('id' in activeAd && typeof activeAd.id === 'string') {
+                      incrementClick(activeAd.id);
+                    }
+                  }}
+                  className="w-full py-3 bg-[#053A35] hover:bg-[#032924] text-white font-black text-xs rounded-2xl flex items-center justify-center gap-2 transition-colors no-underline"
+                >
+                  <span>📞</span>
+                  <span>Call Contractor Helpline</span>
+                </a>
               </div>
-              <span className="text-2xl">🏗️</span>
             </div>
-            <p className="text-xs text-slate-600 font-medium leading-relaxed">
-              Constructing an apartment building, villa, or commercial space? Contact HomeRun Desk for GST credit invoices and project pricing.
-            </p>
-            <a
-              href="tel:+919972966515"
-              onClick={() => {
-                if ('id' in activeAd && typeof activeAd.id === 'string') {
-                  incrementClick(activeAd.id);
-                }
-              }}
-              className="w-full py-3 bg-[#053A35] hover:bg-[#032924] text-white font-black text-xs rounded-2xl flex items-center justify-center gap-2 transition-colors no-underline"
-            >
-              <span>📞</span>
-              <span>Call Contractor Helpline</span>
-            </a>
-          </div>
-        </div>
-      </section>
-    );
-  })()}
+          </section>
+        );
+      })()}
 
       {/* Subcategory Highlight Grid (HomeRun Roundels) */}
       <section className="bg-white border-b border-slate-200 py-6 px-4 md:px-8">
@@ -429,6 +475,9 @@ export function MaterialsPage() {
         </div>
       </section>
 
+      {/* Sponsored Banner Placement (Immediately after Categories) */}
+      <SponsoredBanner campaign={SPONSORED_BANNERS.find((b) => b.isActive)} />
+
       {/* HomeRun QR Code Authenticity Section */}
       <section className="max-w-7xl mx-auto px-4 md:px-8 pt-8">
         <div className="bg-gradient-to-r from-amber-50 via-amber-100/60 to-amber-50 border border-amber-200/90 rounded-3xl p-5 md:p-6 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xs">
@@ -441,7 +490,9 @@ export function MaterialsPage() {
                 100% QR Verified Authenticity Guarantee
               </h3>
               <p className="text-xs md:text-sm text-amber-900/90 font-medium">
-                Every bag of UltraTech, CenturyPly sheet, or Polycab wire coil delivered by HomeRun features an official manufacturer QR seal. Scan on delivery to verify batch quality certificates.
+                Every bag of UltraTech, CenturyPly sheet, or Polycab wire coil delivered by HomeRun
+                features an official manufacturer QR seal. Scan on delivery to verify batch quality
+                certificates.
               </p>
             </div>
           </div>
@@ -477,7 +528,10 @@ export function MaterialsPage() {
                 { id: 'Any', label: 'All Delivery Options' },
                 { id: 'Express', label: '⚡ 60-Minute Express Only' },
               ].map((opt) => (
-                <label key={opt.id} className="flex items-center gap-2.5 cursor-pointer hover:text-slate-900">
+                <label
+                  key={opt.id}
+                  className="flex items-center gap-2.5 cursor-pointer hover:text-slate-900"
+                >
                   <input
                     type="radio"
                     name="deliverySpeed"
@@ -523,9 +577,7 @@ export function MaterialsPage() {
                         checked={isChecked}
                         onChange={() =>
                           setSelectedBrands((prev) =>
-                            isChecked
-                              ? prev.filter((b) => b !== brandName)
-                              : [...prev, brandName],
+                            isChecked ? prev.filter((b) => b !== brandName) : [...prev, brandName],
                           )
                         }
                         className="w-4 h-4 rounded text-[#053A35] focus:ring-[#053A35]"
@@ -548,7 +600,8 @@ export function MaterialsPage() {
                 HomeRun Direct Material Catalog
               </h3>
               <p className="text-xs text-slate-500 font-semibold mt-0.5">
-                Showing {filteredProducts.length} verified products for {deliveryPincode} (Bangalore)
+                Showing {filteredProducts.length} verified products for {deliveryPincode}{' '}
+                (Bangalore)
               </p>
             </div>
 
@@ -582,20 +635,62 @@ export function MaterialsPage() {
             />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-              {filteredProducts.map((prod) => {
+              {(() => {
+                const activeSponsoredCampaigns = SPONSORED_PRODUCT_CAMPAIGNS.filter(
+                  (c) => c.isActive,
+                );
+                const gridItems: Array<{
+                  isSponsored?: boolean;
+                  adLabel?: 'Sponsored' | 'Ad';
+                  advertiserName?: string;
+                  prod: MaterialSKU;
+                }> = [];
+
+                filteredProducts.forEach((prod, index) => {
+                  gridItems.push({ prod });
+
+                  if ((index + 1) % 6 === 0) {
+                    const sponsoredIndex = Math.floor(index / 6) % activeSponsoredCampaigns.length;
+                    const campaign = activeSponsoredCampaigns[sponsoredIndex];
+                    if (campaign) {
+                      const sponsoredSku =
+                        MATERIALS_CATALOG.find((m) => m.id === campaign.sponsoredProductId) ||
+                        MATERIALS_CATALOG[0];
+                      gridItems.push({
+                        isSponsored: true,
+                        adLabel: campaign.label,
+                        advertiserName: campaign.advertiserName,
+                        prod: sponsoredSku,
+                      });
+                    }
+                  }
+                });
+                return gridItems;
+              })().map((item, itemIdx) => {
+                const { prod, isSponsored, adLabel, advertiserName } = item;
                 const qtyInCart = getCartQuantity(prod.id);
                 const isWishlisted = wishlist.includes(prod.id);
                 return (
                   <div
-                    key={prod.id}
-                    className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow group"
+                    key={`${prod.id}-${itemIdx}`}
+                    className={`bg-white rounded-3xl border overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow group ${
+                      isSponsored
+                        ? 'border-amber-300/80 shadow-xs bg-amber-50/10'
+                        : 'border-slate-200/90 shadow-sm'
+                    }`}
                   >
                     {/* Studio Image Header */}
                     <div className="relative bg-[#F3F6F6] h-52 w-full flex items-center justify-center p-4">
-                      {prod.badge && (
-                        <span className="absolute top-3 left-3 z-10 bg-[#053A35] text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-xs">
-                          {prod.badge}
-                        </span>
+                      {isSponsored ? (
+                        <div className="absolute top-3 left-3 z-10">
+                          <SponsoredProductBadge label={adLabel} advertiserName={advertiserName} />
+                        </div>
+                      ) : (
+                        prod.badge && (
+                          <span className="absolute top-3 left-3 z-10 bg-[#053A35] text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-xs">
+                            {prod.badge}
+                          </span>
+                        )
                       )}
 
                       <button
@@ -638,7 +733,9 @@ export function MaterialsPage() {
                             <span className="text-[11px] font-extrabold text-slate-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full flex items-center gap-1">
                               <span>⭐</span>
                               <span>{prod.rating}</span>
-                              <span className="text-slate-400 font-normal">({prod.reviewCount})</span>
+                              <span className="text-slate-400 font-normal">
+                                ({prod.reviewCount})
+                              </span>
                             </span>
                           )}
                         </div>
@@ -676,12 +773,12 @@ export function MaterialsPage() {
 
                         <div className="text-[11px] font-extrabold text-emerald-700 flex items-center gap-1">
                           <span>⚡</span>
-                          <span>{prod.deliveryTime || '60 Mins Express'}</span>
+                          <span>{prod.deliveryTime || 'Direct Depot Dispatch'}</span>
                         </div>
 
-                        {/* Inline Quantity Stepper / Add to Cart Action */}
+                        {/* In-Card Quantity Stepper */}
                         {qtyInCart > 0 ? (
-                          <div className="flex items-center justify-between bg-slate-100 rounded-2xl p-1 border border-slate-200">
+                          <div className="flex items-center justify-between bg-slate-100 p-1.5 rounded-2xl">
                             <button
                               type="button"
                               onClick={() => addToCart(prod, -1)}
@@ -689,8 +786,8 @@ export function MaterialsPage() {
                             >
                               -
                             </button>
-                            <span className="font-mono font-black text-slate-900 text-sm">
-                              {qtyInCart} {prod.unit}s
+                            <span className="font-heading font-black text-sm text-slate-900 px-3">
+                              {qtyInCart}
                             </span>
                             <button
                               type="button"
@@ -719,6 +816,9 @@ export function MaterialsPage() {
           )}
         </main>
       </div>
+
+      {/* Featured Brands / Partners Section */}
+      <FeaturedBrands campaigns={FEATURED_BRAND_CAMPAIGNS} />
 
       {/* Floating Mobile Cart Trigger Bar */}
       {cartItemCount > 0 && (
@@ -764,7 +864,11 @@ export function MaterialsPage() {
             <div className="bg-emerald-50 border-b border-emerald-100 p-4 text-xs font-bold text-emerald-900 space-y-1.5">
               {remainingForFreeDelivery > 0 ? (
                 <p>
-                  Add <span className="font-black text-[#053A35]">{formatINR(remainingForFreeDelivery)}</span> more for <span className="underline">FREE 60-Min Express Delivery</span>!
+                  Add{' '}
+                  <span className="font-black text-[#053A35]">
+                    {formatINR(remainingForFreeDelivery)}
+                  </span>{' '}
+                  more for <span className="underline">FREE 60-Min Express Delivery</span>!
                 </p>
               ) : (
                 <p className="flex items-center gap-1 text-emerald-800">
@@ -857,7 +961,9 @@ export function MaterialsPage() {
                     onChange={(e) => setDeliverySlot(e.target.value)}
                     className="w-full bg-white border border-slate-300 rounded-xl p-2 text-xs font-bold text-slate-900 focus:outline-none"
                   >
-                    <option value="60-Min Instant Express">⚡ 60-Min Instant Express (560001)</option>
+                    <option value="60-Min Instant Express">
+                      ⚡ 60-Min Instant Express (560001)
+                    </option>
                     <option value="Today by 5:00 PM">Today by 5:00 PM Slot</option>
                     <option value="Tomorrow Morning 9 AM">Tomorrow Morning 9:00 AM</option>
                   </select>

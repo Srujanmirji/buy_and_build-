@@ -92,7 +92,9 @@ export function UsersManager() {
                 type="button"
                 onClick={() => setUserFilter('all')}
                 className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
-                  userFilter === 'all' ? 'bg-white text-slate-900 font-extrabold shadow-xs' : 'text-slate-500'
+                  userFilter === 'all'
+                    ? 'bg-white text-slate-900 font-extrabold shadow-xs'
+                    : 'text-slate-500'
                 }`}
               >
                 All
@@ -101,7 +103,9 @@ export function UsersManager() {
                 type="button"
                 onClick={() => setUserFilter('buyers')}
                 className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
-                  userFilter === 'buyers' ? 'bg-white text-slate-900 font-extrabold shadow-xs' : 'text-slate-500'
+                  userFilter === 'buyers'
+                    ? 'bg-white text-slate-900 font-extrabold shadow-xs'
+                    : 'text-slate-500'
                 }`}
               >
                 Buyers
@@ -110,7 +114,9 @@ export function UsersManager() {
                 type="button"
                 onClick={() => setUserFilter('sellers')}
                 className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
-                  userFilter === 'sellers' ? 'bg-white text-slate-900 font-extrabold shadow-xs' : 'text-slate-500'
+                  userFilter === 'sellers'
+                    ? 'bg-white text-slate-900 font-extrabold shadow-xs'
+                    : 'text-slate-500'
                 }`}
               >
                 Sellers
@@ -223,7 +229,9 @@ export function UsersManager() {
               RR
             </div>
             <div>
-              <h3 className="font-heading font-black text-xl text-slate-900">Ramesh Reality Corp</h3>
+              <h3 className="font-heading font-black text-xl text-slate-900">
+                Ramesh Reality Corp
+              </h3>
               <p className="text-xs text-slate-500 font-medium">Joined Oct 2022 • Mumbai, India</p>
             </div>
             <div className="flex items-center justify-center gap-2">

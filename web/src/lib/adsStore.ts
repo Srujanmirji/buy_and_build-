@@ -21,7 +21,8 @@ const DEFAULT_ADS: AdBanner[] = [
   {
     id: 'ad-101',
     title: 'Genuine Construction & Interior Materials Delivered in 60 Minutes.',
-    subtitle: 'Order UltraTech Cement, CenturyPly, Polycab Wires, Asian Paints, and Sinks directly to your site in Bangalore with QR-verified authenticity certificates.',
+    subtitle:
+      'Order UltraTech Cement, CenturyPly, Polycab Wires, Asian Paints, and Sinks directly to your site in Bangalore with QR-verified authenticity certificates.',
     badgeText: '⚡ INSTANT SITE DELIVERY • 100% GENUINE MANUFACTURER CERTIFIED',
     ctaText: 'Get Wholesale Quote',
     ctaLink: '#quote',
@@ -37,7 +38,8 @@ const DEFAULT_ADS: AdBanner[] = [
   {
     id: 'ad-102',
     title: 'UltraTech Super Cement Factory Direct Clearance Deal',
-    subtitle: 'Direct mill dispatch OPC 53 Grade bags delivered to site in under 60 minutes with QR code quality verification.',
+    subtitle:
+      'Direct mill dispatch OPC 53 Grade bags delivered to site in under 60 minutes with QR code quality verification.',
     badgeText: '🏭 DIRECT MILL DISPATCH • UP TO 15% OFF BULK ORDERS',
     ctaText: 'Explore Cement Deals',
     ctaLink: '#cement',
@@ -53,7 +55,8 @@ const DEFAULT_ADS: AdBanner[] = [
   {
     id: 'ad-103',
     title: 'CenturyPly & Action TESA HDHMR Interior Materials',
-    subtitle: 'Boiling Water Proof BWP sheets and moisture resistant boards delivered same-day to contractors across Bangalore.',
+    subtitle:
+      'Boiling Water Proof BWP sheets and moisture resistant boards delivered same-day to contractors across Bangalore.',
     badgeText: '🪵 100% BWP CERTIFIED • VIROKILL TECH INTEGRATED',
     ctaText: 'View Plywood Catalog',
     ctaLink: '#plywood',
@@ -92,7 +95,9 @@ export function saveAds(ads: AdBanner[]) {
   }
 }
 
-export function addAd(newAd: Omit<AdBanner, 'id' | 'impressions' | 'clicks' | 'createdAt'>): AdBanner {
+export function addAd(
+  newAd: Omit<AdBanner, 'id' | 'impressions' | 'clicks' | 'createdAt'>,
+): AdBanner {
   const current = getStoredAds();
   const created: AdBanner = {
     ...newAd,

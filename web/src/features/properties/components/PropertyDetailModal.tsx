@@ -46,7 +46,9 @@ export function PropertyDetailModal({
           <div className="grid grid-cols-2 gap-3 text-xs text-slate-700 pt-2 border-t border-slate-200">
             <div>
               <span className="text-slate-500 block">Bedrooms:</span>
-              <span className="font-semibold">{property.bedrooms ? `${property.bedrooms} BHK` : 'N/A'}</span>
+              <span className="font-semibold">
+                {property.bedrooms ? `${property.bedrooms} BHK` : 'N/A'}
+              </span>
             </div>
             <div>
               <span className="text-slate-500 block">Owner Role:</span>
@@ -65,9 +67,12 @@ export function PropertyDetailModal({
 
         {/* Locality Highlights */}
         <div className="space-y-1">
-          <h4 className="text-xs font-bold uppercase text-slate-500 tracking-wider">Locality & Connectivity</h4>
+          <h4 className="text-xs font-bold uppercase text-slate-500 tracking-wider">
+            Locality & Connectivity
+          </h4>
           <p className="text-xs text-slate-600 leading-relaxed">
-            Located in prime {property.locality}, within 1.5 km of Airport Road & Hubballi Bypass. Direct access to hospitals, schools, and local markets.
+            Located in prime {property.locality}, within 1.5 km of Airport Road & Hubballi Bypass.
+            Direct access to hospitals, schools, and local markets.
           </p>
         </div>
 

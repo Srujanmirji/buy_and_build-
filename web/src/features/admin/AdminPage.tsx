@@ -18,13 +18,23 @@ import {
   mockAuditLogs,
 } from './fixtures';
 
-type AdminTab = 'overview' | 'kyc' | 'moderation' | 'users' | 'ledger' | 'abuse' | 'management' | 'audit' | 'localities' | 'ads';
+type AdminTab =
+  | 'overview'
+  | 'kyc'
+  | 'moderation'
+  | 'users'
+  | 'ledger'
+  | 'abuse'
+  | 'management'
+  | 'audit'
+  | 'localities'
+  | 'ads';
 
 export function AdminPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { ads } = useAdsStore();
   const rawTab = searchParams.get('tab');
-  
+
   // Map legacy 'moderation' tab string if needed
   const currentTab: AdminTab = (rawTab as AdminTab) || 'overview';
 
@@ -94,9 +104,7 @@ export function AdminPage() {
                   {item.badge && (
                     <span
                       className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
-                        isActive
-                          ? 'bg-emerald-800 text-white'
-                          : 'bg-slate-100 text-slate-700'
+                        isActive ? 'bg-emerald-800 text-white' : 'bg-slate-100 text-slate-700'
                       }`}
                     >
                       {item.badge}
@@ -125,9 +133,7 @@ export function AdminPage() {
         {/* Top Header Bar */}
         <header className="bg-white border-b border-slate-200 h-16 px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
           <div className="flex items-center gap-4 flex-1">
-            <span className="font-heading font-extrabold text-base text-[#053A35]">
-              Ops Portal
-            </span>
+            <span className="font-heading font-extrabold text-base text-[#053A35]">Ops Portal</span>
 
             {/* Global Admin Search Bar */}
             <div className="relative max-w-md w-full">
@@ -178,13 +184,9 @@ export function AdminPage() {
 
           {currentTab === 'ads' && <AdsManagerView />}
 
-          {currentTab === 'kyc' && (
-            <SellerKycQueue submissions={mockKycQueue} />
-          )}
+          {currentTab === 'kyc' && <SellerKycQueue submissions={mockKycQueue} />}
 
-          {currentTab === 'moderation' && (
-            <ListingModerationQueue items={mockModerationQueue} />
-          )}
+          {currentTab === 'moderation' && <ListingModerationQueue items={mockModerationQueue} />}
 
           {currentTab === 'users' && <UsersManager />}
 
@@ -192,13 +194,9 @@ export function AdminPage() {
 
           {currentTab === 'abuse' && <AbuseQueueView />}
 
-          {currentTab === 'localities' && (
-            <LocalityManager localities={mockLocalities} />
-          )}
+          {currentTab === 'localities' && <LocalityManager localities={mockLocalities} />}
 
-          {currentTab === 'audit' && (
-            <AuditLogView logs={mockAuditLogs} />
-          )}
+          {currentTab === 'audit' && <AuditLogView logs={mockAuditLogs} />}
         </main>
       </div>
     </div>

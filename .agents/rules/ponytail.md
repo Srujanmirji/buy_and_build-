@@ -16,7 +16,7 @@ Before writing any code, stop at the first rung that holds:
 
 ## Execution Rules
 
-- **Understand first:** The ladder runs *after* understanding the problem and tracing real control flow, not instead of it.
+- **Understand first:** The ladder runs _after_ understanding the problem and tracing real control flow, not instead of it.
 - **Root cause bug fixes:** Patch shared functions where all callers route through, rather than adding guards at every call site.
 - **No unrequested abstractions:** No interface with one implementation, no factory for one product, no unnecessary boilerplate.
 - **Deletion over addition:** Shortest working diff wins.

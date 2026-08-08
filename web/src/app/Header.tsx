@@ -55,7 +55,10 @@ export function Header() {
         </div>
 
         {/* Center: Primary Navigation Links */}
-        <nav className="flex items-center gap-5 h-16 whitespace-nowrap" aria-label="Main Navigation">
+        <nav
+          className="flex items-center gap-5 h-16 whitespace-nowrap"
+          aria-label="Main Navigation"
+        >
           {navItems.map((item) => (
             <NavLink
               key={item.label}
@@ -92,7 +95,11 @@ export function Header() {
           </div>
 
           <Link to="/auth">
-            <Button variant="ghost" size="sm" className="text-xs font-semibold text-slate-700 hover:text-slate-900">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-xs font-semibold text-slate-700 hover:text-slate-900"
+            >
               Sign In
             </Button>
           </Link>

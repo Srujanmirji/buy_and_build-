@@ -6,7 +6,10 @@ export function MobileAppSection() {
       <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
         {/* Left Side Copy */}
         <div className="lg:col-span-7 space-y-6">
-          <Badge variant="primary" className="bg-emerald-900 text-white font-extrabold text-[10px] tracking-widest uppercase">
+          <Badge
+            variant="primary"
+            className="bg-emerald-900 text-white font-extrabold text-[10px] tracking-widest uppercase"
+          >
             📱 MOBILE APP
           </Badge>
 
@@ -17,7 +20,8 @@ export function MobileAppSection() {
           </h2>
 
           <p className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-xl font-medium">
-            Track orders, manage enquiries, find professionals on-the-go, and get instant deal notifications.
+            Track orders, manage enquiries, find professionals on-the-go, and get instant deal
+            notifications.
           </p>
 
           <div className="flex flex-wrap items-center gap-4 pt-2">
@@ -27,7 +31,9 @@ export function MobileAppSection() {
             >
               <span className="text-xl"></span>
               <div className="text-left">
-                <span className="text-[10px] uppercase text-slate-400 block tracking-wider">DOWNLOAD ON THE</span>
+                <span className="text-[10px] uppercase text-slate-400 block tracking-wider">
+                  DOWNLOAD ON THE
+                </span>
                 <span className="font-bold text-sm leading-none">App Store</span>
               </div>
             </button>
@@ -38,7 +44,9 @@ export function MobileAppSection() {
             >
               <span className="text-xl">▶</span>
               <div className="text-left">
-                <span className="text-[10px] uppercase text-slate-400 block tracking-wider">GET IT ON</span>
+                <span className="text-[10px] uppercase text-slate-400 block tracking-wider">
+                  GET IT ON
+                </span>
                 <span className="font-bold text-sm leading-none">Google Play</span>
               </div>
             </button>

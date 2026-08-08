@@ -10,7 +10,9 @@ export function PropertiesPage() {
 
   const [selectedCity, setSelectedCity] = useState('Hyderabad');
   const [searchQuery, setSearchQuery] = useState('');
-  const [activePropertyTab, setActivePropertyTab] = useState<'buy' | 'rent' | 'commercial' | 'plots'>('buy');
+  const [activePropertyTab, setActivePropertyTab] = useState<
+    'buy' | 'rent' | 'commercial' | 'plots'
+  >('buy');
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [sortBy, setSortBy] = useState('Relevance');
   const [activeCategoryFilter, setActiveCategoryFilter] = useState('All');
@@ -170,9 +172,7 @@ export function PropertiesPage() {
               <button
                 key={pill.label}
                 type="button"
-                onClick={() =>
-                  setActiveCategoryFilter(isSelected ? 'All' : pill.label)
-                }
+                onClick={() => setActiveCategoryFilter(isSelected ? 'All' : pill.label)}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer border shrink-0 flex items-center gap-1.5 ${
                   isSelected
                     ? 'bg-[#053A35] text-white border-[#053A35] shadow-xs'
@@ -503,12 +503,8 @@ export function PropertiesPage() {
                   className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200/70 text-xs"
                 >
                   <div>
-                    <span className="font-extrabold text-slate-900 block">
-                      {item.locality}
-                    </span>
-                    <span className="text-[10px] text-slate-500 font-medium">
-                      {item.rate}
-                    </span>
+                    <span className="font-extrabold text-slate-900 block">{item.locality}</span>
+                    <span className="text-[10px] text-slate-500 font-medium">{item.rate}</span>
                   </div>
                   <span className="text-emerald-700 font-black text-[11px] bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">
                     {item.change}
@@ -528,7 +524,9 @@ export function PropertiesPage() {
                 Pre-Approved Home Loans
               </h4>
               <p className="text-xs text-emerald-100/80 font-medium">
-                Interest rates starting from <span className="text-amber-400 font-bold">8.35% p.a.</span> with zero processing fee.
+                Interest rates starting from{' '}
+                <span className="text-amber-400 font-bold">8.35% p.a.</span> with zero processing
+                fee.
               </p>
             </div>
 

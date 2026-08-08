@@ -152,15 +152,21 @@ export function AuditLogView({ logs: _logs }: AuditLogViewProps) {
             <div className="flex items-center gap-3 pt-1 text-xs font-bold">
               <label className="flex items-center gap-1.5 cursor-pointer">
                 <input type="checkbox" defaultChecked className="rounded text-[#053A35]" />
-                <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded text-[10px]">Info</span>
+                <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded text-[10px]">
+                  Info
+                </span>
               </label>
               <label className="flex items-center gap-1.5 cursor-pointer">
                 <input type="checkbox" defaultChecked className="rounded text-[#053A35]" />
-                <span className="bg-amber-100 text-amber-900 px-2 py-0.5 rounded text-[10px]">Warn</span>
+                <span className="bg-amber-100 text-amber-900 px-2 py-0.5 rounded text-[10px]">
+                  Warn
+                </span>
               </label>
               <label className="flex items-center gap-1.5 cursor-pointer">
                 <input type="checkbox" defaultChecked className="rounded text-[#053A35]" />
-                <span className="bg-red-100 text-red-700 px-2 py-0.5 rounded text-[10px]">Crit</span>
+                <span className="bg-red-100 text-red-700 px-2 py-0.5 rounded text-[10px]">
+                  Crit
+                </span>
               </label>
             </div>
           </div>
@@ -177,8 +183,12 @@ export function AuditLogView({ logs: _logs }: AuditLogViewProps) {
           <div className="flex items-center gap-3 text-xs text-slate-500 font-semibold">
             <span>Showing 1-15 of 1,248</span>
             <div className="flex gap-1">
-              <button type="button" className="px-2 py-0.5 bg-slate-100 rounded text-slate-700">&lt;</button>
-              <button type="button" className="px-2 py-0.5 bg-slate-100 rounded text-slate-700">&gt;</button>
+              <button type="button" className="px-2 py-0.5 bg-slate-100 rounded text-slate-700">
+                &lt;
+              </button>
+              <button type="button" className="px-2 py-0.5 bg-slate-100 rounded text-slate-700">
+                &gt;
+              </button>
             </div>
           </div>
         </div>

@@ -8,7 +8,9 @@ interface ListingModerationQueueProps {
 export function ListingModerationQueue({ items: initialItems }: ListingModerationQueueProps) {
   const [itemList, setItemList] = useState(initialItems);
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('table');
-  const [activeCategoryFilter, setActiveCategoryFilter] = useState<'all' | 'materials' | 'properties' | 'services'>('all');
+  const [activeCategoryFilter, setActiveCategoryFilter] = useState<
+    'all' | 'materials' | 'properties' | 'services'
+  >('all');
 
   const handleApprove = (id: string) => {
     setItemList((prev) => prev.filter((item) => item.id !== id));
@@ -127,7 +129,9 @@ export function ListingModerationQueue({ items: initialItems }: ListingModeratio
                     <td className="py-4">
                       <div>
                         <p className="font-bold text-slate-900 text-sm">{item.title}</p>
-                        <p className="text-[11px] text-slate-500">{item.locality}, {item.city}</p>
+                        <p className="text-[11px] text-slate-500">
+                          {item.locality}, {item.city}
+                        </p>
                       </div>
                     </td>
                     <td className="py-4">
@@ -147,7 +151,9 @@ export function ListingModerationQueue({ items: initialItems }: ListingModeratio
                       <span className="bg-amber-100 text-amber-900 text-[10px] font-black px-2 py-0.5 rounded-full border border-amber-200">
                         ● {item.status}
                       </span>
-                      <p className="text-[10px] text-slate-400 font-medium mt-1">{item.submittedAt}</p>
+                      <p className="text-[10px] text-slate-400 font-medium mt-1">
+                        {item.submittedAt}
+                      </p>
                     </td>
                     <td className="py-4 text-right">
                       <button
@@ -195,9 +201,7 @@ export function ListingModerationQueue({ items: initialItems }: ListingModeratio
                     <h3 className="font-heading font-extrabold text-base text-slate-900 leading-tight">
                       Luxury Penthouse - The Aura
                     </h3>
-                    <span className="font-black text-[#053A35] text-lg shrink-0">
-                      ₹4.5Cr
-                    </span>
+                    <span className="font-black text-[#053A35] text-lg shrink-0">₹4.5Cr</span>
                   </div>
 
                   <div className="space-y-1 text-xs text-slate-500 font-semibold">
@@ -263,9 +267,7 @@ export function ListingModerationQueue({ items: initialItems }: ListingModeratio
                     <h3 className="font-heading font-extrabold text-base text-slate-900 leading-tight">
                       Premium Teak Wood Planks - Seasoned
                     </h3>
-                    <span className="font-black text-[#053A35] text-base shrink-0">
-                      ₹2,400/cft
-                    </span>
+                    <span className="font-black text-[#053A35] text-base shrink-0">₹2,400/cft</span>
                   </div>
 
                   <div className="space-y-1 text-xs text-slate-500 font-semibold pt-4">
@@ -325,9 +327,7 @@ export function ListingModerationQueue({ items: initialItems }: ListingModeratio
                     <h3 className="font-heading font-extrabold text-base text-slate-900 leading-tight">
                       Complete Structural Design &amp; Architectural Plan
                     </h3>
-                    <span className="font-black text-slate-700 text-base shrink-0">
-                      Custom
-                    </span>
+                    <span className="font-black text-slate-700 text-base shrink-0">Custom</span>
                   </div>
 
                   <div className="space-y-1 text-xs text-slate-500 font-semibold pt-4">

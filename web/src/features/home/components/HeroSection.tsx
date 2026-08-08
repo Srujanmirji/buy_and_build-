@@ -49,13 +49,17 @@ export function HeroSection() {
 
           {/* Subtitle */}
           <p className="text-slate-600 text-sm sm:text-base max-w-xl font-medium leading-relaxed">
-            India&apos;s premium 3-in-1 construction marketplace for property, materials, and trusted local services.
+            India&apos;s premium 3-in-1 construction marketplace for property, materials, and
+            trusted local services.
           </p>
 
           {/* Left-Aligned Floating Search Box Card Layered Above Background Image */}
           <div className="w-full bg-white/95 backdrop-blur-md rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-2xl text-left space-y-4">
             {/* Top Pill Tabs in Requested Order: Properties first, Materials 2nd, Services last */}
-            <div role="tablist" className="flex flex-wrap gap-2 sm:gap-3 border-b border-slate-100 pb-3">
+            <div
+              role="tablist"
+              className="flex flex-wrap gap-2 sm:gap-3 border-b border-slate-100 pb-3"
+            >
               <button
                 type="button"
                 role="tab"
@@ -165,7 +169,12 @@ export function HeroSection() {
                   type="button"
                   className="w-full h-full min-h-[44px] px-6 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs sm:text-sm rounded-lg transition-colors shadow flex items-center justify-center gap-2 cursor-pointer border-none"
                 >
-                  Search {activeTab === 'properties' ? 'Properties' : activeTab === 'materials' ? 'Materials' : 'Services'}
+                  Search{' '}
+                  {activeTab === 'properties'
+                    ? 'Properties'
+                    : activeTab === 'materials'
+                      ? 'Materials'
+                      : 'Services'}
                 </button>
               </Link>
             </div>

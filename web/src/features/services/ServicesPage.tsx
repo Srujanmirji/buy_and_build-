@@ -104,7 +104,8 @@ export function ServicesPage() {
               Search across 50,000+ Trade Specialists
             </h2>
             <p className="text-emerald-100/80 text-xs md:text-sm font-medium">
-              Connect directly with verified architects, plumbers, electricians, contractors, and interior designers.
+              Connect directly with verified architects, plumbers, electricians, contractors, and
+              interior designers.
             </p>
           </div>
 
@@ -163,7 +164,8 @@ export function ServicesPage() {
                 Get Construction &amp; Property Loans
               </h3>
               <p className="text-[11px] text-slate-600 font-medium">
-                At competitive interest rate starting from <span className="font-bold text-amber-800">8.50% p.a.</span>
+                At competitive interest rate starting from{' '}
+                <span className="font-bold text-amber-800">8.50% p.a.</span>
               </p>
             </div>
 
@@ -228,9 +230,7 @@ export function ServicesPage() {
               <span className="text-[10px] font-black tracking-widest text-emerald-300 block uppercase">
                 REAL ESTATE
               </span>
-              <span className="font-extrabold text-sm leading-tight block mt-1">
-                Finest Agents
-              </span>
+              <span className="font-extrabold text-sm leading-tight block mt-1">Finest Agents</span>
             </div>
             <span className="relative z-10 text-white font-bold text-lg">›</span>
           </div>
@@ -246,9 +246,7 @@ export function ServicesPage() {
               <span className="text-[10px] font-black tracking-widest text-emerald-200 block uppercase">
                 CONTRACTORS
               </span>
-              <span className="font-extrabold text-sm leading-tight block mt-1">
-                Book Now
-              </span>
+              <span className="font-extrabold text-sm leading-tight block mt-1">Book Now</span>
             </div>
             <span className="relative z-10 text-white font-bold text-lg">›</span>
           </div>
@@ -265,9 +263,7 @@ export function ServicesPage() {
                 <button
                   key={item.label}
                   type="button"
-                  onClick={() =>
-                    setActiveCategory(isSelected ? null : item.label)
-                  }
+                  onClick={() => setActiveCategory(isSelected ? null : item.label)}
                   className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl transition-all cursor-pointer ${
                     isSelected
                       ? 'bg-emerald-50 border border-emerald-300 scale-105'
@@ -528,7 +524,9 @@ export function ServicesPage() {
                   <span className="bg-emerald-700 text-white text-xs font-black px-2 py-0.5 rounded">
                     4.8 ★
                   </span>
-                  <span className="text-xs text-slate-500 font-semibold">Architects &amp; Interior Designers</span>
+                  <span className="text-xs text-slate-500 font-semibold">
+                    Architects &amp; Interior Designers
+                  </span>
                 </div>
               </div>
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
