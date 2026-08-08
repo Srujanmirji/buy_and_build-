@@ -40,7 +40,7 @@ export function ServiceDetailModal({
               </span>
               <span className="text-xs text-slate-500 ml-1">({provider.ratingCount} Verified Reviews)</span>
             </div>
-            <Badge variant="info">Hubballi–Dharwad Active</Badge>
+            <Badge variant="secondary">Hubballi–Dharwad Active</Badge>
           </div>
 
           <div className="grid grid-cols-2 gap-3 text-xs text-slate-700 pt-2 border-t border-slate-200">

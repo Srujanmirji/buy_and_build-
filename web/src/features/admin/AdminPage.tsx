@@ -8,6 +8,8 @@ import { AuditLogView } from './components/AuditLogView';
 import { UsersManager } from './components/UsersManager';
 import { LedgerView } from './components/LedgerView';
 import { AbuseQueueView } from './components/AbuseQueueView';
+import { AdsManagerView } from './components/AdsManagerView';
+import { useAdsStore } from '../../lib/adsStore';
 import {
   mockAdminMetrics,
   mockModerationQueue,
@@ -16,10 +18,11 @@ import {
   mockAuditLogs,
 } from './fixtures';
 
-type AdminTab = 'overview' | 'kyc' | 'moderation' | 'users' | 'ledger' | 'abuse' | 'management' | 'audit' | 'localities';
+type AdminTab = 'overview' | 'kyc' | 'moderation' | 'users' | 'ledger' | 'abuse' | 'management' | 'audit' | 'localities' | 'ads';
 
 export function AdminPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { ads } = useAdsStore();
   const rawTab = searchParams.get('tab');
   
   // Map legacy 'moderation' tab string if needed
@@ -37,8 +40,11 @@ export function AdminPage() {
     });
   };
 
+  const activeAdsCount = ads.filter((a) => a.isActive).length;
+
   const navMenuItems = [
     { id: 'overview' as AdminTab, label: 'Dashboard', icon: '🎛️' },
+    { id: 'ads' as AdminTab, label: 'Ads & Banners', icon: '📢', badge: String(activeAdsCount) },
     { id: 'kyc' as AdminTab, label: 'Seller KYC', icon: '🛡️', badge: '84' },
     { id: 'moderation' as AdminTab, label: 'Listings', icon: '📑', badge: '45' },
     { id: 'users' as AdminTab, label: 'Users', icon: '👥' },
@@ -169,6 +175,8 @@ export function AdminPage() {
               onNavigateTab={(tab) => handleTabChange(tab as AdminTab)}
             />
           )}
+
+          {currentTab === 'ads' && <AdsManagerView />}
 
           {currentTab === 'kyc' && (
             <SellerKycQueue submissions={mockKycQueue} />

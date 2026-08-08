@@ -11,6 +11,8 @@ export interface ModerationItem {
   title: string;
   sellerName: string;
   locality: string;
+  city?: string;
+  category?: string;
   submittedAt: string;
   status: 'pending' | 'approved' | 'rejected' | 'flagged';
   details: string;
@@ -31,11 +33,13 @@ export interface KycSubmission {
 export interface LocalityItem {
   id: string;
   name: string;
-  zone: string;
+  zone?: string;
   pincode: string;
-  activeProperties: number;
-  activeServices: number;
-  activeDepots: number;
+  city?: string;
+  activeProperties?: number;
+  activeServices?: number;
+  activeDepots?: number;
+  activeListingsCount?: number;
 }
 
 export interface AuditLogEntry {
@@ -47,6 +51,8 @@ export interface AuditLogEntry {
   targetId: string;
   ipAddress: string;
 }
+
+export type AuditLogItem = AuditLogEntry;
 
 export const mockAdminMetrics: AdminMetrics = {
   pendingModerationCount: 14,

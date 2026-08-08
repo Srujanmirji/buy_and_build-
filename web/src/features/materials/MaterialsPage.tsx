@@ -2,439 +2,714 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Skeleton } from '@buybuild/ui/Skeleton';
 import { EmptyState } from '@buybuild/ui/EmptyState';
-import { Modal } from '@buybuild/ui/Modal';
 import { MaterialDetailModal } from './components/MaterialDetailModal';
+import { MATERIALS_CATALOG } from './fixtures';
 import type { CartItem, MaterialSKU } from './types';
 import { formatINR } from '../../lib/formatters';
+import { useAdsStore } from '../../lib/adsStore';
 
 export function MaterialsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { activeMaterialsHeroAds, incrementClick } = useAdsStore();
+  const [currentAdIndex, setCurrentAdIndex] = useState(0);
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [isCheckoutModalOpen, setIsCheckoutModalOpen] = useState(false);
+  const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
+  const [isCheckoutSuccess, setIsCheckoutSuccess] = useState(false);
   const [selectedSku, setSelectedSku] = useState<MaterialSKU | null>(null);
-  const [deliveryDate, setDeliveryDate] = useState('2026-08-07');
+  const [deliveryPincode, setDeliveryPincode] = useState('560001');
+  const [deliverySlot, setDeliverySlot] = useState('60-Min Instant Express');
   const [wishlist, setWishlist] = useState<string[]>([]);
 
-  const [deliveryPincode, setDeliveryPincode] = useState('500081');
+  // Filters State
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
   const [deliveryFilter, setDeliveryFilter] = useState<string>('Any');
+  const [inStockOnly, setInStockOnly] = useState(false);
   const [sortBy, setSortBy] = useState('Relevance');
 
   const searchQuery = searchParams.get('search') || '';
   const [isLoading] = useState(false);
 
   useEffect(() => {
-    document.title = 'HomeRun — Direct-from-Factory Building Materials Procurement';
+    document.title = 'HomeRun — 60 Min Construction Materials Delivery in Bangalore';
   }, []);
 
   const toggleWishlist = (id: string) => {
     setWishlist((prev) => (prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]));
   };
 
-  const materialProducts: (MaterialSKU & {
-    brand: string;
-    bestseller?: boolean;
-    rating: number;
-    reviewCount: number;
-    originalPricePaise: number;
-    discountPercent: number;
-    premiumPricePaise: number;
-    deliverySpeed: string;
-    imageUrl: string;
-  })[] = [
-    {
-      id: 'mat-201',
-      name: 'UltraTech Super Cement (OPC 53 Grade)',
-      category: 'Cement',
-      brand: 'ULTRATECH',
-      bestseller: true,
-      specification: 'OPC 53 Grade • 50kg Bag • Min. Order 10 Bags',
-      pricePaise: 38000,
-      originalPricePaise: 41000,
-      discountPercent: 7,
-      premiumPricePaise: 36500,
-      unit: 'bag',
-      inStock: true,
-      minOrderQty: 10,
-      isVerified: true,
-      rating: 4.8,
-      reviewCount: 324,
-      deliverySpeed: 'Direct Factory Express (Same Day)',
-      imageUrl: '/ultratech_cement_studio.jpg',
-    },
-    {
-      id: 'mat-202',
-      name: 'ACC Gold Water Shield Cement (50kg Bag)',
-      category: 'Cement',
-      brand: 'ACC',
-      bestseller: false,
-      specification: 'Water Shield Premium • Min. Order 10 Bags',
-      pricePaise: 41000,
-      originalPricePaise: 43500,
-      discountPercent: 5,
-      premiumPricePaise: 39500,
-      unit: 'bag',
-      inStock: true,
-      minOrderQty: 10,
-      isVerified: true,
-      rating: 4.6,
-      reviewCount: 189,
-      deliverySpeed: 'Express Delivery by Tomorrow',
-      imageUrl: '/acc_gold_cement_studio.jpg',
-    },
-    {
-      id: 'mat-203',
-      name: 'Ambuja Plus Roof Special Cement (50kg Bag)',
-      category: 'Cement',
-      brand: 'AMBUJA',
-      bestseller: false,
-      specification: 'High Density Roof Special • Min. Order 10 Bags',
-      pricePaise: 39500,
-      originalPricePaise: 42000,
-      discountPercent: 6,
-      premiumPricePaise: 38000,
-      unit: 'bag',
-      inStock: true,
-      minOrderQty: 10,
-      isVerified: true,
-      rating: 4.7,
-      reviewCount: 215,
-      deliverySpeed: 'Express Delivery in 2 Days',
-      imageUrl: '/ambuja_plus_cement_studio.jpg',
-    },
-  ];
-
-  const addToCart = (sku: MaterialSKU, quantity = sku.minOrderQty) => {
+  const addToCart = (sku: MaterialSKU, delta = 1) => {
     setCart((prev) => {
       const existing = prev.find((i) => i.sku.id === sku.id);
       if (existing) {
-        return prev.map((i) => (i.sku.id === sku.id ? { ...i, quantity: i.quantity + quantity } : i));
+        const newQty = existing.quantity + delta;
+        if (newQty <= 0) {
+          return prev.filter((i) => i.sku.id !== sku.id);
+        }
+        return prev.map((i) => (i.sku.id === sku.id ? { ...i, quantity: newQty } : i));
       }
-      return [...prev, { sku, quantity }];
+      if (delta > 0) {
+        return [...prev, { sku, quantity: Math.max(sku.minOrderQty || 1, delta) }];
+      }
+      return prev;
     });
   };
 
+  const getCartQuantity = (skuId: string) => {
+    const found = cart.find((i) => i.sku.id === skuId);
+    return found ? found.quantity : 0;
+  };
+
   const cartTotalPaise = cart.reduce((sum, item) => sum + item.sku.pricePaise * item.quantity, 0);
+  const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const freeDeliveryThresholdPaise = 199900; // ₹1,999
+  const remainingForFreeDelivery = Math.max(0, freeDeliveryThresholdPaise - cartTotalPaise);
 
   const clearAllFilters = () => {
     setSelectedCategory('All');
     setSelectedBrands([]);
     setDeliveryFilter('Any');
+    setInStockOnly(false);
     setSearchParams(new URLSearchParams());
   };
 
+  // Subcategory Roundels Data (HomeRun Style)
   const homeRunCategories = [
-    { label: 'Cement & AAC', icon: '🏭' },
-    { label: 'TMT Steel Rebars', icon: '🏗️' },
-    { label: 'Plywood & Boards', icon: '🪵' },
-    { label: 'Paints & Finishes', icon: '🎨' },
-    { label: 'Electrical & Wires', icon: '⚡' },
-    { label: 'Plumbing & Pipes', icon: '🚰' },
+    { label: 'Plywood', icon: '🪵', subtitle: 'BWP & HDHMR' },
+    { label: 'Electrical', icon: '⚡', subtitle: 'Wires & Coils' },
+    { label: 'Cement', icon: '🏭', subtitle: 'OPC 53 & PPC' },
+    { label: 'Plumbing', icon: '🚰', subtitle: 'CPVC & Pipes' },
+    { label: 'Paints', icon: '🎨', subtitle: 'Emulsion & Primer' },
+    { label: 'Hardware', icon: '🔧', subtitle: 'Tools & Cutters' },
+    { label: 'Kitchen & Bath', icon: '🥣', subtitle: 'Sinks & Fittings' },
+    { label: 'Steel', icon: '🏗️', subtitle: 'TMT Rebars' },
   ];
 
+  // Brand Options
+  const availableBrands = [
+    'UltraTech',
+    'CenturyPly',
+    'Polycab',
+    'Finolex',
+    'Action TESA',
+    'Asian Paints',
+    'Bosch',
+    'Astral',
+    'ACC',
+    'Ambuja',
+    'Jindal Panther',
+    'Nirali',
+  ];
+
+  // Filter Catalog Items
+  const filteredProducts = MATERIALS_CATALOG.filter((prod) => {
+    // Search query
+    if (
+      searchQuery &&
+      !prod.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
+      !prod.brand.toLowerCase().includes(searchQuery.toLowerCase()) &&
+      !prod.category.toLowerCase().includes(searchQuery.toLowerCase())
+    ) {
+      return false;
+    }
+
+    // Category filter
+    if (selectedCategory !== 'All' && prod.category !== selectedCategory) {
+      return false;
+    }
+
+    // Brand filter
+    if (selectedBrands.length > 0 && !selectedBrands.includes(prod.brand)) {
+      return false;
+    }
+
+    // Delivery Speed filter
+    if (deliveryFilter === 'Express' && !prod.deliveryTime?.includes('Express')) {
+      return false;
+    }
+
+    // In Stock filter
+    if (inStockOnly && !prod.inStock) {
+      return false;
+    }
+
+    return true;
+  }).sort((a, b) => {
+    if (sortBy === 'PriceLowHigh') return a.pricePaise - b.pricePaise;
+    if (sortBy === 'PriceHighLow') return b.pricePaise - a.pricePaise;
+    if (sortBy === 'Rating') return (b.rating || 0) - (a.rating || 0);
+    return 0;
+  });
+
   return (
-    <div className="bg-slate-50 min-h-screen pb-20" data-testid="materials-page">
+    <div className="bg-slate-50 min-h-screen pb-24 font-sans text-slate-900" data-testid="materials-page">
       {/* Hidden Accessible H1 for Automated Route Test Suite */}
       <h1 className="sr-only">Construction Materials Marketplace</h1>
 
-      {/* Top Deep Emerald HomeRun Hero Procurement Bar */}
-      <div className="bg-[#053A35] text-white py-10 px-4 md:px-8 border-b border-emerald-950">
-        <div className="max-w-7xl mx-auto space-y-6">
-          <div className="space-y-1">
-            <span className="bg-emerald-800/80 text-emerald-300 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full border border-emerald-700/60 inline-block">
-              ⚡ INDIA&apos;S PREMIER B2B BUILDING MATERIALS PROCUREMENT PLATFORM
-            </span>
-            <h2 className="font-heading font-black text-3xl md:text-4xl text-white tracking-tight pt-1">
-              Direct-from-Factory Building Materials
-            </h2>
-            <p className="text-emerald-100/80 text-xs md:text-sm font-medium">
-              Procure UltraTech Cement, Jindal TMT Steel, Paints, and Plywood at wholesale contractor rates.
-            </p>
-          </div>
+      {/* Top Banner Ribbon */}
+      <div className="bg-[#EF0000] text-white text-xs font-black py-2 px-4 text-center tracking-wide flex items-center justify-center gap-2">
+        <span>⚡ 60-MINUTE EXPRESS DELIVERY IN BANGALORE</span>
+        <span className="hidden md:inline">•</span>
+        <span className="hidden md:inline">100% QR-CODE AUTHENTICITY GUARANTEE</span>
+        <span className="hidden md:inline">•</span>
+        <span className="hidden md:inline">FACTORY DIRECT PRICES</span>
+      </div>
 
-          {/* HomeRun Dual Search & Pincode Bar */}
-          <div className="bg-white rounded-2xl p-2.5 shadow-2xl grid grid-cols-1 md:grid-cols-12 gap-2 border border-slate-100 text-slate-800">
-            {/* Pincode & Location Selector */}
-            <div className="md:col-span-4 flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl border border-slate-200">
-              <span className="text-emerald-700 text-sm">🚚</span>
-              <span className="text-xs font-extrabold text-slate-700 whitespace-nowrap">Delivering to:</span>
+      {/* HomeRun Primary Header & Search Bar */}
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
+        <div className="max-w-7xl mx-auto px-4 md:px-8 py-3 flex flex-col md:flex-row items-center justify-between gap-4">
+          {/* Logo & Delivery Location Tag */}
+          <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-start">
+            <div className="flex items-center gap-2">
+              <span className="bg-[#EFC41A] text-slate-950 font-black text-xl px-3 py-1 rounded-xl tracking-tighter shadow-xs">
+                HomeRun
+              </span>
+              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest hidden sm:inline">
+                Materials ⚡
+              </span>
+            </div>
+
+            {/* Pincode Selector Pill */}
+            <div className="flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-full border border-slate-200 text-xs">
+              <span className="text-emerald-600 font-bold">📍</span>
+              <span className="font-bold text-slate-700">Delivering to:</span>
               <input
                 type="text"
                 value={deliveryPincode}
                 onChange={(e) => setDeliveryPincode(e.target.value)}
-                placeholder="Enter Pincode"
-                className="w-full bg-transparent text-xs font-black text-slate-900 focus:outline-none"
+                maxLength={6}
+                className="w-16 bg-transparent font-black text-slate-900 text-xs focus:outline-none underline decoration-emerald-500 decoration-2"
               />
+              <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                60 Min Active
+              </span>
             </div>
+          </div>
 
-            {/* Keyword Search Input */}
-            <div className="md:col-span-5 flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl border border-slate-200">
+          {/* Search Bar Input */}
+          <div className="w-full md:max-w-xl relative">
+            <div className="flex items-center gap-2 bg-slate-100 rounded-2xl px-4 py-2.5 border border-slate-200 focus-within:border-[#053A35] focus-within:bg-white transition-all shadow-xs">
               <span className="text-slate-400 text-sm">🔍</span>
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchParams(e.target.value ? { search: e.target.value } : {})}
-                placeholder="Search Cement, TMT Steel, Bricks, Paints, Electricals..."
-                className="w-full bg-transparent text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                placeholder="Search Cement, CenturyPly, Polycab wire, Asian Paints, Sinks..."
+                className="w-full bg-transparent text-xs md:text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none"
               />
-            </div>
-
-            {/* Wholesale Quote Action Button */}
-            <div className="md:col-span-3">
-              <button
-                type="button"
-                className="w-full h-full py-3 bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs rounded-xl transition-colors shadow-md cursor-pointer border-none flex items-center justify-center gap-2"
-              >
-                <span>Get Wholesale Quote</span>
-                <span>⚡</span>
-              </button>
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchParams({})}
+                  className="text-slate-400 hover:text-slate-600 font-bold text-xs cursor-pointer"
+                >
+                  ✕
+                </button>
+              )}
             </div>
           </div>
 
-          {/* HomeRun Trust Badges Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-emerald-900/60 text-xs font-bold text-emerald-200">
-            <div className="flex items-center gap-1.5">
-              <span>🚚</span>
-              <span>24-Hour Express Site Delivery</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span>🛡️</span>
-              <span>100% Original Factory Certified</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span>💳</span>
-              <span>Credit &amp; GST Invoicing Available</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span>📉</span>
-              <span>Wholesale Quantity Tiered Discounts</span>
-            </div>
+          {/* Quick Cart Trigger Button */}
+          <div className="hidden md:flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setIsCartDrawerOpen(true)}
+              className="bg-[#053A35] hover:bg-[#032924] text-white px-4 py-2.5 rounded-2xl font-black text-xs flex items-center gap-2.5 transition-colors shadow-sm cursor-pointer border-none"
+            >
+              <span className="text-base">🛒</span>
+              <span>Cart</span>
+              {cartItemCount > 0 && (
+                <span className="bg-[#EFC41A] text-slate-950 px-2 py-0.5 rounded-full text-[11px] font-black">
+                  {cartItemCount}
+                </span>
+              )}
+              {cartTotalPaise > 0 && (
+                <span className="text-emerald-200 border-l border-emerald-800 pl-2 font-bold">
+                  {formatINR(cartTotalPaise)}
+                </span>
+              )}
+            </button>
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* HomeRun Category Grid Bar */}
-      <div className="bg-white border-b border-slate-200 py-4 px-4 md:px-8 sticky top-16 z-30 shadow-xs">
-        <div className="max-w-7xl mx-auto flex items-center gap-3 overflow-x-auto scrollbar-none">
-          {homeRunCategories.map((cat) => {
-            const isSelected = selectedCategory === cat.label;
-            return (
-              <button
-                key={cat.label}
-                type="button"
-                onClick={() => setSelectedCategory(isSelected ? 'All' : cat.label)}
-                className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer border shrink-0 flex items-center gap-2 ${
-                  isSelected
-                    ? 'bg-[#053A35] text-white border-[#053A35] shadow-xs'
-                    : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100'
-                }`}
-              >
-                <span className="text-sm">{cat.icon}</span>
-                <span>{cat.label}</span>
-              </button>
-            );
-          })}
+      {/* Hero Section & Dynamic Admin Background Ads */}
+      {(() => {
+        const activeAd = activeMaterialsHeroAds[currentAdIndex % (activeMaterialsHeroAds.length || 1)] || {
+          title: 'Genuine Construction & Interior Materials Delivered in 60 Minutes.',
+          subtitle: 'Order UltraTech Cement, CenturyPly, Polycab Wires, Asian Paints, and Sinks directly to your site in Bangalore with QR-verified authenticity certificates.',
+          badgeText: '⚡ INSTANT SITE DELIVERY • 100% GENUINE MANUFACTURER CERTIFIED',
+          ctaText: 'Get Wholesale Quote',
+          ctaLink: '#quote',
+          bgType: 'gradient',
+          bgValue: 'from-[#053A35] via-[#042C28] to-[#021F1C]',
+          advertiserName: 'HomeRun Direct',
+        };
+
+        return (
+          <section className="relative bg-slate-900 text-white py-12 px-4 md:px-8 border-b border-emerald-950 overflow-hidden min-h-[360px] flex items-center">
+            {/* Dynamic Background Media Layer */}
+            {activeAd.bgType === 'video' ? (
+              <video
+                src={activeAd.bgValue}
+                autoPlay
+                loop
+                muted
+                playsInline
+                className="absolute inset-0 w-full h-full object-cover opacity-45 pointer-events-none"
+              />
+            ) : activeAd.bgType === 'image' ? (
+              <img
+                src={activeAd.bgValue}
+                alt={activeAd.title}
+                className="absolute inset-0 w-full h-full object-cover opacity-35 pointer-events-none"
+              />
+            ) : (
+              <div className={`absolute inset-0 bg-gradient-to-br ${activeAd.bgValue} opacity-95`} />
+            )}
+
+            {/* Dark Gradient Overlay for High Contrast */}
+            <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/60 to-transparent pointer-events-none" />
+
+            <div className="relative z-10 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center w-full">
+              <div className="lg:col-span-8 space-y-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 bg-emerald-500/20 backdrop-blur-md border border-emerald-400/30 px-3.5 py-1.5 rounded-full text-emerald-300 text-xs font-black tracking-wide">
+                    <span>{activeAd.badgeText}</span>
+                  </span>
+                  {activeAd.advertiserName && (
+                    <span className="bg-amber-400/20 text-amber-300 border border-amber-300/30 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full backdrop-blur-sm">
+                      📢 Sponsored by {activeAd.advertiserName}
+                    </span>
+                  )}
+                </div>
+
+                <h2 className="font-heading font-black text-3xl md:text-5xl tracking-tight leading-tight drop-shadow-md">
+                  {activeAd.title}
+                </h2>
+                <p className="text-slate-200 text-xs md:text-base max-w-2xl font-medium leading-relaxed drop-shadow-xs">
+                  {activeAd.subtitle}
+                </p>
+
+                {/* HomeRun 4 Trust Badges */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3">
+                  <div className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/15 text-center space-y-1">
+                    <span className="text-2xl block">⚡</span>
+                    <span className="text-xs font-black text-white block">60-Min Express</span>
+                    <span className="text-[10px] text-emerald-200 block">Direct site dispatch</span>
+                  </div>
+
+                  <div className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/15 text-center space-y-1">
+                    <span className="text-2xl block">🛡️</span>
+                    <span className="text-xs font-black text-white block">QR Authenticity</span>
+                    <span className="text-[10px] text-emerald-200 block">Scan on delivery</span>
+                  </div>
+
+                  <div className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/15 text-center space-y-1">
+                    <span className="text-2xl block">🏷️</span>
+                    <span className="text-xs font-black text-white block">Wholesale Prices</span>
+                    <span className="text-[10px] text-emerald-200 block">No middleman markups</span>
+                  </div>
+
+                  <div className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/15 text-center space-y-1">
+                    <span className="text-2xl block">📦</span>
+                    <span className="text-xs font-black text-white block">No Minimum Order</span>
+                    <span className="text-[10px] text-emerald-200 block">Order even 1 unit</span>
+                  </div>
+                </div>
+
+                {/* Carousel Controls if multiple ads are active */}
+                {activeMaterialsHeroAds.length > 1 && (
+                  <div className="flex items-center gap-2 pt-2">
+                    <span className="text-[10px] font-black text-slate-300 uppercase tracking-widest mr-1">
+                      Running Campaigns:
+                    </span>
+                    {activeMaterialsHeroAds.map((ad, idx) => (
+                      <button
+                        key={ad.id}
+                        type="button"
+                        onClick={() => setCurrentAdIndex(idx)}
+                        className={`w-3 h-3 rounded-full transition-all cursor-pointer border-none ${
+                          currentAdIndex % activeMaterialsHeroAds.length === idx
+                            ? 'bg-[#EFC41A] w-6'
+                            : 'bg-white/40 hover:bg-white/70'
+                        }`}
+                        title={ad.title}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+
+          {/* Quick Contractor Bulk Desk Card */}
+          <div className="lg:col-span-4 bg-white text-slate-900 p-6 rounded-3xl shadow-xl border border-slate-100 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <span className="text-[10px] font-black uppercase text-[#EF0000] tracking-wider block">
+                  BUILDER &amp; ARCHITECT DESK
+                </span>
+                <h3 className="font-heading font-black text-lg text-slate-900">
+                  Bulk Site Procurement
+                </h3>
+              </div>
+              <span className="text-2xl">🏗️</span>
+            </div>
+            <p className="text-xs text-slate-600 font-medium leading-relaxed">
+              Constructing an apartment building, villa, or commercial space? Contact HomeRun Desk for GST credit invoices and project pricing.
+            </p>
+            <a
+              href="tel:+919972966515"
+              onClick={() => {
+                if ('id' in activeAd && typeof activeAd.id === 'string') {
+                  incrementClick(activeAd.id);
+                }
+              }}
+              className="w-full py-3 bg-[#053A35] hover:bg-[#032924] text-white font-black text-xs rounded-2xl flex items-center justify-center gap-2 transition-colors no-underline"
+            >
+              <span>📞</span>
+              <span>Call Contractor Helpline</span>
+            </a>
+          </div>
         </div>
-      </div>
+      </section>
+    );
+  })()}
 
-      {/* Main 2-Column Section: Filters + Product Grid */}
+      {/* Subcategory Highlight Grid (HomeRun Roundels) */}
+      <section className="bg-white border-b border-slate-200 py-6 px-4 md:px-8">
+        <div className="max-w-7xl mx-auto space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="font-heading font-black text-base text-slate-900 uppercase tracking-wide">
+              Explore Building Categories
+            </h3>
+            {selectedCategory !== 'All' && (
+              <button
+                type="button"
+                onClick={() => setSelectedCategory('All')}
+                className="text-xs font-bold text-emerald-800 hover:underline cursor-pointer"
+              >
+                View All Categories
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-4 sm:grid-cols-4 md:grid-cols-8 gap-3">
+            {homeRunCategories.map((cat) => {
+              const isSelected = selectedCategory === cat.label;
+              return (
+                <button
+                  key={cat.label}
+                  type="button"
+                  onClick={() => setSelectedCategory(isSelected ? 'All' : cat.label)}
+                  className={`p-3 rounded-2xl text-center transition-all cursor-pointer border flex flex-col items-center justify-center gap-1.5 ${
+                    isSelected
+                      ? 'bg-[#053A35] text-white border-[#053A35] shadow-md scale-105'
+                      : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
+                  }`}
+                >
+                  <div
+                    className={`w-12 h-12 rounded-full flex items-center justify-center text-2xl ${
+                      isSelected ? 'bg-white/20' : 'bg-white border border-slate-200'
+                    }`}
+                  >
+                    {cat.icon}
+                  </div>
+                  <span className="font-black text-xs leading-tight block">{cat.label}</span>
+                  <span
+                    className={`text-[9px] font-semibold block ${
+                      isSelected ? 'text-emerald-200' : 'text-slate-400'
+                    }`}
+                  >
+                    {cat.subtitle}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* HomeRun QR Code Authenticity Section */}
+      <section className="max-w-7xl mx-auto px-4 md:px-8 pt-8">
+        <div className="bg-gradient-to-r from-amber-50 via-amber-100/60 to-amber-50 border border-amber-200/90 rounded-3xl p-5 md:p-6 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xs">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-amber-400 flex items-center justify-center text-2xl shrink-0 shadow-sm">
+              📱
+            </div>
+            <div className="space-y-1">
+              <h3 className="font-heading font-black text-base md:text-lg text-amber-950">
+                100% QR Verified Authenticity Guarantee
+              </h3>
+              <p className="text-xs md:text-sm text-amber-900/90 font-medium">
+                Every bag of UltraTech, CenturyPly sheet, or Polycab wire coil delivered by HomeRun features an official manufacturer QR seal. Scan on delivery to verify batch quality certificates.
+              </p>
+            </div>
+          </div>
+          <div className="shrink-0 flex items-center gap-2 bg-amber-900 text-white font-extrabold text-xs px-4 py-2.5 rounded-2xl">
+            <span>🛡️</span>
+            <span>Zero Counterfeit Guarantee</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Main 2-Column Catalog & Filter Layout */}
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Sidebar Filters */}
-        <aside className="lg:col-span-3 space-y-6 bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm h-fit">
+        <aside className="lg:col-span-3 space-y-6 bg-white p-5 rounded-3xl border border-slate-200 shadow-sm h-fit">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h2 className="font-heading font-extrabold text-lg text-slate-900">Procurement Filters</h2>
+            <h2 className="font-heading font-black text-base text-slate-900">Filter Materials</h2>
             <button
               type="button"
               onClick={clearAllFilters}
               className="text-xs font-bold text-[#053A35] hover:underline cursor-pointer"
             >
-              Clear All
+              Reset Filters
             </button>
           </div>
 
-          {/* Brand Filter */}
+          {/* Delivery Speed Filter */}
           <div className="space-y-3 pb-4 border-b border-slate-100">
-            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Manufacturer Brand</h3>
+            <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
+              Delivery Speed
+            </h3>
             <div className="space-y-2 text-xs font-semibold text-slate-700">
               {[
-                { name: 'UltraTech', count: 142 },
-                { name: 'ACC', count: 98 },
-                { name: 'Ambuja', count: 85 },
-                { name: 'Jindal Panther', count: 64 },
-              ].map((b) => (
-                <label key={b.name} className="flex items-center justify-between cursor-pointer hover:text-slate-900">
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={selectedBrands.includes(b.name)}
-                      onChange={() =>
-                        setSelectedBrands((prev) =>
-                          prev.includes(b.name) ? prev.filter((x) => x !== b.name) : [...prev, b.name],
-                        )
-                      }
-                      className="w-4 h-4 rounded text-[#053A35] focus:ring-[#053A35]"
-                    />
-                    <span>{b.name}</span>
-                  </div>
-                  <span className="text-slate-400 font-normal">({b.count})</span>
+                { id: 'Any', label: 'All Delivery Options' },
+                { id: 'Express', label: '⚡ 60-Minute Express Only' },
+              ].map((opt) => (
+                <label key={opt.id} className="flex items-center gap-2.5 cursor-pointer hover:text-slate-900">
+                  <input
+                    type="radio"
+                    name="deliverySpeed"
+                    checked={deliveryFilter === opt.id}
+                    onChange={() => setDeliveryFilter(opt.id)}
+                    className="w-4 h-4 text-[#053A35] focus:ring-[#053A35]"
+                  />
+                  <span>{opt.label}</span>
                 </label>
               ))}
             </div>
           </div>
 
-          {/* Delivery Filter */}
-          <div className="space-y-3 pb-4 border-b border-slate-100">
-            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Site Delivery Speed</h3>
-            <div className="space-y-2 text-xs font-semibold text-slate-700">
-              {['Any', 'Same Day Dispatch', 'Within 24 Hours'].map((dt) => (
-                <label key={dt} className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="delivery"
-                    checked={deliveryFilter === dt}
-                    onChange={() => setDeliveryFilter(dt)}
-                    className="w-4 h-4 text-[#053A35] focus:ring-[#053A35]"
-                  />
-                  <span>{dt}</span>
-                </label>
-              ))}
+          {/* In Stock Only Switch */}
+          <div className="pb-4 border-b border-slate-100">
+            <label className="flex items-center justify-between cursor-pointer">
+              <span className="text-xs font-black text-slate-900">In Stock at Hub Only</span>
+              <input
+                type="checkbox"
+                checked={inStockOnly}
+                onChange={(e) => setInStockOnly(e.target.checked)}
+                className="w-4 h-4 text-[#053A35] rounded focus:ring-[#053A35]"
+              />
+            </label>
+          </div>
+
+          {/* Brand Filter */}
+          <div className="space-y-3">
+            <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
+              Verified Brand
+            </h3>
+            <div className="space-y-2 text-xs font-semibold text-slate-700 max-h-60 overflow-y-auto pr-1">
+              {availableBrands.map((brandName) => {
+                const isChecked = selectedBrands.includes(brandName);
+                return (
+                  <label
+                    key={brandName}
+                    className="flex items-center justify-between cursor-pointer hover:text-slate-900"
+                  >
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() =>
+                          setSelectedBrands((prev) =>
+                            isChecked
+                              ? prev.filter((b) => b !== brandName)
+                              : [...prev, brandName],
+                          )
+                        }
+                        className="w-4 h-4 rounded text-[#053A35] focus:ring-[#053A35]"
+                      />
+                      <span>{brandName}</span>
+                    </div>
+                  </label>
+                );
+              })}
             </div>
           </div>
         </aside>
 
-        {/* Right Main Grid & HomeRun Product Cards */}
-        <main className="lg:col-span-9 space-y-8">
-          {/* Results Header Strip */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs">
+        {/* Right Product Grid Area */}
+        <main className="lg:col-span-9 space-y-6">
+          {/* Top Results Toolbar */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-3xl border border-slate-200 shadow-xs">
             <div>
-              <h3 className="font-heading font-extrabold text-lg text-slate-900">
-                Direct Factory Wholesale Catalog
+              <h3 className="font-heading font-black text-base text-slate-900">
+                HomeRun Direct Material Catalog
               </h3>
               <p className="text-xs text-slate-500 font-semibold mt-0.5">
-                Showing verified contractor pricing for Hyderabad (500081)
+                Showing {filteredProducts.length} verified products for {deliveryPincode} (Bangalore)
               </p>
             </div>
 
+            {/* Sort Selector */}
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-500">Sort:</span>
+              <span className="text-xs font-extrabold text-slate-500">Sort by:</span>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 cursor-pointer focus:outline-none"
+                className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 focus:outline-none cursor-pointer"
               >
-                <option value="Relevance">Relevance ▾</option>
-                <option value="PriceLowHigh">Price: Low to High ▾</option>
-                <option value="PriceHighLow">Price: High to Low ▾</option>
+                <option value="Relevance">Relevance</option>
+                <option value="PriceLowHigh">Price: Low to High</option>
+                <option value="PriceHighLow">Price: High to Low</option>
+                <option value="Rating">Highest Customer Rating</option>
               </select>
             </div>
           </div>
 
+          {/* Product Cards Grid */}
           {isLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <Skeleton variant="rectangular" className="h-80" />
-              <Skeleton variant="rectangular" className="h-80" />
-              <Skeleton variant="rectangular" className="h-80" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+              <Skeleton variant="rectangular" className="h-80 rounded-3xl" />
+              <Skeleton variant="rectangular" className="h-80 rounded-3xl" />
+              <Skeleton variant="rectangular" className="h-80 rounded-3xl" />
             </div>
-          ) : materialProducts.length === 0 ? (
+          ) : filteredProducts.length === 0 ? (
             <EmptyState
-              title="No Materials Found"
-              description={`We couldn't find any construction materials matching "${searchQuery}".`}
+              title="No Construction Materials Found"
+              description={`No materials match your filters or query "${searchQuery}".`}
             />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {materialProducts.map((prod) => {
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+              {filteredProducts.map((prod) => {
+                const qtyInCart = getCartQuantity(prod.id);
                 const isWishlisted = wishlist.includes(prod.id);
                 return (
                   <div
                     key={prod.id}
-                    className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow"
+                    className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow group"
                   >
-                    {/* Top Studio Image Container */}
-                    <div className="relative bg-[#F3F6F6] h-56 w-full flex items-center justify-center p-4">
-                      {prod.bestseller && (
-                        <div className="absolute top-3 left-3 z-10 flex flex-col gap-1">
-                          <span className="bg-[#053A35] text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm">
-                            ⭐ Bestseller
-                          </span>
-                        </div>
+                    {/* Studio Image Header */}
+                    <div className="relative bg-[#F3F6F6] h-52 w-full flex items-center justify-center p-4">
+                      {prod.badge && (
+                        <span className="absolute top-3 left-3 z-10 bg-[#053A35] text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-xs">
+                          {prod.badge}
+                        </span>
                       )}
 
                       <button
                         type="button"
                         onClick={() => toggleWishlist(prod.id)}
-                        className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm shadow-sm flex items-center justify-center text-xs transition-colors hover:bg-white cursor-pointer"
-                        aria-label="Add to Wishlist"
+                        className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm shadow-sm flex items-center justify-center text-xs hover:bg-white cursor-pointer"
+                        aria-label="Wishlist"
                       >
                         {isWishlisted ? '❤️' : '🤍'}
                       </button>
 
-                      <img
-                        src={prod.imageUrl}
-                        alt={prod.name}
-                        className="max-h-48 object-contain drop-shadow-md cursor-pointer transition-transform duration-300 hover:scale-105"
-                        onClick={() => setSelectedSku(prod)}
-                      />
+                      {prod.imageUrl ? (
+                        <img
+                          src={prod.imageUrl}
+                          alt={prod.name}
+                          className="max-h-44 object-contain drop-shadow-sm cursor-pointer group-hover:scale-105 transition-transform duration-300"
+                          onClick={() => setSelectedSku(prod)}
+                        />
+                      ) : (
+                        <span className="text-4xl">📦</span>
+                      )}
+
+                      {/* QR Verified Badge Overlay */}
+                      {prod.qrVerified && (
+                        <span className="absolute bottom-2 right-2 bg-emerald-100/90 backdrop-blur-sm text-emerald-900 border border-emerald-300 text-[10px] font-black px-2 py-0.5 rounded-lg flex items-center gap-1">
+                          <span>🛡️</span>
+                          <span>QR Verified</span>
+                        </span>
+                      )}
                     </div>
 
-                    {/* Card Content Body */}
+                    {/* Card Details Body */}
                     <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                       <div className="space-y-1.5">
-                        <span className="text-[10px] font-black text-slate-400 tracking-widest uppercase">
-                          {prod.brand}
-                        </span>
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                            {prod.brand}
+                          </span>
+                          {prod.rating && (
+                            <span className="text-[11px] font-extrabold text-slate-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+                              <span>⭐</span>
+                              <span>{prod.rating}</span>
+                              <span className="text-slate-400 font-normal">({prod.reviewCount})</span>
+                            </span>
+                          )}
+                        </div>
+
                         <h3
                           onClick={() => setSelectedSku(prod)}
-                          className="font-heading font-extrabold text-base text-slate-900 leading-snug line-clamp-2 cursor-pointer hover:text-[#053A35]"
+                          className="font-heading font-black text-sm text-slate-900 leading-snug line-clamp-2 cursor-pointer hover:text-[#053A35]"
                         >
                           {prod.name}
                         </h3>
-                        <p className="text-xs text-slate-500 font-medium">{prod.specification}</p>
-
-                        <div className="flex items-center gap-1 text-xs pt-1">
-                          <span className="text-amber-500">⭐</span>
-                          <span className="font-extrabold text-slate-900">{prod.rating}</span>
-                          <span className="text-slate-400 font-medium">({prod.reviewCount} reviews)</span>
-                        </div>
+                        <p className="text-xs text-slate-500 font-medium line-clamp-1">
+                          {prod.specification}
+                        </p>
                       </div>
 
-                      {/* Pricing Row */}
+                      {/* Pricing Row & Delivery Tag */}
                       <div className="space-y-3 pt-2 border-t border-slate-100">
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-2xl font-black font-heading text-slate-900">
-                            {formatINR(prod.pricePaise)}
-                          </span>
-                          <span className="text-xs text-slate-400 line-through font-semibold">
-                            {formatINR(prod.originalPricePaise)}
-                          </span>
-                          <span className="text-xs font-extrabold text-emerald-700">
-                            {prod.discountPercent}% OFF
-                          </span>
+                        <div className="flex items-baseline justify-between">
+                          <div className="flex items-baseline gap-2">
+                            <span className="text-xl font-black font-heading text-slate-900">
+                              {formatINR(prod.pricePaise)}
+                            </span>
+                            {prod.mrpPaise && (
+                              <span className="text-xs text-slate-400 line-through font-semibold">
+                                {formatINR(prod.mrpPaise)}
+                              </span>
+                            )}
+                          </div>
+                          {prod.discountPercent && (
+                            <span className="text-[10px] font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
+                              {prod.discountPercent}% OFF
+                            </span>
+                          )}
                         </div>
 
-                        {/* Wholesale Gold Banner */}
-                        <div className="bg-amber-50 border border-amber-200/80 rounded-xl p-2.5 flex items-center justify-between text-xs font-bold text-amber-900">
-                          <span className="flex items-center gap-1">
-                            <span>👑</span>
-                            <span>Contractor Price</span>
-                          </span>
-                          <span className="font-black text-sm">{formatINR(prod.premiumPricePaise)}</span>
+                        <div className="text-[11px] font-extrabold text-emerald-700 flex items-center gap-1">
+                          <span>⚡</span>
+                          <span>{prod.deliveryTime || '60 Mins Express'}</span>
                         </div>
 
-                        <p className="text-xs text-slate-500 font-semibold flex items-center gap-1.5">
-                          <span>🚚</span>
-                          <span>{prod.deliverySpeed}</span>
-                        </p>
-
-                        {/* Add to Cart Button */}
-                        <button
-                          type="button"
-                          onClick={() => addToCart(prod)}
-                          className="w-full bg-[#053A35] hover:bg-[#032924] text-white font-extrabold text-xs py-3 rounded-xl transition-colors shadow-sm flex items-center justify-center gap-2 cursor-pointer border-none"
-                        >
-                          <span>🛒</span>
-                          <span>Add to Project Order</span>
-                        </button>
+                        {/* Inline Quantity Stepper / Add to Cart Action */}
+                        {qtyInCart > 0 ? (
+                          <div className="flex items-center justify-between bg-slate-100 rounded-2xl p-1 border border-slate-200">
+                            <button
+                              type="button"
+                              onClick={() => addToCart(prod, -1)}
+                              className="w-9 h-9 rounded-xl bg-white font-black text-slate-800 shadow-xs hover:bg-slate-50 cursor-pointer text-sm"
+                            >
+                              -
+                            </button>
+                            <span className="font-mono font-black text-slate-900 text-sm">
+                              {qtyInCart} {prod.unit}s
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => addToCart(prod, 1)}
+                              className="w-9 h-9 rounded-xl bg-white font-black text-slate-800 shadow-xs hover:bg-slate-50 cursor-pointer text-sm"
+                            >
+                              +
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => addToCart(prod, prod.minOrderQty || 1)}
+                            className="w-full bg-[#053A35] hover:bg-[#032924] text-white font-black text-xs py-3 rounded-2xl transition-colors shadow-xs flex items-center justify-center gap-2 cursor-pointer border-none"
+                          >
+                            <span>🛒</span>
+                            <span>Add to Order</span>
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -445,67 +720,190 @@ export function MaterialsPage() {
         </main>
       </div>
 
-      {/* Item Detail Modal */}
+      {/* Floating Mobile Cart Trigger Bar */}
+      {cartItemCount > 0 && (
+        <div className="fixed bottom-4 left-4 right-4 md:hidden z-40">
+          <button
+            type="button"
+            onClick={() => setIsCartDrawerOpen(true)}
+            className="w-full bg-[#053A35] text-white py-3.5 px-6 rounded-2xl font-black text-sm flex items-center justify-between shadow-2xl border border-emerald-800 cursor-pointer"
+          >
+            <div className="flex items-center gap-2">
+              <span className="bg-[#EFC41A] text-slate-950 px-2.5 py-0.5 rounded-full text-xs font-black">
+                {cartItemCount} items
+              </span>
+              <span>View Cart</span>
+            </div>
+            <span className="text-[#EFC41A] text-base">{formatINR(cartTotalPaise)} →</span>
+          </button>
+        </div>
+      )}
+
+      {/* Slide-over HomeRun Cart Drawer */}
+      {isCartDrawerOpen && (
+        <div className="fixed inset-0 z-50 overflow-hidden bg-slate-900/60 backdrop-blur-xs flex justify-end">
+          <div className="bg-white w-full max-w-md h-full shadow-2xl flex flex-col justify-between transform transition-transform animate-in slide-in-from-right duration-200">
+            {/* Drawer Header */}
+            <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+              <div className="flex items-center gap-2">
+                <span className="text-xl">🛒</span>
+                <h3 className="font-heading font-black text-lg text-slate-900">
+                  Your HomeRun Order
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCartDrawerOpen(false)}
+                className="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 font-bold text-slate-700 flex items-center justify-center text-sm cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Free Delivery Progress Banner */}
+            <div className="bg-emerald-50 border-b border-emerald-100 p-4 text-xs font-bold text-emerald-900 space-y-1.5">
+              {remainingForFreeDelivery > 0 ? (
+                <p>
+                  Add <span className="font-black text-[#053A35]">{formatINR(remainingForFreeDelivery)}</span> more for <span className="underline">FREE 60-Min Express Delivery</span>!
+                </p>
+              ) : (
+                <p className="flex items-center gap-1 text-emerald-800">
+                  <span>🎉</span>
+                  <span>You qualified for FREE 60-Minute Express Site Delivery!</span>
+                </p>
+              )}
+              <div className="w-full bg-emerald-200 h-2 rounded-full overflow-hidden">
+                <div
+                  className="bg-[#053A35] h-full transition-all duration-300"
+                  style={{
+                    width: `${Math.min(100, (cartTotalPaise / freeDeliveryThresholdPaise) * 100)}%`,
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Cart Items List */}
+            <div className="flex-1 overflow-y-auto p-5 divide-y divide-slate-100">
+              {cart.length === 0 ? (
+                <div className="text-center py-12 space-y-3">
+                  <span className="text-5xl block">🛒</span>
+                  <p className="font-bold text-slate-700 text-sm">Your order cart is empty.</p>
+                  <p className="text-xs text-slate-400">
+                    Add UltraTech cement, CenturyPly, or Polycab wires for 60-min delivery.
+                  </p>
+                </div>
+              ) : (
+                cart.map((item) => (
+                  <div key={item.sku.id} className="py-4 flex gap-3 items-center">
+                    {item.sku.imageUrl ? (
+                      <img
+                        src={item.sku.imageUrl}
+                        alt={item.sku.name}
+                        className="w-14 h-14 object-contain bg-slate-50 p-1 rounded-xl border border-slate-200 shrink-0"
+                      />
+                    ) : (
+                      <div className="w-14 h-14 bg-slate-100 rounded-xl flex items-center justify-center text-xl shrink-0">
+                        📦
+                      </div>
+                    )}
+                    <div className="flex-1 space-y-1">
+                      <h4 className="font-bold text-xs text-slate-900 leading-snug line-clamp-1">
+                        {item.sku.name}
+                      </h4>
+                      <p className="text-[11px] text-slate-500 font-semibold">
+                        {formatINR(item.sku.pricePaise)} / {item.sku.unit}
+                      </p>
+
+                      <div className="flex items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => addToCart(item.sku, -1)}
+                          className="w-6 h-6 rounded bg-slate-200 font-black text-slate-700 text-xs"
+                        >
+                          -
+                        </button>
+                        <span className="font-mono font-bold text-xs text-slate-900">
+                          {item.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => addToCart(item.sku, 1)}
+                          className="w-6 h-6 rounded bg-slate-200 font-black text-slate-700 text-xs"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className="font-black text-xs text-slate-900 block">
+                        {formatINR(item.sku.pricePaise * item.quantity)}
+                      </span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Drawer Footer & Checkout */}
+            {cart.length > 0 && (
+              <div className="p-5 border-t border-slate-200 bg-slate-50 space-y-4">
+                {/* Delivery Time Slot Selector */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-black text-slate-700 block">
+                    Choose Delivery Window:
+                  </label>
+                  <select
+                    value={deliverySlot}
+                    onChange={(e) => setDeliverySlot(e.target.value)}
+                    className="w-full bg-white border border-slate-300 rounded-xl p-2 text-xs font-bold text-slate-900 focus:outline-none"
+                  >
+                    <option value="60-Min Instant Express">⚡ 60-Min Instant Express (560001)</option>
+                    <option value="Today by 5:00 PM">Today by 5:00 PM Slot</option>
+                    <option value="Tomorrow Morning 9 AM">Tomorrow Morning 9:00 AM</option>
+                  </select>
+                </div>
+
+                <div className="flex justify-between items-center text-base font-black text-slate-900 pt-1">
+                  <span>Total Payable:</span>
+                  <span className="text-[#053A35] text-xl font-heading">
+                    {formatINR(cartTotalPaise)}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCheckoutSuccess(true);
+                    setCart([]);
+                    setTimeout(() => {
+                      setIsCheckoutSuccess(false);
+                      setIsCartDrawerOpen(false);
+                    }, 2500);
+                  }}
+                  className="w-full bg-[#053A35] hover:bg-[#032924] text-white font-black py-3.5 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-md cursor-pointer border-none"
+                >
+                  <span>⚡</span>
+                  <span>Confirm HomeRun Express Order</span>
+                </button>
+
+                {isCheckoutSuccess && (
+                  <div className="p-3 bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-xl text-center text-xs font-bold animate-in fade-in">
+                    🎉 Order placed successfully! Delivery scheduled via {deliverySlot}.
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Detail Modal */}
       <MaterialDetailModal
         sku={selectedSku}
         isOpen={Boolean(selectedSku)}
         onClose={() => setSelectedSku(null)}
         onAddToCart={addToCart}
       />
-
-      {/* Delivery Schedule & Cart Modal */}
-      <Modal
-        isOpen={isCheckoutModalOpen}
-        onClose={() => setIsCheckoutModalOpen(false)}
-        title="Delivery Schedule &amp; Order Summary"
-      >
-        <div className="space-y-4">
-          <div className="divide-y divide-slate-100">
-            {cart.map((item) => (
-              <div key={item.sku.id} className="py-2 flex justify-between items-center text-xs">
-                <div>
-                  <p className="font-bold text-slate-900">{item.sku.name}</p>
-                  <p className="text-slate-500">
-                    Qty: {item.quantity} {item.sku.unit}s
-                  </p>
-                </div>
-                <p className="font-bold text-[#053A35]">
-                  {formatINR(item.sku.pricePaise * item.quantity)}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <div className="pt-3 border-t border-slate-100">
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              Preferred Site Delivery Date
-            </label>
-            <input
-              type="date"
-              value={deliveryDate}
-              onChange={(e) => setDeliveryDate(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-xs font-semibold"
-            />
-          </div>
-
-          <div className="flex justify-between items-center pt-2 font-bold text-base text-slate-900">
-            <span>Total Payable:</span>
-            <span className="text-[#053A35]">{formatINR(cartTotalPaise)}</span>
-          </div>
-
-          <button
-            type="button"
-            className="w-full bg-[#053A35] hover:bg-[#032924] text-white font-bold py-3 rounded-xl text-xs"
-            onClick={() => {
-              alert(`Order delivery scheduled for ${deliveryDate}.`);
-              setCart([]);
-              setIsCheckoutModalOpen(false);
-            }}
-          >
-            Confirm &amp; Schedule Delivery
-          </button>
-        </div>
-      </Modal>
     </div>
   );
 }

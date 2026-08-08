@@ -173,7 +173,7 @@ export function FeaturedDiscovery() {
                 className="w-full h-full object-cover"
               />
               <div className="absolute top-3 left-3">
-                <Badge variant="info" className="bg-slate-900/80 backdrop-blur-sm text-white font-bold text-[10px] uppercase tracking-wider">
+                <Badge variant="secondary" className="bg-slate-900/80 backdrop-blur-sm text-white font-bold text-[10px] uppercase tracking-wider">
                   🛠️ Service
                 </Badge>
               </div>
