@@ -190,7 +190,7 @@ export function MaterialsPage() {
       <div className="bg-[#EF0000] text-white text-xs font-black py-2 px-4 text-center tracking-wide flex items-center justify-center gap-2">
         <span>⚡ 60-MINUTE EXPRESS DELIVERY IN BANGALORE</span>
         <span className="hidden md:inline">•</span>
-        <span className="hidden md:inline">100% QR-CODE AUTHENTICITY GUARANTEE</span>
+        <span className="hidden md:inline">DIRECT MANUFACTURER WARRANTY</span>
         <span className="hidden md:inline">•</span>
         <span className="hidden md:inline">FACTORY DIRECT PRICES</span>
       </div>
@@ -478,31 +478,6 @@ export function MaterialsPage() {
       {/* Sponsored Banner Placement (Immediately after Categories) */}
       <SponsoredBanner campaign={SPONSORED_BANNERS.find((b) => b.isActive)} />
 
-      {/* HomeRun QR Code Authenticity Section */}
-      <section className="max-w-7xl mx-auto px-4 md:px-8 pt-8">
-        <div className="bg-gradient-to-r from-amber-50 via-amber-100/60 to-amber-50 border border-amber-200/90 rounded-3xl p-5 md:p-6 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xs">
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-amber-400 flex items-center justify-center text-2xl shrink-0 shadow-sm">
-              📱
-            </div>
-            <div className="space-y-1">
-              <h3 className="font-heading font-black text-base md:text-lg text-amber-950">
-                100% QR Verified Authenticity Guarantee
-              </h3>
-              <p className="text-xs md:text-sm text-amber-900/90 font-medium">
-                Every bag of UltraTech, CenturyPly sheet, or Polycab wire coil delivered by HomeRun
-                features an official manufacturer QR seal. Scan on delivery to verify batch quality
-                certificates.
-              </p>
-            </div>
-          </div>
-          <div className="shrink-0 flex items-center gap-2 bg-amber-900 text-white font-extrabold text-xs px-4 py-2.5 rounded-2xl">
-            <span>🛡️</span>
-            <span>Zero Counterfeit Guarantee</span>
-          </div>
-        </div>
-      </section>
-
       {/* Main 2-Column Catalog & Filter Layout */}
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Sidebar Filters */}
@@ -717,7 +692,7 @@ export function MaterialsPage() {
                       {prod.qrVerified && (
                         <span className="absolute bottom-2 right-2 bg-emerald-100/90 backdrop-blur-sm text-emerald-900 border border-emerald-300 text-[10px] font-black px-2 py-0.5 rounded-lg flex items-center gap-1">
                           <span>🛡️</span>
-                          <span>QR Verified</span>
+                          <span>Manufacturer Direct</span>
                         </span>
                       )}
                     </div>

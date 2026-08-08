@@ -39,7 +39,7 @@ export function MaterialDetailModal({
             {sku.qrVerified && (
               <span className="bg-emerald-100 text-emerald-800 text-[11px] font-black px-2.5 py-1 rounded-md flex items-center gap-1 border border-emerald-300">
                 <span>🛡️</span>
-                <span>100% QR Verified Authentic</span>
+                <span>Direct Manufacturer Seal</span>
               </span>
             )}
           </div>

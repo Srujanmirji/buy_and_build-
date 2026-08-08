@@ -3,6 +3,14 @@ import { ContactPanel } from '@buybuild/ui/ContactPanel';
 import { ServiceDetailModal } from './components/ServiceDetailModal';
 import { SERVICE_PROVIDERS } from './fixtures';
 import type { ServiceProvider } from './types';
+import { ServiceSponsoredStrip } from './components/ServiceSponsoredStrip';
+import { ServiceSidebarAd } from './components/ServiceSidebarAd';
+import { ServiceAdvertiseModal } from './components/ServiceAdvertiseModal';
+import {
+  SERVICE_FEATURED_STRIP_ADS,
+  SERVICE_SPONSORED_PROVIDERS,
+  SERVICE_SIDEBAR_ADS,
+} from './ads/serviceAdFixtures';
 
 export function ServicesPage() {
   const [providers, setProviders] = useState<ServiceProvider[]>(SERVICE_PROVIDERS);
@@ -12,6 +20,7 @@ export function ServicesPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<string | null>('All');
   const [activeTab, setActiveTab] = useState<'all' | 'today' | 'rated'>('all');
+  const [isAdvertiseModalOpen, setIsAdvertiseModalOpen] = useState(false);
 
   useEffect(() => {
     document.title = 'Local Services Directory — Buy N Build';
@@ -81,12 +90,15 @@ export function ServicesPage() {
       <div className="fixed right-0 top-1/2 -translate-y-1/2 z-40 hidden lg:flex flex-col gap-2">
         <button
           type="button"
+          onClick={() => setIsAdvertiseModalOpen(true)}
+          aria-label="Advertise With Us"
           className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs px-2 py-4 rounded-l-xl tracking-wider uppercase shadow-lg border-none cursor-pointer [writing-mode:vertical-rl]"
         >
-          📢 Advertise
+          📢 Advertise With Us
         </button>
         <button
           type="button"
+          aria-label="Free Provider Listing"
           className="bg-[#053A35] hover:bg-[#032924] text-white font-black text-xs px-2 py-4 rounded-l-xl tracking-wider uppercase shadow-lg border-none cursor-pointer [writing-mode:vertical-rl]"
         >
           📑 Free Listing
@@ -150,6 +162,12 @@ export function ServicesPage() {
           </div>
         </div>
       </div>
+
+      {/* Sponsored Provider Strip Placement (Immediately below Search Hero section) */}
+      <ServiceSponsoredStrip
+        campaigns={SERVICE_FEATURED_STRIP_ADS}
+        onSelectCampaign={() => setSelectedProvider(providers[0])}
+      />
 
       {/* Hero Category Banners Row */}
       <div className="max-w-7xl mx-auto px-4 md:px-8 pt-8">
@@ -246,7 +264,9 @@ export function ServicesPage() {
               <span className="text-[10px] font-black tracking-widest text-emerald-200 block uppercase">
                 CONTRACTORS
               </span>
-              <span className="font-extrabold text-sm leading-tight block mt-1">Book Now</span>
+              <span className="font-extrabold text-sm leading-tight block mt-1">
+                Contact Provider
+              </span>
             </div>
             <span className="relative z-10 text-white font-bold text-lg">›</span>
           </div>
@@ -332,220 +352,341 @@ export function ServicesPage() {
           </div>
         </div>
 
-        {/* Directory Provider List */}
-        <div className="space-y-6">
-          {/* Card 1: Ramesh Kumar */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 hover:shadow-md transition-shadow grid grid-cols-1 md:grid-cols-12 gap-5">
-            <div className="md:col-span-4 relative h-48 md:h-full min-h-[180px] rounded-xl overflow-hidden bg-slate-100">
-              <img
-                src="/ramesh_electrician.jpg"
-                alt="Ramesh Kumar - Master Electrician"
-                className="w-full h-full object-cover"
-              />
-              <button
-                type="button"
-                aria-label="Wishlist"
-                className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 backdrop-blur-xs text-slate-700 flex items-center justify-center text-xs shadow-sm hover:bg-white transition-colors cursor-pointer"
-              >
-                🤍
-              </button>
-            </div>
-
-            <div className="md:col-span-8 flex flex-col justify-between space-y-3">
-              <div>
-                <h3 className="font-heading font-extrabold text-xl text-slate-900 flex items-center gap-1.5">
-                  <span className="text-emerald-600 text-lg">👍</span>
-                  <span>Ramesh Kumar - Master Electrician</span>
-                </h3>
-
-                <div className="flex items-center gap-2.5 mt-1.5">
-                  <span className="bg-emerald-700 text-white text-xs font-black px-2 py-0.5 rounded flex items-center gap-1">
-                    <span>4.9</span>
-                    <span>★</span>
-                  </span>
-                  <span className="text-xs font-semibold text-slate-500">142 Ratings</span>
-                  <span className="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
-                    <span>✓</span>
-                    <span>Verified</span>
-                  </span>
-                </div>
-
-                <p className="text-xs text-slate-500 font-medium mt-2">
-                  📍 HITEC City (4km) • Less than 5 mins walk to Metro
-                </p>
-
-                <div className="flex flex-wrap gap-1.5 mt-3">
-                  <span className="bg-slate-100 text-slate-700 text-[11px] font-semibold px-2.5 py-1 rounded-md border border-slate-200/60">
-                    Panel Upgrades
-                  </span>
-                  <span className="bg-slate-100 text-slate-700 text-[11px] font-semibold px-2.5 py-1 rounded-md border border-slate-200/60">
-                    Smart Wiring
-                  </span>
-                  <span className="bg-slate-100 text-slate-700 text-[11px] font-semibold px-2.5 py-1 rounded-md border border-slate-200/60">
-                    Troubleshooting
-                  </span>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2.5">
+        {/* Main 2-Column Section: Service Providers + Directory Sidebar */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          {/* Directory Provider List */}
+          <main className="lg:col-span-8 space-y-6">
+            {/* Card 1: Ramesh Kumar */}
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 hover:shadow-md transition-shadow grid grid-cols-1 md:grid-cols-12 gap-5">
+              <div className="md:col-span-4 relative h-48 md:h-full min-h-[180px] rounded-xl overflow-hidden bg-slate-100">
+                <img
+                  src="/ramesh_electrician.jpg"
+                  alt="Ramesh Kumar - Master Electrician"
+                  className="w-full h-full object-cover"
+                />
                 <button
                   type="button"
-                  onClick={() => handleRevealContact(providers[0]?.id || 'srv-1')}
-                  className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 border-none shadow-xs"
+                  aria-label="Wishlist"
+                  className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 backdrop-blur-xs text-slate-700 flex items-center justify-center text-xs shadow-sm hover:bg-white transition-colors cursor-pointer"
                 >
-                  <span>📞</span>
-                  <span>
-                    {providers[0]?.contactState.status === 'unlocked'
-                      ? providers[0].contactState.phone
-                      : '+91 98••• ••210'}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedProvider(providers[0] || null)}
-                  className="px-5 py-2 bg-[#053A35] hover:bg-[#032924] text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
-                >
-                  Book Now
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedProvider(providers[0] || null)}
-                  className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
-                >
-                  <span>💬</span>
-                  <span>WhatsApp</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedProvider(providers[0] || null)}
-                  className="text-xs text-[#053A35] font-bold hover:underline ml-auto cursor-pointer"
-                >
-                  View Provider Profile &amp; Portfolio →
+                  🤍
                 </button>
               </div>
-            </div>
-          </div>
 
-          {/* Card 2: Priya Sharma Tech Services */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 hover:shadow-md transition-shadow grid grid-cols-1 md:grid-cols-12 gap-5">
-            <div className="md:col-span-4 relative h-48 md:h-full min-h-[180px] rounded-xl overflow-hidden bg-slate-100">
-              <img
-                src="/priya_tech_services.jpg"
-                alt="Priya Sharma Tech Services"
-                className="w-full h-full object-cover"
-              />
-            </div>
+              <div className="md:col-span-8 flex flex-col justify-between space-y-3">
+                <div>
+                  <h3 className="font-heading font-extrabold text-xl text-slate-900 flex items-center gap-1.5">
+                    <span className="text-emerald-600 text-lg">👍</span>
+                    <span>Ramesh Kumar - Master Electrician</span>
+                  </h3>
 
-            <div className="md:col-span-8 flex flex-col justify-between space-y-3">
-              <div>
-                <h3 className="font-heading font-extrabold text-xl text-slate-900 flex items-center gap-1.5">
-                  <span className="text-emerald-600 text-lg">👍</span>
-                  <span>Priya Sharma Tech Services</span>
-                </h3>
+                  <div className="flex items-center gap-2.5 mt-1.5">
+                    <span className="bg-emerald-700 text-white text-xs font-black px-2 py-0.5 rounded flex items-center gap-1">
+                      <span>4.9</span>
+                      <span>★</span>
+                    </span>
+                    <span className="text-xs font-semibold text-slate-500">142 Ratings</span>
+                    <span className="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
+                      <span>✓</span>
+                      <span>Verified</span>
+                    </span>
+                  </div>
 
-                <div className="flex items-center gap-2.5 mt-1.5">
-                  <span className="bg-emerald-700 text-white text-xs font-black px-2 py-0.5 rounded flex items-center gap-1">
-                    <span>4.7</span>
-                    <span>★</span>
-                  </span>
-                  <span className="text-xs font-semibold text-slate-500">89 Ratings</span>
-                  <span className="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
-                    <span>✓</span>
-                    <span>Verified</span>
-                  </span>
+                  <p className="text-xs text-slate-500 font-medium mt-2">
+                    📍 HITEC City (4km) • Less than 5 mins walk to Metro
+                  </p>
+
+                  <div className="flex flex-wrap gap-1.5 mt-3">
+                    <span className="bg-slate-100 text-slate-700 text-[11px] font-semibold px-2.5 py-1 rounded-md border border-slate-200/60">
+                      Panel Upgrades
+                    </span>
+                    <span className="bg-slate-100 text-slate-700 text-[11px] font-semibold px-2.5 py-1 rounded-md border border-slate-200/60">
+                      Smart Wiring
+                    </span>
+                    <span className="bg-slate-100 text-slate-700 text-[11px] font-semibold px-2.5 py-1 rounded-md border border-slate-200/60">
+                      Troubleshooting
+                    </span>
+                  </div>
                 </div>
 
-                <p className="text-xs text-slate-500 font-medium mt-2">
-                  📍 Gachibowli (7km) • Near Station
-                </p>
+                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleRevealContact(providers[0]?.id || 'srv-1')}
+                    className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 border-none shadow-xs"
+                  >
+                    <span>📞</span>
+                    <span>
+                      {providers[0]?.contactState.status === 'unlocked'
+                        ? providers[0].contactState.phone
+                        : '+91 98••• ••210'}
+                    </span>
+                  </button>
 
-                <div className="flex flex-wrap gap-1.5 mt-3">
-                  <span className="bg-slate-100 text-slate-700 text-[11px] font-semibold px-2.5 py-1 rounded-md border border-slate-200/60">
-                    IoT Setup
-                  </span>
-                  <span className="bg-slate-100 text-slate-700 text-[11px] font-semibold px-2.5 py-1 rounded-md border border-slate-200/60">
-                    Commercial Lighting
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedProvider(providers[0] || null)}
+                    className="px-5 py-2 bg-[#053A35] hover:bg-[#032924] text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
+                  >
+                    Contact Provider
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedProvider(providers[0] || null)}
+                    className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
+                  >
+                    <span>💬</span>
+                    <span>WhatsApp</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedProvider(providers[0] || null)}
+                    className="text-xs text-[#053A35] font-bold hover:underline ml-auto cursor-pointer"
+                  >
+                    View Provider Profile &amp; Portfolio →
+                  </button>
                 </div>
               </div>
-
-              <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => handleRevealContact(providers[1]?.id || 'srv-2')}
-                  className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 border-none shadow-xs"
-                >
-                  <span>📞</span>
-                  <span>
-                    {providers[1]?.contactState.status === 'unlocked'
-                      ? providers[1].contactState.phone
-                      : '+91 97••• ••882'}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedProvider(providers[1] || null)}
-                  className="px-5 py-2 bg-[#053A35] hover:bg-[#032924] text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
-                >
-                  Book Now
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedProvider(providers[1] || null)}
-                  className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
-                >
-                  <span>💬</span>
-                  <span>WhatsApp</span>
-                </button>
-              </div>
             </div>
-          </div>
 
-          {/* Card 3: BuildRight Architects & Interior Designers */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 hover:shadow-md transition-shadow grid grid-cols-1 md:grid-cols-12 gap-5">
-            <div className="md:col-span-4 relative h-48 md:h-full min-h-[180px] rounded-xl overflow-hidden bg-slate-100">
-              <img
-                src="/electrical_plumbing_works.jpg"
-                alt="BuildRight Architects & Interior Designers"
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div className="md:col-span-8 flex flex-col justify-between space-y-3">
-              <div>
-                <h3 className="font-heading font-extrabold text-xl text-slate-900">
-                  BuildRight Architects &amp; Interior Designers
-                </h3>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="bg-emerald-700 text-white text-xs font-black px-2 py-0.5 rounded">
-                    4.8 ★
-                  </span>
-                  <span className="text-xs text-slate-500 font-semibold">
-                    Architects &amp; Interior Designers
-                  </span>
-                </div>
-              </div>
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => setSelectedProvider(providers[0] || null)}
-                  className="text-xs text-[#053A35] font-bold hover:underline cursor-pointer"
-                >
-                  View Provider Profile &amp; Portfolio →
-                </button>
-                <ContactPanel
-                  contactState={providers[0]?.contactState || { status: 'locked' }}
-                  ownerName="BuildRight Lead"
-                  ownerRole="Architect"
-                  onReveal={() => handleRevealContact(providers[0]?.id || 'srv-1')}
+            {/* Card 2: Priya Sharma Tech Services */}
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 hover:shadow-md transition-shadow grid grid-cols-1 md:grid-cols-12 gap-5">
+              <div className="md:col-span-4 relative h-48 md:h-full min-h-[180px] rounded-xl overflow-hidden bg-slate-100">
+                <img
+                  src="/priya_tech_services.jpg"
+                  alt="Priya Sharma Tech Services"
+                  className="w-full h-full object-cover"
                 />
               </div>
+
+              <div className="md:col-span-8 flex flex-col justify-between space-y-3">
+                <div>
+                  <h3 className="font-heading font-extrabold text-xl text-slate-900 flex items-center gap-1.5">
+                    <span className="text-emerald-600 text-lg">👍</span>
+                    <span>Priya Sharma Tech Services</span>
+                  </h3>
+
+                  <div className="flex items-center gap-2.5 mt-1.5">
+                    <span className="bg-emerald-700 text-white text-xs font-black px-2 py-0.5 rounded flex items-center gap-1">
+                      <span>4.7</span>
+                      <span>★</span>
+                    </span>
+                    <span className="text-xs font-semibold text-slate-500">89 Ratings</span>
+                    <span className="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
+                      <span>✓</span>
+                      <span>Verified</span>
+                    </span>
+                  </div>
+
+                  <p className="text-xs text-slate-500 font-medium mt-2">
+                    📍 Gachibowli (7km) • Near Station
+                  </p>
+
+                  <div className="flex flex-wrap gap-1.5 mt-3">
+                    <span className="bg-slate-100 text-slate-700 text-[11px] font-semibold px-2.5 py-1 rounded-md border border-slate-200/60">
+                      IoT Setup
+                    </span>
+                    <span className="bg-slate-100 text-slate-700 text-[11px] font-semibold px-2.5 py-1 rounded-md border border-slate-200/60">
+                      Commercial Lighting
+                    </span>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleRevealContact(providers[1]?.id || 'srv-2')}
+                    className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 border-none shadow-xs"
+                  >
+                    <span>📞</span>
+                    <span>
+                      {providers[1]?.contactState.status === 'unlocked'
+                        ? providers[1].contactState.phone
+                        : '+91 97••• ••882'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedProvider(providers[1] || null)}
+                    className="px-5 py-2 bg-[#053A35] hover:bg-[#032924] text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
+                  >
+                    Contact Provider
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedProvider(providers[1] || null)}
+                    className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
+                  >
+                    <span>💬</span>
+                    <span>WhatsApp</span>
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
+
+            {/* Sponsored Provider Card Placement (Injected after organic providers) */}
+            {(() => {
+              const activeSponsoredProvider = SERVICE_SPONSORED_PROVIDERS.find((c) => c.active);
+              if (!activeSponsoredProvider) return null;
+              return (
+                <div
+                  data-testid="sponsored-provider-card"
+                  className="bg-white rounded-2xl border border-amber-300/80 shadow-xs p-5 hover:shadow-md transition-shadow grid grid-cols-1 md:grid-cols-12 gap-5"
+                >
+                  <div className="md:col-span-4 relative h-48 md:h-full min-h-[180px] rounded-xl overflow-hidden bg-slate-100">
+                    <img
+                      src={activeSponsoredProvider.image || '/trade_contractor_banner.jpg'}
+                      alt={activeSponsoredProvider.headline}
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute top-2.5 left-2.5">
+                      <span className="bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
+                        <span>⚡</span>
+                        <span>{activeSponsoredProvider.disclosureLabel} Provider</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="md:col-span-8 flex flex-col justify-between space-y-3 text-left">
+                    <div>
+                      <span className="text-[10px] font-black text-amber-900 bg-amber-100 px-2 py-0.5 rounded uppercase tracking-wider block w-fit mb-1">
+                        Sponsored by {activeSponsoredProvider.advertiserName}
+                      </span>
+                      <h3
+                        onClick={() => setSelectedProvider(providers[0])}
+                        className="font-heading font-extrabold text-xl text-slate-900 cursor-pointer hover:text-[#053A35]"
+                      >
+                        {activeSponsoredProvider.headline}
+                      </h3>
+
+                      <div className="flex items-center gap-2.5 mt-1.5">
+                        <span className="bg-amber-500 text-slate-950 text-xs font-black px-2 py-0.5 rounded flex items-center gap-1">
+                          <span>4.9</span>
+                          <span>★</span>
+                        </span>
+                        <span className="text-xs font-semibold text-slate-500">
+                          120+ Verified Reviews
+                        </span>
+                        <span className="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
+                          <span>✓</span>
+                          <span>Verified</span>
+                        </span>
+                      </div>
+
+                      <p className="text-xs text-slate-500 font-medium mt-2">
+                        {activeSponsoredProvider.supportingText}
+                      </p>
+                    </div>
+
+                    <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedProvider(providers[0])}
+                        className="px-5 py-2 bg-[#053A35] hover:bg-[#032924] text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
+                      >
+                        Contact Provider
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedProvider(providers[0])}
+                        className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                      >
+                        View Profile →
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Card 3: BuildRight Architects & Interior Designers */}
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 hover:shadow-md transition-shadow grid grid-cols-1 md:grid-cols-12 gap-5">
+              <div className="md:col-span-4 relative h-48 md:h-full min-h-[180px] rounded-xl overflow-hidden bg-slate-100">
+                <img
+                  src="/electrical_plumbing_works.jpg"
+                  alt="BuildRight Architects & Interior Designers"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="md:col-span-8 flex flex-col justify-between space-y-3">
+                <div>
+                  <h3 className="font-heading font-extrabold text-xl text-slate-900">
+                    BuildRight Architects &amp; Interior Designers
+                  </h3>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="bg-emerald-700 text-white text-xs font-black px-2 py-0.5 rounded">
+                      4.8 ★
+                    </span>
+                    <span className="text-xs text-slate-500 font-semibold">
+                      Architects &amp; Interior Designers
+                    </span>
+                  </div>
+                </div>
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedProvider(providers[0] || null)}
+                    className="text-xs text-[#053A35] font-bold hover:underline cursor-pointer"
+                  >
+                    View Provider Profile &amp; Portfolio →
+                  </button>
+                  <ContactPanel
+                    contactState={providers[0]?.contactState || { status: 'locked' }}
+                    ownerName="BuildRight Lead"
+                    ownerRole="Architect"
+                    onReveal={() => handleRevealContact(providers[0]?.id || 'srv-1')}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Mobile Sidebar Ad Placement (Shown below results on mobile screens) */}
+            <ServiceSidebarAd
+              campaign={SERVICE_SIDEBAR_ADS.find((b) => b.active)}
+              className="block lg:hidden"
+            />
+          </main>
+
+          {/* Directory Insights & Ad Sidebar */}
+          <aside className="lg:col-span-4 space-y-6">
+            {/* Widget: Directory Stats */}
+            <div className="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-xs space-y-4">
+              <div className="border-b border-slate-100 pb-3">
+                <h4 className="font-heading font-extrabold text-base text-slate-900 flex items-center gap-2">
+                  <span>📊</span>
+                  <span>Trade Verification Stats</span>
+                </h4>
+                <p className="text-xs text-slate-500 font-medium mt-0.5">
+                  Verified trade partners in {selectedCity}
+                </p>
+              </div>
+
+              <div className="space-y-3 text-xs">
+                <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200/70">
+                  <span className="font-bold text-slate-700">Verified Contractors</span>
+                  <span className="font-black text-[#053A35]">1,240+</span>
+                </div>
+                <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200/70">
+                  <span className="font-bold text-slate-700">Licensed Electricians</span>
+                  <span className="font-black text-[#053A35]">890+</span>
+                </div>
+                <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200/70">
+                  <span className="font-bold text-slate-700">Architectural Practices</span>
+                  <span className="font-black text-[#053A35]">450+</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Desktop Sidebar Ad Placement (Shown below verified stats on desktop) */}
+            <ServiceSidebarAd
+              campaign={SERVICE_SIDEBAR_ADS.find((b) => b.active)}
+              className="hidden lg:block"
+            />
+          </aside>
         </div>
       </div>
 
@@ -555,6 +696,12 @@ export function ServicesPage() {
         isOpen={Boolean(selectedProvider)}
         onClose={() => setSelectedProvider(null)}
         onRevealContact={handleRevealContact}
+      />
+
+      {/* Advertise With Us Modal */}
+      <ServiceAdvertiseModal
+        isOpen={isAdvertiseModalOpen}
+        onClose={() => setIsAdvertiseModalOpen(false)}
       />
     </div>
   );
