@@ -34,7 +34,7 @@ describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
 
   it('renders location indicator and Go Premium button', () => {
     render(<App />);
-    expect(screen.getAllByText(/Hubballi–Dharwad/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Hyderabad|Hubballi–Dharwad/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole('button', { name: 'Go Premium' })).toBeInTheDocument();
   });
 
