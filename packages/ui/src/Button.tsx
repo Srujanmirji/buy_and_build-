@@ -37,11 +37,19 @@ export function Button({
     lg: 'px-6 py-3 text-base min-h-[48px]',
   };
 
+  let computedVariantClass = variantStyles[variant];
+  if (className.includes('bg-')) {
+    computedVariantClass = computedVariantClass.replace(/\bbg-[^\s]+/g, '').trim();
+  }
+  if (className.includes('text-')) {
+    computedVariantClass = computedVariantClass.replace(/\btext-[^\s]+/g, '').trim();
+  }
+
   return (
     <button
       type={type}
       disabled={disabled || isLoading}
-      className={`${baseStyles} ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
+      className={`${baseStyles} ${computedVariantClass} ${sizeStyles[size]} ${className}`}
       {...props}
     >
       {isLoading ? (

@@ -29,14 +29,14 @@ export default {
           on: '#eff1f2',
         },
         primary: {
-          DEFAULT: '#005e50',
-          container: '#087968',
-          fixed: '#98f3de',
-          'fixed-dim': '#7cd7c2',
+          DEFAULT: '#d97706',
+          container: '#f59e0b',
+          fixed: '#fef3c7',
+          'fixed-dim': '#fcd34d',
         },
         'on-primary': {
           DEFAULT: '#ffffff',
-          container: '#a3fee9',
+          container: '#0f172a',
         },
         secondary: {
           DEFAULT: '#7e5700',

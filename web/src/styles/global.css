@@ -6,8 +6,8 @@
   :root {
     --color-surface: #f8fafb;
     --color-surface-container: #ffffff;
-    --color-primary: #005e50;
-    --color-on-primary: #ffffff;
+    --color-primary: #f59e0b;
+    --color-on-primary: #0f172a;
     --color-text-primary: #101d2d;
     --color-text-secondary: #3e4946;
   }
@@ -24,7 +24,7 @@
 
   /* Accessible visible focus indicator */
   :focus-visible {
-    outline: 2px solid #005e50;
+    outline: 2px solid #f59e0b;
     outline-offset: 2px;
   }
 }

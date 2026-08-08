@@ -79,7 +79,7 @@ describe('Task 05 — Feature Routes & URL State Integration', () => {
 
     render(<RouterProvider router={memoryRouter2} />);
     expect(
-      screen.getByRole('heading', { name: 'Seller & Provider Dashboard' }),
+      screen.getByRole('heading', { name: /Grow Your Business with Buy & Build/i }),
     ).toBeInTheDocument();
   });
 });
