@@ -1,0 +1,413 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>UltraBuild PPC Cement - Buy &amp; Build</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "surface-container-lowest": "#ffffff",
+                      "inverse-surface": "#2e3132",
+                      "inverse-on-surface": "#eff1f2",
+                      "surface-container-low": "#f2f4f5",
+                      "on-primary-fixed-variant": "#005144",
+                      "primary": "#005e50",
+                      "inverse-primary": "#7cd7c2",
+                      "surface-container-high": "#e6e8e9",
+                      "primary-fixed": "#98f3de",
+                      "surface": "#f8fafb",
+                      "on-tertiary-fixed-variant": "#3b4859",
+                      "on-secondary-fixed": "#281900",
+                      "on-error": "#ffffff",
+                      "tertiary-container": "#5f6c7f",
+                      "outline-variant": "#bdc9c5",
+                      "on-tertiary-fixed": "#0f1c2c",
+                      "error": "#ba1a1a",
+                      "on-tertiary-container": "#e4edff",
+                      "tertiary-fixed-dim": "#bac7dd",
+                      "surface-variant": "#e1e3e4",
+                      "on-error-container": "#93000a",
+                      "surface-container": "#eceeef",
+                      "secondary": "#7e5700",
+                      "outline": "#6e7a76",
+                      "primary-container": "#087968",
+                      "on-secondary-fixed-variant": "#5f4100",
+                      "tertiary": "#475466",
+                      "on-surface-variant": "#3e4946",
+                      "on-tertiary": "#ffffff",
+                      "surface-tint": "#006b5b",
+                      "secondary-fixed": "#ffdeac",
+                      "on-primary": "#ffffff",
+                      "on-secondary": "#ffffff",
+                      "on-secondary-container": "#6f4c00",
+                      "secondary-fixed-dim": "#feba39",
+                      "on-surface": "#191c1d",
+                      "on-background": "#191c1d",
+                      "surface-bright": "#f8fafb",
+                      "secondary-container": "#feba39",
+                      "background": "#f8fafb",
+                      "tertiary-fixed": "#d6e3fa",
+                      "surface-container-highest": "#e1e3e4",
+                      "surface-dim": "#d8dadb",
+                      "on-primary-container": "#a3fee9",
+                      "error-container": "#ffdad6",
+                      "primary-fixed-dim": "#7cd7c2",
+                      "on-primary-fixed": "#00201a"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "container-max": "1280px",
+                      "unit": "4px",
+                      "stack-lg": "32px",
+                      "stack-sm": "8px",
+                      "stack-md": "16px",
+                      "margin-mobile": "16px",
+                      "gutter": "24px",
+                      "margin-desktop": "64px"
+              },
+              "fontFamily": {
+                      "body-sm": [
+                              "Inter"
+                      ],
+                      "title-lg": [
+                              "Manrope"
+                      ],
+                      "headline-lg": [
+                              "Manrope"
+                      ],
+                      "headline-lg-mobile": [
+                              "Manrope"
+                      ],
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "headline-md": [
+                              "Manrope"
+                      ],
+                      "display-lg": [
+                              "Manrope"
+                      ],
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ],
+                      "body-lg": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "body-sm": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "title-lg": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-lg": [
+                              "32px",
+                              {
+                                      "lineHeight": "40px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "headline-lg-mobile": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "label-sm": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-md": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "display-lg": [
+                              "48px",
+                              {
+                                      "lineHeight": "56px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "label-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.01em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "body-md": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-lg": [
+                              "18px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "400"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+<style>
+        .material-symbols-outlined {
+          font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .material-symbols-outlined.fill {
+            font-variation-settings: 'FILL' 1;
+        }
+      </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md antialiased min-h-screen">
+<!-- Top Navigation App Bar -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline shadow-sm sticky top-0 z-50">
+<div class="flex justify-between items-center w-full px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto h-12">
+<!-- Brand -->
+<div class="text-headline-md font-headline-md font-bold text-primary dark:text-inverse-primary tracking-tight">
+                Buy &amp; Build
+            </div>
+<!-- Web Navigation Links -->
+<nav class="hidden md:flex space-x-gutter h-full items-center text-label-md font-label-md">
+<a class="h-full flex items-center text-primary dark:text-inverse-primary border-b-2 border-primary dark:border-inverse-primary pb-1 font-bold" href="#">Materials</a>
+<a class="h-full flex items-center text-on-surface-variant dark:text-surface-variant hover:text-primary-container dark:hover:text-primary-fixed transition-colors" href="#">Projects</a>
+<a class="h-full flex items-center text-on-surface-variant dark:text-surface-variant hover:text-primary-container dark:hover:text-primary-fixed transition-colors" href="#">Designers</a>
+<a class="h-full flex items-center text-on-surface-variant dark:text-surface-variant hover:text-primary-container dark:hover:text-primary-fixed transition-colors" href="#">Plots</a>
+</nav>
+<!-- Actions -->
+<div class="flex items-center space-x-stack-sm md:space-x-stack-md">
+<div class="hidden md:flex items-center space-x-stack-sm">
+<button class="text-label-md font-label-md text-secondary-container font-bold hover:opacity-80 transition-opacity">Go Premium</button>
+<button class="text-label-md font-label-md text-on-surface-variant hover:opacity-80 transition-opacity">Sell on B&amp;B</button>
+</div>
+<div class="flex items-center space-x-2 text-primary dark:text-inverse-primary">
+<button aria-label="Location" class="p-2 hover:bg-surface-container-low rounded-full transition-colors">
+<span class="material-symbols-outlined">location_on</span>
+</button>
+<button aria-label="Notifications" class="p-2 hover:bg-surface-container-low rounded-full transition-colors hidden md:block">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button aria-label="Profile" class="p-2 hover:bg-surface-container-low rounded-full transition-colors">
+<span class="material-symbols-outlined">account_circle</span>
+</button>
+</div>
+</div>
+</div>
+</header>
+<main class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-stack-lg pb-32 md:pb-stack-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+<!-- Breadcrumbs -->
+<div class="col-span-1 lg:col-span-12 mb-stack-sm text-body-sm font-body-sm text-on-surface-variant flex items-center space-x-2">
+<a class="hover:text-primary transition-colors" href="#">Home</a>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<a class="hover:text-primary transition-colors" href="#">Materials</a>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<a class="hover:text-primary transition-colors" href="#">Cement</a>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<span class="text-on-surface">UltraBuild PPC Cement</span>
+</div>
+<!-- Left Column: Gallery & Details -->
+<div class="col-span-1 lg:col-span-8 flex flex-col gap-stack-lg">
+<!-- Main Product Image & Thumbnails -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-stack-md flex flex-col md:flex-row gap-stack-md">
+<!-- Thumbnails (Web Vertical, Mobile Horizontal) -->
+<div class="flex md:flex-col gap-stack-sm overflow-x-auto md:overflow-visible order-2 md:order-1 w-full md:w-20 shrink-0 hide-scrollbar">
+<button class="w-20 h-20 shrink-0 rounded-lg border-2 border-primary overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="A clean, highly detailed product shot of a 50kg bag of UltraBuild PPC Cement on a stark white background. Soft, studio lighting highlights the premium corporate branding on the packaging. The aesthetic is modern, trustworthy, and architectural." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCM1bUeHsuMxcfSW7WO3M3MMyhSnDZIRxLum-4cB6WIZWNtsOreIwMry5zVlxFxYltrXiCAXLVdnuBZBsHsxhUL7UVuLIu_p9lVI1z-BWHsSvDK3P9trwpJ3BXBmlE7sgx9Oj-Bdg-GhmIN72GXruHFF9GBEJVWnBcGh73ZOM-K2SQfpgx5FsFQ2GvoUGbutxGBHQYGLItCJuJ3wUu1qgjCz55lY48WxqdmN2IGE1iAm0_FnBTSlfDRKA">
+</button>
+<button class="w-20 h-20 shrink-0 rounded-lg border border-outline-variant hover:border-primary transition-colors overflow-hidden opacity-70 hover:opacity-100">
+<img class="w-full h-full object-cover" data-alt="Close up detail of the UltraBuild PPC Cement packaging, focusing on the certification marks, technical specifications, and the premium teal branding elements. High resolution, professional studio lighting against a bright white background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCgGLuad_gXpGz_dXI-oLZ7ZwthsAwtzciyEQBF_2v3GNJ56T4M15qaf6y3gOYekKuS7NDCWiG1tP_6J0mecURibnZWh7MY9gICtiOywDMfQ3pjvZFUojR7khATrKMZrnHqAWkFIunBAKcCE7fcsIEUqhPhWoUdAPXcjFW343GSQBnyUPXJYJ0BicL1a4o3BzzDx7i1YCvZ4VDr_SdZv7WVIqJKT2siw_wpkJtt8Rp62wedO34U8kTLuw">
+</button>
+<button class="w-20 h-20 shrink-0 rounded-lg border border-outline-variant hover:border-primary transition-colors overflow-hidden opacity-70 hover:opacity-100">
+<img class="w-full h-full object-cover" data-alt="A lifestyle product shot showing bags of UltraBuild PPC cement neatly stacked on a wooden pallet in a clean, brightly lit modern warehouse setting. The environment reflects scale, reliability, and professional construction standards." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDUox8oRSJN_qBfQ8zFYv36q77Wrv1BPzkRQl7nJUBU3AMpXXplR0rEuOIJ9v3yL7S-q64nxz1B9jPseBF6Ed7bZpcnX6r0xKcHTdZdbsjNhANGV_myCNG35mqRPYM2m8wBbj1wjuhKPQd3hwgyRPsy7XUbranx72MJ0XE0BNrDfFXUFJwcc8tETPIVUtU74bXfyI07e8Q7CyjJ3jHknrqHZoNA01eSmrlVCZq7vp3_8C7FbiZDi9zL1w">
+</button>
+</div>
+<!-- Main Image -->
+<div class="flex-grow rounded-lg overflow-hidden bg-surface flex items-center justify-center order-1 md:order-2 h-[300px] md:h-[500px]">
+<img class="w-full h-full object-contain p-stack-lg" data-alt="A large, striking, high-resolution hero image of a 50kg bag of UltraBuild PPC Cement, perfectly centered. The lighting is bright and even, casting subtle shadows to give depth, set against a premium minimalist white studio background. The teal corporate logo stands out clearly." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAQzatdMovmJudTAsgBhL7iBib6LMkJPtp4iaeSQvenVth8ND5CCQp_8mk8tM2-8KP-PxRXo_1Y-a-6zadn1JttCcXoTG3GJLihRH_wojhaREqkRTdJ00iQunXifKbGH-VTDkzKxjqOu4jOEHsq9KKstPaUZ9e44w2SDU2vp-8Z9oDBeof7DfBJGasPl4n6W5JsjwY4wmiASh-gklxdgx9qLN8efRyZG2qYqz-FkV__33XzwtW3xqGl2A">
+</div>
+</div>
+<!-- Product Specifications Bento Grid -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant p-stack-lg">
+<h2 class="text-title-lg font-title-lg mb-stack-md text-on-surface">Technical Specifications</h2>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+<div class="bg-surface p-stack-sm rounded-lg border border-outline-variant">
+<span class="text-label-sm font-label-sm text-on-surface-variant block mb-1">Grade</span>
+<span class="text-body-md font-body-md text-on-surface font-semibold">PPC (Pozzolana)</span>
+</div>
+<div class="bg-surface p-stack-sm rounded-lg border border-outline-variant">
+<span class="text-label-sm font-label-sm text-on-surface-variant block mb-1">Weight</span>
+<span class="text-body-md font-body-md text-on-surface font-semibold">50 kg</span>
+</div>
+<div class="bg-surface p-stack-sm rounded-lg border border-outline-variant">
+<span class="text-label-sm font-label-sm text-on-surface-variant block mb-1">Color</span>
+<span class="text-body-md font-body-md text-on-surface font-semibold">Grey</span>
+</div>
+<div class="bg-surface p-stack-sm rounded-lg border border-outline-variant">
+<span class="text-label-sm font-label-sm text-on-surface-variant block mb-1">Setting Time</span>
+<span class="text-body-md font-body-md text-on-surface font-semibold">30 mins (Initial)</span>
+</div>
+</div>
+<div class="mt-stack-md pt-stack-md border-t border-outline-variant">
+<h3 class="text-body-lg font-body-lg font-medium mb-2">Description</h3>
+<p class="text-body-md font-body-md text-on-surface-variant leading-relaxed">
+                        UltraBuild PPC (Portland Pozzolana Cement) is uniquely formulated to provide high strength and durability for specialized construction needs. Ideal for mass concrete works, marine structures, and residential plastering. Its advanced formulation resists sulfate attacks and reduces the heat of hydration, preventing thermal cracks.
+                    </p>
+</div>
+</section>
+</div>
+<!-- Right Column: Pricing & Actions (Sticky on Desktop) -->
+<div class="col-span-1 lg:col-span-4 relative">
+<div class="sticky top-[80px] flex flex-col gap-stack-md">
+<!-- Main Action Card -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-stack-lg shadow-[0px_4px_20px_rgba(16,29,45,0.05)]">
+<div class="mb-4">
+<div class="flex items-center gap-2 mb-2">
+<span class="px-2 py-1 bg-[#FFF6DE] text-[#6F4C00] text-label-sm font-label-sm rounded-full font-bold flex items-center gap-1 border border-[#FEE19A]">
+<span class="material-symbols-outlined text-[14px]">star</span> Bestseller
+                            </span>
+</div>
+<h1 class="text-headline-lg-mobile md:text-headline-lg font-headline-lg text-on-surface mb-2">UltraBuild PPC Cement — 50kg Bag</h1>
+<p class="text-body-md font-body-md text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-[#F59E0B]">star</span>
+<span class="material-symbols-outlined text-[16px] text-[#F59E0B]">star</span>
+<span class="material-symbols-outlined text-[16px] text-[#F59E0B]">star</span>
+<span class="material-symbols-outlined text-[16px] text-[#F59E0B]">star</span>
+<span class="material-symbols-outlined text-[16px] text-[#D1D5DB]">star</span>
+<span class="ml-1 text-sm underline cursor-pointer">124 Reviews</span>
+</p>
+</div>
+<div class="mb-stack-md py-stack-md border-y border-outline-variant">
+<div class="flex items-baseline gap-2">
+<span class="text-display-lg font-display-lg text-primary">₹380</span>
+<span class="text-body-md font-body-md text-on-surface-variant line-through">₹420</span>
+<span class="text-label-md font-label-md text-secondary-container font-bold ml-auto">Premium Member: ₹360</span>
+</div>
+<p class="text-label-sm font-label-sm text-on-surface-variant mt-1">Inclusive of all taxes. Bulk discounts available.</p>
+</div>
+<!-- Quantity -->
+<div class="mb-stack-md">
+<label class="text-label-md font-label-md text-on-surface block mb-2">Quantity (Bags)</label>
+<div class="flex items-center border border-outline-variant rounded-lg w-max h-12">
+<button class="px-4 text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center h-full">
+<span class="material-symbols-outlined">remove</span>
+</button>
+<input class="w-16 text-center border-none focus:ring-0 text-body-md font-body-md h-full bg-transparent" min="1" type="number" value="50">
+<button class="px-4 text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center h-full">
+<span class="material-symbols-outlined">add</span>
+</button>
+</div>
+<p class="text-label-sm font-label-sm text-primary mt-1">Minimum order: 50 bags</p>
+</div>
+<!-- Delivery Checker -->
+<div class="mb-stack-md">
+<label class="text-label-md font-label-md text-on-surface block mb-2">Delivery to</label>
+<div class="flex gap-2">
+<div class="relative flex-grow">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">location_on</span>
+<input class="w-full pl-10 pr-3 py-3 border border-outline-variant rounded-lg focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-body-md font-body-md bg-surface-container-lowest" placeholder="Enter Pincode" type="text" value="400001">
+</div>
+<button class="px-4 py-3 border border-primary text-primary font-label-md rounded-lg hover:bg-surface transition-colors">Check</button>
+</div>
+<p class="text-label-sm font-label-sm text-[#059669] mt-2 flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">local_shipping</span> Delivery by Tomorrow, 10 AM
+                        </p>
+</div>
+<!-- Actions -->
+<div class="flex flex-col gap-3">
+<button class="w-full bg-primary text-on-primary py-3 rounded-lg font-label-md font-bold hover:bg-on-primary-fixed-variant transition-colors flex items-center justify-center gap-2 h-[48px]">
+<span class="material-symbols-outlined">shopping_cart</span> Add to Cart
+                        </button>
+<button class="w-full border border-outline-variant text-on-surface py-3 rounded-lg font-label-md hover:bg-surface transition-colors h-[44px]">
+                            Request Bulk Quote
+                        </button>
+</div>
+</div>
+<!-- Seller Info -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-stack-md flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 bg-surface-container-high rounded-full flex items-center justify-center text-on-surface font-bold">
+                            BM
+                        </div>
+<div>
+<p class="text-label-md font-label-md text-on-surface font-semibold">BuildMart India</p>
+<p class="text-label-sm font-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-primary">verified</span> Verified Seller
+                            </p>
+</div>
+</div>
+<button class="text-primary text-label-sm font-label-sm hover:underline">View Shop</button>
+</div>
+</div>
+</div>
+</main>
+<!-- Bottom Navigation Bar (Mobile Only) -->
+<nav class="md:hidden bg-surface-container-lowest dark:bg-inverse-surface border-t border-outline-variant dark:border-outline shadow-[0px_-4px_20px_rgba(16,29,45,0.05)] docked full-width bottom-0 rounded-t-xl fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-margin-mobile py-2">
+<a class="flex flex-col items-center justify-center text-primary dark:text-inverse-primary font-bold active:bg-surface-container-high scale-[0.95] transition-all duration-150 p-2 rounded-lg" href="#">
+<span class="material-symbols-outlined fill">home</span>
+<span class="text-label-sm font-label-sm-mobile mt-1">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant active:bg-surface-container-high p-2 rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined">explore</span>
+<span class="text-label-sm font-label-sm-mobile mt-1">Explore</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant active:bg-surface-container-high p-2 rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined">favorite</span>
+<span class="text-label-sm font-label-sm-mobile mt-1">Saved</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant active:bg-surface-container-high p-2 rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined">receipt_long</span>
+<span class="text-label-sm font-label-sm-mobile mt-1">Orders</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant active:bg-surface-container-high p-2 rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="text-label-sm font-label-sm-mobile mt-1">Profile</span>
+</a>
+</nav>
+<style>
+        /* Hide scrollbar for thumbnail gallery */
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</body></html>

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Customer Account Overview - Buy &amp; Build</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "surface-dim": "#d8dadb",
+                      "secondary-fixed-dim": "#feba39",
+                      "tertiary": "#475466",
+                      "on-surface": "#191c1d",
+                      "background": "#f8fafb",
+                      "on-secondary-fixed": "#281900",
+                      "primary-fixed-dim": "#7cd7c2",
+                      "surface-tint": "#006b5b",
+                      "primary-container": "#087968",
+                      "on-tertiary-fixed-variant": "#3b4859",
+                      "on-secondary-fixed-variant": "#5f4100",
+                      "on-error": "#ffffff",
+                      "primary-fixed": "#98f3de",
+                      "on-primary": "#ffffff",
+                      "on-background": "#191c1d",
+                      "surface": "#f8fafb",
+                      "on-tertiary-container": "#e4edff",
+                      "on-error-container": "#93000a",
+                      "error-container": "#ffdad6",
+                      "on-secondary": "#ffffff",
+                      "secondary-container": "#feba39",
+                      "on-surface-variant": "#3e4946",
+                      "on-primary-fixed": "#00201a",
+                      "secondary-fixed": "#ffdeac",
+                      "on-tertiary-fixed": "#0f1c2c",
+                      "surface-bright": "#f8fafb",
+                      "tertiary-fixed-dim": "#bac7dd",
+                      "primary": "#005e50",
+                      "on-primary-fixed-variant": "#005144",
+                      "on-primary-container": "#a3fee9",
+                      "surface-container": "#eceeef",
+                      "outline": "#6e7a76",
+                      "surface-container-lowest": "#ffffff",
+                      "tertiary-fixed": "#d6e3fa",
+                      "surface-container-low": "#f2f4f5",
+                      "secondary": "#7e5700",
+                      "surface-container-high": "#e6e8e9",
+                      "outline-variant": "#bdc9c5",
+                      "inverse-primary": "#7cd7c2",
+                      "tertiary-container": "#5f6c7f",
+                      "inverse-surface": "#2e3132",
+                      "on-secondary-container": "#6f4c00",
+                      "on-tertiary": "#ffffff",
+                      "surface-container-highest": "#e1e3e4",
+                      "inverse-on-surface": "#eff1f2",
+                      "surface-variant": "#e1e3e4",
+                      "error": "#ba1a1a"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "stack-sm": "8px",
+                      "margin-mobile": "16px",
+                      "unit": "4px",
+                      "stack-md": "16px",
+                      "margin-desktop": "64px",
+                      "container-max": "1280px",
+                      "stack-lg": "32px",
+                      "gutter": "24px"
+              },
+              "fontFamily": {
+                      "headline-lg-mobile": ["Manrope"],
+                      "headline-lg": ["Manrope"],
+                      "headline-md": ["Manrope"],
+                      "body-md": ["Inter"],
+                      "label-sm": ["Inter"],
+                      "label-md": ["Inter"],
+                      "title-lg": ["Manrope"],
+                      "display-lg": ["Manrope"],
+                      "body-sm": ["Inter"],
+                      "body-lg": ["Inter"]
+              },
+              "fontSize": {
+                      "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                      "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                      "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                      "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                      "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "600"}],
+                      "label-md": ["14px", {"lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500"}],
+                      "title-lg": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                      "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                      "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                      "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}]
+              }
+            }
+          }
+        }
+    </script>
+<style>
+        .premium-shadow {
+            box-shadow: 0px 4px 20px rgba(16, 29, 45, 0.05);
+        }
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+        }
+        .bento-large {
+            grid-column: span 2;
+        }
+        @media (max-width: 1024px) {
+            .bento-large {
+                grid-column: span 1;
+            }
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen flex">
+<!-- SideNavBar (Shared Component) -->
+<nav class="hidden md:flex flex-col h-screen w-64 fixed left-0 top-0 p-stack-md z-40 bg-surface-container-low border-r border-outline-variant dark:border-outline">
+<div class="mb-stack-lg">
+<h1 class="font-headline-md text-headline-md font-extrabold text-primary dark:text-primary-fixed-dim mb-1">Buy &amp; Build</h1>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Customer Portal</p>
+</div>
+<div class="flex-1 flex flex-col gap-unit">
+<a class="flex items-center gap-3 px-3 py-2 bg-primary-container text-on-primary-container font-semibold rounded-lg font-label-md text-label-md transition-all" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">dashboard</span>
+                Dashboard
+            </a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-variant rounded-lg font-label-md text-label-md transition-all" href="#">
+<span class="material-symbols-outlined">inventory_2</span>
+                Orders
+            </a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-variant rounded-lg font-label-md text-label-md transition-all" href="#">
+<span class="material-symbols-outlined">home_work</span>
+                Properties
+            </a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-variant rounded-lg font-label-md text-label-md transition-all" href="#"><span class="material-symbols-outlined">contact_phone</span> Contact Reveal History</a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-variant rounded-lg font-label-md text-label-md transition-all" href="#">
+<span class="material-symbols-outlined">settings</span>
+                Settings
+            </a>
+</div>
+<div class="mt-auto border-t border-outline-variant pt-stack-md flex flex-col gap-unit">
+<div class="flex items-center gap-3 px-3 py-2 text-on-surface-variant font-label-md text-label-md">
+<img class="w-10 h-10 rounded-full object-cover" data-alt="A high-quality, professional headshot of a customer in a modern, brightly lit office environment. The lighting is soft and neutral, enhancing a clean corporate aesthetic. The avatar is framed circularly against a subtle, light grey background, conveying trustworthiness and professionalism." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCB2odJIgO5iC0QEQmI0z7ucHOWHmJGcoDI5sGhlQct7QkJtzKwD1W9zlWbMKXyMwp2gud-vDXnhPwhgwQdp2zffoBGSwtKwthnzftunhdszdln-x6TZSdsmRHa4J2PeB57ZWr2qvnvV5KCy2FUP6rdQ8403imec0CZRU-Rz-doGgevt6rqignfJnFndA5P0wN1kdaRZDW0AEQJBLq6uN3tLq0EwlnWtuRA6ka1aGXQy9BAxqEwM5gL4w"/>
+<div>
+<p class="font-semibold text-on-surface">Alex Johnson</p>
+<p class="font-label-sm text-label-sm text-primary">Premium Membership</p>
+</div>
+</div>
+<a class="flex items-center justify-center gap-2 mt-2 py-2 text-primary font-label-md text-label-md font-semibold border border-primary rounded-lg hover:bg-surface-container-high transition-colors" href="#">
+<span class="material-symbols-outlined">logout</span>
+                Logout
+            </a>
+</div>
+</nav>
+<!-- Main Content Canvas -->
+<main class="flex-1 md:ml-64 p-margin-mobile md:p-margin-desktop bg-background min-h-screen">
+<!-- Header Section -->
+<header class="flex justify-between items-end mb-stack-lg border-b border-outline-variant pb-stack-sm">
+<div>
+<h2 class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface">Overview</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Welcome back, Alex. Here is a summary of your current projects.</p>
+</div>
+<div class="hidden md:flex gap-3">
+<button class="h-12 px-6 rounded-lg border border-outline-variant text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-lowest transition-colors flex items-center gap-2 bg-surface-container-lowest premium-shadow">
+<span class="material-symbols-outlined">post_add</span>
+                    New Requirement
+                </button>
+</div>
+</header>
+<!-- Bento Grid Layout -->
+<div class="bento-grid">
+<!-- Active Material Orders (Bento Large) -->
+<div class="bento-large bg-surface-container-lowest rounded-xl border border-outline-variant premium-shadow p-6 flex flex-col relative overflow-hidden">
+<div class="flex justify-between items-start mb-6">
+<h3 class="font-title-lg text-title-lg text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">local_shipping</span>
+                        Active Material Deliveries
+                    </h3>
+<span class="px-3 py-1 bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm rounded-full">2 Active</span>
+</div>
+<div class="flex flex-col gap-6 flex-1">
+<!-- Delivery Item 1 -->
+<div class="border border-outline-variant rounded-lg p-4 bg-background">
+<div class="flex justify-between items-center mb-4">
+<div>
+<p class="font-label-md text-label-md font-semibold text-on-surface">Premium Portland Cement (50 Bags)</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Order #ORD-8821 • Seller: BuildCorp</p>
+</div>
+<span class="font-headline-md text-headline-md text-primary font-bold">₹18,500</span>
+</div>
+<div class="mb-2 flex justify-between font-label-sm text-label-sm text-on-surface-variant">
+<span>Status: In Transit</span>
+<span>Est. Arrival: Today, 2:00 PM</span>
+</div>
+<div class="w-full bg-surface-container-high rounded-full h-2 mb-1">
+<div class="bg-primary h-2 rounded-full" style="width: 75%"></div>
+</div>
+<div class="flex justify-between font-label-sm text-label-sm text-primary mt-1">
+<span>Processed</span>
+<span>Dispatched</span>
+<span class="font-semibold text-primary">Arriving</span>
+</div>
+</div>
+</div>
+<button class="mt-4 text-primary font-label-md text-label-md font-semibold hover:underline self-start flex items-center gap-1">
+                    View All Orders <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+</div>
+<!-- Upcoming Service Bookings -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant premium-shadow p-6 flex flex-col">
+<div class="flex justify-between items-start mb-6">
+<h3 class="font-title-lg text-title-lg text-on-surface flex items-center gap-2"><span class="material-symbols-outlined text-primary">contact_page</span> Recently Revealed Contacts</h3>
+</div>
+<div class="flex-1 flex flex-col gap-4"><div class="flex flex-col gap-4"><div class="p-4 border border-outline-variant rounded-lg bg-background flex flex-col gap-3"><div class="flex justify-between items-start"><div><p class="font-label-md text-label-md font-semibold text-on-surface">Rajesh Kumar (Owner)</p><p class="font-body-sm text-body-sm text-on-surface-variant">Revealed: Oct 24, 2023</p></div><span class="px-2 py-1 bg-primary-container text-on-primary-container text-label-sm rounded">Residential</span></div><div class="flex gap-2"><button class="flex-1 py-2 border border-primary text-primary rounded font-label-sm font-semibold flex items-center justify-center gap-1 hover:bg-surface-container-high transition-colors"><span class="material-symbols-outlined text-sm">call</span> Call</button><button class="flex-1 py-2 border border-primary text-primary rounded font-label-sm font-semibold flex items-center justify-center gap-1 hover:bg-surface-container-high transition-colors"><span class="material-symbols-outlined text-sm">chat</span> WhatsApp</button></div><button class="w-full py-2 bg-surface-container-high text-on-surface-variant rounded font-label-sm font-semibold hover:bg-surface-container-highest transition-colors">View Listing</button></div></div></div>
+</div>
+<!-- Saved Properties -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant premium-shadow p-6 flex flex-col">
+<div class="flex justify-between items-start mb-6">
+<h3 class="font-title-lg text-title-lg text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">favorite</span>
+                        Saved Properties
+                    </h3>
+</div>
+<div class="border border-outline-variant rounded-lg overflow-hidden flex-1 flex flex-col bg-background">
+<div class="h-32 w-full relative">
+<img class="w-full h-full object-cover" data-alt="A wide-angle exterior shot of a modern luxury residential plot available for construction. The scene is brightly lit by afternoon sun, showcasing a clean, flat terrain ready for development, surrounded by subtle landscaping in a premium neighborhood. Shot in a crisp, high-end real estate photography style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBsDEQ7Jk17wrchdkXLhK56EW2BWSlbrRliSbax8v0n_huc1H-NB_nfGdlqEgafH7tHBfzki_sUEmBb9F3XUFdAGbzDnTyZmJ4Zm08wnV_eY4PCIEBK3VKdd5SYJDU4kjt-4UE7SdzOsXmMnBzJ1tcwVZV99ajs_XOdwI6iNElLr36hF-dl36Yi8z8Otxslo7X1MUaEgaLdMlJp1w2gKN-EEoivNlm43jXPnY93eSLgp79nCHiWRSbTow"/>
+<div class="absolute top-2 right-2 px-2 py-1 bg-surface-container-lowest/90 backdrop-blur-sm rounded text-primary font-label-sm text-label-sm font-bold shadow-sm">
+                            ₹2.4 Cr
+                        </div>
+</div>
+<div class="p-4 flex-1 flex flex-col">
+<p class="font-label-md text-label-md font-semibold text-on-surface mb-1 truncate">Prime Residential Plot - Sector 45</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-4 flex items-center gap-1">
+<span class="material-symbols-outlined text-sm">location_on</span> Gurgaon
+                        </p>
+<div class="mt-auto flex gap-2">
+<button class="flex-1 h-10 bg-primary text-on-primary rounded font-label-sm text-label-sm font-semibold flex items-center justify-center gap-2 hover:bg-on-primary-fixed-variant transition-colors">
+<span class="material-symbols-outlined text-sm">visibility</span> Reveal Contact
+                            </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Premium Status Card -->
+<div class="bg-[#FFF6DE] rounded-xl border border-secondary-fixed-dim premium-shadow p-6 flex flex-col relative overflow-hidden">
+<div class="absolute -right-4 -top-4 opacity-10">
+<span class="material-symbols-outlined text-9xl text-secondary" style="font-variation-settings: 'FILL' 1;">workspace_premium</span>
+</div>
+<div class="relative z-10 flex-1 flex flex-col">
+<div class="flex items-center gap-2 mb-2">
+<span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1;">workspace_premium</span>
+<h3 class="font-title-lg text-title-lg text-secondary font-bold">Premium Membership</h3>
+</div>
+<p class="font-body-sm text-body-sm text-on-secondary-fixed-variant mb-6">You are enjoying premium support, exclusive discounts, and priority delivery.</p>
+<div class="mt-auto grid grid-cols-2 gap-4">
+<div>
+<p class="font-headline-md text-headline-md font-bold text-secondary">₹42k</p>
+<p class="font-label-sm text-label-sm text-on-secondary-fixed-variant">Saved this year</p>
+</div>
+<div>
+<p class="font-headline-md text-headline-md font-bold text-secondary">15</p>
+<p class="font-label-sm text-label-sm text-on-secondary-fixed-variant">Priority Orders</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

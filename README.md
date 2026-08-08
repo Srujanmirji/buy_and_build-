@@ -1,0 +1,61 @@
+# Buy & Build
+
+A marketplace for people building or renovating in Indian cities — properties, verified tradespeople, and construction materials in one place.
+
+**Stack:** Node.js + Express · PostgreSQL + PostGIS · Redis · React (Vite) · React Native · Railway + Vercel
+
+---
+
+## Context files
+
+Read these before writing any code. They exist so agents stop asking what the data model is, and stop inventing features nobody asked for.
+
+| File                | What it answers                                             | Status     |
+| ------------------- | ----------------------------------------------------------- | ---------- |
+| **PRD.md**          | What we're building and — more importantly — what we're not | ✅         |
+| **schema.sql**      | The data shape. Source of truth for everything downstream   | ✅         |
+| **ARCHITECTURE.md** | Folder structure, layer boundaries, where things go         | ✅         |
+| **AGENTS.md**       | Stack, commands, conventions, hard rules                    | ✅         |
+| **DECISIONS.md**    | Why things are the way they are. Stops "helpful" undoing    | ✅         |
+| **TASKS.md**        | Current work, broken down                                   | ⬜ ongoing |
+| **.env.example**    | Required environment variables                              | ⬜         |
+
+`CLAUDE.md` is a symlink to `AGENTS.md` — Claude Code and Codex read different filenames, same rules.
+
+```bash
+ln -s AGENTS.md CLAUDE.md
+```
+
+## Order things were decided
+
+Data shape before screens, always. `schema.sql` came before any API design, and `openapi.yaml` is generated against it. Types in `packages/contracts` are generated from the spec — never hand-written.
+
+```
+schema.sql → openapi.yaml → packages/contracts → api + web + mobile
+```
+
+Change the schema, regenerate, and every mismatch surfaces as a compile error instead of a production bug. This is the whole reason three different AI tools can work on this repo without inventing three different field names.
+
+## The gold standard files
+
+- Backend: `modules/estate/listings.service.ts`
+- Frontend: `packages/ui/src/Button.tsx`
+
+Written by hand, deliberately, in exactly the style the rest of the codebase should follow. AGENTS.md points at them. An agent matches one real example far more reliably than twenty lines of written style rules.
+
+If you change how services or React components should look, change those files first.
+
+## Getting started
+
+```bash
+pnpm install
+cp .env.example .env      # fill in
+pnpm db:migrate
+pnpm dev
+```
+
+## Keeping these useful
+
+- **Short beats complete.** A sharp AGENTS.md beats a thorough one. Long context buries what matters.
+- **Update as you go.** A stale ARCHITECTURE.md is worse than none — the agent will follow it confidently in the wrong direction.
+- **Write a DECISIONS entry** when you make a call someone might reasonably undo. Especially the ones that look like mistakes: denormalized columns, dual ID schemes, anything an agent would "fix".

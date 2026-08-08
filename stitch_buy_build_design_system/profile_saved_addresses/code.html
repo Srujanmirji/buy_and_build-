@@ -1,0 +1,309 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Profile &amp; Saved Addresses - Buy &amp; Build</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-tertiary-container": "#e4edff",
+                        "secondary": "#7e5700",
+                        "background": "#f8fafb",
+                        "surface-tint": "#006b5b",
+                        "outline-variant": "#bdc9c5",
+                        "on-surface": "#191c1d",
+                        "secondary-fixed-dim": "#feba39",
+                        "surface-container": "#eceeef",
+                        "secondary-container": "#feba39",
+                        "tertiary": "#475466",
+                        "on-error": "#ffffff",
+                        "on-background": "#191c1d",
+                        "inverse-primary": "#7cd7c2",
+                        "error": "#ba1a1a",
+                        "tertiary-fixed-dim": "#bac7dd",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-bright": "#f8fafb",
+                        "surface-container-highest": "#e1e3e4",
+                        "on-secondary-fixed-variant": "#5f4100",
+                        "on-primary-fixed": "#00201a",
+                        "on-tertiary-fixed-variant": "#3b4859",
+                        "surface-container-low": "#f2f4f5",
+                        "tertiary-fixed": "#d6e3fa",
+                        "on-secondary-container": "#6f4c00",
+                        "error-container": "#ffdad6",
+                        "on-primary-fixed-variant": "#005144",
+                        "inverse-on-surface": "#eff1f2",
+                        "surface-dim": "#d8dadb",
+                        "on-primary-container": "#a3fee9",
+                        "inverse-surface": "#2e3132",
+                        "primary-fixed-dim": "#7cd7c2",
+                        "on-surface-variant": "#3e4946",
+                        "on-secondary-fixed": "#281900",
+                        "on-error-container": "#93000a",
+                        "on-secondary": "#ffffff",
+                        "surface-variant": "#e1e3e4",
+                        "on-tertiary-fixed": "#0f1c2c",
+                        "primary": "#005e50",
+                        "outline": "#6e7a76",
+                        "surface-container-high": "#e6e8e9",
+                        "tertiary-container": "#5f6c7f",
+                        "primary-fixed": "#98f3de",
+                        "primary-container": "#087968",
+                        "on-primary": "#ffffff",
+                        "secondary-fixed": "#ffdeac",
+                        "on-tertiary": "#ffffff",
+                        "surface": "#f8fafb"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "stack-sm": "8px",
+                        "stack-md": "16px",
+                        "margin-desktop": "64px",
+                        "gutter": "24px",
+                        "margin-mobile": "16px",
+                        "container-max": "1280px",
+                        "unit": "4px",
+                        "stack-lg": "32px"
+                    },
+                    "fontFamily": {
+                        "display-lg": ["Manrope"],
+                        "body-sm": ["Inter"],
+                        "headline-lg": ["Manrope"],
+                        "label-sm": ["Inter"],
+                        "headline-md": ["Manrope"],
+                        "body-md": ["Inter"],
+                        "title-lg": ["Manrope"],
+                        "headline-lg-mobile": ["Manrope"],
+                        "body-lg": ["Inter"],
+                        "label-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "label-md": ["14px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }]
+                    },
+                    "boxShadow": {
+                        "sm": "0px 4px 20px rgba(16, 29, 45, 0.05)"
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        body { background-color: #f8fafb; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen flex flex-col md:flex-row">
+<!-- SideNavBar (Desktop Only) -->
+<nav class="hidden md:flex flex-col gap-unit h-screen w-64 fixed left-0 top-0 pt-20 bg-surface-container-low border-r border-outline-variant z-40 pb-stack-lg">
+<div class="px-6 mb-8 flex flex-col items-center">
+<img alt="User Profile" class="w-20 h-20 rounded-full object-cover mb-4 border-2 border-surface-container-highest shadow-sm" data-alt="A professional headshot of an Indian male construction manager or contractor, mid-30s, wearing a smart-casual shirt, smiling confidently against a bright, modern, minimalist white office background. The lighting is soft and bright, emphasizing a trustworthy and premium corporate aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCNqIVGn8yoGaTCk7fAvOklFCyfk_xSAg-WwqfcXO4OgSqYdVLYFT3IPMM8quViN7yJD6mPTp4WJfNB8gnwFl63R2GpC6NkRBrUTEdobMDWRcAhJkRo40EFggH6wGuEhIIETgP3Heq3Il0OPECWaehW2q3jJS8uDsk-Gpiu_bfD2hWjOHHPXsrB8d2x6Z-ab0yO7OJimBnnNoYj_pVuJszd3KQhCR6mtLwVP-IVS5FC1lTOr8tsuwQurA">
+<h2 class="font-title-lg text-title-lg text-primary text-center">Rajesh Kumar</h2>
+<p class="font-label-sm text-label-sm text-on-surface-variant text-center mt-1">Premium Member</p>
+<button class="mt-4 bg-secondary-container text-on-secondary-container font-label-md text-label-md py-2 px-4 rounded-full w-full shadow-sm hover:opacity-90 transition-opacity">Upgrade to Gold</button>
+</div>
+<div class="flex-1 overflow-y-auto w-full px-2">
+<a class="flex items-center gap-stack-md text-on-surface-variant hover:bg-surface-container-high px-4 py-3 mx-2 rounded-lg transition-colors cursor-pointer" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-label-md text-label-md">Overview</span>
+</a>
+<a class="flex items-center gap-stack-md bg-primary-container text-on-primary-container font-semibold rounded-lg mx-2 px-4 py-3 transition-colors cursor-pointer" href="#">
+<span class="material-symbols-outlined" data-icon="person" style="font-variation-settings: 'FILL' 1;">person</span>
+<span class="font-label-md text-label-md">Profile</span>
+</a>
+<a class="flex items-center gap-stack-md text-on-surface-variant hover:bg-surface-container-high px-4 py-3 mx-2 rounded-lg transition-colors cursor-pointer" href="#">
+<span class="material-symbols-outlined" data-icon="location_on">location_on</span>
+<span class="font-label-md text-label-md">Saved Addresses</span>
+</a>
+<a class="flex items-center gap-stack-md text-on-surface-variant hover:bg-surface-container-high px-4 py-3 mx-2 rounded-lg transition-colors cursor-pointer" href="#">
+<span class="material-symbols-outlined" data-icon="receipt_long">receipt_long</span>
+<span class="font-label-md text-label-md">Orders</span>
+</a>
+<a class="flex items-center gap-stack-md text-on-surface-variant hover:bg-surface-container-high px-4 py-3 mx-2 rounded-lg transition-colors cursor-pointer" href="#">
+<span class="material-symbols-outlined" data-icon="card_membership">card_membership</span>
+<span class="font-label-md text-label-md">Subscription</span>
+</a>
+</div>
+</nav>
+<!-- Main Content Canvas -->
+<main class="flex-1 md:ml-64 flex flex-col min-h-screen">
+<!-- TopNavBar -->
+<header class="fixed top-0 w-full z-50 bg-surface border-b border-outline-variant shadow-sm md:w-[calc(100%-16rem)]">
+<div class="flex justify-between items-center px-margin-mobile md:px-margin-desktop py-stack-md max-w-container-max mx-auto h-20">
+<div class="flex items-center gap-4">
+<!-- Mobile Menu Trigger (hidden on desktop) -->
+<button class="md:hidden text-on-surface-variant p-2 -ml-2 rounded-full hover:bg-surface-container">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<a class="text-title-lg font-display-lg font-bold text-primary" href="#">Buy &amp; Build</a>
+</div>
+<nav class="hidden md:flex gap-8 items-center">
+<a class="text-on-surface-variant font-label-md text-label-md hover:text-primary transition-colors cursor-pointer pb-1" href="#">Marketplace</a>
+<a class="text-on-surface-variant font-label-md text-label-md hover:text-primary transition-colors cursor-pointer pb-1" href="#">Services</a>
+<a class="text-on-surface-variant font-label-md text-label-md hover:text-primary transition-colors cursor-pointer pb-1" href="#">Help</a>
+</nav>
+<div class="flex items-center gap-4">
+<button class="hidden md:flex items-center justify-center bg-primary text-on-primary font-label-md text-label-md px-6 py-2 rounded-full h-11 hover:opacity-90 transition-opacity">Post Project</button>
+<button class="text-on-surface-variant hover:text-primary transition-colors p-2 rounded-full hover:bg-surface-container">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-colors p-2 rounded-full hover:bg-surface-container">
+<span class="material-symbols-outlined" data-icon="shopping_cart">shopping_cart</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Content Area -->
+<div class="pt-24 pb-stack-lg px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full flex-1">
+<div class="mb-stack-lg">
+<h1 class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface">Profile &amp; Settings</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-2">Manage your personal information and delivery addresses.</p>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+<!-- Personal Information Form -->
+<div class="lg:col-span-7 flex flex-col gap-stack-md">
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm p-6 md:p-8">
+<div class="flex justify-between items-center mb-6">
+<h2 class="font-title-lg text-title-lg text-on-surface">Personal Information</h2>
+<button class="text-primary font-label-md text-label-md hover:underline flex items-center gap-1">
+<span class="material-symbols-outlined" style="font-size: 18px;">edit</span> Edit
+                            </button>
+</div>
+<form class="space-y-6">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">First Name</label>
+<input class="w-full h-12 px-4 rounded-lg border border-outline-variant bg-surface focus:border-primary focus:ring-0 font-body-md text-body-md text-on-surface outline-none transition-colors" type="text" value="Rajesh">
+</div>
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Last Name</label>
+<input class="w-full h-12 px-4 rounded-lg border border-outline-variant bg-surface focus:border-primary focus:ring-0 font-body-md text-body-md text-on-surface outline-none transition-colors" type="text" value="Kumar">
+</div>
+</div>
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Email Address</label>
+<input class="w-full h-12 px-4 rounded-lg border border-outline-variant bg-surface focus:border-primary focus:ring-0 font-body-md text-body-md text-on-surface outline-none transition-colors" type="email" value="rajesh.kumar@buildtech.in">
+</div>
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Phone Number</label>
+<div class="flex gap-2">
+<select class="h-12 px-4 rounded-lg border border-outline-variant bg-surface focus:border-primary focus:ring-0 font-body-md text-body-md text-on-surface outline-none transition-colors w-24">
+<option>+91</option>
+</select>
+<input class="flex-1 h-12 px-4 rounded-lg border border-outline-variant bg-surface focus:border-primary focus:ring-0 font-body-md text-body-md text-on-surface outline-none transition-colors" type="tel" value="98765 43210">
+</div>
+</div>
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Company / Organization</label>
+<input class="w-full h-12 px-4 rounded-lg border border-outline-variant bg-surface focus:border-primary focus:ring-0 font-body-md text-body-md text-on-surface outline-none transition-colors" type="text" value="BuildTech Enterprises">
+</div>
+<div class="pt-4 flex justify-end">
+<button class="bg-primary text-on-primary font-label-md text-label-md px-8 py-3 h-12 rounded-lg hover:opacity-90 transition-opacity" type="button">Save Changes</button>
+</div>
+</form>
+</div>
+</div>
+<!-- Saved Addresses -->
+<div class="lg:col-span-5 flex flex-col gap-stack-md">
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm p-6 md:p-8 h-full">
+<div class="flex justify-between items-center mb-6">
+<h2 class="font-title-lg text-title-lg text-on-surface">Saved Addresses</h2>
+<button class="text-primary font-label-md text-label-md flex items-center gap-1 hover:bg-surface-container-low px-3 py-1.5 rounded-full transition-colors">
+<span class="material-symbols-outlined" style="font-size: 18px;">add</span> Add New
+                            </button>
+</div>
+<div class="space-y-4">
+<!-- Address Card 1 -->
+<div class="border border-outline-variant rounded-lg p-4 bg-surface hover:border-primary cursor-pointer transition-colors relative group">
+<div class="flex justify-between items-start mb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary" style="font-size: 20px;">home</span>
+<span class="font-label-sm text-label-sm text-on-surface">Home</span>
+<span class="bg-tertiary-fixed text-on-tertiary-fixed text-[10px] px-2 py-0.5 rounded-full font-semibold ml-2">Default</span>
+</div>
+<div class="opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
+<button class="text-on-surface-variant hover:text-primary"><span class="material-symbols-outlined" style="font-size: 18px;">edit</span></button>
+<button class="text-on-surface-variant hover:text-error"><span class="material-symbols-outlined" style="font-size: 18px;">delete</span></button>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                                    Villa 42, Green Meadows Layout,<br>
+                                    Financial District, Gachibowli,<br>
+                                    Hyderabad, Telangana 500032
+                                </p>
+</div>
+<!-- Address Card 2 -->
+<div class="border border-outline-variant rounded-lg p-4 bg-surface hover:border-primary cursor-pointer transition-colors relative group">
+<div class="flex justify-between items-start mb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary" style="font-size: 20px;">domain</span>
+<span class="font-label-sm text-label-sm text-on-surface">Office</span>
+</div>
+<div class="opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
+<button class="text-on-surface-variant hover:text-primary"><span class="material-symbols-outlined" style="font-size: 18px;">edit</span></button>
+<button class="text-on-surface-variant hover:text-error"><span class="material-symbols-outlined" style="font-size: 18px;">delete</span></button>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                                    BuildTech Enterprises, 4th Floor,<br>
+                                    Cyber Towers, HITEC City,<br>
+                                    Hyderabad, Telangana 500081
+                                </p>
+</div>
+<!-- Address Card 3 -->
+<div class="border border-outline-variant rounded-lg p-4 bg-surface hover:border-primary cursor-pointer transition-colors relative group">
+<div class="flex justify-between items-start mb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary" style="font-size: 20px;">construction</span>
+<span class="font-label-sm text-label-sm text-on-surface">Site - Gachibowli</span>
+</div>
+<div class="opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
+<button class="text-on-surface-variant hover:text-primary"><span class="material-symbols-outlined" style="font-size: 18px;">edit</span></button>
+<button class="text-on-surface-variant hover:text-error"><span class="material-symbols-outlined" style="font-size: 18px;">delete</span></button>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                                    Plot 105, Phase 2, Wipro Circle,<br>
+                                    Nanakramguda, Gachibowli,<br>
+                                    Hyderabad, Telangana 500032
+                                </p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Footer -->
+<footer class="w-full py-stack-lg bg-surface-container-highest mt-auto border-t border-outline-variant">
+<div class="flex flex-col md:flex-row justify-between items-center px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto gap-4">
+<span class="text-label-md font-display-lg text-primary">© 2024 Buy &amp; Build India. All rights reserved.</span>
+<nav class="flex gap-6">
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary underline transition-opacity hover:opacity-80" href="#">Privacy Policy</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary underline transition-opacity hover:opacity-80" href="#">Terms of Service</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary underline transition-opacity hover:opacity-80" href="#">Support</a>
+</nav>
+</div>
+</footer>
+</main>
+</body></html>

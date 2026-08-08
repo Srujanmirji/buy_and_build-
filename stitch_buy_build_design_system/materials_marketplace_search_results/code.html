@@ -1,0 +1,446 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Materials Search Results - Buy &amp; Build</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-error": "#ffffff",
+                        "on-primary-fixed-variant": "#005144",
+                        "outline-variant": "#bdc9c5",
+                        "secondary": "#7e5700",
+                        "on-secondary-fixed-variant": "#5f4100",
+                        "secondary-fixed-dim": "#feba39",
+                        "surface-container-low": "#f2f4f5",
+                        "inverse-surface": "#2e3132",
+                        "primary-fixed-dim": "#7cd7c2",
+                        "error": "#ba1a1a",
+                        "surface-container-highest": "#e1e3e4",
+                        "on-tertiary-fixed-variant": "#3b4859",
+                        "on-primary-fixed": "#00201a",
+                        "tertiary-container": "#5f6c7f",
+                        "primary-container": "#087968",
+                        "background": "#f8fafb",
+                        "primary": "#005e50",
+                        "inverse-primary": "#7cd7c2",
+                        "surface-container-high": "#e6e8e9",
+                        "on-surface": "#191c1d",
+                        "inverse-on-surface": "#eff1f2",
+                        "error-container": "#ffdad6",
+                        "on-secondary": "#ffffff",
+                        "on-surface-variant": "#3e4946",
+                        "secondary-fixed": "#ffdeac",
+                        "on-tertiary": "#ffffff",
+                        "tertiary": "#475466",
+                        "on-tertiary-fixed": "#0f1c2c",
+                        "on-tertiary-container": "#e4edff",
+                        "on-primary": "#ffffff",
+                        "tertiary-fixed-dim": "#bac7dd",
+                        "surface-container": "#eceeef",
+                        "on-secondary-container": "#6f4c00",
+                        "surface-variant": "#e1e3e4",
+                        "tertiary-fixed": "#d6e3fa",
+                        "outline": "#6e7a76",
+                        "surface": "#f8fafb",
+                        "on-secondary-fixed": "#281900",
+                        "on-error-container": "#93000a",
+                        "surface-bright": "#f8fafb",
+                        "surface-tint": "#006b5b",
+                        "surface-dim": "#d8dadb",
+                        "primary-fixed": "#98f3de",
+                        "on-primary-container": "#a3fee9",
+                        "on-background": "#191c1d",
+                        "secondary-container": "#feba39",
+                        "surface-container-lowest": "#ffffff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "margin-mobile": "16px",
+                        "gutter": "24px",
+                        "unit": "4px",
+                        "container-max": "1280px",
+                        "margin-desktop": "64px",
+                        "stack-sm": "8px",
+                        "stack-md": "16px",
+                        "stack-lg": "32px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Manrope"],
+                        "display-lg": ["Manrope"],
+                        "headline-lg-mobile": ["Manrope"],
+                        "body-md": ["Inter"],
+                        "title-lg": ["Manrope"],
+                        "body-lg": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "headline-lg": ["Manrope"],
+                        "label-md": ["Inter"],
+                        "label-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "label-md": ["14px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }]
+                    },
+                    "boxShadow": {
+                        "diffused": "0px 4px 20px rgba(16, 29, 45, 0.05)"
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body { background-color: theme('colors.background'); color: theme('colors.on-background'); }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .material-symbols-outlined.fill { font-variation-settings: 'FILL' 1; }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest dark:bg-surface-container-lowest fixed top-0 w-full h-[72px] border-b border-outline-variant shadow-sm z-50">
+<div class="flex justify-between items-center px-margin-desktop w-full max-w-container-max mx-auto h-full">
+<div class="flex items-center gap-6">
+<span class="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed">Buy &amp; Build</span>
+<div class="relative hidden md:block w-64">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline" data-icon="search">search</span>
+<input class="w-full h-10 pl-10 pr-4 rounded-full border border-outline-variant bg-surface-container-low text-body-sm focus:border-primary focus:ring-0 outline-none" placeholder="Search materials..." type="text">
+</div>
+</div>
+<nav class="hidden md:flex gap-8 h-full items-center">
+<a class="text-primary font-bold border-b-2 border-primary pb-1 font-label-md text-label-md h-full flex items-center pt-1" href="#">Materials</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors font-label-md text-label-md hover:bg-surface-container-low transition-all duration-200 h-full flex items-center px-2" href="#">Properties</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors font-label-md text-label-md hover:bg-surface-container-low transition-all duration-200 h-full flex items-center px-2" href="#">Services</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors font-label-md text-label-md hover:bg-surface-container-low transition-all duration-200 h-full flex items-center px-2" href="#">Deals</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors font-label-md text-label-md hover:bg-surface-container-low transition-all duration-200 h-full flex items-center px-2" href="#">Brands</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors font-label-md text-label-md hover:bg-surface-container-low transition-all duration-200 h-full flex items-center px-2" href="#">For Business</a>
+</nav>
+<div class="flex items-center gap-4">
+<div class="flex gap-2">
+<button class="w-10 h-10 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface-variant transition-colors">
+<span class="material-symbols-outlined" data-icon="favorite">favorite</span>
+</button>
+<button class="w-10 h-10 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface-variant transition-colors">
+<span class="material-symbols-outlined" data-icon="location_on">location_on</span>
+</button>
+</div>
+<button class="font-label-md text-label-md text-on-surface hover:text-primary transition-colors">Sign In</button>
+<button class="bg-primary text-on-primary px-6 py-2 rounded-full font-label-md text-label-md hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-sm">Get Premium</button>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-grow pt-[72px] pb-stack-lg">
+<!-- Search Header -->
+<div class="bg-surface border-b border-outline-variant py-stack-md">
+<div class="max-w-container-max mx-auto px-margin-desktop flex items-center justify-between">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Showing results for 'Cement'</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1 flex items-center gap-1">
+<span class="material-symbols-outlined text-[18px]" data-icon="location_on">location_on</span>
+                        Hyderabad · 4,205 Products
+                    </p>
+</div>
+<div class="flex items-center gap-4">
+<span class="font-label-md text-label-md text-on-surface-variant">Sort by:</span>
+<select class="border border-outline-variant rounded-md font-body-sm text-body-sm py-2 px-3 bg-surface-container-lowest focus:border-primary outline-none">
+<option>Relevance</option>
+<option>Price: Low to High</option>
+<option>Price: High to Low</option>
+<option>Rating</option>
+</select>
+</div>
+</div>
+</div>
+<div class="max-w-container-max mx-auto px-margin-desktop py-stack-lg grid grid-cols-12 gap-gutter">
+<!-- Sidebar Filters -->
+<aside class="col-span-3 space-y-stack-md pr-gutter border-r border-outline-variant">
+<div class="flex items-center justify-between mb-4">
+<h3 class="font-title-lg text-title-lg text-on-surface">Filters</h3>
+<button class="font-label-sm text-label-sm text-primary hover:underline">Clear All</button>
+</div>
+<!-- Categories -->
+<div class="border-b border-outline-variant pb-4">
+<h4 class="font-label-md text-label-md text-on-surface mb-3 font-semibold">Categories</h4>
+<div class="space-y-2">
+<label class="flex items-center gap-3 cursor-pointer group">
+<input checked="" class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary" type="checkbox">
+<span class="font-body-sm text-body-sm text-on-surface-variant group-hover:text-primary transition-colors">Ordinary Portland Cement (OPC)</span>
+</label>
+<label class="flex items-center gap-3 cursor-pointer group">
+<input class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary" type="checkbox">
+<span class="font-body-sm text-body-sm text-on-surface-variant group-hover:text-primary transition-colors">Portland Pozzolana Cement (PPC)</span>
+</label>
+<label class="flex items-center gap-3 cursor-pointer group">
+<input class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary" type="checkbox">
+<span class="font-body-sm text-body-sm text-on-surface-variant group-hover:text-primary transition-colors">White Cement</span>
+</label>
+</div>
+</div>
+<!-- Brands -->
+<div class="border-b border-outline-variant pb-4">
+<h4 class="font-label-md text-label-md text-on-surface mb-3 font-semibold">Brand</h4>
+<div class="relative mb-3">
+<span class="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-outline text-[16px]" data-icon="search">search</span>
+<input class="w-full h-8 pl-8 pr-2 rounded-md border border-outline-variant bg-surface-container-low text-body-sm text-sm focus:border-primary outline-none" placeholder="Search brands" type="text">
+</div>
+<div class="space-y-2 max-h-40 overflow-y-auto">
+<label class="flex items-center gap-3 cursor-pointer">
+<input class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary" type="checkbox">
+<span class="font-body-sm text-body-sm text-on-surface-variant">UltraTech (142)</span>
+</label>
+<label class="flex items-center gap-3 cursor-pointer">
+<input class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary" type="checkbox">
+<span class="font-body-sm text-body-sm text-on-surface-variant">ACC (98)</span>
+</label>
+<label class="flex items-center gap-3 cursor-pointer">
+<input class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary" type="checkbox">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Ambuja (85)</span>
+</label>
+<label class="flex items-center gap-3 cursor-pointer">
+<input class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary" type="checkbox">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Shree (64)</span>
+</label>
+</div>
+</div>
+<!-- Price Range -->
+<div class="border-b border-outline-variant pb-4">
+<h4 class="font-label-md text-label-md text-on-surface mb-3 font-semibold">Price Range (Per 50kg)</h4>
+<div class="flex items-center gap-2">
+<input class="w-full h-10 px-2 rounded-md border border-outline-variant bg-surface-container-low text-body-sm focus:border-primary outline-none" placeholder="Min ₹" type="number">
+<span class="text-on-surface-variant">-</span>
+<input class="w-full h-10 px-2 rounded-md border border-outline-variant bg-surface-container-low text-body-sm focus:border-primary outline-none" placeholder="Max ₹" type="number">
+</div>
+</div>
+<!-- Delivery Time -->
+<div class="border-b border-outline-variant pb-4">
+<h4 class="font-label-md text-label-md text-on-surface mb-3 font-semibold">Delivery Time</h4>
+<div class="space-y-2">
+<label class="flex items-center gap-3 cursor-pointer">
+<input class="w-4 h-4 border-outline-variant text-primary focus:ring-primary" name="delivery" type="radio">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Any</span>
+</label>
+<label class="flex items-center gap-3 cursor-pointer">
+<input class="w-4 h-4 border-outline-variant text-primary focus:ring-primary" name="delivery" type="radio">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Within 24 Hours</span>
+</label>
+<label class="flex items-center gap-3 cursor-pointer">
+<input class="w-4 h-4 border-outline-variant text-primary focus:ring-primary" name="delivery" type="radio">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Within 3 Days</span>
+</label>
+</div>
+</div>
+<!-- Rating -->
+<div>
+<h4 class="font-label-md text-label-md text-on-surface mb-3 font-semibold">Rating</h4>
+<div class="space-y-2">
+<label class="flex items-center gap-3 cursor-pointer">
+<input class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary" type="checkbox">
+<div class="flex items-center text-secondary-fixed-dim">
+<span class="material-symbols-outlined fill text-[18px]" data-icon="star">star</span>
+<span class="material-symbols-outlined fill text-[18px]" data-icon="star">star</span>
+<span class="material-symbols-outlined fill text-[18px]" data-icon="star">star</span>
+<span class="material-symbols-outlined fill text-[18px]" data-icon="star">star</span>
+<span class="material-symbols-outlined text-[18px]" data-icon="star">star</span>
+<span class="ml-2 font-body-sm text-body-sm text-on-surface-variant">&amp; Up</span>
+</div>
+</label>
+</div>
+</div>
+</aside>
+<!-- Grid Content -->
+<div class="col-span-9">
+<!-- Bento Grid Layout for Cards -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter">
+<!-- Card 1 -->
+<div class="bg-surface-container-lowest rounded-xl border border-[#E1E7E5] shadow-diffused overflow-hidden flex flex-col group transition-all hover:-translate-y-1 hover:shadow-lg">
+<div class="h-48 bg-surface-container-low relative w-full overflow-hidden">
+<img alt="" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="A detailed product photography shot of a 50kg bag of UltraTech Super Cement. The bag is cleanly designed, sitting on a pristine white studio background with soft, high-key lighting that emphasizes the premium corporate aesthetic of the Buy &amp; Build platform. No clutter, highly professional." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCOlQm3i1JQckBob0B8JmCaF3F8vtFkalbnvxket2xga-gwNn3fYSRs3Rm3OoUZEJxtkCLt2EyEvwUvJdUv-AjM2lB4I1hcpKKWEAoBKVMR8l1eVcgiwFW_k1lZ_pgUejqez3MUtRhijFkjE_ho4RV_0eTaRl7QaKT9tXT-7X13anFNLT_9rMzN8oEhrkN3NoxAMuBBx719ItgQCveyOPk_bm-oktLRF9ObfWxlWjSLKsxAFjcFmsloeg">
+<span class="absolute top-3 left-3 bg-[#EAF7F4] text-primary px-2 py-1 rounded-full font-label-sm text-label-sm border border-primary/20">Bestseller</span>
+<button class="absolute top-3 right-3 w-8 h-8 bg-surface-container-lowest/80 backdrop-blur-sm rounded-full flex items-center justify-center text-on-surface-variant hover:text-error transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="favorite">favorite</span>
+</button>
+</div>
+<div class="p-4 flex-grow flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">UltraTech</span>
+<h3 class="font-title-lg text-title-lg text-on-surface mt-1 line-clamp-2">UltraTech Super Cement - Portland Pozzolana Cement</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">50kg Bag</p>
+<div class="flex items-center gap-1 mt-2">
+<span class="material-symbols-outlined fill text-secondary-fixed-dim text-[16px]" data-icon="star">star</span>
+<span class="font-label-md text-label-md text-on-surface">4.8</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">(324 reviews)</span>
+</div>
+<div class="mt-4 mt-auto">
+<div class="flex items-end gap-2">
+<span class="font-headline-md text-headline-md font-bold text-on-surface">₹380</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant line-through mb-1">₹410</span>
+<span class="font-label-sm text-label-sm text-primary mb-1">7% OFF</span>
+</div>
+<div class="bg-[#FFF6DE] border border-[#feba39]/30 rounded-md p-2 mt-2 flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-[#7e5700] flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]" data-icon="workspace_premium">workspace_premium</span>
+                                        Premium Price
+                                    </span>
+<span class="font-label-md text-label-md font-bold text-[#7e5700]">₹365</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-3 flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]" data-icon="local_shipping">local_shipping</span>
+                                    Delivery by Tomorrow
+                                </p>
+</div>
+</div>
+<div class="p-4 pt-0">
+<button class="w-full h-11 bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-sm flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]" data-icon="shopping_cart">shopping_cart</span>
+                                Add to Cart
+                            </button>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-surface-container-lowest rounded-xl border border-[#E1E7E5] shadow-diffused overflow-hidden flex flex-col group transition-all hover:-translate-y-1 hover:shadow-lg">
+<div class="h-48 bg-surface-container-low relative w-full overflow-hidden">
+<img alt="" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="A clean, minimalist product photo of a 50kg bag of ACC Gold Water Shield Cement. The bag is placed on a light grey podium against a crisp white background. Bright, even lighting highlights the branding. Corporate, trustworthy, construction materials aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBQoVlKkd6e7vmhMRpDFSiZm67UFe8v0wINuieXL5trAwsNogjDW73VqoIcwalnsMecrHYKztDfzySrmoO6MvOZ8km2HO3CvrwD9Do0kF3RZcTrBXQvoddtXSBzUbbmL92YF1Dp06dllc-1dYmS_H6zLV_lfivLG6tQ6-mhRHI0LqJNqLHZdsvzlPuJB3XYBdGQHTBNfha6uFprrDeaNWyC5yKZfZuEA3zz1L9CKYTTmIvUpWhPIaIlcw">
+<button class="absolute top-3 right-3 w-8 h-8 bg-surface-container-lowest/80 backdrop-blur-sm rounded-full flex items-center justify-center text-on-surface-variant hover:text-error transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="favorite">favorite</span>
+</button>
+</div>
+<div class="p-4 flex-grow flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">ACC</span>
+<h3 class="font-title-lg text-title-lg text-on-surface mt-1 line-clamp-2">ACC Gold Water Shield Cement</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">50kg Bag</p>
+<div class="flex items-center gap-1 mt-2">
+<span class="material-symbols-outlined fill text-secondary-fixed-dim text-[16px]" data-icon="star">star</span>
+<span class="font-label-md text-label-md text-on-surface">4.6</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">(189 reviews)</span>
+</div>
+<div class="mt-4 mt-auto">
+<div class="flex items-end gap-2">
+<span class="font-headline-md text-headline-md font-bold text-on-surface">₹410</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant line-through mb-1">₹435</span>
+<span class="font-label-sm text-label-sm text-primary mb-1">5% OFF</span>
+</div>
+<div class="bg-[#FFF6DE] border border-[#feba39]/30 rounded-md p-2 mt-2 flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-[#7e5700] flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]" data-icon="workspace_premium">workspace_premium</span>
+                                        Premium Price
+                                    </span>
+<span class="font-label-md text-label-md font-bold text-[#7e5700]">₹395</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-3 flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]" data-icon="local_shipping">local_shipping</span>
+                                    Delivery by Tomorrow
+                                </p>
+</div>
+</div>
+<div class="p-4 pt-0">
+<button class="w-full h-11 bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-sm flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]" data-icon="shopping_cart">shopping_cart</span>
+                                Add to Cart
+                            </button>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-surface-container-lowest rounded-xl border border-[#E1E7E5] shadow-diffused overflow-hidden flex flex-col group transition-all hover:-translate-y-1 hover:shadow-lg">
+<div class="h-48 bg-surface-container-low relative w-full overflow-hidden">
+<img alt="" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="A professional studio product shot of Ambuja Plus Cement in a 50kg bag. The setting is bright and clinical, with soft shadows and a pristine white backdrop. The focus is entirely on the product, embodying a modern, reliable construction supply platform." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCR1lDavRkmSHfh1gnLEivS9rPJJWQdPCsqdsbzvj3GghAa2aZb-b1YgfDTXDTOuKy4qCPijv6nt802QSKx5XKdqLMNQ8d0n9ywu9wZyAxG0OUHpz2ClA23r82XH3DePLTSayvQjOxRk5PuIciF7NdhLZbfRXxTyC5M8dz-JLJXRxH70lJ3rQMZO582UFwpSBN5yfmKBaAe1TeuvkN_LgBv2E9iWioCFSSvCF9-IQ1uqNMH9zHMHQ1J2g">
+<button class="absolute top-3 right-3 w-8 h-8 bg-surface-container-lowest/80 backdrop-blur-sm rounded-full flex items-center justify-center text-on-surface-variant hover:text-error transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="favorite">favorite</span>
+</button>
+</div>
+<div class="p-4 flex-grow flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Ambuja</span>
+<h3 class="font-title-lg text-title-lg text-on-surface mt-1 line-clamp-2">Ambuja Plus Roof Special Cement</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">50kg Bag</p>
+<div class="flex items-center gap-1 mt-2">
+<span class="material-symbols-outlined fill text-secondary-fixed-dim text-[16px]" data-icon="star">star</span>
+<span class="font-label-md text-label-md text-on-surface">4.7</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">(215 reviews)</span>
+</div>
+<div class="mt-4 mt-auto">
+<div class="flex items-end gap-2">
+<span class="font-headline-md text-headline-md font-bold text-on-surface">₹395</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant line-through mb-1">₹420</span>
+<span class="font-label-sm text-label-sm text-primary mb-1">6% OFF</span>
+</div>
+<div class="bg-[#FFF6DE] border border-[#feba39]/30 rounded-md p-2 mt-2 flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-[#7e5700] flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]" data-icon="workspace_premium">workspace_premium</span>
+                                        Premium Price
+                                    </span>
+<span class="font-label-md text-label-md font-bold text-[#7e5700]">₹380</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-3 flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]" data-icon="local_shipping">local_shipping</span>
+                                    Delivery in 2 Days
+                                </p>
+</div>
+</div>
+<div class="p-4 pt-0">
+<button class="w-full h-11 border border-[#E1E7E5] text-primary rounded-lg font-label-md text-label-md hover:bg-surface-container-low transition-colors shadow-sm flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]" data-icon="shopping_cart">shopping_cart</span>
+                                Add to Cart
+                            </button>
+</div>
+</div>
+</div>
+<!-- Pagination -->
+<div class="mt-stack-lg flex items-center justify-center gap-2">
+<button class="w-10 h-10 rounded-full border border-outline-variant flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-colors disabled:opacity-50" disabled="">
+<span class="material-symbols-outlined" data-icon="chevron_left">chevron_left</span>
+</button>
+<button class="w-10 h-10 rounded-full bg-primary text-on-primary font-label-md text-label-md flex items-center justify-center shadow-sm">1</button>
+<button class="w-10 h-10 rounded-full hover:bg-surface-container-low text-on-surface-variant font-label-md text-label-md flex items-center justify-center transition-colors">2</button>
+<button class="w-10 h-10 rounded-full hover:bg-surface-container-low text-on-surface-variant font-label-md text-label-md flex items-center justify-center transition-colors">3</button>
+<span class="text-on-surface-variant">...</span>
+<button class="w-10 h-10 rounded-full hover:bg-surface-container-low text-on-surface-variant font-label-md text-label-md flex items-center justify-center transition-colors">12</button>
+<button class="w-10 h-10 rounded-full border border-outline-variant flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-colors">
+<span class="material-symbols-outlined" data-icon="chevron_right">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</main>
+<!-- Footer -->
+<footer class="bg-surface-container-low dark:bg-inverse-surface w-full py-stack-lg border-t border-outline-variant mt-auto">
+<div class="grid grid-cols-1 md:grid-cols-4 gap-gutter px-margin-desktop max-w-container-max mx-auto">
+<div class="col-span-1">
+<span class="font-headline-md text-headline-md font-bold text-primary mb-4 block">Buy &amp; Build</span>
+<p class="font-body-sm text-body-sm text-on-surface dark:text-inverse-on-surface">© 2024 Buy &amp; Build. All rights reserved.</p>
+</div>
+<div class="col-span-1 flex flex-col gap-2">
+<h4 class="font-title-lg text-title-lg text-on-surface dark:text-inverse-on-surface mb-2">Platform</h4>
+<a class="text-on-surface-variant hover:text-primary hover:underline decoration-primary Transition-colors duration-200 font-body-sm text-body-sm" href="#">Materials Marketplace</a>
+<a class="text-on-surface-variant hover:text-primary hover:underline decoration-primary Transition-colors duration-200 font-body-sm text-body-sm" href="#">Property Listings</a>
+<a class="text-on-surface-variant hover:text-primary hover:underline decoration-primary Transition-colors duration-200 font-body-sm text-body-sm" href="#">Local Services</a>
+</div>
+<div class="col-span-1 flex flex-col gap-2">
+<h4 class="font-title-lg text-title-lg text-on-surface dark:text-inverse-on-surface mb-2">Offers</h4>
+<a class="text-on-surface-variant hover:text-primary hover:underline decoration-primary Transition-colors duration-200 font-body-sm text-body-sm" href="#">Deals &amp; Offers</a>
+<a class="text-on-surface-variant hover:text-primary hover:underline decoration-primary Transition-colors duration-200 font-body-sm text-body-sm" href="#">Premium Membership</a>
+</div>
+<div class="col-span-1 flex flex-col gap-2">
+<h4 class="font-title-lg text-title-lg text-on-surface dark:text-inverse-on-surface mb-2">Support</h4>
+<a class="text-on-surface-variant hover:text-primary hover:underline decoration-primary Transition-colors duration-200 font-body-sm text-body-sm" href="#">GST Invoicing</a>
+<a class="text-on-surface-variant hover:text-primary hover:underline decoration-primary Transition-colors duration-200 font-body-sm text-body-sm" href="#">Contact Support</a>
+<a class="text-on-surface-variant hover:text-primary hover:underline decoration-primary Transition-colors duration-200 font-body-sm text-body-sm" href="#">Privacy Policy</a>
+</div>
+</div>
+</footer>
+</body></html>

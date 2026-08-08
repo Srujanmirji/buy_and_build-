@@ -1,0 +1,308 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Customer Order Tracking - Buy &amp; Build</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container-lowest": "#ffffff",
+                        "inverse-surface": "#2e3132",
+                        "inverse-on-surface": "#eff1f2",
+                        "surface-container-low": "#f2f4f5",
+                        "on-primary-fixed-variant": "#005144",
+                        "primary": "#005e50",
+                        "inverse-primary": "#7cd7c2",
+                        "surface-container-high": "#e6e8e9",
+                        "primary-fixed": "#98f3de",
+                        "surface": "#f8fafb",
+                        "on-tertiary-fixed-variant": "#3b4859",
+                        "on-secondary-fixed": "#281900",
+                        "on-error": "#ffffff",
+                        "tertiary-container": "#5f6c7f",
+                        "outline-variant": "#bdc9c5",
+                        "on-tertiary-fixed": "#0f1c2c",
+                        "error": "#ba1a1a",
+                        "on-tertiary-container": "#e4edff",
+                        "tertiary-fixed-dim": "#bac7dd",
+                        "surface-variant": "#e1e3e4",
+                        "on-error-container": "#93000a",
+                        "surface-container": "#eceeef",
+                        "secondary": "#7e5700",
+                        "outline": "#6e7a76",
+                        "primary-container": "#087968",
+                        "on-secondary-fixed-variant": "#5f4100",
+                        "tertiary": "#475466",
+                        "on-surface-variant": "#3e4946",
+                        "on-tertiary": "#ffffff",
+                        "surface-tint": "#006b5b",
+                        "secondary-fixed": "#ffdeac",
+                        "on-primary": "#ffffff",
+                        "on-secondary": "#ffffff",
+                        "on-secondary-container": "#6f4c00",
+                        "secondary-fixed-dim": "#feba39",
+                        "on-surface": "#191c1d",
+                        "on-background": "#191c1d",
+                        "surface-bright": "#f8fafb",
+                        "secondary-container": "#feba39",
+                        "background": "#f8fafb",
+                        "tertiary-fixed": "#d6e3fa",
+                        "surface-container-highest": "#e1e3e4",
+                        "surface-dim": "#d8dadb",
+                        "on-primary-container": "#a3fee9",
+                        "error-container": "#ffdad6",
+                        "primary-fixed-dim": "#7cd7c2",
+                        "on-primary-fixed": "#00201a"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "container-max": "1280px",
+                        "unit": "4px",
+                        "stack-lg": "32px",
+                        "stack-sm": "8px",
+                        "stack-md": "16px",
+                        "margin-mobile": "16px",
+                        "gutter": "24px",
+                        "margin-desktop": "64px"
+                    },
+                    "fontFamily": {
+                        "body-sm": ["Inter"],
+                        "title-lg": ["Manrope"],
+                        "headline-lg": ["Manrope"],
+                        "headline-lg-mobile": ["Manrope"],
+                        "label-sm": ["Inter"],
+                        "headline-md": ["Manrope"],
+                        "display-lg": ["Manrope"],
+                        "label-md": ["Inter"],
+                        "body-md": ["Inter"],
+                        "body-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "label-md": ["14px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-surface text-on-surface font-body-md min-h-screen">
+<!-- TopNavBar (Shared Component) - Rendered only on Web -->
+<nav class="hidden md:flex flex justify-between items-center w-full px-margin-desktop max-w-container-max mx-auto h-12 bg-surface-container-lowest border-b border-outline-variant shadow-sm docked full-width top-0 sticky z-50">
+<div class="flex items-center gap-gutter">
+<div class="text-headline-md font-headline-md font-bold text-primary">Buy &amp; Build</div>
+<div class="flex gap-stack-md text-label-md font-label-md">
+<a class="text-on-surface-variant hover:text-primary-container hover:transition-colors py-1" href="#">Materials</a>
+<a class="text-on-surface-variant hover:text-primary-container hover:transition-colors py-1" href="#">Projects</a>
+<a class="text-on-surface-variant hover:text-primary-container hover:transition-colors py-1" href="#">Designers</a>
+<a class="text-on-surface-variant hover:text-primary-container hover:transition-colors py-1" href="#">Plots</a>
+</div>
+</div>
+<div class="flex items-center gap-stack-md text-label-md font-label-md">
+<button class="text-on-surface-variant hover:text-primary-container hover:transition-colors">Go Premium</button>
+<button class="text-on-surface-variant hover:text-primary-container hover:transition-colors">Sell on B&amp;B</button>
+<div class="flex gap-stack-sm text-primary">
+<span class="material-symbols-outlined hover:text-primary-container cursor-pointer" data-icon="location_on">location_on</span>
+<span class="material-symbols-outlined hover:text-primary-container cursor-pointer" data-icon="notifications">notifications</span>
+<span class="material-symbols-outlined hover:text-primary-container cursor-pointer" data-icon="account_circle">account_circle</span>
+</div>
+</div>
+</nav>
+<!-- Main Content Area -->
+<main class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-stack-lg mb-20 md:mb-0">
+<!-- Header Section -->
+<header class="mb-stack-lg flex flex-col md:flex-row md:justify-between md:items-end gap-stack-md">
+<div>
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface mb-unit">Order #BB-9824-XT</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Estimated Delivery: Today, 2:30 PM - 4:00 PM</p>
+</div>
+<div class="flex gap-stack-sm">
+<button class="px-4 py-2 border border-outline-variant text-primary font-label-md text-label-md rounded-DEFAULT hover:bg-surface-container-low transition-colors flex items-center gap-2 h-11">
+<span class="material-symbols-outlined" data-icon="download">download</span> Download Invoice
+                </button>
+<button class="px-4 py-2 border border-outline-variant text-error font-label-md text-label-md rounded-DEFAULT hover:bg-error-container transition-colors flex items-center gap-2 h-11">
+<span class="material-symbols-outlined" data-icon="report">report</span> Report Issue
+                </button>
+</div>
+</header>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+<!-- Left Column: Map & Driver Details (8 cols) -->
+<div class="lg:col-span-8 flex flex-col gap-gutter">
+<!-- Map Preview Card -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-[0px_4px_20px_rgba(16,29,45,0.05)] overflow-hidden relative">
+<!-- Map Placeholder -->
+<img alt="Map View" class="w-full h-80 object-cover" data-alt="A highly detailed overhead map view of a modern Indian city, focusing on a construction site with clear street labels and route markers. The map style is clean, modern, light-mode, with soft grey roads, white building blocks, and a striking primary deep teal route line leading to a delivery point icon. The aesthetic is professional, architectural, and minimalist." data-location="Mumbai" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBgu524P8Z8imAMHUdyeyTzAiQoLRJqlj9w08oyKoZtlNLPvs0KwLd0ONkaP8wl5EY8oQhTZLradK8CtxB4Lry5pvNpvYUupXU-uLGE8x6FbxRMY3be3m2LL492gqKzVxLpuc1eJXNTwlpV4bZ52J_jaxL2uD7mf_2y7JMA1aV9NyRrH1_wt85aizQHeR-3SS7vvqaNXXWBMsvjJAjoBzvAgb-cgsnpcog0808dVudi1jaSo5BWTIjHsg">
+<!-- Floating Map Controls -->
+<div class="absolute bottom-4 right-4 flex flex-col gap-2">
+<button class="w-10 h-10 bg-surface-container-lowest rounded-DEFAULT shadow-sm border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined" data-icon="add">add</span>
+</button>
+<button class="w-10 h-10 bg-surface-container-lowest rounded-DEFAULT shadow-sm border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined" data-icon="remove">remove</span>
+</button>
+<button class="w-10 h-10 bg-surface-container-lowest rounded-DEFAULT shadow-sm border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors mt-2">
+<span class="material-symbols-outlined" data-icon="my_location">my_location</span>
+</button>
+</div>
+<!-- Delivery Status Overlay -->
+<div class="absolute top-4 left-4 bg-surface-container-lowest/90 backdrop-blur-sm border border-outline-variant rounded-lg p-3 shadow-sm flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="local_shipping">local_shipping</span>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Status</p>
+<p class="font-title-lg text-title-lg text-on-surface">Out for Delivery</p>
+</div>
+</div>
+</div>
+<!-- Driver Card -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-[0px_4px_20px_rgba(16,29,45,0.05)] p-6">
+<h3 class="font-title-lg text-title-lg text-on-surface mb-4">Delivery Partner</h3>
+<div class="flex items-center justify-between flex-wrap gap-4">
+<div class="flex items-center gap-4">
+<img alt="Driver Profile" class="w-16 h-16 rounded-full object-cover border-2 border-surface-container-lowest shadow-sm" data-alt="A professional headshot of an Indian delivery driver wearing a clean, high-visibility vest over a collared shirt. The background is a soft, out-of-focus construction site or warehouse in daylight. The lighting is bright and natural, reflecting a trustworthy, modern corporate aesthetic. The driver has a neutral, professional expression." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA-vll0huNta2m--qvE1hGr_rW5L_dxErepkGT3LlGxqtyvbOH9kI36wK3DuZrXC5G0tecSpnosX9zu5Dk2xD4eogfACVOPBOLUUYNKjgdJdMQHhturgRryBwXZDZFETlQZ6OwZhpNPA27xPhJxSRH2w-PAauuZpMxu6WjBDJybIWN9n6oV5qPW4wQ4ggiiLl3yuV_01IrOPjhwDu7s0QgvbLjNpYkyFFuqOsWd7-MZo9yAB0K3xUJoZg">
+<div>
+<p class="font-title-lg text-title-lg text-on-surface">Rajesh Kumar</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Heavy Duty Truck • MH 04 AB 1234</p>
+<div class="flex items-center gap-1 mt-1 text-secondary-container">
+<span class="material-symbols-outlined text-[16px]" data-icon="star" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-label-sm text-label-sm text-on-surface">4.8 (120+ deliveries)</span>
+</div>
+</div>
+</div>
+<div class="flex gap-3">
+<button class="w-12 h-12 rounded-full border border-outline-variant flex items-center justify-center text-primary hover:bg-surface-container-low transition-colors">
+<span class="material-symbols-outlined" data-icon="chat">chat</span>
+</button>
+<button class="px-6 py-2 bg-primary text-on-primary font-label-md text-label-md rounded-DEFAULT hover:bg-primary-container transition-colors h-12 flex items-center gap-2">
+<span class="material-symbols-outlined" data-icon="call">call</span> Call Driver
+                            </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column: Timeline & Order Summary (4 cols) -->
+<div class="lg:col-span-4 flex flex-col gap-gutter">
+<!-- Vertical Status Timeline -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-[0px_4px_20px_rgba(16,29,45,0.05)] p-6">
+<h3 class="font-title-lg text-title-lg text-on-surface mb-6">Tracking Details</h3>
+<div class="relative pl-6 border-l-2 border-surface-variant space-y-8">
+<!-- Step 1: Confirmed (Completed) -->
+<div class="relative">
+<div class="absolute -left-[35px] w-6 h-6 rounded-full bg-primary flex items-center justify-center border-4 border-surface-container-lowest">
+<span class="material-symbols-outlined text-[14px] text-on-primary" data-icon="check">check</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Order Confirmed</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Oct 24, 09:15 AM</span>
+</div>
+</div>
+<!-- Step 2: Processing (Completed) -->
+<div class="relative">
+<div class="absolute -left-[35px] w-6 h-6 rounded-full bg-primary flex items-center justify-center border-4 border-surface-container-lowest">
+<span class="material-symbols-outlined text-[14px] text-on-primary" data-icon="check">check</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Material Picked Up</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Oct 25, 08:30 AM • Andheri East Depot</span>
+</div>
+</div>
+<!-- Step 3: Out for Delivery (Active) -->
+<div class="relative">
+<div class="absolute -left-[35px] w-6 h-6 rounded-full bg-secondary-container flex items-center justify-center border-4 border-surface-container-lowest animate-pulse">
+<span class="w-2 h-2 rounded-full bg-on-secondary-container"></span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-primary font-bold">Out for Delivery</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Oct 25, 10:45 AM • In transit to site</span>
+</div>
+</div>
+<!-- Step 4: Delivered (Pending) -->
+<div class="relative">
+<div class="absolute -left-[35px] w-6 h-6 rounded-full bg-surface-variant flex items-center justify-center border-4 border-surface-container-lowest">
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface-variant">Delivered</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Pending</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Order Item Summary -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-[0px_4px_20px_rgba(16,29,45,0.05)] p-6">
+<h3 class="font-title-lg text-title-lg text-on-surface mb-4">Order Items</h3>
+<div class="flex flex-col gap-4">
+<!-- Item 1 -->
+<div class="flex gap-4 items-center pb-4 border-b border-outline-variant">
+<div class="w-16 h-16 rounded-DEFAULT bg-surface-container-low flex-shrink-0 overflow-hidden">
+<img alt="Cement" class="w-full h-full object-cover" data-alt="A clean, studio shot of premium Portland cement bags stacked neatly on a wooden pallet. The lighting is bright and even, highlighting the branding on the bags. The aesthetic is industrial yet pristine, fitting a modern construction e-commerce platform. Neutral white background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAjGLMF7VfNlJgTRTJUAb57lvRDr_kPTmGUy-wx99wo2DI5l1_ASb_IoZtxb_cZKG2oCum8KXEPnk9aHxjCagto4d47ie51POkqwpEGoR99NCTBb0Ew-uX5HBTWjm63XWSJQuh7R6iqPMKDwYRqt69st7QEaO_kGJaMmidQH4vetWdv0Z7qVy3ibsR0h4rBCedFSvi0H2yuyK_UiTNdg-JHyPDwltXW88GmnLRSe7O-myEAQb4Ps-rbEA">
+</div>
+<div class="flex-grow">
+<p class="font-label-md text-label-md text-on-surface">UltraTech Premium Cement (50kg)</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Qty: 200 bags</p>
+</div>
+</div>
+<!-- Item 2 -->
+<div class="flex gap-4 items-center pb-4 border-b border-outline-variant">
+<div class="w-16 h-16 rounded-DEFAULT bg-surface-container-low flex-shrink-0 overflow-hidden">
+<img alt="Steel" class="w-full h-full object-cover" data-alt="A detailed close-up of TMT steel rebars, showing the ribbed texture and metallic sheen. The lighting is crisp, highlighting the high quality of the steel against a soft, light-grey studio background. The style is modern, industrial, and high-fidelity, suitable for a premium building materials catalog." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDs76mcoBHnopz1ohqpMwKssiAPk6HRudh7Yvf07mcOCSzuqUxtGRTalwMWVnLVnUWVPVlmW0E711AQTIwaNnJhg0b2ldfeA7ymdinUiaovROEkXCcOJaWUB0jBFKIxF6exsUcot6lSn4qjG4h9ciRS_-lhv8rvKQNu8mXqUP4TQCpuZk7mSEQQxI9a_F1ba9Kg11H_MwWCMe44j4kIjC--ks7Wq4t4XDPfXup2abuwUr6t_lZjawShug">
+</div>
+<div class="flex-grow">
+<p class="font-label-md text-label-md text-on-surface">Tata Tiscon 550SD TMT Rebar (12mm)</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Qty: 5 tons</p>
+</div>
+</div>
+<!-- Total -->
+<div class="flex justify-between items-center pt-2">
+<span class="font-body-md text-body-md text-on-surface-variant">Total Amount</span>
+<span class="font-title-lg text-title-lg text-primary">₹ 3,45,000</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- BottomNavBar (Shared Component) - Rendered only on Mobile -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-margin-mobile py-2 bg-surface-container-lowest border-t border-outline-variant shadow-[0px_-4px_20px_rgba(16,29,45,0.05)] docked full-width rounded-t-xl">
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary active:bg-surface-container-high transition-all duration-150 p-2 rounded-lg" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="home">home</span>
+<span class="font-label-sm text-label-sm-mobile">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary active:bg-surface-container-high transition-all duration-150 p-2 rounded-lg" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="explore">explore</span>
+<span class="font-label-sm text-label-sm-mobile">Explore</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary active:bg-surface-container-high transition-all duration-150 p-2 rounded-lg" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="favorite">favorite</span>
+<span class="font-label-sm text-label-sm-mobile">Saved</span>
+</a>
+<a class="flex flex-col items-center justify-center text-primary font-bold active:bg-surface-container-high scale-95 transition-all duration-150 p-2 rounded-lg" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="receipt_long" style="font-variation-settings: 'FILL' 1;">receipt_long</span>
+<span class="font-label-sm text-label-sm-mobile">Orders</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary active:bg-surface-container-high transition-all duration-150 p-2 rounded-lg" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="person">person</span>
+<span class="font-label-sm text-label-sm-mobile">Profile</span>
+</a>
+</nav>
+</body></html>

@@ -1,0 +1,437 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Buy &amp; Build - Inventory Management</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<style>
+        .material-symbols-outlined {
+            font-family: 'Material Symbols Outlined';
+            font-weight: normal;
+            font-style: normal;
+            font-size: 24px;
+            line-height: 1;
+            letter-spacing: normal;
+            text-transform: none;
+            display: inline-block;
+            white-space: nowrap;
+            word-wrap: normal;
+            direction: ltr;
+            -webkit-font-feature-settings: 'liga';
+            -webkit-font-smoothing: antialiased;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container": "#eceeef",
+                        "surface-container-highest": "#e1e3e4",
+                        "on-background": "#191c1d",
+                        "on-primary-fixed-variant": "#005144",
+                        "primary-fixed": "#98f3de",
+                        "on-primary": "#ffffff",
+                        "outline-variant": "#bdc9c5",
+                        "outline": "#6e7a76",
+                        "on-tertiary-fixed-variant": "#3b4859",
+                        "surface-dim": "#d8dadb",
+                        "secondary-fixed-dim": "#feba39",
+                        "secondary-fixed": "#ffdeac",
+                        "on-error": "#ffffff",
+                        "error-container": "#ffdad6",
+                        "surface-variant": "#e1e3e4",
+                        "background": "#f8fafb",
+                        "surface-container-lowest": "#ffffff",
+                        "tertiary-container": "#5f6c7f",
+                        "surface-tint": "#006b5b",
+                        "surface-container-high": "#e6e8e9",
+                        "on-secondary-fixed": "#281900",
+                        "surface": "#f8fafb",
+                        "primary-container": "#087968",
+                        "on-tertiary-container": "#e4edff",
+                        "on-tertiary": "#ffffff",
+                        "on-secondary-container": "#6f4c00",
+                        "tertiary": "#475466",
+                        "secondary-container": "#feba39",
+                        "inverse-surface": "#2e3132",
+                        "on-error-container": "#93000a",
+                        "on-primary-fixed": "#00201a",
+                        "on-primary-container": "#a3fee9",
+                        "error": "#ba1a1a",
+                        "on-secondary": "#ffffff",
+                        "on-surface": "#191c1d",
+                        "on-surface-variant": "#3e4946",
+                        "inverse-primary": "#7cd7c2",
+                        "inverse-on-surface": "#eff1f2",
+                        "primary": "#005e50",
+                        "on-tertiary-fixed": "#0f1c2c",
+                        "surface-bright": "#f8fafb",
+                        "tertiary-fixed": "#d6e3fa",
+                        "tertiary-fixed-dim": "#bac7dd",
+                        "on-secondary-fixed-variant": "#5f4100",
+                        "secondary": "#7e5700",
+                        "primary-fixed-dim": "#7cd7c2",
+                        "surface-container-low": "#f2f4f5"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "stack-md": "16px",
+                        "gutter": "24px",
+                        "stack-sm": "8px",
+                        "container-max": "1280px",
+                        "unit": "4px",
+                        "stack-lg": "32px",
+                        "margin-mobile": "16px",
+                        "margin-desktop": "64px"
+                    },
+                    "fontFamily": {
+                        "body-sm": ["Inter"],
+                        "headline-md": ["Manrope"],
+                        "body-md": ["Inter"],
+                        "headline-lg": ["Manrope"],
+                        "body-lg": ["Inter"],
+                        "title-lg": ["Manrope"],
+                        "label-md": ["Inter"],
+                        "headline-lg-mobile": ["Manrope"],
+                        "label-sm": ["Inter"],
+                        "display-lg": ["Manrope"]
+                    },
+                    "fontSize": {
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "label-md": ["14px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-surface text-on-surface font-body-md h-screen flex overflow-hidden">
+<!-- SideNavBar -->
+<nav class="bg-surface dark:bg-inverse-surface h-screen w-64 fixed left-0 top-0 border-r border-outline-variant dark:border-outline shadow-sm flex flex-col h-full py-stack-lg px-stack-md z-20 hidden md:flex">
+<div class="mb-8 px-4 flex items-center gap-4">
+<img class="w-10 h-10 rounded-full object-cover" data-alt="A small, professional avatar image of an Indian businessman wearing a crisp white shirt and a dark navy blazer, smiling subtly against a neutral light grey background, high fidelity, 8k resolution, cinematic lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuChmWmnPwFERsWs84ZSFixtakNaYEftNaoDSfpq6uUAQMnhTrWG5vwXQJSAYzJPZGD9tUDYvpyjOF2Yhm1_El5a068hccF7Xp8ZZ5ZPj_UuNYJ0x1gH5QvlelXse7sA8RWOSv-gpurnDPS-6O1aOG-wJaU4rhRJ1n8Xd711MMMLW7vhS_MPHGbsgr0T4zgkQvVM9LTRP1rVsuLEFor3XpUwj0_VCSN-hOo_s63KL3KDahjdRHSVYZNwSg">
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed-dim">Buy &amp; Build</h1>
+<p class="font-label-md text-label-md text-on-surface-variant">Seller Portal</p>
+</div>
+</div>
+<div class="flex-1 space-y-2">
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-highest dark:hover:bg-surface-variant transition-colors rounded-lg font-label-md text-label-md transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+                Overview
+            </a>
+<a class="flex items-center gap-3 px-4 py-3 bg-primary-container text-on-primary-container rounded-lg font-label-md text-label-md transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="inventory_2" data-weight="fill" style="font-variation-settings: 'FILL' 1;">inventory_2</span>
+                Inventory
+            </a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-highest dark:hover:bg-surface-variant transition-colors rounded-lg font-label-md text-label-md transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="person_search">person_search</span>
+                Leads
+            </a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-highest dark:hover:bg-surface-variant transition-colors rounded-lg font-label-md text-label-md transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="payments">payments</span>
+                Sales
+            </a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-highest dark:hover:bg-surface-variant transition-colors rounded-lg font-label-md text-label-md transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+                Settings
+            </a>
+</div>
+<div class="mt-auto pt-4">
+<button class="w-full flex justify-center items-center gap-2 bg-primary text-on-primary py-3 px-4 rounded-lg font-label-md text-label-md hover:opacity-90 transition-opacity">
+<span class="material-symbols-outlined text-sm">add</span>
+                Add Listing
+            </button>
+</div>
+</nav>
+<!-- Main Content Wrapper -->
+<div class="flex-1 flex flex-col ml-0 md:ml-64 w-full h-full overflow-hidden">
+<!-- TopAppBar -->
+<header class="bg-surface-container-lowest dark:bg-surface-dim border-b border-outline-variant h-16 w-full flex justify-between items-center px-margin-desktop z-10 shrink-0 shadow-[0px_4px_20px_rgba(16,29,45,0.02)]">
+<div class="flex items-center">
+<h2 class="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed-dim">Seller Dashboard</h2>
+</div>
+<div class="flex items-center gap-6">
+<!-- Search Bar -->
+<div class="relative hidden sm:block w-64">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
+<input class="w-full pl-10 pr-4 py-2 border border-outline-variant rounded-full bg-surface text-body-sm font-body-sm focus:border-primary focus:ring-0 focus:outline-none transition-colors" placeholder="Search..." type="text">
+</div>
+<!-- Actions -->
+<div class="flex items-center gap-4 text-primary dark:text-primary-fixed-dim">
+<button class="cursor-pointer transition-opacity active:opacity-70 hover:text-primary dark:hover:text-primary-fixed">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="cursor-pointer transition-opacity active:opacity-70 hover:text-primary dark:hover:text-primary-fixed">
+<span class="material-symbols-outlined" data-icon="help_outline">help_outline</span>
+</button>
+<img class="w-8 h-8 rounded-full object-cover border border-outline-variant cursor-pointer" data-alt="A professional avatar image of an Indian businessman." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBwkkrav82ngUbLoSWbO3kaF_pK3pMKnA22a82MPzVB0Od4RLsyofU_h6qYc2DujiZehrJnxNnPz3jUQ5NzRb4BspIq0zun_YTegm2ijOInLO7DlOYtI9lewpBJ3_sS4SN4PZ4q0OubQFsOhjbHEw_8lowFpIohf4zjzaCySLjcMVGsGJASnHKLJ4QkBcBhv3-8oNfHSfVlOFz6apKeLx_dR1SitA6rlOvZkTpP3if1yu7zT95Nlg40QQ">
+</div>
+</div>
+</header>
+<!-- Main Scrollable Content -->
+<main class="flex-1 overflow-y-auto p-gutter bg-background">
+<div class="max-w-container-max mx-auto h-full flex flex-col gap-stack-lg">
+<!-- Page Header & Filters -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-[0px_4px_20px_rgba(16,29,45,0.05)] flex flex-col gap-6">
+<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Inventory Management</h2>
+<button class="bg-primary text-on-primary h-12 px-6 rounded-lg font-label-md text-label-md flex items-center gap-2 hover:opacity-90 transition-opacity whitespace-nowrap shadow-sm">
+<span class="material-symbols-outlined">add</span>
+                            Add New Item
+                        </button>
+</div>
+<div class="flex flex-col md:flex-row gap-4 items-center w-full">
+<div class="relative w-full md:max-w-md">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
+<input class="w-full pl-10 pr-4 py-3 border border-outline-variant rounded-lg bg-surface text-body-md font-body-md focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-colors" placeholder="Search inventory..." type="text">
+</div>
+<div class="flex flex-wrap gap-3 w-full md:w-auto">
+<!-- Category Filter -->
+<div class="relative">
+<select class="appearance-none bg-surface border border-outline-variant rounded-lg py-3 pl-4 pr-10 font-label-md text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none cursor-pointer">
+<option>Category: All</option>
+<option>Materials</option>
+<option>Properties</option>
+<option>Services</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-outline pointer-events-none text-xl">expand_more</span>
+</div>
+<!-- Status Filter -->
+<div class="relative">
+<select class="appearance-none bg-surface border border-outline-variant rounded-lg py-3 pl-4 pr-10 font-label-md text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none cursor-pointer">
+<option>Status: All</option>
+<option>Active</option>
+<option>Out of Stock</option>
+<option>Pending</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-outline pointer-events-none text-xl">expand_more</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Data Table Container -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-[0px_4px_20px_rgba(16,29,45,0.05)] overflow-hidden flex-1 flex flex-col">
+<div class="overflow-x-auto flex-1">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant bg-surface-container-low font-label-sm text-label-sm text-outline uppercase tracking-wider">
+<th class="p-4 font-semibold whitespace-nowrap w-2/5">Item</th>
+<th class="p-4 font-semibold whitespace-nowrap">Category</th>
+<th class="p-4 font-semibold whitespace-nowrap">Price</th>
+<th class="p-4 font-semibold whitespace-nowrap">Stock/Availability</th>
+<th class="p-4 font-semibold whitespace-nowrap">Status</th>
+<th class="p-4 font-semibold whitespace-nowrap text-right pr-6">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container transition-colors group">
+<td class="p-4">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-md bg-surface-variant overflow-hidden shrink-0 border border-outline-variant flex items-center justify-center">
+<img class="w-full h-full object-cover" data-alt="A product shot of a bag of UltraTech Premium Cement, industrial aesthetic, clean white background, high resolution, photorealistic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD_rjYeaSik4NbRhQIqSXFEQQPOIax-kNo6fTnRnM0A6jLJE0yMzKxQAv2f5C3d3F9lFlqckSZ9weaFvM_XHP4BjjqPFyEtGfOBtn4rhELVeK7avO4iONHcbX4GGXP9RvwqNgMp-JJV2JYa4rzHm1ljrRslte2zQn0JwPhzj63-ZNttO0JpWg4rlIwVxOIZ9Hwy8Ho40IUd63kcfv7hK2049AV5E-gKdmhzUArDcVXINnz0rD-kBlpBdw">
+</div>
+<div>
+<p class="font-title-lg text-title-lg text-on-surface font-semibold truncate max-w-[200px] md:max-w-xs">UltraTech Premium Cement</p>
+<p class="font-body-sm text-body-sm text-outline">SKU: UT-PRM-50KG</p>
+</div>
+</div>
+</td>
+<td class="p-4">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#EAF7F4] text-primary-container border border-[#c1e8df]">
+                                            Material
+                                        </span>
+</td>
+<td class="p-4 font-headline-md text-headline-md text-primary-container text-lg">₹390<span class="font-body-sm text-body-sm text-outline">/bag</span></td>
+<td class="p-4 font-body-md text-body-md text-on-surface">450 Bags</td>
+<td class="p-4">
+<div class="flex items-center gap-2">
+<div class="w-2 h-2 rounded-full bg-green-500"></div>
+<span class="font-label-sm text-label-sm text-on-surface">Active</span>
+</div>
+</td>
+<td class="p-4 pr-6 text-right">
+<div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-2 text-outline hover:text-primary transition-colors rounded-md hover:bg-surface-container-highest" title="Edit">
+<span class="material-symbols-outlined text-[20px]">edit</span>
+</button>
+<button class="p-2 text-outline hover:text-error transition-colors rounded-md hover:bg-error-container" title="Delete">
+<span class="material-symbols-outlined text-[20px]">delete</span>
+</button>
+<button class="p-2 text-outline hover:text-primary transition-colors rounded-md hover:bg-surface-container-highest" title="View Details">
+<span class="material-symbols-outlined text-[20px]">visibility</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container transition-colors group">
+<td class="p-4">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-md bg-surface-variant overflow-hidden shrink-0 border border-outline-variant flex items-center justify-center">
+<img class="w-full h-full object-cover" data-alt="An exterior architectural rendering of Prestige Ivy Terraces, a modern 3BHK residential property, lush green landscaping, bright sunny day, photorealistic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD15tGWEuTJv7xikct-KNpl-yI4hcYBd4NRIwhp3Jtn-lxpFcNxGSR3u8oSAwpU4B2TmNEU6wmpA1P4qLtOGKRU3mo_LLdtVtobh3erfirMH11sMjXFgqO8dZAbM5Ns_18hMEeIMQduuNY0Q4QfEn0Pn54ZcwgCuUzp7wTGMZ4y0qsGrUZKLFnQcuUe_rm6th0MryjcHhUI34OsS8Rq-5DIbRuYPAe1TFndyv7D9NiGCToFl6SzgAEkXA">
+</div>
+<div>
+<p class="font-title-lg text-title-lg text-on-surface font-semibold truncate max-w-[200px] md:max-w-xs">Prestige Ivy Terraces - 3BHK</p>
+<p class="font-body-sm text-body-sm text-outline">Property ID: P-IVY-3B</p>
+</div>
+</div>
+</td>
+<td class="p-4">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#FFF6DE] text-secondary-container border border-[#fde4a7]">
+                                            Property
+                                        </span>
+</td>
+<td class="p-4 font-headline-md text-headline-md text-primary-container text-lg">₹1.45 Cr</td>
+<td class="p-4 font-body-md text-body-md text-on-surface">1 Unit</td>
+<td class="p-4">
+<div class="flex items-center gap-2">
+<div class="w-2 h-2 rounded-full bg-green-500"></div>
+<span class="font-label-sm text-label-sm text-on-surface">Active</span>
+</div>
+</td>
+<td class="p-4 pr-6 text-right">
+<div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-2 text-outline hover:text-primary transition-colors rounded-md hover:bg-surface-container-highest" title="Edit">
+<span class="material-symbols-outlined text-[20px]">edit</span>
+</button>
+<button class="p-2 text-outline hover:text-error transition-colors rounded-md hover:bg-error-container" title="Delete">
+<span class="material-symbols-outlined text-[20px]">delete</span>
+</button>
+<button class="p-2 text-outline hover:text-primary transition-colors rounded-md hover:bg-surface-container-highest" title="View Details">
+<span class="material-symbols-outlined text-[20px]">visibility</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container transition-colors group">
+<td class="p-4">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-md bg-surface-variant overflow-hidden shrink-0 border border-outline-variant flex items-center justify-center">
+<img class="w-full h-full object-cover" data-alt="A close-up industrial shot of bundled TMT Steel Bars, rusty orange accents against dull gray steel, construction site aesthetic, high detail." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAsjpXInFKwNqZOzFGP5nHaHxvKzC8Z4YKZPeb_1KNqRePTs5lgTIB7qZMkq6sk1IZnDVnfDyVjXZgoOre9Z5RlppAtV4G8D9HnK3hHOskW5khrDgO6mxYaKnmwZPpHslgc8zJzdQACSvZxr1vqVvue7dZ9iIYh4-tRmmXLtxn86PMUjXTuBi0fmOsfCZ6VvjeIqdyQfvQnsq0jBaSRyP9mBLNu9uYyeeLOATVOtZbKXard94TQ4Eqd3Q">
+</div>
+<div>
+<p class="font-title-lg text-title-lg text-on-surface font-semibold truncate max-w-[200px] md:max-w-xs">TMT Steel Bars (12mm)</p>
+<p class="font-body-sm text-body-sm text-outline">SKU: TMT-12MM-TON</p>
+</div>
+</div>
+</td>
+<td class="p-4">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#EAF7F4] text-primary-container border border-[#c1e8df]">
+                                            Material
+                                        </span>
+</td>
+<td class="p-4 font-headline-md text-headline-md text-primary-container text-lg">₹65,000<span class="font-body-sm text-body-sm text-outline">/ton</span></td>
+<td class="p-4 font-body-md text-body-md text-outline">0 Bags</td>
+<td class="p-4">
+<div class="flex items-center gap-2">
+<div class="w-2 h-2 rounded-full bg-error"></div>
+<span class="font-label-sm text-label-sm text-error">Out of Stock</span>
+</div>
+</td>
+<td class="p-4 pr-6 text-right">
+<div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-2 text-outline hover:text-primary transition-colors rounded-md hover:bg-surface-container-highest" title="Edit">
+<span class="material-symbols-outlined text-[20px]">edit</span>
+</button>
+<button class="p-2 text-outline hover:text-error transition-colors rounded-md hover:bg-error-container" title="Delete">
+<span class="material-symbols-outlined text-[20px]">delete</span>
+</button>
+<button class="p-2 text-outline hover:text-primary transition-colors rounded-md hover:bg-surface-container-highest" title="View Details">
+<span class="material-symbols-outlined text-[20px]">visibility</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container transition-colors group">
+<td class="p-4">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-md bg-surface-variant overflow-hidden shrink-0 border border-outline-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-outline text-3xl">architecture</span>
+</div>
+<div>
+<p class="font-title-lg text-title-lg text-on-surface font-semibold truncate max-w-[200px] md:max-w-xs">Structural Planning Service</p>
+<p class="font-body-sm text-body-sm text-outline">Service ID: SRV-STR-01</p>
+</div>
+</div>
+</td>
+<td class="p-4">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-surface-container-high text-on-surface-variant border border-outline-variant">
+                                            Service
+                                        </span>
+</td>
+<td class="p-4 font-headline-md text-headline-md text-primary-container text-lg">₹15,000</td>
+<td class="p-4 font-body-md text-body-md text-on-surface">Unlimited</td>
+<td class="p-4">
+<div class="flex items-center gap-2">
+<div class="w-2 h-2 rounded-full bg-green-500"></div>
+<span class="font-label-sm text-label-sm text-on-surface">Active</span>
+</div>
+</td>
+<td class="p-4 pr-6 text-right">
+<div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-2 text-outline hover:text-primary transition-colors rounded-md hover:bg-surface-container-highest" title="Edit">
+<span class="material-symbols-outlined text-[20px]">edit</span>
+</button>
+<button class="p-2 text-outline hover:text-error transition-colors rounded-md hover:bg-error-container" title="Delete">
+<span class="material-symbols-outlined text-[20px]">delete</span>
+</button>
+<button class="p-2 text-outline hover:text-primary transition-colors rounded-md hover:bg-surface-container-highest" title="View Details">
+<span class="material-symbols-outlined text-[20px]">visibility</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Pagination -->
+<div class="border-t border-outline-variant bg-surface-container-lowest p-4 flex items-center justify-between shrink-0">
+<p class="font-body-sm text-body-sm text-outline">Showing <span class="font-medium text-on-surface">1-10</span> of <span class="font-medium text-on-surface">42</span> items</p>
+<div class="flex items-center gap-2">
+<button class="w-8 h-8 flex items-center justify-center rounded border border-outline-variant text-outline hover:bg-surface-container hover:text-on-surface transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled="">
+<span class="material-symbols-outlined text-sm">chevron_left</span>
+</button>
+<button class="w-8 h-8 flex items-center justify-center rounded bg-primary-container text-on-primary-container font-label-sm text-label-sm">
+                                1
+                            </button>
+<button class="w-8 h-8 flex items-center justify-center rounded border border-outline-variant text-outline hover:bg-surface-container hover:text-on-surface transition-colors font-label-sm text-label-sm">
+                                2
+                            </button>
+<button class="w-8 h-8 flex items-center justify-center rounded border border-outline-variant text-outline hover:bg-surface-container hover:text-on-surface transition-colors font-label-sm text-label-sm">
+                                3
+                            </button>
+<span class="text-outline mx-1">...</span>
+<button class="w-8 h-8 flex items-center justify-center rounded border border-outline-variant text-outline hover:bg-surface-container hover:text-on-surface transition-colors font-label-sm text-label-sm">
+                                5
+                            </button>
+<button class="w-8 h-8 flex items-center justify-center rounded border border-outline-variant text-outline hover:bg-surface-container hover:text-on-surface transition-colors">
+<span class="material-symbols-outlined text-sm">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

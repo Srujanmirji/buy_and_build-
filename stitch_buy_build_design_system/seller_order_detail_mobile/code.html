@@ -1,0 +1,235 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Buy &amp; Build - Order Detail</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-dim": "#d8dadb",
+                    "secondary-fixed-dim": "#feba39",
+                    "tertiary": "#475466",
+                    "on-surface": "#191c1d",
+                    "background": "#f8fafb",
+                    "on-secondary-fixed": "#281900",
+                    "primary-fixed-dim": "#7cd7c2",
+                    "surface-tint": "#006b5b",
+                    "primary-container": "#087968",
+                    "on-tertiary-fixed-variant": "#3b4859",
+                    "on-secondary-fixed-variant": "#5f4100",
+                    "on-error": "#ffffff",
+                    "primary-fixed": "#98f3de",
+                    "on-primary": "#ffffff",
+                    "on-background": "#191c1d",
+                    "surface": "#f8fafb",
+                    "on-tertiary-container": "#e4edff",
+                    "on-error-container": "#93000a",
+                    "error-container": "#ffdad6",
+                    "on-secondary": "#ffffff",
+                    "secondary-container": "#feba39",
+                    "on-surface-variant": "#3e4946",
+                    "on-primary-fixed": "#00201a",
+                    "secondary-fixed": "#ffdeac",
+                    "on-tertiary-fixed": "#0f1c2c",
+                    "surface-bright": "#f8fafb",
+                    "tertiary-fixed-dim": "#bac7dd",
+                    "primary": "#005e50",
+                    "on-primary-fixed-variant": "#005144",
+                    "on-primary-container": "#a3fee9",
+                    "surface-container": "#eceeef",
+                    "outline": "#6e7a76",
+                    "surface-container-lowest": "#ffffff",
+                    "tertiary-fixed": "#d6e3fa",
+                    "surface-container-low": "#f2f4f5",
+                    "secondary": "#7e5700",
+                    "surface-container-high": "#e6e8e9",
+                    "outline-variant": "#bdc9c5",
+                    "inverse-primary": "#7cd7c2",
+                    "tertiary-container": "#5f6c7f",
+                    "inverse-surface": "#2e3132",
+                    "on-secondary-container": "#6f4c00",
+                    "on-tertiary": "#ffffff",
+                    "surface-container-highest": "#e1e3e4",
+                    "inverse-on-surface": "#eff1f2",
+                    "surface-variant": "#e1e3e4",
+                    "error": "#ba1a1a"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "stack-sm": "8px",
+                    "margin-mobile": "16px",
+                    "unit": "4px",
+                    "stack-md": "16px",
+                    "margin-desktop": "64px",
+                    "container-max": "1280px",
+                    "stack-lg": "32px",
+                    "gutter": "24px"
+            },
+            "fontFamily": {
+                    "headline-lg-mobile": ["Manrope"],
+                    "headline-lg": ["Manrope"],
+                    "headline-md": ["Manrope"],
+                    "body-md": ["Inter"],
+                    "label-sm": ["Inter"],
+                    "label-md": ["Inter"],
+                    "title-lg": ["Manrope"],
+                    "display-lg": ["Manrope"],
+                    "body-sm": ["Inter"],
+                    "body-lg": ["Inter"]
+            },
+            "fontSize": {
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                    "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                    "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "600"}],
+                    "label-md": ["14px", {"lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500"}],
+                    "title-lg": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                    "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}]
+            }
+          }
+        }
+      }
+    </script>
+<style>
+        body { background-color: #f8fafb; }
+        .shadow-diffused { box-shadow: 0px 4px 20px rgba(16, 29, 45, 0.05); }
+    </style>
+</head>
+<body class="bg-background text-on-background max-w-[390px] mx-auto min-h-screen relative overflow-x-hidden flex flex-col font-body-md">
+<!-- Header (Task-Focused, No Global Nav) -->
+<header class="sticky top-0 z-50 bg-surface-container-lowest border-b border-outline-variant px-margin-mobile h-16 flex items-center justify-between shadow-diffused">
+<div class="flex items-center gap-stack-sm text-primary">
+<button aria-label="Go back" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors">
+<span class="material-symbols-outlined text-on-surface">arrow_back</span>
+</button>
+<h1 class="font-headline-md text-headline-md text-on-surface">Order Detail</h1>
+</div>
+<button class="p-2 -mr-2 rounded-full hover:bg-surface-container-low transition-colors text-on-surface-variant">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</header>
+<main class="flex-1 pb-32"> <!-- Padding bottom for sticky action bar -->
+<!-- Order Summary Card -->
+<section class="p-margin-mobile">
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-diffused p-stack-md flex flex-col gap-stack-sm">
+<div class="flex justify-between items-start">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Order ID</p>
+<p class="font-title-lg text-title-lg text-on-surface mt-1">#ORD-8924-M</p>
+</div>
+<span class="bg-[#FFF6DE] text-[#7e5700] px-3 py-1 rounded-full font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">hourglass_empty</span>
+                        Processing
+                    </span>
+</div>
+<div class="h-[1px] w-full bg-outline-variant my-2"></div>
+<div class="grid grid-cols-2 gap-stack-md">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Placed On</p>
+<p class="font-body-md text-body-md text-on-surface mt-1">Oct 24, 2024</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Customer</p>
+<p class="font-body-md text-body-md text-on-surface mt-1">J*** D** (Premium Member)</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Fulfillment List -->
+<section class="px-margin-mobile pb-stack-lg">
+<h2 class="font-headline-md text-headline-md text-on-surface mb-stack-md flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">inventory_2</span>
+                Items for Fulfillment
+            </h2>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-diffused overflow-hidden">
+<!-- Item 1 -->
+<div class="p-stack-md border-b border-outline-variant flex items-start gap-stack-md hover:bg-surface-container-low transition-colors">
+<div class="pt-1">
+<input checked="" class="w-5 h-5 rounded border-outline text-primary focus:ring-primary focus:ring-2" type="checkbox">
+</div>
+<div class="flex-1">
+<h3 class="font-title-lg text-[16px] leading-tight text-on-surface">Premium Portland Cement</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">SKU: CEM-50KG-P</p>
+<div class="flex justify-between items-center mt-2">
+<p class="font-label-md text-label-md text-primary bg-primary-container/20 px-2 py-1 rounded">Qty: 50 Bags</p>
+<p class="font-title-lg text-[16px] text-on-surface">₹18,500</p>
+</div>
+</div>
+</div>
+<!-- Item 2 -->
+<div class="p-stack-md flex items-start gap-stack-md hover:bg-surface-container-low transition-colors">
+<div class="pt-1">
+<input class="w-5 h-5 rounded border-outline text-primary focus:ring-primary focus:ring-2" type="checkbox">
+</div>
+<div class="flex-1">
+<h3 class="font-title-lg text-[16px] leading-tight text-on-surface">TMT Steel Bars (12mm)</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">SKU: TMT-12-STD</p>
+<div class="flex justify-between items-center mt-2">
+<p class="font-label-md text-label-md text-primary bg-primary-container/20 px-2 py-1 rounded">Qty: 2 Tons</p>
+<p class="font-title-lg text-[16px] text-on-surface">₹1,12,000</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Status Timeline -->
+<section class="px-margin-mobile pb-stack-lg">
+<h2 class="font-headline-md text-headline-md text-on-surface mb-stack-md">Order Timeline</h2>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-diffused p-stack-md">
+<div class="relative pl-6 border-l-2 border-primary-container space-y-6">
+<!-- Step 1: Complete -->
+<div class="relative">
+<span class="absolute -left-[35px] top-0 bg-primary text-on-primary w-6 h-6 rounded-full flex items-center justify-center border-4 border-surface-container-lowest">
+<span class="material-symbols-outlined text-[14px]">check</span>
+</span>
+<h4 class="font-label-md text-label-md text-on-surface">Order Placed</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Oct 24, 09:30 AM</p>
+</div>
+<!-- Step 2: Complete -->
+<div class="relative">
+<span class="absolute -left-[35px] top-0 bg-primary text-on-primary w-6 h-6 rounded-full flex items-center justify-center border-4 border-surface-container-lowest">
+<span class="material-symbols-outlined text-[14px]">check</span>
+</span>
+<h4 class="font-label-md text-label-md text-on-surface">Payment Verified</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Oct 24, 10:15 AM</p>
+</div>
+<!-- Step 3: Current -->
+<div class="relative">
+<span class="absolute -left-[35px] top-0 bg-secondary-fixed-dim text-on-secondary-fixed w-6 h-6 rounded-full flex items-center justify-center border-4 border-surface-container-lowest">
+<span class="material-symbols-outlined text-[14px] animate-pulse">local_shipping</span>
+</span>
+<h4 class="font-label-md text-label-md text-on-surface font-bold">Processing Fufillment</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Awaiting dispatch confirmation.</p>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Sticky Bottom Action Bar -->
+<footer class="fixed bottom-0 left-0 w-full max-w-[390px] bg-surface-container-lowest border-t border-outline-variant shadow-[0_-4px_20px_rgba(16,29,45,0.08)] p-margin-mobile pb-8 z-50 flex flex-col gap-stack-sm">
+<button class="w-full h-12 bg-primary text-on-primary rounded-lg font-label-md text-label-md flex items-center justify-center gap-2 hover:bg-on-primary-fixed-variant transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">local_shipping</span>
+            Confirm Dispatch
+        </button>
+<button class="w-full h-11 bg-surface-container-highest text-on-surface-variant border border-outline-variant rounded-lg font-label-md text-label-md flex items-center justify-center gap-2 hover:bg-surface-container-low transition-colors">
+<span class="material-symbols-outlined text-[18px]">edit_note</span>
+            Update Status
+        </button>
+</footer>
+
+
+</body></html>

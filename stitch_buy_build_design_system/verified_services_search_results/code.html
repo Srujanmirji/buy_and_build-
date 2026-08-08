@@ -1,0 +1,509 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Buy &amp; Build - Local Services</title>
+<!-- Fonts & Icons -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Configuration -->
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-error": "#ffffff",
+                    "on-primary-fixed-variant": "#005144",
+                    "outline-variant": "#bdc9c5",
+                    "secondary": "#7e5700",
+                    "on-secondary-fixed-variant": "#5f4100",
+                    "secondary-fixed-dim": "#feba39",
+                    "surface-container-low": "#f2f4f5",
+                    "inverse-surface": "#2e3132",
+                    "primary-fixed-dim": "#7cd7c2",
+                    "error": "#ba1a1a",
+                    "surface-container-highest": "#e1e3e4",
+                    "on-tertiary-fixed-variant": "#3b4859",
+                    "on-primary-fixed": "#00201a",
+                    "tertiary-container": "#5f6c7f",
+                    "primary-container": "#087968",
+                    "background": "#f8fafb",
+                    "primary": "#005e50",
+                    "inverse-primary": "#7cd7c2",
+                    "surface-container-high": "#e6e8e9",
+                    "on-surface": "#191c1d",
+                    "inverse-on-surface": "#eff1f2",
+                    "error-container": "#ffdad6",
+                    "on-secondary": "#ffffff",
+                    "on-surface-variant": "#3e4946",
+                    "secondary-fixed": "#ffdeac",
+                    "on-tertiary": "#ffffff",
+                    "tertiary": "#475466",
+                    "on-tertiary-fixed": "#0f1c2c",
+                    "on-tertiary-container": "#e4edff",
+                    "on-primary": "#ffffff",
+                    "tertiary-fixed-dim": "#bac7dd",
+                    "surface-container": "#eceeef",
+                    "on-secondary-container": "#6f4c00",
+                    "surface-variant": "#e1e3e4",
+                    "tertiary-fixed": "#d6e3fa",
+                    "outline": "#6e7a76",
+                    "surface": "#f8fafb",
+                    "on-secondary-fixed": "#281900",
+                    "on-error-container": "#93000a",
+                    "surface-bright": "#f8fafb",
+                    "surface-tint": "#006b5b",
+                    "surface-dim": "#d8dadb",
+                    "primary-fixed": "#98f3de",
+                    "on-primary-container": "#a3fee9",
+                    "on-background": "#191c1d",
+                    "secondary-container": "#feba39",
+                    "surface-container-lowest": "#ffffff"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "margin-mobile": "16px",
+                    "gutter": "24px",
+                    "unit": "4px",
+                    "container-max": "1280px",
+                    "margin-desktop": "64px",
+                    "stack-sm": "8px",
+                    "stack-md": "16px",
+                    "stack-lg": "32px"
+            },
+            "fontFamily": {
+                    "headline-md": ["Manrope"],
+                    "display-lg": ["Manrope"],
+                    "headline-lg-mobile": ["Manrope"],
+                    "body-md": ["Inter"],
+                    "title-lg": ["Manrope"],
+                    "body-lg": ["Inter"],
+                    "body-sm": ["Inter"],
+                    "headline-lg": ["Manrope"],
+                    "label-md": ["Inter"],
+                    "label-sm": ["Inter"]
+            },
+            "fontSize": {
+                    "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "title-lg": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                    "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                    "label-md": ["14px", {"lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500"}],
+                    "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "600"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .icon-fill {
+            font-variation-settings: 'FILL' 1;
+        }
+        .shadow-premium {
+            box-shadow: 0px 4px 20px rgba(16, 29, 45, 0.05);
+        }
+        /* Custom scrollbar for a cleaner look */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #bdc9c5; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6e7a76; }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen flex flex-col pt-[72px]">
+<!-- TopNavBar (Services Active) -->
+<header class="bg-surface-container-lowest dark:bg-surface-container-lowest fixed top-0 w-full h-[72px] border-b border-outline-variant shadow-sm z-50 transition-all duration-200 hover:bg-surface-container-low">
+<div class="flex justify-between items-center px-margin-desktop w-full max-w-container-max mx-auto h-full">
+<div class="flex items-center gap-8">
+<!-- Brand -->
+<a class="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed" href="#">Buy &amp; Build</a>
+<!-- Navigation Links (Web) -->
+<nav class="hidden md:flex gap-6 h-full items-center">
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors h-full flex items-center" href="#">Materials</a>
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors h-full flex items-center" href="#">Properties</a>
+<a class="font-label-md text-label-md text-primary font-bold border-b-2 border-primary pt-[2px] h-full flex items-center" href="#">Services</a>
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors h-full flex items-center" href="#">Deals</a>
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors h-full flex items-center" href="#">Brands</a>
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors h-full flex items-center" href="#">For Business</a>
+</nav>
+</div>
+<!-- Actions -->
+<div class="flex items-center gap-4">
+<!-- Icons -->
+<button aria-label="Favorites" class="text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center p-2 rounded-full hover:bg-surface-container active:scale-95 transition-transform">
+<span class="material-symbols-outlined" data-icon="favorite">favorite</span>
+</button>
+<button aria-label="Location" class="text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center p-2 rounded-full hover:bg-surface-container active:scale-95 transition-transform">
+<span class="material-symbols-outlined" data-icon="location_on">location_on</span>
+</button>
+<!-- Search (Abstracted to an icon for layout balance, though JSON says 'on_left', keeping simple here) -->
+<div class="hidden lg:flex items-center bg-surface-container border border-outline-variant rounded-full px-4 py-2 w-64 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-all">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] mr-2">search</span>
+<input class="bg-transparent border-none focus:outline-none w-full font-body-sm text-body-sm text-on-surface placeholder-on-surface-variant p-0 h-5" placeholder="Search services..." type="text" value="Electrician in Mumbai">
+</div>
+<!-- Primary/Secondary Actions -->
+<button class="font-label-md text-label-md border border-outline-variant text-primary hover:bg-surface-container h-[44px] px-6 rounded-lg transition-all active:scale-95">Sign In</button>
+<button class="font-label-md text-label-md bg-primary text-on-primary hover:bg-surface-tint h-[48px] px-6 rounded-lg shadow-sm transition-all active:scale-95">Get Premium</button>
+</div>
+</div>
+</header>
+<!-- Page Header / Context -->
+<div class="bg-surface-container-lowest border-b border-outline-variant pt-stack-lg pb-stack-md">
+<div class="max-w-container-max mx-auto px-margin-desktop">
+<div class="flex flex-col gap-unit">
+<nav class="flex text-on-surface-variant font-body-sm text-body-sm gap-2 items-center mb-2">
+<a class="hover:text-primary transition-colors" href="#">Home</a>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<a class="hover:text-primary transition-colors" href="#">Services</a>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<span class="text-on-surface font-medium">Electricians in Mumbai</span>
+</nav>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Top Rated Electricians</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant">Find verified professionals for all your residential and commercial electrical needs.</p>
+</div>
+</div>
+</div>
+<!-- Main Content Area -->
+<main class="flex-grow w-full max-w-container-max mx-auto px-margin-desktop py-stack-lg grid grid-cols-1 md:grid-cols-12 gap-gutter relative">
+<!-- Sidebar Filters (Left - 3 columns) -->
+<aside class="hidden md:block md:col-span-3">
+<div class="sticky top-[104px] flex flex-col gap-stack-md">
+<!-- Filter Header -->
+<div class="flex justify-between items-center pb-stack-sm border-b border-outline-variant">
+<h2 class="font-title-lg text-title-lg text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined">tune</span> Filters
+                    </h2>
+<button class="font-label-sm text-label-sm text-primary hover:underline">Clear All</button>
+</div>
+<!-- Filter: Profession/Category -->
+<div class="flex flex-col gap-stack-sm border-b border-outline-variant pb-stack-md">
+<h3 class="font-label-md text-label-md text-on-surface uppercase tracking-wider text-on-surface-variant">Service Type</h3>
+<label class="flex items-center gap-3 cursor-pointer group">
+<input checked="" class="w-5 h-5 rounded border-outline-variant text-primary focus:ring-primary focus:ring-offset-0 bg-surface-container-lowest" type="checkbox">
+<span class="font-body-md text-body-md text-on-surface group-hover:text-primary transition-colors">General Electrical</span>
+</label>
+<label class="flex items-center gap-3 cursor-pointer group">
+<input class="w-5 h-5 rounded border-outline-variant text-primary focus:ring-primary focus:ring-offset-0 bg-surface-container-lowest" type="checkbox">
+<span class="font-body-md text-body-md text-on-surface group-hover:text-primary transition-colors">Wiring &amp; Panel Upgrades</span>
+</label>
+<label class="flex items-center gap-3 cursor-pointer group">
+<input class="w-5 h-5 rounded border-outline-variant text-primary focus:ring-primary focus:ring-offset-0 bg-surface-container-lowest" type="checkbox">
+<span class="font-body-md text-body-md text-on-surface group-hover:text-primary transition-colors">Lighting Installation</span>
+</label>
+<label class="flex items-center gap-3 cursor-pointer group">
+<input class="w-5 h-5 rounded border-outline-variant text-primary focus:ring-primary focus:ring-offset-0 bg-surface-container-lowest" type="checkbox">
+<span class="font-body-md text-body-md text-on-surface group-hover:text-primary transition-colors">Smart Home Setup</span>
+</label>
+</div>
+<!-- Filter: Rating -->
+<div class="flex flex-col gap-stack-sm border-b border-outline-variant pb-stack-md">
+<h3 class="font-label-md text-label-md text-on-surface uppercase tracking-wider text-on-surface-variant">Minimum Rating</h3>
+<label class="flex items-center gap-3 cursor-pointer">
+<input class="w-5 h-5 border-outline-variant text-primary focus:ring-primary" name="rating" type="radio">
+<div class="flex items-center gap-1 text-secondary-container icon-fill">
+<span class="material-symbols-outlined text-[18px]">star</span>
+<span class="material-symbols-outlined text-[18px]">star</span>
+<span class="material-symbols-outlined text-[18px]">star</span>
+<span class="material-symbols-outlined text-[18px]">star</span>
+<span class="material-symbols-outlined text-[18px]">star</span>
+<span class="font-body-md text-body-md text-on-surface ml-1">5.0 Only</span>
+</div>
+</label>
+<label class="flex items-center gap-3 cursor-pointer">
+<input checked="" class="w-5 h-5 border-outline-variant text-primary focus:ring-primary" name="rating" type="radio">
+<div class="flex items-center gap-1 text-secondary-container icon-fill">
+<span class="material-symbols-outlined text-[18px]">star</span>
+<span class="material-symbols-outlined text-[18px]">star</span>
+<span class="material-symbols-outlined text-[18px]">star</span>
+<span class="material-symbols-outlined text-[18px]">star</span>
+<span class="material-symbols-outlined text-[18px] text-outline-variant icon-fill">star</span>
+<span class="font-body-md text-body-md text-on-surface ml-1">4.0 &amp; Up</span>
+</div>
+</label>
+</div>
+<!-- Filter: Experience -->
+<div class="flex flex-col gap-stack-sm border-b border-outline-variant pb-stack-md">
+<h3 class="font-label-md text-label-md text-on-surface uppercase tracking-wider text-on-surface-variant">Experience Level</h3>
+<select class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-3 font-body-md text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none">
+<option>Any Experience</option>
+<option>1 - 3 Years</option>
+<option>3 - 7 Years</option>
+<option selected="">7+ Years (Expert)</option>
+</select>
+</div>
+<!-- Filter: Verification -->
+<div class="flex flex-col gap-stack-sm">
+<h3 class="font-label-md text-label-md text-on-surface uppercase tracking-wider text-on-surface-variant">Trust &amp; Safety</h3>
+<label class="flex items-center justify-between cursor-pointer group bg-surface-container-low p-3 rounded-lg border border-transparent hover:border-outline-variant transition-colors">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">verified_user</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">Background Verified</span>
+</div>
+<div class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-11 h-6 bg-outline-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</div>
+</label>
+</div>
+</div>
+</aside>
+<!-- Main Results List (Right - 9 columns) -->
+<section class="col-span-1 md:col-span-9 flex flex-col gap-stack-lg">
+<!-- Value Proposition Banner (Glassmorphism inspired) -->
+<div class="bg-primary-container/20 border border-primary-container/30 rounded-xl p-stack-md flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm relative overflow-hidden">
+<div class="absolute inset-0 opacity-10 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary to-transparent pointer-events-none"></div>
+<div class="flex items-center gap-4 relative z-10">
+<div class="w-12 h-12 bg-primary-container text-on-primary-container rounded-full flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px] icon-fill">shield_locked</span>
+</div>
+<div>
+<h3 class="font-title-lg text-title-lg text-primary font-bold">Buy &amp; Build Protection Guarantee</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">Upfront transparent pricing and a 6-month warranty on all work done by verified professionals.</p>
+</div>
+</div>
+<button class="font-label-md text-label-md text-primary font-semibold hover:underline relative z-10 shrink-0">Learn More</button>
+</div>
+<!-- Toolbar (Count & Sort) -->
+<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+<div class="font-body-md text-body-md text-on-surface-variant">
+                    Showing <span class="font-bold text-on-surface">24</span> verified professionals in Mumbai
+                </div>
+<div class="flex items-center gap-3">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Sort by:</span>
+<select class="bg-surface-container-lowest border border-outline-variant rounded-lg py-2 px-3 pr-8 font-label-md text-label-md text-on-surface focus:border-primary focus:ring-0 outline-none cursor-pointer appearance-none">
+<option>Recommended</option>
+<option>Highest Rated</option>
+<option>Most Experienced</option>
+<option>Nearest to me</option>
+</select>
+</div>
+</div>
+<!-- Provider Cards List -->
+<div class="flex flex-col gap-stack-md">
+<!-- Card 1: Featured/Top Rated -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-xl p-stack-md shadow-premium transition-all duration-300 hover:border-primary flex flex-col lg:flex-row gap-gutter group relative overflow-hidden">
+<!-- Subtle accent edge -->
+<div class="absolute left-0 top-0 bottom-0 w-1 bg-secondary-container rounded-l-xl"></div>
+<!-- Avatar & Quick Info -->
+<div class="flex flex-col items-center gap-3 lg:w-48 shrink-0 relative z-10">
+<div class="relative">
+<img class="w-32 h-32 rounded-full object-cover border-4 border-surface-container-lowest shadow-sm" data-alt="Professional headshot of a middle-aged Indian male electrician wearing a crisp blue uniform shirt. He has a warm, confident smile and is standing in front of a slightly out-of-focus modern apartment interior. The lighting is bright and natural, conveying a high-quality, trustworthy corporate brand aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBBrA_zIhwXPkGfU1Uy3j0tVO7ZXGxdrIizh0YhT_7241KiUsK8o71opI2W-LF35g2olr6P3TpCkXOi17wUo-qBe_i3k7uD3LpWuIAsT0hg3Cnb3V65SCnwsLNYTmFjJFQ_LV8aBJ6dzZfWTmRmQ4xS06R0u4TksdCWfAHA7c8USYLH_ZCeIuWLjpGY6jjT8w-JiazNT10uIhcm1OGJZl37QBA8ZCLbb3XoIMz3kYHtn9fYM9uMy4Ww3A">
+<div class="absolute -bottom-2 right-2 bg-secondary-container text-on-secondary-container text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wide flex items-center gap-1 shadow-sm border border-surface-container-lowest">
+<span class="material-symbols-outlined text-[12px] icon-fill">workspace_premium</span> Top Rated
+                            </div>
+</div>
+<div class="flex items-center gap-1 text-on-surface-variant mt-2">
+<span class="material-symbols-outlined text-[16px]">location_on</span>
+<span class="font-body-sm text-body-sm">Andheri West, 4km</span>
+</div>
+</div>
+<!-- Core Details -->
+<div class="flex-grow flex flex-col justify-between relative z-10">
+<div class="flex flex-col gap-2">
+<div class="flex justify-between items-start">
+<div>
+<h3 class="font-headline-md text-headline-md text-on-surface group-hover:text-primary transition-colors">Ramesh Kumar</h3>
+<p class="font-body-md text-body-md text-on-surface-variant font-medium">Master Residential Electrician</p>
+</div>
+<!-- Trust Badge -->
+<div class="bg-primary-container/20 text-primary-container font-label-sm text-label-sm px-3 py-1.5 rounded-full flex items-center gap-1.5 border border-primary-container/30">
+<span class="material-symbols-outlined text-[16px] icon-fill text-primary">verified</span>
+<span class="text-primary font-semibold">Background Verified</span>
+</div>
+</div>
+<!-- Metrics Row -->
+<div class="flex flex-wrap items-center gap-x-6 gap-y-2 mt-2">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-secondary-container icon-fill">star</span>
+<span class="font-label-md text-label-md font-bold text-on-surface">4.9</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant underline cursor-pointer hover:text-primary">(142 Reviews)</span>
+</div>
+<div class="w-1 h-1 rounded-full bg-outline-variant hidden sm:block"></div>
+<div class="flex items-center gap-1.5 text-on-surface">
+<span class="material-symbols-outlined text-primary text-[20px]">engineering</span>
+<span class="font-label-md text-label-md">15+ Years Exp.</span>
+</div>
+<div class="w-1 h-1 rounded-full bg-outline-variant hidden sm:block"></div>
+<div class="flex items-center gap-1.5 text-on-surface">
+<span class="material-symbols-outlined text-primary text-[20px]">schedule</span>
+<span class="font-label-md text-label-md text-primary">Available Today</span>
+</div>
+</div>
+</div>
+<!-- Highlights / Chips -->
+<div class="flex flex-wrap gap-2 mt-4">
+<span class="bg-surface-container-low text-on-surface-variant font-body-sm text-body-sm px-3 py-1 rounded-full border border-outline-variant">Panel Upgrades</span>
+<span class="bg-surface-container-low text-on-surface-variant font-body-sm text-body-sm px-3 py-1 rounded-full border border-outline-variant">Smart Wiring</span>
+<span class="bg-surface-container-low text-on-surface-variant font-body-sm text-body-sm px-3 py-1 rounded-full border border-outline-variant">Troubleshooting</span>
+</div>
+</div>
+<!-- Action Area -->
+<div class="lg:w-64 shrink-0 flex flex-col justify-between border-t lg:border-t-0 lg:border-l border-outline-variant pt-4 lg:pt-0 lg:pl-6 relative z-10">
+<div class="flex flex-col gap-1 mb-4 lg:mb-0">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Standard Visit Charge</span>
+<div class="font-headline-md text-headline-md text-primary font-bold">₹499 <span class="font-body-sm text-body-sm text-on-surface-variant font-normal">/ hr</span></div>
+<span class="font-label-sm text-label-sm text-secondary flex items-center gap-1 mt-1">
+<span class="material-symbols-outlined text-[14px]">bolt</span> Special B&amp;B Rate
+                            </span>
+</div>
+<div class="flex flex-col gap-3">
+<button class="w-full font-label-md text-label-md bg-primary text-on-primary hover:bg-surface-tint h-[48px] rounded-lg shadow-sm transition-all active:scale-95 flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[20px]">calendar_month</span> Book Now
+                            </button>
+<button class="w-full font-label-md text-label-md border border-outline-variant text-primary hover:bg-surface-container h-[44px] rounded-lg transition-all active:scale-95 flex items-center justify-center gap-2">
+                                Request Quote
+                            </button>
+</div>
+</div>
+</article>
+<!-- Card 2: Standard Provider -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-xl p-stack-md shadow-sm hover:shadow-premium transition-all duration-300 hover:border-primary flex flex-col lg:flex-row gap-gutter group relative overflow-hidden">
+<!-- Avatar & Quick Info -->
+<div class="flex flex-col items-center gap-3 lg:w-48 shrink-0 relative z-10">
+<div class="relative">
+<img class="w-32 h-32 rounded-full object-cover border-4 border-surface-container-lowest shadow-sm grayscale-[20%] group-hover:grayscale-0 transition-all" data-alt="Professional headshot of a younger Indian female electrical engineer wearing safety gear and a hard hat, standing in a well-lit commercial construction site. The image has a crisp, modern, light-mode aesthetic aligned with a premium corporate construction brand." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDCadSzc3aQsBHsE2deZI05cQLuY8-VYEZZPI_NXrwGcFSgZ0y_H0Dj17kfrmWQLFNmtaBh8rl0VMy6EZCkQQgg5KtUBYCV2u2_8YKDGhx9Jm6McYmBK4YRfTnPz5LqZC0zigD_QsjWpFHG2IiWykU28EZSuNnuq1ZOEiZ64v6D3-aLwO-AwLL7i3kyknKjMNoD2JROCkydbX6hucY5M0YizRgsADydV_xlfQmmR7IIssZkhyxae2KTVA">
+</div>
+<div class="flex items-center gap-1 text-on-surface-variant mt-2">
+<span class="material-symbols-outlined text-[16px]">location_on</span>
+<span class="font-body-sm text-body-sm">Bandra East, 7km</span>
+</div>
+</div>
+<!-- Core Details -->
+<div class="flex-grow flex flex-col justify-between relative z-10">
+<div class="flex flex-col gap-2">
+<div class="flex justify-between items-start">
+<div>
+<h3 class="font-headline-md text-headline-md text-on-surface group-hover:text-primary transition-colors">Priya Sharma Tech Services</h3>
+<p class="font-body-md text-body-md text-on-surface-variant font-medium">Commercial &amp; Smart Home Specialists</p>
+</div>
+<!-- Trust Badge -->
+<div class="bg-primary-container/20 text-primary-container font-label-sm text-label-sm px-3 py-1.5 rounded-full flex items-center gap-1.5 border border-primary-container/30">
+<span class="material-symbols-outlined text-[16px] icon-fill text-primary">verified</span>
+<span class="text-primary font-semibold">Background Verified</span>
+</div>
+</div>
+<!-- Metrics Row -->
+<div class="flex flex-wrap items-center gap-x-6 gap-y-2 mt-2">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-secondary-container icon-fill">star</span>
+<span class="font-label-md text-label-md font-bold text-on-surface">4.7</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant underline cursor-pointer hover:text-primary">(89 Reviews)</span>
+</div>
+<div class="w-1 h-1 rounded-full bg-outline-variant hidden sm:block"></div>
+<div class="flex items-center gap-1.5 text-on-surface">
+<span class="material-symbols-outlined text-primary text-[20px]">engineering</span>
+<span class="font-label-md text-label-md">8+ Years Exp.</span>
+</div>
+<div class="w-1 h-1 rounded-full bg-outline-variant hidden sm:block"></div>
+<div class="flex items-center gap-1.5 text-on-surface">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">event_available</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Available Tomorrow</span>
+</div>
+</div>
+</div>
+<!-- Highlights / Chips -->
+<div class="flex flex-wrap gap-2 mt-4">
+<span class="bg-surface-container-low text-on-surface-variant font-body-sm text-body-sm px-3 py-1 rounded-full border border-outline-variant">IoT Setup</span>
+<span class="bg-surface-container-low text-on-surface-variant font-body-sm text-body-sm px-3 py-1 rounded-full border border-outline-variant">Commercial Lighting</span>
+</div>
+</div>
+<!-- Action Area -->
+<div class="lg:w-64 shrink-0 flex flex-col justify-between border-t lg:border-t-0 lg:border-l border-outline-variant pt-4 lg:pt-0 lg:pl-6 relative z-10">
+<div class="flex flex-col gap-1 mb-4 lg:mb-0">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Standard Visit Charge</span>
+<div class="font-headline-md text-headline-md text-on-surface font-bold">₹599 <span class="font-body-sm text-body-sm text-on-surface-variant font-normal">/ hr</span></div>
+</div>
+<div class="flex flex-col gap-3">
+<button class="w-full font-label-md text-label-md border border-primary text-primary hover:bg-surface-container h-[48px] rounded-lg transition-all active:scale-95 flex items-center justify-center gap-2 font-semibold">
+<span class="material-symbols-outlined text-[20px]">calendar_month</span> Book Slot
+                            </button>
+<button class="w-full font-label-md text-label-md border border-outline-variant text-on-surface hover:bg-surface-container h-[44px] rounded-lg transition-all active:scale-95 flex items-center justify-center gap-2">
+                                Request Quote
+                            </button>
+</div>
+</div>
+</article>
+<!-- Load More -->
+<div class="flex justify-center mt-stack-md">
+<button class="font-label-md text-label-md border border-outline-variant bg-surface-container-lowest text-primary hover:bg-surface-container px-8 py-3 rounded-full transition-all flex items-center gap-2 shadow-sm hover:shadow-premium">
+                        Load More Results <span class="material-symbols-outlined text-[18px]">expand_more</span>
+</button>
+</div>
+</div>
+</section>
+</main>
+<!-- BottomNavBar (Hidden on md/desktop per guidelines, included structurally) -->
+<nav class="bg-surface-container-lowest dark:bg-surface-container-lowest fixed bottom-0 w-full rounded-t-xl border-t border-outline-variant shadow-lg fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-margin-mobile py-2 pb-safe md:hidden">
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-high transition-all duration-200 p-2 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+<span class="font-label-sm-mobile text-label-sm-mobile mt-1">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-high transition-all duration-200 p-2 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="explore">explore</span>
+<span class="font-label-sm-mobile text-label-sm-mobile mt-1">Explore</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-high transition-all duration-200 p-2 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="favorite">favorite</span>
+<span class="font-label-sm-mobile text-label-sm-mobile mt-1">Saved</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-high transition-all duration-200 p-2 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="receipt_long">receipt_long</span>
+<span class="font-label-sm-mobile text-label-sm-mobile mt-1">Orders</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-high transition-all duration-200 p-2 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="person">person</span>
+<span class="font-label-sm-mobile text-label-sm-mobile mt-1">Profile</span>
+</a>
+</nav>
+<!-- Footer -->
+<footer class="bg-surface-container-low dark:bg-inverse-surface w-full py-stack-lg border-t border-outline-variant mt-auto">
+<div class="grid grid-cols-1 md:grid-cols-4 gap-gutter px-margin-desktop max-w-container-max mx-auto">
+<div class="flex flex-col gap-4 col-span-1 md:col-span-1">
+<span class="font-headline-md text-headline-md font-bold text-primary">Buy &amp; Build</span>
+<p class="font-body-sm text-body-sm text-on-surface dark:text-inverse-on-surface">Elevating construction and real estate through premium materials, trusted professionals, and seamless deals.</p>
+</div>
+<div class="flex flex-col gap-3">
+<h4 class="font-title-lg text-title-lg text-on-surface dark:text-inverse-on-surface mb-2">Marketplace</h4>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary hover:underline decoration-primary Transition-colors duration-200" href="#">Materials Marketplace</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary hover:underline decoration-primary Transition-colors duration-200" href="#">Property Listings</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary hover:underline decoration-primary Transition-colors duration-200" href="#">Deals &amp; Offers</a>
+</div>
+<div class="flex flex-col gap-3">
+<h4 class="font-title-lg text-title-lg text-on-surface dark:text-inverse-on-surface mb-2">Services</h4>
+<a class="font-body-sm text-body-sm text-primary font-semibold hover:underline decoration-primary Transition-colors duration-200" href="#">Local Services</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary hover:underline decoration-primary Transition-colors duration-200" href="#">Premium Membership</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary hover:underline decoration-primary Transition-colors duration-200" href="#">GST Invoicing</a>
+</div>
+<div class="flex flex-col gap-3">
+<h4 class="font-title-lg text-title-lg text-on-surface dark:text-inverse-on-surface mb-2">Support</h4>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary hover:underline decoration-primary Transition-colors duration-200" href="#">Contact Support</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary hover:underline decoration-primary Transition-colors duration-200" href="#">Privacy Policy</a>
+</div>
+</div>
+<div class="px-margin-desktop max-w-container-max mx-auto mt-stack-lg pt-stack-md border-t border-outline-variant">
+<p class="font-body-sm text-body-sm text-on-surface-variant text-center">© 2024 Buy &amp; Build. All rights reserved.</p>
+</div>
+</footer>
+</body></html>

@@ -1,0 +1,22 @@
+{
+  "name": "buy-build-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.20.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "turbo dev",
+    "typecheck": "turbo typecheck",
+    "test": "turbo test",
+    "lint": "turbo lint",
+    "format:check": "prettier --check \"**/*.{ts,tsx,json,md,css}\"",
+    "format:write": "prettier --write \"**/*.{ts,tsx,json,md,css}\"",
+    "build": "turbo build"
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2",
+    "turbo": "^2.4.0"
+  }
+}

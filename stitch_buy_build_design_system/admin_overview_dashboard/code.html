@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Buy &amp; Build - Admin Overview</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "secondary-fixed-dim": "#feba39",
+                    "on-secondary-fixed": "#281900",
+                    "background": "#f8fafb",
+                    "on-secondary-container": "#6f4c00",
+                    "surface-variant": "#e1e3e4",
+                    "surface-bright": "#f8fafb",
+                    "secondary-fixed": "#ffdeac",
+                    "inverse-surface": "#2e3132",
+                    "error": "#ba1a1a",
+                    "tertiary-fixed": "#d6e3fa",
+                    "primary": "#005e50",
+                    "surface-tint": "#006b5b",
+                    "tertiary-container": "#5f6c7f",
+                    "outline-variant": "#bdc9c5",
+                    "secondary": "#7e5700",
+                    "surface-container-high": "#e6e8e9",
+                    "on-tertiary-fixed-variant": "#3b4859",
+                    "on-surface": "#191c1d",
+                    "on-primary-fixed-variant": "#005144",
+                    "on-error-container": "#93000a",
+                    "surface-container-lowest": "#ffffff",
+                    "on-secondary": "#ffffff",
+                    "on-background": "#191c1d",
+                    "surface-container-highest": "#e1e3e4",
+                    "on-primary": "#ffffff",
+                    "error-container": "#ffdad6",
+                    "primary-fixed-dim": "#7cd7c2",
+                    "on-primary-fixed": "#00201a",
+                    "tertiary": "#475466",
+                    "on-error": "#ffffff",
+                    "tertiary-fixed-dim": "#bac7dd",
+                    "on-tertiary-fixed": "#0f1c2c",
+                    "on-primary-container": "#a3fee9",
+                    "secondary-container": "#feba39",
+                    "on-tertiary-container": "#e4edff",
+                    "on-tertiary": "#ffffff",
+                    "on-secondary-fixed-variant": "#5f4100",
+                    "surface-dim": "#d8dadb",
+                    "primary-fixed": "#98f3de",
+                    "outline": "#6e7a76",
+                    "on-surface-variant": "#3e4946",
+                    "surface-container-low": "#f2f4f5",
+                    "inverse-on-surface": "#eff1f2",
+                    "surface": "#f8fafb",
+                    "primary-container": "#087968",
+                    "surface-container": "#eceeef",
+                    "inverse-primary": "#7cd7c2"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "stack-sm": "8px",
+                    "stack-lg": "32px",
+                    "margin-mobile": "16px",
+                    "unit": "4px",
+                    "stack-md": "16px",
+                    "margin-desktop": "64px",
+                    "container-max": "1280px",
+                    "gutter": "24px"
+            },
+            "fontFamily": {
+                    "body-sm": [
+                            "Inter"
+                    ],
+                    "display-lg": [
+                            "Manrope"
+                    ],
+                    "label-md": [
+                            "Inter"
+                    ],
+                    "title-lg": [
+                            "Manrope"
+                    ],
+                    "headline-md": [
+                            "Manrope"
+                    ],
+                    "headline-lg": [
+                            "Manrope"
+                    ],
+                    "headline-lg-mobile": [
+                            "Manrope"
+                    ],
+                    "body-md": [
+                            "Inter"
+                    ],
+                    "body-lg": [
+                            "Inter"
+                    ],
+                    "label-sm": [
+                            "Inter"
+                    ]
+            },
+            "fontSize": {
+                    "body-sm": [
+                            "14px",
+                            {
+                                    "lineHeight": "20px",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "display-lg": [
+                            "48px",
+                            {
+                                    "lineHeight": "56px",
+                                    "letterSpacing": "-0.02em",
+                                    "fontWeight": "700"
+                            }
+                    ],
+                    "label-md": [
+                            "14px",
+                            {
+                                    "lineHeight": "16px",
+                                    "letterSpacing": "0.01em",
+                                    "fontWeight": "500"
+                            }
+                    ],
+                    "title-lg": [
+                            "20px",
+                            {
+                                    "lineHeight": "28px",
+                                    "fontWeight": "600"
+                            }
+                    ],
+                    "headline-md": [
+                            "24px",
+                            {
+                                    "lineHeight": "32px",
+                                    "fontWeight": "600"
+                            }
+                    ],
+                    "headline-lg": [
+                            "32px",
+                            {
+                                    "lineHeight": "40px",
+                                    "letterSpacing": "-0.01em",
+                                    "fontWeight": "700"
+                            }
+                    ],
+                    "headline-lg-mobile": [
+                            "24px",
+                            {
+                                    "lineHeight": "32px",
+                                    "fontWeight": "700"
+                            }
+                    ],
+                    "body-md": [
+                            "16px",
+                            {
+                                    "lineHeight": "24px",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "body-lg": [
+                            "18px",
+                            {
+                                    "lineHeight": "28px",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "label-sm": [
+                            "12px",
+                            {
+                                    "lineHeight": "16px",
+                                    "fontWeight": "600"
+                            }
+                    ]
+            }
+    },
+        },
+      }
+    </script>
+<style>
+        /* Shared shadow logic from guidance */
+        .card-shadow {
+            box-shadow: 0px 4px 20px rgba(16, 29, 45, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md min-h-screen">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full flex flex-col py-stack-lg bg-surface dark:bg-surface-container text-primary dark:text-primary-fixed-dim font-headline-md text-headline-md font-body-md text-body-md font-label-md text-label-md font-display-lg font-bold h-screen w-64 border-r border-outline-variant border-r border-outline-variant dark:border-outline flat no shadows hidden md:flex z-50">
+<div class="px-gutter mb-stack-lg">
+<h1 class="font-display-lg text-primary dark:text-primary-fixed-dim font-bold text-2xl tracking-tight">Buy &amp; Build</h1>
+<p class="font-label-md text-on-surface-variant mt-1">Operations Portal</p>
+</div>
+<div class="flex-1 overflow-y-auto px-unit">
+<ul class="space-y-unit">
+<li>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant dark:text-surface-variant hover:text-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high transition-colors Active: scale 0.98x transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="storefront" style="font-variation-settings: 'FILL' 0;">storefront</span>
+<span class="font-label-md text-label-md">Sellers</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant dark:text-surface-variant hover:text-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high transition-colors Active: scale 0.98x transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="list_alt" style="font-variation-settings: 'FILL' 0;">list_alt</span>
+<span class="font-label-md text-label-md">Listings</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant dark:text-surface-variant hover:text-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high transition-colors Active: scale 0.98x transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="group" style="font-variation-settings: 'FILL' 0;">group</span>
+<span class="font-label-md text-label-md">Users</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant dark:text-surface-variant hover:text-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high transition-colors Active: scale 0.98x transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="account_balance_wallet" style="font-variation-settings: 'FILL' 0;">account_balance_wallet</span>
+<span class="font-label-md text-label-md">Ledger</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant dark:text-surface-variant hover:text-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high transition-colors Active: scale 0.98x transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="category" style="font-variation-settings: 'FILL' 0;">category</span>
+<span class="font-label-md text-label-md">Categories</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-primary dark:text-primary-fixed-dim font-bold border-r-4 border-primary bg-surface-container-lowest hover:bg-surface-container-low dark:hover:bg-surface-container-high transition-colors Active: scale 0.98x transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="policy" style="font-variation-settings: 'FILL' 1;">policy</span>
+<span class="font-label-md text-label-md">Audit Logs</span>
+</a>
+</li>
+</ul>
+</div>
+<div class="px-gutter mt-auto pt-stack-md border-t border-outline-variant">
+<button class="w-full flex items-center justify-center gap-2 bg-surface-container text-on-surface font-label-md text-label-md py-3 rounded-lg hover:bg-surface-container-high transition-colors mb-stack-md">
+<span class="material-symbols-outlined text-primary" data-icon="check_circle">check_circle</span>
+                System Status
+             </button>
+<ul class="space-y-unit">
+<li>
+<a class="flex items-center gap-3 px-4 py-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="settings">settings</span>
+<span class="font-label-md text-label-sm">Settings</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="help">help</span>
+<span class="font-label-md text-label-sm">Support</span>
+</a>
+</li>
+</ul>
+<div class="mt-stack-md flex items-center gap-3 px-4">
+<img alt="Admin User Profile" class="w-10 h-10 rounded-full object-cover border border-outline-variant" data-alt="A professional headshot of a corporate admin user in a clean, brightly lit office environment, wearing a neat navy blue shirt, soft white background, exuding trust and reliability." src="https://lh3.googleusercontent.com/aida-public/AB6AXuANze4nfUIrn0jM6ee8Av2N-ZL0mRhbO9rFB_wKFHGId0vbiZ2JwmJWscUsci3NcuDX1xbS4a1sWlM6243hsQyCPFi1AyDo90L4TRlPiwFnfMRSq0qP9po2RaryoIG61MCMYkjQ5xiQoKbkYjxbrzJ2aZc-VrTjMDH72ejIepD94Yx1QQVzpXLUjfIzjKDkoVv4C0gtiWYSrBpohWN17nNADxlZeRKZspgTYq8dNwlTEqV4TJq054VkjA"/>
+<div class="flex-1 overflow-hidden">
+<p class="font-label-md text-label-md text-on-surface truncate">Admin User</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">admin@buybuild.com</p>
+</div>
+</div>
+</div>
+</nav>
+<!-- Main Content Area -->
+<div class="md:ml-64 flex-1 flex flex-col min-h-screen">
+<!-- TopNavBar -->
+<header class="sticky top-0 right-0 z-40 flex justify-between items-center px-gutter w-full bg-surface-container-lowest dark:bg-surface-dim text-primary dark:text-primary-fixed-dim font-title-lg text-title-lg font-label-md text-label-md font-headline-md font-extrabold h-16 border-b border-outline-variant dark:border-outline shadow-sm">
+<div class="flex items-center gap-4">
+<h2 class="font-headline-md text-headline-md text-primary font-bold hidden md:block">Admin Console</h2>
+</div>
+<div class="flex-1 max-w-md mx-gutter hidden md:block">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" data-icon="search">search</span>
+<input class="w-full pl-10 pr-4 py-2 bg-surface border border-outline-variant rounded-full font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-shadow" placeholder="Search sellers, listings, or logs..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button aria-label="notifications" class="p-2 text-on-surface-variant hover:bg-surface-container dark:hover:bg-surface-container-high rounded-full transition-colors relative">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 bg-error rounded-full"></span>
+</button>
+<button aria-label="settings" class="p-2 text-on-surface-variant hover:bg-surface-container dark:hover:bg-surface-container-high rounded-full transition-colors relative">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+<button class="ml-4 font-label-md text-label-md text-on-surface-variant hover:text-error transition-colors hidden md:block">
+                    Logout
+                </button>
+<img alt="Admin Profile Image" class="w-8 h-8 rounded-full object-cover border border-outline-variant ml-2 md:hidden" data-alt="A professional headshot of a corporate admin user in a clean, brightly lit office environment, wearing a neat navy blue shirt, soft white background, exuding trust and reliability." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAQiGw15jxjN30h_W65V-x9tZPl9WXONsvlZ6EpMoF7cADibH38izUg4alPmRXyDC8n0SzD_4MgnTdeEcp2vGq6Ze3YqbwH3A87pikNSrfRxGHAGNHeQPEzcH-17zounOAY27okKMZvel2shSUPGRtQhupmUG0ptO8OjBZkhhoQV6n35f2BXMPj5b1MM5jCkQVYRnV_o36NvagrINj7klPSFWQ6BjN__frseMNY-HOAmfJ3KEH6pa4xTA"/>
+</div>
+</header>
+<!-- Dashboard Canvas -->
+<main class="flex-1 p-margin-mobile md:p-gutter bg-surface-bright max-w-container-max mx-auto w-full">
+<!-- Header Section -->
+<div class="mb-stack-lg flex flex-col md:flex-row md:items-end justify-between gap-4">
+<div>
+<h1 class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface mb-2">Platform Overview</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Live metrics and system health for Buy &amp; Build operations.</p>
+</div>
+<div class="flex gap-3">
+<button class="px-4 py-2 border border-outline-variant rounded-lg font-label-md text-label-md text-on-surface bg-surface-container-lowest hover:bg-surface-container-low transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]" data-icon="calendar_month">calendar_month</span>
+                        Last 30 Days
+                    </button>
+<button class="px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary-container transition-colors shadow-sm flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]" data-icon="download">download</span>
+                        Export Report
+                    </button>
+</div>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-gutter mb-stack-lg">
+<!-- Metrics High-Level (Col span 8 on desktop) -->
+<div class="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-gutter">
+<!-- Metric 1: Total Revenue -->
+<div class="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant card-shadow flex flex-col justify-between">
+<div class="flex justify-between items-start mb-4">
+<div class="w-10 h-10 rounded-lg bg-tertiary-fixed flex items-center justify-center text-on-tertiary-fixed">
+<span class="material-symbols-outlined" data-icon="payments">payments</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary bg-primary-fixed-dim bg-opacity-20 px-2 py-1 rounded-full flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]" data-icon="trending_up">trending_up</span> +12.5%
+                            </span>
+</div>
+<div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-1">Total Gross Revenue</p>
+<h3 class="font-display-lg text-[32px] md:text-display-lg text-on-surface leading-tight">₹4.2M</h3>
+</div>
+</div>
+<!-- Metric 2: Active Sellers -->
+<div class="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant card-shadow flex flex-col justify-between">
+<div class="flex justify-between items-start mb-4">
+<div class="w-10 h-10 rounded-lg bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed">
+<span class="material-symbols-outlined" data-icon="storefront">storefront</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary bg-primary-fixed-dim bg-opacity-20 px-2 py-1 rounded-full flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]" data-icon="trending_up">trending_up</span> +5.2%
+                            </span>
+</div>
+<div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-1">Active Verified Sellers</p>
+<h3 class="font-display-lg text-[32px] md:text-display-lg text-on-surface leading-tight">1,248</h3>
+</div>
+</div>
+<!-- Metric 3: Pending KYC -->
+<div class="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant card-shadow flex flex-col justify-between">
+<div class="flex justify-between items-start mb-4">
+<div class="w-10 h-10 rounded-lg bg-surface-container-high flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined" data-icon="pending_actions">pending_actions</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container px-2 py-1 rounded-full">
+                                Action Needed
+                            </span>
+</div>
+<div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-1">Pending KYC Approvals</p>
+<h3 class="font-display-lg text-[32px] md:text-display-lg text-on-surface leading-tight">84</h3>
+</div>
+</div>
+<!-- Metric 4: Reported Listings -->
+<div class="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant card-shadow flex flex-col justify-between">
+<div class="flex justify-between items-start mb-4">
+<div class="w-10 h-10 rounded-lg bg-error-container flex items-center justify-center text-on-error-container">
+<span class="material-symbols-outlined" data-icon="report">report</span>
+</div>
+<span class="font-label-sm text-label-sm text-error bg-error-container bg-opacity-50 px-2 py-1 rounded-full flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]" data-icon="warning">warning</span> High Priority
+                            </span>
+</div>
+<div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-1">Flagged/Reported Listings</p>
+<h3 class="font-display-lg text-[32px] md:text-display-lg text-error leading-tight">12</h3>
+</div>
+</div>
+</div>
+<!-- System Health & Distribution (Col span 4 on desktop) -->
+<div class="md:col-span-4 flex flex-col gap-gutter">
+<!-- System Health Card -->
+<div class="bg-primary text-on-primary p-6 rounded-xl border border-outline-variant shadow-lg flex-1 flex flex-col relative overflow-hidden">
+<!-- Decorative background element -->
+<div class="absolute -right-10 -top-10 w-40 h-40 bg-white opacity-10 rounded-full blur-2xl pointer-events-none"></div>
+<div class="flex items-center gap-3 mb-6 relative z-10">
+<span class="material-symbols-outlined text-[28px]" data-icon="dns">dns</span>
+<h3 class="font-title-lg text-title-lg">System Health</h3>
+</div>
+<div class="space-y-4 flex-1 relative z-10">
+<div class="flex justify-between items-end">
+<div>
+<p class="font-body-sm text-body-sm text-on-primary opacity-80 mb-1">Uptime (30d)</p>
+<p class="font-headline-md text-headline-md">99.98%</p>
+</div>
+<span class="font-label-sm text-label-sm bg-white bg-opacity-20 px-2 py-1 rounded-sm backdrop-blur-sm">Optimal</span>
+</div>
+<div class="w-full bg-black bg-opacity-20 h-2 rounded-full overflow-hidden">
+<div class="bg-primary-fixed-dim h-full w-[99%]" style="width: 99.98%"></div>
+</div>
+<div class="pt-4 mt-4 border-t border-white border-opacity-20 grid grid-cols-2 gap-4">
+<div>
+<p class="font-label-sm text-label-sm opacity-80">API Latency</p>
+<p class="font-body-md text-body-md font-semibold">42ms</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm opacity-80">Database Load</p>
+<p class="font-body-md text-body-md font-semibold">24%</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Category Distribution -->
+<div class="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant card-shadow flex-1">
+<h3 class="font-title-lg text-title-lg text-on-surface mb-4">Listings Distribution</h3>
+<!-- Pseudo-Chart using Flexbox -->
+<div class="flex h-4 rounded-full overflow-hidden mb-6 gap-0.5">
+<div class="bg-primary w-[55%]" title="Properties: 55%"></div>
+<div class="bg-secondary-container w-[30%]" title="Materials: 30%"></div>
+<div class="bg-tertiary w-[15%]" title="Services: 15%"></div>
+</div>
+<ul class="space-y-3">
+<li class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-primary"></span>
+<span class="font-body-md text-body-md text-on-surface-variant">Properties</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">55% (12.4k)</span>
+</li>
+<li class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-secondary-container"></span>
+<span class="font-body-md text-body-md text-on-surface-variant">Materials</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">30% (6.8k)</span>
+</li>
+<li class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-tertiary"></span>
+<span class="font-body-md text-body-md text-on-surface-variant">Services</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">15% (3.2k)</span>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<!-- Recent Activity (Full Width) -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant card-shadow overflow-hidden">
+<div class="p-6 border-b border-outline-variant flex justify-between items-center bg-surface">
+<h3 class="font-title-lg text-title-lg text-on-surface">Recent Admin Activity</h3>
+<a class="font-label-md text-label-md text-primary hover:underline" href="#">View All Logs</a>
+</div>
+<div class="divide-y divide-outline-variant">
+<!-- Log Item 1 -->
+<div class="p-4 sm:p-6 hover:bg-surface-container-lowest transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<div class="flex items-start gap-4">
+<div class="w-10 h-10 rounded-full bg-primary-container bg-opacity-10 flex items-center justify-center text-primary mt-1 sm:mt-0 flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]" data-icon="how_to_reg">how_to_reg</span>
+</div>
+<div>
+<p class="font-body-md text-body-md text-on-surface"><span class="font-semibold">Sarah Jenkins</span> approved KYC for <span class="font-semibold text-primary">BuildRight Cement Co.</span></p>
+<div class="flex items-center gap-2 mt-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">ID: #KYC-8924</span>
+<span class="w-1 h-1 rounded-full bg-outline"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Seller Onboarding</span>
+</div>
+</div>
+</div>
+<div class="text-right sm:text-left ml-14 sm:ml-0">
+<p class="font-label-sm text-label-sm text-on-surface-variant whitespace-nowrap">10 mins ago</p>
+</div>
+</div>
+<!-- Log Item 2 -->
+<div class="p-4 sm:p-6 hover:bg-surface-container-lowest transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<div class="flex items-start gap-4">
+<div class="w-10 h-10 rounded-full bg-error-container flex items-center justify-center text-error mt-1 sm:mt-0 flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]" data-icon="gavel">gavel</span>
+</div>
+<div>
+<p class="font-body-md text-body-md text-on-surface"><span class="font-semibold">System Auto-Moderation</span> suspended listing <span class="font-semibold text-primary">"Bulk Steel TMT Bars - Suspect Pricing"</span></p>
+<div class="flex items-center gap-2 mt-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">ID: #LST-4491</span>
+<span class="w-1 h-1 rounded-full bg-outline"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Fraud Prevention</span>
+</div>
+</div>
+</div>
+<div class="text-right sm:text-left ml-14 sm:ml-0">
+<p class="font-label-sm text-label-sm text-on-surface-variant whitespace-nowrap">45 mins ago</p>
+</div>
+</div>
+<!-- Log Item 3 -->
+<div class="p-4 sm:p-6 hover:bg-surface-container-lowest transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<div class="flex items-start gap-4">
+<div class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface mt-1 sm:mt-0 flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]" data-icon="category">category</span>
+</div>
+<div>
+<p class="font-body-md text-body-md text-on-surface"><span class="font-semibold">Admin User</span> added new category <span class="font-semibold text-primary">"Industrial HVAC Systems"</span></p>
+<div class="flex items-center gap-2 mt-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">ID: #CAT-092</span>
+<span class="w-1 h-1 rounded-full bg-outline"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Taxonomy Update</span>
+</div>
+</div>
+</div>
+<div class="text-right sm:text-left ml-14 sm:ml-0">
+<p class="font-label-sm text-label-sm text-on-surface-variant whitespace-nowrap">2 hours ago</p>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

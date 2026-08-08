@@ -1,0 +1,185 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Create Account - BuildMarket</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container": "#eceeef",
+                        "secondary": "#7e5700",
+                        "on-error": "#ffffff",
+                        "surface-container-high": "#e6e8e9",
+                        "surface-bright": "#f8fafb",
+                        "inverse-surface": "#2e3132",
+                        "secondary-fixed-dim": "#feba39",
+                        "tertiary-fixed": "#d6e3fa",
+                        "surface-dim": "#d8dadb",
+                        "on-secondary": "#ffffff",
+                        "on-surface": "#191c1d",
+                        "inverse-primary": "#7cd7c2",
+                        "error": "#ba1a1a",
+                        "primary": "#005e50",
+                        "on-secondary-fixed": "#281900",
+                        "tertiary-container": "#5f6c7f",
+                        "primary-container": "#087968",
+                        "on-secondary-fixed-variant": "#5f4100",
+                        "outline": "#6e7a76",
+                        "on-tertiary": "#ffffff",
+                        "secondary-container": "#feba39",
+                        "outline-variant": "#bdc9c5",
+                        "on-error-container": "#93000a",
+                        "surface-container-lowest": "#ffffff",
+                        "secondary-fixed": "#ffdeac",
+                        "on-tertiary-container": "#e4edff",
+                        "tertiary": "#475466",
+                        "on-primary-fixed": "#00201a",
+                        "background": "#f8fafb",
+                        "surface-variant": "#e1e3e4",
+                        "error-container": "#ffdad6",
+                        "on-tertiary-fixed": "#0f1c2c",
+                        "tertiary-fixed-dim": "#bac7dd",
+                        "surface-container-low": "#f2f4f5",
+                        "on-tertiary-fixed-variant": "#3b4859",
+                        "surface-tint": "#006b5b",
+                        "on-secondary-container": "#6f4c00",
+                        "on-primary": "#ffffff",
+                        "on-primary-container": "#a3fee9",
+                        "on-primary-fixed-variant": "#005144",
+                        "on-background": "#191c1d",
+                        "inverse-on-surface": "#eff1f2",
+                        "surface-container-highest": "#e1e3e4",
+                        "surface": "#f8fafb",
+                        "primary-fixed-dim": "#7cd7c2",
+                        "on-surface-variant": "#3e4946",
+                        "primary-fixed": "#98f3de"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "stack-md": "16px",
+                        "container-max": "1280px",
+                        "stack-sm": "8px",
+                        "unit": "4px",
+                        "margin-mobile": "16px",
+                        "stack-lg": "32px",
+                        "margin-desktop": "64px",
+                        "gutter": "24px"
+                    },
+                    "fontFamily": {
+                        "title-lg": ["Manrope"],
+                        "headline-lg": ["Manrope"],
+                        "headline-md": ["Manrope"],
+                        "body-lg": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "body-md": ["Inter"],
+                        "display-lg": ["Manrope"],
+                        "headline-lg-mobile": ["Manrope"],
+                        "label-sm": ["Inter"],
+                        "label-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+                        "label-md": ["14px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-background text-on-background min-h-screen flex flex-col font-body-md">
+<!-- Note: TopNavBar and Footer are intentionally omitted as this is a transactional page (Sign Up). -->
+<main class="flex-grow flex flex-col md:flex-row min-h-screen">
+<!-- Left Side - Visual / Branding (Desktop only) -->
+<div class="hidden md:flex md:w-1/2 bg-surface-container flex-col relative overflow-hidden">
+<!-- Background Image -->
+<div class="absolute inset-0 bg-cover bg-center" data-alt="A sweeping, high-angle view of a modern, large-scale construction site at dawn. The scene features towering cranes silhouetted against a soft, bright morning sky. The aesthetic is clean, professional, and industrial, utilizing a cool color palette dominated by steel grays, bright whites, and accents of deep teal (#005e50) and muted gold. The lighting is optimistic and high-key, emphasizing structural integrity and massive scale." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDRl5xr79skMkoN1UhTg9YZ7KX5ik6F9u0CrTfNaMLhIJEz3Vb1Hf8-ZXohc8HmGdOZcwLJC2hlVs7PaPvKDc5BMDIICr9BfL56Ysd-0IHFL3jwaHmzSLJrCTgmlw90b346NvJ_Fi8bUESeKhiHTkSaYbmSRQO0pTmklb0vk_lUBFTc3NHs2xX8vuFukKPcuxHuztb_dH30AacUjNZnBB5O5UieeSyttLT4HPWOtyRmyaY570eFc2nWCA')"></div>
+<!-- Overlay to ensure text readability if needed, though mostly visual -->
+<div class="absolute inset-0 bg-gradient-to-t from-primary/80 to-transparent"></div>
+<div class="relative z-10 p-margin-desktop mt-auto flex flex-col text-on-primary">
+<span class="font-headline-lg text-headline-lg mb-stack-sm text-on-primary">BuildMarket</span>
+<p class="font-body-lg text-body-lg opacity-90 max-w-md">Procure materials, manage logistics, and build the future with architectural precision.</p>
+</div>
+</div>
+<!-- Right Side - Form -->
+<div class="w-full md:w-1/2 flex items-center justify-center p-margin-mobile md:p-margin-desktop bg-surface-container-lowest">
+<div class="w-full max-w-[480px]">
+<!-- Mobile Logo (hidden on desktop) -->
+<div class="md:hidden mb-stack-lg">
+<span class="font-headline-lg-mobile text-headline-lg-mobile text-primary font-bold">BuildMarket</span>
+</div>
+<div class="mb-stack-lg">
+<h1 class="font-headline-lg text-headline-lg text-on-surface hidden md:block">Create Account</h1>
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:hidden">Create Account</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-unit">Join the premier platform for construction procurement.</p>
+</div>
+<form action="#" class="flex flex-col gap-stack-md" method="POST">
+<!-- Full Name -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-unit" for="fullName">Full Name</label>
+<div class="relative">
+<input class="w-full h-[48px] px-3 py-3 border border-outline-variant rounded bg-surface-container-lowest text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors pl-10" id="fullName" name="fullName" required="" type="text">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none">person</span>
+</div>
+</div>
+<!-- Email -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-unit" for="email">Work Email</label>
+<div class="relative">
+<input class="w-full h-[48px] px-3 py-3 border border-outline-variant rounded bg-surface-container-lowest text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors pl-10" id="email" name="email" required="" type="email">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none">mail</span>
+</div>
+</div>
+<!-- Phone Number -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-unit" for="phone">Phone Number</label>
+<div class="relative">
+<input class="w-full h-[48px] px-3 py-3 border border-outline-variant rounded bg-surface-container-lowest text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors pl-10" id="phone" name="phone" type="tel">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none">phone</span>
+</div>
+</div>
+<!-- Password -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-unit" for="password">Password</label>
+<div class="relative">
+<input class="w-full h-[48px] px-3 py-3 border border-outline-variant rounded bg-surface-container-lowest text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors pl-10" id="password" name="password" required="" type="password">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none">lock</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-unit">Must be at least 8 characters.</p>
+</div>
+<!-- Submit Button -->
+<button class="mt-stack-sm w-full h-[48px] bg-primary text-on-primary font-label-md text-label-md rounded flex items-center justify-center hover:opacity-90 transition-opacity" type="submit">
+                        Sign Up
+                    </button>
+<p class="font-body-sm text-body-sm text-center text-on-surface-variant mt-stack-md">
+                        By creating an account, you agree to our <a class="text-primary underline hover:opacity-80" href="#">Terms of Service</a> and <a class="text-primary underline hover:opacity-80" href="#">Privacy Policy</a>.
+                    </p>
+</form>
+<!-- Sign In Link -->
+<div class="mt-stack-lg pt-stack-md border-t border-outline-variant text-center">
+<p class="font-body-md text-body-md text-on-surface">
+                        Already have an account? <a class="text-primary font-semibold hover:underline" href="#">Sign In</a>
+</p>
+</div>
+</div>
+</div>
+</main>
+</body></html>

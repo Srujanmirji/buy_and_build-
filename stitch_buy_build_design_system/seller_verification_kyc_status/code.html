@@ -1,0 +1,407 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Buy &amp; Build - Seller Verification</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-container-lowest": "#ffffff",
+                    "inverse-surface": "#2e3132",
+                    "inverse-on-surface": "#eff1f2",
+                    "surface-container-low": "#f2f4f5",
+                    "on-primary-fixed-variant": "#005144",
+                    "primary": "#005e50",
+                    "inverse-primary": "#7cd7c2",
+                    "surface-container-high": "#e6e8e9",
+                    "primary-fixed": "#98f3de",
+                    "surface": "#f8fafb",
+                    "on-tertiary-fixed-variant": "#3b4859",
+                    "on-secondary-fixed": "#281900",
+                    "on-error": "#ffffff",
+                    "tertiary-container": "#5f6c7f",
+                    "outline-variant": "#bdc9c5",
+                    "on-tertiary-fixed": "#0f1c2c",
+                    "error": "#ba1a1a",
+                    "on-tertiary-container": "#e4edff",
+                    "tertiary-fixed-dim": "#bac7dd",
+                    "surface-variant": "#e1e3e4",
+                    "on-error-container": "#93000a",
+                    "surface-container": "#eceeef",
+                    "secondary": "#7e5700",
+                    "outline": "#6e7a76",
+                    "primary-container": "#087968",
+                    "on-secondary-fixed-variant": "#5f4100",
+                    "tertiary": "#475466",
+                    "on-surface-variant": "#3e4946",
+                    "on-tertiary": "#ffffff",
+                    "surface-tint": "#006b5b",
+                    "secondary-fixed": "#ffdeac",
+                    "on-primary": "#ffffff",
+                    "on-secondary": "#ffffff",
+                    "on-secondary-container": "#6f4c00",
+                    "secondary-fixed-dim": "#feba39",
+                    "on-surface": "#191c1d",
+                    "on-background": "#191c1d",
+                    "surface-bright": "#f8fafb",
+                    "secondary-container": "#feba39",
+                    "background": "#f8fafb",
+                    "tertiary-fixed": "#d6e3fa",
+                    "surface-container-highest": "#e1e3e4",
+                    "surface-dim": "#d8dadb",
+                    "on-primary-container": "#a3fee9",
+                    "error-container": "#ffdad6",
+                    "primary-fixed-dim": "#7cd7c2",
+                    "on-primary-fixed": "#00201a"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "container-max": "1280px",
+                    "unit": "4px",
+                    "stack-lg": "32px",
+                    "stack-sm": "8px",
+                    "stack-md": "16px",
+                    "margin-mobile": "16px",
+                    "gutter": "24px",
+                    "margin-desktop": "64px"
+            },
+            "fontFamily": {
+                    "body-sm": ["Inter"],
+                    "title-lg": ["Manrope"],
+                    "headline-lg": ["Manrope"],
+                    "headline-lg-mobile": ["Manrope"],
+                    "label-sm": ["Inter"],
+                    "headline-md": ["Manrope"],
+                    "display-lg": ["Manrope"],
+                    "label-md": ["Inter"],
+                    "body-md": ["Inter"],
+                    "body-lg": ["Inter"]
+            },
+            "fontSize": {
+                    "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "title-lg": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                    "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                    "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "600"}],
+                    "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "label-md": ["14px", {"lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}]
+            }
+          },
+        }
+      }
+    </script>
+<style>
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(225, 231, 229, 0.5);
+        }
+        .file-drop-zone {
+            transition: all 0.2s ease;
+        }
+        .file-drop-zone.drag-active {
+            border-color: theme('colors.primary');
+            background-color: theme('colors.primary-fixed');
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface font-body-sm min-h-screen flex antialiased">
+<!-- SideNavBar -->
+<aside class="hidden md:flex bg-surface dark:bg-on-surface text-primary dark:text-inverse-primary border-r border-outline-variant dark:border-outline docked left-0 h-full w-64 flex-col h-screen sticky top-0 p-stack-md z-40">
+<div class="mb-stack-lg flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-high overflow-hidden border border-outline-variant">
+<img alt="Seller Profile" class="w-full h-full object-cover" data-alt="A professional headshot of a business seller on a clean white background. High fidelity, modern corporate style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDYZqs-4CWE2WTxNy2sVNrqfSNRszFBUqIRXqme9Nl9LA_9rvPjW0poqoyMbI5gU0GccGJ4wxm5mToWzzC8t7iENqNvpZc5VS0V391oGQVr2SNwaNJifRXgISWhUi_gvfA-uf4BldU99U_cA1AGzssiyrZbVr2BRCPOusN6-jx67tHDlUxYiQDADQb9JE9Kt8m4Ncx3SJMk9cHGBQzO4bSD2C5kzM5UesRd7c1uvmjm_mnBH3zGkn49hg">
+</div>
+<div>
+<h2 class="text-title-lg font-title-lg font-bold text-primary dark:text-inverse-primary truncate">Seller Hub</h2>
+<p class="text-label-md font-label-md text-on-surface-variant">Manage Business</p>
+</div>
+</div>
+<nav class="flex-1 flex flex-col gap-1 overflow-y-auto">
+<!-- Navigation Items -->
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high dark:hover:bg-inverse-surface transition-all" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">dashboard</span>
+<span class="text-label-md font-label-md">Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high dark:hover:bg-inverse-surface transition-all" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">inventory_2</span>
+<span class="text-label-md font-label-md">Inventory</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high dark:hover:bg-inverse-surface transition-all" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">person_search</span>
+<span class="text-label-md font-label-md">Leads</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high dark:hover:bg-inverse-surface transition-all" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">shopping_cart</span>
+<span class="text-label-md font-label-md">Orders</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high dark:hover:bg-inverse-surface transition-all" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">analytics</span>
+<span class="text-label-md font-label-md">Reports</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high dark:hover:bg-inverse-surface transition-all" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">payments</span>
+<span class="text-label-md font-label-md">Payments</span>
+</a>
+<!-- Active Item -->
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg bg-primary-container dark:bg-primary text-on-primary-container dark:text-on-primary font-bold scale-[0.99] transition-transform" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">verified_user</span>
+<span class="text-label-md font-label-md">Verification</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high dark:hover:bg-inverse-surface transition-all" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">settings</span>
+<span class="text-label-md font-label-md">Settings</span>
+</a>
+</nav>
+<div class="mt-auto pt-stack-md">
+<button class="w-full flex justify-center items-center gap-2 bg-primary text-on-primary h-12 rounded-lg font-label-md text-label-md hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-sm">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">add</span>
+                Add New Listing
+            </button>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
+<!-- Mobile Header (Visible only on small screens) -->
+<header class="md:hidden bg-surface-container-lowest border-b border-outline-variant h-14 flex items-center px-4 sticky top-0 z-30 shadow-sm">
+<h1 class="text-title-lg font-title-lg font-bold text-primary">Verification</h1>
+</header>
+<!-- Content Canvas -->
+<div class="flex-1 p-margin-mobile md:p-margin-desktop md:max-w-container-max md:mx-auto w-full flex flex-col gap-stack-lg">
+<!-- Page Title & Status Overview -->
+<div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+<div>
+<h1 class="text-headline-lg-mobile md:text-headline-lg font-headline-lg-mobile md:font-headline-lg text-on-surface mb-2">Seller KYC Verification</h1>
+<p class="text-body-md font-body-md text-on-surface-variant max-w-2xl">Complete your verification to unlock full selling capabilities and build trust with buyers.</p>
+</div>
+<div class="inline-flex items-center gap-2 bg-[#FFF6DE] text-secondary-container-variant px-4 py-2 rounded-full border border-secondary-fixed-dim">
+<span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1;">pending_actions</span>
+<span class="text-label-md font-label-md text-secondary font-semibold">Action Required</span>
+</div>
+</div>
+<!-- Main Bento Grid Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+<!-- Left Column: Progress & Current Status (7 cols) -->
+<div class="lg:col-span-7 flex flex-col gap-stack-lg">
+<!-- Global Status Card -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-[0px_4px_20px_rgba(16,29,45,0.05)] p-6 relative overflow-hidden">
+<div class="absolute top-0 right-0 w-32 h-32 bg-primary-fixed opacity-20 rounded-bl-full -mr-8 -mt-8 pointer-events-none"></div>
+<h2 class="text-title-lg font-title-lg text-on-surface mb-6">Verification Status</h2>
+<div class="flex flex-col gap-4">
+<!-- Stage 1: Personal (Approved) -->
+<div class="flex items-start gap-4">
+<div class="w-8 h-8 rounded-full bg-[#EAF7F4] flex items-center justify-center flex-shrink-0 z-10 border border-primary-fixed">
+<span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div class="flex-1 pb-6 border-l-2 border-outline-variant -ml-[18px] pl-[26px]">
+<div class="flex justify-between items-center mb-1">
+<h3 class="text-label-md font-label-md font-bold text-on-surface">Personal Verification</h3>
+<span class="text-[10px] uppercase font-bold text-primary bg-[#EAF7F4] px-2 py-0.5 rounded-full">Approved</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant">Aadhaar and PAN verified successfully.</p>
+</div>
+</div>
+<!-- Stage 2: Business (Current/Required) -->
+<div class="flex items-start gap-4">
+<div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center flex-shrink-0 z-10 shadow-md">
+<span class="material-symbols-outlined text-sm">storefront</span>
+</div>
+<div class="flex-1 pb-6 border-l-2 border-surface-variant -ml-[18px] pl-[26px]">
+<div class="flex justify-between items-center mb-1">
+<h3 class="text-label-md font-label-md font-bold text-on-surface">Business Details</h3>
+<span class="text-[10px] uppercase font-bold text-secondary bg-[#FFF6DE] px-2 py-0.5 rounded-full">Required</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant">Upload GSTIN and Business Address Proof.</p>
+</div>
+</div>
+<!-- Stage 3: Bank (Pending) -->
+<div class="flex items-start gap-4">
+<div class="w-8 h-8 rounded-full bg-surface-variant text-on-surface-variant flex items-center justify-center flex-shrink-0 z-10">
+<span class="material-symbols-outlined text-sm">account_balance</span>
+</div>
+<div class="flex-1 pl-4">
+<div class="flex justify-between items-center mb-1">
+<h3 class="text-label-md font-label-md font-bold text-on-surface-variant">Bank Verification</h3>
+<span class="text-[10px] uppercase font-bold text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full">Locked</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant">Penny drop verification for settlements.</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Action Area: Business Document Upload -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-[0px_4px_20px_rgba(16,29,45,0.05)] p-6">
+<div class="flex items-center gap-3 mb-6 pb-4 border-b border-outline-variant">
+<span class="material-symbols-outlined text-primary text-2xl">upload_file</span>
+<h2 class="text-title-lg font-title-lg text-on-surface">Upload Business Documents</h2>
+</div>
+<form class="flex flex-col gap-6">
+<!-- Document Type Selector -->
+<div>
+<label class="block text-label-md font-label-md text-on-surface mb-2">Document Type *</label>
+<select class="w-full bg-surface border border-outline-variant rounded-lg px-3 py-3 text-body-md font-body-md text-on-surface focus:border-primary focus:ring-0 focus:outline-none transition-colors">
+<option disabled="" selected="" value="">Select document type</option>
+<option value="gstin">GSTIN Certificate</option>
+<option value="incorporation">Certificate of Incorporation</option>
+<option value="msme">MSME Certificate</option>
+<option value="address">Utility Bill (Address Proof)</option>
+</select>
+</div>
+<!-- File Drop Zone -->
+<div class="file-drop-zone border-2 border-dashed border-outline-variant rounded-xl bg-surface p-8 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-surface-container-low hover:border-primary transition-all">
+<div class="w-16 h-16 bg-surface-container-highest rounded-full flex items-center justify-center mb-4">
+<span class="material-symbols-outlined text-on-surface-variant text-3xl">cloud_upload</span>
+</div>
+<h3 class="text-label-md font-label-md font-bold text-on-surface mb-1">Drag and drop your file here</h3>
+<p class="text-body-sm font-body-sm text-on-surface-variant mb-4">or click to browse from your computer</p>
+<p class="text-label-sm font-label-sm text-outline">Supported formats: PDF, JPG, PNG (Max 5MB)</p>
+<input accept=".pdf,.jpg,.jpeg,.png" class="hidden" type="file">
+</div>
+<!-- Uploaded Files List (Simulated) -->
+<div class="flex flex-col gap-2">
+<h4 class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Attached Files</h4>
+<!-- File Item -->
+<div class="flex items-center justify-between p-3 rounded-lg border border-outline-variant bg-surface">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-error">picture_as_pdf</span>
+<div>
+<p class="text-label-md font-label-md text-on-surface line-clamp-1">GST_Certificate_2024.pdf</p>
+<p class="text-label-sm font-label-sm text-on-surface-variant">1.2 MB</p>
+</div>
+</div>
+<button class="text-outline hover:text-error transition-colors p-1 rounded-full hover:bg-surface-container-high" type="button">
+<span class="material-symbols-outlined text-[20px]">delete</span>
+</button>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex justify-end gap-3 mt-4 pt-4 border-t border-outline-variant">
+<button class="px-6 py-3 rounded-lg border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors min-w-[100px]" type="button">Save Draft</button>
+<button class="px-6 py-3 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container transition-colors shadow-sm min-w-[120px]" type="button">Submit for Review</button>
+</div>
+</form>
+</div>
+</div>
+<!-- Right Column: Support & Info (5 cols) -->
+<div class="lg:col-span-5 flex flex-col gap-stack-lg">
+<!-- Secure Info Card (Glassmorphism inspired) -->
+<div class="relative rounded-xl overflow-hidden shadow-[0px_4px_20px_rgba(16,29,45,0.05)] border border-outline-variant bg-surface-container-lowest">
+<!-- Decorative background texture -->
+<div class="absolute inset-0 opacity-10 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary via-transparent to-transparent pointer-events-none"></div>
+<div class="p-6 relative z-10 flex flex-col items-center text-center">
+<div class="w-16 h-16 rounded-full bg-[#EAF7F4] flex items-center justify-center mb-4">
+<span class="material-symbols-outlined text-primary text-3xl">enhanced_encryption</span>
+</div>
+<h3 class="text-title-lg font-title-lg text-on-surface mb-2">256-bit Encrypted</h3>
+<p class="text-body-md font-body-md text-on-surface-variant mb-6">Your documents are securely encrypted and stored following industry-leading security protocols. We never share your data with unauthorized third parties.</p>
+<ul class="text-left w-full flex flex-col gap-3 border-t border-outline-variant pt-6">
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary text-[20px] mt-0.5">security</span>
+<span class="text-body-sm font-body-sm text-on-surface">Data stored in RBI-compliant local servers.</span>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary text-[20px] mt-0.5">policy</span>
+<span class="text-body-sm font-body-sm text-on-surface">Compliant with strict data privacy regulations.</span>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary text-[20px] mt-0.5">gpp_good</span>
+<span class="text-body-sm font-body-sm text-on-surface">Automated deletion after account closure.</span>
+</li>
+</ul>
+</div>
+</div>
+<!-- Help / FAQ Card -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-[0px_4px_20px_rgba(16,29,45,0.05)] p-6">
+<div class="flex items-center gap-2 mb-4">
+<span class="material-symbols-outlined text-on-surface-variant">help</span>
+<h3 class="text-title-lg font-title-lg text-on-surface">Need Help?</h3>
+</div>
+<div class="flex flex-col gap-4">
+<details class="group border-b border-outline-variant pb-3 cursor-pointer">
+<summary class="flex justify-between items-center text-label-md font-label-md text-on-surface font-semibold list-none">
+                                    Why do I need to verify my business?
+                                    <span class="material-symbols-outlined transition-transform group-open:rotate-180 text-on-surface-variant">expand_more</span>
+</summary>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-2">Business verification ensures a trusted marketplace for our buyers and is required for tax compliance (GST) and processing payments to your business account.</p>
+</details>
+<details class="group border-b border-outline-variant pb-3 cursor-pointer">
+<summary class="flex justify-between items-center text-label-md font-label-md text-on-surface font-semibold list-none">
+                                    How long does verification take?
+                                    <span class="material-symbols-outlined transition-transform group-open:rotate-180 text-on-surface-variant">expand_more</span>
+</summary>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-2">Most automated checks take a few minutes. Manual review of complex business documents may take 1-2 business days.</p>
+</details>
+<div class="mt-2 bg-surface p-4 rounded-lg border border-outline-variant flex items-center justify-between">
+<div>
+<p class="text-label-md font-label-md text-on-surface font-bold">Still stuck?</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant">Contact our seller support team.</p>
+</div>
+<button class="px-4 py-2 bg-surface-container-highest rounded text-on-surface font-label-md text-label-md hover:bg-surface-variant transition-colors border border-outline-variant">Contact Us</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- BottomNavBar (Mobile Only) -->
+<nav class="md:hidden bg-surface-container-lowest dark:bg-inverse-surface text-primary dark:text-inverse-primary border-t border-outline-variant dark:border-outline shadow-[0px_-4px_20px_rgba(16,29,45,0.05)] shadow-lg docked full-width bottom-0 rounded-t-xl fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-margin-mobile py-2">
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant active:bg-surface-container-high w-16 h-14 rounded-lg" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">home</span>
+<span class="text-label-sm font-label-sm-mobile mt-1">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant active:bg-surface-container-high w-16 h-14 rounded-lg" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">explore</span>
+<span class="text-label-sm font-label-sm-mobile mt-1">Explore</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant active:bg-surface-container-high w-16 h-14 rounded-lg" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">favorite</span>
+<span class="text-label-sm font-label-sm-mobile mt-1">Saved</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant active:bg-surface-container-high w-16 h-14 rounded-lg" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">receipt_long</span>
+<span class="text-label-sm font-label-sm-mobile mt-1">Orders</span>
+</a>
+<a class="flex flex-col items-center justify-center text-primary dark:text-inverse-primary font-bold scale-95 transition-all duration-150 active:bg-surface-container-high w-16 h-14 rounded-lg" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">person</span>
+<span class="text-label-sm font-label-sm-mobile mt-1">Profile</span>
+</a>
+</nav>
+<script>
+        // Simple drag and drop visual feedback
+        const dropZone = document.querySelector('.file-drop-zone');
+        if(dropZone) {
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropZone.addEventListener(eventName, () => dropZone.classList.add('drag-active'), false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, () => dropZone.classList.remove('drag-active'), false);
+            });
+        }
+    </script>
+</body></html>

@@ -1,0 +1,260 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+<title>Premium Membership</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-dim": "#d8dadb",
+                    "secondary-fixed-dim": "#feba39",
+                    "tertiary": "#475466",
+                    "on-surface": "#191c1d",
+                    "background": "#f8fafb",
+                    "on-secondary-fixed": "#281900",
+                    "primary-fixed-dim": "#7cd7c2",
+                    "surface-tint": "#006b5b",
+                    "primary-container": "#087968",
+                    "on-tertiary-fixed-variant": "#3b4859",
+                    "on-secondary-fixed-variant": "#5f4100",
+                    "on-error": "#ffffff",
+                    "primary-fixed": "#98f3de",
+                    "on-primary": "#ffffff",
+                    "on-background": "#191c1d",
+                    "surface": "#f8fafb",
+                    "on-tertiary-container": "#e4edff",
+                    "on-error-container": "#93000a",
+                    "error-container": "#ffdad6",
+                    "on-secondary": "#ffffff",
+                    "secondary-container": "#feba39",
+                    "on-surface-variant": "#3e4946",
+                    "on-primary-fixed": "#00201a",
+                    "secondary-fixed": "#ffdeac",
+                    "on-tertiary-fixed": "#0f1c2c",
+                    "surface-bright": "#f8fafb",
+                    "tertiary-fixed-dim": "#bac7dd",
+                    "primary": "#005e50",
+                    "on-primary-fixed-variant": "#005144",
+                    "on-primary-container": "#a3fee9",
+                    "surface-container": "#eceeef",
+                    "outline": "#6e7a76",
+                    "surface-container-lowest": "#ffffff",
+                    "tertiary-fixed": "#d6e3fa",
+                    "surface-container-low": "#f2f4f5",
+                    "secondary": "#7e5700",
+                    "surface-container-high": "#e6e8e9",
+                    "outline-variant": "#bdc9c5",
+                    "inverse-primary": "#7cd7c2",
+                    "tertiary-container": "#5f6c7f",
+                    "inverse-surface": "#2e3132",
+                    "on-secondary-container": "#6f4c00",
+                    "on-tertiary": "#ffffff",
+                    "surface-container-highest": "#e1e3e4",
+                    "inverse-on-surface": "#eff1f2",
+                    "surface-variant": "#e1e3e4",
+                    "error": "#ba1a1a"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "stack-sm": "8px",
+                    "margin-mobile": "16px",
+                    "unit": "4px",
+                    "stack-md": "16px",
+                    "margin-desktop": "64px",
+                    "container-max": "1280px",
+                    "stack-lg": "32px",
+                    "gutter": "24px"
+            },
+            "fontFamily": {
+                    "headline-lg-mobile": ["Manrope"],
+                    "headline-lg": ["Manrope"],
+                    "headline-md": ["Manrope"],
+                    "body-md": ["Inter"],
+                    "label-sm": ["Inter"],
+                    "label-md": ["Inter"],
+                    "title-lg": ["Manrope"],
+                    "display-lg": ["Manrope"],
+                    "body-sm": ["Inter"],
+                    "body-lg": ["Inter"]
+            },
+            "fontSize": {
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                    "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                    "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "600"}],
+                    "label-md": ["14px", {"lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500"}],
+                    "title-lg": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                    "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}]
+            }
+          }
+        }
+      }
+    </script>
+<style>
+        .shadow-elevation-1 { box-shadow: 0px 4px 20px rgba(16, 29, 45, 0.05); }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen relative flex justify-center w-full">
+<div class="w-full max-w-[390px] bg-background min-h-screen relative flex flex-col mx-auto overflow-hidden shadow-2xl pb-24">
+<!-- Header / Back -->
+<header class="sticky top-0 z-40 bg-surface-container-lowest/90 backdrop-blur-md border-b border-outline-variant px-margin-mobile h-16 flex items-center justify-between">
+<button class="text-on-surface-variant p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<h1 class="font-headline-md text-headline-md text-on-surface">Pro Builder Hub</h1>
+<div class="w-10"></div> <!-- Spacer -->
+</header>
+<main class="flex-1 overflow-y-auto px-margin-mobile pt-stack-md pb-stack-lg flex flex-col gap-stack-lg">
+<!-- Hero / Title -->
+<section class="text-center">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface mb-unit">Upgrade to Gold</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Unlock premium features and verified seller status to scale your business.</p>
+</section>
+<!-- Toggle -->
+<section class="flex justify-center">
+<div class="bg-surface-container-highest p-1 rounded-full flex relative w-64">
+<div class="absolute h-[85%] w-[48%] bg-surface-container-lowest rounded-full shadow-sm top-[7.5%] left-1 transition-transform duration-300 ease-in-out" id="toggle-bg"></div>
+<button class="flex-1 py-2 font-label-md text-label-md text-on-surface relative z-10 transition-colors" id="btn-monthly" onclick="togglePlan('monthly')">Monthly</button>
+<button class="flex-1 py-2 font-label-md text-label-md text-on-surface-variant relative z-10 transition-colors" id="btn-annual" onclick="togglePlan('annual')">Annual <span class="text-[10px] text-primary ml-1 font-bold">-20%</span></button>
+</div>
+</section>
+<!-- Plans List -->
+<div class="flex flex-col gap-stack-md">
+<!-- Essential Plan -->
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-elevation-1 p-stack-md flex flex-col gap-stack-md">
+<div class="flex justify-between items-start">
+<div>
+<h3 class="font-title-lg text-title-lg text-on-surface">Essential</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">For growing businesses</p>
+</div>
+<div class="text-right">
+<div class="font-headline-md text-headline-md text-on-surface">₹<span class="price-val" data-annual="9590" data-monthly="999">999</span></div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">/ <span class="period-text">month</span></div>
+</div>
+</div>
+<ul class="flex flex-col gap-stack-sm mt-stack-sm">
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">check_circle</span>
+<span class="font-body-sm text-body-sm">Up to 50 active listings</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">check_circle</span>
+<span class="font-body-sm text-body-sm">Basic analytics dashboard</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">check_circle</span>
+<span class="font-body-sm text-body-sm">Standard support (48h)</span>
+</li>
+</ul>
+</article>
+<!-- Gold Plan (Premium) -->
+<article class="bg-surface-container-lowest rounded-xl border-2 border-secondary-container shadow-elevation-1 p-stack-md flex flex-col gap-stack-md relative overflow-hidden">
+<div class="absolute top-0 right-0 bg-secondary-container text-on-secondary-fixed py-1 px-3 rounded-bl-lg font-label-sm text-label-sm flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-[14px]">star</span> Recommended
+                    </div>
+<div class="flex justify-between items-start mt-2">
+<div>
+<h3 class="font-title-lg text-title-lg text-secondary">Gold Seller</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">For high-volume professionals</p>
+</div>
+<div class="text-right">
+<div class="font-headline-md text-headline-md text-secondary">₹<span class="price-val" data-annual="23990" data-monthly="2499">2,499</span></div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">/ <span class="period-text">month</span></div>
+</div>
+</div>
+<ul class="flex flex-col gap-stack-sm mt-stack-sm">
+<li class="flex items-start gap-2">
+<span class="material-symbols-outlined text-[18px] text-secondary mt-0.5" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-body-md text-body-md font-medium text-on-surface">Unlimited active listings</span>
+</li>
+<li class="flex items-start gap-2">
+<span class="material-symbols-outlined text-[18px] text-secondary mt-0.5" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-body-sm text-body-sm text-on-surface">Advanced buyer intent data</span>
+</li>
+<li class="flex items-start gap-2">
+<span class="material-symbols-outlined text-[18px] text-secondary mt-0.5" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-body-sm text-body-sm text-on-surface">Verified "Gold Seller" badge</span>
+</li>
+<li class="flex items-start gap-2">
+<span class="material-symbols-outlined text-[18px] text-secondary mt-0.5" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-body-sm text-body-sm text-on-surface">Priority support (2h response)</span>
+</li>
+</ul>
+</article>
+</div>
+<!-- Features Trust Markers -->
+<section class="mt-stack-md flex justify-center gap-4 text-center">
+<div class="flex flex-col items-center gap-1">
+<span class="material-symbols-outlined text-outline">lock</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Secure Payment</span>
+</div>
+<div class="flex flex-col items-center gap-1">
+<span class="material-symbols-outlined text-outline">cancel</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Cancel Anytime</span>
+</div>
+</section>
+</main>
+<!-- Sticky FAB / Upgrade CTA -->
+<div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] p-margin-mobile glass-card border-t border-outline-variant z-50 shadow-[0_-4px_20px_rgba(16,29,45,0.05)]">
+<button class="w-full h-12 bg-primary text-on-primary rounded-lg font-label-md text-label-md flex justify-center items-center shadow-elevation-1 hover:bg-primary-container transition-colors">
+                Select Gold Plan
+            </button>
+<p class="text-center font-body-sm text-body-sm text-on-surface-variant mt-2 text-[12px]">Billed <span id="billed-period">monthly</span>. Taxes apply.</p>
+</div>
+</div>
+<script>
+        function togglePlan(type) {
+            const bg = document.getElementById('toggle-bg');
+            const btnMonthly = document.getElementById('btn-monthly');
+            const btnAnnual = document.getElementById('btn-annual');
+            const prices = document.querySelectorAll('.price-val');
+            const periods = document.querySelectorAll('.period-text');
+            const billedText = document.getElementById('billed-period');
+
+            if (type === 'annual') {
+                bg.style.transform = 'translateX(100%)';
+                btnAnnual.classList.replace('text-on-surface-variant', 'text-on-surface');
+                btnMonthly.classList.replace('text-on-surface', 'text-on-surface-variant');
+                billedText.innerText = 'annually';
+                
+                prices.forEach(p => {
+                    p.innerText = parseFloat(p.dataset.annual).toLocaleString('en-IN');
+                });
+                periods.forEach(p => {
+                    p.innerText = 'year';
+                });
+            } else {
+                bg.style.transform = 'translateX(0)';
+                btnMonthly.classList.replace('text-on-surface-variant', 'text-on-surface');
+                btnAnnual.classList.replace('text-on-surface', 'text-on-surface-variant');
+                billedText.innerText = 'monthly';
+
+                prices.forEach(p => {
+                    p.innerText = parseFloat(p.dataset.monthly).toLocaleString('en-IN');
+                });
+                periods.forEach(p => {
+                    p.innerText = 'month';
+                });
+            }
+        }
+    </script>
+</body></html>

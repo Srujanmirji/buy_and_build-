@@ -1,0 +1,13 @@
+{
+  "name": "@buybuild/config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./eslint.base.js": "./eslint.base.js"
+  },
+  "dependencies": {
+    "@eslint/js": "^9.19.0",
+    "typescript-eslint": "^8.21.0"
+  }
+}

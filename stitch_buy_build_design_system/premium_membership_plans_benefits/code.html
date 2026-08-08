@@ -1,0 +1,389 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Buy &amp; Build - Premium Membership</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "surface-dim": "#d8dadb",
+                      "secondary-fixed-dim": "#feba39",
+                      "tertiary": "#475466",
+                      "on-surface": "#191c1d",
+                      "background": "#f8fafb",
+                      "on-secondary-fixed": "#281900",
+                      "primary-fixed-dim": "#7cd7c2",
+                      "surface-tint": "#006b5b",
+                      "primary-container": "#087968",
+                      "on-tertiary-fixed-variant": "#3b4859",
+                      "on-secondary-fixed-variant": "#5f4100",
+                      "on-error": "#ffffff",
+                      "primary-fixed": "#98f3de",
+                      "on-primary": "#ffffff",
+                      "on-background": "#191c1d",
+                      "surface": "#f8fafb",
+                      "on-tertiary-container": "#e4edff",
+                      "on-error-container": "#93000a",
+                      "error-container": "#ffdad6",
+                      "on-secondary": "#ffffff",
+                      "secondary-container": "#feba39",
+                      "on-surface-variant": "#3e4946",
+                      "on-primary-fixed": "#00201a",
+                      "secondary-fixed": "#ffdeac",
+                      "on-tertiary-fixed": "#0f1c2c",
+                      "surface-bright": "#f8fafb",
+                      "tertiary-fixed-dim": "#bac7dd",
+                      "primary": "#005e50",
+                      "on-primary-fixed-variant": "#005144",
+                      "on-primary-container": "#a3fee9",
+                      "surface-container": "#eceeef",
+                      "outline": "#6e7a76",
+                      "surface-container-lowest": "#ffffff",
+                      "tertiary-fixed": "#d6e3fa",
+                      "surface-container-low": "#f2f4f5",
+                      "secondary": "#7e5700",
+                      "surface-container-high": "#e6e8e9",
+                      "outline-variant": "#bdc9c5",
+                      "inverse-primary": "#7cd7c2",
+                      "tertiary-container": "#5f6c7f",
+                      "inverse-surface": "#2e3132",
+                      "on-secondary-container": "#6f4c00",
+                      "on-tertiary": "#ffffff",
+                      "surface-container-highest": "#e1e3e4",
+                      "inverse-on-surface": "#eff1f2",
+                      "surface-variant": "#e1e3e4",
+                      "error": "#ba1a1a"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "stack-sm": "8px",
+                      "margin-mobile": "16px",
+                      "unit": "4px",
+                      "stack-md": "16px",
+                      "margin-desktop": "64px",
+                      "container-max": "1280px",
+                      "stack-lg": "32px",
+                      "gutter": "24px"
+              },
+              "fontFamily": {
+                      "headline-lg-mobile": [
+                              "Manrope"
+                      ],
+                      "headline-lg": [
+                              "Manrope"
+                      ],
+                      "headline-md": [
+                              "Manrope"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ],
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "title-lg": [
+                              "Manrope"
+                      ],
+                      "display-lg": [
+                              "Manrope"
+                      ],
+                      "body-sm": [
+                              "Inter"
+                      ],
+                      "body-lg": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "headline-lg-mobile": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "headline-lg": [
+                              "32px",
+                              {
+                                      "lineHeight": "40px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "headline-md": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "body-md": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "label-sm": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "label-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.01em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "title-lg": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "display-lg": [
+                              "48px",
+                              {
+                                      "lineHeight": "56px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-sm": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-lg": [
+                              "18px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "400"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+<style>
+        .premium-shadow {
+            box-shadow: 0px 4px 20px rgba(16, 29, 45, 0.05);
+        }
+      </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md antialiased min-h-screen flex flex-col">
+<!-- TopNavBar (Shared Component) -->
+<header class="sticky top-0 z-50 flex justify-between items-center px-margin-mobile md:px-margin-desktop w-full max-w-container-max mx-auto bg-surface-container-lowest border-b border-outline-variant shadow-sm h-16">
+<div class="flex items-center gap-6 h-full">
+<a class="font-headline-md text-headline-md font-bold text-primary flex items-center" href="#">
+                Buy &amp; Build
+            </a>
+<!-- Desktop Nav -->
+<nav class="hidden md:flex h-full items-center gap-6 ml-6">
+<a class="h-full flex items-center text-on-surface-variant hover:text-primary-container transition-colors font-label-md text-label-md" href="#">Materials</a>
+<a class="h-full flex items-center text-on-surface-variant hover:text-primary-container transition-colors font-label-md text-label-md" href="#">Properties</a>
+<a class="h-full flex items-center text-on-surface-variant hover:text-primary-container transition-colors font-label-md text-label-md" href="#">Services</a>
+<a class="h-full flex items-center text-primary border-b-2 border-primary font-bold pb-1 font-label-md text-label-md" href="#">Seller Hub</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button class="hidden md:flex items-center justify-center h-12 px-6 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-primary-container transition-colors">
+                Post a Requirement
+            </button>
+<div class="flex items-center gap-2">
+<button aria-label="Notifications" class="p-2 text-on-surface-variant hover:text-primary-container transition-colors rounded-full hover:bg-surface-container-low">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button aria-label="Location" class="p-2 text-on-surface-variant hover:text-primary-container transition-colors rounded-full hover:bg-surface-container-low">
+<span class="material-symbols-outlined" data-icon="location_on">location_on</span>
+</button>
+<button class="w-8 h-8 rounded-full bg-surface-dim overflow-hidden ml-2 border border-outline-variant">
+<img alt="Customer Profile Avatar" class="w-full h-full object-cover" data-alt="A professional headshot of an Indian construction project manager in smart casual attire, neutral background, high resolution, professional corporate aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBIsgmkqTqDLGd7HThe0yt_aWvZtWO_osQKGvfiFLFL-Lj1wbkYid4fW_FFlNWaE6DzI0VmPuBs2-74cM3DceWlCDkzAX6uiBkQmgq1KXiOeqOtpNGNJ7PbMUsIEhxp5m2vSJZEAhRCZsW_be5NIOoyfLGQrcgmUghrGQ7BpMaJrKooXWKRB3aZm8z6TglJRwQyKkfsDiiSx7xUsyouy3gHQ_fM34Kqc0JOKCkvFdjC4tog0Ttt4UkE_Q">
+</button>
+</div>
+</div>
+</header>
+<main class="flex-grow flex flex-col items-center w-full px-margin-mobile md:px-margin-desktop py-12 md:py-24 max-w-container-max mx-auto">
+<!-- Hero Section -->
+<section class="w-full flex flex-col items-center text-center mb-20 max-w-3xl mx-auto">
+<h1 class="font-display-lg text-display-lg text-on-surface mb-6">Scale Your Construction Business.</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant mb-10">
+                Unlock full contact access, exclusive material discounts, and dedicated support. Join the premium network of India's top builders and suppliers.
+            </p>
+<!-- Pricing Toggle -->
+<div class="flex items-center gap-4 bg-surface-container-low p-1 rounded-full border border-outline-variant mb-12">
+<button class="px-6 py-2 rounded-full font-label-md text-label-md font-semibold transition-all bg-surface-container-lowest shadow-sm text-primary" id="toggle-monthly">Monthly</button>
+<button class="px-6 py-2 rounded-full font-label-md text-label-md font-medium transition-all text-on-surface-variant hover:text-on-surface" id="toggle-annual">Annually <span class="text-primary-container ml-1 text-xs font-bold">Save 20%</span></button>
+</div>
+</section>
+<!-- Pricing Cards -->
+<section class="w-full grid grid-cols-1 md:grid-cols-3 gap-6 mb-24">
+<!-- Basic Plan -->
+<div class="bg-surface-container-lowest rounded-2xl border border-outline-variant p-8 flex flex-col premium-shadow">
+<h3 class="font-title-lg text-title-lg text-on-surface mb-2">Basic Tier</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-6 h-10">Essential tools for independent contractors starting out.</p>
+<div class="mb-8 border-b border-outline-variant pb-8">
+<span class="font-headline-lg text-headline-lg font-bold text-on-surface price-display" data-annual="₹1,599" data-monthly="₹1,999">₹1,999</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">/mo</span>
+</div>
+<ul class="flex flex-col gap-4 mb-8 flex-grow">
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="check_circle">check_circle</span>
+<span class="font-body-sm text-body-sm text-on-surface">50 Lead Contacts / month</span>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="check_circle">check_circle</span>
+<span class="font-body-sm text-body-sm text-on-surface">Standard Material Rates</span>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="check_circle">check_circle</span>
+<span class="font-body-sm text-body-sm text-on-surface">Email Support</span>
+</li>
+</ul>
+<button class="w-full h-12 rounded-lg border border-outline-variant text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-low transition-colors">
+                    Start Basic
+                </button>
+</div>
+<!-- Pro Plan (Highlighted) -->
+<div class="bg-surface-container-lowest rounded-2xl border-2 border-secondary-fixed-dim p-8 flex flex-col premium-shadow relative transform md:-translate-y-4">
+<div class="absolute -top-4 left-1/2 -translate-x-1/2 bg-secondary-fixed-dim text-on-secondary-fixed font-label-sm text-label-sm px-4 py-1 rounded-full font-bold shadow-sm">
+                    MOST POPULAR
+                </div>
+<h3 class="font-title-lg text-title-lg text-on-surface mb-2">Pro Tier</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-6 h-10">For growing firms needing comprehensive market access.</p>
+<div class="mb-8 border-b border-outline-variant pb-8">
+<span class="font-headline-lg text-headline-lg font-bold text-primary price-display" data-annual="₹3,999" data-monthly="₹4,999">₹4,999</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">/mo</span>
+</div>
+<ul class="flex flex-col gap-4 mb-8 flex-grow">
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="check_circle">check_circle</span>
+<span class="font-body-sm text-body-sm text-on-surface font-semibold">Unlimited Lead Contacts</span>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="check_circle">check_circle</span>
+<span class="font-body-sm text-body-sm text-on-surface">Up to 15% Material Discounts</span>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="check_circle">check_circle</span>
+<span class="font-body-sm text-body-sm text-on-surface">Priority Call Support</span>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="check_circle">check_circle</span>
+<span class="font-body-sm text-body-sm text-on-surface">Verified Seller Badge</span>
+</li>
+</ul>
+<button class="w-full h-12 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-primary-container transition-colors shadow-sm">
+                    Get Pro Access
+                </button>
+</div>
+<!-- Elite Plan -->
+<div class="bg-surface-container-lowest rounded-2xl border border-outline-variant p-8 flex flex-col premium-shadow">
+<h3 class="font-title-lg text-title-lg text-on-surface mb-2">Elite Tier</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-6 h-10">Enterprise-grade solutions for large scale developers.</p>
+<div class="mb-8 border-b border-outline-variant pb-8">
+<span class="font-headline-lg text-headline-lg font-bold text-on-surface price-display" data-annual="₹10,399" data-monthly="₹12,999">₹12,999</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">/mo</span>
+</div>
+<ul class="flex flex-col gap-4 mb-8 flex-grow">
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="check_circle">check_circle</span>
+<span class="font-body-sm text-body-sm text-on-surface font-semibold">Unlimited Lead Contacts</span>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="check_circle">check_circle</span>
+<span class="font-body-sm text-body-sm text-on-surface">Up to 30% Wholesale Discounts</span>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="check_circle">check_circle</span>
+<span class="font-body-sm text-body-sm text-on-surface">Dedicated Account Manager</span>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="check_circle">check_circle</span>
+<span class="font-body-sm text-body-sm text-on-surface">Custom API Integration</span>
+</li>
+</ul>
+<button class="w-full h-12 rounded-lg border border-outline-variant text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-low transition-colors">
+                    Contact Sales
+                </button>
+</div>
+</section>
+</main>
+<!-- Footer (Shared Component) -->
+<footer class="w-full px-margin-mobile md:px-margin-desktop py-stack-lg flex flex-col md:flex-row justify-between items-center gap-gutter bg-surface-container-highest border-t border-outline-variant mt-auto">
+<div class="font-headline-md text-headline-md font-bold text-on-surface">
+            Buy &amp; Build
+        </div>
+<div class="flex flex-wrap justify-center gap-6">
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors" href="#">About Us</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Privacy Policy</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Terms of Service</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Help Center</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Contact Support</a>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant text-center md:text-right">
+            © 2024 Buy &amp; Build Construction Marketplace. All rights reserved.
+        </div>
+</footer>
+<script>
+        // Simple toggle logic for Monthly/Annual pricing
+        document.addEventListener('DOMContentLoaded', () => {
+            const btnMonthly = document.getElementById('toggle-monthly');
+            const btnAnnual = document.getElementById('toggle-annual');
+            const prices = document.querySelectorAll('.price-display');
+
+            const activeClassList = ['bg-surface-container-lowest', 'shadow-sm', 'text-primary', 'font-semibold'];
+            const inactiveClassList = ['text-on-surface-variant', 'font-medium', 'hover:text-on-surface'];
+
+            btnMonthly.addEventListener('click', () => {
+                // Update buttons
+                btnMonthly.classList.add(...activeClassList);
+                btnMonthly.classList.remove(...inactiveClassList);
+                
+                btnAnnual.classList.remove(...activeClassList);
+                btnAnnual.classList.add(...inactiveClassList);
+
+                // Update prices
+                prices.forEach(el => {
+                    el.textContent = el.getAttribute('data-monthly');
+                });
+            });
+
+            btnAnnual.addEventListener('click', () => {
+                // Update buttons
+                btnAnnual.classList.add(...activeClassList);
+                btnAnnual.classList.remove(...inactiveClassList);
+                
+                btnMonthly.classList.remove(...activeClassList);
+                btnMonthly.classList.add(...inactiveClassList);
+
+                // Update prices
+                prices.forEach(el => {
+                    el.textContent = el.getAttribute('data-annual');
+                });
+            });
+        });
+    </script>
+</body></html>

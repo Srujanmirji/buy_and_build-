@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Industrial Integrity - Component Library</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "surface-tint": "#006b5b",
+                      "on-error-container": "#93000a",
+                      "primary": "#005e50",
+                      "on-error": "#ffffff",
+                      "surface-container-high": "#e6e8e9",
+                      "tertiary-container": "#5f6c7f",
+                      "error-container": "#ffdad6",
+                      "surface-container": "#eceeef",
+                      "inverse-surface": "#2e3132",
+                      "on-tertiary-fixed-variant": "#3b4859",
+                      "primary-fixed": "#98f3de",
+                      "secondary-container": "#feba39",
+                      "surface-dim": "#d8dadb",
+                      "tertiary-fixed-dim": "#bac7dd",
+                      "surface": "#f8fafb",
+                      "primary-container": "#087968",
+                      "outline-variant": "#bdc9c5",
+                      "on-surface": "#191c1d",
+                      "on-secondary-container": "#6f4c00",
+                      "tertiary-fixed": "#d6e3fa",
+                      "secondary": "#7e5700",
+                      "on-background": "#191c1d",
+                      "primary-fixed-dim": "#7cd7c2",
+                      "error": "#ba1a1a",
+                      "surface-container-lowest": "#ffffff",
+                      "on-primary-container": "#a3fee9",
+                      "inverse-primary": "#7cd7c2",
+                      "inverse-on-surface": "#eff1f2",
+                      "on-secondary": "#ffffff",
+                      "tertiary": "#475466",
+                      "outline": "#6e7a76",
+                      "on-primary-fixed-variant": "#005144",
+                      "on-primary-fixed": "#00201a",
+                      "surface-container-highest": "#e1e3e4",
+                      "on-tertiary": "#ffffff",
+                      "on-primary": "#ffffff",
+                      "on-secondary-fixed-variant": "#5f4100",
+                      "surface-container-low": "#f2f4f5",
+                      "secondary-fixed": "#ffdeac",
+                      "on-tertiary-container": "#e4edff",
+                      "surface-bright": "#f8fafb",
+                      "on-secondary-fixed": "#281900",
+                      "secondary-fixed-dim": "#feba39",
+                      "on-tertiary-fixed": "#0f1c2c",
+                      "on-surface-variant": "#3e4946",
+                      "surface-variant": "#e1e3e4",
+                      "background": "#f8fafb"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "margin-mobile": "16px",
+                      "stack-sm": "8px",
+                      "stack-md": "16px",
+                      "stack-lg": "32px",
+                      "gutter": "24px",
+                      "unit": "4px",
+                      "margin-desktop": "64px",
+                      "container-max": "1280px"
+              },
+              "fontFamily": {
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ],
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "headline-md": [
+                              "Manrope"
+                      ],
+                      "body-sm": [
+                              "Inter"
+                      ],
+                      "body-lg": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "Manrope"
+                      ],
+                      "display-lg": [
+                              "Manrope"
+                      ],
+                      "title-lg": [
+                              "Manrope"
+                      ],
+                      "headline-lg-mobile": [
+                              "Manrope"
+                      ]
+              },
+              "fontSize": {
+                      "label-sm": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "body-md": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "label-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.01em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "headline-md": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "body-sm": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-lg": [
+                              "18px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-lg": [
+                              "32px",
+                              {
+                                      "lineHeight": "40px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "display-lg": [
+                              "48px",
+                              {
+                                      "lineHeight": "56px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "title-lg": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-lg-mobile": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "700"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+    </script>
+</head>
+<body class="bg-background text-on-background antialiased font-body-md text-body-md overflow-x-hidden min-h-screen pb-32">
+<!-- Top Navigation -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline shadow-sm flex justify-between items-center w-full px-margin-desktop max-w-container-max mx-auto h-12 sticky top-0 z-40 hidden md:flex">
+<div class="flex items-center gap-6">
+<span class="text-headline-md font-headline-md font-bold text-primary dark:text-inverse-primary tracking-tight">Buy &amp; Build</span>
+<nav class="flex gap-6 items-center h-full ml-8">
+<a class="text-on-surface-variant dark:text-surface-variant hover:text-primary-container dark:hover:text-primary-fixed hover:transition-colors text-label-md font-label-md h-full flex items-center" href="#">Materials</a>
+<a class="text-on-surface-variant dark:text-surface-variant hover:text-primary-container dark:hover:text-primary-fixed hover:transition-colors text-label-md font-label-md h-full flex items-center" href="#">Projects</a>
+<a class="text-primary dark:text-inverse-primary border-b-2 border-primary dark:border-inverse-primary pb-1 opacity-80 transition-opacity text-label-md font-label-md h-full flex items-center pt-1" href="#">Designers</a>
+<a class="text-on-surface-variant dark:text-surface-variant hover:text-primary-container dark:hover:text-primary-fixed hover:transition-colors text-label-md font-label-md h-full flex items-center" href="#">Plots</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-label-md font-label-md text-on-surface-variant hover:text-primary transition-colors">Sell on B&amp;B</button>
+<button class="bg-primary text-on-primary h-8 px-4 rounded-full text-label-md font-label-md hover:bg-primary-container transition-colors">Go Premium</button>
+<div class="flex items-center gap-2 text-on-surface-variant">
+<button class="p-1 hover:bg-surface-container-low rounded-full transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 0;">location_on</span>
+</button>
+<button class="p-1 hover:bg-surface-container-low rounded-full transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 0;">notifications</span>
+</button>
+<button class="p-1 hover:bg-surface-container-low rounded-full transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 0;">account_circle</span>
+</button>
+</div>
+</div>
+</header>
+<main class="w-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-stack-lg">
+<header class="mb-stack-lg">
+<h1 class="text-display-lg font-display-lg text-primary mb-stack-sm hidden md:block">Industrial Integrity</h1>
+<h1 class="text-headline-lg-mobile font-headline-lg-mobile text-primary mb-stack-sm md:hidden">Industrial Integrity</h1>
+<p class="text-title-lg font-title-lg text-tertiary">Component Library &amp; Design System Reference</p>
+</header>
+<!-- 1. Design Tokens -->
+<section class="mb-stack-lg border-b border-outline-variant pb-stack-lg">
+<h2 class="text-headline-lg font-headline-lg mb-stack-md hidden md:block">1. Design Tokens</h2>
+<h2 class="text-headline-md font-headline-md mb-stack-md md:hidden">1. Design Tokens</h2>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter">
+<!-- Colors -->
+<div class="bg-surface-container-lowest p-stack-md rounded-xl border border-outline-variant shadow-[0px_4px_20px_rgba(16,29,45,0.05)]">
+<h3 class="text-title-lg font-title-lg mb-stack-sm">Color Palette</h3>
+<div class="space-y-stack-sm">
+<div class="flex items-center gap-4">
+<div class="w-16 h-16 rounded-lg bg-primary-container shadow-sm border border-outline-variant"></div>
+<div>
+<p class="text-label-md font-label-md font-bold">Primary Container</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant">#087968 - Main Brand Color</p>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="w-16 h-16 rounded-lg bg-secondary-container shadow-sm border border-outline-variant"></div>
+<div>
+<p class="text-label-md font-label-md font-bold">Secondary Container</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant">#feba39 - Highlights &amp; Accents</p>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="w-16 h-16 rounded-lg bg-surface shadow-sm border border-outline-variant"></div>
+<div>
+<p class="text-label-md font-label-md font-bold">Surface</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant">#f8fafb - Backgrounds</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Typography -->
+<div class="bg-surface-container-lowest p-stack-md rounded-xl border border-outline-variant shadow-[0px_4px_20px_rgba(16,29,45,0.05)]">
+<h3 class="text-title-lg font-title-lg mb-stack-sm">Typography (Manrope &amp; Inter)</h3>
+<div class="space-y-4">
+<div class="border-b border-outline-variant pb-2"><span class="text-display-lg font-display-lg">Display Large</span> <span class="text-label-sm font-label-sm text-on-surface-variant ml-2">Manrope 48px / Bold</span></div>
+<div class="border-b border-outline-variant pb-2"><span class="text-headline-lg font-headline-lg">Headline Large</span> <span class="text-label-sm font-label-sm text-on-surface-variant ml-2">Manrope 32px / Bold</span></div>
+<div class="border-b border-outline-variant pb-2"><span class="text-title-lg font-title-lg">Title Large</span> <span class="text-label-sm font-label-sm text-on-surface-variant ml-2">Manrope 20px / Semibold</span></div>
+<div class="border-b border-outline-variant pb-2"><span class="text-body-md font-body-md">Body Medium</span> <span class="text-label-sm font-label-sm text-on-surface-variant ml-2">Inter 16px / Regular</span></div>
+<div><span class="text-label-md font-label-md">Label Medium</span> <span class="text-label-sm font-label-sm text-on-surface-variant ml-2">Inter 14px / Medium</span></div>
+</div>
+</div>
+</div>
+</section>
+<!-- 2. Interactive Elements -->
+<section class="mb-stack-lg border-b border-outline-variant pb-stack-lg">
+<h2 class="text-headline-lg font-headline-lg mb-stack-md hidden md:block">2. Interactive Elements</h2>
+<h2 class="text-headline-md font-headline-md mb-stack-md md:hidden">2. Interactive Elements</h2>
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter">
+<!-- Buttons -->
+<div class="bg-surface-container-lowest p-stack-md rounded-xl border border-outline-variant shadow-[0px_4px_20px_rgba(16,29,45,0.05)]">
+<h3 class="text-title-lg font-title-lg mb-stack-md">Buttons</h3>
+<div class="flex flex-col gap-4">
+<button class="bg-primary-container text-on-primary-container h-12 px-6 rounded-lg text-label-md font-label-md font-bold hover:bg-primary transition-colors flex items-center justify-center w-full">Primary Action</button>
+<button class="bg-secondary-container text-on-secondary-container h-12 px-6 rounded-lg text-label-md font-label-md font-bold hover:bg-secondary-fixed-dim transition-colors flex items-center justify-center w-full">Secondary Action</button>
+<button class="border border-primary-container text-primary-container h-12 px-6 rounded-lg text-label-md font-label-md font-bold hover:bg-surface-container-low transition-colors flex items-center justify-center w-full">Outline Action</button>
+<button class="text-primary-container h-12 px-6 rounded-lg text-label-md font-label-md font-bold hover:bg-surface-container-low transition-colors flex items-center justify-center w-full">Ghost Action</button>
+<button class="bg-surface-container text-on-surface-variant opacity-50 cursor-not-allowed h-12 px-6 rounded-lg text-label-md font-label-md font-bold flex items-center justify-center w-full" disabled="">Disabled</button>
+</div>
+</div>
+<!-- Inputs -->
+<div class="bg-surface-container-lowest p-stack-md rounded-xl border border-outline-variant shadow-[0px_4px_20px_rgba(16,29,45,0.05)]">
+<h3 class="text-title-lg font-title-lg mb-stack-md">Text Inputs</h3>
+<div class="space-y-4">
+<div>
+<label class="block text-label-sm font-label-sm text-on-surface-variant mb-1">Default</label>
+<input class="w-full h-12 px-3 border border-outline-variant rounded-lg bg-surface text-body-md font-body-md focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container" placeholder="Enter text..." type="text"/>
+</div>
+<div>
+<label class="block text-label-sm font-label-sm text-on-surface-variant mb-1">Active/Focused</label>
+<input class="w-full h-12 px-3 border-2 border-primary-container rounded-lg bg-surface text-body-md font-body-md focus:outline-none" type="text" value="User input"/>
+</div>
+<div>
+<label class="block text-label-sm font-label-sm text-error mb-1">Error State</label>
+<input class="w-full h-12 px-3 border-2 border-error rounded-lg bg-error-container text-body-md font-body-md focus:outline-none text-on-error-container" type="text" value="Invalid data"/>
+<span class="text-label-sm font-label-sm text-error mt-1 block">Please correct this field.</span>
+</div>
+</div>
+</div>
+<!-- Chips & Selectors -->
+<div class="bg-surface-container-lowest p-stack-md rounded-xl border border-outline-variant shadow-[0px_4px_20px_rgba(16,29,45,0.05)] flex flex-col gap-stack-md">
+<div>
+<h3 class="text-title-lg font-title-lg mb-stack-sm">Chips</h3>
+<div class="flex flex-wrap gap-2">
+<span class="px-3 py-1 bg-primary-container/10 text-primary-container border border-primary-container/20 rounded-full text-label-sm font-label-sm flex items-center gap-1 cursor-pointer hover:bg-primary-container/20"><span class="material-symbols-outlined text-[16px]">check</span> Selected</span>
+<span class="px-3 py-1 bg-surface border border-outline-variant rounded-full text-on-surface-variant text-label-sm font-label-sm cursor-pointer hover:bg-surface-container-low">Filter Option</span>
+<span class="px-3 py-1 bg-secondary-container/20 text-on-secondary-container border border-secondary-container/30 rounded-full text-label-sm font-label-sm">Premium</span>
+</div>
+</div>
+<div>
+<h3 class="text-title-lg font-title-lg mb-stack-sm">Tabs</h3>
+<div class="border-b border-outline-variant flex gap-6">
+<button class="pb-2 border-b-2 border-primary-container text-primary-container font-label-md text-label-md font-bold">Active Tab</button>
+<button class="pb-2 text-on-surface-variant hover:text-on-surface font-label-md text-label-md">Inactive</button>
+<button class="pb-2 text-on-surface-variant hover:text-on-surface font-label-md text-label-md">Disabled</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Data Display -->
+<section class="mb-stack-lg border-b border-outline-variant pb-stack-lg">
+<h2 class="text-headline-lg font-headline-lg mb-stack-md hidden md:block">3. Data Display</h2>
+<h2 class="text-headline-md font-headline-md mb-stack-md md:hidden">3. Data Display</h2>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter">
+<!-- Product Card -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-[0px_4px_20px_rgba(16,29,45,0.05)] overflow-hidden flex flex-col h-full group">
+<div class="relative h-48 w-full bg-surface-container">
+<img class="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300" data-alt="A high-quality, professional photograph of a stack of premium industrial steel beams, evenly lit in a modern warehouse setting. The lighting is crisp and cool, highlighting the metallic texture and structural integrity. A clean, premium white aesthetic surrounds the subject." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBPO6JrRCEky9Lcuc3siveWivpQiFUYuk27pzWEeBFeKI_jsv3lwTUM5gFpEcAbmjVs1KunX1acv-n2S0917cE6PD4HQwNmHj9mb4NogCfVorGAKdM0HDvS-mmcIhaY83EixURMkL8zDdHgZhyaqbF6mCtFlTrfXi7GsYpBQqQJQDjsen0aEmjDtYenuWZvHH_nts4HM0CfCILjYRqamIH-f2OjhYXbOmTXX_Aj8PpTfhm8tR1eLLOzQg"/>
+<div class="absolute top-2 left-2 flex gap-2">
+<span class="bg-secondary-container text-on-secondary-container px-2 py-1 rounded text-label-sm font-label-sm font-bold shadow-sm">SALE</span>
+<span class="bg-surface-container-lowest text-primary-container px-2 py-1 rounded text-label-sm font-label-sm border border-outline-variant shadow-sm flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">verified</span> Verified</span>
+</div>
+</div>
+<div class="p-stack-md flex flex-col flex-grow">
+<p class="text-label-sm font-label-sm text-tertiary mb-1 uppercase tracking-wider">Building Materials</p>
+<h3 class="text-title-lg font-title-lg text-on-surface mb-2">High-Tensile Steel Beams (TMT)</h3>
+<p class="text-headline-md font-headline-md font-bold text-primary-container mb-4">₹450 <span class="text-body-sm font-body-sm text-on-surface-variant font-normal">/ kg</span></p>
+<div class="mt-auto">
+<button class="w-full bg-primary-container text-on-primary-container h-12 rounded-lg text-label-md font-label-md font-bold hover:bg-primary transition-colors flex justify-center items-center gap-2">
+<span class="material-symbols-outlined">shopping_cart</span> Add to Cart
+                            </button>
+</div>
+</div>
+</div>
+<!-- Provider Card -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-[0px_4px_20px_rgba(16,29,45,0.05)] overflow-hidden flex flex-col h-full p-stack-md">
+<div class="flex items-start gap-4 mb-4">
+<div class="w-16 h-16 rounded-full bg-surface-container overflow-hidden flex-shrink-0 border border-outline-variant">
+<img class="object-cover w-full h-full" data-alt="A professional headshot of a confident female architect in a modern office environment. She is wearing a neat white shirt, subtly conveying trust and expertise. The lighting is soft and bright, aligning with a clean, premium brand aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAXhJL7xxOEL3rbvEZZj3ChmaL_4BQl0X1qA9ydrPl5NTV8Ct7n5u0aiOrNqiAzkydo-O9X9lzphwFQMu4MbIMCZJCI1sPju9afEz_HRJfNZmCa2WP9RggXg6L5BdC38qVw2Hc45VeUm8RQUCryD2sujgZWXEBnx4UD2bbYaZmhhH4TvYckDUcZAxRbhVMcX9siZyFHrs9Yy1m7gEpz4vb87urz4V_PhO_ZtRs0lH-on62JUudEHJ7-qw"/>
+</div>
+<div>
+<h3 class="text-title-lg font-title-lg text-on-surface leading-tight">Priya Sharma Architects</h3>
+<p class="text-body-sm font-body-sm text-on-surface-variant flex items-center gap-1 mt-1">
+<span class="material-symbols-outlined text-secondary-container text-[16px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-bold text-on-surface">4.9</span> (120+ Reviews)
+                            </p>
+<span class="inline-block mt-2 px-2 py-0.5 bg-tertiary-fixed text-on-tertiary-fixed rounded text-label-sm font-label-sm">Premium Provider</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-2 mb-4 border-t border-b border-outline-variant py-3">
+<div class="text-center border-r border-outline-variant">
+<p class="text-headline-md font-headline-md text-primary-container">45+</p>
+<p class="text-label-sm font-label-sm text-tertiary">Projects</p>
+</div>
+<div class="text-center">
+<p class="text-headline-md font-headline-md text-primary-container">8 Yrs</p>
+<p class="text-label-sm font-label-sm text-tertiary">Experience</p>
+</div>
+</div>
+<div class="mt-auto">
+<button class="w-full border border-primary-container text-primary-container h-12 rounded-lg text-label-md font-label-md font-bold hover:bg-surface-container-low transition-colors flex justify-center items-center">
+                            Get Quote
+                        </button>
+</div>
+</div>
+</div>
+</section>
+<!-- 4. Specialized States -->
+<section class="mb-stack-lg border-b border-outline-variant pb-stack-lg">
+<h2 class="text-headline-lg font-headline-lg mb-stack-md hidden md:block">4. Specialized States</h2>
+<h2 class="text-headline-md font-headline-md mb-stack-md md:hidden">4. Specialized States</h2>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter">
+<!-- Premium Gated State -->
+<div class="bg-surface-container-lowest p-stack-lg rounded-xl border border-outline-variant shadow-[0px_4px_20px_rgba(16,29,45,0.05)] relative overflow-hidden flex flex-col items-center justify-center text-center min-h-[300px]">
+<!-- Blurred background content -->
+<div class="absolute inset-0 opacity-20 filter blur-sm flex flex-col p-stack-md pointer-events-none select-none">
+<div class="h-6 bg-surface-variant rounded w-3/4 mb-4"></div>
+<div class="h-4 bg-surface-variant rounded w-1/2 mb-2"></div>
+<div class="h-4 bg-surface-variant rounded w-2/3 mb-6"></div>
+<div class="h-12 bg-surface-variant rounded w-full mt-auto"></div>
+</div>
+<!-- Overlay content -->
+<div class="relative z-10 bg-surface/90 p-6 rounded-xl border border-outline-variant backdrop-blur-md max-w-sm w-full mx-auto shadow-lg">
+<div class="w-12 h-12 bg-secondary-container/20 text-on-secondary-container rounded-full flex items-center justify-center mx-auto mb-4">
+<span class="material-symbols-outlined text-[24px]">lock</span>
+</div>
+<h3 class="text-title-lg font-title-lg mb-2">Premium Content</h3>
+<p class="text-body-sm font-body-sm text-on-surface-variant mb-6">Unlock detailed contact information, historical pricing data, and verified documents.</p>
+<button class="w-full bg-secondary-container text-on-secondary-container h-12 rounded-lg text-label-md font-label-md font-bold hover:bg-secondary-fixed-dim transition-colors flex justify-center items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">workspace_premium</span> Go Premium
+                        </button>
+</div>
+</div>
+<!-- Empty State -->
+<div class="bg-surface-container-lowest p-stack-lg rounded-xl border border-dashed border-outline shadow-sm flex flex-col items-center justify-center text-center min-h-[300px]">
+<div class="w-24 h-24 bg-surface-container-high rounded-full flex items-center justify-center mb-6 text-tertiary">
+<span class="material-symbols-outlined text-[48px]" style="font-variation-settings: 'wght' 200;">search_off</span>
+</div>
+<h3 class="text-title-lg font-title-lg mb-2">No Results Found</h3>
+<p class="text-body-md font-body-md text-on-surface-variant mb-6 max-w-sm">We couldn't find any materials matching your current filters. Try adjusting your search criteria.</p>
+<button class="border border-outline text-on-surface h-10 px-6 rounded-lg text-label-md font-label-md font-bold hover:bg-surface-container-low transition-colors">
+                        Clear All Filters
+                    </button>
+</div>
+</div>
+</section>
+</main>
+<!-- Bottom Navigation (Mobile Only) -->
+<nav class="bg-surface-container-lowest dark:bg-inverse-surface border-t border-outline-variant dark:border-outline shadow-[0px_-4px_20px_rgba(16,29,45,0.05)] fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-margin-mobile py-2 rounded-t-xl md:hidden">
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high p-2 rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined mb-1">home</span>
+<span class="text-label-sm font-label-sm-mobile">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high p-2 rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined mb-1">explore</span>
+<span class="text-label-sm font-label-sm-mobile">Explore</span>
+</a>
+<a class="flex flex-col items-center justify-center text-primary dark:text-inverse-primary font-bold scale-95 transition-all duration-150 p-2 rounded-lg bg-surface-container-low" href="#">
+<span class="material-symbols-outlined mb-1" style="font-variation-settings: 'FILL' 1;">architecture</span>
+<span class="text-label-sm font-label-sm-mobile">Designers</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high p-2 rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined mb-1">receipt_long</span>
+<span class="text-label-sm font-label-sm-mobile">Orders</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-high p-2 rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined mb-1">person</span>
+<span class="text-label-sm font-label-sm-mobile">Profile</span>
+</a>
+</nav>
+</body></html>

@@ -1,0 +1,188 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Sign In - BuildMarket</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container": "#eceeef",
+                        "secondary": "#7e5700",
+                        "on-error": "#ffffff",
+                        "surface-container-high": "#e6e8e9",
+                        "surface-bright": "#f8fafb",
+                        "inverse-surface": "#2e3132",
+                        "secondary-fixed-dim": "#feba39",
+                        "tertiary-fixed": "#d6e3fa",
+                        "surface-dim": "#d8dadb",
+                        "on-secondary": "#ffffff",
+                        "on-surface": "#191c1d",
+                        "inverse-primary": "#7cd7c2",
+                        "error": "#ba1a1a",
+                        "primary": "#005e50",
+                        "on-secondary-fixed": "#281900",
+                        "tertiary-container": "#5f6c7f",
+                        "primary-container": "#087968",
+                        "on-secondary-fixed-variant": "#5f4100",
+                        "outline": "#6e7a76",
+                        "on-tertiary": "#ffffff",
+                        "secondary-container": "#feba39",
+                        "outline-variant": "#bdc9c5",
+                        "on-error-container": "#93000a",
+                        "surface-container-lowest": "#ffffff",
+                        "secondary-fixed": "#ffdeac",
+                        "on-tertiary-container": "#e4edff",
+                        "tertiary": "#475466",
+                        "on-primary-fixed": "#00201a",
+                        "background": "#f8fafb",
+                        "surface-variant": "#e1e3e4",
+                        "error-container": "#ffdad6",
+                        "on-tertiary-fixed": "#0f1c2c",
+                        "tertiary-fixed-dim": "#bac7dd",
+                        "surface-container-low": "#f2f4f5",
+                        "on-tertiary-fixed-variant": "#3b4859",
+                        "surface-tint": "#006b5b",
+                        "on-secondary-container": "#6f4c00",
+                        "on-primary": "#ffffff",
+                        "on-primary-container": "#a3fee9",
+                        "on-primary-fixed-variant": "#005144",
+                        "on-background": "#191c1d",
+                        "inverse-on-surface": "#eff1f2",
+                        "surface-container-highest": "#e1e3e4",
+                        "surface": "#f8fafb",
+                        "primary-fixed-dim": "#7cd7c2",
+                        "on-surface-variant": "#3e4946",
+                        "primary-fixed": "#98f3de"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "stack-md": "16px",
+                        "container-max": "1280px",
+                        "stack-sm": "8px",
+                        "unit": "4px",
+                        "margin-mobile": "16px",
+                        "stack-lg": "32px",
+                        "margin-desktop": "64px",
+                        "gutter": "24px"
+                    },
+                    "fontFamily": {
+                        "title-lg": ["Manrope"],
+                        "headline-lg": ["Manrope"],
+                        "headline-md": ["Manrope"],
+                        "body-lg": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "body-md": ["Inter"],
+                        "display-lg": ["Manrope"],
+                        "headline-lg-mobile": ["Manrope"],
+                        "label-sm": ["Inter"],
+                        "label-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+                        "label-md": ["14px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex flex-col antialiased">
+<!-- TopNavBar omitted as per suppression rules for transactional/login screens -->
+<main class="flex-grow flex w-full">
+<div class="flex flex-col md:flex-row w-full min-h-screen">
+<!-- Left Side - Image -->
+<div class="hidden md:flex md:w-1/2 relative bg-surface-container">
+<div class="absolute inset-0 z-10 bg-primary/20 mix-blend-multiply"></div>
+<img alt="Modern Construction Project" class="absolute inset-0 w-full h-full object-cover grayscale-[20%]" data-alt="A striking architectural photograph of a modern, multi-story commercial building under construction. The structure features exposed steel beams, massive glass panels, and precise geometric lines, reflecting premium construction quality. The lighting is crisp and natural, highlighting the scale and industrial integrity of the project. A subtle teal color grading is applied to integrate with the corporate color palette, conveying trust and architectural clarity." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDhE6C44FIqTNCGoaboRQASKZulieFB66N8e_FiO9dBO7aoDYyZMl1B1P1Ew6sSAmK6PhGtnDcGjpGEHUab-J7oSJ60les1K0GcDxy0isS7zfobAPFufgxlwcqobMUcLUNlXjU9OrXi5oGjE4Wx1epkloD69DMcO7j_7EjT8duQMiO8B3HloqrMjcg5YF_dl1_wsn55Bnc0doe140pVhTuPzo3_biOKjZ2MSfLvZdjttb3BleW5iYP0sA">
+<div class="relative z-20 mt-auto p-margin-desktop text-white self-end">
+<h2 class="font-headline-lg text-headline-lg text-white mb-stack-md">BuildMarket</h2>
+<p class="font-body-lg text-body-lg text-white/90 max-w-md">Procure materials, manage projects, and scale your construction business with architectural precision.</p>
+</div>
+</div>
+<!-- Right Side - Form -->
+<div class="w-full md:w-1/2 flex items-center justify-center p-margin-mobile md:p-margin-desktop bg-surface-container-lowest">
+<div class="w-full max-w-md">
+<!-- Mobile Logo -->
+<div class="md:hidden mb-stack-lg flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-3xl" style="font-variation-settings: 'FILL' 1;">architecture</span>
+<h1 class="font-headline-md text-headline-md font-bold text-primary">BuildMarket</h1>
+</div>
+<div class="mb-stack-lg text-center md:text-left">
+<h1 class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface mb-stack-sm">Welcome back</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Sign in to your account to continue.</p>
+</div>
+<form class="space-y-stack-md">
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-unit" for="email">Email or Phone Number</label>
+<input class="w-full h-12 px-3 border border-outline-variant rounded-lg bg-surface-container-lowest focus:outline-none focus:border-primary focus:ring-0 transition-colors font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/50" id="email" name="email" placeholder="Enter your email or phone" type="text">
+</div>
+<div>
+<div class="flex justify-between items-center mb-unit">
+<label class="block font-label-md text-label-md text-on-surface" for="password">Password</label>
+<a class="font-label-sm text-label-sm text-primary hover:text-primary-container transition-colors" href="#">Forgot Password?</a>
+</div>
+<div class="relative">
+<input class="w-full h-12 px-3 border border-outline-variant rounded-lg bg-surface-container-lowest focus:outline-none focus:border-primary focus:ring-0 transition-colors font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/50 pr-10" id="password" name="password" placeholder="Enter your password" type="password">
+<button class="absolute inset-y-0 right-0 pr-3 flex items-center text-on-surface-variant hover:text-on-surface" type="button">
+<span class="material-symbols-outlined" data-icon="visibility">visibility</span>
+</button>
+</div>
+</div>
+<div class="pt-stack-sm">
+<button class="w-full h-12 bg-primary text-on-primary rounded-lg font-label-md text-label-md flex items-center justify-center gap-2 hover:bg-primary-container transition-colors active:scale-[0.98] shadow-[0px_4px_20px_rgba(16,29,45,0.05)]" type="submit">
+                                Sign In
+                                <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</form>
+<div class="mt-stack-lg relative flex items-center justify-center">
+<hr class="w-full border-outline-variant">
+<span class="absolute bg-surface-container-lowest px-4 font-label-sm text-label-sm text-on-surface-variant">OR CONTINUE WITH</span>
+</div>
+<div class="mt-stack-lg grid grid-cols-2 gap-4">
+<button class="h-12 flex items-center justify-center gap-2 border border-outline-variant rounded-lg bg-surface-container-lowest hover:bg-surface transition-colors" type="button"><svg class="w-5 h-5" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"></path><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"></path><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"></path><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"></path></svg><span class="font-label-md text-label-md text-on-surface">Continue with Google</span></button>
+<button class="h-12 flex items-center justify-center gap-2 border border-outline-variant rounded-lg bg-surface-container-lowest hover:bg-surface transition-colors" type="button">
+<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+<path d="M15.35 15.65c-.8.8-1.92 1.35-3.35 1.35s-2.55-.55-3.35-1.35L2.83 9.83l1.41-1.41 5.82 5.82V2h2v12.24l5.82-5.82 1.41 1.41-4.04 4.04z" transform="scale(1)"></path> <!-- Simplified Apple Logo placeholder shape for generic use if needed, replacing with generic symbol for now due to complex pathing of official logo without proper SVG library -->
+<path d="M17.05,20.28c-.98.54-2.06.72-3.14.72-2.14,0-4.24-.9-5.75-2.41-1.89-1.89-2.9-4.5-2.73-7.22.18-2.77,1.48-5.26,3.62-6.85,1.72-1.28,3.87-1.74,5.91-1.28,1.49.33,2.83,1.16,3.85,2.37l-1.47,1.38c-.77-.92-1.79-1.55-2.92-1.8-1.52-.34-3.13,0-4.42.96-1.59,1.19-2.57,3.05-2.71,5.13-.13,2.02.63,4,2.04,5.41,1.12,1.12,2.68,1.79,4.28,1.79.8,0,1.6-.14,2.33-.53l.68,1.83Z"></path>
+<circle cx="14" cy="5" r="2"></circle>
+</svg>
+<span class="font-label-md text-label-md text-on-surface">Apple</span>
+</button>
+</div>
+<p class="mt-stack-lg text-center font-body-sm text-body-sm text-on-surface-variant">
+                        Don't have an account? 
+                        <a class="font-label-md text-label-md text-primary hover:text-primary-container transition-colors ml-1" href="#">Create Account</a>
+</p>
+</div>
+</div>
+</div>
+</main>
+<!-- Footer omitted as per suppression rules for transactional/login screens -->
+
+
+</body></html>

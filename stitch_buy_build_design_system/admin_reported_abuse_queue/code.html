@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>BuildAdmin - Abuse Queue</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-primary-container": "#a3fee9",
+                        "surface-container-low": "#f2f4f5",
+                        "on-surface-variant": "#3e4946",
+                        "on-secondary-fixed": "#281900",
+                        "surface-variant": "#e1e3e4",
+                        "inverse-on-surface": "#eff1f2",
+                        "surface": "#f8fafb",
+                        "on-tertiary-container": "#e4edff",
+                        "on-background": "#191c1d",
+                        "on-error-container": "#93000a",
+                        "inverse-primary": "#7cd7c2",
+                        "tertiary-fixed-dim": "#bac7dd",
+                        "on-secondary-container": "#6f4c00",
+                        "on-error": "#ffffff",
+                        "outline": "#6e7a76",
+                        "primary": "#005e50",
+                        "on-surface": "#191c1d",
+                        "tertiary": "#475466",
+                        "surface-container-highest": "#e1e3e4",
+                        "secondary": "#7e5700",
+                        "on-primary-fixed-variant": "#005144",
+                        "error-container": "#ffdad6",
+                        "on-primary-fixed": "#00201a",
+                        "surface-bright": "#f8fafb",
+                        "background": "#f8fafb",
+                        "tertiary-fixed": "#d6e3fa",
+                        "primary-container": "#087968",
+                        "on-secondary": "#ffffff",
+                        "surface-container": "#eceeef",
+                        "surface-tint": "#006b5b",
+                        "primary-fixed": "#98f3de",
+                        "outline-variant": "#bdc9c5",
+                        "on-primary": "#ffffff",
+                        "secondary-fixed-dim": "#feba39",
+                        "surface-dim": "#d8dadb",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-container-high": "#e6e8e9",
+                        "primary-fixed-dim": "#7cd7c2",
+                        "secondary-fixed": "#ffdeac",
+                        "on-tertiary-fixed-variant": "#3b4859",
+                        "tertiary-container": "#5f6c7f",
+                        "on-secondary-fixed-variant": "#5f4100",
+                        "on-tertiary": "#ffffff",
+                        "inverse-surface": "#2e3132",
+                        "secondary-container": "#feba39",
+                        "on-tertiary-fixed": "#0f1c2c",
+                        "error": "#ba1a1a"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "unit": "4px",
+                        "gutter": "24px",
+                        "stack-lg": "32px",
+                        "container-max": "1280px",
+                        "margin-mobile": "16px",
+                        "margin-desktop": "64px",
+                        "stack-sm": "8px",
+                        "stack-md": "16px"
+                    },
+                    "fontFamily": {
+                        "headline-lg-mobile": ["Manrope"],
+                        "title-lg": ["Manrope"],
+                        "body-md": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "headline-md": ["Manrope"],
+                        "headline-lg": ["Manrope"],
+                        "body-sm": ["Inter"],
+                        "label-md": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "display-lg": ["Manrope"]
+                    },
+                    "fontSize": {
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "label-md": ["14px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+                    },
+                    "boxShadow": {
+                        "diffused": "0px 4px 20px rgba(16, 29, 45, 0.05)"
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 200, 'GRAD' 0, 'opsz' 24;
+        }
+        .material-symbols-outlined.filled {
+            font-variation-settings: 'FILL' 1, 'wght' 200, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background antialiased flex w-full h-screen overflow-hidden">
+<!-- SideNavBar -->
+<nav aria-label="Sidebar Navigation" class="fixed left-0 top-0 h-full flex flex-col z-40 h-screen w-64 border-r border-outline-variant bg-surface">
+<div class="p-6 border-b border-outline-variant">
+<div class="flex items-center gap-3">
+<img class="w-8 h-8 rounded-DEFAULT object-cover" data-alt="A minimalist geometric logo for 'BuildAdmin', featuring sharp angles and a modern corporate feel, in deep teal and stark white, suitable for a professional software dashboard." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDO0t3LiR-_4fmmcNEa7p1PGasLBVkAXFOLQlg34awfakP_soSkx06-HAHaLkXue3nF3h9GuG3R7r9y6j_L_2XlWU-adJcxD4A0fDM5MBAHXBGyvN9g7eRycGTBmO1iRrTTJ_LXl1smXMhQy0QPPrhYvBZzriaHUzaQk292t1PHTrjveM9hWw8_7fMvHmEvlNIlHgovPATdgRaM1vXDO3CZpqdzx2vJi5ZWhe8SgGwijs0O24MUJl3HlA"/>
+<div>
+<h1 class="text-title-lg font-title-lg font-bold text-primary">BuildAdmin</h1>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Ops Portal v2.0</p>
+</div>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto py-4 px-3 flex flex-col gap-1">
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-md text-label-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">verified_user</span>
+<span class="font-label-md text-label-md">Seller KYC</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">inventory_2</span>
+<span class="font-label-md text-label-md">Listings</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">group</span>
+<span class="font-label-md text-label-md">Users</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">account_balance_wallet</span>
+<span class="font-label-md text-label-md">Ledger</span>
+</a>
+<a aria-current="page" class="flex items-center gap-3 px-4 py-3 bg-primary-container text-on-primary-container rounded-lg font-bold" href="#">
+<span class="material-symbols-outlined filled" style="font-variation-settings: 'FILL' 1;">report_problem</span>
+<span class="font-label-md text-label-md">Abuse Queue</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">admin_panel_settings</span>
+<span class="font-label-md text-label-md">Management</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">history</span>
+<span class="font-label-md text-label-md">Audit Log</span>
+</a>
+</div>
+<div class="p-4 border-t border-outline-variant">
+<button class="w-full flex items-center justify-center gap-2 h-11 bg-surface-container-low text-primary border border-outline-variant rounded-lg font-label-md text-label-md hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined">support_agent</span>
+                Support Ticket
+            </button>
+</div>
+</nav>
+<!-- Main Content Area -->
+<div class="flex-1 flex flex-col ml-64 h-screen">
+<!-- TopNavBar -->
+<header class="flex justify-between items-center w-full px-margin-desktop h-16 sticky top-0 z-30 border-b border-outline-variant bg-surface-container-lowest shadow-sm">
+<div class="flex items-center gap-4">
+<h2 class="font-title-lg text-title-lg font-bold text-primary">Ops Portal</h2>
+</div>
+<div class="flex-1 max-w-md ml-8 mr-auto">
+<div class="relative flex items-center w-full h-10 rounded-full border border-outline-variant bg-surface focus-within:border-primary focus-within:ring-1 focus-within:ring-primary overflow-hidden">
+<span class="material-symbols-outlined ml-3 text-on-surface-variant">search</span>
+<input class="w-full h-full bg-transparent border-none focus:ring-0 text-body-sm font-body-sm text-on-surface px-3 placeholder-on-surface-variant" placeholder="Search listing ID, user, or report..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="w-10 h-10 flex items-center justify-center rounded-full text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="w-10 h-10 flex items-center justify-center rounded-full text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined">settings</span>
+</button>
+<button class="w-10 h-10 flex items-center justify-center rounded-full text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined">help</span>
+</button>
+<div class="ml-4 w-8 h-8 rounded-full overflow-hidden border border-outline-variant cursor-pointer">
+<img class="w-full h-full object-cover" data-alt="A professional headshot of a corporate administrator in a crisp white shirt, softly lit against a muted grey background, projecting trust and authority." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBba_nSrcNL4Opf7_h2zCM3PxaweDgl6N0JQc4iE4nBJRJDfPZ-Mo1IC1edLvNz9F_pxtnNSK7CzxCUkPy_5jlC9-TXqqtmsnbtQDaXbOz7uOmRKxOTytVKQPt8OLMcWsVLJTF-1m9BZwihmx7kLq7hZrpJZOqsj3xaGc2S2Ah6osF8ef2sfDQsJJO3bh3oC7Pa5mmDj8fJ_T7YObe-LDqpzt1DuNSOukvAGtn8HgHrwSQwo03J8DEZrA"/>
+</div>
+</div>
+</header>
+<!-- Canvas -->
+<main class="flex-1 overflow-y-auto bg-background p-margin-desktop">
+<div class="max-w-container-max mx-auto flex flex-col gap-stack-lg">
+<!-- Page Header -->
+<div class="flex justify-between items-end">
+<div>
+<h1 class="font-display-lg text-display-lg text-on-background mb-2">Abuse Queue</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant">Review and resolve reported listings and user complaints.</p>
+</div>
+<div class="flex gap-3">
+<div class="flex items-center gap-2 bg-surface-container px-3 py-1.5 rounded-full border border-outline-variant">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+<span class="font-label-sm text-label-sm text-on-surface">12 High Priority</span>
+</div>
+</div>
+</div>
+<!-- Bento Grid Layout for Reports -->
+<div class="grid grid-cols-12 gap-gutter">
+<!-- Queue List (Left Column) -->
+<div class="col-span-12 lg:col-span-4 flex flex-col gap-stack-md h-[calc(100vh-250px)] overflow-y-auto pr-2">
+<!-- Report Item (Active) -->
+<div class="bg-surface-container-lowest rounded-2xl border-2 border-primary shadow-diffused p-5 cursor-pointer relative overflow-hidden transition-all duration-200">
+<div class="absolute top-0 left-0 w-1 h-full bg-error"></div>
+<div class="flex justify-between items-start mb-3">
+<span class="bg-[#ffdad6] text-[#93000a] px-2 py-1 rounded-full font-label-sm text-label-sm border border-[#ffb4ab] flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">warning</span>
+                                    High Severity
+                                </span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">2h ago</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-background mb-1">Fraudulent Materials</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-4 line-clamp-2">User claims the listed 'Premium Grade TMT Bars' are counterfeit and arrived heavily rusted despite being marked as new.</p>
+<div class="flex items-center justify-between mt-auto">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-outline text-[18px]">sell</span>
+<span class="font-label-sm text-label-sm text-outline">LST-9982</span>
+</div>
+<span class="bg-surface-container-high text-on-surface-variant px-2 py-1 rounded font-label-sm text-label-sm">Fraud</span>
+</div>
+</div>
+<!-- Report Item (Inactive) -->
+<div class="bg-surface-container-lowest rounded-2xl border border-outline-variant hover:shadow-diffused p-5 cursor-pointer transition-all duration-200 opacity-70 hover:opacity-100">
+<div class="absolute top-0 left-0 w-1 h-full bg-secondary-container rounded-l-2xl hidden"></div>
+<div class="flex justify-between items-start mb-3">
+<span class="bg-[#ffdeac] text-[#5f4100] px-2 py-1 rounded-full font-label-sm text-label-sm border border-[#feba39] flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">info</span>
+                                    Medium Severity
+                                </span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">4h ago</span>
+</div>
+<h3 class="font-title-lg text-title-lg text-on-background mb-1 font-semibold">Wrong Category</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-4 line-clamp-2">Excavator rental listed under 'Small Hand Tools' to avoid premium listing fees.</p>
+<div class="flex items-center justify-between mt-auto">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-outline text-[18px]">sell</span>
+<span class="font-label-sm text-label-sm text-outline">LST-4412</span>
+</div>
+<span class="bg-surface-container-high text-on-surface-variant px-2 py-1 rounded font-label-sm text-label-sm">Category</span>
+</div>
+</div>
+<!-- Report Item (Inactive) -->
+<div class="bg-surface-container-lowest rounded-2xl border border-outline-variant hover:shadow-diffused p-5 cursor-pointer transition-all duration-200 opacity-70 hover:opacity-100">
+<div class="flex justify-between items-start mb-3">
+<span class="bg-surface-container-high text-on-surface-variant px-2 py-1 rounded-full font-label-sm text-label-sm border border-outline-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">low_priority</span>
+                                    Low Severity
+                                </span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">1d ago</span>
+</div>
+<h3 class="font-title-lg text-title-lg text-on-background mb-1 font-semibold">Out of Stock</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-4 line-clamp-2">Seller constantly marks items out of stock after order placement to negotiate prices off-platform.</p>
+<div class="flex items-center justify-between mt-auto">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-outline text-[18px]">person</span>
+<span class="font-label-sm text-label-sm text-outline">USR-1109</span>
+</div>
+<span class="bg-surface-container-high text-on-surface-variant px-2 py-1 rounded font-label-sm text-label-sm">Stock</span>
+</div>
+</div>
+</div>
+<!-- Detail View (Right Column) -->
+<div class="col-span-12 lg:col-span-8 bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-diffused flex flex-col h-[calc(100vh-250px)] overflow-hidden">
+<!-- Detail Header -->
+<div class="p-6 border-b border-outline-variant bg-surface flex justify-between items-center">
+<div>
+<div class="flex items-center gap-3 mb-1">
+<h2 class="font-headline-lg text-headline-lg text-on-background">Report #REP-88902</h2>
+<span class="bg-[#ffdad6] text-[#93000a] px-2 py-1 rounded font-label-sm text-label-sm border border-[#ffb4ab]">High Severity</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Submitted by user <a class="text-primary hover:underline font-medium" href="#">U-4991</a> on Oct 24, 2023</p>
+</div>
+<button class="h-10 px-4 rounded-lg bg-surface-container-low border border-outline-variant text-on-surface font-label-md text-label-md flex items-center gap-2 hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+                                View Listing
+                            </button>
+</div>
+<!-- Detail Content Scrollable -->
+<div class="flex-1 overflow-y-auto p-6 flex flex-col gap-8">
+<!-- Comparison Section -->
+<div class="grid grid-cols-2 gap-6">
+<!-- Original Listing Info -->
+<div class="bg-surface p-5 rounded-xl border border-outline-variant">
+<h4 class="font-title-lg text-title-lg text-on-background mb-4 flex items-center gap-2 border-b border-outline-variant pb-2">
+<span class="material-symbols-outlined text-tertiary">inventory_2</span>
+                                        Original Listing
+                                    </h4>
+<div class="aspect-video w-full rounded-lg border border-outline-variant mb-4 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="A pristine stack of shiny new TMT steel bars on a construction site, well-lit by bright morning sunlight, professional product photography style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAD2wtXrTy0ZCDVlyJEBBhXpah3v4Gw5TykA6aNZ69O9ogPHVQUjChh2F12Zj_vTHTwWaszdNrBNLrfk7hGUSTUPZMVf8fXeHzQkNEvfeF2CLno-wcTD52MnTsrHvrs8rDNyZ2cavfOHVHDO7aaTLGLd17izCvQeizaM85ZupLwRx1MfY8ZoG3HgjyxmWX0auauO4FmIbCVd4wcBNW_x3-O1SXXC0pEIi0STCCkFsLT4Hv5qJCOP44u8A"/>
+</div>
+<div class="space-y-3">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Listing Title</p>
+<p class="font-body-md text-body-md text-on-background font-medium">Premium Grade 500W TMT Bars - 12mm</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Seller</p>
+<p class="font-body-md text-body-md text-on-background flex items-center gap-2">
+                                                Raj Steel Distributors 
+                                                <span class="material-symbols-outlined text-primary text-[16px]" title="Verified KYC">verified</span>
+</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Price</p>
+<p class="font-body-md text-body-md text-on-background font-bold text-primary">₹68,000 / Ton</p>
+</div>
+</div>
+</div>
+<!-- User Report Details -->
+<div class="bg-error-container/20 p-5 rounded-xl border border-error-container">
+<h4 class="font-title-lg text-title-lg text-on-error-container mb-4 flex items-center gap-2 border-b border-[#ffb4ab] pb-2">
+<span class="material-symbols-outlined text-[#93000a]">report</span>
+                                        User's Report
+                                    </h4>
+<div class="aspect-video w-full rounded-lg border border-[#ffb4ab] mb-4 overflow-hidden relative group cursor-zoom-in">
+<img class="w-full h-full object-cover" data-alt="A close-up, low-quality smartphone photo of heavily rusted and bent steel bars lying in mud, looking clearly defective and old." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDOaIeoUOeetPvclWeqJD3LPJ2Pum3S6eRqwIx1TNoCLY4N3oI2LBXCP2WQH4cvXZxvZ7KZMseWo6joJJhB5mWh2rTiOK69Pgn_hZqlAANqaPljfkt_3643ztWtRWD-IUFyEKopFVq2MzCM5bvvIXET8s2L-jiADKZV0_ektoUyL4yYh2XY_6JXxxs3ztnkHx5Baiuor4nlQec7QI-F1uqFoegExXA9jEynEcer7Eu1kI432Hylz3FHJw"/>
+<div class="absolute inset-0 bg-black/50 hidden group-hover:flex items-center justify-center transition-all">
+<span class="material-symbols-outlined text-white text-[32px]">zoom_in</span>
+</div>
+</div>
+<div class="space-y-4">
+<div>
+<p class="font-label-sm text-label-sm text-on-error-container font-semibold">Report Reason</p>
+<div class="bg-white/50 px-3 py-2 rounded mt-1 border border-[#ffb4ab]">
+<p class="font-body-md text-body-md text-on-background">Fraud / Counterfeit Goods</p>
+</div>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-error-container font-semibold">User Comments</p>
+<div class="bg-white/50 px-3 py-2 rounded mt-1 border border-[#ffb4ab]">
+<p class="font-body-sm text-body-sm text-on-background italic">"The material delivered does not match the photos at all. It is heavily rusted, lacks the proper ISI stamping, and appears to be scrap metal rather than new TMT bars. Seller is refusing to return calls."</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Seller History Context -->
+<div class="bg-surface-container-low rounded-xl p-5 border border-outline-variant">
+<h4 class="font-label-md text-label-md text-on-background font-semibold mb-3">Seller Context (Raj Steel Distributors)</h4>
+<div class="flex gap-6">
+<div class="flex flex-col">
+<span class="font-display-lg text-display-lg text-on-background">4</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Prior Reports (30d)</span>
+</div>
+<div class="w-px bg-outline-variant"></div>
+<div class="flex flex-col">
+<span class="font-display-lg text-display-lg text-on-background">4.8</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Avg Rating (120 sales)</span>
+</div>
+<div class="w-px bg-outline-variant"></div>
+<div class="flex flex-col justify-center">
+<span class="inline-flex items-center gap-1 px-2 py-1 bg-surface-container-highest rounded text-on-surface font-label-sm text-label-sm border border-outline-variant">
+<span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+                                             Under Watchlist
+                                         </span>
+</div>
+</div>
+</div>
+</div>
+<!-- Action Footer -->
+<div class="p-6 border-t border-outline-variant bg-surface flex justify-end gap-3 mt-auto">
+<button class="h-12 px-6 rounded-lg bg-surface text-on-surface border border-outline font-label-md text-label-md hover:bg-surface-container-low transition-colors">
+                                Dismiss Report
+                            </button>
+<button class="h-12 px-6 rounded-lg bg-surface-container-high text-on-surface border border-outline-variant font-label-md text-label-md hover:bg-surface-container transition-colors">
+                                Warn Seller
+                            </button>
+<button class="h-12 px-6 rounded-lg bg-error text-on-error font-label-md text-label-md shadow-sm hover:opacity-90 transition-opacity flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">delete_forever</span>
+                                Remove Listing
+                            </button>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

@@ -1,0 +1,294 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Settings - Security &amp; Notifications | Buy &amp; Build</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "on-tertiary-container": "#e4edff",
+                        "secondary": "#7e5700",
+                        "background": "#f8fafb",
+                        "surface-tint": "#006b5b",
+                        "outline-variant": "#bdc9c5",
+                        "on-surface": "#191c1d",
+                        "secondary-fixed-dim": "#feba39",
+                        "surface-container": "#eceeef",
+                        "secondary-container": "#feba39",
+                        "tertiary": "#475466",
+                        "on-error": "#ffffff",
+                        "on-background": "#191c1d",
+                        "inverse-primary": "#7cd7c2",
+                        "error": "#ba1a1a",
+                        "tertiary-fixed-dim": "#bac7dd",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-bright": "#f8fafb",
+                        "surface-container-highest": "#e1e3e4",
+                        "on-secondary-fixed-variant": "#5f4100",
+                        "on-primary-fixed": "#00201a",
+                        "on-tertiary-fixed-variant": "#3b4859",
+                        "surface-container-low": "#f2f4f5",
+                        "tertiary-fixed": "#d6e3fa",
+                        "on-secondary-container": "#6f4c00",
+                        "error-container": "#ffdad6",
+                        "on-primary-fixed-variant": "#005144",
+                        "inverse-on-surface": "#eff1f2",
+                        "surface-dim": "#d8dadb",
+                        "on-primary-container": "#a3fee9",
+                        "inverse-surface": "#2e3132",
+                        "primary-fixed-dim": "#7cd7c2",
+                        "on-surface-variant": "#3e4946",
+                        "on-secondary-fixed": "#281900",
+                        "on-error-container": "#93000a",
+                        "on-secondary": "#ffffff",
+                        "surface-variant": "#e1e3e4",
+                        "on-tertiary-fixed": "#0f1c2c",
+                        "primary": "#005e50",
+                        "outline": "#6e7a76",
+                        "surface-container-high": "#e6e8e9",
+                        "tertiary-container": "#5f6c7f",
+                        "primary-fixed": "#98f3de",
+                        "primary-container": "#087968",
+                        "on-primary": "#ffffff",
+                        "secondary-fixed": "#ffdeac",
+                        "on-tertiary": "#ffffff",
+                        "surface": "#f8fafb"
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    spacing: {
+                        "stack-sm": "8px",
+                        "stack-md": "16px",
+                        "margin-desktop": "64px",
+                        "gutter": "24px",
+                        "margin-mobile": "16px",
+                        "container-max": "1280px",
+                        "unit": "4px",
+                        "stack-lg": "32px"
+                    },
+                    fontFamily: {
+                        "display-lg": ["Manrope"],
+                        "body-sm": ["Inter"],
+                        "headline-lg": ["Manrope"],
+                        "label-sm": ["Inter"],
+                        "headline-md": ["Manrope"],
+                        "body-md": ["Inter"],
+                        "title-lg": ["Manrope"],
+                        "headline-lg-mobile": ["Manrope"],
+                        "body-lg": ["Inter"],
+                        "label-md": ["Inter"]
+                    },
+                    fontSize: {
+                        "display-lg": ["48px", { lineHeight: "56px", letterSpacing: "-0.02em", fontWeight: "700" }],
+                        "body-sm": ["14px", { lineHeight: "20px", fontWeight: "400" }],
+                        "headline-lg": ["32px", { lineHeight: "40px", letterSpacing: "-0.01em", fontWeight: "700" }],
+                        "label-sm": ["12px", { lineHeight: "16px", fontWeight: "600" }],
+                        "headline-md": ["24px", { lineHeight: "32px", fontWeight: "600" }],
+                        "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
+                        "title-lg": ["20px", { lineHeight: "28px", fontWeight: "600" }],
+                        "headline-lg-mobile": ["24px", { lineHeight: "32px", fontWeight: "700" }],
+                        "body-lg": ["18px", { lineHeight: "28px", fontWeight: "400" }],
+                        "label-md": ["14px", { lineHeight: "16px", letterSpacing: "0.01em", fontWeight: "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .custom-shadow { box-shadow: 0px 4px 20px rgba(16, 29, 45, 0.05); }
+        .toggle-checkbox:checked { right: 0; border-color: #005e50; }
+        .toggle-checkbox:checked + .toggle-label { background-color: #005e50; }
+        .toggle-checkbox:checked + .toggle-label:after { transform: translateX(100%); border-color: white; }
+    </style>
+</head>
+<body class="bg-background text-on-background antialiased min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="bg-surface border-b border-outline-variant shadow-sm fixed top-0 w-full z-50">
+<div class="flex justify-between items-center px-margin-desktop py-stack-md max-w-container-max mx-auto h-[80px]">
+<div class="flex items-center gap-gutter">
+<a class="text-title-lg font-display-lg font-bold text-primary" href="#">Buy &amp; Build</a>
+<nav class="hidden md:flex gap-gutter items-center ml-stack-lg">
+<a class="text-on-surface-variant font-body-md text-body-md hover:text-primary transition-colors cursor-pointer transition-all duration-200" href="#">Marketplace</a>
+<a class="text-on-surface-variant font-body-md text-body-md hover:text-primary transition-colors cursor-pointer transition-all duration-200" href="#">Services</a>
+<a class="text-on-surface-variant font-body-md text-body-md hover:text-primary transition-colors cursor-pointer transition-all duration-200" href="#">Help</a>
+</nav>
+</div>
+<div class="flex items-center gap-stack-md">
+<div class="hidden md:flex items-center gap-stack-sm">
+<button class="p-unit rounded-full hover:bg-surface-container transition-colors text-on-surface-variant cursor-pointer transition-all duration-200">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">notifications</span>
+</button>
+<button class="p-unit rounded-full hover:bg-surface-container transition-colors text-on-surface-variant cursor-pointer transition-all duration-200">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">shopping_cart</span>
+</button>
+</div>
+<button class="bg-primary text-on-primary font-label-md text-label-md px-4 py-2 rounded-lg hover:bg-primary-container transition-colors cursor-pointer transition-all duration-200 hidden md:block">
+                    Post Project
+                </button>
+<img alt="User Avatar" class="w-10 h-10 rounded-full object-cover border border-outline-variant cursor-pointer" data-alt="A professional headshot of a person looking confidently at the camera, wearing modern business casual attire against a clean, softly lit corporate background. High resolution, shallow depth of field." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDJwdgP4WpzbgWptzp1w667idOYyIOcpCRypaMKpHaTIDauaZJY85gnlx-3RXeUh6QnJLavWLCy-oL_1IElJPiVxNu9tfU_GCCgd3FJbPFlN99IH-z5TFXwFIcD1rPmYgXQ-iW15RDXjlq5clBK-vCrau_wjWc5xles1YSkqrBzqJDQBCFcu7z4pfkkyYJybH4eokN_9mwx_k8vJrMjXRuGW3VU1_WrBxzv55LP02GvF2LAqENf2nw5MQ">
+</div>
+</div>
+</header>
+<div class="flex flex-1 pt-[80px]">
+<!-- SideNavBar -->
+<aside class="bg-surface-container-low hidden md:flex flex-col gap-unit h-[calc(100vh-80px)] w-64 fixed left-0 top-[80px] border-r border-outline-variant pb-stack-lg overflow-y-auto">
+<div class="p-stack-md border-b border-outline-variant mb-stack-md flex flex-col gap-stack-sm">
+<div class="flex items-center gap-stack-md">
+<img alt="User Profile" class="w-12 h-12 rounded-full object-cover border border-outline-variant" data-alt="A professional headshot of a person looking confidently at the camera, wearing modern business casual attire against a clean, softly lit corporate background. High resolution, shallow depth of field." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAGdtnM2tptMs50-FyRXl2SW7VxdZifD5PuOKLXZorigDGXOlF7CrGg3OjXhwS3aO1ZU90WN93KBH9egPh-SLrlhD9dikX5NqKw7uSyZ933dcDD-FElgW8-mIZMbR0AMj3s0LQkAah3ltxrfF38jlCsYuktmszznsM6qXklTAcH3sLsJJQ9WcLIrJjxTWw9Osbf7Mt7CfmZku_JweOLrldaJlvjN2C0m2IIMv1BdfjV2zPjiW-ghF2zmg">
+<div>
+<div class="font-title-lg text-title-lg text-on-background">Rajesh Kumar</div>
+<div class="font-label-sm text-label-sm text-secondary">Premium Member</div>
+</div>
+</div>
+<button class="w-full mt-2 bg-surface-container-high text-primary font-label-md text-label-md py-2 rounded-lg hover:bg-outline-variant transition-colors">Upgrade to Gold</button>
+</div>
+<nav class="flex flex-col gap-unit px-2">
+<a class="flex items-center gap-stack-md transition-all text-on-surface-variant hover:bg-surface-container-high px-4 py-3 rounded-lg font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">dashboard</span> Overview
+                </a>
+<a class="flex items-center gap-stack-md transition-all bg-primary-container text-on-primary-container font-semibold rounded-lg px-4 py-3 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">person</span> Profile
+                </a>
+<a class="flex items-center gap-stack-md transition-all text-on-surface-variant hover:bg-surface-container-high px-4 py-3 rounded-lg font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">location_on</span> Saved Addresses
+                </a>
+<a class="flex items-center gap-stack-md transition-all text-on-surface-variant hover:bg-surface-container-high px-4 py-3 rounded-lg font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">receipt_long</span> Orders
+                </a>
+<a class="flex items-center gap-stack-md transition-all text-on-surface-variant hover:bg-surface-container-high px-4 py-3 rounded-lg font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">card_membership</span> Subscription
+                </a>
+</nav>
+</aside>
+<!-- Main Content -->
+<main class="flex-1 md:ml-64 p-margin-mobile md:p-margin-desktop bg-background pb-stack-lg max-w-container-max mx-auto w-full">
+<div class="mb-stack-lg">
+<h1 class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-background mb-unit">Settings</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Manage your security preferences and notifications.</p>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+<!-- Left Column (Main Settings) -->
+<div class="lg:col-span-8 flex flex-col gap-stack-lg">
+<!-- Security Card -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant custom-shadow overflow-hidden">
+<div class="p-stack-md border-b border-outline-variant bg-surface flex items-center gap-stack-sm">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 0;">lock</span>
+<h2 class="font-title-lg text-title-lg text-on-background">Security</h2>
+</div>
+<div class="p-stack-md flex flex-col gap-stack-lg">
+<!-- Password Change -->
+<div>
+<h3 class="font-headline-md text-headline-md text-on-background mb-stack-md">Change Password</h3>
+<form class="flex flex-col gap-stack-md max-w-md">
+<div class="flex flex-col gap-unit">
+<label class="font-label-md text-label-md text-on-surface" for="current-password">Current Password</label>
+<input class="rounded-lg border border-outline-variant p-3 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-body-md text-body-md bg-surface-container-lowest" id="current-password" placeholder="••••••••" type="password">
+</div>
+<div class="flex flex-col gap-unit">
+<label class="font-label-md text-label-md text-on-surface" for="new-password">New Password</label>
+<input class="rounded-lg border border-outline-variant p-3 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-body-md text-body-md bg-surface-container-lowest" id="new-password" placeholder="••••••••" type="password">
+</div>
+<button class="bg-primary text-on-primary font-label-md text-label-md h-12 rounded-lg hover:bg-primary-container transition-colors w-fit px-6 mt-unit" type="button">Update Password</button>
+</form>
+</div>
+<hr class="border-outline-variant">
+<!-- 2FA -->
+<div class="flex items-start justify-between gap-stack-md">
+<div>
+<h3 class="font-headline-md text-headline-md text-on-background mb-unit">Two-Factor Authentication</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant max-w-lg">Add an extra layer of security to your account by requiring a code from your mobile device when logging in.</p>
+</div>
+<div class="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in mt-1">
+<input checked="" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer" id="toggle-2fa" name="toggle-2fa" type="checkbox">
+<label class="toggle-label block overflow-hidden h-6 rounded-full bg-outline cursor-pointer" for="toggle-2fa"></label>
+</div>
+</div>
+</div>
+</section>
+<!-- Notifications Card -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant custom-shadow overflow-hidden">
+<div class="p-stack-md border-b border-outline-variant bg-surface flex items-center gap-stack-sm">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 0;">notifications_active</span>
+<h2 class="font-title-lg text-title-lg text-on-background">Notification Preferences</h2>
+</div>
+<div class="p-stack-md flex flex-col gap-stack-md">
+<div class="flex items-center justify-between py-stack-sm">
+<div>
+<div class="font-body-lg text-body-lg text-on-background font-medium">Order Updates</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Get notified about the status of your construction material orders.</div>
+</div>
+<div class="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in">
+<input checked="" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer" id="toggle-orders" name="toggle-orders" type="checkbox">
+<label class="toggle-label block overflow-hidden h-6 rounded-full bg-outline cursor-pointer" for="toggle-orders"></label>
+</div>
+</div>
+<hr class="border-outline-variant">
+<div class="flex items-center justify-between py-stack-sm">
+<div>
+<div class="font-body-lg text-body-lg text-on-background font-medium">Price Drops</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Alerts when items in your saved lists drop in price.</div>
+</div>
+<div class="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in">
+<input class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer" id="toggle-price" name="toggle-price" type="checkbox">
+<label class="toggle-label block overflow-hidden h-6 rounded-full bg-outline cursor-pointer" for="toggle-price"></label>
+</div>
+</div>
+<hr class="border-outline-variant">
+<div class="flex items-center justify-between py-stack-sm">
+<div>
+<div class="font-body-lg text-body-lg text-on-background font-medium">Promotional Offers</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Receive updates on new bulk discounts and service offerings.</div>
+</div>
+<div class="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in">
+<input checked="" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer" id="toggle-promo" name="toggle-promo" type="checkbox">
+<label class="toggle-label block overflow-hidden h-6 rounded-full bg-outline cursor-pointer" for="toggle-promo"></label>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- Right Column (Danger Zone) -->
+<div class="lg:col-span-4 flex flex-col gap-stack-lg">
+<!-- Danger Zone Card -->
+<section class="bg-error-container rounded-xl border border-error/30 custom-shadow overflow-hidden">
+<div class="p-stack-md flex flex-col gap-stack-md items-start">
+<div class="flex items-center gap-stack-sm text-on-error-container">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">warning</span>
+<h3 class="font-title-lg text-title-lg font-bold">Danger Zone</h3>
+</div>
+<div>
+<h4 class="font-body-lg text-body-lg text-on-error-container font-semibold mb-unit">Delete Account</h4>
+<p class="font-body-sm text-body-sm text-on-error-container/80 mb-stack-md">Once you delete your account, there is no going back. Please be certain. All your project data and order history will be permanently erased.</p>
+<button class="bg-error text-on-error font-label-md text-label-md h-11 px-6 rounded-lg hover:opacity-90 transition-opacity border border-error/50 w-full md:w-auto" type="button">
+                                    Delete Account
+                                </button>
+</div>
+</div>
+</section>
+</div>
+</div>
+</main>
+</div>
+<!-- Footer -->
+<footer class="bg-surface-container-highest border-t border-outline-variant w-full py-stack-lg mt-auto z-10 relative">
+<div class="flex flex-col md:flex-row justify-between items-center px-margin-desktop max-w-container-max mx-auto gap-stack-md">
+<div class="text-label-md font-display-lg text-primary font-bold">Buy &amp; Build</div>
+<div class="text-on-surface-variant font-label-sm text-label-sm">© 2024 Buy &amp; Build India. All rights reserved.</div>
+<nav class="flex gap-stack-md">
+<a class="text-on-surface-variant font-label-sm text-label-sm hover:text-primary underline transition-opacity hover:opacity-80" href="#">Privacy Policy</a>
+<a class="text-on-surface-variant font-label-sm text-label-sm hover:text-primary underline transition-opacity hover:opacity-80" href="#">Terms of Service</a>
+<a class="text-on-surface-variant font-label-sm text-label-sm hover:text-primary underline transition-opacity hover:opacity-80" href="#">Support</a>
+</nav>
+</div>
+</footer>
+</body></html>

@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Seller KYC - BuildCorp Solutions</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-primary-container": "#a3fee9",
+                    "surface-container-low": "#f2f4f5",
+                    "on-surface-variant": "#3e4946",
+                    "on-secondary-fixed": "#281900",
+                    "surface-variant": "#e1e3e4",
+                    "inverse-on-surface": "#eff1f2",
+                    "surface": "#f8fafb",
+                    "on-tertiary-container": "#e4edff",
+                    "on-background": "#191c1d",
+                    "on-error-container": "#93000a",
+                    "inverse-primary": "#7cd7c2",
+                    "tertiary-fixed-dim": "#bac7dd",
+                    "on-secondary-container": "#6f4c00",
+                    "on-error": "#ffffff",
+                    "outline": "#6e7a76",
+                    "primary": "#005e50",
+                    "on-surface": "#191c1d",
+                    "tertiary": "#475466",
+                    "surface-container-highest": "#e1e3e4",
+                    "secondary": "#7e5700",
+                    "on-primary-fixed-variant": "#005144",
+                    "error-container": "#ffdad6",
+                    "on-primary-fixed": "#00201a",
+                    "surface-bright": "#f8fafb",
+                    "background": "#f8fafb",
+                    "tertiary-fixed": "#d6e3fa",
+                    "primary-container": "#087968",
+                    "on-secondary": "#ffffff",
+                    "surface-container": "#eceeef",
+                    "surface-tint": "#006b5b",
+                    "primary-fixed": "#98f3de",
+                    "outline-variant": "#bdc9c5",
+                    "on-primary": "#ffffff",
+                    "secondary-fixed-dim": "#feba39",
+                    "surface-dim": "#d8dadb",
+                    "surface-container-lowest": "#ffffff",
+                    "surface-container-high": "#e6e8e9",
+                    "primary-fixed-dim": "#7cd7c2",
+                    "secondary-fixed": "#ffdeac",
+                    "on-tertiary-fixed-variant": "#3b4859",
+                    "tertiary-container": "#5f6c7f",
+                    "on-secondary-fixed-variant": "#5f4100",
+                    "on-tertiary": "#ffffff",
+                    "inverse-surface": "#2e3132",
+                    "secondary-container": "#feba39",
+                    "on-tertiary-fixed": "#0f1c2c",
+                    "error": "#ba1a1a"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "unit": "4px",
+                    "gutter": "24px",
+                    "stack-lg": "32px",
+                    "container-max": "1280px",
+                    "margin-mobile": "16px",
+                    "margin-desktop": "64px",
+                    "stack-sm": "8px",
+                    "stack-md": "16px"
+            },
+            "fontFamily": {
+                    "headline-lg-mobile": [
+                            "Manrope"
+                    ],
+                    "title-lg": [
+                            "Manrope"
+                    ],
+                    "body-md": [
+                            "Inter"
+                    ],
+                    "label-sm": [
+                            "Inter"
+                    ],
+                    "headline-md": [
+                            "Manrope"
+                    ],
+                    "headline-lg": [
+                            "Manrope"
+                    ],
+                    "body-sm": [
+                            "Inter"
+                    ],
+                    "label-md": [
+                            "Inter"
+                    ],
+                    "body-lg": [
+                            "Inter"
+                    ],
+                    "display-lg": [
+                            "Manrope"
+                    ]
+            },
+            "fontSize": {
+                    "headline-lg-mobile": [
+                            "24px",
+                            {
+                                    "lineHeight": "32px",
+                                    "fontWeight": "700"
+                            }
+                    ],
+                    "title-lg": [
+                            "20px",
+                            {
+                                    "lineHeight": "28px",
+                                    "fontWeight": "600"
+                            }
+                    ],
+                    "body-md": [
+                            "16px",
+                            {
+                                    "lineHeight": "24px",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "label-sm": [
+                            "12px",
+                            {
+                                    "lineHeight": "16px",
+                                    "fontWeight": "600"
+                            }
+                    ],
+                    "headline-md": [
+                            "24px",
+                            {
+                                    "lineHeight": "32px",
+                                    "fontWeight": "600"
+                            }
+                    ],
+                    "headline-lg": [
+                            "32px",
+                            {
+                                    "lineHeight": "40px",
+                                    "letterSpacing": "-0.01em",
+                                    "fontWeight": "700"
+                            }
+                    ],
+                    "body-sm": [
+                            "14px",
+                            {
+                                    "lineHeight": "20px",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "label-md": [
+                            "14px",
+                            {
+                                    "lineHeight": "16px",
+                                    "letterSpacing": "0.01em",
+                                    "fontWeight": "500"
+                            }
+                    ],
+                    "body-lg": [
+                            "18px",
+                            {
+                                    "lineHeight": "28px",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "display-lg": [
+                            "48px",
+                            {
+                                    "lineHeight": "56px",
+                                    "letterSpacing": "-0.02em",
+                                    "fontWeight": "700"
+                            }
+                    ]
+            }
+          }
+        }
+      }
+    </script>
+<style>
+        .shadow-diffused {
+            box-shadow: 0px 4px 20px rgba(16, 29, 45, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen flex">
+<!-- SideNav -->
+<aside class="fixed left-0 top-0 h-full flex flex-col z-40 w-64 border-r border-outline-variant bg-surface dark:bg-inverse-surface">
+<div class="p-6 flex flex-col h-full">
+<div class="mb-8">
+<h1 class="text-title-lg font-title-lg font-bold text-primary dark:text-primary-fixed flex items-center gap-2">
+<span class="material-symbols-outlined" data-icon="construction" data-weight="fill">construction</span>
+                    BuildAdmin
+                </h1>
+<p class="text-label-sm font-label-sm text-on-surface-variant mt-1">Ops Portal v2.0</p>
+</div>
+<nav class="flex-1 space-y-1">
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-label-md text-label-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 bg-primary-container text-on-primary-container rounded-lg font-bold" href="#">
+<span class="material-symbols-outlined" data-icon="verified_user">verified_user</span>
+<span class="font-label-md text-label-md">Seller KYC</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="inventory_2">inventory_2</span>
+<span class="font-label-md text-label-md">Listings</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="group">group</span>
+<span class="font-label-md text-label-md">Users</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="account_balance_wallet">account_balance_wallet</span>
+<span class="font-label-md text-label-md">Ledger</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="report_problem">report_problem</span>
+<span class="font-label-md text-label-md">Abuse Queue</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="admin_panel_settings">admin_panel_settings</span>
+<span class="font-label-md text-label-md">Management</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="history">history</span>
+<span class="font-label-md text-label-md">Audit Log</span>
+</a>
+</nav>
+<div class="mt-auto">
+<button class="w-full py-2 border border-outline rounded-lg text-primary font-label-md hover:bg-surface-container-low transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]">support_agent</span> Support Ticket
+                </button>
+</div>
+</div>
+</aside>
+<div class="flex-1 ml-64 min-h-screen flex flex-col">
+<!-- TopNav -->
+<header class="flex justify-between items-center w-full px-margin-desktop h-16 sticky top-0 z-30 border-b border-outline-variant bg-surface-container-lowest dark:bg-surface-dim shadow-sm dark:shadow-none">
+<div class="flex items-center gap-4">
+<!-- Search could go here -->
+</div>
+<div class="flex items-center gap-6">
+<div class="flex gap-4">
+<button class="text-on-surface-variant hover:text-primary transition-opacity duration-200">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-opacity duration-200">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-opacity duration-200">
+<span class="material-symbols-outlined" data-icon="help">help</span>
+</button>
+</div>
+<div class="w-8 h-8 rounded-full bg-surface-variant overflow-hidden border border-outline-variant">
+<img class="w-full h-full object-cover" data-alt="A professional headshot of a corporate administrator in a bright, modern office setting. The lighting is soft and natural, emphasizing a trustworthy and efficient persona. Clean corporate attire, neutral background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCEKG42C-BZZ76zO7RT_0AgsQbnb7xsFbGGhzRdJxcC0SEWe5bkUeZhr1DuJwyLJo3GnyNoxe-XxwAoJiOAGky4zgte3aS-19YqPut9FrjHxQmbvSIKUwm-newBSIHty5mzp_OIgcSQ4MF0UZRi4m5hI-zemt7pJBfMmqv-HNXOdqMg9dteMcgV-hKdXFvddgTw2_o6QMxz04Iv_SYeZzea6XLFhkiQ5eaok4UAwexPxh9IlvoOJdMrkw"/>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 p-gutter bg-surface-container-low">
+<div class="max-w-container-max mx-auto space-y-stack-lg">
+<!-- Header Section -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+<div>
+<div class="flex items-center gap-3 mb-2">
+<span class="px-3 py-1 bg-surface-variant text-on-surface-variant rounded-full text-label-sm font-label-sm font-bold uppercase tracking-wider">KYC Review</span>
+<span class="px-3 py-1 bg-[#FFF6DE] text-secondary rounded-full text-label-sm font-label-sm font-bold flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">hourglass_empty</span> Pending Approval</span>
+</div>
+<h2 class="font-headline-lg text-headline-lg text-on-background">BuildCorp Solutions</h2>
+<p class="font-body-sm text-body-sm text-tertiary mt-1">Application ID: #KYC-90210-BCS • Submitted 2 hours ago</p>
+</div>
+</div>
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-gutter">
+<!-- Left Column: Context & History -->
+<div class="xl:col-span-1 space-y-stack-lg">
+<!-- Business Details Card -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-diffused">
+<h3 class="font-title-lg text-title-lg text-primary mb-4 flex items-center gap-2">
+<span class="material-symbols-outlined">business</span> Context
+                            </h3>
+<div class="space-y-4">
+<div>
+<p class="font-label-sm text-label-sm text-tertiary">Entity Type</p>
+<p class="font-body-md text-body-md text-on-surface mt-1">Private Limited Company</p>
+</div>
+<div class="h-px bg-outline-variant/30 w-full"></div>
+<div>
+<p class="font-label-sm text-label-sm text-tertiary">Primary Contact</p>
+<p class="font-body-md text-body-md text-on-surface mt-1 font-medium">Rajesh Kumar</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">rajesh.k@buildcorpsol.in</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">+91 98765 43210</p>
+</div>
+<div class="h-px bg-outline-variant/30 w-full"></div>
+<div>
+<p class="font-label-sm text-label-sm text-tertiary">Registered Address</p>
+<p class="font-body-sm text-body-sm text-on-surface mt-1">
+                                        402, Alpha Tower, Tech Park<br/>
+                                        Whitefield, Bangalore<br/>
+                                        Karnataka, 560066
+                                     </p>
+</div>
+</div>
+</div>
+<!-- System History -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-diffused">
+<h3 class="font-title-lg text-title-lg text-primary mb-4 flex items-center gap-2">
+<span class="material-symbols-outlined">history</span> History
+                            </h3>
+<div class="space-y-4 relative before:absolute before:inset-0 before:ml-[11px] before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-outline-variant before:to-transparent">
+<div class="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
+<div class="flex items-center justify-center w-6 h-6 rounded-full border-2 border-primary bg-surface-container-lowest text-primary shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10">
+<div class="w-2 h-2 rounded-full bg-primary"></div>
+</div>
+<div class="w-[calc(100%-2rem)] md:w-[calc(50%-1.5rem)] p-3 rounded border border-outline-variant bg-surface">
+<p class="font-label-sm text-label-sm font-bold text-on-surface">Documents Submitted</p>
+<p class="font-body-sm text-body-sm text-tertiary mt-1">Today, 10:42 AM</p>
+</div>
+</div>
+<div class="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group">
+<div class="flex items-center justify-center w-6 h-6 rounded-full border-2 border-outline bg-surface-container-lowest text-outline shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10">
+</div>
+<div class="w-[calc(100%-2rem)] md:w-[calc(50%-1.5rem)] p-3 rounded border border-outline-variant bg-surface opacity-70">
+<p class="font-label-sm text-label-sm font-bold text-on-surface">Profile Created</p>
+<p class="font-body-sm text-body-sm text-tertiary mt-1">Yesterday, 14:30 PM</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column: Document Verification Grid -->
+<div class="xl:col-span-2">
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-diffused overflow-hidden flex flex-col h-full">
+<div class="p-6 border-b border-outline-variant bg-surface-bright">
+<h3 class="font-title-lg text-title-lg text-primary flex items-center gap-2">
+<span class="material-symbols-outlined">description</span> Document Review
+                                </h3>
+</div>
+<div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6 bg-surface flex-1">
+<!-- Document Card 1 -->
+<div class="border border-outline-variant rounded-lg overflow-hidden bg-surface-container-lowest group relative">
+<div class="absolute top-2 right-2 z-10">
+<span class="px-2 py-1 bg-surface-container-lowest/90 backdrop-blur text-primary border border-primary rounded text-label-sm font-label-sm font-bold flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-[16px]">check_circle</span> Auto-Verified
+                                        </span>
+</div>
+<div class="h-48 bg-surface-variant relative">
+<img class="w-full h-full object-cover" data-alt="A high-quality scan of a corporate Certificate of Incorporation document. The document features official seals, formal typography, and a subtle watermark. The image is crisp, well-lit, and professional, suitable for a secure admin interface." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDe_iNeu5EFkQ7D0qqgKZslFti4qoezpc_77f0uLFb-PxIsdV65VBgcp72XIrYehiN_ePMazPS8zMmI78AEs-qKGbSSLfVdDrdfealq05j95JhOxPVX2UAEPKKu05GBDWQNW69SJo0P_ZoyHSbxKb-fJplkyIF01HRsw5pHcwOh8toPwqNmF72qVjRiHTTVuSyTn1P8AF9Z8XqV9Z-ad2QShY72WH8vIQjUKh9YEDVN7K_slzI9Zrzo_g"/>
+<div class="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors"></div>
+<button class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/20">
+<span class="material-symbols-outlined text-white text-4xl drop-shadow-md">zoom_in</span>
+</button>
+</div>
+<div class="p-4">
+<h4 class="font-label-md text-label-md font-bold text-on-surface">Business Registration</h4>
+<p class="font-body-sm text-body-sm text-tertiary mt-1">CIN: U74999KA2021PTC145892</p>
+</div>
+</div>
+<!-- Document Card 2 -->
+<div class="border border-outline-variant rounded-lg overflow-hidden bg-surface-container-lowest group relative">
+<div class="absolute top-2 right-2 z-10">
+<span class="px-2 py-1 bg-[#FFF6DE]/90 backdrop-blur text-secondary border border-secondary rounded text-label-sm font-label-sm font-bold flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-[16px]">visibility</span> Manual Review
+                                        </span>
+</div>
+<div class="h-48 bg-surface-variant relative flex items-center justify-center">
+<!-- Simulating a masked Aadhaar with generic pattern -->
+<div class="w-full h-full absolute inset-0 opacity-20" style="background-image: repeating-linear-gradient(45deg, #e1e3e4 25%, transparent 25%, transparent 75%, #e1e3e4 75%, #e1e3e4), repeating-linear-gradient(45deg, #e1e3e4 25%, #f8fafb 25%, #f8fafb 75%, #e1e3e4 75%, #e1e3e4); background-position: 0 0, 10px 10px; background-size: 20px 20px;"></div>
+<img class="w-full h-full object-cover mix-blend-multiply opacity-50" data-alt="A blurred, placeholder representation of a national identity card (Aadhaar). The details are intentionally obscured for privacy, showing only a vague layout of a photo box and text lines. Professional, secure context." src="https://lh3.googleusercontent.com/aida-public/AB6AXuATO7J0QifAE8eEAOKIEayFQkeHJmqGvWFbOToACVdH8ESqM-Pk0Edo3OVPu5hQRAXRiJAabOwjKMoGyq9b5GB6DXRkBD8gXwYfSLYm3ZEW7azEhLcvDmqno_O3nsjqNJNDh7qJB2-WMrAVmaOvOHxOHF6dpVCebanhQBb2mwvJcEcHbIOMaEjWfaqSuPsIwWZ5Uu7kROmsNtcFvGA7q6RZsrlYxd4cm-xGlej146DK7fgMnOXnK5_hgw"/>
+<div class="absolute inset-0 flex items-center justify-center">
+<div class="bg-surface-container-lowest/80 backdrop-blur p-2 rounded border border-outline-variant shadow-sm text-center">
+<span class="material-symbols-outlined text-tertiary block mb-1">lock</span>
+<span class="font-label-sm text-label-sm text-tertiary uppercase tracking-wider">PII Masked</span>
+</div>
+</div>
+<button class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/20 z-20">
+<span class="material-symbols-outlined text-white text-4xl drop-shadow-md">zoom_in</span>
+</button>
+</div>
+<div class="p-4">
+<h4 class="font-label-md text-label-md font-bold text-on-surface">Director Identity (Aadhaar)</h4>
+<p class="font-body-sm text-body-sm text-tertiary mt-1">Ends in: 4921</p>
+</div>
+</div>
+<!-- Document Card 3 -->
+<div class="border border-outline-variant rounded-lg overflow-hidden bg-surface-container-lowest group relative md:col-span-2">
+<div class="absolute top-2 right-2 z-10">
+<span class="px-2 py-1 bg-surface-container-lowest/90 backdrop-blur text-primary border border-primary rounded text-label-sm font-label-sm font-bold flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-[16px]">check_circle</span> Verified via NSDL
+                                        </span>
+</div>
+<div class="h-48 bg-surface-variant relative md:h-64">
+<img class="w-full h-full object-cover" data-alt="A high-resolution image of an Indian Permanent Account Number (PAN) card. The card is blue with a white signature strip and photo area. It is placed on a clean, neutral background, well-lit to show text clearly. Professional administrative setting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBqARHKnBSC2EwfhM7nK0cUUESezmXKoAwzUJd7HO_bzuEkwqUETBPSScq8elrxyoVflk-lHhakTg3eAaiAt3Ltv18u0jAAg4zOdbvn18n5rW9Pmc58kgwpIjXHLW3P6ocfqJMTepoEL9niZUHOZ-x7WmmQTXC0ah44yeGrxw5FLmQ3NasFWEhcVtz0ibNjisGGFeZBApDYS6LNRVMVLKK3Grfc0d9F7CRvIPSDKNc4USvIEDE8qZHLlg"/>
+<div class="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors"></div>
+<button class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/20">
+<span class="material-symbols-outlined text-white text-4xl drop-shadow-md">zoom_in</span>
+</button>
+</div>
+<div class="p-4">
+<h4 class="font-label-md text-label-md font-bold text-on-surface">Company PAN Card</h4>
+<p class="font-body-sm text-body-sm text-tertiary mt-1">PAN: AAACB1234D</p>
+</div>
+</div>
+</div>
+<!-- Action Footer within Card -->
+<div class="p-6 border-t border-outline-variant bg-surface-container-lowest flex flex-col sm:flex-row gap-4 justify-end mt-auto sticky bottom-0">
+<button class="px-6 py-3 border border-error text-error rounded-lg font-label-md font-bold hover:bg-error-container/20 transition-colors flex items-center justify-center gap-2 h-[48px]">
+<span class="material-symbols-outlined text-[20px]">cancel</span> Reject with Reason
+                                </button>
+<button class="px-8 py-3 bg-primary text-on-primary rounded-lg font-label-md font-bold hover:bg-primary/90 transition-colors shadow-sm flex items-center justify-center gap-2 h-[48px]">
+<span class="material-symbols-outlined text-[20px]">verified</span> Approve Seller
+                                </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

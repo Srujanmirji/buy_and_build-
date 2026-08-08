@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Seller KYC Review - Buy &amp; Build Operations Portal</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "secondary-fixed-dim": "#feba39",
+                        "on-secondary-fixed": "#281900",
+                        "background": "#f8fafb",
+                        "on-secondary-container": "#6f4c00",
+                        "surface-variant": "#e1e3e4",
+                        "surface-bright": "#f8fafb",
+                        "secondary-fixed": "#ffdeac",
+                        "inverse-surface": "#2e3132",
+                        "error": "#ba1a1a",
+                        "tertiary-fixed": "#d6e3fa",
+                        "primary": "#005e50",
+                        "surface-tint": "#006b5b",
+                        "tertiary-container": "#5f6c7f",
+                        "outline-variant": "#bdc9c5",
+                        "secondary": "#7e5700",
+                        "surface-container-high": "#e6e8e9",
+                        "on-tertiary-fixed-variant": "#3b4859",
+                        "on-surface": "#191c1d",
+                        "on-primary-fixed-variant": "#005144",
+                        "on-error-container": "#93000a",
+                        "surface-container-lowest": "#ffffff",
+                        "on-secondary": "#ffffff",
+                        "on-background": "#191c1d",
+                        "surface-container-highest": "#e1e3e4",
+                        "on-primary": "#ffffff",
+                        "error-container": "#ffdad6",
+                        "primary-fixed-dim": "#7cd7c2",
+                        "on-primary-fixed": "#00201a",
+                        "tertiary": "#475466",
+                        "on-error": "#ffffff",
+                        "tertiary-fixed-dim": "#bac7dd",
+                        "on-tertiary-fixed": "#0f1c2c",
+                        "on-primary-container": "#a3fee9",
+                        "secondary-container": "#feba39",
+                        "on-tertiary-container": "#e4edff",
+                        "on-tertiary": "#ffffff",
+                        "on-secondary-fixed-variant": "#5f4100",
+                        "surface-dim": "#d8dadb",
+                        "primary-fixed": "#98f3de",
+                        "outline": "#6e7a76",
+                        "on-surface-variant": "#3e4946",
+                        "surface-container-low": "#f2f4f5",
+                        "inverse-on-surface": "#eff1f2",
+                        "surface": "#f8fafb",
+                        "primary-container": "#087968",
+                        "surface-container": "#eceeef",
+                        "inverse-primary": "#7cd7c2"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "stack-sm": "8px",
+                        "stack-lg": "32px",
+                        "margin-mobile": "16px",
+                        "unit": "4px",
+                        "stack-md": "16px",
+                        "margin-desktop": "64px",
+                        "container-max": "1280px",
+                        "gutter": "24px"
+                    },
+                    "fontFamily": {
+                        "body-sm": ["Inter"],
+                        "display-lg": ["Manrope"],
+                        "label-md": ["Inter"],
+                        "title-lg": ["Manrope"],
+                        "headline-md": ["Manrope"],
+                        "headline-lg": ["Manrope"],
+                        "headline-lg-mobile": ["Manrope"],
+                        "body-md": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "label-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "label-md": ["14px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+                        "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .custom-shadow { box-shadow: 0px 4px 20px rgba(16, 29, 45, 0.05); }
+        .glass-panel { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen flex flex-col md:flex-row">
+<!-- SideNavBar (Hidden on Mobile, flex on Desktop) -->
+<nav class="hidden md:flex fixed left-0 top-0 h-full flex-col py-stack-lg bg-surface h-screen w-64 border-r border-outline-variant z-50">
+<div class="px-gutter mb-stack-lg">
+<h1 class="font-display-lg text-primary font-bold text-headline-lg">Buy &amp; Build</h1>
+<p class="font-body-md text-body-sm text-on-surface-variant mt-unit">Operations Portal</p>
+</div>
+<ul class="flex-1 overflow-y-auto px-unit flex flex-col gap-unit">
+<li>
+<a class="flex items-center gap-stack-sm px-gutter py-stack-sm mx-unit rounded-lg text-primary font-bold border-r-4 border-primary bg-surface-container-low transition-colors duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">storefront</span>
+<span class="font-label-md text-label-md">Sellers</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-stack-sm px-gutter py-stack-sm mx-unit rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">list_alt</span>
+<span class="font-label-md text-label-md">Listings</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-stack-sm px-gutter py-stack-sm mx-unit rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">group</span>
+<span class="font-label-md text-label-md">Users</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-stack-sm px-gutter py-stack-sm mx-unit rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">account_balance_wallet</span>
+<span class="font-label-md text-label-md">Ledger</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-stack-sm px-gutter py-stack-sm mx-unit rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">category</span>
+<span class="font-label-md text-label-md">Categories</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-stack-sm px-gutter py-stack-sm mx-unit rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">policy</span>
+<span class="font-label-md text-label-md">Audit Logs</span>
+</a>
+</li>
+</ul>
+<div class="px-gutter mt-auto pt-stack-lg border-t border-outline-variant">
+<button class="w-full flex items-center justify-center gap-unit px-stack-sm py-stack-sm border border-outline-variant rounded-lg text-on-surface font-label-md text-label-sm hover:bg-surface-container-low transition-colors">
+<span class="material-symbols-outlined text-[16px]">check_circle</span>
+                System Status
+            </button>
+</div>
+</nav>
+<!-- Main Content Area -->
+<div class="flex-1 md:ml-64 flex flex-col min-h-screen">
+<!-- TopNavBar -->
+<header class="sticky top-0 right-0 z-40 flex justify-between items-center px-gutter h-16 w-full bg-surface-container-lowest border-b border-outline-variant shadow-sm">
+<div class="flex items-center gap-gutter">
+<h2 class="font-headline-md text-headline-md text-primary font-extrabold hidden md:block">Admin Console</h2>
+<div class="relative w-64 hidden sm:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
+<input class="w-full pl-10 pr-3 py-2 bg-surface-container-low border-none rounded-full text-body-sm focus:ring-2 focus:ring-primary outline-none transition-shadow" placeholder="Search sellers..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-stack-sm">
+<button class="p-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-colors relative">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 bg-error rounded-full"></span>
+</button>
+<button class="p-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-colors hidden sm:block">
+<span class="material-symbols-outlined">settings</span>
+</button>
+<div class="h-8 w-px bg-outline-variant mx-unit hidden sm:block"></div>
+<button class="flex items-center gap-2 pl-2 pr-4 py-1.5 hover:bg-surface-container rounded-full transition-colors">
+<img alt="Admin User Profile" class="w-8 h-8 rounded-full object-cover border border-outline-variant" data-alt="A small, professional portrait photo of a corporate administrator in a modern office setting, well-lit and professional." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBZMkxs6GJyn6XoXdiWHsVEH6JNAbLXRU9t6vlstM5Vm3jLvZAsrvbzfI9zSCPHBrUXk4EeR6-wfqmfKdBNueHUWIV30u6Bfseqr4rpR0mJveXBkh14lxs1JXniuvsE5Q2awR-FAC-oEZb0B6BmskAQ4R-t9Drh_6b82aCy1iaPpczRWEhCXnxNItfbJEJojLANjdeZPqEKNG4xv5A5ENrdE28vGcEigwkMGYR6Z4H9WoX5LaTtV2Db3g"/>
+<span class="font-label-md text-label-sm text-on-surface hidden sm:block">Admin</span>
+</button>
+</div>
+</header>
+<!-- Canvas -->
+<main class="flex-1 p-margin-mobile md:p-gutter bg-background overflow-y-auto">
+<div class="max-w-container-max mx-auto h-full flex flex-col lg:flex-row gap-gutter">
+<!-- Left Column: Seller List -->
+<section class="w-full lg:w-1/3 flex flex-col gap-stack-md h-[calc(100vh-120px)]">
+<div class="flex justify-between items-end mb-unit">
+<div>
+<h3 class="font-title-lg text-title-lg text-on-surface">Verification Queue</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Pending approval</p>
+</div>
+<div class="bg-surface-container-low px-3 py-1 rounded-full border border-outline-variant">
+<span class="font-label-sm text-label-sm text-primary">12 Pending</span>
+</div>
+</div>
+<!-- Search / Filter -->
+<div class="flex gap-2">
+<div class="relative flex-1">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">search</span>
+<input class="w-full pl-9 pr-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-sm focus:border-primary focus:ring-0 outline-none" placeholder="Filter by ID or Name" type="text"/>
+</div>
+<button class="px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface hover:bg-surface-container-low transition-colors">
+<span class="material-symbols-outlined text-[20px]">filter_list</span>
+</button>
+</div>
+<!-- List container -->
+<div class="flex-1 overflow-y-auto bg-surface-container-lowest rounded-xl border border-outline-variant custom-shadow flex flex-col p-2 gap-2">
+<!-- List Item 1 (Active) -->
+<div class="flex flex-col p-3 rounded-lg bg-surface-container border border-primary transition-colors cursor-pointer relative overflow-hidden">
+<div class="absolute top-0 left-0 w-1 h-full bg-primary"></div>
+<div class="flex justify-between items-start mb-2 pl-2">
+<div class="flex items-center gap-2">
+<div class="w-10 h-10 rounded-full bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center font-title-lg text-title-lg font-bold">
+                                        V
+                                    </div>
+<div>
+<h4 class="font-label-md text-label-md text-on-surface">Vikas Traders Ltd.</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">ID: SEL-9921</p>
+</div>
+</div>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed whitespace-nowrap">High Priority</span>
+</div>
+<div class="flex items-center gap-4 pl-2 mt-1">
+<div class="flex items-center gap-1 text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px]">calendar_today</span>
+<span class="font-body-sm text-body-sm text-[12px]">Submitted: 2h ago</span>
+</div>
+</div>
+</div>
+<!-- List Item 2 -->
+<div class="flex flex-col p-3 rounded-lg hover:bg-surface-container border border-transparent hover:border-outline-variant transition-colors cursor-pointer pl-4">
+<div class="flex justify-between items-start mb-2">
+<div class="flex items-center gap-2">
+<div class="w-10 h-10 rounded-full bg-surface-variant text-on-surface-variant flex items-center justify-center font-title-lg text-title-lg font-bold border border-outline-variant">
+                                        R
+                                    </div>
+<div>
+<h4 class="font-label-md text-label-md text-on-surface">Ramesh Steel Co.</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">ID: SEL-9918</p>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-4 mt-1">
+<div class="flex items-center gap-1 text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px]">calendar_today</span>
+<span class="font-body-sm text-body-sm text-[12px]">Submitted: 5h ago</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Right Column: Detail View -->
+<section class="w-full lg:w-2/3 flex flex-col h-[calc(100vh-120px)] bg-surface-container-lowest rounded-xl border border-outline-variant custom-shadow overflow-hidden">
+<!-- Detail Header -->
+<div class="p-gutter border-b border-outline-variant bg-surface-bright flex justify-between items-start">
+<div>
+<div class="flex items-center gap-3 mb-2">
+<h2 class="font-headline-md text-headline-md text-on-surface font-bold">Vikas Traders Ltd.</h2>
+<span class="px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">pending</span>
+                                    Pending Review
+                                </span>
+</div>
+<div class="flex gap-6 text-on-surface-variant">
+<span class="font-body-sm text-body-sm">ID: SEL-9921</span>
+<span class="font-body-sm text-body-sm flex items-center gap-1"><span class="material-symbols-outlined text-[16px]">location_on</span> Mumbai, MH</span>
+<span class="font-body-sm text-body-sm flex items-center gap-1"><span class="material-symbols-outlined text-[16px]">category</span> Construction Materials</span>
+</div>
+</div>
+<div class="flex gap-2">
+<button class="p-2 border border-outline-variant rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors" title="Contact Seller">
+<span class="material-symbols-outlined">mail</span>
+</button>
+<button class="p-2 border border-outline-variant rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors" title="View Full Profile">
+<span class="material-symbols-outlined">open_in_new</span>
+</button>
+</div>
+</div>
+<!-- Scrollable Content -->
+<div class="flex-1 overflow-y-auto p-gutter space-y-stack-lg">
+<!-- Company Info Grid -->
+<div>
+<h3 class="font-title-lg text-title-lg text-on-surface mb-stack-sm border-b border-outline-variant pb-2">Business Details</h3>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-y-4 gap-x-8 pt-2">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant mb-1">Legal Name</p>
+<p class="font-body-md text-body-md text-on-surface">Vikas Construction Materials Private Limited</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant mb-1">GSTIN</p>
+<p class="font-body-md text-body-md text-on-surface font-mono">27AADCV1234F1Z5</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant mb-1">Authorized Signatory</p>
+<p class="font-body-md text-body-md text-on-surface">Vikas Sharma</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant mb-1">Registered Address</p>
+<p class="font-body-md text-body-md text-on-surface">124, Industrial Estate, Andheri East, Mumbai 400069</p>
+</div>
+</div>
+</div>
+<!-- Documents Section -->
+<div>
+<h3 class="font-title-lg text-title-lg text-on-surface mb-stack-sm border-b border-outline-variant pb-2 flex justify-between items-center">
+                                Uploaded Documents
+                                <span class="font-label-sm text-label-sm text-primary">3 of 3 Required</span>
+</h3>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-stack-md pt-2">
+<!-- Doc Card 1 -->
+<div class="border border-outline-variant rounded-xl p-4 flex flex-col bg-surface hover:border-primary transition-colors cursor-pointer group">
+<div class="flex justify-between items-start mb-4">
+<div class="p-2 bg-surface-container rounded-lg text-on-surface">
+<span class="material-symbols-outlined">badge</span>
+</div>
+<button class="text-on-surface-variant opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-[20px]">download</span>
+</button>
+</div>
+<h4 class="font-label-md text-label-md text-on-surface mb-1">PAN Card</h4>
+<p class="font-body-sm text-[12px] text-on-surface-variant mb-3">Company PAN (PDF)</p>
+<!-- Image Preview Thumbnail (Placeholder for actual doc) -->
+<div class="w-full h-24 bg-surface-container-high rounded border border-outline-variant mb-3 overflow-hidden relative">
+<div class="absolute inset-0 flex items-center justify-center">
+<span class="material-symbols-outlined text-outline text-4xl opacity-50">description</span>
+</div>
+</div>
+<div class="mt-auto flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-primary flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">check_circle</span> Verified
+                                        </span>
+</div>
+</div>
+<!-- Doc Card 2 -->
+<div class="border border-outline-variant rounded-xl p-4 flex flex-col bg-surface hover:border-primary transition-colors cursor-pointer group">
+<div class="flex justify-between items-start mb-4">
+<div class="p-2 bg-surface-container rounded-lg text-on-surface">
+<span class="material-symbols-outlined">storefront</span>
+</div>
+<button class="text-on-surface-variant opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-[20px]">download</span>
+</button>
+</div>
+<h4 class="font-label-md text-label-md text-on-surface mb-1">Business License / GST</h4>
+<p class="font-body-sm text-[12px] text-on-surface-variant mb-3">GST Registration (JPG)</p>
+<div class="w-full h-24 bg-surface-container-high rounded border border-outline-variant mb-3 overflow-hidden">
+<img alt="GST Document Preview" class="w-full h-full object-cover opacity-80" data-alt="A macro shot of a blurred official Indian government GST registration certificate document, shallow depth of field, warm professional lighting, emphasizing the text texture." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC8yoP5oasuDZ6F7QBpUYygZ1AwuMPTDxr25R7PG5fP2yk9m9fmmHjAUNShk4O4QUqnuLbkiixQk5CmU80ADrttFBw4E9ptdYzQdVBO9Hj5939xGbTBBqJOrjyLWlFMj555auzue24cUqQdnOspc-2XVCXB4y__GvTnx-hPICJjx6iOZPzr9JEcaThEJ14rCPWv_OEke5PoKIY1Sm09PakfGMBTitrxGS5gwBfGihav8fwnpjx0KwCwrw"/>
+</div>
+<div class="mt-auto flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-secondary-container flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">pending</span> Pending
+                                        </span>
+</div>
+</div>
+<!-- Doc Card 3 -->
+<div class="border border-outline-variant rounded-xl p-4 flex flex-col bg-surface hover:border-primary transition-colors cursor-pointer group">
+<div class="flex justify-between items-start mb-4">
+<div class="p-2 bg-surface-container rounded-lg text-on-surface">
+<span class="material-symbols-outlined">fingerprint</span>
+</div>
+<button class="text-on-surface-variant opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-[20px]">download</span>
+</button>
+</div>
+<h4 class="font-label-md text-label-md text-on-surface mb-1">Aadhaar (Signatory)</h4>
+<p class="font-body-sm text-[12px] text-on-surface-variant mb-3">Identity Proof (PDF)</p>
+<div class="w-full h-24 bg-surface-container-high rounded border border-outline-variant mb-3 overflow-hidden relative">
+<div class="absolute inset-0 flex items-center justify-center">
+<span class="material-symbols-outlined text-outline text-4xl opacity-50">description</span>
+</div>
+</div>
+<div class="mt-auto flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-primary flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">check_circle</span> Verified
+                                        </span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Action Footer -->
+<div class="p-gutter border-t border-outline-variant bg-surface-bright mt-auto">
+<!-- Rejection Reason (Hidden by default, shown when Reject clicked ideally, but laid out here for prompt requirements) -->
+<div class="mb-4 p-4 border border-error-container bg-[#fff5f5] rounded-xl">
+<label class="block font-label-sm text-label-sm text-on-surface mb-2" for="reject-reason">If rejecting, please select a reason:</label>
+<select class="w-full p-3 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-md focus:border-primary focus:ring-1 focus:ring-primary outline-none" id="reject-reason">
+<option disabled="" selected="" value="">Select a reason...</option>
+<option value="blurred">Document image is blurred or illegible</option>
+<option value="mismatch">Details do not match registered records</option>
+<option value="expired">Document is expired</option>
+<option value="fraud">Suspected fraudulent document</option>
+<option value="other">Other (Requires manual note)</option>
+</select>
+<input class="mt-2 w-full p-2 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-sm focus:border-primary outline-none" placeholder="Add specific notes (optional)" type="text"/>
+</div>
+<div class="flex justify-end gap-4">
+<button class="px-6 py-3 border-2 border-outline-variant rounded-lg font-label-md text-label-md text-on-surface hover:bg-surface-container-low transition-colors min-w-[120px]">
+                                Cancel
+                            </button>
+<button class="px-6 py-3 bg-error text-on-error rounded-lg font-label-md text-label-md hover:bg-on-error-container transition-colors min-w-[120px] shadow-sm flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]">block</span>
+                                Reject
+                            </button>
+<button class="px-8 py-3 bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary-container transition-colors min-w-[160px] shadow-sm flex items-center justify-center gap-2 font-bold">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+                                Approve Seller
+                            </button>
+</div>
+</div>
+</section>
+</div>
+</main>
+</div>
+</body></html>

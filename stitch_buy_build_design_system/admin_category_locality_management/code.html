@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Category &amp; Locality Management</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-primary-container": "#a3fee9",
+                      "surface-container-low": "#f2f4f5",
+                      "on-surface-variant": "#3e4946",
+                      "on-secondary-fixed": "#281900",
+                      "surface-variant": "#e1e3e4",
+                      "inverse-on-surface": "#eff1f2",
+                      "surface": "#f8fafb",
+                      "on-tertiary-container": "#e4edff",
+                      "on-background": "#191c1d",
+                      "on-error-container": "#93000a",
+                      "inverse-primary": "#7cd7c2",
+                      "tertiary-fixed-dim": "#bac7dd",
+                      "on-secondary-container": "#6f4c00",
+                      "on-error": "#ffffff",
+                      "outline": "#6e7a76",
+                      "primary": "#005e50",
+                      "on-surface": "#191c1d",
+                      "tertiary": "#475466",
+                      "surface-container-highest": "#e1e3e4",
+                      "secondary": "#7e5700",
+                      "on-primary-fixed-variant": "#005144",
+                      "error-container": "#ffdad6",
+                      "on-primary-fixed": "#00201a",
+                      "surface-bright": "#f8fafb",
+                      "background": "#f8fafb",
+                      "tertiary-fixed": "#d6e3fa",
+                      "primary-container": "#087968",
+                      "on-secondary": "#ffffff",
+                      "surface-container": "#eceeef",
+                      "surface-tint": "#006b5b",
+                      "primary-fixed": "#98f3de",
+                      "outline-variant": "#bdc9c5",
+                      "on-primary": "#ffffff",
+                      "secondary-fixed-dim": "#feba39",
+                      "surface-dim": "#d8dadb",
+                      "surface-container-lowest": "#ffffff",
+                      "surface-container-high": "#e6e8e9",
+                      "primary-fixed-dim": "#7cd7c2",
+                      "secondary-fixed": "#ffdeac",
+                      "on-tertiary-fixed-variant": "#3b4859",
+                      "tertiary-container": "#5f6c7f",
+                      "on-secondary-fixed-variant": "#5f4100",
+                      "on-tertiary": "#ffffff",
+                      "inverse-surface": "#2e3132",
+                      "secondary-container": "#feba39",
+                      "on-tertiary-fixed": "#0f1c2c",
+                      "error": "#ba1a1a"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "unit": "4px",
+                      "gutter": "24px",
+                      "stack-lg": "32px",
+                      "container-max": "1280px",
+                      "margin-mobile": "16px",
+                      "margin-desktop": "64px",
+                      "stack-sm": "8px",
+                      "stack-md": "16px"
+              },
+              "fontFamily": {
+                      "headline-lg-mobile": ["Manrope"],
+                      "title-lg": ["Manrope"],
+                      "body-md": ["Inter"],
+                      "label-sm": ["Inter"],
+                      "headline-md": ["Manrope"],
+                      "headline-lg": ["Manrope"],
+                      "body-sm": ["Inter"],
+                      "label-md": ["Inter"],
+                      "body-lg": ["Inter"],
+                      "display-lg": ["Manrope"]
+              },
+              "fontSize": {
+                      "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                      "title-lg": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                      "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                      "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "600"}],
+                      "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                      "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                      "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                      "label-md": ["14px", {"lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500"}],
+                      "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                      "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}]
+              }
+            }
+          }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .material-symbols-outlined.fill {
+            font-variation-settings: 'FILL' 1;
+        }
+        .diffused-shadow {
+            box-shadow: 0px 4px 20px rgba(16, 29, 45, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md antialiased min-h-screen flex flex-col md:flex-row">
+<!-- SideNavBar (Desktop) -->
+<nav class="hidden md:flex bg-surface border-r border-outline-variant h-screen w-64 fixed left-0 top-0 flex-col z-40">
+<div class="p-6 pb-4">
+<div class="flex items-center gap-3 mb-8">
+<div class="w-10 h-10 rounded bg-primary-container text-on-primary-container flex items-center justify-center font-bold text-xl">B</div>
+<div>
+<h1 class="text-title-lg font-title-lg font-bold text-primary">BuildAdmin</h1>
+<p class="text-label-sm font-label-sm text-on-surface-variant">Ops Portal v2.0</p>
+</div>
+</div>
+<ul class="space-y-1">
+<li><a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg font-label-md text-label-md" href="#"><span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>Dashboard</a></li>
+<li><a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg font-label-md text-label-md" href="#"><span class="material-symbols-outlined" data-icon="verified_user">verified_user</span>Seller KYC</a></li>
+<li><a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg font-label-md text-label-md" href="#"><span class="material-symbols-outlined" data-icon="inventory_2">inventory_2</span>Listings</a></li>
+<li><a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg font-label-md text-label-md" href="#"><span class="material-symbols-outlined" data-icon="group">group</span>Users</a></li>
+<li><a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg font-label-md text-label-md" href="#"><span class="material-symbols-outlined" data-icon="account_balance_wallet">account_balance_wallet</span>Ledger</a></li>
+<li><a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg font-label-md text-label-md" href="#"><span class="material-symbols-outlined" data-icon="report_problem">report_problem</span>Abuse Queue</a></li>
+<li><a class="flex items-center gap-3 px-4 py-3 bg-primary-container text-on-primary-container rounded-lg font-bold font-label-md text-label-md" href="#"><span class="material-symbols-outlined" data-icon="admin_panel_settings">admin_panel_settings</span>Management</a></li>
+<li><a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors rounded-lg font-label-md text-label-md" href="#"><span class="material-symbols-outlined" data-icon="history">history</span>Audit Log</a></li>
+</ul>
+</div>
+<div class="mt-auto p-4 border-t border-outline-variant">
+<button class="w-full flex items-center justify-center gap-2 px-4 py-2 border border-outline text-on-surface hover:bg-surface-container-high transition-colors rounded-lg font-label-md text-label-md">
+<span class="material-symbols-outlined text-sm" data-icon="support_agent">support_agent</span> Support Ticket
+             </button>
+</div>
+</nav>
+<!-- Main Content Area -->
+<div class="flex-1 flex flex-col md:ml-64 w-full">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest border-b border-outline-variant shadow-sm flex justify-between items-center w-full px-margin-mobile md:px-margin-desktop h-16 sticky top-0 z-30">
+<div class="flex items-center gap-4">
+<div class="relative w-64 hidden md:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" data-icon="search">search</span>
+<input class="w-full pl-10 pr-4 py-2 border border-outline-variant rounded-lg bg-surface focus:border-primary focus:ring-0 text-body-sm font-body-sm text-on-surface placeholder:text-on-surface-variant" placeholder="Search..." type="text"/>
+</div>
+<h2 class="md:hidden font-title-lg text-title-lg font-bold text-primary">Ops Portal</h2>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-on-surface-variant hover:text-primary transition-opacity duration-200 opacity-80"><span class="material-symbols-outlined" data-icon="notifications">notifications</span></button>
+<button class="text-on-surface-variant hover:text-primary transition-opacity duration-200 opacity-80"><span class="material-symbols-outlined" data-icon="settings">settings</span></button>
+<button class="text-on-surface-variant hover:text-primary transition-opacity duration-200 opacity-80"><span class="material-symbols-outlined" data-icon="help">help</span></button>
+<div class="w-8 h-8 rounded-full bg-primary-container overflow-hidden">
+<img alt="Administrator Profile" class="w-full h-full object-cover" data-alt="A professional headshot of a corporate administrator in a bright, modern office setting, soft lighting, professional attire." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB0uGHuz4kZ8d9spyBaHI-lALOLmwsP-HMOSxEPSgtEJ3PXJCg-ON5JT15DZ14A6q8Hh4Mrkq_bp1VnBuJf2FXX5RnFFnOr5xt7f6O4DgjpijX5zCWOMnWomWDIrGUKrEmroOQzxYORhv54IpxagKfd48CRCTsAQZM3Cnt3Yv4NMVM37BMpaauHPL5o0t83f3-zxBc32FeH3FIwzTX_lz8m82hRYAXAj3WHs5zY5_XEw6SoIcjNEkiuqQ"/>
+</div>
+</div>
+</header>
+<!-- Canvas -->
+<main class="flex-1 p-margin-mobile md:p-gutter max-w-container-max mx-auto w-full">
+<div class="mb-stack-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+<div>
+<h1 class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-background">Category &amp; Locality Management</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Configure structural taxonomies and geographic operational zones.</p>
+</div>
+<div class="flex gap-3">
+<button class="px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-sm flex items-center gap-2 h-11">
+<span class="material-symbols-outlined text-sm" data-icon="add">add</span> New Category
+                    </button>
+</div>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter">
+<!-- Category Tree Column -->
+<div class="lg:col-span-1 flex flex-col gap-gutter">
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant diffused-shadow flex-1">
+<div class="p-6 border-b border-outline-variant flex justify-between items-center">
+<h3 class="font-title-lg text-title-lg text-on-surface">Taxonomy Tree</h3>
+<button class="text-primary hover:bg-surface-container p-1 rounded"><span class="material-symbols-outlined text-sm" data-icon="filter_list">filter_list</span></button>
+</div>
+<div class="p-4 h-[500px] overflow-y-auto">
+<!-- Tree View -->
+<ul class="space-y-2 font-body-sm text-body-sm">
+<!-- Node 1 -->
+<li>
+<div class="flex items-center justify-between p-2 hover:bg-surface-container rounded group cursor-pointer">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-on-surface-variant text-sm transition-transform" data-icon="expand_more">expand_more</span>
+<span class="material-symbols-outlined text-primary text-sm" data-icon="category">category</span>
+<span class="font-medium text-on-surface">Building Materials</span>
+</div>
+<div class="hidden group-hover:flex items-center gap-1">
+<button class="text-on-surface-variant hover:text-primary"><span class="material-symbols-outlined text-xs" data-icon="edit">edit</span></button>
+</div>
+</div>
+<!-- Child Nodes -->
+<ul class="ml-6 mt-1 border-l border-outline-variant pl-2 space-y-1">
+<li>
+<div class="flex items-center justify-between p-2 hover:bg-surface-container rounded group cursor-pointer bg-surface-container-low">
+<div class="flex items-center gap-2">
+<span class="w-4"></span>
+<span class="material-symbols-outlined text-on-surface-variant text-sm" data-icon="architecture">architecture</span>
+<span class="text-on-surface font-medium">Cement &amp; Concrete</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-xs text-on-surface-variant font-medium">420</span>
+</div>
+</div>
+</li>
+<li>
+<div class="flex items-center justify-between p-2 hover:bg-surface-container rounded group cursor-pointer">
+<div class="flex items-center gap-2">
+<span class="w-4"></span>
+<span class="material-symbols-outlined text-on-surface-variant text-sm" data-icon="grid_4x4">grid_4x4</span>
+<span class="text-on-surface">Steel &amp; TMT</span>
+</div>
+<div class="hidden group-hover:flex items-center gap-1">
+<button class="text-on-surface-variant hover:text-primary"><span class="material-symbols-outlined text-xs" data-icon="edit">edit</span></button>
+</div>
+</div>
+</li>
+</ul>
+</li>
+<!-- Node 2 -->
+<li>
+<div class="flex items-center justify-between p-2 hover:bg-surface-container rounded group cursor-pointer">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-on-surface-variant text-sm -rotate-90 transition-transform" data-icon="expand_more">expand_more</span>
+<span class="material-symbols-outlined text-secondary text-sm" data-icon="warehouse">warehouse</span>
+<span class="font-medium text-on-surface">Commercial Spaces</span>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<!-- Locality Management Column -->
+<div class="lg:col-span-2 flex flex-col gap-gutter">
+<!-- Top Stats / Add Form -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-gutter">
+<div class="bg-primary text-on-primary rounded-xl p-6 diffused-shadow relative overflow-hidden flex flex-col justify-between">
+<div class="relative z-10">
+<h4 class="font-label-md text-label-md opacity-90 mb-2">Total Operational Cities</h4>
+<div class="font-display-lg text-display-lg">24</div>
+</div>
+<span class="material-symbols-outlined absolute -bottom-4 -right-4 text-9xl opacity-10" data-icon="location_city">location_city</span>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 diffused-shadow">
+<h3 class="font-title-lg text-title-lg text-on-surface mb-4">Add New Locality</h3>
+<form class="space-y-4">
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">City / Region</label>
+<select class="w-full p-3 border border-outline-variant rounded-lg bg-surface text-body-sm focus:border-primary focus:ring-0">
+<option>Select City...</option>
+<option>Mumbai</option>
+<option>Bengaluru</option>
+<option>Delhi NCR</option>
+</select>
+</div>
+<div class="flex gap-3">
+<input class="flex-1 p-3 border border-outline-variant rounded-lg bg-surface text-body-sm focus:border-primary focus:ring-0 placeholder:text-on-surface-variant" placeholder="Locality Name (e.g. Andheri East)" type="text"/>
+<button class="px-4 py-2 border border-primary text-primary hover:bg-primary hover:text-on-primary rounded-lg font-label-md transition-colors whitespace-nowrap h-11" type="button">
+                                        Add
+                                    </button>
+</div>
+</form>
+</div>
+</div>
+<!-- Locality List Table -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant diffused-shadow flex-1">
+<div class="p-6 border-b border-outline-variant flex justify-between items-center">
+<h3 class="font-title-lg text-title-lg text-on-surface">Active Localities</h3>
+<div class="relative w-48">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-sm text-on-surface-variant" data-icon="search">search</span>
+<input class="w-full pl-9 pr-3 py-1.5 border border-outline-variant rounded bg-surface text-body-sm focus:border-primary focus:ring-0" placeholder="Filter localities..." type="text"/>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left font-body-sm text-body-sm">
+<thead class="bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
+<tr>
+<th class="p-4 border-b border-outline-variant font-semibold">Locality Name</th>
+<th class="p-4 border-b border-outline-variant font-semibold">City</th>
+<th class="p-4 border-b border-outline-variant font-semibold">Status</th>
+<th class="p-4 border-b border-outline-variant font-semibold text-right">Listings</th>
+<th class="p-4 border-b border-outline-variant font-semibold text-center">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant">
+<tr class="hover:bg-surface-container-lowest transition-colors">
+<td class="p-4 font-medium text-on-surface">Andheri East</td>
+<td class="p-4 text-on-surface-variant">Mumbai</td>
+<td class="p-4">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#EAF7F4] text-primary">Active</span>
+</td>
+<td class="p-4 text-right font-medium">1,245</td>
+<td class="p-4 text-center">
+<button class="text-on-surface-variant hover:text-primary"><span class="material-symbols-outlined text-sm" data-icon="more_vert">more_vert</span></button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors">
+<td class="p-4 font-medium text-on-surface">Whitefield</td>
+<td class="p-4 text-on-surface-variant">Bengaluru</td>
+<td class="p-4">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#EAF7F4] text-primary">Active</span>
+</td>
+<td class="p-4 text-right font-medium">892</td>
+<td class="p-4 text-center">
+<button class="text-on-surface-variant hover:text-primary"><span class="material-symbols-outlined text-sm" data-icon="more_vert">more_vert</span></button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors opacity-60">
+<td class="p-4 font-medium text-on-surface">Thane West</td>
+<td class="p-4 text-on-surface-variant">Mumbai</td>
+<td class="p-4">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-container-high text-on-surface-variant">Inactive</span>
+</td>
+<td class="p-4 text-right font-medium">0</td>
+<td class="p-4 text-center">
+<button class="text-on-surface-variant hover:text-primary"><span class="material-symbols-outlined text-sm" data-icon="more_vert">more_vert</span></button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

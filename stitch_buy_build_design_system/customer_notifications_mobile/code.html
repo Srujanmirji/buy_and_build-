@@ -1,0 +1,249 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Customer Notification Centre - Buy &amp; Build</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "surface-container-lowest": "#ffffff",
+                      "secondary-fixed-dim": "#feba39",
+                      "tertiary-fixed": "#d6e3fa",
+                      "on-primary-fixed": "#00201a",
+                      "on-tertiary-fixed-variant": "#3b4859",
+                      "on-secondary": "#ffffff",
+                      "inverse-surface": "#2e3132",
+                      "surface-container-highest": "#e1e3e4",
+                      "primary": "#005e50",
+                      "surface-dim": "#d8dadb",
+                      "surface-bright": "#f8fafb",
+                      "on-primary-container": "#a3fee9",
+                      "background": "#f8fafb",
+                      "tertiary-container": "#5f6c7f",
+                      "surface-container-low": "#f2f4f5",
+                      "on-secondary-fixed-variant": "#5f4100",
+                      "error": "#ba1a1a",
+                      "tertiary": "#475466",
+                      "surface-tint": "#006b5b",
+                      "on-tertiary": "#ffffff",
+                      "on-tertiary-fixed": "#0f1c2c",
+                      "surface-container": "#eceeef",
+                      "outline-variant": "#bdc9c5",
+                      "surface": "#f8fafb",
+                      "primary-fixed-dim": "#7cd7c2",
+                      "primary-fixed": "#98f3de",
+                      "outline": "#6e7a76",
+                      "tertiary-fixed-dim": "#bac7dd",
+                      "on-background": "#191c1d",
+                      "on-surface-variant": "#3e4946",
+                      "on-tertiary-container": "#e4edff",
+                      "primary-container": "#087968",
+                      "inverse-on-surface": "#eff1f2",
+                      "secondary": "#7e5700",
+                      "on-error": "#ffffff",
+                      "on-surface": "#191c1d",
+                      "secondary-container": "#feba39",
+                      "surface-variant": "#e1e3e4",
+                      "surface-container-high": "#e6e8e9",
+                      "on-secondary-fixed": "#281900",
+                      "inverse-primary": "#7cd7c2",
+                      "on-error-container": "#93000a",
+                      "on-secondary-container": "#6f4c00",
+                      "on-primary-fixed-variant": "#005144",
+                      "on-primary": "#ffffff",
+                      "error-container": "#ffdad6",
+                      "secondary-fixed": "#ffdeac"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "margin-desktop": "64px",
+                      "gutter": "24px",
+                      "container-max": "1280px",
+                      "unit": "4px",
+                      "stack-sm": "8px",
+                      "stack-md": "16px",
+                      "stack-lg": "32px",
+                      "margin-mobile": "16px"
+              },
+              "fontFamily": {
+                      "body-md": ["Inter"],
+                      "label-sm": ["Inter"],
+                      "label-md": ["Inter"],
+                      "headline-lg-mobile": ["Manrope"],
+                      "headline-md": ["Manrope"],
+                      "headline-lg": ["Manrope"],
+                      "display-lg": ["Manrope"],
+                      "body-lg": ["Inter"],
+                      "title-lg": ["Manrope"],
+                      "body-sm": ["Inter"]
+              },
+              "fontSize": {
+                      "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                      "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "600"}],
+                      "label-md": ["14px", {"lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500"}],
+                      "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                      "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                      "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                      "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                      "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                      "title-lg": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                      "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}]
+              }
+            }
+          }
+        }
+    </script>
+<style>
+        body {
+            background-color: #f8fafb;
+            padding-bottom: 80px; /* Space for bottom nav */
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md">
+<!-- Header Section -->
+<header class="bg-surface-container-lowest sticky top-0 z-40 border-b border-outline-variant">
+<div class="px-margin-mobile py-stack-md flex justify-between items-center">
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">Notifications</h1>
+<button class="text-primary font-label-md text-label-md bg-transparent hover:bg-surface-container-low px-3 py-2 rounded-full transition-colors">
+                Mark all as read
+            </button>
+</div>
+<!-- Filter Tabs -->
+<div class="overflow-x-auto hide-scrollbar px-margin-mobile pb-2">
+<div class="flex space-x-2">
+<button class="bg-primary text-on-primary font-label-md text-label-md px-4 py-2 rounded-full whitespace-nowrap">All</button>
+<button class="bg-surface-container border border-outline-variant text-on-surface-variant font-label-md text-label-md px-4 py-2 rounded-full whitespace-nowrap hover:bg-surface-container-high">Orders</button>
+<button class="bg-surface-container border border-outline-variant text-on-surface-variant font-label-md text-label-md px-4 py-2 rounded-full whitespace-nowrap hover:bg-surface-container-high">Properties</button>
+<button class="bg-surface-container border border-outline-variant text-on-surface-variant font-label-md text-label-md px-4 py-2 rounded-full whitespace-nowrap hover:bg-surface-container-high">Services</button>
+<button class="bg-surface-container border border-outline-variant text-on-surface-variant font-label-md text-label-md px-4 py-2 rounded-full whitespace-nowrap hover:bg-surface-container-high">Offers</button>
+</div>
+</div>
+</header>
+<!-- Main Content - Notifications List -->
+<main class="px-margin-mobile py-stack-md space-y-stack-sm">
+<!-- Notification Card: Unread, Order -->
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant shadow-[0px_4px_20px_rgba(16,29,45,0.05)] relative overflow-hidden">
+<div class="absolute top-4 left-4 w-2 h-2 rounded-full bg-primary"></div>
+<div class="flex items-start pl-4">
+<div class="flex-shrink-0 bg-surface-container p-2 rounded-full mt-1">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">local_shipping</span>
+</div>
+<div class="ml-4 flex-1">
+<div class="flex justify-between items-start">
+<h3 class="font-title-lg text-title-lg text-on-surface">Order Dispatched</h3>
+<span class="font-label-sm text-label-sm text-on-surface-variant">2m ago</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Your order #ORD-8839 for Premium Cement (50 bags) has been dispatched and is out for delivery.</p>
+<button class="mt-3 text-primary font-label-md text-label-md border border-primary rounded-lg px-4 py-2 hover:bg-primary-container hover:text-on-primary-container transition-colors">Track Order</button>
+</div>
+</div>
+</div>
+<!-- Notification Card: Read, Offer -->
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant opacity-80">
+<div class="flex items-start">
+<div class="flex-shrink-0 bg-[#FFF6DE] p-2 rounded-full mt-1">
+<span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1;">local_offer</span>
+</div>
+<div class="ml-4 flex-1">
+<div class="flex justify-between items-start">
+<h3 class="font-title-lg text-title-lg text-on-surface">Flash Deal on TMT Bars</h3>
+<span class="font-label-sm text-label-sm text-on-surface-variant">1h ago</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Get 15% off on bulk orders of Tata Tiscon TMT bars. Offer valid for the next 48 hours only.</p>
+</div>
+</div>
+</div>
+<!-- Notification Card: Unread, Property -->
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant shadow-[0px_4px_20px_rgba(16,29,45,0.05)] relative overflow-hidden">
+<div class="absolute top-4 left-4 w-2 h-2 rounded-full bg-primary"></div>
+<div class="flex items-start pl-4">
+<div class="flex-shrink-0 bg-surface-container p-2 rounded-full mt-1">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">apartment</span>
+</div>
+<div class="ml-4 flex-1">
+<div class="flex justify-between items-start">
+<h3 class="font-title-lg text-title-lg text-on-surface">New Listing Match</h3>
+<span class="font-label-sm text-label-sm text-on-surface-variant">3h ago</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">A new commercial plot matching your saved criteria 'Industrial Zone, 5000 sqft' has been listed.</p>
+<div class="mt-3 flex items-center space-x-2">
+<img class="w-16 h-16 object-cover rounded-lg" data-alt="A modern industrial warehouse plot viewed from above, clear blue sky, concrete pavement, high-end commercial real estate photography style, sharp focus, bright daylight." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBFPDaRVeVIh7xnbXrZiF5tNaRPdYaPxdjr-fHQS9Vfvk7luNOXHKej3OPcf_cjvMzQK0YWqYhBrDAiK6iS7zQ7VldgDq1VIircyBHDKfBaIwGnc1tyW01uTLvEYUanVPwNUTlNRssc78uWuXWepnwRZ0WX3wgy_xEchJ_sb_R796NQzJnfa8TP3_VD8C0JQi_XjwtouSRzZpISJRI5lEa6YJ4zkI8FwRe3VKNO1E5Sf_LOmbHgjbL4KA">
+<button class="text-primary font-label-md text-label-md bg-surface-container-low rounded-lg px-4 py-2 hover:bg-surface-container-high transition-colors">View Listing</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Notification Card: Read, Service -->
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant opacity-80">
+<div class="flex items-start">
+<div class="flex-shrink-0 bg-surface-container p-2 rounded-full mt-1">
+<span class="material-symbols-outlined text-primary">engineering</span>
+</div>
+<div class="ml-4 flex-1">
+<div class="flex justify-between items-start">
+<h3 class="font-title-lg text-title-lg text-on-surface">Architect Consult Confirmed</h3>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Yesterday</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Your appointment with Sharma Associates is confirmed for Oct 24, 10:00 AM.</p>
+</div>
+</div>
+</div>
+<!-- Notification Card: Read, System -->
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant opacity-80">
+<div class="flex items-start">
+<div class="flex-shrink-0 bg-surface-container p-2 rounded-full mt-1">
+<span class="material-symbols-outlined text-tertiary">security</span>
+</div>
+<div class="ml-4 flex-1">
+<div class="flex justify-between items-start">
+<h3 class="font-title-lg text-title-lg text-on-surface">Password Updated</h3>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Oct 20</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Your account password was successfully changed. If this wasn't you, please contact support immediately.</p>
+</div>
+</div>
+</div>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-margin-mobile py-2 pb-safe md:hidden bg-surface-container-lowest border-t border-outline-variant shadow-lg rounded-t-xl">
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-high rounded-lg p-2 transition-colors" href="#">
+<span class="material-symbols-outlined">home</span>
+<span class="font-label-sm text-label-sm mt-1">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-high rounded-lg p-2 transition-colors" href="#">
+<span class="material-symbols-outlined">explore</span>
+<span class="font-label-sm text-label-sm mt-1">Explore</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-high rounded-lg p-2 transition-colors" href="#">
+<span class="material-symbols-outlined">favorite</span>
+<span class="font-label-sm text-label-sm mt-1">Saved</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-high rounded-lg p-2 transition-colors" href="#">
+<span class="material-symbols-outlined">receipt_long</span>
+<span class="font-label-sm text-label-sm mt-1">Orders</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-full px-4 py-1 scale-90 duration-150" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">person</span>
+<span class="font-label-sm text-label-sm mt-1">Profile</span>
+</a>
+</nav>
+</body></html>

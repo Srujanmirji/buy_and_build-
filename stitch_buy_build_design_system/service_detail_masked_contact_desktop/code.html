@@ -1,0 +1,315 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Service Detail - Masked Contact (Desktop)</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<style>
+        .material-symbols-outlined {
+            font-family: 'Material Symbols Outlined';
+            font-weight: normal;
+            font-style: normal;
+            font-size: 24px;
+            line-height: 1;
+            letter-spacing: normal;
+            text-transform: none;
+            display: inline-block;
+            white-space: nowrap;
+            word-wrap: normal;
+            direction: ltr;
+            -webkit-font-feature-settings: 'liga';
+            -webkit-font-smoothing: antialiased;
+        }
+        .blur-sm {
+            filter: blur(4px);
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-surface": "#191c1d",
+                        "secondary-fixed-dim": "#feba39",
+                        "inverse-surface": "#2e3132",
+                        "on-tertiary-fixed": "#0f1c2c",
+                        "tertiary-container": "#5f6c7f",
+                        "secondary-fixed": "#ffdeac",
+                        "on-secondary-fixed-variant": "#5f4100",
+                        "primary-fixed-dim": "#7cd7c2",
+                        "secondary-container": "#feba39",
+                        "secondary": "#7e5700",
+                        "outline-variant": "#bdc9c5",
+                        "on-primary-fixed": "#00201a",
+                        "primary-container": "#087968",
+                        "tertiary-fixed": "#d6e3fa",
+                        "on-primary-fixed-variant": "#005144",
+                        "surface-container-high": "#e6e8e9",
+                        "surface-container": "#eceeef",
+                        "error": "#ba1a1a",
+                        "on-primary-container": "#a3fee9",
+                        "on-tertiary-fixed-variant": "#3b4859",
+                        "on-background": "#191c1d",
+                        "surface-bright": "#f8fafb",
+                        "primary-fixed": "#98f3de",
+                        "on-secondary": "#ffffff",
+                        "error-container": "#ffdad6",
+                        "surface-dim": "#d8dadb",
+                        "surface-tint": "#006b5b",
+                        "outline": "#6e7a76",
+                        "on-tertiary-container": "#e4edff",
+                        "tertiary-fixed-dim": "#bac7dd",
+                        "primary": "#005e50",
+                        "on-tertiary": "#ffffff",
+                        "inverse-primary": "#7cd7c2",
+                        "surface-container-low": "#f2f4f5",
+                        "on-primary": "#ffffff",
+                        "on-error-container": "#93000a",
+                        "on-error": "#ffffff",
+                        "on-secondary-container": "#6f4c00",
+                        "surface-variant": "#e1e3e4",
+                        "inverse-on-surface": "#eff1f2",
+                        "background": "#f8fafb",
+                        "surface": "#f8fafb",
+                        "surface-container-highest": "#e1e3e4",
+                        "on-surface-variant": "#3e4946",
+                        "on-secondary-fixed": "#281900",
+                        "tertiary": "#475466",
+                        "surface-container-lowest": "#ffffff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "stack-sm": "8px",
+                        "gutter": "24px",
+                        "stack-md": "16px",
+                        "margin-mobile": "16px",
+                        "margin-desktop": "64px",
+                        "stack-lg": "32px",
+                        "unit": "4px",
+                        "container-max": "1280px"
+                    },
+                    "fontFamily": {
+                        "headline-lg-mobile": ["Manrope"],
+                        "headline-lg": ["Manrope"],
+                        "headline-md": ["Manrope"],
+                        "label-md": ["Inter"],
+                        "body-md": ["Inter"],
+                        "title-lg": ["Manrope"],
+                        "display-lg": ["Manrope"],
+                        "body-sm": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "body-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "label-md": ["14px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-surface text-on-surface min-h-screen flex flex-col font-body-md antialiased">
+<!-- Top Navigation Bar -->
+<nav class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-margin-desktop h-20 bg-surface-container-lowest dark:bg-on-surface border-b border-outline-variant dark:border-outline shadow-sm">
+<div class="flex items-center gap-gutter">
+<span class="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed-dim tracking-tight">Buy &amp; Build</span>
+<div class="hidden md:flex gap-stack-lg ml-stack-lg">
+<a class="font-title-lg text-title-lg text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed-dim transition-colors" href="#">Properties</a>
+<a class="font-title-lg text-title-lg text-primary dark:text-primary-fixed-dim border-b-2 border-primary dark:border-primary-fixed-dim pb-1 opacity-80 transition-all duration-200" href="#">Services</a>
+<a class="font-title-lg text-title-lg text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed-dim transition-colors" href="#">Materials</a>
+<a class="font-title-lg text-title-lg text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed-dim transition-colors" href="#">Projects</a>
+</div>
+</div>
+<div class="flex items-center gap-stack-md">
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-colors" data-icon="notifications">notifications</span>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-colors" data-icon="favorite">favorite</span>
+<button class="bg-primary text-on-primary font-label-md text-label-md px-stack-md py-stack-sm rounded-full hover:bg-primary-container hover:text-on-primary-container transition-colors h-11 flex items-center justify-center min-w-[100px]">
+                List Item
+            </button>
+<img alt="User profile" class="w-10 h-10 rounded-full border border-outline-variant object-cover ml-stack-sm cursor-pointer" data-alt="A small, circular avatar image of a professional man in a business casual outfit, smiling slightly against a neutral light grey background. High-key lighting, modern corporate style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDZAM4cKR8eoBo-NpSXclKo-srVIW4VMuB5mKSydL8DgQnEIzh2xp2O7jE0uVX-K-a1MdSIaNio-fzg2OXvfMxZV5uUrvvDU48nKc8-obNhd0J49S-6tC3vMvjzq_dz9uTK880eSPreSseW7Rg-2O1PaPWpB9Zr1qw1WddK1WmDx5ew_RPwEcaslLZnQPM2yIdnQC1f5HmHPJw_-DuE4KkVdICDQOhFqUtnTABik-j4c-alOBCzfqTVtw">
+</div>
+</nav>
+<!-- Main Content Canvas -->
+<main class="mt-20 flex-grow px-margin-desktop py-stack-lg max-w-container-max mx-auto w-full grid grid-cols-12 gap-gutter">
+<!-- Breadcrumb -->
+<div class="col-span-12 mb-stack-sm flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm">
+<a class="hover:text-primary" href="#">Home</a>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<a class="hover:text-primary" href="#">Services</a>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<span class="text-on-surface font-medium">ArchTech Design Solutions</span>
+</div>
+<!-- Left Column: Service Details (Bento Grid Style) -->
+<div class="col-span-12 lg:col-span-8 flex flex-col gap-stack-lg">
+<!-- Header Section -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-stack-lg shadow-[0px_4px_20px_rgba(16,29,45,0.05)]">
+<div class="flex justify-between items-start">
+<div>
+<div class="flex items-center gap-stack-sm mb-stack-sm">
+<span class="bg-[#EAF7F4] text-primary font-label-sm text-label-sm px-3 py-1 rounded-full">Architecture</span>
+<span class="bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm px-3 py-1 rounded-full flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">verified</span> Verified Partner
+                            </span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface mb-stack-sm">ArchTech Design Solutions</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">Premium architectural and structural design firm specializing in commercial and high-end residential projects across urban centers.</p>
+</div>
+<div class="flex gap-2">
+<button class="w-10 h-10 rounded-full border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-primary hover:border-primary transition-colors">
+<span class="material-symbols-outlined">share</span>
+</button>
+</div>
+</div>
+<!-- Metrics -->
+<div class="flex gap-gutter mt-stack-lg pt-stack-lg border-t border-outline-variant">
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mb-1">Rating</div>
+<div class="flex items-center gap-1 font-title-lg text-title-lg text-on-surface">
+<span class="material-symbols-outlined text-secondary-fixed-dim" style="font-variation-settings: 'FILL' 1;">star</span> 4.9 <span class="font-body-sm text-body-sm text-on-surface-variant font-normal">(124 reviews)</span>
+</div>
+</div>
+<div class="w-px bg-outline-variant"></div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mb-1">Projects Completed</div>
+<div class="font-title-lg text-title-lg text-on-surface">300+</div>
+</div>
+<div class="w-px bg-outline-variant"></div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mb-1">Location</div>
+<div class="font-title-lg text-title-lg text-on-surface flex items-center gap-1">
+<span class="material-symbols-outlined text-[20px]">location_on</span> Mumbai, MH
+                        </div>
+</div>
+</div>
+</div>
+<!-- Portfolio Gallery Preview (Asymmetric Layout) -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-stack-lg shadow-[0px_4px_20px_rgba(16,29,45,0.05)]">
+<div class="flex justify-between items-center mb-stack-md">
+<h2 class="font-title-lg text-title-lg text-on-surface">Portfolio Preview</h2>
+<a class="font-label-md text-label-md text-primary hover:underline" href="#">View All (24)</a>
+</div>
+<div class="grid grid-cols-3 gap-unit h-[300px]">
+<div class="col-span-2 row-span-2 relative rounded-l-lg overflow-hidden cursor-pointer group">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="A striking modern commercial building exterior with a glass facade reflecting a bright blue sky. The architecture is sharp and angular, set against a pristine, sunlit urban environment. High resolution, architectural photography style, premium light mode aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCSqUgNSUxt1RSCvgsFjxlOD-S2ccSc46hxCwQw1Memb4J5HbEcKkWt6a3_053Dt4oLXo0fAW_yzYFxzGZEdgZAjjILF5Ty-_qu_caCWYA1ujCrm48idYCq0dYzaDkW6jnJt8cxbSncX98VI9Nq4kO_KZF4WG1tKn2ICdSb1mTBA0DjBvOXmw8Ax14Zn_obgU7lb4CxmUQZWhvxMbU5-GQBtvi_D5XpAC3S2Awq6UPjNLmEsmfo5EwF3Q">
+<div class="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors"></div>
+</div>
+<div class="col-span-1 row-span-1 relative rounded-tr-lg overflow-hidden cursor-pointer group">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Interior shot of a luxurious, minimalist office lobby. Featuring polished concrete floors, extensive use of white marble, and a dramatic sculptural staircase. Natural light floods in from tall windows. Bright, modern corporate atmosphere." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAWQEIaMsQZ_oU28KIZqfurTJcv6rh5lRf334wv67bKne6tP4-YpfEbQojuVoIUH2L65b2p6Ha7BqzUNZcSnjsH4XL9l7ck5mtBkdLxasswOa1Net9rmz3AJcGgyOpG3_7tjNADsgI7kH9j0-1Rgb-uXY5EdC9wWrzOUJsRSnZXPFWz25YzlYIUL-0iZw_f1ahqAbAb7t41fzhZ699Pnv06IgL7yIVv_I53rGW1Onz9HlyJ04nXmyCnrg">
+<div class="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors"></div>
+</div>
+<div class="col-span-1 row-span-1 relative rounded-br-lg overflow-hidden cursor-pointer group">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Close up architectural detail showing the intersection of smooth white concrete and warm natural wood slatted panels on a modern building exterior. Clean lines, soft shadows, conveying precision and premium materials." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAWLQ6dKpZLPx0Ck13Rda-H8-SLzHRJiwJ9Ph938PrAr96IoXO974B3IpHtYgZat9W1JM7r0DCIydqRzivIPGDSucU8tTOGEY7Op8jFWT_u8pN8o5bJ78-ByzWRTo8DwJqVt45o6BpRte803A8ooKGiey5Ny6FdCrNmea323C8Hn0J_2WEU6w_otSWzN5zFKsORnZY03HasaF3rDuor69zkdXekxWFQlJCnxyKbxPjjLIbD9_WARPIb9g">
+<div class="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+<span class="font-title-lg text-title-lg text-white font-medium">+21</span>
+</div>
+</div>
+</div>
+</div>
+<!-- About Section -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-stack-lg shadow-[0px_4px_20px_rgba(16,29,45,0.05)]">
+<h2 class="font-title-lg text-title-lg text-on-surface mb-stack-md">About the Provider</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mb-stack-md leading-relaxed">
+                     With over 15 years of experience in the Indian real estate and construction sector, ArchTech Design Solutions provides comprehensive architectural services from conceptualization to final structural detailing. Our team of 40+ certified architects and engineers ensure that every project meets the highest standards of safety, sustainability, and aesthetic brilliance.
+                 </p>
+<div class="grid grid-cols-2 gap-stack-md mt-stack-md">
+<div class="flex items-start gap-stack-sm">
+<span class="material-symbols-outlined text-primary mt-1">task_alt</span>
+<div>
+<h3 class="font-label-md text-label-md text-on-surface">Structural Engineering</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Seismic-resistant designs and load optimization.</p>
+</div>
+</div>
+<div class="flex items-start gap-stack-sm">
+<span class="material-symbols-outlined text-primary mt-1">task_alt</span>
+<div>
+<h3 class="font-label-md text-label-md text-on-surface">Landscape Design</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Integration of built environments with nature.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column: Masked Contact Card (Glassmorphism & Subscription Prompts) -->
+<div class="col-span-12 lg:col-span-4 flex flex-col gap-stack-lg">
+<!-- The Masked Contact Card -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-stack-lg shadow-[0px_4px_20px_rgba(16,29,45,0.05)] sticky top-28">
+<div class="flex items-center gap-stack-md mb-stack-md pb-stack-md border-b border-outline-variant">
+<div class="w-16 h-16 rounded-full bg-surface-container-high flex items-center justify-center border border-outline-variant overflow-hidden">
+<span class="material-symbols-outlined text-on-surface-variant text-[32px]">domain</span>
+</div>
+<div>
+<h3 class="font-title-lg text-title-lg text-on-surface">Contact Information</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Direct line to primary consultant</p>
+</div>
+</div>
+<!-- Masked Phone Number Display -->
+<div class="relative bg-surface-container-low rounded-lg p-stack-md mb-stack-lg border border-outline-variant overflow-hidden">
+<div class="flex items-center gap-stack-md">
+<span class="material-symbols-outlined text-tertiary">call</span>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Phone Number</div>
+<div class="font-headline-md text-headline-md text-on-surface tracking-wider mt-1 select-none flex items-center gap-1"><span class="">+91</span> <span class="blur-sm opacity-60">98••• ••</span><span class="">210</span></div>
+</div>
+</div>
+<!-- Overlay Gradient to emphasize hidden state -->
+<div class="absolute inset-0 bg-gradient-to-r from-transparent via-surface-container-low/50 to-surface-container-low pointer-events-none"></div>
+</div>
+<!-- Masked Email Display -->
+<div class="relative bg-surface-container-low rounded-lg p-stack-md mb-stack-lg border border-outline-variant overflow-hidden">
+<div class="flex items-center gap-stack-md">
+<span class="material-symbols-outlined text-tertiary">mail</span>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Email Address</div>
+<div class="font-body-md text-body-md text-on-surface tracking-wider mt-1 select-none flex items-center gap-1">
+<span class="blur-sm opacity-60">contact@archtech</span>
+<span class="">.com</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Call to Action -->
+<div class="bg-[#FFF6DE] rounded-lg p-stack-md border border-[#feba39]/30 text-center relative overflow-hidden">
+<!-- Subtle background pattern for premium feel -->
+<div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(#7e5700 1px, transparent 1px); background-size: 8px 8px;"></div>
+<div class="relative z-10 flex flex-col items-center">
+<span class="material-symbols-outlined text-[#7e5700] mb-2 text-[32px]" style="font-variation-settings: 'FILL' 1;">workspace_premium</span>
+<h4 class="font-title-lg text-title-lg text-on-secondary-fixed-variant mb-1">Unlock Direct Contact</h4>
+<p class="font-body-sm text-body-sm text-on-secondary-fixed-variant/80 mb-stack-md max-w-[250px]">Upgrade to Buy &amp; Build Premium to instantly reveal direct provider contact details.</p>
+<button class="w-full bg-[#7e5700] text-white font-label-md text-label-md h-12 rounded-lg flex items-center justify-center gap-2 hover:bg-[#5f4100] transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">lock_open</span>
+                            Reveal Contact Info
+                        </button>
+<a class="mt-stack-sm font-label-sm text-label-sm text-[#7e5700] hover:underline" href="#">View Premium Plans</a>
+</div>
+</div>
+</div>
+<!-- Secondary Info Box -->
+<div class="bg-surface-bright rounded-xl border border-outline-variant p-stack-md shadow-sm">
+<div class="flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm mb-2">
+<span class="material-symbols-outlined text-[16px]">info</span>
+                    Response Time
+                </div>
+<p class="font-body-md text-body-md text-on-surface">Usually responds within <span class="font-medium text-primary">2 hours</span> during business days.</p>
+</div>
+</div>
+</main>
+
+
+</body></html>

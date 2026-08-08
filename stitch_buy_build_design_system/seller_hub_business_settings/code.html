@@ -1,0 +1,378 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Seller Settings - Buy &amp; Build</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "outline-variant": "#bdc9c5",
+                      "secondary-fixed-dim": "#feba39",
+                      "on-primary-fixed": "#00201a",
+                      "surface-tint": "#006b5b",
+                      "on-surface-variant": "#3e4946",
+                      "tertiary-fixed-dim": "#bac7dd",
+                      "on-secondary-fixed-variant": "#5f4100",
+                      "inverse-on-surface": "#eff1f2",
+                      "background": "#f8fafb",
+                      "primary-fixed": "#98f3de",
+                      "surface-bright": "#f8fafb",
+                      "on-tertiary-fixed": "#0f1c2c",
+                      "surface-container": "#eceeef",
+                      "on-error": "#ffffff",
+                      "inverse-primary": "#7cd7c2",
+                      "on-surface": "#191c1d",
+                      "surface-container-high": "#e6e8e9",
+                      "on-primary-fixed-variant": "#005144",
+                      "secondary-fixed": "#ffdeac",
+                      "on-error-container": "#93000a",
+                      "surface": "#f8fafb",
+                      "primary-fixed-dim": "#7cd7c2",
+                      "inverse-surface": "#2e3132",
+                      "tertiary-fixed": "#d6e3fa",
+                      "on-secondary-container": "#6f4c00",
+                      "on-primary": "#ffffff",
+                      "on-primary-container": "#a3fee9",
+                      "on-tertiary-container": "#e4edff",
+                      "tertiary-container": "#5f6c7f",
+                      "tertiary": "#475466",
+                      "surface-variant": "#e1e3e4",
+                      "on-tertiary-fixed-variant": "#3b4859",
+                      "primary-container": "#087968",
+                      "on-background": "#191c1d",
+                      "on-secondary": "#ffffff",
+                      "surface-container-lowest": "#ffffff",
+                      "error-container": "#ffdad6",
+                      "secondary-container": "#feba39",
+                      "primary": "#005e50",
+                      "on-tertiary": "#ffffff",
+                      "surface-container-low": "#f2f4f5",
+                      "secondary": "#7e5700",
+                      "outline": "#6e7a76",
+                      "on-secondary-fixed": "#281900",
+                      "error": "#ba1a1a",
+                      "surface-dim": "#d8dadb",
+                      "surface-container-highest": "#e1e3e4"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "stack-lg": "32px",
+                      "unit": "4px",
+                      "container-max": "1280px",
+                      "margin-desktop": "64px",
+                      "gutter": "24px",
+                      "stack-sm": "8px",
+                      "stack-md": "16px",
+                      "margin-mobile": "16px"
+              },
+              "fontFamily": {
+                      "headline-md": [
+                              "Manrope"
+                      ],
+                      "body-sm": [
+                              "Inter"
+                      ],
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "Manrope"
+                      ],
+                      "body-lg": [
+                              "Inter"
+                      ],
+                      "title-lg": [
+                              "Manrope"
+                      ],
+                      "display-lg": [
+                              "Manrope"
+                      ],
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "headline-lg-mobile": [
+                              "Manrope"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "headline-md": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "body-sm": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "label-sm": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-lg": [
+                              "32px",
+                              {
+                                      "lineHeight": "40px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-lg": [
+                              "18px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "title-lg": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "display-lg": [
+                              "48px",
+                              {
+                                      "lineHeight": "56px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "label-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.01em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "headline-lg-mobile": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-md": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "400"
+                              }
+                      ]
+              },
+              boxShadow: {
+                  'premium': '0px 4px 20px rgba(16, 29, 45, 0.05)',
+              }
+            },
+          }
+        }
+      </script>
+<style>
+          .material-symbols-outlined {
+            font-family: 'Material Symbols Outlined';
+            font-weight: normal;
+            font-style: normal;
+            font-size: 24px;
+            line-height: 1;
+            letter-spacing: normal;
+            text-transform: none;
+            display: inline-block;
+            white-space: nowrap;
+            word-wrap: normal;
+            direction: ltr;
+            font-feature-settings: 'liga';
+            -webkit-font-feature-settings: 'liga';
+            -webkit-font-smoothing: antialiased;
+          }
+          
+          /* Hide scrollbar for clean look */
+          ::-webkit-scrollbar {
+              width: 8px;
+          }
+          ::-webkit-scrollbar-track {
+              background: transparent;
+          }
+          ::-webkit-scrollbar-thumb {
+              background: #e1e3e4;
+              border-radius: 4px;
+          }
+          ::-webkit-scrollbar-thumb:hover {
+              background: #bdc9c5;
+          }
+      </style>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen flex">
+<!-- SideNavBar -->
+<nav class="hidden md:flex h-screen w-64 fixed left-0 top-0 border-r border-outline-variant shadow-sm bg-surface flex-col py-stack-lg px-stack-md z-20">
+<div class="mb-stack-lg px-4 flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container font-bold overflow-hidden">
+<img alt="Seller Profile Avatar" class="w-full h-full object-cover" data-alt="A clean, modern geometric logo for a construction materials supplier, featuring a stylized building block motif in teal and grey on a white background. Sharp lines, corporate aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDuav6aAm0rBzRNenQA3fqnMK83VXSwS_no9dKYdmlM8_kHyiHOEqEkxioojELs_MBx7Fvn_oPOaOPWd3UCOSXWNprPTUnDVmIx17xmnM38qJ_f_rzL5AveU3XjJiy5ePuW4KSvS_5p0yS9_1HkZ9NRahYwU6gwwicnXGeZaxUrYi_31vbwFBvC_xU31FBEjt86oPzdapNu8DtmW7OCwOrNV8MvbFV-3-rSXQNdiJ6njWMYl4My8-4fZA">
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-primary">Buy &amp; Build</h1>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Seller Portal</p>
+</div>
+</div>
+<div class="flex-1 flex flex-col gap-2">
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-highest transition-colors rounded-lg transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-label-md text-label-md">Overview</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-highest transition-colors rounded-lg transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="inventory_2">inventory_2</span>
+<span class="font-label-md text-label-md">Inventory</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-highest transition-colors rounded-lg transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="person_search">person_search</span>
+<span class="font-label-md text-label-md">Leads</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-highest transition-colors rounded-lg transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="payments">payments</span>
+<span class="font-label-md text-label-md">Sales</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 bg-primary-container text-on-primary-container rounded-lg transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="settings" data-weight="fill" style="font-variation-settings: 'FILL' 1;">settings</span>
+<span class="font-label-md text-label-md">Settings</span>
+</a>
+</div>
+<div class="mt-auto px-4">
+<button class="w-full h-12 bg-primary text-on-primary rounded-lg font-label-md text-label-md flex items-center justify-center gap-2 hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-sm">
+<span class="material-symbols-outlined" data-icon="add">add</span>
+                Add Listing
+            </button>
+</div>
+</nav>
+<!-- Main Content Area -->
+<div class="flex-1 md:ml-64 flex flex-col min-h-screen">
+<!-- TopAppBar -->
+<header class="fixed top-0 right-0 w-full md:w-[calc(100%-16rem)] h-16 bg-surface-container-lowest border-b border-outline-variant z-10 flex justify-between items-center px-margin-mobile md:px-margin-desktop">
+<div class="flex items-center md:hidden gap-3">
+<span class="material-symbols-outlined text-primary cursor-pointer" data-icon="menu">menu</span>
+<h1 class="font-headline-md text-headline-md font-bold text-primary">Buy &amp; Build</h1>
+</div>
+<div class="hidden md:block">
+<h2 class="font-title-lg text-title-lg text-primary">Seller Dashboard</h2>
+</div>
+<div class="flex items-center gap-4">
+<div class="relative hidden sm:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline" data-icon="search">search</span>
+<input class="w-64 h-10 pl-10 pr-4 bg-surface-container-low border border-outline-variant rounded-full font-body-sm text-body-sm focus:border-primary focus:ring-0 transition-colors" placeholder="Search settings..." type="text">
+</div>
+<span class="material-symbols-outlined text-on-surface-variant hover:text-primary cursor-pointer transition-opacity active:opacity-70" data-icon="notifications">notifications</span>
+<span class="material-symbols-outlined text-on-surface-variant hover:text-primary cursor-pointer transition-opacity active:opacity-70" data-icon="help_outline">help_outline</span>
+<img alt="User Avatar" class="w-8 h-8 rounded-full object-cover border border-outline-variant ml-2" data-alt="A professional headshot of a business executive in a modern office setting. Crisp lighting, wearing a smart casual blazer, conveying trust and reliability." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCCBDx3ZgtXQH9qs-c1gONYjCQ8jzypEOiUnDIVC3twPOgxhDCuv_5_SOD6VAEFpv0xe8pFxmDALS6MdG5kWUJ-znlMysTM3s9iCQdKTeJaVT_sUJoIrfZn_H9zwcdGgoQs43MTwLa9kko5tO6-pnPL1UHLM2HLfsftjAwVlmboO6NSVx18jadUIS_t6Fn7jx47POmkQP2g-zWb4z2aZp3yCbywJpauGQBUwwGtqUA2wFNeQeMWbUWpzA">
+</div>
+</header>
+<!-- Page Content -->
+<main class="flex-1 mt-16 p-margin-mobile md:p-margin-desktop bg-background overflow-y-auto">
+<div class="max-w-container-max mx-auto">
+<!-- Page Header -->
+<div class="mb-stack-lg">
+<h1 class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface mb-2">Settings</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant">Manage your business profile, coverage, and financial details.</p>
+</div>
+<!-- Settings Layout: Grid (Sidebar + Content) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+<!-- Settings Navigation Sidebar (Inner) -->
+<aside class="lg:col-span-3">
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-4 shadow-premium sticky top-24">
+<nav class="flex flex-col gap-1">
+<a class="px-4 py-3 bg-surface-container text-primary font-label-md text-label-md rounded-lg flex items-center gap-3" href="#business-profile">
+<span class="material-symbols-outlined" data-icon="storefront" data-weight="fill" style="font-variation-settings: 'FILL' 1;">storefront</span>
+                                    Business Profile
+                                </a>
+<a class="px-4 py-3 text-on-surface-variant hover:bg-surface-container-low font-label-md text-label-md rounded-lg flex items-center gap-3 transition-colors" href="#delivery-coverage">
+<span class="material-symbols-outlined" data-icon="local_shipping">local_shipping</span>
+                                    Delivery Coverage
+                                </a>
+<a class="px-4 py-3 text-on-surface-variant hover:bg-surface-container-low font-label-md text-label-md rounded-lg flex items-center gap-3 transition-colors" href="#financials">
+<span class="material-symbols-outlined" data-icon="account_balance">account_balance</span>
+                                    Financials
+                                </a>
+<a class="px-4 py-3 text-on-surface-variant hover:bg-surface-container-low font-label-md text-label-md rounded-lg flex items-center gap-3 transition-colors" href="#security">
+<span class="material-symbols-outlined" data-icon="security">security</span>
+                                    Security
+                                </a>
+</nav>
+</div>
+</aside>
+<!-- Settings Content Area -->
+<div class="lg:col-span-9 flex flex-col gap-stack-lg">
+<!-- Section: Business Profile -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-premium p-6 md:p-8 scroll-mt-24" id="business-profile">
+<div class="border-b border-outline-variant pb-4 mb-6 flex justify-between items-center">
+<div>
+<h2 class="font-title-lg text-title-lg text-on-surface">Business Profile</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Update your company information and contact details.</p>
+</div>
+<button class="h-10 px-4 bg-surface-container-low hover:bg-surface-container border border-outline-variant rounded-lg font-label-md text-label-md text-on-surface transition-colors">
+                                    Edit Profile
+                                </button>
+</div>
+<div class="flex flex-col md:flex-row gap-8 mb-8">
+<div class="w-32 h-32 rounded-lg bg-surface-container-low border border-outline-variant flex flex-col items-center justify-center shrink-0 overflow-hidden relative group cursor-pointer">
+<img alt="Company Logo" class="w-full h-full object-cover" data-alt="A high-quality close-up of a brushed steel corporate logo plaque. Modern industrial design, sleek silver tones against a white wall background. Professional lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBBVsXowZVGCuFxz04_Q2uBt1VbNQCLzRQCN4QFaXnQk2kiZpQq5b-7vwCB_uyAsG2DMnEEjVqwx_xiWuQsl2VOr6zk77_aEvVN8hNawA7oYuf7oDxeU0tPyJM7O9M0HxcSHMcruJzQIA9ReZR78ruTUxa6WUhSmdZQDLr4uaZbVrwJ4GmVm2xdYf9JrJLI7ZI05eFQ9vANeeeCIsiqURvcDZ5c1FCBVocMA9Y1BYe1ZY7GlBtnE4LaqA">
+<div class="absolute inset-0 bg-on-surface/50 hidden group-hover:flex items-center justify-center transition-all">
+<span class="material-symbols-outlined text-on-primary" data-icon="photo_camera">photo_camera</span>
+</div>
+</div>
+<div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-6">
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Legal Business Name</label>
+<input class="w-full h-12 px-3 border border-outline-variant rounded-lg bg-surface focus:border-primary focus:ring-0 font-body-md text-body-md text-on-surface transition-colors" disabled="" type="text" value="Apex Construction Materials Pvt. Ltd.">
+</div>
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Trading Name (DBA)</label>
+<input class="w-full h-12 px-3 border border-outline-variant rounded-lg bg-surface-container-lowest focus:border-primary focus:ring-0 font-body-md text-body-md text-on-surface transition-colors" type="text" value="Apex BuildMart">
+</div>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<div class="md:col-span-2">
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Registered Address</label>
+<input class="w-full h-12 px-3 border border-outline-variant rounded-lg bg-surface-container-lowest focus:border-primary focus:ring-0 font-body-md text-body-md text-on-surface transition-colors mb-4" type="text" value="Plot 45, Phase 2, Industrial Area">
+</div>
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">City</label>
+<input class="w-full h-12 px-3 border border-outline-variant rounded-lg bg-surface-container-lowest focus:border-primary focus:ring-0 font-body-md text-body-md text-on-surface transition-colors" type="text" value="Mumbai">
+</div>
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">PIN Code</label>
+<input class="w-full h-12 px-3 border border-outline-variant rounded-lg bg-surface-container-lowest focus:border-primary focus:ring-0 font-body-md text-body-md text-on-surface transition-colors" type="text" value="400093">
+</div>
+</div>
+<div class="mt-8 flex justify-end">
+<button class="h-11 px-6 bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-sm">
+                                    Save Changes
+                                </button>
+</div>
+</section>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

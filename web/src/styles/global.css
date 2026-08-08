@@ -1,0 +1,42 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-surface: #f8fafb;
+    --color-surface-container: #ffffff;
+    --color-primary: #005e50;
+    --color-on-primary: #ffffff;
+    --color-text-primary: #101d2d;
+    --color-text-secondary: #3e4946;
+  }
+
+  html {
+    font-family:
+      'Inter',
+      system-ui,
+      -apple-system,
+      sans-serif;
+    color: var(--color-text-primary);
+    background-color: var(--color-surface);
+  }
+
+  /* Accessible visible focus indicator */
+  :focus-visible {
+    outline: 2px solid #005e50;
+    outline-offset: 2px;
+  }
+}
+
+/* Reduced motion preference support */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

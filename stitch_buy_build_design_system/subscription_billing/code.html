@@ -1,0 +1,330 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Subscription &amp; Billing - Buy &amp; Build</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-tertiary-container": "#e4edff",
+                    "secondary": "#7e5700",
+                    "background": "#f8fafb",
+                    "surface-tint": "#006b5b",
+                    "outline-variant": "#bdc9c5",
+                    "on-surface": "#191c1d",
+                    "secondary-fixed-dim": "#feba39",
+                    "surface-container": "#eceeef",
+                    "secondary-container": "#feba39",
+                    "tertiary": "#475466",
+                    "on-error": "#ffffff",
+                    "on-background": "#191c1d",
+                    "inverse-primary": "#7cd7c2",
+                    "error": "#ba1a1a",
+                    "tertiary-fixed-dim": "#bac7dd",
+                    "surface-container-lowest": "#ffffff",
+                    "surface-bright": "#f8fafb",
+                    "surface-container-highest": "#e1e3e4",
+                    "on-secondary-fixed-variant": "#5f4100",
+                    "on-primary-fixed": "#00201a",
+                    "on-tertiary-fixed-variant": "#3b4859",
+                    "surface-container-low": "#f2f4f5",
+                    "tertiary-fixed": "#d6e3fa",
+                    "on-secondary-container": "#6f4c00",
+                    "error-container": "#ffdad6",
+                    "on-primary-fixed-variant": "#005144",
+                    "inverse-on-surface": "#eff1f2",
+                    "surface-dim": "#d8dadb",
+                    "on-primary-container": "#a3fee9",
+                    "inverse-surface": "#2e3132",
+                    "primary-fixed-dim": "#7cd7c2",
+                    "on-surface-variant": "#3e4946",
+                    "on-secondary-fixed": "#281900",
+                    "on-error-container": "#93000a",
+                    "on-secondary": "#ffffff",
+                    "surface-variant": "#e1e3e4",
+                    "on-tertiary-fixed": "#0f1c2c",
+                    "primary": "#005e50",
+                    "outline": "#6e7a76",
+                    "surface-container-high": "#e6e8e9",
+                    "tertiary-container": "#5f6c7f",
+                    "primary-fixed": "#98f3de",
+                    "primary-container": "#087968",
+                    "on-primary": "#ffffff",
+                    "secondary-fixed": "#ffdeac",
+                    "on-tertiary": "#ffffff",
+                    "surface": "#f8fafb"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "stack-sm": "8px",
+                    "stack-md": "16px",
+                    "margin-desktop": "64px",
+                    "gutter": "24px",
+                    "margin-mobile": "16px",
+                    "container-max": "1280px",
+                    "unit": "4px",
+                    "stack-lg": "32px"
+            },
+            "fontFamily": {
+                    "display-lg": ["Manrope"],
+                    "body-sm": ["Inter"],
+                    "headline-lg": ["Manrope"],
+                    "label-sm": ["Inter"],
+                    "headline-md": ["Manrope"],
+                    "body-md": ["Inter"],
+                    "title-lg": ["Manrope"],
+                    "headline-lg-mobile": ["Manrope"],
+                    "body-lg": ["Inter"],
+                    "label-md": ["Inter"]
+            },
+            "fontSize": {
+                    "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                    "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "600"}],
+                    "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "title-lg": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                    "label-md": ["14px", {"lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500"}]
+            }
+          }
+        }
+      }
+    </script>
+<style>
+        .shadow-diffused {
+            box-shadow: 0px 4px 20px rgba(16, 29, 45, 0.05);
+        }
+        .gold-gradient {
+            background: linear-gradient(135deg, #feba39 0%, #ffdeac 100%);
+        }
+        .gold-text-gradient {
+            background: linear-gradient(135deg, #7e5700 0%, #6f4c00 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen flex flex-col md:flex-row">
+<!-- TopNavBar (Mobile Only) -->
+<header class="md:hidden bg-surface border-b border-outline-variant shadow-sm sticky top-0 z-50">
+<div class="flex justify-between items-center px-margin-mobile py-stack-md">
+<span class="text-title-lg font-display-lg font-bold text-primary">Buy &amp; Build</span>
+<div class="flex items-center gap-stack-sm">
+<span class="material-symbols-outlined text-primary cursor-pointer">notifications</span>
+<img alt="User Avatar" class="w-8 h-8 rounded-full object-cover border border-outline-variant" data-alt="A small, circular avatar image of a professional Indian male user in his 30s, smiling subtly. The background is a plain, light color to maintain a clean, corporate aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAOijKVx_yOyqMuI9B2e1CwSysVEV5B3_8C90prlTklv_ZhYbopB-FS1c9kjawZIFxBd6h61K62ejay_WHrcZTeHJgn18NlmNn5VT2Fr-XkTG7BQBPFb643kZHYaZonn2PT6wTsnXa6K4gbQyWcnpLu5m_NdbKkucZNGJ4hlGE5sQ4jVpK8YBZSJRSJe1oN-PugrpvqULeIV2OOKWXut3cRDG20JieU-HpCULGrHUksaqHg0_aesAfKog">
+</div>
+</div>
+</header>
+<!-- SideNavBar (Desktop Only) -->
+<nav class="hidden md:flex flex-col bg-surface-container-low border-r border-outline-variant h-screen w-64 fixed left-0 top-0 pt-20 pb-stack-lg z-40">
+<div class="px-gutter mb-stack-lg">
+<div class="flex items-center gap-stack-sm mb-unit">
+<img alt="User Profile" class="w-10 h-10 rounded-full object-cover border border-outline-variant" data-alt="A small, circular avatar image of a professional Indian male user in his 30s, smiling subtly. The background is a plain, light color to maintain a clean, corporate aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDKX0gtaJeFw9K1u4rHXRWKF3mJe7OMzO-cGeDZabltGAEiTlVdoG8p0nG5o52nQ8FgHyRajX-RHzcrnyyK-yA33Wihp_GMqgg-WGVXpFPCv2asWT1wMtBzsfUGRSobtYelAfm_AAClbv_fLAm6ggp8YpztsgFf22c0jLRWaII5mwwrwIxecpXH5Mjbd6JxjI5e_FqBQecO0X33jFSnucB6rUez9VMD9OSqhLoofuOYOu-rdCpWMY7ZnA">
+<div>
+<p class="font-title-lg text-title-lg text-primary">Rajesh Kumar</p>
+<p class="font-label-sm text-label-sm text-secondary">Premium Member</p>
+</div>
+</div>
+</div>
+<div class="flex flex-col gap-unit h-full">
+<a class="text-on-surface-variant hover:bg-surface-container-high px-4 py-3 mx-2 rounded-lg flex items-center gap-stack-md transition-all font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined" data-weight="regular">dashboard</span>
+                Overview
+            </a>
+<a class="text-on-surface-variant hover:bg-surface-container-high px-4 py-3 mx-2 rounded-lg flex items-center gap-stack-md transition-all font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined" data-weight="regular">person</span>
+                Profile
+            </a>
+<a class="text-on-surface-variant hover:bg-surface-container-high px-4 py-3 mx-2 rounded-lg flex items-center gap-stack-md transition-all font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined" data-weight="regular">location_on</span>
+                Saved Addresses
+            </a>
+<a class="text-on-surface-variant hover:bg-surface-container-high px-4 py-3 mx-2 rounded-lg flex items-center gap-stack-md transition-all font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined" data-weight="regular">receipt_long</span>
+                Orders
+            </a>
+<a class="bg-primary-container text-on-primary-container font-semibold rounded-lg mx-2 px-4 py-3 flex items-center gap-stack-md transition-all font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined" data-weight="fill" style="font-variation-settings: 'FILL' 1;">card_membership</span>
+                Subscription
+            </a>
+</div>
+<div class="px-gutter mt-auto">
+<button class="w-full bg-secondary-container text-on-secondary-container py-3 rounded-lg font-label-md text-label-md font-semibold hover:bg-secondary-fixed transition-colors">
+                Upgrade to Gold
+            </button>
+</div>
+</nav>
+<!-- Main Content Canvas -->
+<main class="flex-1 md:ml-64 p-margin-mobile md:p-margin-desktop bg-background min-h-screen">
+<!-- Header -->
+<div class="mb-stack-lg md:mb-12">
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-primary mb-unit">Subscription &amp; Billing</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Manage your membership plan, payment methods, and billing history.</p>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter max-w-container-max mx-auto">
+<!-- Left Column: Active Plan & Payment Methods (Takes up 2 cols on lg) -->
+<div class="lg:col-span-2 flex flex-col gap-gutter">
+<!-- Active Plan Card (Gold Accent) -->
+<section class="bg-surface-container-lowest rounded-xl border border-secondary-fixed-dim shadow-diffused p-gutter relative overflow-hidden">
+<!-- Decorative Element -->
+<div class="absolute top-0 right-0 w-32 h-32 bg-secondary-fixed-dim opacity-10 rounded-bl-full -z-0 pointer-events-none"></div>
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-stack-lg relative z-10">
+<div>
+<div class="flex items-center gap-stack-sm mb-unit">
+<span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1;">stars</span>
+<h2 class="font-title-lg text-title-lg text-on-surface font-bold">Gold Membership</h2>
+<span class="bg-secondary-fixed text-on-secondary-fixed text-label-sm font-label-sm px-2 py-1 rounded-full uppercase tracking-wide ml-2">Active</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">Billed annually. Next billing date: <span class="font-semibold text-on-surface">Oct 24, 2024</span></p>
+</div>
+<div class="mt-stack-md md:mt-0 text-right">
+<p class="font-headline-md text-headline-md text-secondary font-bold">₹14,999<span class="font-body-sm text-body-sm text-on-surface-variant font-normal">/year</span></p>
+</div>
+</div>
+<div class="border-t border-outline-variant pt-stack-md relative z-10">
+<h3 class="font-label-md text-label-md text-on-surface-variant mb-stack-sm uppercase tracking-wider">Plan Benefits</h3>
+<ul class="grid grid-cols-1 md:grid-cols-2 gap-stack-sm">
+<li class="flex items-start gap-stack-sm">
+<span class="material-symbols-outlined text-secondary text-sm mt-1">check_circle</span>
+<span class="font-body-sm text-body-sm text-on-surface">Reveal Contact Details (Unlimited)</span>
+</li>
+<li class="flex items-start gap-stack-sm">
+<span class="material-symbols-outlined text-secondary text-sm mt-1">check_circle</span>
+<span class="font-body-sm text-body-sm text-on-surface">Exclusive Material Discounts</span>
+</li>
+<li class="flex items-start gap-stack-sm">
+<span class="material-symbols-outlined text-secondary text-sm mt-1">check_circle</span>
+<span class="font-body-sm text-body-sm text-on-surface">Priority Support</span>
+</li>
+<li class="flex items-start gap-stack-sm">
+<span class="material-symbols-outlined text-secondary text-sm mt-1">check_circle</span>
+<span class="font-body-sm text-body-sm text-on-surface">Verified Badge on Profile</span>
+</li>
+</ul>
+</div>
+<div class="mt-stack-lg flex gap-stack-md relative z-10">
+<button class="bg-surface-container border border-outline-variant text-on-surface font-label-md text-label-md px-6 py-3 rounded-lg hover:bg-surface-container-high transition-colors min-h-[44px]">
+                            Cancel Plan
+                        </button>
+<button class="bg-primary text-on-primary font-label-md text-label-md px-6 py-3 rounded-lg hover:bg-primary-container hover:text-on-primary-container transition-colors min-h-[44px]">
+                            Upgrade Plan
+                        </button>
+</div>
+</section>
+<!-- Payment Methods Section -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-diffused p-gutter">
+<div class="flex justify-between items-center mb-stack-lg">
+<h2 class="font-title-lg text-title-lg text-on-surface font-bold">Payment Methods</h2>
+<button class="text-primary font-label-md text-label-md hover:underline flex items-center gap-unit">
+<span class="material-symbols-outlined text-sm">add</span>
+                            Add New
+                        </button>
+</div>
+<div class="space-y-stack-md">
+<!-- Saved Card -->
+<div class="flex items-center justify-between p-stack-md border border-outline-variant rounded-lg bg-surface hover:border-primary transition-colors cursor-pointer group relative">
+<!-- Default Indicator -->
+<div class="absolute -top-2 -right-2 bg-secondary text-on-secondary text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">Default</div>
+<div class="flex items-center gap-stack-md">
+<div class="w-12 h-8 bg-surface-container-high rounded flex items-center justify-center border border-outline-variant">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-bold">HDFC</span>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface font-semibold">HDFC Credit Card ending in •••• 4242</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Expires 12/25</p>
+</div>
+</div>
+<div class="flex gap-stack-sm opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="text-on-surface-variant hover:text-primary"><span class="material-symbols-outlined">edit</span></button>
+<button class="text-on-surface-variant hover:text-error"><span class="material-symbols-outlined">delete</span></button>
+</div>
+</div>
+<!-- UPI Option -->
+<div class="flex items-center justify-between p-stack-md border border-outline-variant rounded-lg bg-surface hover:border-primary transition-colors cursor-pointer group">
+<div class="flex items-center gap-stack-md">
+<div class="w-12 h-8 bg-surface-container-high rounded flex items-center justify-center border border-outline-variant">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-bold">UPI</span>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface font-semibold">rajesh.kumar@okhdfcbank</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Google Pay</p>
+</div>
+</div>
+<div class="flex gap-stack-sm opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="text-on-surface-variant hover:text-error"><span class="material-symbols-outlined">delete</span></button>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- Right Column: Billing History (Takes up 1 col on lg) -->
+<div class="lg:col-span-1">
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-diffused flex flex-col h-full">
+<div class="p-gutter border-b border-outline-variant">
+<h2 class="font-title-lg text-title-lg text-on-surface font-bold">Billing History</h2>
+</div>
+<div class="flex-1 overflow-y-auto p-gutter space-y-stack-md">
+<!-- Invoice Item -->
+<div class="flex justify-between items-center py-stack-sm border-b border-outline-variant last:border-0">
+<div>
+<p class="font-label-md text-label-md text-on-surface font-semibold">Oct 24, 2023</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Gold Membership - Annual</p>
+</div>
+<div class="text-right flex flex-col items-end">
+<p class="font-label-md text-label-md text-on-surface">₹14,999</p>
+<button class="text-primary font-label-sm text-label-sm flex items-center hover:underline mt-1">
+<span class="material-symbols-outlined text-[16px] mr-1">download</span> PDF
+                                 </button>
+</div>
+</div>
+<!-- Invoice Item -->
+<div class="flex justify-between items-center py-stack-sm border-b border-outline-variant last:border-0">
+<div>
+<p class="font-label-md text-label-md text-on-surface font-semibold">Oct 24, 2022</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Gold Membership - Annual</p>
+</div>
+<div class="text-right flex flex-col items-end">
+<p class="font-label-md text-label-md text-on-surface">₹12,999</p>
+<button class="text-primary font-label-sm text-label-sm flex items-center hover:underline mt-1">
+<span class="material-symbols-outlined text-[16px] mr-1">download</span> PDF
+                                 </button>
+</div>
+</div>
+<!-- Invoice Item -->
+<div class="flex justify-between items-center py-stack-sm border-b border-outline-variant last:border-0">
+<div>
+<p class="font-label-md text-label-md text-on-surface font-semibold">Oct 24, 2021</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Basic Membership - Annual</p>
+</div>
+<div class="text-right flex flex-col items-end">
+<p class="font-label-md text-label-md text-on-surface">₹4,999</p>
+<button class="text-primary font-label-sm text-label-sm flex items-center hover:underline mt-1">
+<span class="material-symbols-outlined text-[16px] mr-1">download</span> PDF
+                                 </button>
+</div>
+</div>
+</div>
+<div class="p-gutter border-t border-outline-variant bg-surface-container-low rounded-b-xl">
+<button class="w-full text-primary font-label-md text-label-md font-semibold hover:underline flex items-center justify-center gap-unit">
+                            View All History <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+</div>
+</section>
+</div>
+</div>
+</main>
+</body></html>

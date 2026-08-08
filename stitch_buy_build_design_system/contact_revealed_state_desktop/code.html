@@ -1,0 +1,346 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Contact Revealed</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-secondary-fixed-variant": "#5f4100",
+                        "on-primary-fixed": "#00201a",
+                        "tertiary": "#475466",
+                        "primary": "#005e50",
+                        "on-secondary-fixed": "#281900",
+                        "tertiary-container": "#5f6c7f",
+                        "outline-variant": "#bdc9c5",
+                        "primary-fixed-dim": "#7cd7c2",
+                        "on-secondary": "#ffffff",
+                        "surface-tint": "#006b5b",
+                        "inverse-on-surface": "#eff1f2",
+                        "surface-bright": "#f8fafb",
+                        "on-secondary-container": "#6f4c00",
+                        "surface-variant": "#e1e3e4",
+                        "surface-container": "#eceeef",
+                        "background": "#f8fafb",
+                        "surface": "#f8fafb",
+                        "surface-container-low": "#f2f4f5",
+                        "error": "#ba1a1a",
+                        "on-surface-variant": "#3e4946",
+                        "secondary-fixed-dim": "#feba39",
+                        "on-tertiary-fixed-variant": "#3b4859",
+                        "tertiary-fixed": "#d6e3fa",
+                        "on-primary": "#ffffff",
+                        "inverse-surface": "#2e3132",
+                        "tertiary-fixed-dim": "#bac7dd",
+                        "surface-dim": "#d8dadb",
+                        "primary-container": "#087968",
+                        "on-primary-fixed-variant": "#005144",
+                        "surface-container-lowest": "#ffffff",
+                        "primary-fixed": "#98f3de",
+                        "secondary-container": "#feba39",
+                        "on-error": "#ffffff",
+                        "outline": "#6e7a76",
+                        "on-surface": "#191c1d",
+                        "on-error-container": "#93000a",
+                        "on-tertiary-container": "#e4edff",
+                        "secondary-fixed": "#ffdeac",
+                        "on-primary-container": "#a3fee9",
+                        "on-background": "#191c1d",
+                        "on-tertiary": "#ffffff",
+                        "error-container": "#ffdad6",
+                        "surface-container-highest": "#e1e3e4",
+                        "surface-container-high": "#e6e8e9",
+                        "on-tertiary-fixed": "#0f1c2c",
+                        "inverse-primary": "#7cd7c2",
+                        "secondary": "#7e5700"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "stack-lg": "32px",
+                        "margin-desktop": "64px",
+                        "unit": "4px",
+                        "stack-sm": "8px",
+                        "stack-md": "16px",
+                        "margin-mobile": "16px",
+                        "gutter": "24px",
+                        "container-max": "1280px"
+                    },
+                    "fontFamily": {
+                        "label-md": ["Inter"],
+                        "headline-lg-mobile": ["Manrope"],
+                        "body-lg": ["Inter"],
+                        "display-lg": ["Manrope"],
+                        "headline-lg": ["Manrope"],
+                        "body-sm": ["Inter"],
+                        "title-lg": ["Manrope"],
+                        "headline-md": ["Manrope"],
+                        "label-sm": ["Inter"],
+                        "body-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "label-md": ["14px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-background text-on-background min-h-screen font-body-md antialiased pb-24 md:pb-0 pt-16 md:pl-72">
+<!-- Top Navigation -->
+<nav class="bg-surface-container-lowest border-b border-outline-variant shadow-[0px_4px_20px_rgba(16,29,45,0.05)] fixed top-0 w-full z-50 transition-all duration-300">
+<div class="flex justify-between items-center h-16 px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto md:ml-72">
+<div class="flex items-center gap-4">
+<span class="font-headline-md text-headline-md font-bold text-primary tracking-tight">Buy &amp; Build</span>
+</div>
+<div class="hidden md:flex items-center gap-6 flex-1 justify-end">
+<!-- Actions -->
+<div class="flex items-center gap-4">
+<button aria-label="notifications" class="p-2 text-on-surface-variant hover:text-primary transition-colors active:opacity-80 rounded-full hover:bg-surface-container-low">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">notifications</span>
+</button>
+<button aria-label="shopping_cart" class="p-2 text-on-surface-variant hover:text-primary transition-colors active:opacity-80 rounded-full hover:bg-surface-container-low">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">shopping_cart</span>
+</button>
+<button aria-label="account_circle" class="p-2 text-on-surface-variant hover:text-primary transition-colors active:opacity-80 rounded-full hover:bg-surface-container-low">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">account_circle</span>
+</button>
+</div>
+</div>
+</div>
+</nav>
+<!-- Side Navigation (Desktop) -->
+<aside class="bg-surface-container-lowest border-r border-outline-variant shadow-lg h-full w-72 fixed left-0 top-0 flex flex-col p-stack-md z-40 hidden md:flex transition-all duration-200 ease-in-out pt-24">
+<div class="mb-8 px-4 flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-surface-container-high overflow-hidden shrink-0 border border-outline-variant">
+<img alt="User Profile Avatar" class="w-full h-full object-cover" data-alt="A professional headshot of an individual, well-lit, neutral background, suitable for a corporate profile avatar. The styling aligns with a premium, trustworthy real estate and construction platform." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD24QnvoBNZvcjSJ6melKakxsCUWJ9kYn5SaRPpM5W5mylVNZpplUKHbifs5MR2fZqCDq-T_Tm1xz3YusmltvUw8VnlfMwbFFVsxcbw3o0YVlQKWfCrAQduW9_XEFOE3AEkb86Trt5bq4hWOs4tN5oBN54w7S0K4k-kLRnTWEGAk6kKLmkuCcez9dHLaENDVINIc289Ppulecxyiy6_yhkq4nI-boJcL2QqQ5YPZEimSqvLvb9PUUckxA">
+</div>
+<div class="overflow-hidden">
+<h2 class="font-title-lg text-title-lg text-on-surface truncate">Welcome back</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Premium Member</p>
+</div>
+</div>
+<button class="mb-6 mx-4 bg-primary text-on-primary font-label-md text-label-md py-3 px-4 rounded-lg hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-sm font-semibold">
+            Post a Requirement
+        </button>
+<nav class="flex-1 space-y-2 overflow-y-auto pr-2">
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg duration-200 ease-in-out group" href="#">
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface transition-colors" style="font-variation-settings: 'FILL' 0;">precision_manufacturing</span>
+<span class="font-label-md text-label-md group-hover:text-on-surface transition-colors">Materials</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 bg-primary-container text-on-primary-container font-semibold rounded-lg duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">real_estate_agent</span>
+<span class="font-label-md text-label-md">Properties</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg duration-200 ease-in-out group" href="#">
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface transition-colors" style="font-variation-settings: 'FILL' 0;">handyman</span>
+<span class="font-label-md text-label-md group-hover:text-on-surface transition-colors">Services</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg duration-200 ease-in-out group" href="#">
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface transition-colors" style="font-variation-settings: 'FILL' 0;">inventory_2</span>
+<span class="font-label-md text-label-md group-hover:text-on-surface transition-colors">Orders</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg duration-200 ease-in-out group" href="#">
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface transition-colors" style="font-variation-settings: 'FILL' 0;">favorite</span>
+<span class="font-label-md text-label-md group-hover:text-on-surface transition-colors">Wishlist</span>
+</a>
+</nav>
+<div class="mt-auto pt-4 border-t border-outline-variant space-y-2">
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg duration-200 ease-in-out group" href="#">
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface transition-colors" style="font-variation-settings: 'FILL' 0;">settings</span>
+<span class="font-label-md text-label-md group-hover:text-on-surface transition-colors">Settings</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg duration-200 ease-in-out group" href="#">
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface transition-colors" style="font-variation-settings: 'FILL' 0;">help_outline</span>
+<span class="font-label-md text-label-md group-hover:text-on-surface transition-colors">Help Center</span>
+</a>
+</div>
+</aside>
+<!-- Bottom Navigation (Mobile) -->
+<nav class="bg-surface-container-lowest border-t border-outline-variant shadow-[0px_-4px_20px_rgba(16,29,45,0.05)] fixed bottom-0 w-full z-50 rounded-t-xl flex justify-around items-center h-16 px-4 md:hidden">
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:opacity-70 scale-95 active:scale-90 transition-transform w-16" href="#">
+<span class="material-symbols-outlined mb-1" style="font-variation-settings: 'FILL' 0;">home</span>
+<span class="font-label-sm text-label-sm">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:opacity-70 scale-95 active:scale-90 transition-transform w-16" href="#">
+<span class="material-symbols-outlined mb-1" style="font-variation-settings: 'FILL' 0;">foundation</span>
+<span class="font-label-sm text-label-sm">Materials</span>
+</a>
+<a class="flex flex-col items-center justify-center text-primary font-bold hover:opacity-70 scale-95 active:scale-90 transition-transform w-16" href="#">
+<span class="material-symbols-outlined mb-1" style="font-variation-settings: 'FILL' 1;">apartment</span>
+<span class="font-label-sm text-label-sm">Properties</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:opacity-70 scale-95 active:scale-90 transition-transform w-16" href="#">
+<span class="material-symbols-outlined mb-1" style="font-variation-settings: 'FILL' 0;">construction</span>
+<span class="font-label-sm text-label-sm">Services</span>
+</a>
+</nav>
+<!-- Main Content Canvas -->
+<main class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-stack-lg">
+<!-- Breadcrumb -->
+<nav aria-label="Breadcrumb" class="flex text-on-surface-variant font-label-sm text-label-sm mb-stack-md">
+<ol class="inline-flex items-center space-x-1 md:space-x-3">
+<li class="inline-flex items-center">
+<a class="hover:text-primary transition-colors flex items-center gap-1" href="#">
+                        Home
+                    </a>
+</li>
+<li class="">
+<div class="flex items-center">
+<span class="material-symbols-outlined text-sm mx-1">chevron_right</span>
+<a class="hover:text-primary transition-colors" href="#">Properties</a>
+</div>
+</li>
+<li aria-current="page" class="">
+<div class="flex items-center">
+<span class="material-symbols-outlined text-sm mx-1">chevron_right</span>
+<span class="text-on-surface">Industrial Warehouse Plot</span>
+</div>
+</li>
+</ol>
+</nav>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+<!-- Left Column: Property Details -->
+<div class="lg:col-span-8 space-y-stack-lg">
+<!-- Hero Image Section -->
+<div class="rounded-xl overflow-hidden border border-outline-variant shadow-[0px_4px_20px_rgba(16,29,45,0.05)] relative group h-64 md:h-96">
+<img alt="Property Hero Image" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" data-alt="A wide-angle, high-resolution photograph of a large, flat, vacant industrial plot of land ready for warehouse construction. The site is demarcated with clean fencing under a bright, clear sky. The aesthetic is professional, architectural, and conveys a sense of high value and structural integrity." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBwTh7bs5oSYxmXeDEbrxMgBKQ5E7lsKfRdeFP4fgSD7PTUr1RolapU4CAh65J6Duzc4yUOZ3xapSKjUSP4Rd9-wC2M7xULJXr76YP7HWG47nss3INSNtXJO69sAY5EOCvAtskuqVwDe0Drprs7E6Qpe6uo919KFCNSCS5a6wMGNMhP_S0luFTwbzVlG556eCpOtiEE11tkpv2HsgoBtztQjmg8hewvypKqGvaSOFlQ1778yzhgYfFRbA">
+<div class="absolute top-4 left-4 flex gap-2">
+<span class="bg-surface-container-lowest text-primary font-label-sm text-label-sm px-3 py-1 rounded-full shadow-sm border border-outline-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">sell</span> For Sale
+                        </span>
+<span class="bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm px-3 py-1 rounded-full shadow-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">verified</span> Verified Plot
+                        </span>
+</div>
+</div>
+<!-- Property Header Info -->
+<div class="space-y-stack-sm border-b border-outline-variant pb-stack-md">
+<h1 class="font-display-lg text-display-lg md:text-[48px] text-[32px] text-on-surface tracking-tight leading-tight">Premium Industrial Plot for Warehouse Development</h1>
+<div class="flex flex-wrap items-center gap-y-2 gap-x-6 text-on-surface-variant font-body-md text-body-md">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined">location_on</span>
+<span class="">Phase 3, Industrial Area, Hyderabad</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined">straighten</span>
+<span class="">1.5 Acres (65,340 Sq.Ft)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined">category</span>
+<span class="">Industrial Land</span>
+</div>
+</div>
+</div>
+<!-- Price & Key Specs Bento -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-unit">
+<div class="bg-surface-container-lowest p-stack-md rounded-tl-xl border border-outline-variant flex flex-col justify-center items-center text-center">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Asking Price</span>
+<span class="font-headline-md text-headline-md text-primary">₹12.5 Cr</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1">₹1,913 / Sq.Ft</span>
+</div>
+<div class="bg-surface-container-lowest p-stack-md border-t border-b border-outline-variant flex flex-col justify-center items-center text-center">
+<span class="material-symbols-outlined text-outline mb-2">front_loader</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Zoning</span>
+<span class="font-title-lg text-title-lg text-on-surface">Red Category</span>
+</div>
+<div class="bg-surface-container-lowest p-stack-md border-t border-b border-l border-outline-variant flex flex-col justify-center items-center text-center">
+<span class="material-symbols-outlined text-outline mb-2">electric_bolt</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Power Load</span>
+<span class="font-title-lg text-title-lg text-on-surface">150 KVA</span>
+</div>
+<div class="bg-surface-container-lowest p-stack-md rounded-br-xl md:rounded-tr-xl md:rounded-br-none border border-outline-variant flex flex-col justify-center items-center text-center">
+<span class="material-symbols-outlined text-outline mb-2">width</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Road Access</span>
+<span class="font-title-lg text-title-lg text-on-surface">60 Ft Wide</span>
+</div>
+</div>
+</div>
+<!-- Right Column: Action Card (The Reveal) -->
+<div class="lg:col-span-4 relative">
+<!-- Sticky Container for Desktop -->
+<div class="sticky top-24">
+<!-- Successful Reveal Card -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-[0px_4px_20px_rgba(16,29,45,0.05)] overflow-hidden relative">
+<!-- Top Accent Bar -->
+<div class="h-2 bg-primary w-full"></div>
+<div class="p-stack-md border-b border-outline-variant bg-surface-bright flex justify-between items-start">
+<div>
+<div class="inline-flex items-center gap-1.5 bg-[#eaf7f4] text-[#005e50] px-2.5 py-1 rounded-full font-label-sm text-label-sm mb-3 border border-[#7cd7c2]">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+                                    Lead Created
+                                </div>
+<h3 class="font-title-lg text-title-lg text-on-surface">Contact Details Revealed</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Contact revealed successfully. Contact the owner directly to arrange a visit.</p>
+</div>
+</div>
+<div class="p-stack-md md:p-gutter space-y-6">
+<!-- Profile Info -->
+<div class="flex items-center gap-4">
+<div class="w-16 h-16 rounded-full bg-surface-container-high flex items-center justify-center border border-outline-variant shrink-0">
+<span class="font-headline-md text-headline-md text-primary">AR</span>
+</div>
+<div>
+<h4 class="font-headline-md text-headline-md text-on-surface">Arjun Reddy <span class="font-body-md text-body-md text-on-surface-variant font-normal">(Owner)</span></h4>
+<div class="flex items-center gap-2 mt-1 text-primary">
+<span class="material-symbols-outlined text-[18px]">verified_user</span>
+<span class="font-label-sm text-label-sm">Verified Owner</span>
+</div>
+</div>
+</div>
+<!-- Phone Number Big Display -->
+<div class="bg-surface p-4 rounded-lg border border-outline-variant flex items-center justify-between group cursor-pointer hover:bg-surface-container-lowest transition-colors" title="Click to copy">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Mobile Number</span>
+<span class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface font-mono tracking-tight">+91 98490 12345</span>
+</div>
+<span class="material-symbols-outlined text-outline-variant group-hover:text-primary transition-colors">content_copy</span>
+</div>
+<!-- Action Buttons -->
+<div class="space-y-3 pt-2">
+<a class="w-full h-12 flex items-center justify-center gap-2 bg-primary text-on-primary font-label-md text-label-md rounded-lg shadow-sm hover:bg-primary-container transition-colors active:scale-[0.98]" href="tel:+919849012345">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">call</span>
+                                    Call Now
+                                </a>
+<a class="w-full h-12 flex items-center justify-center gap-2 bg-surface-container-lowest text-primary border border-primary font-label-md text-label-md rounded-lg shadow-sm hover:bg-surface-container-low transition-colors active:scale-[0.98]" href="https://wa.me/919849012345" target="_blank">
+<svg aria-hidden="true" class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+<path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"></path>
+</svg>
+                                    Message on WhatsApp
+                                </a>
+</div>
+</div>
+<!-- Trust Footer inside card -->
+<div class="bg-surface-container-low p-4 border-t border-outline-variant flex items-center justify-center gap-2 text-on-surface-variant text-label-sm font-label-sm">
+<span class="material-symbols-outlined text-[16px]">security</span>
+                            Buy &amp; Build secures your data.
+                        </div>
+</div>
+<!-- Additional Context Box -->
+
+</div>
+</div>
+</div>
+</main>
+
+
+</body></html>

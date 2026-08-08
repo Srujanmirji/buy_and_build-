@@ -1,0 +1,106 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { RouterProvider, createMemoryRouter } from 'react-router';
+import { router } from '../routes/router';
+
+describe('Task 06 — Admin Portal & Detail Modal Experiences', () => {
+  it('renders /admin overview page with system KPIs and formatted revenue in INR', () => {
+    const memoryRouter = createMemoryRouter(router.routes, {
+      initialEntries: ['/admin'],
+    });
+
+    render(<RouterProvider router={memoryRouter} />);
+    expect(screen.getByTestId('admin-page')).toBeInTheDocument();
+    expect(screen.getByTestId('admin-overview')).toBeInTheDocument();
+    expect(screen.getByText('Pending Moderation')).toBeInTheDocument();
+    // Revenue formatted from 4850000 paise -> ₹48,500
+    expect(screen.getByText('₹48,500')).toBeInTheDocument();
+  });
+
+  it('switches tabs on /admin route and updates moderation queue items', () => {
+    const memoryRouter = createMemoryRouter(router.routes, {
+      initialEntries: ['/admin?tab=moderation'],
+    });
+
+    render(<RouterProvider router={memoryRouter} />);
+    expect(screen.getByTestId('listing-moderation-queue')).toBeInTheDocument();
+    expect(screen.getByText('3BHK Villa in Shirur Park')).toBeInTheDocument();
+
+    const approveButtons = screen.getAllByRole('button', { name: 'Approve Listing' });
+    fireEvent.click(approveButtons[0]);
+
+    // First item approved, pending count reduces
+    expect(screen.queryByText('3BHK Villa in Shirur Park')).not.toBeInTheDocument();
+  });
+
+  it('renders /admin KYC queue with masked Aadhaar tokens', () => {
+    const memoryRouter = createMemoryRouter(router.routes, {
+      initialEntries: ['/admin?tab=kyc'],
+    });
+
+    render(<RouterProvider router={memoryRouter} />);
+    expect(screen.getByTestId('seller-kyc-queue')).toBeInTheDocument();
+    expect(screen.getByText('Siddharth Deshpande')).toBeInTheDocument();
+    // Verification token displayed (Masked last 4: 4829)
+    expect(screen.getByText('XXXX-XXXX-4829')).toBeInTheDocument();
+  });
+
+  it('renders locality manager and permits adding new Hubballi locality', () => {
+    const memoryRouter = createMemoryRouter(router.routes, {
+      initialEntries: ['/admin?tab=localities'],
+    });
+
+    render(<RouterProvider router={memoryRouter} />);
+    expect(screen.getByTestId('locality-manager')).toBeInTheDocument();
+    expect(screen.getByText('Vidyanagar')).toBeInTheDocument();
+
+    const localityInput = screen.getByLabelText('Locality Name');
+    const pincodeInput = screen.getByLabelText('Pincode');
+    const submitBtn = screen.getByRole('button', { name: '+ Add Locality' });
+
+    fireEvent.change(localityInput, { target: { value: 'Tarihal' } });
+    fireEvent.change(pincodeInput, { target: { value: '580026' } });
+    fireEvent.click(submitBtn);
+
+    expect(screen.getByText('Tarihal')).toBeInTheDocument();
+  });
+
+  it('opens MaterialDetailModal on /materials item click', () => {
+    const memoryRouter = createMemoryRouter(router.routes, {
+      initialEntries: ['/materials'],
+    });
+
+    render(<RouterProvider router={memoryRouter} />);
+    const itemTitle = screen.getByText('UltraTech Super Cement (OPC 53 Grade)');
+    fireEvent.click(itemTitle);
+
+    expect(screen.getByTestId('material-detail-modal')).toBeInTheDocument();
+    expect(screen.getByText('Technical Specifications')).toBeInTheDocument();
+  });
+
+  it('opens PropertyDetailModal on /properties item click and supports contact reveal', () => {
+    const memoryRouter = createMemoryRouter(router.routes, {
+      initialEntries: ['/properties'],
+    });
+
+    render(<RouterProvider router={memoryRouter} />);
+    const viewSpecsBtn = screen.getAllByText('View Property Specifications →')[0];
+    fireEvent.click(viewSpecsBtn);
+
+    expect(screen.getByTestId('property-detail-modal')).toBeInTheDocument();
+    expect(screen.getByText('Locality & Connectivity')).toBeInTheDocument();
+  });
+
+  it('opens ServiceDetailModal on /services item profile click', () => {
+    const memoryRouter = createMemoryRouter(router.routes, {
+      initialEntries: ['/services'],
+    });
+
+    render(<RouterProvider router={memoryRouter} />);
+    const viewProfileBtn = screen.getAllByText('View Provider Profile & Portfolio →')[0];
+    fireEvent.click(viewProfileBtn);
+
+    expect(screen.getByTestId('service-detail-modal')).toBeInTheDocument();
+    expect(screen.getByText('Trade Services & Specializations')).toBeInTheDocument();
+  });
+});

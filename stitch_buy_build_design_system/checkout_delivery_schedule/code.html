@@ -1,0 +1,333 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Checkout - Buy &amp; Build</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container-lowest": "#ffffff",
+                        "inverse-surface": "#2e3132",
+                        "inverse-on-surface": "#eff1f2",
+                        "surface-container-low": "#f2f4f5",
+                        "on-primary-fixed-variant": "#005144",
+                        "primary": "#005e50",
+                        "inverse-primary": "#7cd7c2",
+                        "surface-container-high": "#e6e8e9",
+                        "primary-fixed": "#98f3de",
+                        "surface": "#f8fafb",
+                        "on-tertiary-fixed-variant": "#3b4859",
+                        "on-secondary-fixed": "#281900",
+                        "on-error": "#ffffff",
+                        "tertiary-container": "#5f6c7f",
+                        "outline-variant": "#bdc9c5",
+                        "on-tertiary-fixed": "#0f1c2c",
+                        "error": "#ba1a1a",
+                        "on-tertiary-container": "#e4edff",
+                        "tertiary-fixed-dim": "#bac7dd",
+                        "surface-variant": "#e1e3e4",
+                        "on-error-container": "#93000a",
+                        "surface-container": "#eceeef",
+                        "secondary": "#7e5700",
+                        "outline": "#6e7a76",
+                        "primary-container": "#087968",
+                        "on-secondary-fixed-variant": "#5f4100",
+                        "tertiary": "#475466",
+                        "on-surface-variant": "#3e4946",
+                        "on-tertiary": "#ffffff",
+                        "surface-tint": "#006b5b",
+                        "secondary-fixed": "#ffdeac",
+                        "on-primary": "#ffffff",
+                        "on-secondary": "#ffffff",
+                        "on-secondary-container": "#6f4c00",
+                        "secondary-fixed-dim": "#feba39",
+                        "on-surface": "#191c1d",
+                        "on-background": "#191c1d",
+                        "surface-bright": "#f8fafb",
+                        "secondary-container": "#feba39",
+                        "background": "#f8fafb",
+                        "tertiary-fixed": "#d6e3fa",
+                        "surface-container-highest": "#e1e3e4",
+                        "surface-dim": "#d8dadb",
+                        "on-primary-container": "#a3fee9",
+                        "error-container": "#ffdad6",
+                        "primary-fixed-dim": "#7cd7c2",
+                        "on-primary-fixed": "#00201a"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "container-max": "1280px",
+                        "unit": "4px",
+                        "stack-lg": "32px",
+                        "stack-sm": "8px",
+                        "stack-md": "16px",
+                        "margin-mobile": "16px",
+                        "gutter": "24px",
+                        "margin-desktop": "64px"
+                    },
+                    "fontFamily": {
+                        "body-sm": ["Inter"],
+                        "title-lg": ["Manrope"],
+                        "headline-lg": ["Manrope"],
+                        "headline-lg-mobile": ["Manrope"],
+                        "label-sm": ["Inter"],
+                        "headline-md": ["Manrope"],
+                        "display-lg": ["Manrope"],
+                        "label-md": ["Inter"],
+                        "body-md": ["Inter"],
+                        "body-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "label-md": ["14px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body {
+            background-color: theme('colors.surface');
+            color: theme('colors.on-surface');
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .icon-filled {
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col font-body-md">
+<!-- Header (Simplified for Checkout) -->
+<header class="bg-surface-container-lowest border-b border-outline-variant h-[72px] flex items-center px-margin-mobile md:px-margin-desktop sticky top-0 z-50 shadow-sm">
+<div class="max-w-container-max mx-auto w-full flex justify-between items-center">
+<div class="text-headline-md font-headline-md font-bold text-primary flex items-center gap-2">
+<span class="material-symbols-outlined icon-filled text-[32px]">architecture</span>
+                Buy &amp; Build
+            </div>
+<div class="text-on-surface-variant flex items-center gap-2">
+<span class="material-symbols-outlined">lock</span>
+<span class="text-label-md font-label-md">Secure Checkout</span>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-grow py-stack-lg px-margin-mobile md:px-margin-desktop w-full max-w-container-max mx-auto">
+<!-- Breadcrumb / Progress -->
+<nav class="mb-stack-lg flex items-center gap-2 text-label-md font-label-md text-on-surface-variant">
+<a class="hover:text-primary transition-colors" href="#">Cart</a>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<span class="text-primary font-bold">Delivery</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<span>Payment</span>
+</nav>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+<!-- Left Column: Forms & Details -->
+<div class="lg:col-span-8 flex flex-col gap-stack-lg">
+<h1 class="text-headline-lg font-headline-lg text-on-surface hidden md:block">Delivery Details</h1>
+<h1 class="text-headline-lg-mobile font-headline-lg-mobile text-on-surface md:hidden">Delivery Details</h1>
+<!-- Section 1: Address Selection -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant p-[24px] shadow-[0px_4px_20px_rgba(16,29,45,0.05)] flex flex-col gap-stack-md">
+<div class="flex justify-between items-center mb-stack-sm">
+<h2 class="text-title-lg font-title-lg text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">location_on</span>
+                            Select Delivery Address
+                        </h2>
+<button class="text-primary text-label-md font-label-md font-bold hover:text-primary-container flex items-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[18px]">add</span>
+                            Add New
+                        </button>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-stack-md">
+<!-- Address Card 1 (Selected) -->
+<div class="border-2 border-primary rounded-lg p-[16px] bg-primary-fixed/5 cursor-pointer relative transition-all">
+<div class="absolute top-4 right-4 text-primary">
+<span class="material-symbols-outlined icon-filled">check_circle</span>
+</div>
+<div class="flex items-center gap-2 mb-2">
+<span class="bg-primary-container text-on-primary-container text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider">Site A</span>
+<span class="text-label-md font-label-md font-bold text-on-surface">Rajesh Builder</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant mb-4">
+                                Plot 42, Phase 3, Industrial Area<br>
+                                Near Metro Pillar 105<br>
+                                New Delhi - 110020
+                            </p>
+<div class="text-label-sm font-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">phone</span>
+                                +91 98765 43210
+                            </div>
+</div>
+<!-- Address Card 2 -->
+<div class="border border-outline-variant rounded-lg p-[16px] bg-surface-container-lowest hover:border-outline cursor-pointer transition-all">
+<div class="flex items-center gap-2 mb-2">
+<span class="bg-surface-container-high text-on-surface text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider">Warehouse</span>
+<span class="text-label-md font-label-md font-bold text-on-surface">Rajesh Builder</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant mb-4">
+                                Godown No 7, Logistics Park<br>
+                                NH-8 Expressway<br>
+                                Gurugram - 122001
+                            </p>
+<div class="text-label-sm font-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">phone</span>
+                                +91 99988 77766
+                            </div>
+</div>
+</div>
+</section>
+<!-- Section 2: Delivery Schedule -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant p-[24px] shadow-[0px_4px_20px_rgba(16,29,45,0.05)] flex flex-col gap-stack-md">
+<div class="mb-stack-sm">
+<h2 class="text-title-lg font-title-lg text-on-surface flex items-center gap-2 mb-1">
+<span class="material-symbols-outlined text-primary">local_shipping</span>
+                            Delivery Schedule
+                        </h2>
+<p class="text-body-sm font-body-sm text-on-surface-variant">Select a preferred date and time slot for unloading materials.</p>
+</div>
+<div class="flex flex-col gap-stack-sm">
+<label class="text-label-md font-label-md text-on-surface font-bold">Preferred Date</label>
+<div class="flex gap-4 overflow-x-auto pb-2 -mx-2 px-2 snap-x">
+<!-- Date 1 (Selected) -->
+<button class="snap-start shrink-0 w-24 h-24 rounded-lg border-2 border-primary bg-primary-fixed/5 flex flex-col items-center justify-center gap-1 transition-all">
+<span class="text-label-sm font-label-sm text-primary uppercase">Tomorrow</span>
+<span class="text-headline-md font-headline-md font-bold text-primary">24</span>
+<span class="text-label-sm font-label-sm text-primary">Oct</span>
+</button>
+<!-- Date 2 -->
+<button class="snap-start shrink-0 w-24 h-24 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-outline flex flex-col items-center justify-center gap-1 transition-all">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase">Friday</span>
+<span class="text-headline-md font-headline-md font-bold text-on-surface">25</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Oct</span>
+</button>
+<!-- Date 3 -->
+<button class="snap-start shrink-0 w-24 h-24 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-outline flex flex-col items-center justify-center gap-1 transition-all">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase">Saturday</span>
+<span class="text-headline-md font-headline-md font-bold text-on-surface">26</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Oct</span>
+</button>
+<!-- Date 4 -->
+<button class="snap-start shrink-0 w-24 h-24 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-outline flex flex-col items-center justify-center gap-1 transition-all">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase">Monday</span>
+<span class="text-headline-md font-headline-md font-bold text-on-surface">28</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Oct</span>
+</button>
+</div>
+</div>
+<div class="flex flex-col gap-stack-sm mt-4">
+<label class="text-label-md font-label-md text-on-surface font-bold">Time Slot</label>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+<button class="py-3 px-4 rounded-lg border border-outline-variant text-center text-label-md font-label-md text-on-surface-variant hover:border-outline transition-all">
+                                08:00 - 11:00
+                            </button>
+<button class="py-3 px-4 rounded-lg border-2 border-primary bg-primary-fixed/5 text-center text-label-md font-label-md font-bold text-primary transition-all">
+                                11:00 - 14:00
+                            </button>
+<button class="py-3 px-4 rounded-lg border border-outline-variant text-center text-label-md font-label-md text-on-surface-variant hover:border-outline transition-all">
+                                14:00 - 17:00
+                            </button>
+<button class="py-3 px-4 rounded-lg border border-surface-variant bg-surface-container text-center text-label-md font-label-md text-outline cursor-not-allowed" disabled="">
+                                17:00 - 20:00
+                            </button>
+</div>
+</div>
+<div class="mt-4 p-4 bg-secondary-fixed/30 rounded-lg border border-secondary-fixed-dim flex items-start gap-3">
+<span class="material-symbols-outlined text-secondary mt-0.5">info</span>
+<p class="text-body-sm font-body-sm text-on-surface">Ensure heavy vehicle access is available during the selected time slot. Unloading assistance must be arranged at the site.</p>
+</div>
+</section>
+<!-- Section 3: GST Invoice -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant p-[24px] shadow-[0px_4px_20px_rgba(16,29,45,0.05)] flex items-center justify-between">
+<div>
+<h3 class="text-title-lg font-title-lg text-on-surface flex items-center gap-2 mb-1">
+<span class="material-symbols-outlined text-primary">receipt_long</span>
+                            Need a GST Invoice?
+                        </h3>
+<p class="text-body-sm font-body-sm text-on-surface-variant">Claim input tax credit by providing your business GSTIN.</p>
+</div>
+<!-- Toggle Switch -->
+<label class="relative inline-flex items-center cursor-pointer">
+<input class="sr-only peer" type="checkbox" value="">
+<div class="w-11 h-6 bg-surface-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-outline-variant after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</label>
+</section>
+</div>
+<!-- Right Column: Order Summary -->
+<div class="lg:col-span-4">
+<div class="sticky top-[100px] bg-surface-container-lowest rounded-xl border border-outline-variant p-[24px] shadow-[0px_4px_20px_rgba(16,29,45,0.05)] flex flex-col gap-stack-md">
+<h3 class="text-title-lg font-title-lg text-on-surface border-b border-outline-variant pb-4">Order Summary</h3>
+<!-- Items -->
+<div class="flex flex-col gap-4 py-2 border-b border-outline-variant">
+<div class="flex justify-between items-start gap-4">
+<div>
+<h4 class="text-label-md font-label-md text-on-surface">UltraTech Cement - OPC 53 Grade</h4>
+<p class="text-label-sm font-label-sm text-on-surface-variant">Qty: 50 Bags (50kg)</p>
+</div>
+<span class="text-label-md font-label-md font-bold text-on-surface whitespace-nowrap">₹ 18,500</span>
+</div>
+<div class="flex justify-between items-start gap-4">
+<div>
+<h4 class="text-label-md font-label-md text-on-surface">TATA Tiscon TMT Bars (12mm)</h4>
+<p class="text-label-sm font-label-sm text-on-surface-variant">Qty: 2 Tonnes</p>
+</div>
+<span class="text-label-md font-label-md font-bold text-on-surface whitespace-nowrap">₹ 1,35,000</span>
+</div>
+</div>
+<!-- Calculations -->
+<div class="flex flex-col gap-2 py-2 border-b border-outline-variant">
+<div class="flex justify-between text-body-sm font-body-sm text-on-surface-variant">
+<span>Subtotal</span>
+<span>₹ 1,53,500</span>
+</div>
+<div class="flex justify-between text-body-sm font-body-sm text-on-surface-variant">
+<span>Delivery Charges</span>
+<span>₹ 1,200</span>
+</div>
+<div class="flex justify-between text-body-sm font-body-sm text-on-surface-variant">
+<span>GST (18% &amp; 28%)</span>
+<span>₹ 28,314</span>
+</div>
+<div class="flex justify-between text-body-sm font-body-sm text-primary font-bold">
+<span>B&amp;B Wholesale Discount</span>
+<span>- ₹ 3,500</span>
+</div>
+</div>
+<!-- Total -->
+<div class="flex justify-between items-center py-2">
+<span class="text-title-lg font-title-lg text-on-surface font-bold">Total Amount</span>
+<span class="text-headline-md font-headline-md font-bold text-primary">₹ 1,79,514</span>
+</div>
+<!-- Action -->
+<button class="w-full h-12 bg-primary text-on-primary rounded-lg text-label-md font-label-md font-bold hover:bg-primary-container hover:shadow-lg transition-all flex items-center justify-center gap-2 mt-4">
+                        Proceed to Payment
+                        <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</button>
+<p class="text-[11px] text-center text-on-surface-variant mt-2 flex items-center justify-center gap-1">
+<span class="material-symbols-outlined text-[14px]">verified</span>
+                        Safe and secure payments
+                    </p>
+</div>
+</div>
+</div>
+</main>
+</body></html>

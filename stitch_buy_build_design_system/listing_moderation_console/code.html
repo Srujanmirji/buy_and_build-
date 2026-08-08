@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Listing Moderation - Admin Console</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "secondary-fixed-dim": "#feba39",
+                      "on-secondary-fixed": "#281900",
+                      "background": "#f8fafb",
+                      "on-secondary-container": "#6f4c00",
+                      "surface-variant": "#e1e3e4",
+                      "surface-bright": "#f8fafb",
+                      "secondary-fixed": "#ffdeac",
+                      "inverse-surface": "#2e3132",
+                      "error": "#ba1a1a",
+                      "tertiary-fixed": "#d6e3fa",
+                      "primary": "#005e50",
+                      "surface-tint": "#006b5b",
+                      "tertiary-container": "#5f6c7f",
+                      "outline-variant": "#bdc9c5",
+                      "secondary": "#7e5700",
+                      "surface-container-high": "#e6e8e9",
+                      "on-tertiary-fixed-variant": "#3b4859",
+                      "on-surface": "#191c1d",
+                      "on-primary-fixed-variant": "#005144",
+                      "on-error-container": "#93000a",
+                      "surface-container-lowest": "#ffffff",
+                      "on-secondary": "#ffffff",
+                      "on-background": "#191c1d",
+                      "surface-container-highest": "#e1e3e4",
+                      "on-primary": "#ffffff",
+                      "error-container": "#ffdad6",
+                      "primary-fixed-dim": "#7cd7c2",
+                      "on-primary-fixed": "#00201a",
+                      "tertiary": "#475466",
+                      "on-error": "#ffffff",
+                      "tertiary-fixed-dim": "#bac7dd",
+                      "on-tertiary-fixed": "#0f1c2c",
+                      "on-primary-container": "#a3fee9",
+                      "secondary-container": "#feba39",
+                      "on-tertiary-container": "#e4edff",
+                      "on-tertiary": "#ffffff",
+                      "on-secondary-fixed-variant": "#5f4100",
+                      "surface-dim": "#d8dadb",
+                      "primary-fixed": "#98f3de",
+                      "outline": "#6e7a76",
+                      "on-surface-variant": "#3e4946",
+                      "surface-container-low": "#f2f4f5",
+                      "inverse-on-surface": "#eff1f2",
+                      "surface": "#f8fafb",
+                      "primary-container": "#087968",
+                      "surface-container": "#eceeef",
+                      "inverse-primary": "#7cd7c2"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "stack-sm": "8px",
+                      "stack-lg": "32px",
+                      "margin-mobile": "16px",
+                      "unit": "4px",
+                      "stack-md": "16px",
+                      "margin-desktop": "64px",
+                      "container-max": "1280px",
+                      "gutter": "24px"
+              },
+              "fontFamily": {
+                      "body-sm": [
+                              "Inter"
+                      ],
+                      "display-lg": [
+                              "Manrope"
+                      ],
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "title-lg": [
+                              "Manrope"
+                      ],
+                      "headline-md": [
+                              "Manrope"
+                      ],
+                      "headline-lg": [
+                              "Manrope"
+                      ],
+                      "headline-lg-mobile": [
+                              "Manrope"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ],
+                      "body-lg": [
+                              "Inter"
+                      ],
+                      "label-sm": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "body-sm": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "display-lg": [
+                              "48px",
+                              {
+                                      "lineHeight": "56px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "label-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.01em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "title-lg": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-md": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-lg": [
+                              "32px",
+                              {
+                                      "lineHeight": "40px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "headline-lg-mobile": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-md": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-lg": [
+                              "18px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "label-sm": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "600"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .icon-fill {
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen flex">
+<!-- SideNavBar -->
+<nav class="hidden md:flex bg-surface dark:bg-surface-container h-screen w-64 border-r border-outline-variant dark:border-outline fixed left-0 top-0 flex-col py-stack-lg z-50">
+<div class="px-6 mb-8">
+<h1 class="font-display-lg text-primary dark:text-primary-fixed-dim font-bold text-3xl">Buy &amp; Build</h1>
+<p class="font-label-md text-label-md text-on-surface-variant mt-1">Operations Portal</p>
+</div>
+<div class="flex-1 overflow-y-auto px-4 space-y-2">
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant dark:text-surface-variant hover:text-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high transition-colors" href="#">
+<span class="material-symbols-outlined">storefront</span>
+<span class="font-label-md text-label-md">Sellers</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-primary dark:text-primary-fixed-dim font-bold border-r-4 border-primary bg-surface-container-low dark:bg-surface-container-high transition-all duration-200" href="#" style="transform: scale(0.98);">
+<span class="material-symbols-outlined icon-fill">list_alt</span>
+<span class="font-label-md text-label-md">Listings</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant dark:text-surface-variant hover:text-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high transition-colors" href="#">
+<span class="material-symbols-outlined">group</span>
+<span class="font-label-md text-label-md">Users</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant dark:text-surface-variant hover:text-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high transition-colors" href="#">
+<span class="material-symbols-outlined">account_balance_wallet</span>
+<span class="font-label-md text-label-md">Ledger</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant dark:text-surface-variant hover:text-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high transition-colors" href="#">
+<span class="material-symbols-outlined">category</span>
+<span class="font-label-md text-label-md">Categories</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant dark:text-surface-variant hover:text-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high transition-colors" href="#">
+<span class="material-symbols-outlined">policy</span>
+<span class="font-label-md text-label-md">Audit Logs</span>
+</a>
+</div>
+<div class="px-4 mt-auto space-y-4">
+<button class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-surface-container border border-outline-variant hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-primary">monitor_heart</span>
+<span class="font-label-md text-label-md text-on-surface">System Status</span>
+</button>
+<div class="space-y-1">
+<a class="flex items-center gap-3 px-4 py-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors" href="#">
+<span class="material-symbols-outlined text-sm">settings</span>
+<span class="font-label-md text-label-md">Settings</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors" href="#">
+<span class="material-symbols-outlined text-sm">help</span>
+<span class="font-label-md text-label-md">Support</span>
+</a>
+</div>
+<div class="flex items-center gap-3 px-4 pt-4 border-t border-outline-variant mt-4">
+<img alt="Admin User Profile" class="w-10 h-10 rounded-full object-cover border border-outline-variant" data-alt="A professional headshot of a corporate administrator in a modern office setting. Bright, neutral lighting with a shallow depth of field. High-resolution, crisp details." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB1L-ifvflGXrATEwPU1RHX3slQf2xF5dR1Y4DNDszb2vew5izJzPSSekFm8MVD-B_9QfSHMCl_V8aWUtYXnXJWWyDChSNsYwPDwp5itwB6KZ0Mua0P_yVPgVqOxvHYCJ9cC55Ixneb-7dzhRiXlGl7iiDB7RWCtw6ama-X_WdJe5OJVxZSIjkjVhLEHyDKFysBIuS_mrl249YPjUzyoOCunYZKLrb4P7IHxq9ZY0kzxss7M2z5Ge6qWg"/>
+<div>
+<p class="font-label-md text-label-md text-on-surface font-semibold">Admin User</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant">admin@buybuild.com</p>
+</div>
+</div>
+</div>
+</nav>
+<!-- Main Content Area -->
+<main class="flex-1 w-full md:ml-64 flex flex-col min-h-screen">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest dark:bg-surface-dim h-16 w-full sticky top-0 right-0 z-40 flex justify-between items-center px-gutter border-b border-outline-variant dark:border-outline shadow-sm">
+<div class="flex items-center gap-4">
+<div class="relative hidden sm:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
+<input class="pl-10 pr-4 py-2 rounded-full bg-surface-container-low border-none text-body-sm focus:ring-2 focus:ring-primary focus:bg-surface-container-lowest w-64 transition-all" placeholder="Search listings..." type="text"/>
+</div>
+<h2 class="font-title-lg text-title-lg text-on-surface md:hidden">Listings</h2>
+</div>
+<div class="flex items-center gap-2">
+<button class="p-2 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-container-high rounded-full transition-colors relative">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 bg-error rounded-full"></span>
+</button>
+<button class="p-2 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-container-high rounded-full transition-colors hidden sm:block">
+<span class="material-symbols-outlined">settings</span>
+</button>
+<div class="h-6 w-px bg-outline-variant mx-2 hidden sm:block"></div>
+<button class="font-label-md text-label-md text-primary font-semibold hover:bg-surface-container-low px-4 py-2 rounded-full transition-colors hidden sm:block">
+                    Logout
+                </button>
+<img alt="Admin Profile Image" class="w-8 h-8 rounded-full object-cover md:hidden border border-outline-variant" data-alt="A professional headshot of an administrator in a well-lit, modern corporate environment. Clean, minimalist aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBOvh9gbkyEG3xQpjnZ38QJAcQmHwz8yheFKWxG_9L5EhNQEUKUiYOsERNIxv7nfBGja96kfcvRFvmgajGezeOkvCmvCihy91lKbQ3i8-O7YnRPUcgIVgpVXWE-6oaELBTLpWsjvBTm0-GRVpI4rJAOXOeXdLA5yaLSfLX6Xcr2A7Jl9DXG4p_Qmod31CeyOck-cweyrqg_JhILZiSg7HLiDIUDc2gKA3vajzDAeLCR2yhZazmilgT6Qw"/>
+</div>
+</header>
+<!-- Canvas -->
+<div class="p-4 sm:p-gutter flex-1 bg-surface-bright">
+<!-- Page Header & Filters -->
+<div class="mb-stack-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<div>
+<h1 class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface">Listing Moderation</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Review new and flagged submissions across all categories.</p>
+</div>
+<div class="flex gap-2 overflow-x-auto pb-2 sm:pb-0 hide-scrollbar">
+<button class="whitespace-nowrap px-4 py-2 rounded-full bg-primary text-on-primary font-label-md text-label-md transition-colors shadow-sm">All Pending (24)</button>
+<button class="whitespace-nowrap px-4 py-2 rounded-full bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface font-label-md text-label-md transition-colors flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-secondary"></span> Materials (12)
+                    </button>
+<button class="whitespace-nowrap px-4 py-2 rounded-full bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface font-label-md text-label-md transition-colors flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span> Properties (8)
+                    </button>
+<button class="whitespace-nowrap px-4 py-2 rounded-full bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface font-label-md text-label-md transition-colors flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-tertiary-container"></span> Services (4)
+                    </button>
+</div>
+</div>
+<!-- Bento Grid Layout for Moderation Items -->
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+<!-- Listing Card 1 (Flagged) -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden flex flex-col relative transition-transform hover:-translate-y-1 duration-300" style="box-shadow: 0px 4px 20px rgba(16, 29, 45, 0.05);">
+<div class="absolute top-3 right-3 z-10 flex gap-2">
+<span class="bg-error-container text-on-error-container font-label-sm text-label-sm px-2 py-1 rounded-full flex items-center gap-1 shadow-sm border border-error/20">
+<span class="material-symbols-outlined text-[14px]">flag</span> Flagged
+                        </span>
+<span class="bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm px-2 py-1 rounded-full shadow-sm border border-secondary/20">Property</span>
+</div>
+<div class="h-48 w-full relative">
+<div class="bg-cover bg-center w-full h-full" data-alt="A modern luxury apartment exterior at dusk, large glass windows reflecting the city lights. High-end real estate photography, warm interior lighting contrasting with cool evening sky." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCoNxve0BMp1X4G6XeiJHjadgXMFOFIcCWXo5mqBd8QGR7tvEPA9yr_iq1bJQbCmOR_rTYG4iv4X5NdxSZBklEO5XHF6iZcwxawka0997eXrvMDz_1bmKDSALPdTrCLdfq6dqZ6Ujm7VCdUzh3kr0P840ZXyvRJyA_oA1kRMjGnjcr-oQsjgqCFOND2YTYRFVGfy6XudCrrYAmzVBP2g4MU8noNel9EhYQkdMkNCRd8_yP9P0dzOBKEEg')"></div>
+</div>
+<div class="p-6 flex-1 flex flex-col">
+<div class="flex justify-between items-start mb-2">
+<h3 class="font-title-lg text-title-lg text-on-surface line-clamp-2">Luxury Penthouse - Skyline Views</h3>
+<span class="font-headline-md text-headline-md text-primary ml-4">₹4.5Cr</span>
+</div>
+<div class="space-y-2 mt-auto pt-4 border-t border-outline-variant/50">
+<div class="flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px]">person</span>
+<span>Seller: Apex Builders</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span>Submitted: 2 hrs ago</span>
+</div>
+<div class="flex items-center gap-2 text-error font-body-sm text-body-sm mt-2 bg-error-container/30 p-2 rounded-md">
+<span class="material-symbols-outlined text-[16px]">report</span>
+<span>Report: "Misleading images" (3 users)</span>
+</div>
+</div>
+<div class="flex gap-2 mt-6">
+<button class="flex-1 py-2 px-4 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-surface-tint transition-colors text-center">Approve</button>
+<button class="flex-1 py-2 px-4 rounded-lg bg-surface-container border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors text-center">Reject</button>
+<button class="p-2 rounded-lg bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-high transition-colors" title="Flag for Review">
+<span class="material-symbols-outlined">gavel</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Listing Card 2 (Standard Material) -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden flex flex-col relative transition-transform hover:-translate-y-1 duration-300" style="box-shadow: 0px 4px 20px rgba(16, 29, 45, 0.05);">
+<div class="absolute top-3 right-3 z-10">
+<span class="bg-[#EAF7F4] text-[#005e50] font-label-sm text-label-sm px-2 py-1 rounded-full shadow-sm border border-[#005e50]/20">Material</span>
+</div>
+<div class="h-48 w-full relative">
+<div class="bg-cover bg-center w-full h-full" data-alt="Stacked premium structural timber planks in a well-lit warehouse. High resolution, shallow depth of field focusing on the wood grain. Industrial, clean setting." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCnzw4VKuGGGiFEUKsw_ZM53IA_bDOVBCgsAhYtKvpvVHWeTqbvFGjtHd3HDV6kxnRQhhextQZ8rX8cOI169sCElYjhfU17RYuql5E-xyhO1Qj7qtCtB5CE5Y84GWr8mxfSQRrXr69T5yTfxggqn_nbRZFCf9ZdiFBoWwQ2gCWzOW3VREgqvFUvqfUOd71saOFk9FbB-s5h24qX-goHaytfPlI_oEKo_dEVLgtR4A_nWpbUmurrQA2JAQ')"></div>
+</div>
+<div class="p-6 flex-1 flex flex-col">
+<div class="flex justify-between items-start mb-2">
+<h3 class="font-title-lg text-title-lg text-on-surface line-clamp-2">Premium Teak Wood Planks - A Grade</h3>
+<span class="font-title-lg text-title-lg text-on-surface ml-4">₹2,400/cft</span>
+</div>
+<div class="space-y-2 mt-auto pt-4 border-t border-outline-variant/50">
+<div class="flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px]">person</span>
+<span>Seller: Global Timbers Ltd.</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span>Submitted: 4 hrs ago</span>
+</div>
+</div>
+<div class="flex gap-2 mt-6">
+<button class="flex-1 py-2 px-4 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-surface-tint transition-colors text-center">Approve</button>
+<button class="flex-1 py-2 px-4 rounded-lg bg-surface-container border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors text-center">Reject</button>
+<button class="p-2 rounded-lg bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-high transition-colors" title="Flag for Review">
+<span class="material-symbols-outlined">flag</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Listing Card 3 (Service) -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden flex flex-col relative transition-transform hover:-translate-y-1 duration-300" style="box-shadow: 0px 4px 20px rgba(16, 29, 45, 0.05);">
+<div class="absolute top-3 right-3 z-10">
+<span class="bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm px-2 py-1 rounded-full shadow-sm border border-tertiary/20">Service</span>
+</div>
+<div class="h-48 w-full relative">
+<div class="bg-cover bg-center w-full h-full" data-alt="A professional architectural blueprint unrolled on a large desk with architectural tools and a hard hat nearby. Clean, bright, overhead studio lighting. Corporate professional aesthetic." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDU7UQB2SWzWmUUJOI2oxYZHrbx7AgRgOXhTIN1KSB_Gi9JTY31ATAtfEnoTdzcBH0ieOjTPAHl6SXATK1tL69Hc6XootcXEmoYa3ZFvGT1-kEMJ2IZRrAl2u-btj-CFZzO0NqRWWwJfvfIjs1sTl4nFyP92H8XgsGkBPoWWrvugaF2puPv6PrAxtpgQ-wVLaiWg8m8-LTP3H0H9XcW7_3lIo3Lqsm6TG6ZijmzoU5mg0MV--fNKZsLWw')"></div>
+</div>
+<div class="p-6 flex-1 flex flex-col">
+<div class="flex justify-between items-start mb-2">
+<h3 class="font-title-lg text-title-lg text-on-surface line-clamp-2">Complete Structural Design &amp; Consulting</h3>
+<span class="font-title-lg text-title-lg text-on-surface ml-4">Custom</span>
+</div>
+<div class="space-y-2 mt-auto pt-4 border-t border-outline-variant/50">
+<div class="flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px]">person</span>
+<span>Seller: ArchiTech Solutions</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span>Submitted: 1 day ago</span>
+</div>
+</div>
+<div class="flex gap-2 mt-6">
+<button class="flex-1 py-2 px-4 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-surface-tint transition-colors text-center">Approve</button>
+<button class="flex-1 py-2 px-4 rounded-lg bg-surface-container border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors text-center">Reject</button>
+<button class="p-2 rounded-lg bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-high transition-colors" title="Flag for Review">
+<span class="material-symbols-outlined">flag</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Load More -->
+<div class="mt-stack-lg flex justify-center">
+<button class="py-3 px-6 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container transition-colors shadow-sm">
+                    Load More Listings
+                </button>
+</div>
+</div>
+</main>
+</body></html>
