@@ -201,12 +201,10 @@ export function MaterialsPage() {
           {/* Logo & Delivery Location Tag */}
           <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-start">
             <div className="flex items-center gap-2">
-              <span className="bg-[#EFC41A] text-slate-950 font-black text-xl px-3 py-1 rounded-xl tracking-tighter shadow-xs">
-                HomeRun
+              <span className="text-slate-950 font-black text-xl tracking-tighter">
+                Materials
               </span>
-              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest hidden sm:inline">
-                Materials ⚡
-              </span>
+
             </div>
 
             {/* Pincode Selector Pill */}
