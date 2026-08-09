@@ -75,55 +75,103 @@ export function SellerOnboardingLanding({
       <section className="relative bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-slate-950 text-white py-16 px-4 sm:px-6 lg:px-8 overflow-hidden">
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]" />
         <div className="max-w-5xl mx-auto text-center space-y-6 relative z-10">
-          <span className="inline-block bg-amber-400/20 border border-amber-400/50 text-amber-300 font-extrabold text-[11px] uppercase tracking-widest px-4 py-1.5 rounded-full shadow-sm">
+          <span className="inline-block bg-amber-500/20 border border-amber-400/60 text-amber-300 font-extrabold text-xs uppercase tracking-widest px-4 py-1.5 rounded-full shadow-sm">
             VERIFIED CONSTRUCTION &amp; PROPERTY PLATFORM
           </span>
 
           <h1 className="font-heading font-black text-3xl sm:text-5xl lg:text-6xl text-white tracking-tight leading-tight max-w-4xl mx-auto">
-            Grow Your Business with <span className="text-amber-500">Buy &amp; Build</span>
+            Grow Your Business with <span className="text-amber-400 font-black">Buy &amp; Build</span>
           </h1>
 
-          <p className="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto font-medium leading-relaxed">
-            List properties, promote professional services, or sell construction materials to
-            customers in your area.
+          <p className="text-slate-200 text-base sm:text-lg max-w-2xl mx-auto font-medium leading-relaxed">
+            Select whether you are registering as a General Marketplace Seller / Service Provider or a Verified Real Estate Agent.
           </p>
 
+          {/* Prominent Track Selection Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-6 text-left max-w-4xl mx-auto">
+            {/* Track 1: Marketplace Seller */}
+            <div className="bg-slate-900/90 border-2 border-amber-400 p-6 rounded-3xl space-y-4 shadow-2xl hover:border-amber-300 transition-all flex flex-col justify-between">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-3xl">📦 🛠️</span>
+                  <span className="bg-amber-400 text-slate-950 font-black text-[11px] px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
+                    SELLER TRACK
+                  </span>
+                </div>
+                <div>
+                  <h3 className="font-heading font-black text-xl text-white">Marketplace Seller / Provider</h3>
+                  <p className="text-xs text-slate-300 font-medium leading-relaxed mt-1">
+                    Sell construction materials (cement, steel), list owner properties, or offer local trade labor services.
+                  </p>
+                </div>
+              </div>
+              <div className="pt-4 border-t border-slate-700/80 flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-amber-300">GSTIN / Identity Verification</span>
+                <button
+                  type="button"
+                  onClick={() => onStartSelling(selectedTypes)}
+                  className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-5 py-2.5 rounded-xl border-none shadow-md cursor-pointer shrink-0 transition-colors"
+                >
+                  Start Seller Setup →
+                </button>
+              </div>
+            </div>
+
+            {/* Track 2: Real Estate Agent */}
+            <div className="bg-slate-900/90 border-2 border-emerald-400 p-6 rounded-3xl space-y-4 shadow-2xl hover:border-emerald-300 transition-all flex flex-col justify-between">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-3xl">🏢 💼</span>
+                  <span className="bg-emerald-400 text-slate-950 font-black text-[11px] px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
+                    REAL ESTATE AGENT TRACK
+                  </span>
+                </div>
+                <div>
+                  <h3 className="font-heading font-black text-xl text-white">Real Estate Agent / Broker</h3>
+                  <p className="text-xs text-slate-300 font-medium leading-relaxed mt-1">
+                    Independent brokers, agency owners, corporate developers, and team associates with RERA credentials.
+                  </p>
+                </div>
+              </div>
+              <div className="pt-4 border-t border-slate-700/80 flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-emerald-300">RERA &amp; KYC Verification</span>
+                <Link
+                  to="/agent"
+                  className="bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs px-5 py-2.5 rounded-xl shadow-md cursor-pointer inline-flex items-center shrink-0 transition-colors"
+                >
+                  Agent Onboarding →
+                </Link>
+              </div>
+            </div>
+          </div>
+
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-            <Button
-              variant="primary"
-              size="lg"
-              onClick={() => onStartSelling(selectedTypes)}
-              className="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm px-8 py-3.5 border-none shadow-lg"
-            >
-              Start Selling →
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
+            <button
+              type="button"
               onClick={onContinueApplication}
-              className="w-full sm:w-auto text-white border-slate-600 bg-slate-800/80 hover:bg-slate-700 text-sm font-bold px-6 py-3.5"
+              className="w-full sm:w-auto text-slate-200 border border-slate-600 bg-slate-800/90 hover:bg-slate-700 text-xs font-bold px-6 py-3 rounded-xl transition-colors shadow-md cursor-pointer"
             >
-              Continue Application
-            </Button>
+              Continue Existing Application
+            </button>
           </div>
 
           {/* Trust Row */}
-          <div className="pt-10 border-t border-slate-800/80 grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-semibold text-slate-300 max-w-4xl mx-auto">
-            <div className="flex items-center justify-center gap-2 bg-slate-800/60 py-2.5 px-3 rounded-xl border border-slate-700/50">
+          <div className="pt-10 border-t border-slate-800/80 grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-bold text-slate-200 max-w-4xl mx-auto">
+            <div className="flex items-center justify-center gap-2 bg-slate-800/90 py-2.5 px-3 rounded-xl border border-slate-700">
               <span>🔒</span>
               <span>Secure Verification</span>
             </div>
-            <div className="flex items-center justify-center gap-2 bg-slate-800/60 py-2.5 px-3 rounded-xl border border-slate-700/50">
+            <div className="flex items-center justify-center gap-2 bg-slate-800/90 py-2.5 px-3 rounded-xl border border-slate-700">
               <span>📍</span>
               <span>Local Customer Reach</span>
             </div>
-            <div className="flex items-center justify-center gap-2 bg-slate-800/60 py-2.5 px-3 rounded-xl border border-slate-700/50">
+            <div className="flex items-center justify-center gap-2 bg-slate-800/90 py-2.5 px-3 rounded-xl border border-slate-700">
               <span>📋</span>
               <span>Simple Listing Management</span>
             </div>
-            <div className="flex items-center justify-center gap-2 bg-slate-800/60 py-2.5 px-3 rounded-xl border border-slate-700/50">
+            <div className="flex items-center justify-center gap-2 bg-slate-800/90 py-2.5 px-3 rounded-xl border border-slate-700">
               <span>📊</span>
-              <span>Dedicated Seller Dashboard</span>
+              <span>Dedicated Dashboard</span>
             </div>
           </div>
         </div>
@@ -242,10 +290,17 @@ export function SellerOnboardingLanding({
               </ul>
             </div>
 
-            <div className="pt-4 border-t border-slate-200/60 mt-4">
+            <div className="pt-4 border-t border-slate-200/60 mt-4 space-y-2">
               <span className="text-[11px] font-extrabold text-slate-700 block">
                 Requires: Aadhaar &amp; PAN Verification
               </span>
+              <Link
+                to="/agent"
+                onClick={(e) => e.stopPropagation()}
+                className="inline-flex items-center gap-1 text-xs font-black text-amber-700 hover:text-amber-900 bg-amber-100/80 hover:bg-amber-200/80 px-3 py-1.5 rounded-lg transition-colors"
+              >
+                <span>Real Estate Agent? Apply Here →</span>
+              </Link>
             </div>
           </Card>
 

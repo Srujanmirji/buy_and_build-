@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 import { Button } from '@buybuild/ui/Button';
 import { getStoredCity } from '../lib/locationStore';
 import { LocationPickerModal } from './LocationPickerModal';
+import { PropertiesMegaMenu } from './PropertiesMegaMenu';
 
 export function Header() {
   const [selectedCity, setSelectedCity] = useState(getStoredCity());
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
+  const [isPropertiesMenuOpen, setIsPropertiesMenuOpen] = useState(false);
+  const location = useLocation();
 
   useEffect(() => {
     const handleLocationEvent = (e: Event) => {
@@ -21,15 +24,23 @@ export function Header() {
     };
   }, []);
 
+  // Close mega menu on route change
+  useEffect(() => {
+    setIsPropertiesMenuOpen(false);
+  }, [location.pathname, location.search]);
+
   const navItems = [
-    { to: '/properties', label: 'Properties' },
-    { to: '/materials', label: 'Materials' },
-    { to: '/services', label: 'Services' },
-    { to: '/seller', label: 'Become a Seller' },
+    { to: '/properties', label: 'Properties', isMegaMenu: true },
+    { to: '/materials', label: 'Materials', isMegaMenu: false },
+    { to: '/services', label: 'Services', isMegaMenu: false },
+    { to: '/seller', label: 'Become a Seller', isMegaMenu: false },
   ];
 
   return (
-    <header className="hidden md:flex sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm w-full">
+    <header
+      onMouseLeave={() => setIsPropertiesMenuOpen(false)}
+      className="hidden md:flex sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm w-full relative"
+    >
       <div className="max-w-7xl mx-auto px-6 h-16 w-full flex items-center justify-between gap-6">
         {/* Left: Brand */}
         <div className="flex items-center gap-6 shrink-0">
@@ -52,21 +63,51 @@ export function Header() {
           className="flex items-center gap-5 h-16 whitespace-nowrap"
           aria-label="Main Navigation"
         >
-          {navItems.map((item) => (
-            <NavLink
-              key={item.label}
-              to={item.to}
-              className={({ isActive }) =>
-                `h-full flex items-center text-xs sm:text-sm font-semibold transition-colors border-b-2 px-1 ${
-                  isActive
-                    ? 'border-amber-500 text-slate-950 font-bold'
-                    : 'border-transparent text-slate-600 hover:text-slate-900'
-                }`
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
+          {navItems.map((item) => {
+            if (item.isMegaMenu) {
+              return (
+                <div
+                  key={item.label}
+                  className="h-full flex items-center relative"
+                  onMouseEnter={() => setIsPropertiesMenuOpen(true)}
+                >
+                  <NavLink
+                    to={item.to}
+                    onClick={() => {
+                      // Toggle mega menu on click
+                      setIsPropertiesMenuOpen((prev) => !prev);
+                    }}
+                    className={({ isActive }) =>
+                      `h-full flex items-center text-xs sm:text-sm font-semibold transition-colors border-b-2 px-1 gap-1 cursor-pointer ${
+                        isActive || isPropertiesMenuOpen
+                          ? 'border-amber-500 text-slate-950 font-bold'
+                          : 'border-transparent text-slate-600 hover:text-slate-900'
+                      }`
+                    }
+                  >
+                    <span>{item.label}</span>
+                    <span aria-hidden="true" className="text-[10px] text-slate-400">▼</span>
+                  </NavLink>
+                </div>
+              );
+            }
+
+            return (
+              <NavLink
+                key={item.label}
+                to={item.to}
+                className={({ isActive }) =>
+                  `h-full flex items-center text-xs sm:text-sm font-semibold transition-colors border-b-2 px-1 ${
+                    isActive
+                      ? 'border-amber-500 text-slate-950 font-bold'
+                      : 'border-transparent text-slate-600 hover:text-slate-900'
+                  }`
+                }
+              >
+                {item.label}
+              </NavLink>
+            );
+          })}
         </nav>
 
         {/* Right Actions: Location, Sign In, Get Premium */}
@@ -105,6 +146,13 @@ export function Header() {
         </div>
       </div>
 
+      {/* Properties Mega Dropdown Menu */}
+      <PropertiesMegaMenu
+        selectedCity={selectedCity}
+        isOpen={isPropertiesMenuOpen}
+        onClose={() => setIsPropertiesMenuOpen(false)}
+      />
+
       {/* Location Picker Modal */}
       <LocationPickerModal
         isOpen={isLocationModalOpen}
@@ -114,3 +162,4 @@ export function Header() {
     </header>
   );
 }
+

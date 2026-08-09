@@ -39,7 +39,7 @@ export function MaterialsPage() {
   const [isLoading] = useState(false);
 
   useEffect(() => {
-    document.title = 'HomeRun — 60 Min Construction Materials Delivery in Bangalore';
+    document.title = 'Buy N Build — 60 Min Construction Materials Delivery in Bangalore';
   }, []);
 
   const toggleWishlist = (id: string) => {
@@ -81,8 +81,8 @@ export function MaterialsPage() {
     setSearchParams(new URLSearchParams());
   };
 
-  // Subcategory Roundels Data (HomeRun Style)
-  const homeRunCategories = [
+  // Subcategory Roundels Data
+  const materialCategories = [
     { label: 'Plywood', icon: '🪵', subtitle: 'BWP & HDHMR' },
     { label: 'Electrical', icon: '⚡', subtitle: 'Wires & Coils' },
     { label: 'Cement', icon: '🏭', subtitle: 'OPC 53 & PPC' },
@@ -195,7 +195,7 @@ export function MaterialsPage() {
         <span className="hidden md:inline">FACTORY DIRECT PRICES</span>
       </div>
 
-      {/* HomeRun Primary Header & Search Bar */}
+      {/* Primary Header & Search Bar */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 md:px-8 py-3 flex flex-col md:flex-row items-center justify-between gap-4">
           {/* Logo & Delivery Location Tag */}
@@ -271,25 +271,27 @@ export function MaterialsPage() {
         </div>
       </header>
 
-      {/* Hero Section & Dynamic Admin Background Ads */}
+      {/* Ad Banner Section */}
       {(() => {
-        const activeAd = activeMaterialsHeroAds[
-          currentAdIndex % (activeMaterialsHeroAds.length || 1)
-        ] || {
+        const fallbackAd = {
+          id: 'ad-fallback',
           title: 'Genuine Construction & Interior Materials Delivered in 60 Minutes.',
           subtitle:
             'Order UltraTech Cement, CenturyPly, Polycab Wires, Asian Paints, and Sinks directly to your site in Bangalore with QR-verified authenticity certificates.',
-          badgeText: '⚡ INSTANT SITE DELIVERY • 100% GENUINE MANUFACTURER CERTIFIED',
+          badgeText: '⚡ INSTANT SITE DELIVERY',
           ctaText: 'Get Wholesale Quote',
           ctaLink: '#quote',
-          bgType: 'gradient',
+          bgType: 'gradient' as const,
           bgValue: 'from-[#053A35] via-[#042C28] to-[#021F1C]',
-          advertiserName: 'HomeRun Direct',
+          advertiserName: 'Buy N Build Direct',
         };
 
+        const adsToShow = activeMaterialsHeroAds.length > 0 ? activeMaterialsHeroAds : [fallbackAd];
+        const activeAd = adsToShow[currentAdIndex % adsToShow.length];
+
         return (
-          <section className="relative bg-slate-900 text-white py-12 px-4 md:px-8 border-b border-emerald-950 overflow-hidden min-h-[360px] flex items-center">
-            {/* Dynamic Background Media Layer */}
+          <section className="relative bg-slate-900 text-white overflow-hidden">
+            {/* Background Layer */}
             {activeAd.bgType === 'video' ? (
               <video
                 src={activeAd.bgValue}
@@ -311,115 +313,60 @@ export function MaterialsPage() {
               />
             )}
 
-            {/* Dark Gradient Overlay for High Contrast */}
-            <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/60 to-transparent pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-950/40 to-transparent pointer-events-none" />
 
-            <div className="relative z-10 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center w-full">
-              <div className="lg:col-span-8 space-y-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 bg-emerald-500/20 backdrop-blur-md border border-emerald-400/30 px-3.5 py-1.5 rounded-full text-emerald-300 text-xs font-black tracking-wide">
-                    <span>{activeAd.badgeText}</span>
+            <div className="relative z-10 max-w-7xl mx-auto px-4 md:px-8 py-10 flex items-center justify-between gap-8">
+              {/* Ad Content */}
+              <div className="space-y-3 max-w-2xl">
+                {activeAd.advertiserName && (
+                  <span className="bg-amber-400/20 text-amber-300 border border-amber-300/30 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full backdrop-blur-sm inline-block">
+                    📢 Sponsored by {activeAd.advertiserName}
                   </span>
-                  {activeAd.advertiserName && (
-                    <span className="bg-amber-400/20 text-amber-300 border border-amber-300/30 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full backdrop-blur-sm">
-                      📢 Sponsored by {activeAd.advertiserName}
-                    </span>
-                  )}
-                </div>
-
-                <h2 className="font-heading font-black text-3xl md:text-5xl tracking-tight leading-tight drop-shadow-md">
+                )}
+                <h2 className="font-heading font-black text-2xl md:text-3xl tracking-tight leading-tight">
                   {activeAd.title}
                 </h2>
-                <p className="text-slate-200 text-xs md:text-base max-w-2xl font-medium leading-relaxed drop-shadow-xs">
+                <p className="text-slate-300 text-xs md:text-sm font-medium leading-relaxed max-w-xl">
                   {activeAd.subtitle}
                 </p>
-
-                {/* HomeRun 4 Trust Badges */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3">
-                  <div className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/15 text-center space-y-1">
-                    <span className="text-2xl block">⚡</span>
-                    <span className="text-xs font-black text-white block">60-Min Express</span>
-                    <span className="text-[10px] text-emerald-200 block">Direct site dispatch</span>
-                  </div>
-
-                  <div className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/15 text-center space-y-1">
-                    <span className="text-2xl block">🛡️</span>
-                    <span className="text-xs font-black text-white block">QR Authenticity</span>
-                    <span className="text-[10px] text-emerald-200 block">Scan on delivery</span>
-                  </div>
-
-                  <div className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/15 text-center space-y-1">
-                    <span className="text-2xl block">🏷️</span>
-                    <span className="text-xs font-black text-white block">Wholesale Prices</span>
-                    <span className="text-[10px] text-emerald-200 block">No middleman markups</span>
-                  </div>
-
-                  <div className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/15 text-center space-y-1">
-                    <span className="text-2xl block">📦</span>
-                    <span className="text-xs font-black text-white block">No Minimum Order</span>
-                    <span className="text-[10px] text-emerald-200 block">Order even 1 unit</span>
-                  </div>
-                </div>
-
-                {/* Carousel Controls if multiple ads are active */}
-                {activeMaterialsHeroAds.length > 1 && (
-                  <div className="flex items-center gap-2 pt-2">
-                    <span className="text-[10px] font-black text-slate-300 uppercase tracking-widest mr-1">
-                      Running Campaigns:
-                    </span>
-                    {activeMaterialsHeroAds.map((ad, idx) => (
-                      <button
-                        key={ad.id}
-                        type="button"
-                        onClick={() => setCurrentAdIndex(idx)}
-                        className={`w-3 h-3 rounded-full transition-all cursor-pointer border-none ${
-                          currentAdIndex % activeMaterialsHeroAds.length === idx
-                            ? 'bg-[#EFC41A] w-6'
-                            : 'bg-white/40 hover:bg-white/70'
-                        }`}
-                        title={ad.title}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Quick Contractor Bulk Desk Card */}
-              <div className="lg:col-span-4 bg-white text-slate-900 p-6 rounded-3xl shadow-xl border border-slate-100 space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <div>
-                    <span className="text-[10px] font-black uppercase text-[#EF0000] tracking-wider block">
-                      BUILDER &amp; ARCHITECT DESK
-                    </span>
-                    <h3 className="font-heading font-black text-lg text-slate-900">
-                      Bulk Site Procurement
-                    </h3>
-                  </div>
-                  <span className="text-2xl">🏗️</span>
-                </div>
-                <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                  Constructing an apartment building, villa, or commercial space? Contact HomeRun
-                  Desk for GST credit invoices and project pricing.
-                </p>
                 <a
-                  href="tel:+919972966515"
+                  href={activeAd.ctaLink}
                   onClick={() => {
                     if ('id' in activeAd && typeof activeAd.id === 'string') {
                       incrementClick(activeAd.id);
                     }
                   }}
-                  className="w-full py-3 bg-[#053A35] hover:bg-[#032924] text-white font-black text-xs rounded-2xl flex items-center justify-center gap-2 transition-colors no-underline"
+                  className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs px-5 py-2.5 rounded-xl transition-colors no-underline shadow-sm mt-1"
                 >
-                  <span>📞</span>
-                  <span>Call Contractor Helpline</span>
+                  {activeAd.ctaText || 'Learn More'}
+                  <span>→</span>
                 </a>
               </div>
+
+              {/* Ad Carousel Dots */}
+              {activeMaterialsHeroAds.length > 1 && (
+                <div className="hidden md:flex flex-col items-center gap-2">
+                  {activeMaterialsHeroAds.map((ad, idx) => (
+                    <button
+                      key={ad.id}
+                      type="button"
+                      onClick={() => setCurrentAdIndex(idx)}
+                      className={`w-2.5 h-2.5 rounded-full transition-all cursor-pointer border-none ${
+                        currentAdIndex % activeMaterialsHeroAds.length === idx
+                          ? 'bg-amber-400 h-6'
+                          : 'bg-white/40 hover:bg-white/70'
+                      }`}
+                      title={ad.title}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           </section>
         );
       })()}
 
-      {/* Subcategory Highlight Grid (HomeRun Roundels) */}
+      {/* Subcategory Highlight Grid */}
       <section className="bg-white border-b border-slate-200 py-6 px-4 md:px-8">
         <div className="max-w-7xl mx-auto space-y-3">
           <div className="flex items-center justify-between">
@@ -438,7 +385,7 @@ export function MaterialsPage() {
           </div>
 
           <div className="grid grid-cols-4 sm:grid-cols-4 md:grid-cols-8 gap-3">
-            {homeRunCategories.map((cat) => {
+            {materialCategories.map((cat) => {
               const isSelected = selectedCategory === cat.label;
               return (
                 <button
@@ -570,7 +517,7 @@ export function MaterialsPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-3xl border border-slate-200 shadow-xs">
             <div>
               <h3 className="font-heading font-black text-base text-slate-900">
-                HomeRun Direct Material Catalog
+                Buy N Build Direct Material Catalog
               </h3>
               <p className="text-xs text-slate-500 font-semibold mt-0.5">
                 Showing {filteredProducts.length} verified products for {deliveryPincode}{' '}
@@ -812,7 +759,7 @@ export function MaterialsPage() {
         </div>
       )}
 
-      {/* Slide-over HomeRun Cart Drawer */}
+      {/* Slide-over Cart Drawer */}
       {isCartDrawerOpen && (
         <div className="fixed inset-0 z-50 overflow-hidden bg-slate-900/60 backdrop-blur-xs flex justify-end">
           <div className="bg-white w-full max-w-md h-full shadow-2xl flex flex-col justify-between transform transition-transform animate-in slide-in-from-right duration-200">
@@ -821,7 +768,7 @@ export function MaterialsPage() {
               <div className="flex items-center gap-2">
                 <span className="text-xl">🛒</span>
                 <h3 className="font-heading font-black text-lg text-slate-900">
-                  Your HomeRun Order
+                  Your Order
                 </h3>
               </div>
               <button
@@ -962,7 +909,7 @@ export function MaterialsPage() {
                   className="w-full bg-[#053A35] hover:bg-[#032924] text-white font-black py-3.5 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-md cursor-pointer border-none"
                 >
                   <span>⚡</span>
-                  <span>Confirm HomeRun Express Order</span>
+                  <span>Confirm Express Order</span>
                 </button>
 
                 {isCheckoutSuccess && (

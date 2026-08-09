@@ -199,6 +199,25 @@ export function SellingTypeStep({
                 </button>
               ))}
             </div>
+
+            {formData.propertySubRole === 'Agent' && (
+              <div className="mt-3 p-4 bg-emerald-50 border border-emerald-300 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                <div className="space-y-0.5">
+                  <span className="font-bold text-slate-900 block">
+                    🏢 Real Estate Agent / Broker Verification Track
+                  </span>
+                  <p className="text-slate-600 font-medium">
+                    Real Estate Agents receive dedicated RERA verification, agent badges, and a custom public profile.
+                  </p>
+                </div>
+                <a
+                  href="/agent"
+                  className="bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs px-4 py-2 rounded-lg shrink-0 shadow-sm transition-colors text-center"
+                >
+                  Launch Agent Onboarding →
+                </a>
+              </div>
+            )}
           </div>
         )}
 

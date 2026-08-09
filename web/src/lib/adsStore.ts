@@ -32,7 +32,7 @@ const DEFAULT_ADS: AdBanner[] = [
     isActive: true,
     impressions: 14200,
     clicks: 1840,
-    advertiserName: 'HomeRun Direct Factory',
+    advertiserName: 'Buy N Build Direct Factory',
     createdAt: '2026-08-01',
   },
   {

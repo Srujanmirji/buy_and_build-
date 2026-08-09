@@ -94,11 +94,11 @@ export function MaterialDetailModal({
           </div>
         </div>
 
-        {/* HomeRun QR Authenticity Guarantee Box */}
+        {/* QR Authenticity Guarantee Box */}
         <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-3 flex items-start gap-3">
           <span className="text-xl">📱</span>
           <div className="text-xs space-y-0.5">
-            <p className="font-extrabold text-amber-900">HomeRun Scan-on-Delivery Guarantee</p>
+            <p className="font-extrabold text-amber-900">Buy N Build Scan-on-Delivery Guarantee</p>
             <p className="text-amber-800/90 font-medium">
               Every item has a tamper-proof QR seal. Scan with your phone on delivery to view
               official manufacturer batch test certificate.

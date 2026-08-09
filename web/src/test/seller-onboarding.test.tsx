@@ -30,7 +30,7 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
     );
 
     expect(screen.getByTestId('seller-landing')).toBeInTheDocument();
-    const startSellingBtn = screen.getAllByRole('button', { name: /Start Selling/i })[0];
+    const startSellingBtn = screen.getAllByRole('button', { name: /Start Seller/i })[0];
     fireEvent.click(startSellingBtn);
 
     expect(screen.getByTestId('seller-wizard')).toBeInTheDocument();

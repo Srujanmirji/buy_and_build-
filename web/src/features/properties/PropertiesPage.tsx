@@ -77,93 +77,133 @@ export function PropertiesPage() {
 
       {/* Top Forest Teal Search Hero Section (Buy N Build Unified Theme) */}
       <div className="bg-[#053A35] text-white py-10 px-4 md:px-8 border-b border-emerald-950">
-        <div className="max-w-7xl mx-auto space-y-6">
-          <div className="space-y-1">
-            <span className="bg-emerald-800/80 text-emerald-300 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full border border-emerald-700/60 inline-block">
-              🏠 VERIFIED REAL ESTATE MARKETPLACE
-            </span>
-            <h2 className="font-heading font-black text-3xl md:text-4xl text-white tracking-tight pt-1">
-              Find your Dream Property in India
-            </h2>
-            <p className="text-emerald-100/80 text-xs md:text-sm font-medium">
-              Explore 5,000+ verified apartments, villas, plots, and commercial projects
-            </p>
+        <div className="max-w-7xl mx-auto lg:flex lg:items-start lg:justify-between lg:gap-8">
+          {/* Left: Search & Filters */}
+          <div className="flex-1 space-y-6">
+            <div className="space-y-1">
+              <span className="bg-emerald-800/80 text-emerald-300 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full border border-emerald-700/60 inline-block">
+                🏠 VERIFIED REAL ESTATE MARKETPLACE
+              </span>
+              <h2 className="font-heading font-black text-3xl md:text-4xl text-white tracking-tight pt-1">
+                Find your Dream Property in India
+              </h2>
+              <p className="text-emerald-100/80 text-xs md:text-sm font-medium">
+                Explore 5,000+ verified apartments, villas, plots, and commercial projects
+              </p>
+            </div>
+
+            {/* Property Search Tabs */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+              {[
+                { id: 'buy', label: 'BUY' },
+                { id: 'rent', label: 'RENT' },
+                { id: 'commercial', label: 'COMMERCIAL' },
+                { id: 'plots', label: 'PLOTS / LAND' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActivePropertyTab(tab.id as typeof activePropertyTab)}
+                  className={`px-5 py-2 rounded-t-xl font-black text-xs transition-all cursor-pointer border-b-2 ${
+                    activePropertyTab === tab.id
+                      ? 'bg-white text-slate-900 border-amber-500 shadow-md'
+                      : 'bg-emerald-900/60 text-emerald-200 hover:bg-emerald-900 border-transparent'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Multi-Input Search Container */}
+            <div className="bg-white rounded-2xl p-2.5 shadow-2xl grid grid-cols-1 md:grid-cols-12 gap-2 border border-slate-100 text-slate-800">
+              {/* City Selector Dropdown */}
+              <div className="md:col-span-3 flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="text-emerald-700 text-sm">📍</span>
+                <select
+                  value={selectedCity}
+                  onChange={(e) => setSelectedCity(e.target.value)}
+                  className="w-full bg-transparent text-xs font-extrabold text-slate-800 focus:outline-none cursor-pointer"
+                >
+                  <option value="Hyderabad">Hyderabad</option>
+                  <option value="Mumbai">Mumbai</option>
+                  <option value="Bengaluru">Bengaluru</option>
+                  <option value="Hubballi">Hubballi</option>
+                </select>
+              </div>
+
+              {/* Keyword / Locality Search Input */}
+              <div className="md:col-span-4 flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="text-slate-400 text-sm">🔍</span>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder='Search "HITEC City", "Gachibowli", "3 BHK"...'
+                  className="w-full bg-transparent text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                />
+              </div>
+
+              {/* Budget Range Selector */}
+              <div className="md:col-span-3 flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="text-slate-400 text-xs font-bold">₹</span>
+                <select className="w-full bg-transparent text-xs font-extrabold text-slate-800 focus:outline-none cursor-pointer">
+                  <option value="all">Budget: All</option>
+                  <option value="50l-1cr">₹50 Lac - ₹1 Cr</option>
+                  <option value="1cr-2.5cr">₹1 Cr - ₹2.5 Cr</option>
+                  <option value="2.5cr+">₹2.5 Cr &amp; Above</option>
+                </select>
+              </div>
+
+              {/* Search Action Button */}
+              <div className="md:col-span-2">
+                <button
+                  type="button"
+                  className="w-full h-full py-3 bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs rounded-xl transition-colors shadow-md cursor-pointer border-none flex items-center justify-center gap-2"
+                >
+                  <span>Search</span>
+                  <span>🔍</span>
+                </button>
+              </div>
+            </div>
           </div>
 
-          {/* Property Search Tabs */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-            {[
-              { id: 'buy', label: 'BUY' },
-              { id: 'rent', label: 'RENT' },
-              { id: 'commercial', label: 'COMMERCIAL' },
-              { id: 'plots', label: 'PLOTS / LAND' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActivePropertyTab(tab.id as typeof activePropertyTab)}
-                className={`px-5 py-2 rounded-t-xl font-black text-xs transition-all cursor-pointer border-b-2 ${
-                  activePropertyTab === tab.id
-                    ? 'bg-white text-slate-900 border-amber-500 shadow-md'
-                    : 'bg-emerald-900/60 text-emerald-200 hover:bg-emerald-900 border-transparent'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Multi-Input Search Container */}
-          <div className="bg-white rounded-2xl p-2.5 shadow-2xl grid grid-cols-1 md:grid-cols-12 gap-2 border border-slate-100 text-slate-800">
-            {/* City Selector Dropdown */}
-            <div className="md:col-span-3 flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl border border-slate-200">
-              <span className="text-emerald-700 text-sm">📍</span>
-              <select
-                value={selectedCity}
-                onChange={(e) => setSelectedCity(e.target.value)}
-                className="w-full bg-transparent text-xs font-extrabold text-slate-800 focus:outline-none cursor-pointer"
-              >
-                <option value="Hyderabad">Hyderabad</option>
-                <option value="Mumbai">Mumbai</option>
-                <option value="Bengaluru">Bengaluru</option>
-                <option value="Hubballi">Hubballi</option>
-              </select>
-            </div>
-
-            {/* Keyword / Locality Search Input */}
-            <div className="md:col-span-4 flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl border border-slate-200">
-              <span className="text-slate-400 text-sm">🔍</span>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder='Search "HITEC City", "Gachibowli", "3 BHK"...'
-                className="w-full bg-transparent text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none"
-              />
-            </div>
-
-            {/* Budget Range Selector */}
-            <div className="md:col-span-3 flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl border border-slate-200">
-              <span className="text-slate-400 text-xs font-bold">₹</span>
-              <select className="w-full bg-transparent text-xs font-extrabold text-slate-800 focus:outline-none cursor-pointer">
-                <option value="all">Budget: All</option>
-                <option value="50l-1cr">₹50 Lac - ₹1 Cr</option>
-                <option value="1cr-2.5cr">₹1 Cr - ₹2.5 Cr</option>
-                <option value="2.5cr+">₹2.5 Cr &amp; Above</option>
-              </select>
-            </div>
-
-            {/* Search Action Button */}
-            <div className="md:col-span-2">
-              <button
-                type="button"
-                className="w-full h-full py-3 bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs rounded-xl transition-colors shadow-md cursor-pointer border-none flex items-center justify-center gap-2"
-              >
-                <span>Search</span>
-                <span>🔍</span>
-              </button>
-            </div>
-          </div>
+          {/* Right: Hero Ad Slot (desktop only) */}
+          {(() => {
+            const activeAds = PROPERTY_SIDEBAR_ADS.filter((b) => b.active);
+            const heroAd = activeAds[1] || activeAds[0];
+            if (!heroAd) return null;
+            return (
+              <div className="hidden lg:block w-[300px] shrink-0 mt-6 lg:mt-0">
+                <div className="bg-white/10 backdrop-blur-md rounded-2xl border border-white/15 overflow-hidden">
+                  {heroAd.image && (
+                    <img
+                      src={heroAd.image}
+                      alt={heroAd.headline}
+                      className="w-full h-36 object-cover"
+                    />
+                  )}
+                  <div className="p-4 space-y-2">
+                    <span className="text-[10px] font-black text-emerald-300/80 uppercase tracking-wider">
+                      {heroAd.disclosureLabel}
+                    </span>
+                    <h4 className="font-heading font-black text-sm text-white leading-tight">
+                      {heroAd.headline}
+                    </h4>
+                    <p className="text-[11px] text-emerald-100/70 font-medium leading-relaxed">
+                      {heroAd.supportingText}
+                    </p>
+                    <a
+                      href={heroAd.destination}
+                      className="inline-block mt-1 px-4 py-2 bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-black rounded-lg transition-colors no-underline shadow-sm"
+                    >
+                      Click Here
+                    </a>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       </div>
 
