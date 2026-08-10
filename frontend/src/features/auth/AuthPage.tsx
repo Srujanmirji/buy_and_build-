@@ -5,6 +5,7 @@ import { UserOnboardingWizard } from './components/UserOnboardingWizard';
 import { Card } from '@buybuild/ui/Card';
 import { Button } from '@buybuild/ui/Button';
 import { Badge } from '@buybuild/ui/Badge';
+import { setSession } from '../../lib/sessionStore';
 import type { UserProfile, BuyerRole } from './types';
 
 export function AuthPage() {
@@ -22,10 +23,24 @@ export function AuthPage() {
         : 'Sign In / Register — Buy N Build';
   }, [mode]);
 
+  // Where RequireAuth sent the visitor from, so sign-in returns them there.
+  // Only same-site paths are honoured — an absolute URL here would be an open
+  // redirect straight out of the app.
+  const redirectParam = searchParams.get('redirect');
+  const safeRedirect =
+    redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')
+      ? redirectParam
+      : null;
+
   const handleLoginSuccess = (signedInUser: UserProfile, isNewUser?: boolean) => {
     setUser(signedInUser);
+    setSession(signedInUser);
     if (isNewUser || !signedInUser.isOnboarded) {
       setSearchParams({ mode: 'onboarding' });
+      return;
+    }
+    if (safeRedirect) {
+      navigate(safeRedirect, { replace: true });
     }
   };
 
@@ -36,7 +51,8 @@ export function AuthPage() {
 
   const handleCompleteOnboarding = (completedUser: UserProfile) => {
     setUser(completedUser);
-    navigate('/account');
+    setSession(completedUser);
+    navigate(safeRedirect ?? '/account');
   };
 
   const handleBackToLogin = () => {

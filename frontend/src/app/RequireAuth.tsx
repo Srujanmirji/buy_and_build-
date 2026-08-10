@@ -1,0 +1,49 @@
+import type { ReactNode } from 'react';
+import { Navigate, useLocation } from 'react-router';
+import { useSession, type SessionRole } from '../lib/sessionStore';
+
+interface RequireAuthProps {
+  children: ReactNode;
+  /** Omit to require any signed-in user. */
+  role?: SessionRole;
+}
+
+/**
+ * Route guard for signed-in-only screens.
+ *
+ * This hides UI; it does not protect data. A determined visitor can bypass any
+ * client-side check, so every privileged endpoint must enforce identity and
+ * role again on the server, and must not send privileged data to an
+ * unauthorised client in the first place. See lib/sessionStore.ts.
+ */
+export function RequireAuth({ children, role }: RequireAuthProps) {
+  const session = useSession();
+  const location = useLocation();
+
+  if (!session) {
+    const redirect = encodeURIComponent(location.pathname + location.search);
+    return <Navigate to={`/auth?redirect=${redirect}`} replace />;
+  }
+
+  if (role && session.role !== role) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center p-4">
+        <div
+          role="alert"
+          className="max-w-md w-full bg-surface-container-lowest rounded-3xl border border-error-container p-8 text-center space-y-3"
+        >
+          <div className="w-14 h-14 bg-error-container text-on-error-container rounded-full flex items-center justify-center text-2xl mx-auto">
+            🔒
+          </div>
+          <h1 className="font-heading font-black text-xl text-on-surface">Not authorised</h1>
+          <p className="text-sm text-on-surface-variant leading-relaxed">
+            This area is restricted to Buy N Build operations staff. If you believe you should have
+            access, contact your administrator.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return <>{children}</>;
+}

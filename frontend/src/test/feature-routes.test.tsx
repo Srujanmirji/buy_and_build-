@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { router } from '../routes/router';
+import { signInAsBuyer } from './sessionTestUtils';
 
 describe('Task 05 — Feature Routes & URL State Integration', () => {
   it('renders /materials route with category filters and INR pricing', () => {
@@ -64,13 +65,16 @@ describe('Task 05 — Feature Routes & URL State Integration', () => {
     expect(screen.getByText(/OTP Sent to \+91/i)).toBeInTheDocument();
   });
 
-  it('renders /account and /seller dashboard routes', () => {
+  it('renders /account and /seller dashboard routes', async () => {
+    // /account is behind RequireAuth, and both routes are lazy-loaded.
+    signInAsBuyer();
+
     const memoryRouter1 = createMemoryRouter(router.routes, {
       initialEntries: ['/account'],
     });
 
     const { unmount } = render(<RouterProvider router={memoryRouter1} />);
-    expect(screen.getByRole('heading', { name: 'My Account' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My Account' })).toBeInTheDocument();
     unmount();
 
     const memoryRouter2 = createMemoryRouter(router.routes, {
@@ -79,7 +83,10 @@ describe('Task 05 — Feature Routes & URL State Integration', () => {
 
     render(<RouterProvider router={memoryRouter2} />);
     expect(
-      screen.getByRole('heading', { name: /Grow Your Business with Buy & Build/i }),
+      await screen.findByRole('heading', { name: /Grow Your Business with Buy & Build/i }),
     ).toBeInTheDocument();
   });
+
+  // Guard redirect behaviour is covered in route-guards.test.tsx, which uses the
+  // declarative MemoryRouter — the data router cannot navigate under jsdom.
 });

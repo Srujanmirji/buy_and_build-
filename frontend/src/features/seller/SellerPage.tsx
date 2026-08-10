@@ -114,8 +114,14 @@ export function SellerPage() {
       onSaveAndContinueLater={handleSaveDraft}
     >
       {isSavedNoticeOpen && (
-        <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold rounded-xl flex items-center justify-between">
-          <span>✓ Draft progress saved in-memory securely!</span>
+        <div className="mb-4 p-3 bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold rounded-xl flex items-center justify-between">
+          {/* Honest copy: this draft lives in component state only. Saying
+              "saved" would promise persistence that does not exist yet — a
+              refresh loses everything. Revisit when seller drafts are stored. */}
+          <span>
+            Your progress is kept for this session only — don&apos;t close this tab or it will be
+            lost.
+          </span>
           <button
             type="button"
             onClick={() => setIsSavedNoticeOpen(false)}

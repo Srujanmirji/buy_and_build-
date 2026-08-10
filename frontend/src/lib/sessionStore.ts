@@ -1,0 +1,102 @@
+import { useSyncExternalStore } from 'react';
+import type { UserProfile } from '../features/auth/types';
+
+/**
+ * Single source of truth for "who is signed in".
+ *
+ * Before this existed, three flows each kept their own idea of authentication:
+ * AuthPage held the user in local state that was discarded on navigation,
+ * Header always rendered a static "Sign In", and the route guards had nothing
+ * to read. Everything now reads from here.
+ *
+ * SECURITY — read before relying on this for anything:
+ * This is a *client-side convenience only*. It decides what the UI renders,
+ * never what a user is permitted to do. Anyone can edit localStorage or call
+ * the router directly, so treating this as an access control mechanism would
+ * be a mistake. Real enforcement belongs on the server: every privileged
+ * endpoint must re-check identity and role, and privileged data must never be
+ * sent to a client that has not been authorised server-side.
+ *
+ * When the backend lands, the session should move to an httpOnly cookie the
+ * JS here cannot read, and this module should shrink to a cache of whatever
+ * `GET /me` returns.
+ */
+
+const STORAGE_KEY = 'buybuild_session_v1';
+const SESSION_CHANGED_EVENT = 'buybuild:session-changed';
+
+export type SessionRole = 'buyer' | 'admin';
+
+export interface Session {
+  user: UserProfile;
+  role: SessionRole;
+}
+
+export function getSession(): Session | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Session;
+    // Storage is user-writable, so treat it as untrusted input rather than
+    // assuming the shape survived intact.
+    if (!parsed?.user?.id || (parsed.role !== 'buyer' && parsed.role !== 'admin')) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function setSession(user: UserProfile, role: SessionRole = 'buyer'): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ user, role }));
+  } catch {
+    // Storage unavailable (private mode, quota); the session stays in-memory
+    // for this page only, which is the safe direction to fail.
+  }
+  window.dispatchEvent(new Event(SESSION_CHANGED_EVENT));
+}
+
+export function clearSession(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore storage errors — the event below still updates the UI.
+  }
+  window.dispatchEvent(new Event(SESSION_CHANGED_EVENT));
+}
+
+function subscribe(onChange: () => void): () => void {
+  window.addEventListener(SESSION_CHANGED_EVENT, onChange);
+  // `storage` fires when another tab signs in or out, so all tabs agree.
+  window.addEventListener('storage', onChange);
+  return () => {
+    window.removeEventListener(SESSION_CHANGED_EVENT, onChange);
+    window.removeEventListener('storage', onChange);
+  };
+}
+
+// Cached so getSnapshot returns a stable reference between changes —
+// useSyncExternalStore loops forever if it gets a fresh object each call.
+let cachedRaw: string | null = null;
+let cachedSession: Session | null = null;
+
+function getSnapshot(): Session | null {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(STORAGE_KEY);
+  } catch {
+    raw = null;
+  }
+  if (raw !== cachedRaw) {
+    cachedRaw = raw;
+    cachedSession = getSession();
+  }
+  return cachedSession;
+}
+
+/** Subscribe a component to the current session. */
+export function useSession(): Session | null {
+  return useSyncExternalStore(subscribe, getSnapshot, () => null);
+}

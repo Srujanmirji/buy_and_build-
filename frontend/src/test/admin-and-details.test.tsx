@@ -1,29 +1,37 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { router } from '../routes/router';
+import { signInAsAdmin } from './sessionTestUtils';
 
 describe('Task 06 — Admin Portal & Detail Modal Experiences', () => {
-  it('renders /admin overview page with system KPIs and formatted revenue in INR', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    // /admin is behind RequireAuth role="admin"; without a session the guard
+    // correctly redirects and none of these assertions can run.
+    signInAsAdmin();
+  });
+
+  it('renders /admin overview page with system KPIs and formatted revenue in INR', async () => {
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/admin'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
-    expect(screen.getByTestId('admin-page')).toBeInTheDocument();
+    expect(await screen.findByTestId('admin-page')).toBeInTheDocument();
     expect(screen.getByTestId('admin-overview')).toBeInTheDocument();
     expect(screen.getByText('Pending Moderation')).toBeInTheDocument();
     // Revenue formatted from 4850000 paise -> ₹48,500
     expect(screen.getByText('₹48,500')).toBeInTheDocument();
   });
 
-  it('switches tabs on /admin route and updates moderation queue items', () => {
+  it('switches tabs on /admin route and updates moderation queue items', async () => {
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/admin?tab=moderation'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
-    expect(screen.getByTestId('listing-moderation-queue')).toBeInTheDocument();
+    expect(await screen.findByTestId('listing-moderation-queue')).toBeInTheDocument();
     expect(screen.getByText('3BHK Villa in Shirur Park')).toBeInTheDocument();
 
     const approveButtons = screen.getAllByRole('button', { name: 'Approve Listing' });
@@ -33,25 +41,25 @@ describe('Task 06 — Admin Portal & Detail Modal Experiences', () => {
     expect(screen.queryByText('3BHK Villa in Shirur Park')).not.toBeInTheDocument();
   });
 
-  it('renders /admin KYC queue with masked Aadhaar tokens', () => {
+  it('renders /admin KYC queue with masked Aadhaar tokens', async () => {
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/admin?tab=kyc'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
-    expect(screen.getByTestId('seller-kyc-queue')).toBeInTheDocument();
+    expect(await screen.findByTestId('seller-kyc-queue')).toBeInTheDocument();
     expect(screen.getByText('Siddharth Deshpande')).toBeInTheDocument();
     // Verification token displayed (Masked last 4: 4829)
     expect(screen.getByText('XXXX-XXXX-4829')).toBeInTheDocument();
   });
 
-  it('renders locality manager and permits adding new Hubballi locality', () => {
+  it('renders locality manager and permits adding new Hubballi locality', async () => {
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/admin?tab=localities'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
-    expect(screen.getByTestId('locality-manager')).toBeInTheDocument();
+    expect(await screen.findByTestId('locality-manager')).toBeInTheDocument();
     expect(screen.getByText('Vidyanagar')).toBeInTheDocument();
 
     const localityInput = screen.getByLabelText('Locality Name');

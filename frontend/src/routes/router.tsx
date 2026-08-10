@@ -6,16 +6,26 @@ import { MaterialsPage } from '../features/materials/MaterialsPage';
 import { PropertiesPage } from '../features/properties/PropertiesPage';
 import { ServicesPage } from '../features/services/ServicesPage';
 import { AuthPage } from '../features/auth/AuthPage';
-import { AccountPage } from '../features/account/AccountPage';
-import { SellerPage } from '../features/seller/SellerPage';
-import { AdminPage } from '../features/admin/AdminPage';
 import { AgentWorkspaceGuard } from '../features/agent/components/layout/AgentWorkspaceGuard';
+import { RequireAuth } from '../app/RequireAuth';
 import { NotFound } from '../app/NotFound';
 
 // Routes below are code-split: the agent portal, support centre, and legal
 // pages are large but reached by a small fraction of visitors, so keeping them
 // out of the initial bundle speeds up the marketplace entry points.
 // `AppShell` renders the Suspense boundary these resolve into.
+// The admin console in particular must stay lazy: it is the operations
+// surface (KYC queue, ledger, audit log) and there is no reason for its code
+// to reach an anonymous marketplace visitor at all.
+const AdminPage = lazy(() =>
+  import('../features/admin/AdminPage').then((m) => ({ default: m.AdminPage })),
+);
+const AccountPage = lazy(() =>
+  import('../features/account/AccountPage').then((m) => ({ default: m.AccountPage })),
+);
+const SellerPage = lazy(() =>
+  import('../features/seller/SellerPage').then((m) => ({ default: m.SellerPage })),
+);
 const SupportPage = lazy(() =>
   import('../features/support/SupportPage').then((m) => ({ default: m.SupportPage })),
 );
@@ -99,7 +109,11 @@ export const router = createBrowserRouter([
       },
       {
         path: 'account',
-        element: <AccountPage />,
+        element: (
+          <RequireAuth>
+            <AccountPage />
+          </RequireAuth>
+        ),
       },
       {
         path: 'seller',
@@ -107,7 +121,11 @@ export const router = createBrowserRouter([
       },
       {
         path: 'admin',
-        element: <AdminPage />,
+        element: (
+          <RequireAuth role="admin">
+            <AdminPage />
+          </RequireAuth>
+        ),
       },
       {
         path: 'support',

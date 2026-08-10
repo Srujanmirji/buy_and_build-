@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { Button } from '@buybuild/ui/Button';
 import { getStoredCity } from '../lib/locationStore';
+import { useSession } from '../lib/sessionStore';
 import { LocationPickerModal } from './LocationPickerModal';
 import { PropertiesMegaMenu } from './PropertiesMegaMenu';
 
 export function Header() {
+  const session = useSession();
   const [selectedCity, setSelectedCity] = useState(getStoredCity());
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [isPropertiesMenuOpen, setIsPropertiesMenuOpen] = useState(false);
@@ -86,7 +88,9 @@ export function Header() {
                     }
                   >
                     <span>{item.label}</span>
-                    <span aria-hidden="true" className="text-[10px] text-slate-400">▼</span>
+                    <span aria-hidden="true" className="text-[10px] text-slate-400">
+                      ▼
+                    </span>
                   </NavLink>
                 </div>
               );
@@ -124,15 +128,27 @@ export function Header() {
             <span className="text-[10px] text-slate-400 font-black">↕</span>
           </button>
 
-          <Link to="/auth">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-xs font-semibold text-slate-700 hover:text-slate-900"
-            >
-              Sign In
-            </Button>
-          </Link>
+          {session ? (
+            <Link to="/account">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-xs font-semibold text-slate-700 hover:text-slate-900"
+              >
+                {session.user.name.split(' ')[0]}
+              </Button>
+            </Link>
+          ) : (
+            <Link to="/auth">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-xs font-semibold text-slate-700 hover:text-slate-900"
+              >
+                Sign In
+              </Button>
+            </Link>
+          )}
 
           <Link to="/account">
             <button
@@ -162,4 +178,3 @@ export function Header() {
     </header>
   );
 }
-
