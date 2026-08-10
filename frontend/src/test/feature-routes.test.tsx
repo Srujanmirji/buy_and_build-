@@ -87,6 +87,5 @@ describe('Task 05 — Feature Routes & URL State Integration', () => {
     ).toBeInTheDocument();
   });
 
-  // Guard redirect behaviour is covered in route-guards.test.tsx, which uses the
-  // declarative MemoryRouter — the data router cannot navigate under jsdom.
+  // Guard redirect behaviour is covered in route-guards.test.tsx.
 });

@@ -73,15 +73,23 @@ Bundle effect of item 3: initial chunk **747 kB → 556 kB** (gzip 175 kB → 14
 
 ### Two things this review did not surface
 
-**The test environment cannot exercise any router redirect.** Under jsdom, React Router 7's
-data router builds a `Request` carrying jsdom's `AbortSignal`, and Node's undici rejects it:
-`Expected signal to be an instance of AbortSignal`. This breaks `router.navigate()`, loader
-`redirect()`, and `<Navigate>` alike. It is an environment limitation, not an app bug —
-redirects were verified working in a real browser. Guard behaviour is asserted in
-`src/test/route-guards.test.tsx` via the declarative `MemoryRouter`, which is unaffected.
-Any future test that expects a redirect through `createMemoryRouter` will silently observe
-no navigation, so route-level auth tests must stay at the component level until this is
-addressed.
+**The test environment could not exercise any router redirect — now fixed.** Under jsdom,
+React Router 7's data router builds a `Request` carrying an abort signal for every
+navigation. jsdom supplies `AbortController`/`AbortSignal` but not `Request`, so `Request`
+came from Node's undici, which brand-checks the signal against _its own_ `AbortSignal` —
+unreachable, because jsdom's globals shadow it. Every navigation threw
+`Expected signal to be an instance of AbortSignal`, breaking `router.navigate()`, loader
+`redirect()`, and `<Navigate>` alike.
+
+The insidious part: navigation failed **silently**. A redirect test written against
+`createMemoryRouter` would render nothing, assert nothing useful, and pass.
+
+`src/test/setup.ts` now installs a `Request` subclass that retries without the signal when
+undici rejects it. The only capability lost is aborting an in-flight navigation, which no
+test depends on; real browsers have one consistent `AbortSignal` and never take that path.
+`src/test/route-guards.test.tsx` consequently drives the **real** route config and asserts
+on resulting pathnames, so removing a guard from `router.tsx` fails a test (verified by
+mutation: deleting the `/admin` guard fails 3 of 7).
 
 **`RequireAuth` hides UI; it does not protect data.** Any client-side guard is bypassable.
 It is the correct fix for the _bundle exposure_ the review identified, and it establishes

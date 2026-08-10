@@ -2,6 +2,45 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
+/**
+ * Let React Router's data router navigate under jsdom.
+ *
+ * jsdom supplies `AbortController`/`AbortSignal` but not `Request`, so `Request`
+ * comes from Node's undici. undici brand-checks `init.signal` against *its own*
+ * AbortSignal, which jsdom's globals have shadowed and made unreachable — so
+ * every jsdom signal is rejected with:
+ *
+ *   RequestInit: Expected signal ("AbortSignal {}") to be an instance of AbortSignal
+ *
+ * React Router builds a `Request` (carrying an abort signal) for every
+ * navigation, so without this shim `router.navigate()`, loader `redirect()`,
+ * and `<Navigate>` all throw and silently fail to navigate — route-level
+ * redirect tests then pass for the wrong reason.
+ *
+ * The shim retries without the signal when undici rejects it. The only thing
+ * lost is aborting an in-flight navigation, which no test depends on; real
+ * browsers have one consistent AbortSignal and never take this path.
+ */
+const UndiciRequest = globalThis.Request;
+
+class JsdomCompatRequest extends UndiciRequest {
+  constructor(input: RequestInfo | URL, init?: RequestInit) {
+    try {
+      super(input, init);
+    } catch (error) {
+      const isSignalBrandCheck =
+        error instanceof TypeError && /instance of AbortSignal/.test(error.message);
+      if (!isSignalBrandCheck || !init?.signal) throw error;
+
+      const rest: RequestInit = { ...init };
+      delete rest.signal;
+      super(input, rest);
+    }
+  }
+}
+
+globalThis.Request = JsdomCompatRequest as unknown as typeof Request;
+
 afterEach(() => {
   cleanup();
 });
