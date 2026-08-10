@@ -43,7 +43,7 @@ Always run `pnpm lint` before saying a task is done.
 - Do not edit `packages/contracts/generated/`, `drizzle/meta/`, or any `*.gen.ts`.
 - Do not refactor code you weren't asked to touch.
 - If a task is ambiguous, ask instead of guessing.
-- Match the style of `modules/estate/listings.service.ts` — that file is the reference.
+- Match the style of `backend/modules/estate/listings.service.ts` — that file is the reference.
 - Match the style of `packages/ui/src/Button.tsx` for all React components.
 - No `any`. No `@ts-ignore`. No `console.log` in committed code.
 

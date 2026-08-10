@@ -3,26 +3,26 @@
 ## Repo structure
 
 ```
-apps/
-  api/          Express entrypoint — composes modules, no business logic
-  worker/       BullMQ entrypoint — same modules, different trigger
-  web/          React + Vite
-  mobile/       React Native (Expo)
-modules/        Backend domain modules — the real code lives here
+frontend/       React 19 + Vite web app          [built]
+backend/        Express API + domain modules     [empty — not started]
+app/            React Native (Expo) mobile       [empty — not started]
 packages/
-  contracts/    Zod schemas + types generated from openapi.yaml
-  sdk/          Typed API client, used by web and mobile
-  ui/           Web-only primitives
-  utils/        Formatters, money helpers
-  config/       eslint, tsconfig, tailwind preset
+  ui/           Web-only primitives              [built]
+  config/       eslint, tsconfig, tailwind preset [built]
 ```
 
-**Rule:** a new domain gets a new folder under `modules/`. A new UI feature gets a new folder under `features/`. Nothing goes in `packages/` unless at least two consumers use it.
+Planned but not yet created: `packages/contracts` (Zod schemas + types generated from
+`openapi.yaml`), `packages/sdk` (typed API client shared by frontend and app), and
+`packages/utils` (formatters, money helpers — currently living in `frontend/src/lib`).
+
+**Rule:** a new backend domain gets a new folder under `backend/modules/`. A new UI feature
+gets a new folder under `frontend/src/features/`. Nothing goes in `packages/` unless at
+least two consumers use it.
 
 ## Backend module layout
 
 ```
-modules/estate/
+backend/modules/estate/
   estate.routes.ts       HTTP only — parse, authorize, delegate
   estate.service.ts      business logic, transactions, events
   estate.repository.ts   SQL / Drizzle — the only file that touches the DB
@@ -48,7 +48,7 @@ Breaking any of these needs a DECISIONS.md entry.
 ## Frontend structure
 
 ```
-apps/web/src/
+frontend/src/
   routes/              route definitions + loaders only
   features/
     properties/
@@ -101,18 +101,18 @@ Query hooks live next to the screen that uses them, not in a global file. If you
 
 ## Where things go
 
-| Thing                      | Location                                               |
-| -------------------------- | ------------------------------------------------------ |
-| New API endpoint           | `modules/[x]/[x].routes.ts` + `.service.ts`            |
-| New DB table               | `modules/[x]/[x].schema.ts` + a Drizzle migration      |
-| New screen                 | `apps/web/src/features/[x]/` + a route entry           |
-| Shared button, input, card | `packages/ui/`                                         |
-| API request/response type  | **Never hand-written** — `pnpm gen:contracts`          |
-| View model / form shape    | `features/[x]/types.ts`                                |
-| Money or date formatter    | `packages/utils/`                                      |
-| App-wide constant          | `apps/web/src/lib/constants.ts`                        |
-| One-off helper             | Next to the file that uses it                          |
-| Background job             | `modules/[x]/[x].jobs.ts`, registered in `apps/worker` |
+| Thing                      | Location                                                          |
+| -------------------------- | ----------------------------------------------------------------- |
+| New API endpoint           | `backend/modules/[x]/[x].routes.ts` + `.service.ts`               |
+| New DB table               | `backend/modules/[x]/[x].schema.ts` + a Drizzle migration         |
+| New screen                 | `frontend/src/features/[x]/` + a route entry                      |
+| Shared button, input, card | `packages/ui/`                                                    |
+| API request/response type  | **Never hand-written** — `pnpm gen:contracts`                     |
+| View model / form shape    | `features/[x]/types.ts`                                           |
+| Money or date formatter    | `packages/utils/`                                                 |
+| App-wide constant          | `frontend/src/lib/constants.ts`                                   |
+| One-off helper             | Next to the file that uses it                                     |
+| Background job             | `backend/modules/[x]/[x].jobs.ts`, registered in `backend/worker` |
 
 ## Cross-cutting
 

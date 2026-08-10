@@ -6,7 +6,7 @@ Monorepo powered by `pnpm` workspaces and `Turborepo`.
 
 ```
 /
-├── web/                     # React 19 + Vite web application
+├── frontend/                   # React 19 + Vite web application
 │   ├── src/
 │   │   ├── app/             # Application infrastructure (App, ErrorBoundary, Fallbacks)
 │   │   ├── routes/          # Centralized router definition
@@ -22,7 +22,7 @@ Monorepo powered by `pnpm` workspaces and `Turborepo`.
 
 ## Architectural Conventions
 
-- **Feature-first organization**: Domain screens will live in feature folders (`web/src/features/[feature]/`) when introduced in later tasks.
+- **Feature-first organization**: Domain screens will live in feature folders (`frontend/src/features/[feature]/`) when introduced in later tasks.
 - **Naming Conventions**: Components use `PascalCase.tsx`, non-component files use `kebab-case.ts`.
 - **No Barrel Files**: Avoid `index.ts` re-exports to preserve tree-shaking.
 - **State Management**:

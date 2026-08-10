@@ -38,7 +38,7 @@ Change the schema, regenerate, and every mismatch surfaces as a compile error in
 
 ## The gold standard files
 
-- Backend: `modules/estate/listings.service.ts`
+- Backend: `backend/modules/estate/listings.service.ts`
 - Frontend: `packages/ui/src/Button.tsx`
 
 Written by hand, deliberately, in exactly the style the rest of the codebase should follow. AGENTS.md points at them. An agent matches one real example far more reliably than twenty lines of written style rules.
