@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import type { AgentAccountData } from '../../types';
@@ -157,7 +158,16 @@ export const AccountStep: React.FC<AccountStepProps> = ({
             className="w-4 h-4 mt-0.5 accent-amber-500 rounded cursor-pointer"
           />
           <span className="text-slate-700 font-medium leading-relaxed">
-            I agree to the <strong className="text-slate-900">Buy N Build Real Estate Agent Terms of Service</strong> and agree to provide authentic, verified property information.
+            I agree to the{' '}
+            <Link
+              to="/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-amber-700 font-bold underline hover:text-amber-800"
+            >
+              Buy N Build Real Estate Agent Terms of Service
+            </Link>{' '}
+            and agree to provide authentic, verified property information.
           </span>
         </label>
 
@@ -169,7 +179,16 @@ export const AccountStep: React.FC<AccountStepProps> = ({
             className="w-4 h-4 mt-0.5 accent-amber-500 rounded cursor-pointer"
           />
           <span className="text-slate-700 font-medium leading-relaxed">
-            I consent to identity document verification and understand that sensitive details (Aadhaar/PAN) remain encrypted &amp; private.
+            I consent to identity document verification as described in the{' '}
+            <Link
+              to="/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-amber-700 font-bold underline hover:text-amber-800"
+            >
+              Privacy Policy
+            </Link>
+            , and understand that sensitive details (Aadhaar/PAN) remain encrypted &amp; private.
           </span>
         </label>
       </div>

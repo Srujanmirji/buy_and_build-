@@ -62,7 +62,9 @@ export interface AgentAccountData {
   isMobileVerified: boolean;
   emailAddress: string;
   isEmailVerified: boolean;
-  password?: string;
+  // No password field here by design: AgentService.saveDraft() persists this
+  // whole object to localStorage, so a credential on this type would be
+  // written to disk in plaintext. Agent auth goes through the OTP flow.
   preferredLanguage: string;
   termsAccepted: boolean;
   privacyAccepted: boolean;
@@ -262,7 +264,15 @@ export interface AgentPropertyListing {
     propertyAgeYears?: number;
     totalFloors?: number;
     propertyFloor?: number;
-    facing?: 'north' | 'south' | 'east' | 'west' | 'north_east' | 'north_west' | 'south_east' | 'south_west';
+    facing?:
+      | 'north'
+      | 'south'
+      | 'east'
+      | 'west'
+      | 'north_east'
+      | 'north_west'
+      | 'south_east'
+      | 'south_west';
     parking: 'none' | 'covered' | 'open' | 'both';
     ownershipType: 'freehold' | 'leasehold' | 'cooperative';
   };
@@ -319,6 +329,11 @@ export interface PropertyFilterOptions {
   propertyType?: PropertyTypeOption | 'all';
   locality?: string;
   searchQuery?: string;
-  sortBy?: 'recently_updated' | 'oldest_updated' | 'newest_created' | 'price_low_high' | 'price_high_low' | 'most_enquiries';
+  sortBy?:
+    | 'recently_updated'
+    | 'oldest_updated'
+    | 'newest_created'
+    | 'price_low_high'
+    | 'price_high_low'
+    | 'most_enquiries';
 }
-

@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { createBrowserRouter } from 'react-router';
 import { AppShell } from '../app/AppShell';
 import { HomePage } from '../features/home/HomePage';
@@ -8,18 +9,68 @@ import { AuthPage } from '../features/auth/AuthPage';
 import { AccountPage } from '../features/account/AccountPage';
 import { SellerPage } from '../features/seller/SellerPage';
 import { AdminPage } from '../features/admin/AdminPage';
-import { SupportPage } from '../features/support/SupportPage';
-import { AgentIntroPage } from '../features/agent/pages/AgentIntroPage';
-import { AgentLoginPage } from '../features/agent/pages/AgentLoginPage';
-import { AgentOnboardingPage } from '../features/agent/pages/AgentOnboardingPage';
-import { AgentSubmittedPage } from '../features/agent/pages/AgentSubmittedPage';
-import { AgentStatusPage } from '../features/agent/pages/AgentStatusPage';
 import { AgentWorkspaceGuard } from '../features/agent/components/layout/AgentWorkspaceGuard';
-import { AgentDashboardPage } from '../features/agent/pages/AgentDashboardPage';
-import { AgentListingsPage } from '../features/agent/pages/AgentListingsPage';
-import { AgentPropertyFormPage } from '../features/agent/pages/AgentPropertyFormPage';
-import { AgentPropertyPreviewPage } from '../features/agent/pages/AgentPropertyPreviewPage';
 import { NotFound } from '../app/NotFound';
+
+// Routes below are code-split: the agent portal, support centre, and legal
+// pages are large but reached by a small fraction of visitors, so keeping them
+// out of the initial bundle speeds up the marketplace entry points.
+// `AppShell` renders the Suspense boundary these resolve into.
+const SupportPage = lazy(() =>
+  import('../features/support/SupportPage').then((m) => ({ default: m.SupportPage })),
+);
+const PrivacyPolicyPage = lazy(() =>
+  import('../features/legal/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage })),
+);
+const TermsPage = lazy(() =>
+  import('../features/legal/TermsPage').then((m) => ({ default: m.TermsPage })),
+);
+const AboutPage = lazy(() =>
+  import('../features/legal/AboutPage').then((m) => ({ default: m.AboutPage })),
+);
+const ContactPage = lazy(() =>
+  import('../features/legal/ContactPage').then((m) => ({ default: m.ContactPage })),
+);
+
+const AgentIntroPage = lazy(() =>
+  import('../features/agent/pages/AgentIntroPage').then((m) => ({ default: m.AgentIntroPage })),
+);
+const AgentLoginPage = lazy(() =>
+  import('../features/agent/pages/AgentLoginPage').then((m) => ({ default: m.AgentLoginPage })),
+);
+const AgentOnboardingPage = lazy(() =>
+  import('../features/agent/pages/AgentOnboardingPage').then((m) => ({
+    default: m.AgentOnboardingPage,
+  })),
+);
+const AgentSubmittedPage = lazy(() =>
+  import('../features/agent/pages/AgentSubmittedPage').then((m) => ({
+    default: m.AgentSubmittedPage,
+  })),
+);
+const AgentStatusPage = lazy(() =>
+  import('../features/agent/pages/AgentStatusPage').then((m) => ({ default: m.AgentStatusPage })),
+);
+const AgentDashboardPage = lazy(() =>
+  import('../features/agent/pages/AgentDashboardPage').then((m) => ({
+    default: m.AgentDashboardPage,
+  })),
+);
+const AgentListingsPage = lazy(() =>
+  import('../features/agent/pages/AgentListingsPage').then((m) => ({
+    default: m.AgentListingsPage,
+  })),
+);
+const AgentPropertyFormPage = lazy(() =>
+  import('../features/agent/pages/AgentPropertyFormPage').then((m) => ({
+    default: m.AgentPropertyFormPage,
+  })),
+);
+const AgentPropertyPreviewPage = lazy(() =>
+  import('../features/agent/pages/AgentPropertyPreviewPage').then((m) => ({
+    default: m.AgentPropertyPreviewPage,
+  })),
+);
 
 export const router = createBrowserRouter([
   {
@@ -65,6 +116,22 @@ export const router = createBrowserRouter([
       {
         path: 'help',
         element: <SupportPage />,
+      },
+      {
+        path: 'privacy',
+        element: <PrivacyPolicyPage />,
+      },
+      {
+        path: 'terms',
+        element: <TermsPage />,
+      },
+      {
+        path: 'about',
+        element: <AboutPage />,
+      },
+      {
+        path: 'contact',
+        element: <ContactPage />,
       },
       {
         path: 'agent',
