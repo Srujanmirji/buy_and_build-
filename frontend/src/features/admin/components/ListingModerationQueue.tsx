@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import type { ModerationItem } from '../fixtures';
+import { ReferralService } from '../../referral/referralService';
+import { PAISE_PER_POINT } from '../../referral/types';
+import { formatINR } from '../../../lib/formatters';
 
 interface ListingModerationQueueProps {
   items: ModerationItem[];
@@ -11,13 +14,45 @@ export function ListingModerationQueue({ items: initialItems }: ListingModeratio
   const [activeCategoryFilter, setActiveCategoryFilter] = useState<
     'all' | 'materials' | 'properties' | 'services'
   >('all');
+  const [payoutNotice, setPayoutNotice] = useState<string | null>(null);
 
+  /**
+   * Approving is now also a spending decision: if the listing quoted a
+   * referral code, the referring agent is paid on approval (never on
+   * submission — that would be farmable). The service is idempotent, so a
+   * double-click cannot pay twice.
+   */
   const handleApprove = (id: string) => {
-    setItemList((prev) => prev.filter((item) => item.id !== id));
+    const item = itemList.find((entry) => entry.id === id);
+
+    if (item?.referralCode) {
+      const result = ReferralService.awardForApprovedListing({
+        listingId: id,
+        referralCode: item.referralCode,
+      });
+      setPayoutNotice(
+        result.ok
+          ? `Approved. ${formatINR(result.entry.points * PAISE_PER_POINT)} credited to ${item.referralCode}.`
+          : `Approved. No referral payout — ${result.reason.replace(/_/g, ' ')}.`,
+      );
+    } else {
+      setPayoutNotice(null);
+    }
+
+    setItemList((prev) => prev.filter((entry) => entry.id !== id));
   };
 
   return (
     <div className="space-y-6" data-testid="listing-moderation-queue">
+      {payoutNotice && (
+        <div
+          role="status"
+          data-testid="payout-notice"
+          className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold"
+        >
+          {payoutNotice}
+        </div>
+      )}
       {/* Title & Top Action Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
@@ -154,6 +189,16 @@ export function ListingModerationQueue({ items: initialItems }: ListingModeratio
                       <p className="text-[10px] text-slate-400 font-medium mt-1">
                         {item.submittedAt}
                       </p>
+                      {item.referralCode && (
+                        // Approving pays real money — show the cost before the click.
+                        <p
+                          data-testid={`referral-cost-${item.id}`}
+                          className="text-[10px] font-black text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5 mt-1 inline-block"
+                          title={`Referred by ${item.referralCode}`}
+                        >
+                          Pays {formatINR(400 * PAISE_PER_POINT)} → {item.referralCode}
+                        </p>
+                      )}
                     </td>
                     <td className="py-4 text-right">
                       <button

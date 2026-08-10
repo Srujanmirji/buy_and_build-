@@ -61,6 +61,11 @@ const AgentSubmittedPage = lazy(() =>
 const AgentStatusPage = lazy(() =>
   import('../features/agent/pages/AgentStatusPage').then((m) => ({ default: m.AgentStatusPage })),
 );
+const AgentEarningsPage = lazy(() =>
+  import('../features/agent/pages/AgentEarningsPage').then((m) => ({
+    default: m.AgentEarningsPage,
+  })),
+);
 const AgentDashboardPage = lazy(() =>
   import('../features/agent/pages/AgentDashboardPage').then((m) => ({
     default: m.AgentDashboardPage,
@@ -180,6 +185,14 @@ export const router = createBrowserRouter([
         element: (
           <AgentWorkspaceGuard>
             <AgentDashboardPage />
+          </AgentWorkspaceGuard>
+        ),
+      },
+      {
+        path: 'agent/earnings',
+        element: (
+          <AgentWorkspaceGuard>
+            <AgentEarningsPage />
           </AgentWorkspaceGuard>
         ),
       },

@@ -7,6 +7,7 @@ import { LocalityManager } from './components/LocalityManager';
 import { AuditLogView } from './components/AuditLogView';
 import { UsersManager } from './components/UsersManager';
 import { LedgerView } from './components/LedgerView';
+import { ReferralAdminView } from './components/ReferralAdminView';
 import { AbuseQueueView } from './components/AbuseQueueView';
 import { AdsManagerView } from './components/AdsManagerView';
 import { useAdsStore } from '../../lib/adsStore';
@@ -28,7 +29,8 @@ type AdminTab =
   | 'management'
   | 'audit'
   | 'localities'
-  | 'ads';
+  | 'ads'
+  | 'referrals';
 
 export function AdminPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -59,6 +61,7 @@ export function AdminPage() {
     { id: 'moderation' as AdminTab, label: 'Listings', icon: '📑', badge: '45' },
     { id: 'users' as AdminTab, label: 'Users', icon: '👥' },
     { id: 'ledger' as AdminTab, label: 'Ledger', icon: '💳' },
+    { id: 'referrals' as AdminTab, label: 'Referrals', icon: '💰' },
     { id: 'abuse' as AdminTab, label: 'Abuse Queue', icon: '⚠️', badge: '12' },
     { id: 'localities' as AdminTab, label: 'Management', icon: '📁' },
     { id: 'audit' as AdminTab, label: 'Audit Log', icon: '📜' },
@@ -191,6 +194,8 @@ export function AdminPage() {
           {currentTab === 'users' && <UsersManager />}
 
           {currentTab === 'ledger' && <LedgerView />}
+
+          {currentTab === 'referrals' && <ReferralAdminView />}
 
           {currentTab === 'abuse' && <AbuseQueueView />}
 

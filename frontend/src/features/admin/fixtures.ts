@@ -16,6 +16,8 @@ export interface ModerationItem {
   submittedAt: string;
   status: 'pending' | 'approved' | 'rejected' | 'flagged';
   details: string;
+  /** Referral code quoted by the poster; the owner is paid on approval. */
+  referralCode?: string;
 }
 
 export interface KycSubmission {
@@ -71,6 +73,7 @@ export const mockModerationQueue: ModerationItem[] = [
     submittedAt: '2026-08-04T14:30:00Z',
     status: 'pending',
     details: '2400 sq.ft plot, North facing, G+1 independent floor.',
+    referralCode: 'BNB-RAJ-8412',
   },
   {
     id: 'mod-02',
@@ -81,6 +84,7 @@ export const mockModerationQueue: ModerationItem[] = [
     submittedAt: '2026-08-04T16:15:00Z',
     status: 'pending',
     details: 'Commercial electrical wiring & solar inverter setup.',
+    referralCode: 'BNB-RAJ-8412',
   },
   {
     id: 'mod-03',

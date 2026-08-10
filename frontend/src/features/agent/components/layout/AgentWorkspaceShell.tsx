@@ -111,6 +111,17 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
               <span>🏢</span> Property Listings
             </Link>
 
+            <Link
+              to="/agent/earnings"
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                isActive('/agent/earnings')
+                  ? 'bg-amber-500 text-slate-950 shadow-xs font-black'
+                  : 'text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              <span>💰</span> Referral Earnings
+            </Link>
+
             {/* Unimplemented / Disabled Links */}
             <div className="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-400 bg-slate-50 cursor-not-allowed">
               <span className="flex items-center gap-3">📥 Buyer Leads</span>
@@ -202,10 +213,15 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
             <span>Listings</span>
           </Link>
 
-          <div className="flex flex-col items-center gap-1 text-slate-600 opacity-60 cursor-not-allowed">
-            <span className="text-base">📥</span>
-            <span>Leads</span>
-          </div>
+          <Link
+            to="/agent/earnings"
+            className={`flex flex-col items-center gap-1 ${
+              isActive('/agent/earnings') ? 'text-amber-400 font-black' : 'text-slate-400'
+            }`}
+          >
+            <span className="text-base">💰</span>
+            <span>Earnings</span>
+          </Link>
 
           <Link
             to="/agent/onboarding/public-profile"

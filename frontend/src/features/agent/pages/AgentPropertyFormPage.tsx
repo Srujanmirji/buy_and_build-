@@ -7,6 +7,8 @@ import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
 import { AgentPropertyService } from '../agentPropertyService';
 import type { AgentPropertyListing, PropertyTypeOption } from '../types';
 import { PrivacyBadge } from '../components/common/PrivacyBadge';
+import { ReferralCodeInput } from '../../referral/components/ReferralCodeInput';
+import { DEMO_AGENT_CODE } from '../../referral/referralFixtures';
 import { DocumentUploadCard } from '../components/common/DocumentUploadCard';
 
 const STEPS = [
@@ -573,6 +575,14 @@ export function AgentPropertyFormPage() {
                 })
               }
             />
+
+            <div className="pt-4 border-t border-slate-100">
+              <ReferralCodeInput
+                value={listing.referralCode ?? ''}
+                ownAgentCode={DEMO_AGENT_CODE}
+                onChange={(code) => handleAutoSave({ ...listing, referralCode: code })}
+              />
+            </div>
           </div>
         )}
 
