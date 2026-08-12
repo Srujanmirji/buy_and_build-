@@ -2,7 +2,7 @@
 
 **One-liner:** A marketplace where people building or renovating in Indian cities can find properties, verified tradespeople, and construction materials in one place.
 
-**For:** Homeowners, small builders and contractors in Indian tier-2 cities, starting with Hubballi–Dharwad. Plus the sellers on the other side — property owners, plumbers, electricians, and material suppliers who need a lead pipeline.
+**For:** Homeowners, small builders and contractors across India, starting with Hubballi–Dharwad and expanding nationally. Plus the sellers on the other side — property owners, plumbers, electricians, and material suppliers who need a lead pipeline.
 
 **Success looks like:** A buyer can go from landing on the site to seeing a verified provider's phone number in under 60 seconds, and 20% of active providers convert to a paid plan within 90 days.
 
@@ -16,12 +16,13 @@
 - Search and filter listings by locality, category, price and distance
 - Reveal a provider's contact — free if the provider subscribes, or from the buyer's monthly quota
 - Subscribe to a buyer or provider plan and manage billing
+- Browse and order construction materials, with a cart and scheduled site delivery
+- Quote an agent referral code while posting a listing; the agent earns on approval
+- See prices and delivery charges that vary by state and district
 
 ## Out of scope
 
-- **Materials marketplace.** No catalog, cart, checkout, inventory, delivery or GST invoicing in v1. This is roughly as much work as everything above combined, and it depends on a payments layer that hasn't been proven with real money yet. Ships as v2.
 - **In-app chat or messaging.** Contact reveal hands over a phone number; the conversation happens off-platform. Chat is a moderation and support burden we can't carry at launch.
-- **Multi-city launch.** One city, properly, with real locality data. Expansion is a v2 concern.
 - **Automated delivery routing, driver apps, live tracking.** Belongs with Materials.
 - **Ratings and reviews.** Tempting, but meaningless with no transaction history and easily gamed at low volume. v2.
 - **Home loans, insurance, EMI calculators, or any financial product.** Regulated, and not the core loop.
@@ -30,6 +31,16 @@
 > This is the most important section in the file. Without it the AI will keep inventing features you never asked for.
 
 ---
+
+## Commercial model
+
+Added 2026-08-12 after client direction. See DECISIONS.md for the reasoning.
+
+**Two kinds of seller.** BNB is a marketplace *and* a first-party seller. Third-party sellers set the price and delivery charge on their own listings. BNB sets both on its own products and may vary them by state or district. Internally BNB is a seller row flagged `is_first_party`, so both cases resolve through one lookup: `(seller, product, region) → price`.
+
+**Geography is national.** Pan-India is the target, launching city by city. The India Post dataset (165,627 offices → 19,586 pincodes, 37 states, with coordinates and a delivery/non-delivery flag) is the source of truth for pincode, district and state. Coordinates make distance-based delivery pricing possible for first-party orders rather than hand-maintained zone tables.
+
+**Agent referrals are acquisition spend.** An approved agent earns 400 points (₹400) per listing quoting their code, credited on moderation approval, never on submission. This is a cost, not revenue — revenue arrives when the referred seller subscribes. At the 20% conversion target above, ₹400 per listing is ₹2,000 per paying subscriber, and per-listing payout means one seller posting ten listings costs ₹4,000 for a single customer relationship.
 
 ## Constraints
 
@@ -63,3 +74,20 @@ Resolve these before starting. An AI asked to build around an open question will
 - [ ] Service lead routing: buyer picks one provider, or the enquiry broadcasts to several?
 - [ ] What happens to live listings when a provider's subscription lapses — contact reverts to gated, or listing pauses entirely?
 - [ ] Who moderates listings at launch, and what's the target review turnaround?
+
+### Added 2026-08-12 — referral economics
+
+- [ ] **What does a seller subscription cost, and how long do they stay?** Without these two numbers nobody can say whether ₹400 per listing is sustainable. At 20% conversion it implies ₹2,000 per paying subscriber.
+- [ ] **Should payout per referred seller be capped?** Per-listing means one seller posting ten listings costs ₹4,000 for one customer. Options: cap per referred seller, pay full only on their first listing, or move the trigger to the referred seller's first subscription.
+- [ ] **What happens to a removed agent's accrued balance?** Currently preserved and frozen, settled by a human. Forfeiting it invites disputes; paying it invites abuse.
+- [ ] **Does `stop redemption` freeze earning too, or only withdrawal?** Currently withdrawal only — points keep accruing.
+- [ ] What is the withdrawal threshold? Currently a 2,000-point placeholder, admin-editable.
+
+### Added 2026-08-12 — pan-India rollout
+
+- [ ] **Which state launches first?** Pan-India as a goal is fine; for materials it means recruiting verified sellers per region before it means anything. Cement and steel do not ship economically across states.
+- [ ] **Is delivery charge flat per region, or does it scale with weight?** One bag of cement and 200 bags to the same pincode are different vehicles. Zone × weight-slab is the industry norm.
+- [ ] **One delivery charge per order, or per seller?** A cart spanning two depots is two trucks.
+- [ ] Is there a free-delivery threshold?
+- [ ] **Does first-party inventory get ranking preference over third-party sellers?** Competing with your own sellers is a known marketplace tension; better decided than discovered.
+- [ ] GST across state lines: same-state is CGST+SGST, interstate is IGST. Invoicing must derive this from seller and buyer state. Confirm with an accountant before invoicing goes live.

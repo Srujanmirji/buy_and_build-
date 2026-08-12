@@ -6,6 +6,38 @@ Write an entry when you make a choice someone (including the AI, including futur
 
 ---
 
+## 2026-08-12 — Hybrid marketplace: sellers price their own goods, BNB prices its own
+
+**Decision:** BNB operates as a marketplace *and* as a first-party seller. Sellers set the price and delivery charge on their own listings. BNB sets both on its own products, and may vary them by state or district. BNB is modelled as a seller row with `is_first_party = true`, not as a separate concept.
+
+Price and delivery therefore resolve through one shape — `(seller, product, region) → price` — with region optional. A dealer serving one district has one row. BNB selling nationally has one row per region where its price genuinely differs.
+
+**Why:** Client confirmed on 2026-08-12: *"For seller he sets a price for him. For our products we set."* Two pricing systems would mean two query paths, two admin screens and two sets of bugs. Modelling BNB as seller zero keeps the hot query — "what does this cost me, here?" — a single lookup.
+
+Regional variation on the seller side needs no table at all: prices differ across districts because they are different businesses, which is what a marketplace is.
+
+**Rejected:** A central `region_prices` table keyed by (product, district) covering all listings. 5,000 SKUs × 800 districts is 4M rows nobody maintains, and it is simply wrong for third-party listings where BNB does not set the price.
+
+**Revisit if:** BNB abandons first-party inventory (then the region dimension can be dropped entirely), or first-party grows enough to need its own depot-level pricing rather than region-level.
+
+---
+
+## 2026-08-12 — Agent referral rewards are an acquisition cost, paid on approval
+
+**Decision:** An approved agent earns 400 points (1 point = ₹1) when a listing quoting their referral code is **approved by moderation** — never on submission. Per listing, not per referred person. Points accrue to an admin-set threshold, then the agent may request a payout.
+
+Stored as an append-only ledger; balance is always `sum(points)`, never a stored column. Awards are idempotent per listing. Reversals append a negative entry rather than deleting the original.
+
+**Why:** Paying on submission is a money printer — anyone can mint ₹400 by posting junk. A human already gates every listing, so moderation is the natural control point. The ledger shape is the same reasoning as the payout ledger below: when an agent disputes a balance in month nine, the history has to still exist.
+
+The programme is customer acquisition, not revenue. Revenue arrives later, when the referred seller subscribes.
+
+**Rejected:** A `points_balance` column updated in place. Same objection as every other money balance in this system — no audit trail, silent drift.
+
+**Revisit if:** the acquisition maths stops working (see the open questions in PRD.md — subscription price and retention are still unknown), or per-listing payout proves exploitable in practice. Capping payout per referred seller, or shifting the trigger to the referred seller's first subscription, are both rule changes the ledger already supports.
+
+---
+
 ## 2026-08-04 — React + Vite, not Next.js
 
 **Decision:** Web app is client-rendered React with Vite. Prerendering for crawlers via Prerender.io or `vite-plugin-ssg` on SEO-critical routes.

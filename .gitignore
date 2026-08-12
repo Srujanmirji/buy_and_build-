@@ -9,3 +9,6 @@ dist
 # Agent harness config — local tooling, not product code
 .agent/
 .claude/settings.local.json
+
+# India Post reference dataset — 23MB, re-downloadable, imported into Postgres once
+backend/india_post_offices.csv
