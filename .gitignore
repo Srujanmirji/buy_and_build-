@@ -5,3 +5,7 @@ dist
 *.log
 .env
 .env.local
+
+# Agent harness config — local tooling, not product code
+.agent/
+.claude/settings.local.json

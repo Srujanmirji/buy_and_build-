@@ -7,6 +7,9 @@ import { PropertiesPage } from '../features/properties/PropertiesPage';
 import { ServicesPage } from '../features/services/ServicesPage';
 import { AuthPage } from '../features/auth/AuthPage';
 import { AgentWorkspaceGuard } from '../features/agent/components/layout/AgentWorkspaceGuard';
+// Static import: the DEV guard below is compiled to `false` in production, so
+// the route drops out and this module is tree-shaken away entirely.
+import { DevLoginPage } from '../features/dev/DevLoginPage';
 import { RequireAuth } from '../app/RequireAuth';
 import { NotFound } from '../app/NotFound';
 
@@ -236,6 +239,10 @@ export const router = createBrowserRouter([
           </AgentWorkspaceGuard>
         ),
       },
+      // Dev-only role switcher. Absent from production builds.
+      ...(import.meta.env.DEV
+        ? [{ path: 'dev-login', element: <DevLoginPage /> }]
+        : []),
       {
         path: '*',
         element: <NotFound />,
