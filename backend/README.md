@@ -12,14 +12,14 @@ Build order is set in [AGENTS.md](../AGENTS.md): `schema.sql` → `openapi.yaml`
 `india_post_offices.csv` — **gitignored**, 23 MB. Download it rather than
 committing it; it is public reference data and re-downloadable.
 
-| | |
-| --- | --- |
-| Rows | 165,627 post offices |
-| Unique pincodes | 19,586 |
-| States / UTs | 37 |
-| Delivery offices | 157,901 |
-| Non-delivery offices | 7,726 |
-| Rows missing coordinates | 12,613 |
+|                          |                      |
+| ------------------------ | -------------------- |
+| Rows                     | 165,627 post offices |
+| Unique pincodes          | 19,586               |
+| States / UTs             | 37                   |
+| Delivery offices         | 157,901              |
+| Non-delivery offices     | 7,726                |
+| Rows missing coordinates | 12,613               |
 
 Columns: `circlename, regionname, divisionname, officename, pincode,
 officetype, delivery, district, statename, latitude, longitude`

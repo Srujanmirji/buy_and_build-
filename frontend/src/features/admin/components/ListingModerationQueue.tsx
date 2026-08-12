@@ -29,6 +29,7 @@ export function ListingModerationQueue({ items: initialItems }: ListingModeratio
       const result = ReferralService.awardForApprovedListing({
         listingId: id,
         referralCode: item.referralCode,
+        postedByAgentCode: item.postedByAgentCode ?? null,
       });
       setPayoutNotice(
         result.ok

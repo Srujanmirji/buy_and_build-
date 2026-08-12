@@ -36,7 +36,7 @@
 
 Added 2026-08-12 after client direction. See DECISIONS.md for the reasoning.
 
-**Two kinds of seller.** BNB is a marketplace *and* a first-party seller. Third-party sellers set the price and delivery charge on their own listings. BNB sets both on its own products and may vary them by state or district. Internally BNB is a seller row flagged `is_first_party`, so both cases resolve through one lookup: `(seller, product, region) → price`.
+**Two kinds of seller.** BNB is a marketplace _and_ a first-party seller. Third-party sellers set the price and delivery charge on their own listings. BNB sets both on its own products and may vary them by state or district. Internally BNB is a seller row flagged `is_first_party`, so both cases resolve through one lookup: `(seller, product, region) → price`.
 
 **Geography is national.** Pan-India is the target, launching city by city. The India Post dataset (165,627 offices → 19,586 pincodes, 37 states, with coordinates and a delivery/non-delivery flag) is the source of truth for pincode, district and state. Coordinates make distance-based delivery pricing possible for first-party orders rather than hand-maintained zone tables.
 

@@ -18,6 +18,11 @@ export interface ModerationItem {
   details: string;
   /** Referral code quoted by the poster; the owner is paid on approval. */
   referralCode?: string;
+  /**
+   * The poster's own referral code, when the poster is themselves an agent.
+   * Needed so approval can refuse to pay an agent for their own listing.
+   */
+  postedByAgentCode?: string;
 }
 
 export interface KycSubmission {
@@ -85,6 +90,8 @@ export const mockModerationQueue: ModerationItem[] = [
     status: 'pending',
     details: 'Commercial electrical wiring & solar inverter setup.',
     referralCode: 'BNB-RAJ-8412',
+    // Same agent posting under their own code — must not pay out.
+    postedByAgentCode: 'BNB-RAJ-8412',
   },
   {
     id: 'mod-03',
