@@ -19,11 +19,11 @@ describe('Real Estate Agent Onboarding Journey', () => {
         <Routes>
           <Route path="/agent" element={<AgentIntroPage />} />
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(
-      screen.getByRole('heading', { name: /Grow Your Property Business with Buy N Build/i })
+      screen.getByRole('heading', { name: /Grow Your Property Business with Buy N Build/i }),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Become an Agent/i })).toBeInTheDocument();
   });
@@ -34,11 +34,13 @@ describe('Real Estate Agent Onboarding Journey', () => {
         <Routes>
           <Route path="/agent/login" element={<AgentLoginPage />} />
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(
-      screen.getByText(/Your existing Buy & Build account can also be used for your Agent application/i)
+      screen.getByText(
+        /Your existing Buy & Build account can also be used for your Agent application/i,
+      ),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Continue with Mobile/i })).toBeInTheDocument();
   });
@@ -49,11 +51,11 @@ describe('Real Estate Agent Onboarding Journey', () => {
         <Routes>
           <Route path="/agent/onboarding/:stepId" element={<AgentOnboardingPage />} />
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(
-      screen.getByRole('heading', { name: /Select Your Real Estate Agent Profile Type/i })
+      screen.getByRole('heading', { name: /Select Your Real Estate Agent Profile Type/i }),
     ).toBeInTheDocument();
 
     expect(screen.getByText('Independent Agent')).toBeInTheDocument();
@@ -67,7 +69,7 @@ describe('Real Estate Agent Onboarding Journey', () => {
         <Routes>
           <Route path="/agent/onboarding/:stepId" element={<AgentOnboardingPage />} />
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     const aadhaarInput = screen.getByLabelText(/Aadhaar Number \(Masked\)/i) as HTMLInputElement;
@@ -83,7 +85,7 @@ describe('Real Estate Agent Onboarding Journey', () => {
         <Routes>
           <Route path="/agent/onboarding/:stepId" element={<AgentOnboardingPage />} />
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText(/Reveal Phone Number/i)).toBeInTheDocument();
@@ -98,11 +100,11 @@ describe('Real Estate Agent Onboarding Journey', () => {
         <Routes>
           <Route path="/agent/application-submitted" element={<AgentSubmittedPage />} />
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(
-      screen.getByRole('heading', { name: /Real Estate Agent Application Received/i })
+      screen.getByRole('heading', { name: /Real Estate Agent Application Received/i }),
     ).toBeInTheDocument();
     expect(screen.getByText(/AGT-2026-88412/i)).toBeInTheDocument();
   });
@@ -113,7 +115,7 @@ describe('Real Estate Agent Onboarding Journey', () => {
         <Routes>
           <Route path="/agent/application-status" element={<AgentStatusPage />} />
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByRole('heading', { name: /Agent Application Status/i })).toBeInTheDocument();
@@ -121,7 +123,9 @@ describe('Real Estate Agent Onboarding Journey', () => {
     const approvedBtn = screen.getByRole('button', { name: 'Approved' });
     fireEvent.click(approvedBtn);
 
-    expect(screen.getByText(/Welcome to Buy N Build Real Estate Agent Network!/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Welcome to Buy N Build Real Estate Agent Network!/i),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Create First Property/i })).toBeInTheDocument();
   });
 

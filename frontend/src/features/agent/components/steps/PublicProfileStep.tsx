@@ -137,9 +137,7 @@ export const PublicProfileStep: React.FC<PublicProfileStepProps> = ({
             <input
               type="checkbox"
               checked={formData.showPublicReraBadge}
-              onChange={(e) =>
-                setFormData({ ...formData, showPublicReraBadge: e.target.checked })
-              }
+              onChange={(e) => setFormData({ ...formData, showPublicReraBadge: e.target.checked })}
               className="w-4 h-4 accent-amber-500 rounded cursor-pointer"
             />
             <span className="text-xs font-bold text-slate-800">

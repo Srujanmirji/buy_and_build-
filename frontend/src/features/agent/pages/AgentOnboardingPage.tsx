@@ -19,7 +19,7 @@ export function AgentOnboardingPage() {
   const activeStepId = params.stepId || 'agent-type';
 
   const [application, setApplication] = useState<AgentApplication>(() =>
-    AgentService.loadApplication()
+    AgentService.loadApplication(),
   );
 
   useEffect(() => {

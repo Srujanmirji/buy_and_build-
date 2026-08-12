@@ -60,7 +60,8 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
           Review Application &amp; Sign Declarations
         </h2>
         <p className="text-xs text-slate-600 font-medium mt-1">
-          Review all submitted onboarding sections before final submission. Sensitive values are kept encrypted and masked (`••••`).
+          Review all submitted onboarding sections before final submission. Sensitive values are
+          kept encrypted and masked (`••••`).
         </p>
       </div>
 
@@ -98,14 +99,19 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
             </button>
           </div>
           <p className="text-xs text-slate-600 font-medium">
-            Category: <strong className="text-slate-900 capitalize">{application.agentType.replace(/_/g, ' ')}</strong>
+            Category:{' '}
+            <strong className="text-slate-900 capitalize">
+              {application.agentType.replace(/_/g, ' ')}
+            </strong>
           </p>
         </div>
 
         {/* Section 2: Account */}
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-2">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <span className="font-bold text-slate-900 text-sm">2. Account &amp; Verification Contact</span>
+            <span className="font-bold text-slate-900 text-sm">
+              2. Account &amp; Verification Contact
+            </span>
             <button
               type="button"
               onClick={() => onEditStep('account')}
@@ -121,11 +127,15 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
             </div>
             <div>
               <span className="text-slate-500 block">Mobile Number:</span>
-              <strong className="text-slate-900">{application.account.mobileNumber} (Verified ✓)</strong>
+              <strong className="text-slate-900">
+                {application.account.mobileNumber} (Verified ✓)
+              </strong>
             </div>
             <div>
               <span className="text-slate-500 block">Email Address:</span>
-              <strong className="text-slate-900">{application.account.emailAddress} (Verified ✓)</strong>
+              <strong className="text-slate-900">
+                {application.account.emailAddress} (Verified ✓)
+              </strong>
             </div>
             <div>
               <span className="text-slate-500 block">Preferred Language:</span>
@@ -138,7 +148,9 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-900 text-sm">3 &amp; 4. Personal &amp; Identity Verification</span>
+              <span className="font-bold text-slate-900 text-sm">
+                3 &amp; 4. Personal &amp; Identity Verification
+              </span>
               <PrivacyBadge type="private" label="Strictly Private" />
             </div>
             <button
@@ -152,7 +164,9 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-medium">
             <div>
               <span className="text-slate-500 block">Aadhaar (Encrypted):</span>
-              <strong className="text-slate-900 font-mono">{application.identity.aadhaarNumber}</strong>
+              <strong className="text-slate-900 font-mono">
+                {application.identity.aadhaarNumber}
+              </strong>
             </div>
             <div>
               <span className="text-slate-500 block">PAN (Encrypted):</span>
@@ -174,7 +188,9 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
         {/* Section 5: Professional Details */}
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <span className="font-bold text-slate-900 text-sm">5. Professional Details &amp; Localities</span>
+            <span className="font-bold text-slate-900 text-sm">
+              5. Professional Details &amp; Localities
+            </span>
             <button
               type="button"
               onClick={() => onEditStep('professional')}
@@ -185,19 +201,31 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
           </div>
           <div className="space-y-2 text-xs font-medium">
             <p>
-              Display Name: <strong className="text-slate-900">{application.professional.publicDisplayName}</strong>
+              Display Name:{' '}
+              <strong className="text-slate-900">
+                {application.professional.publicDisplayName}
+              </strong>
             </p>
             <p>
-              Headline: <strong className="text-slate-900">{application.professional.professionalHeadline}</strong>
+              Headline:{' '}
+              <strong className="text-slate-900">
+                {application.professional.professionalHeadline}
+              </strong>
             </p>
             <p>
-              Experience: <strong className="text-slate-900">{application.professional.yearsOfExperience} Years</strong>
+              Experience:{' '}
+              <strong className="text-slate-900">
+                {application.professional.yearsOfExperience} Years
+              </strong>
             </p>
             <div>
               <span className="text-slate-500 block mb-1">Specializations:</span>
               <div className="flex flex-wrap gap-1.5">
                 {application.professional.specializations.map((spec) => (
-                  <span key={spec} className="bg-amber-100 text-amber-900 text-[10px] font-bold px-2 py-0.5 rounded">
+                  <span
+                    key={spec}
+                    className="bg-amber-100 text-amber-900 text-[10px] font-bold px-2 py-0.5 rounded"
+                  >
                     {spec}
                   </span>
                 ))}
@@ -207,7 +235,10 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
               <span className="text-slate-500 block mb-1">Operating Localities:</span>
               <div className="flex flex-wrap gap-1.5">
                 {application.professional.localitiesServed.map((loc) => (
-                  <span key={loc} className="bg-slate-100 text-slate-800 text-[10px] font-bold px-2 py-0.5 rounded">
+                  <span
+                    key={loc}
+                    className="bg-slate-100 text-slate-800 text-[10px] font-bold px-2 py-0.5 rounded"
+                  >
                     📍 {loc}
                   </span>
                 ))}
@@ -254,7 +285,9 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
           <ul className="space-y-1.5 text-xs font-semibold text-slate-700">
             <li className="flex items-center gap-2">
               <span className="text-emerald-600 font-bold">✓</span>
-              <span>Aadhaar Document: {application.identity.aadhaarDocument?.fileName || 'Uploaded'}</span>
+              <span>
+                Aadhaar Document: {application.identity.aadhaarDocument?.fileName || 'Uploaded'}
+              </span>
             </li>
             <li className="flex items-center gap-2">
               <span className="text-emerald-600 font-bold">✓</span>
@@ -329,7 +362,8 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
               className="w-4 h-4 mt-0.5 accent-amber-500 rounded cursor-pointer"
             />
             <span className="text-slate-800 font-bold">
-              I promise that all future property listings will contain accurate pricing, photos, and location data.
+              I promise that all future property listings will contain accurate pricing, photos, and
+              location data.
             </span>
           </label>
 
@@ -337,9 +371,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
             <input
               type="checkbox"
               checked={declarations.termsAgreed}
-              onChange={(e) =>
-                setDeclarations({ ...declarations, termsAgreed: e.target.checked })
-              }
+              onChange={(e) => setDeclarations({ ...declarations, termsAgreed: e.target.checked })}
               className="w-4 h-4 mt-0.5 accent-amber-500 rounded cursor-pointer"
             />
             <span className="text-slate-800 font-bold">
@@ -357,7 +389,8 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
               className="w-4 h-4 mt-0.5 accent-amber-500 rounded cursor-pointer"
             />
             <span className="text-slate-800 font-bold">
-              I consent to identity review and background verification by Buy N Build verification desks.
+              I consent to identity review and background verification by Buy N Build verification
+              desks.
             </span>
           </label>
         </div>
@@ -409,7 +442,8 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
                 Confirm Application Submission
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed font-medium">
-                Are you ready to submit your Real Estate Agent application for verification? Once submitted, your profile enters review.
+                Are you ready to submit your Real Estate Agent application for verification? Once
+                submitted, your profile enters review.
               </p>
             </div>
             <div className="flex items-center justify-end gap-3 pt-2">

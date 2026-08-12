@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ModerationItem } from '../fixtures';
 import { ReferralService } from '../../referral/referralService';
-import { PAISE_PER_POINT } from '../../referral/types';
+import { PAISE_PER_POINT, POINTS_PER_APPROVED_LISTING } from '../../referral/types';
 import { formatINR } from '../../../lib/formatters';
 
 interface ListingModerationQueueProps {
@@ -25,16 +25,21 @@ export function ListingModerationQueue({ items: initialItems }: ListingModeratio
   const handleApprove = (id: string) => {
     const item = itemList.find((entry) => entry.id === id);
 
-    if (item?.referralCode) {
+    if (item?.postedByUserId) {
+      // Always call, even with no code: approving marks this account as having
+      // listed, so it cannot count as a new user next time.
       const result = ReferralService.awardForApprovedListing({
         listingId: id,
-        referralCode: item.referralCode,
+        referralCode: item.referralCode ?? null,
+        postedByUserId: item.postedByUserId,
         postedByAgentCode: item.postedByAgentCode ?? null,
       });
       setPayoutNotice(
         result.ok
-          ? `Approved. ${formatINR(result.entry.points * PAISE_PER_POINT)} credited to ${item.referralCode}.`
-          : `Approved. No referral payout — ${result.reason.replace(/_/g, ' ')}.`,
+          ? `Approved. ${formatINR(result.entry.points * PAISE_PER_POINT)} credited to ${result.entry.agentCode}.`
+          : result.reason === 'no_referral_code'
+            ? null
+            : `Approved. No referral payout — ${result.reason.replace(/_/g, ' ')}.`,
       );
     } else {
       setPayoutNotice(null);
@@ -190,16 +195,21 @@ export function ListingModerationQueue({ items: initialItems }: ListingModeratio
                       <p className="text-[10px] text-slate-400 font-medium mt-1">
                         {item.submittedAt}
                       </p>
-                      {item.referralCode && (
-                        // Approving pays real money — show the cost before the click.
-                        <p
-                          data-testid={`referral-cost-${item.id}`}
-                          className="text-[10px] font-black text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5 mt-1 inline-block"
-                          title={`Referred by ${item.referralCode}`}
-                        >
-                          Pays {formatINR(400 * PAISE_PER_POINT)} → {item.referralCode}
-                        </p>
-                      )}
+                      {(() => {
+                        // Approving pays real money — show the cost before the
+                        // click, whenever a code was quoted.
+                        if (!item.referralCode) return null;
+                        return (
+                          <p
+                            data-testid={`referral-cost-${item.id}`}
+                            className="text-[10px] font-black text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5 mt-1 inline-block"
+                            title={`Referred by ${item.referralCode}`}
+                          >
+                            Pays {formatINR(POINTS_PER_APPROVED_LISTING * PAISE_PER_POINT)} →{' '}
+                            {item.referralCode}
+                          </p>
+                        );
+                      })()}
                     </td>
                     <td className="py-4 text-right">
                       <button

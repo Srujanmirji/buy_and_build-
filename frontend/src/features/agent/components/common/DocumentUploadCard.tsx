@@ -89,12 +89,7 @@ export const DocumentUploadCard: React.FC<DocumentUploadCardProps> = ({
         <div className="flex items-center gap-2">
           <label className="text-[11px] font-bold text-amber-700 hover:text-amber-900 cursor-pointer underline">
             Replace
-            <input
-              type="file"
-              accept={accept}
-              onChange={handleInputChange}
-              className="hidden"
-            />
+            <input type="file" accept={accept} onChange={handleInputChange} className="hidden" />
           </label>
           <button
             type="button"
@@ -133,21 +128,14 @@ export const DocumentUploadCard: React.FC<DocumentUploadCardProps> = ({
             Drag &amp; Drop document here, or{' '}
             <label className="text-amber-600 hover:underline cursor-pointer">
               Browse File
-              <input
-                type="file"
-                accept={accept}
-                onChange={handleInputChange}
-                className="hidden"
-              />
+              <input type="file" accept={accept} onChange={handleInputChange} className="hidden" />
             </label>
           </p>
           <p className="text-[11px] text-slate-500 mt-0.5">{description}</p>
         </div>
       </div>
 
-      {errorMessage && (
-        <p className="text-[11px] font-bold text-rose-600">⚠️ {errorMessage}</p>
-      )}
+      {errorMessage && <p className="text-[11px] font-bold text-rose-600">⚠️ {errorMessage}</p>}
     </div>
   );
 };

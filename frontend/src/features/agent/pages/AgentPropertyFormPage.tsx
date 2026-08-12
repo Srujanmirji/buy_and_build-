@@ -7,9 +7,9 @@ import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
 import { AgentPropertyService } from '../agentPropertyService';
 import type { AgentPropertyListing, PropertyTypeOption } from '../types';
 import { PrivacyBadge } from '../components/common/PrivacyBadge';
+import { DocumentUploadCard } from '../components/common/DocumentUploadCard';
 import { ReferralCodeInput } from '../../referral/components/ReferralCodeInput';
 import { DEMO_AGENT_CODE } from '../../referral/referralFixtures';
-import { DocumentUploadCard } from '../components/common/DocumentUploadCard';
 
 const STEPS = [
   { id: 1, name: 'Purpose & Type' },
@@ -56,7 +56,9 @@ export function AgentPropertyFormPage() {
   const [rentRupees, setRentRupees] = useState<string>('45000');
 
   useEffect(() => {
-    document.title = listingId ? 'Edit Property Listing — Agent Workspace' : 'Add New Property — Agent Workspace';
+    document.title = listingId
+      ? 'Edit Property Listing — Agent Workspace'
+      : 'Add New Property — Agent Workspace';
 
     if (listingId) {
       const existing = AgentPropertyService.getPropertyById(listingId);
@@ -120,7 +122,10 @@ export function AgentPropertyFormPage() {
   };
 
   return (
-    <AgentWorkspaceShell title={listingId ? `Edit Listing (${listing.listingCode})` : 'Create New Property Listing'} showAddPropertyButton={false}>
+    <AgentWorkspaceShell
+      title={listingId ? `Edit Listing (${listing.listingCode})` : 'Create New Property Listing'}
+      showAddPropertyButton={false}
+    >
       <div className="space-y-6" data-testid="agent-property-form">
         {/* Step Progress Header */}
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
@@ -129,7 +134,9 @@ export function AgentPropertyFormPage() {
               <Badge variant="primary" className="bg-amber-500 text-slate-950 font-black">
                 STEP {currentStep} OF 10
               </Badge>
-              <span className="text-xs font-bold text-slate-800">{STEPS[currentStep - 1]?.name}</span>
+              <span className="text-xs font-bold text-slate-800">
+                {STEPS[currentStep - 1]?.name}
+              </span>
             </div>
             <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1">
               {isSaving ? '⏳' : '💾'} {saveStatus}
@@ -154,12 +161,18 @@ export function AgentPropertyFormPage() {
         {/* Step 1: Listing Purpose & Property Type */}
         {currentStep === 1 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
-            <h3 className="font-heading font-black text-lg text-slate-900">1. Listing Purpose &amp; Property Type</h3>
+            <h3 className="font-heading font-black text-lg text-slate-900">
+              1. Listing Purpose &amp; Property Type
+            </h3>
 
             <div className="space-y-2">
-              <label className="block text-xs font-bold text-slate-800">Listing Purpose <span className="text-red-500">*</span></label>
+              <label className="block text-xs font-bold text-slate-800">
+                Listing Purpose <span className="text-red-500">*</span>
+              </label>
               <div className="flex gap-4">
-                <label className={`flex-1 p-4 rounded-xl border-2 cursor-pointer transition-all ${listing.purpose === 'sale' ? 'border-amber-500 bg-amber-50/50 font-black text-slate-950' : 'border-slate-200'}`}>
+                <label
+                  className={`flex-1 p-4 rounded-xl border-2 cursor-pointer transition-all ${listing.purpose === 'sale' ? 'border-amber-500 bg-amber-50/50 font-black text-slate-950' : 'border-slate-200'}`}
+                >
                   <input
                     type="radio"
                     name="purpose"
@@ -169,7 +182,9 @@ export function AgentPropertyFormPage() {
                   />
                   🏷️ For Sale
                 </label>
-                <label className={`flex-1 p-4 rounded-xl border-2 cursor-pointer transition-all ${listing.purpose === 'rent' ? 'border-amber-500 bg-amber-50/50 font-black text-slate-950' : 'border-slate-200'}`}>
+                <label
+                  className={`flex-1 p-4 rounded-xl border-2 cursor-pointer transition-all ${listing.purpose === 'rent' ? 'border-amber-500 bg-amber-50/50 font-black text-slate-950' : 'border-slate-200'}`}
+                >
                   <input
                     type="radio"
                     name="purpose"
@@ -183,7 +198,9 @@ export function AgentPropertyFormPage() {
             </div>
 
             <div className="space-y-2 pt-2">
-              <label htmlFor="prop-type-select" className="block text-xs font-bold text-slate-800">Property Category <span className="text-red-500">*</span></label>
+              <label htmlFor="prop-type-select" className="block text-xs font-bold text-slate-800">
+                Property Category <span className="text-red-500">*</span>
+              </label>
               <select
                 id="prop-type-select"
                 value={listing.specifications.propertyType}
@@ -214,7 +231,9 @@ export function AgentPropertyFormPage() {
         {/* Step 2: Basic Details */}
         {currentStep === 2 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
-            <h3 className="font-heading font-black text-lg text-slate-900">2. Basic Property Details</h3>
+            <h3 className="font-heading font-black text-lg text-slate-900">
+              2. Basic Property Details
+            </h3>
 
             <div className="space-y-1.5">
               <label htmlFor="prop-title" className="block text-xs font-bold text-slate-800">
@@ -267,7 +286,9 @@ export function AgentPropertyFormPage() {
         {currentStep === 3 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
             <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
-              <h3 className="font-heading font-black text-lg text-slate-900">3. Location &amp; Address</h3>
+              <h3 className="font-heading font-black text-lg text-slate-900">
+                3. Location &amp; Address
+              </h3>
               <PrivacyBadge type="private" label="Private Address Protected" />
             </div>
 
@@ -345,11 +366,15 @@ export function AgentPropertyFormPage() {
         {/* Step 4: Specifications */}
         {currentStep === 4 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
-            <h3 className="font-heading font-black text-lg text-slate-900">4. Property Specifications</h3>
+            <h3 className="font-heading font-black text-lg text-slate-900">
+              4. Property Specifications
+            </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1.5">
-                <label htmlFor="spec-beds" className="block text-xs font-bold text-slate-800">Bedrooms (BHK)</label>
+                <label htmlFor="spec-beds" className="block text-xs font-bold text-slate-800">
+                  Bedrooms (BHK)
+                </label>
                 <input
                   id="spec-beds"
                   type="number"
@@ -370,7 +395,9 @@ export function AgentPropertyFormPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="spec-baths" className="block text-xs font-bold text-slate-800">Bathrooms</label>
+                <label htmlFor="spec-baths" className="block text-xs font-bold text-slate-800">
+                  Bathrooms
+                </label>
                 <input
                   id="spec-baths"
                   type="number"
@@ -391,7 +418,9 @@ export function AgentPropertyFormPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="spec-area" className="block text-xs font-bold text-slate-800">Built-Up Area (Sq.Ft)</label>
+                <label htmlFor="spec-area" className="block text-xs font-bold text-slate-800">
+                  Built-Up Area (Sq.Ft)
+                </label>
                 <input
                   id="spec-area"
                   type="number"
@@ -416,7 +445,9 @@ export function AgentPropertyFormPage() {
         {/* Step 5: Amenities */}
         {currentStep === 5 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
-            <h3 className="font-heading font-black text-lg text-slate-900">5. Amenities &amp; Facilities</h3>
+            <h3 className="font-heading font-black text-lg text-slate-900">
+              5. Amenities &amp; Facilities
+            </h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {AMENITY_OPTIONS.map((amenity) => {
                 const isSelected = listing.amenities.includes(amenity);
@@ -443,11 +474,16 @@ export function AgentPropertyFormPage() {
         {/* Step 6: Price and Rent */}
         {currentStep === 6 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
-            <h3 className="font-heading font-black text-lg text-slate-900">6. Pricing &amp; Financials</h3>
+            <h3 className="font-heading font-black text-lg text-slate-900">
+              6. Pricing &amp; Financials
+            </h3>
 
             {listing.purpose === 'sale' ? (
               <div className="space-y-2">
-                <label htmlFor="price-sale-input" className="block text-xs font-bold text-slate-800">
+                <label
+                  htmlFor="price-sale-input"
+                  className="block text-xs font-bold text-slate-800"
+                >
                   Total Sale Price (₹ Rupees) <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -506,15 +542,24 @@ export function AgentPropertyFormPage() {
         {/* Step 7: Photos & Media */}
         {currentStep === 7 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
-            <h3 className="font-heading font-black text-lg text-slate-900">7. Photos &amp; Media Uploads</h3>
+            <h3 className="font-heading font-black text-lg text-slate-900">
+              7. Photos &amp; Media Uploads
+            </h3>
             <p className="text-xs text-slate-600 font-medium">
               High-resolution property photos increase buyer inquiries by up to 3x.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {listing.media.photos.map((img) => (
-                <div key={img.id} className="relative rounded-xl overflow-hidden border border-slate-200">
-                  <img src={img.url} alt={img.caption || 'Property'} className="w-full h-32 object-cover" />
+                <div
+                  key={img.id}
+                  className="relative rounded-xl overflow-hidden border border-slate-200"
+                >
+                  <img
+                    src={img.url}
+                    alt={img.caption || 'Property'}
+                    className="w-full h-32 object-cover"
+                  />
                   {img.isCover && (
                     <span className="absolute top-2 left-2 bg-amber-500 text-slate-950 text-[9px] font-black px-2 py-0.5 rounded">
                       COVER IMAGE
@@ -554,7 +599,9 @@ export function AgentPropertyFormPage() {
         {currentStep === 8 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
             <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
-              <h3 className="font-heading font-black text-lg text-slate-900">8. Property Authorization</h3>
+              <h3 className="font-heading font-black text-lg text-slate-900">
+                8. Property Authorization
+              </h3>
               <PrivacyBadge type="private" label="Private Legal Docs" />
             </div>
 
@@ -589,7 +636,9 @@ export function AgentPropertyFormPage() {
         {/* Step 9: Contact Preferences */}
         {currentStep === 9 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
-            <h3 className="font-heading font-black text-lg text-slate-900">9. Inquirer Contact Preferences</h3>
+            <h3 className="font-heading font-black text-lg text-slate-900">
+              9. Inquirer Contact Preferences
+            </h3>
 
             <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs font-medium text-amber-950">
               🔒 Contact Gating: Buyers can only request Phone Reveals or send direct Messages.
@@ -610,7 +659,9 @@ export function AgentPropertyFormPage() {
                 }
                 className="w-4 h-4 accent-amber-500 rounded cursor-pointer"
               />
-              <span className="text-xs font-bold text-slate-800">Allow Phone Reveal to Subscribed Buyers</span>
+              <span className="text-xs font-bold text-slate-800">
+                Allow Phone Reveal to Subscribed Buyers
+              </span>
             </label>
           </div>
         )}
@@ -618,16 +669,31 @@ export function AgentPropertyFormPage() {
         {/* Step 10: Review & Submit */}
         {currentStep === 10 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
-            <h3 className="font-heading font-black text-lg text-slate-900">10. Review &amp; Submit Listing</h3>
+            <h3 className="font-heading font-black text-lg text-slate-900">
+              10. Review &amp; Submit Listing
+            </h3>
 
             <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 text-xs font-medium space-y-3">
-              <p>Title: <strong className="text-slate-900">{listing.basicDetails.title || 'Untitled'}</strong></p>
-              <p>Locality: <strong className="text-slate-900">{listing.location.localityPublic}, {listing.location.city}</strong></p>
-              <p>Price / Rent: <strong className="text-slate-900">
-                {listing.purpose === 'sale'
-                  ? formatINR(listing.pricing.salePricePaise || 0)
-                  : `${formatINR(listing.pricing.monthlyRentPaise || 0)}/mo`}
-              </strong></p>
+              <p>
+                Title:{' '}
+                <strong className="text-slate-900">
+                  {listing.basicDetails.title || 'Untitled'}
+                </strong>
+              </p>
+              <p>
+                Locality:{' '}
+                <strong className="text-slate-900">
+                  {listing.location.localityPublic}, {listing.location.city}
+                </strong>
+              </p>
+              <p>
+                Price / Rent:{' '}
+                <strong className="text-slate-900">
+                  {listing.purpose === 'sale'
+                    ? formatINR(listing.pricing.salePricePaise || 0)
+                    : `${formatINR(listing.pricing.monthlyRentPaise || 0)}/mo`}
+                </strong>
+              </p>
             </div>
 
             <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">

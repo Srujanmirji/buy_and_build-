@@ -220,7 +220,8 @@ export const ProfessionalStep: React.FC<ProfessionalStepProps> = ({
       {/* Localities Served Multi-Tag Input */}
       <div className="space-y-2 pt-2">
         <label htmlFor="prof-locality-input" className="block text-xs font-bold text-slate-800">
-          Localities Served in {formData.primaryCity || 'City'} <span className="text-red-500">*</span>
+          Localities Served in {formData.primaryCity || 'City'}{' '}
+          <span className="text-red-500">*</span>
         </label>
         <div className="flex gap-2">
           <input

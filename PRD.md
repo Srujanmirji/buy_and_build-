@@ -17,7 +17,7 @@
 - Reveal a provider's contact — free if the provider subscribes, or from the buyer's monthly quota
 - Subscribe to a buyer or provider plan and manage billing
 - Browse and order construction materials, with a cart and scheduled site delivery
-- Quote an agent referral code while posting a listing; the agent earns on approval
+- Enter an agent referral code while posting a listing; the agent earns on every approved listing
 - See prices and delivery charges that vary by state and district
 
 ## Out of scope
@@ -40,7 +40,9 @@ Added 2026-08-12 after client direction. See DECISIONS.md for the reasoning.
 
 **Geography is national.** Pan-India is the target, launching city by city. The India Post dataset (165,627 offices → 19,586 pincodes, 37 states, with coordinates and a delivery/non-delivery flag) is the source of truth for pincode, district and state. Coordinates make distance-based delivery pricing possible for first-party orders rather than hand-maintained zone tables.
 
-**Agent referrals are acquisition spend.** An approved agent earns 400 points (₹400) per listing quoting their code, credited on moderation approval, never on submission. This is a cost, not revenue — revenue arrives when the referred seller subscribes. At the 20% conversion target above, ₹400 per listing is ₹2,000 per paying subscriber, and per-listing payout means one seller posting ten listings costs ₹4,000 for a single customer relationship.
+**Agent referrals are acquisition spend.** The code is asked on the listing form. Every approved listing quoting a valid code pays the agent 400 points (₹400) — per listing, with no cap per person and no new-versus-existing distinction. An agent cannot earn from their own listings. Credited on approval, never on submission.
+
+This is a cost, not revenue — revenue arrives when the referred seller subscribes. At the 20% conversion target above, ₹400 per referred person implies ₹2,000 per paying subscriber.
 
 ## Constraints
 
@@ -77,8 +79,8 @@ Resolve these before starting. An AI asked to build around an open question will
 
 ### Added 2026-08-12 — referral economics
 
-- [ ] **What does a seller subscription cost, and how long do they stay?** Without these two numbers nobody can say whether ₹400 per listing is sustainable. At 20% conversion it implies ₹2,000 per paying subscriber.
-- [ ] **Should payout per referred seller be capped?** Per-listing means one seller posting ten listings costs ₹4,000 for one customer. Options: cap per referred seller, pay full only on their first listing, or move the trigger to the referred seller's first subscription.
+- [ ] **What does a seller subscription cost, and how long do they stay?** Without these two numbers nobody can say whether ₹400 per listing is sustainable. At 20% conversion it implies at least ₹2,000 per paying subscriber, and more once repeat listers are counted.
+- [ ] **Should there be any cap on what one referred person can cost?** Per-listing payment is unbounded: ten listings from one referred user is ₹4,000 for one relationship. The ledger already records who posted, so a cap is a rule change rather than a rebuild.
 - [ ] **What happens to a removed agent's accrued balance?** Currently preserved and frozen, settled by a human. Forfeiting it invites disputes; paying it invites abuse.
 - [ ] **Does `stop redemption` freeze earning too, or only withdrawal?** Currently withdrawal only — points keep accruing.
 - [ ] What is the withdrawal threshold? Currently a 2,000-point placeholder, admin-editable.

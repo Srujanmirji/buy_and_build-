@@ -44,7 +44,7 @@ export class AgentService {
    */
   static updateSection<K extends keyof AgentApplication>(
     section: K,
-    data: AgentApplication[K]
+    data: AgentApplication[K],
   ): Promise<AgentApplication> {
     const current = this.loadApplication();
     const updated: AgentApplication = {
@@ -58,10 +58,7 @@ export class AgentService {
   /**
    * Simulates uploading a document file with status indicators
    */
-  static simulateUpload(
-    fileName: string,
-    fileSizeBytes: number
-  ): Promise<DocumentUploadMeta> {
+  static simulateUpload(fileName: string, fileSizeBytes: number): Promise<DocumentUploadMeta> {
     return new Promise((resolve, reject) => {
       // Validation: 10MB Limit
       if (fileSizeBytes > 10 * 1024 * 1024) {

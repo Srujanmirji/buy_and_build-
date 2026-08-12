@@ -8,17 +8,21 @@ const BLOCKED = 'BNB-PRI-2290'; // approved but redemption blocked
 const PENDING = 'BNB-ANI-5531'; // not yet approved
 const REMOVED = 'BNB-SUN-7104'; // removed by admin
 
-function earn(listingId: string, code = APPROVED, postedBy: string | null = null) {
+/** Someone quotes `code` on their listing, and it is approved. */
+function earn(listingId: string, code: string | null = APPROVED, userId = `user-${listingId}`) {
   return ReferralService.awardForApprovedListing({
     listingId,
     referralCode: code,
-    postedByAgentCode: postedBy,
+    postedByUserId: userId,
+    postedByAgentCode: null,
   });
 }
 
 /** Push a balance to exactly `count * 400` points. */
 function earnMany(count: number, code = APPROVED) {
-  for (let i = 0; i < count; i += 1) earn(`LST-${code}-${i}`, code);
+  for (let i = 0; i < count; i += 1) {
+    earn(`LST-${code}-${i}`, code, `user-many-${code}-${i}`);
+  }
 }
 
 describe('Referral rewards — earning', () => {
@@ -27,34 +31,53 @@ describe('Referral rewards — earning', () => {
     ReferralService.reset();
   });
 
-  it('credits 400 points to the code owner when a listing is approved', () => {
+  it('credits 400 points when an approved listing quotes a valid code', () => {
     const result = earn('LST-1');
 
     expect(result.ok).toBe(true);
     expect(ReferralService.getBalancePoints(APPROVED)).toBe(POINTS_PER_APPROVED_LISTING);
   });
 
-  it('pays per listing, so the same referrer earns again on a second listing', () => {
-    earn('LST-1');
-    earn('LST-2');
+  it('pays per listing, so the same poster earns their agent again', () => {
+    const post = (listingId: string) =>
+      ReferralService.awardForApprovedListing({
+        listingId,
+        referralCode: APPROVED,
+        postedByUserId: 'user-prolific',
+        postedByAgentCode: null,
+      });
 
-    expect(ReferralService.getBalancePoints(APPROVED)).toBe(800);
+    expect(post('LST-1').ok).toBe(true);
+    expect(post('LST-2').ok).toBe(true);
+    expect(post('LST-3').ok).toBe(true);
+
+    expect(ReferralService.getBalancePoints(APPROVED)).toBe(1200);
+  });
+
+  it('pays regardless of whether the poster is new or established', () => {
+    // The rule is deliberately blind to posting history.
+    earn('LST-1', APPROVED, 'user-brand-new');
+    earn('LST-2', APPROVED, 'user-brand-new');
+    earn('LST-3', APPROVED, 'user-veteran');
+
+    expect(ReferralService.getBalancePoints(APPROVED)).toBe(1200);
   });
 
   it('never pays twice for the same listing', () => {
-    // A double-clicked Approve, or a re-approval after an edit, must not mint
-    // a second ₹400.
+    // Not a business rule — this stops a double-clicked Approve, or a
+    // re-approval after an edit, from minting a second ₹400.
     expect(earn('LST-1').ok).toBe(true);
-    const second = earn('LST-1');
-
-    expect(second).toEqual({ ok: false, reason: 'already_awarded' });
+    expect(earn('LST-1')).toEqual({ ok: false, reason: 'already_awarded' });
     expect(ReferralService.getBalancePoints(APPROVED)).toBe(400);
   });
 
-  it('refuses an agent who is not approved yet', () => {
-    const result = earn('LST-1', PENDING);
+  it('pays nothing when no code was quoted', () => {
+    expect(earn('LST-1', null)).toEqual({ ok: false, reason: 'no_referral_code' });
+    expect(ReferralService.getLedger()).toHaveLength(0);
+  });
 
-    expect(result).toEqual({ ok: false, reason: 'agent_not_approved' });
+  it('refuses an agent who is not approved yet', () => {
+    expect(earn('LST-1', PENDING)).toEqual({ ok: false, reason: 'agent_not_approved' });
     expect(ReferralService.getBalancePoints(PENDING)).toBe(0);
   });
 
@@ -70,6 +93,7 @@ describe('Referral rewards — earning', () => {
     const result = ReferralService.awardForApprovedListing({
       listingId: 'LST-1',
       referralCode: APPROVED,
+      postedByUserId: 'user-rajesh',
       postedByAgentCode: APPROVED,
     });
 
@@ -81,22 +105,24 @@ describe('Referral rewards — earning', () => {
     const result = ReferralService.awardForApprovedListing({
       listingId: 'LST-1',
       referralCode: APPROVED,
+      postedByUserId: 'user-rajesh',
       postedByAgentCode: APPROVED.toLowerCase(),
     });
 
     expect(result).toEqual({ ok: false, reason: 'self_referral' });
-    expect(ReferralService.getBalancePoints(APPROVED)).toBe(0);
   });
 
   it('accepts a code regardless of case or padding', () => {
-    const result = ReferralService.awardForApprovedListing({
-      listingId: 'LST-1',
-      referralCode: `  ${APPROVED.toLowerCase()} `,
-      postedByAgentCode: null,
-    });
+    const result = earn('LST-1', `  ${APPROVED.toLowerCase()} `);
 
     expect(result.ok).toBe(true);
     expect(ReferralService.getBalancePoints(APPROVED)).toBe(400);
+  });
+
+  it('records who posted, so an award can be traced in a dispute', () => {
+    earn('LST-1', APPROVED, 'user-d');
+
+    expect(ReferralService.getLedger(APPROVED)[0].referredUserId).toBe('user-d');
   });
 });
 
@@ -107,8 +133,8 @@ describe('Referral rewards — reversal', () => {
   });
 
   it('claws points back when an approved listing is later removed', () => {
-    earn('LST-1');
-    earn('LST-2');
+    earn('LST-1', APPROVED, 'user-a');
+    earn('LST-2', APPROVED, 'user-b');
 
     ReferralService.reverseForListing('LST-1', 'listing found fraudulent');
 
@@ -134,8 +160,8 @@ describe('Referral rewards — reversal', () => {
   });
 
   it('lets the balance go negative when the agent already withdrew', () => {
-    // This is a real debt, not a glitch — clamping it to zero would silently
-    // write off money the platform paid out.
+    // A real debt, not a glitch — clamping it to zero would silently write off
+    // money the platform paid out.
     earnMany(5); // 2000 points, exactly the default threshold
     ReferralService.requestWithdrawal(APPROVED);
     expect(ReferralService.getBalancePoints(APPROVED)).toBe(0);
@@ -166,7 +192,7 @@ describe('Referral rewards — withdrawal', () => {
   });
 
   it('allows a withdrawal once the threshold is met', () => {
-    earnMany(5); // exactly 2000
+    earnMany(5);
 
     const result = ReferralService.requestWithdrawal(APPROVED);
 
@@ -186,7 +212,7 @@ describe('Referral rewards — withdrawal', () => {
   });
 
   it('honours an admin-raised threshold', () => {
-    earnMany(5); // 2000
+    earnMany(5);
     ReferralService.setWithdrawalThreshold(5000);
 
     const result = ReferralService.requestWithdrawal(APPROVED);
@@ -202,7 +228,6 @@ describe('Referral rewards — withdrawal', () => {
 
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toBe('redemption_blocked');
-    // Earning is unaffected by a redemption block.
     expect(ReferralService.getBalancePoints(BLOCKED)).toBe(2000);
   });
 

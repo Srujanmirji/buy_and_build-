@@ -8,7 +8,8 @@ export const DEFAULT_MOCK_PROPERTY_LISTINGS: AgentPropertyListing[] = [
     status: 'published',
     basicDetails: {
       title: 'Luxury 3 BHK Apartment in Banjara Hills',
-      description: 'Ultra-luxurious 3 BHK apartment featuring premium Italian marble flooring, 3 balcony views of Jubilee Hills, and 24/7 security.',
+      description:
+        'Ultra-luxurious 3 BHK apartment featuring premium Italian marble flooring, 3 balcony views of Jubilee Hills, and 24/7 security.',
       projectOrBuildingName: 'Apex Grand Residencies',
       propertyCondition: 'ready_to_move',
       constructionStatus: 'ready',
@@ -111,7 +112,8 @@ export const DEFAULT_MOCK_PROPERTY_LISTINGS: AgentPropertyListing[] = [
     status: 'published',
     basicDetails: {
       title: 'Commercial Office Space in HITEC City',
-      description: 'Fully furnished plug & play commercial office space with 40 workstations, 2 conference rooms, and high-speed fiber internet.',
+      description:
+        'Fully furnished plug & play commercial office space with 40 workstations, 2 conference rooms, and high-speed fiber internet.',
       projectOrBuildingName: 'Cyber Towers Tech Park',
       propertyCondition: 'ready_to_move',
       constructionStatus: 'ready',
@@ -194,7 +196,8 @@ export const DEFAULT_MOCK_PROPERTY_LISTINGS: AgentPropertyListing[] = [
     status: 'under_review',
     basicDetails: {
       title: 'Premium Residential Plot in Gachibowli',
-      description: 'HMDA-approved residential plot located in a gated community with 40ft wide blacktop roads and underground drainage.',
+      description:
+        'HMDA-approved residential plot located in a gated community with 40ft wide blacktop roads and underground drainage.',
       projectOrBuildingName: 'Green Meadows Gated Township',
       propertyCondition: 'new_launch',
       constructionStatus: 'ready',
@@ -217,7 +220,7 @@ export const DEFAULT_MOCK_PROPERTY_LISTINGS: AgentPropertyListing[] = [
       parking: 'none',
       ownershipType: 'freehold',
     },
-    amenities: ['Security', 'CCTV', 'Garden', 'Children\'s Play Area', 'Water Supply'],
+    amenities: ['Security', 'CCTV', 'Garden', "Children's Play Area", 'Water Supply'],
     pricing: {
       salePricePaise: 2400000000, // ₹2.40 Crore
       isPriceNegotiable: true,
@@ -330,7 +333,8 @@ export const DEFAULT_MOCK_PROPERTY_LISTINGS: AgentPropertyListing[] = [
     },
     moderation: {
       resultStatus: 'changes_required',
-      reviewerFeedback: 'Please upload a clearer photograph of the property authorization document.',
+      reviewerFeedback:
+        'Please upload a clearer photograph of the property authorization document.',
       changesRequiredFields: ['authorizationDoc'],
     },
     metrics: {

@@ -83,27 +83,55 @@ export function AgentListingsPage() {
         propertyType: activeType,
         searchQuery,
         sortBy,
-      })
+      }),
     );
   };
 
   const renderStatusBadge = (status: ListingStatus) => {
     switch (status) {
       case 'published':
-        return <Badge variant="primary" className="bg-emerald-700 text-white font-bold">Published</Badge>;
+        return (
+          <Badge variant="primary" className="bg-emerald-700 text-white font-bold">
+            Published
+          </Badge>
+        );
       case 'pending_review':
       case 'under_review':
-        return <Badge variant="neutral" className="bg-sky-100 text-sky-800 font-bold">Under Review</Badge>;
+        return (
+          <Badge variant="neutral" className="bg-sky-100 text-sky-800 font-bold">
+            Under Review
+          </Badge>
+        );
       case 'changes_required':
-        return <Badge variant="secondary" className="bg-amber-100 text-amber-900 font-bold">Changes Required</Badge>;
+        return (
+          <Badge variant="secondary" className="bg-amber-100 text-amber-900 font-bold">
+            Changes Required
+          </Badge>
+        );
       case 'draft':
-        return <Badge variant="neutral" className="bg-slate-100 text-slate-700 font-bold">Draft</Badge>;
+        return (
+          <Badge variant="neutral" className="bg-slate-100 text-slate-700 font-bold">
+            Draft
+          </Badge>
+        );
       case 'paused':
-        return <Badge variant="neutral" className="bg-slate-200 text-slate-800 font-bold">Paused</Badge>;
+        return (
+          <Badge variant="neutral" className="bg-slate-200 text-slate-800 font-bold">
+            Paused
+          </Badge>
+        );
       case 'archived':
-        return <Badge variant="neutral" className="bg-slate-300 text-slate-900 font-bold">Archived</Badge>;
+        return (
+          <Badge variant="neutral" className="bg-slate-300 text-slate-900 font-bold">
+            Archived
+          </Badge>
+        );
       default:
-        return <Badge variant="neutral" className="bg-slate-100 text-slate-700 capitalize">{status.replace(/_/g, ' ')}</Badge>;
+        return (
+          <Badge variant="neutral" className="bg-slate-100 text-slate-700 capitalize">
+            {status.replace(/_/g, ' ')}
+          </Badge>
+        );
     }
   };
 
@@ -225,8 +253,8 @@ export function AgentListingsPage() {
                           ? formatINR(item.pricing.salePricePaise)
                           : 'Price on Request'
                         : item.pricing.monthlyRentPaise
-                        ? `${formatINR(item.pricing.monthlyRentPaise)}/mo`
-                        : 'Rent on Request';
+                          ? `${formatINR(item.pricing.monthlyRentPaise)}/mo`
+                          : 'Rent on Request';
 
                     const coverImg =
                       item.media.photos.find((p) => p.isCover)?.url ||
@@ -294,7 +322,9 @@ export function AgentListingsPage() {
                             {item.status === 'published' && (
                               <button
                                 type="button"
-                                onClick={() => setSelectedListingForModal({ listing: item, action: 'pause' })}
+                                onClick={() =>
+                                  setSelectedListingForModal({ listing: item, action: 'pause' })
+                                }
                                 className="text-slate-500 hover:text-slate-800 font-bold hover:underline cursor-pointer"
                               >
                                 Pause
@@ -304,7 +334,9 @@ export function AgentListingsPage() {
                             {item.status === 'paused' && (
                               <button
                                 type="button"
-                                onClick={() => setSelectedListingForModal({ listing: item, action: 'resume' })}
+                                onClick={() =>
+                                  setSelectedListingForModal({ listing: item, action: 'resume' })
+                                }
                                 className="text-emerald-700 hover:text-emerald-900 font-bold hover:underline cursor-pointer"
                               >
                                 Resume
@@ -313,7 +345,9 @@ export function AgentListingsPage() {
 
                             <button
                               type="button"
-                              onClick={() => setSelectedListingForModal({ listing: item, action: 'duplicate' })}
+                              onClick={() =>
+                                setSelectedListingForModal({ listing: item, action: 'duplicate' })
+                              }
                               className="text-slate-500 hover:text-slate-800 font-bold hover:underline cursor-pointer"
                             >
                               Duplicate
@@ -336,8 +370,8 @@ export function AgentListingsPage() {
                       ? formatINR(item.pricing.salePricePaise)
                       : 'Price on Request'
                     : item.pricing.monthlyRentPaise
-                    ? `${formatINR(item.pricing.monthlyRentPaise)}/mo`
-                    : 'Rent on Request';
+                      ? `${formatINR(item.pricing.monthlyRentPaise)}/mo`
+                      : 'Rent on Request';
 
                 const coverImg =
                   item.media.photos.find((p) => p.isCover)?.url ||
@@ -345,7 +379,10 @@ export function AgentListingsPage() {
                   'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=400&q=80';
 
                 return (
-                  <Card key={item.id} className="p-4 bg-white border border-slate-200 rounded-2xl space-y-3 shadow-2xs">
+                  <Card
+                    key={item.id}
+                    className="p-4 bg-white border border-slate-200 rounded-2xl space-y-3 shadow-2xs"
+                  >
                     <div className="flex gap-3">
                       <img
                         src={coverImg}
@@ -355,7 +392,9 @@ export function AgentListingsPage() {
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
                           {renderStatusBadge(item.status)}
-                          <span className="text-[10px] font-mono text-slate-400">{item.listingCode}</span>
+                          <span className="text-[10px] font-mono text-slate-400">
+                            {item.listingCode}
+                          </span>
                         </div>
                         <h4 className="font-bold text-xs text-slate-900 line-clamp-1">
                           {item.basicDetails.title || 'Untitled Property'}
@@ -404,7 +443,8 @@ export function AgentListingsPage() {
               </h3>
               <p className="text-xs text-slate-600 font-medium leading-relaxed">
                 Are you sure you want to {selectedListingForModal.action} listing &ldquo;
-                {selectedListingForModal.listing.basicDetails.title || selectedListingForModal.listing.listingCode}
+                {selectedListingForModal.listing.basicDetails.title ||
+                  selectedListingForModal.listing.listingCode}
                 &rdquo;?
               </p>
 

@@ -80,13 +80,14 @@ export function AgentEarningsPage() {
             </Button>
           </div>
           <p className="text-xs text-slate-400 mt-3 max-w-2xl leading-relaxed">
-            Share this with anyone listing a property or service. You earn{' '}
+            Share this with anyone listing a property or service. They enter it while posting, and
+            you earn{' '}
             <strong className="text-white">
               {POINTS_PER_APPROVED_LISTING} points (
               {formatINR(POINTS_PER_APPROVED_LISTING * PAISE_PER_POINT)})
             </strong>{' '}
-            for every listing of theirs that is approved — per listing, not per person. Points are
-            credited on approval, not on submission.
+            for every listing of theirs we approve — per listing, not per person. Your own listings
+            do not earn, and points are credited on approval rather than submission.
           </p>
         </section>
 
@@ -124,7 +125,7 @@ export function AgentEarningsPage() {
               {formatINR(lifetimePoints * PAISE_PER_POINT)}
             </p>
             <p className="text-xs text-slate-500 font-semibold mt-1">
-              {lifetimePoints / POINTS_PER_APPROVED_LISTING} approved referrals
+              {lifetimePoints / POINTS_PER_APPROVED_LISTING} approved listings
             </p>
           </div>
 

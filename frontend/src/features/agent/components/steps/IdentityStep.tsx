@@ -46,7 +46,8 @@ export const IdentityStep: React.FC<IdentityStepProps> = ({
           Identity Verification &amp; Document KYC
         </h2>
         <p className="text-xs text-slate-600 font-medium mt-1">
-          Upload official identity documents. In accordance with privacy rules, full document numbers are encrypted and masked (`••••`).
+          Upload official identity documents. In accordance with privacy rules, full document
+          numbers are encrypted and masked (`••••`).
         </p>
       </div>
 
