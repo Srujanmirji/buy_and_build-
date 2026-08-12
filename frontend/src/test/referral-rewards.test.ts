@@ -8,8 +8,12 @@ const BLOCKED = 'BNB-PRI-2290'; // approved but redemption blocked
 const PENDING = 'BNB-ANI-5531'; // not yet approved
 const REMOVED = 'BNB-SUN-7104'; // removed by admin
 
-function earn(listingId: string, code = APPROVED) {
-  return ReferralService.awardForApprovedListing({ listingId, referralCode: code });
+function earn(listingId: string, code = APPROVED, postedBy: string | null = null) {
+  return ReferralService.awardForApprovedListing({
+    listingId,
+    referralCode: code,
+    postedByAgentCode: postedBy,
+  });
 }
 
 /** Push a balance to exactly `count * 400` points. */
@@ -73,10 +77,22 @@ describe('Referral rewards — earning', () => {
     expect(ReferralService.getBalancePoints(APPROVED)).toBe(0);
   });
 
+  it('blocks self-referral even when the codes differ in case', () => {
+    const result = ReferralService.awardForApprovedListing({
+      listingId: 'LST-1',
+      referralCode: APPROVED,
+      postedByAgentCode: APPROVED.toLowerCase(),
+    });
+
+    expect(result).toEqual({ ok: false, reason: 'self_referral' });
+    expect(ReferralService.getBalancePoints(APPROVED)).toBe(0);
+  });
+
   it('accepts a code regardless of case or padding', () => {
     const result = ReferralService.awardForApprovedListing({
       listingId: 'LST-1',
       referralCode: `  ${APPROVED.toLowerCase()} `,
+      postedByAgentCode: null,
     });
 
     expect(result.ok).toBe(true);

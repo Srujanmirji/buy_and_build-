@@ -92,8 +92,16 @@ export const ReferralService = {
   awardForApprovedListing(params: {
     listingId: string;
     referralCode: string;
-    /** The poster's own code, when the poster is themselves an agent. */
-    postedByAgentCode?: string;
+    /**
+     * The poster's own referral code, or null when the poster is not an agent.
+     *
+     * Required, not optional, on purpose. An agent must not earn from their own
+     * listings, and when this was optional the admin moderation queue simply
+     * omitted it — so the rule silently did not apply on the one path that
+     * actually pays money. Making it required forces every call site to state
+     * who posted, and the compiler catches anyone who forgets.
+     */
+    postedByAgentCode: string | null;
   }): AwardResult {
     const code = normaliseCode(params.referralCode);
     const agent = this.findAgent(code);

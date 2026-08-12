@@ -8,11 +8,11 @@ Write an entry when you make a choice someone (including the AI, including futur
 
 ## 2026-08-12 — Hybrid marketplace: sellers price their own goods, BNB prices its own
 
-**Decision:** BNB operates as a marketplace *and* as a first-party seller. Sellers set the price and delivery charge on their own listings. BNB sets both on its own products, and may vary them by state or district. BNB is modelled as a seller row with `is_first_party = true`, not as a separate concept.
+**Decision:** BNB operates as a marketplace _and_ as a first-party seller. Sellers set the price and delivery charge on their own listings. BNB sets both on its own products, and may vary them by state or district. BNB is modelled as a seller row with `is_first_party = true`, not as a separate concept.
 
 Price and delivery therefore resolve through one shape — `(seller, product, region) → price` — with region optional. A dealer serving one district has one row. BNB selling nationally has one row per region where its price genuinely differs.
 
-**Why:** Client confirmed on 2026-08-12: *"For seller he sets a price for him. For our products we set."* Two pricing systems would mean two query paths, two admin screens and two sets of bugs. Modelling BNB as seller zero keeps the hot query — "what does this cost me, here?" — a single lookup.
+**Why:** Client confirmed on 2026-08-12: _"For seller he sets a price for him. For our products we set."_ Two pricing systems would mean two query paths, two admin screens and two sets of bugs. Modelling BNB as seller zero keeps the hot query — "what does this cost me, here?" — a single lookup.
 
 Regional variation on the seller side needs no table at all: prices differ across districts because they are different businesses, which is what a marketplace is.
 
