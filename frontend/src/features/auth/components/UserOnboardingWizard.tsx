@@ -100,7 +100,7 @@ export function UserOnboardingWizard({
       {/* Wizard Progress Indicator Header */}
       <div className="mb-6 bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <span className="w-9 h-9 rounded-full bg-amber-500 text-slate-950 font-black text-sm flex items-center justify-center shadow-xs">
+          <span className="w-9 h-9 rounded-full bg-amber-500 text-brand-ink font-black text-sm flex items-center justify-center shadow-xs">
             {currentStep}
           </span>
           <div>
@@ -165,7 +165,7 @@ export function UserOnboardingWizard({
                           variant="neutral"
                           className={
                             isSelected
-                              ? 'bg-amber-500 text-slate-950 font-black text-[9px]'
+                              ? 'bg-amber-500 text-brand-ink font-black text-[9px]'
                               : 'bg-slate-100 text-slate-700 text-[9px] font-bold'
                           }
                         >
@@ -318,7 +318,7 @@ export function UserOnboardingWizard({
                     onClick={() => toggleCategory(item.id)}
                     className={`p-3 rounded-xl border text-xs font-extrabold text-left flex items-center gap-2 transition-all cursor-pointer ${
                       isSelected
-                        ? 'border-amber-500 bg-amber-500 text-slate-950 shadow-xs'
+                        ? 'border-amber-500 bg-amber-500 text-brand-ink shadow-xs'
                         : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
                     }`}
                   >
@@ -462,7 +462,7 @@ export function UserOnboardingWizard({
               <Button
                 variant="primary"
                 onClick={handleFinalSubmit}
-                className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs py-3 border-none shadow-sm"
+                className="w-full bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs py-3 border-none shadow-sm"
               >
                 Go to Account Dashboard →
               </Button>
@@ -494,7 +494,7 @@ export function UserOnboardingWizard({
               variant="primary"
               size="sm"
               onClick={handleNext}
-              className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs px-6 border-none shadow-xs"
+              className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-6 border-none shadow-xs"
             >
               {currentStep === 4 ? 'Review & Complete →' : 'Continue →'}
             </Button>

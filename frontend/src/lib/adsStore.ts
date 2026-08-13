@@ -61,7 +61,7 @@ const DEFAULT_ADS: AdBanner[] = [
     ctaText: 'View Plywood Catalog',
     ctaLink: '#plywood',
     bgType: 'gradient',
-    bgValue: 'from-[#053A35] via-[#042C28] to-[#021F1C]',
+    bgValue: 'from-brand-ink via-emerald-900 to-slate-950',
     placement: 'materials_hero',
     isActive: false,
     impressions: 4300,

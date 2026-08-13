@@ -191,7 +191,7 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
         {/* Right Column: Security Banner */}
         <div className="space-y-4">
           <div className="p-5 bg-emerald-50 rounded-2xl border border-emerald-200 text-emerald-950 space-y-3">
-            <div className="flex items-center gap-2 font-heading font-black text-sm text-[#053A35]">
+            <div className="flex items-center gap-2 font-heading font-black text-sm text-brand-ink">
               <span>🛡️</span>
               <span>Bank-Grade Security</span>
             </div>
@@ -350,7 +350,7 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
             type="submit"
             variant="primary"
             size="sm"
-            className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-slate-950 px-6 border-none"
+            className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink px-6 border-none"
           >
             Continue →
           </Button>

@@ -92,7 +92,7 @@ export function FeaturedDiscovery() {
                 </Badge>
               </div>
               <div className="absolute bottom-3 right-3">
-                <span className="bg-amber-500 text-slate-950 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded shadow">
+                <span className="bg-amber-500 text-brand-ink text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded shadow">
                   Verified
                 </span>
               </div>
@@ -303,7 +303,7 @@ export function FeaturedDiscovery() {
                       {item.isSale && (
                         <Badge
                           variant="secondary"
-                          className="bg-amber-500 text-slate-950 font-black text-[10px]"
+                          className="bg-amber-500 text-brand-ink font-black text-[10px]"
                         >
                           SALE
                         </Badge>
@@ -354,7 +354,7 @@ export function FeaturedDiscovery() {
                     <div className="absolute top-3 left-3 flex gap-2">
                       <Badge
                         variant="secondary"
-                        className="bg-amber-400 text-slate-950 font-black text-[10px] uppercase"
+                        className="bg-amber-400 text-brand-ink font-black text-[10px] uppercase"
                       >
                         ⚡ {activeSpCard.disclosureLabel}
                       </Badge>

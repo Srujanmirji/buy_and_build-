@@ -14,12 +14,12 @@ describe('Task 04 — Homepage & Discovery Hub', () => {
     expect(screen.getByRole('tab', { name: /Local Services/ })).toBeInTheDocument();
   });
 
-  it('renders three marketplace pillars and featured discovery section', () => {
+  it('omits the marketplace pillars and renders the featured discovery section', () => {
     render(<App />);
 
     expect(
-      screen.getByRole('heading', { name: 'Three Marketplaces. One Platform.' }),
-    ).toBeInTheDocument();
+      screen.queryByRole('heading', { name: 'Three Marketplaces. One Platform.' }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Featured Building Materials' }),
     ).toBeInTheDocument();

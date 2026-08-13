@@ -81,7 +81,7 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
   return (
     <form onSubmit={handleSubmit} className="space-y-6" data-testid="step-bank">
       <div className="border-b border-slate-200 pb-4">
-        <div className="flex items-center gap-2 text-xs font-bold text-[#053A35] mb-1">
+        <div className="flex items-center gap-2 text-xs font-bold text-brand-ink mb-1">
           <span>Step 5 of 6</span>
           <span>•</span>
           <span>Settlement Account Details</span>
@@ -278,7 +278,7 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
             type="submit"
             variant="primary"
             size="sm"
-            className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-slate-950 px-6 border-none"
+            className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink px-6 border-none"
           >
             Continue to Review →
           </Button>

@@ -218,7 +218,7 @@ export function ReviewStep({
               variant="primary"
               size="lg"
               onClick={handleAttemptSubmit}
-              className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs py-3 justify-center shadow-sm border-none"
+              className="w-full bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs py-3 justify-center shadow-sm border-none"
             >
               Submit for Review →
             </Button>
@@ -270,7 +270,7 @@ export function ReviewStep({
                 setConfirmModalOpen(false);
                 onSubmitForReview();
               }}
-              className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black border-none"
+              className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black border-none"
             >
               Yes, Submit Now
             </Button>

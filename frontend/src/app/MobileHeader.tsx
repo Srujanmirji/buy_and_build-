@@ -3,8 +3,51 @@ import { Link } from 'react-router';
 import { getStoredCity } from '../lib/locationStore';
 import { LocationPickerModal } from './LocationPickerModal';
 
+function BrandMark() {
+  return (
+    <svg aria-hidden="true" className="h-7 w-7 text-amber-600" fill="none" viewBox="0 0 40 40">
+      <path
+        d="M5 18.5 20 6l15 12.5M9.5 17.5v16h21v-16M16 33.5v-9h8v9M27.5 8.5v6"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="3.2"
+      />
+    </svg>
+  );
+}
+
+function LocationIcon() {
+  return (
+    <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24">
+      <path
+        d="M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0Z"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.8"
+      />
+      <circle cx="12" cy="10" r="2.2" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
+  );
+}
+
+function AccountIcon() {
+  return (
+    <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24">
+      <circle cx="12" cy="8" r="3.5" stroke="currentColor" strokeWidth="1.7" />
+      <path
+        d="M5.5 20c.7-3.5 3-5.2 6.5-5.2s5.8 1.7 6.5 5.2"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.7"
+      />
+    </svg>
+  );
+}
+
 export function MobileHeader() {
-  const [selectedCity, setSelectedCity] = useState(getStoredCity());
+  const [selectedCity, setSelectedCity] = useState(getStoredCity);
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
 
   useEffect(() => {
@@ -21,15 +64,13 @@ export function MobileHeader() {
   }, []);
 
   return (
-    <header className="flex md:hidden sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm w-full px-4 h-14 items-center justify-between">
+    <header className="sticky top-0 z-40 flex h-16 w-full items-center justify-between border-b border-outline-variant bg-white/95 px-4 backdrop-blur-xl md:hidden">
       <Link
         to="/"
-        className="text-lg font-black font-heading text-slate-900 tracking-tight flex items-center gap-2 whitespace-nowrap shrink-0"
+        className="flex shrink-0 items-center gap-2 whitespace-nowrap font-heading text-lg font-extrabold tracking-[-0.035em] text-brand-ink"
       >
-        <span className="w-7 h-7 rounded bg-amber-500 text-slate-950 flex items-center justify-center font-black text-xs shrink-0">
-          🏠
-        </span>
-        <span className="text-slate-900 font-extrabold whitespace-nowrap">Buy N Build</span>
+        <BrandMark />
+        <span className="whitespace-nowrap">Buy N Build</span>
       </Link>
 
       <div className="flex items-center gap-2">
@@ -37,18 +78,20 @@ export function MobileHeader() {
           type="button"
           onClick={() => setIsLocationModalOpen(true)}
           aria-label={`Current location: ${selectedCity}. Click to change or access location.`}
-          className="inline-flex items-center gap-1 px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-900 text-[11px] font-extrabold rounded-full border border-slate-200 cursor-pointer"
+          className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border border-outline-variant bg-white px-2.5 text-[11px] font-bold text-on-surface hover:border-primary-container/50"
         >
-          <span>📍</span>
+          <span className="text-brand-green">
+            <LocationIcon />
+          </span>
           <span>{selectedCity}</span>
-          <span className="text-[9px] text-slate-400 font-black">↕</span>
         </button>
 
         <Link
           to="/auth"
-          className="p-1.5 text-slate-700 hover:bg-slate-100 rounded-full transition-colors font-bold text-xs"
+          aria-label="Sign in"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-primary"
         >
-          🔑
+          <AccountIcon />
         </Link>
       </div>
 

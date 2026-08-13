@@ -141,7 +141,7 @@ export function AccountStep({ initialData, onNext, onSaveDraft }: AccountStepPro
                   variant="primary"
                   size="sm"
                   onClick={handleVerifyOtp}
-                  className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-slate-950 border-none"
+                  className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink border-none"
                 >
                   Verify OTP
                 </Button>
@@ -290,7 +290,7 @@ export function AccountStep({ initialData, onNext, onSaveDraft }: AccountStepPro
             type="submit"
             variant="primary"
             size="sm"
-            className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-slate-950 px-6 border-none"
+            className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink px-6 border-none"
           >
             Continue →
           </Button>

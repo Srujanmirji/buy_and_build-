@@ -94,7 +94,7 @@ export const AgentWorkspaceGuard: React.FC<AgentWorkspaceGuardProps> = ({ childr
               variant="primary"
               size="sm"
               onClick={() => (window.location.href = '/properties')}
-              className="text-xs font-black bg-amber-500 text-slate-950"
+              className="text-xs font-black bg-amber-500 text-brand-ink"
             >
               Return to Marketplace
             </Button>

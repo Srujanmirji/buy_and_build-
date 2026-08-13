@@ -76,7 +76,7 @@ export function PropertiesPage() {
       <h1 className="sr-only">Properties for Buy &amp; Rent</h1>
 
       {/* Top Forest Teal Search Hero Section (Buy N Build Unified Theme) */}
-      <div className="bg-[#053A35] text-white py-10 px-4 md:px-8 border-b border-emerald-950">
+      <div className="bg-brand-ink text-white py-10 px-4 md:px-8 border-b border-emerald-950">
         <div className="max-w-7xl mx-auto lg:flex lg:items-start lg:justify-between lg:gap-8">
           {/* Left: Search & Filters */}
           <div className="flex-1 space-y-6">
@@ -159,7 +159,7 @@ export function PropertiesPage() {
               <div className="md:col-span-2">
                 <button
                   type="button"
-                  className="w-full h-full py-3 bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs rounded-xl transition-colors shadow-md cursor-pointer border-none flex items-center justify-center gap-2"
+                  className="w-full h-full py-3 bg-amber-400 hover:bg-amber-500 text-brand-ink font-black text-xs rounded-xl transition-colors shadow-md cursor-pointer border-none flex items-center justify-center gap-2"
                 >
                   <span>Search</span>
                   <span>🔍</span>
@@ -195,7 +195,7 @@ export function PropertiesPage() {
                     </p>
                     <a
                       href={heroAd.destination}
-                      className="inline-block mt-1 px-4 py-2 bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-black rounded-lg transition-colors no-underline shadow-sm"
+                      className="inline-block mt-1 px-4 py-2 bg-amber-400 hover:bg-amber-500 text-brand-ink text-xs font-black rounded-lg transition-colors no-underline shadow-sm"
                     >
                       Click Here
                     </a>
@@ -222,7 +222,7 @@ export function PropertiesPage() {
                 onClick={() => setActiveCategoryFilter(isSelected ? 'All' : pill.label)}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer border shrink-0 flex items-center gap-1.5 ${
                   isSelected
-                    ? 'bg-[#053A35] text-white border-[#053A35] shadow-xs'
+                    ? 'bg-brand-ink text-white border-brand-ink shadow-xs'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                 }`}
               >
@@ -306,7 +306,7 @@ export function PropertiesPage() {
                 className="w-full h-full object-cover"
               />
               <div className="absolute top-3 left-3 flex flex-col gap-1.5">
-                <span className="bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
+                <span className="bg-amber-400 text-brand-ink text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
                   <span>⭐</span>
                   <span>Featured Project</span>
                 </span>
@@ -336,7 +336,7 @@ export function PropertiesPage() {
                     </p>
                   </div>
                   <div className="text-right shrink-0">
-                    <span className="text-2xl font-black font-heading text-[#053A35] block">
+                    <span className="text-2xl font-black font-heading text-brand-ink block">
                       ₹3.5 Cr
                     </span>
                     <span className="text-[10px] text-slate-400 font-bold block">
@@ -392,7 +392,7 @@ export function PropertiesPage() {
                   <button
                     type="button"
                     onClick={() => handleRevealContact(listings[0].id)}
-                    className="px-4 py-2 bg-[#053A35] hover:bg-[#032924] text-white text-xs font-extrabold rounded-xl transition-colors shadow-xs cursor-pointer border-none"
+                    className="px-4 py-2 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors shadow-xs cursor-pointer border-none"
                   >
                     Contact Builder
                   </button>
@@ -436,7 +436,7 @@ export function PropertiesPage() {
                     </p>
                   </div>
                   <div className="text-right shrink-0">
-                    <span className="text-2xl font-black font-heading text-[#053A35] block">
+                    <span className="text-2xl font-black font-heading text-brand-ink block">
                       ₹2.5 Cr
                     </span>
                     <span className="text-[10px] text-slate-400 font-bold block">
@@ -479,14 +479,14 @@ export function PropertiesPage() {
                   <button
                     type="button"
                     onClick={() => setSelectedProperty(listings[0])}
-                    className="text-xs text-[#053A35] font-bold hover:underline cursor-pointer"
+                    className="text-xs text-brand-ink font-bold hover:underline cursor-pointer"
                   >
                     View Property Specifications →
                   </button>
                   <button
                     type="button"
                     onClick={() => handleRevealContact(listings[0].id)}
-                    className="px-5 py-2 bg-[#053A35] hover:bg-[#032924] text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
+                    className="px-5 py-2 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
                   >
                     Contact Lister
                   </button>
@@ -518,7 +518,7 @@ export function PropertiesPage() {
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute top-3 left-3 flex flex-col gap-1.5">
-                    <span className="bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
+                    <span className="bg-amber-400 text-brand-ink text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
                       <span>⚡</span>
                       <span>{activeListingAd.disclosureLabel} Listing</span>
                     </span>
@@ -538,7 +538,7 @@ export function PropertiesPage() {
                         </span>
                         <h3
                           onClick={() => setSelectedProperty(listings[0])}
-                          className="font-heading font-extrabold text-xl text-slate-900 cursor-pointer hover:text-[#053A35]"
+                          className="font-heading font-extrabold text-xl text-slate-900 cursor-pointer hover:text-brand-ink"
                         >
                           {activeListingAd.headline}
                         </h3>
@@ -547,7 +547,7 @@ export function PropertiesPage() {
                         </p>
                       </div>
                       <div className="text-right shrink-0">
-                        <span className="text-2xl font-black font-heading text-[#053A35] block">
+                        <span className="text-2xl font-black font-heading text-brand-ink block">
                           ₹1.85 Cr
                         </span>
                         <span className="text-[10px] text-slate-400 font-bold block">
@@ -594,7 +594,7 @@ export function PropertiesPage() {
                     </button>
                     <a
                       href={activeListingAd.destination}
-                      className="px-4 py-2 bg-[#053A35] hover:bg-[#032924] text-white text-xs font-extrabold rounded-xl transition-colors shadow-xs cursor-pointer no-underline flex items-center gap-1"
+                      className="px-4 py-2 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors shadow-xs cursor-pointer no-underline flex items-center gap-1"
                     >
                       <span>Explore Project</span>
                       <span>→</span>
@@ -623,7 +623,7 @@ export function PropertiesPage() {
 
             <button
               type="button"
-              className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs px-6 py-3 rounded-xl transition-colors shadow-xs cursor-pointer border-none shrink-0"
+              className="bg-amber-400 hover:bg-amber-500 text-brand-ink font-black text-xs px-6 py-3 rounded-xl transition-colors shadow-xs cursor-pointer border-none shrink-0"
             >
               👑 Get Premium Access
             </button>
@@ -674,7 +674,7 @@ export function PropertiesPage() {
           </div>
 
           {/* Widget 2: Pre-Approved Home Loans Assistance */}
-          <div className="bg-[#053A35] rounded-2xl p-6 text-white shadow-sm space-y-4 border border-emerald-950">
+          <div className="bg-brand-ink rounded-2xl p-6 text-white shadow-sm space-y-4 border border-emerald-950">
             <div className="space-y-1">
               <span className="text-[10px] font-black tracking-widest text-emerald-300 uppercase block">
                 FINANCIAL SERVICES
@@ -691,7 +691,7 @@ export function PropertiesPage() {
 
             <button
               type="button"
-              className="w-full py-3 bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs rounded-xl transition-colors shadow-sm cursor-pointer border-none text-center"
+              className="w-full py-3 bg-amber-400 hover:bg-amber-500 text-brand-ink font-black text-xs rounded-xl transition-colors shadow-sm cursor-pointer border-none text-center"
             >
               Check Eligibility →
             </button>

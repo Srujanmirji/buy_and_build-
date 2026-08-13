@@ -78,7 +78,7 @@ export function AgentDashboardPage() {
     <AgentWorkspaceShell title="Agent Workspace Overview">
       <div className="space-y-8" data-testid="agent-dashboard">
         {/* Welcome Banner */}
-        <div className="bg-gradient-to-r from-[#053A35] via-[#044a44] to-[#02241f] text-white p-6 sm:p-8 rounded-3xl shadow-lg relative overflow-hidden space-y-4">
+        <div className="bg-gradient-to-r from-brand-ink via-brand-green-dark to-slate-950 text-white p-6 sm:p-8 rounded-3xl shadow-lg relative overflow-hidden space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 relative z-10">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
@@ -104,7 +104,7 @@ export function AgentDashboardPage() {
                 variant="primary"
                 size="sm"
                 onClick={() => navigate('/agent/listings/new')}
-                className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs px-5 py-2.5 rounded-xl border-none cursor-pointer"
+                className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-5 py-2.5 rounded-xl border-none cursor-pointer"
               >
                 + Add New Property
               </Button>
@@ -151,7 +151,7 @@ export function AgentDashboardPage() {
                   size="sm"
                   variant="primary"
                   onClick={() => navigate('/agent/listings/new')}
-                  className="w-full text-xs font-black bg-amber-500 text-slate-950 mt-2"
+                  className="w-full text-xs font-black bg-amber-500 text-brand-ink mt-2"
                 >
                   Add Property →
                 </Button>
@@ -312,7 +312,7 @@ export function AgentDashboardPage() {
                   variant="primary"
                   size="sm"
                   onClick={() => navigate('/agent/listings/new')}
-                  className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs px-4 py-2.5 rounded-xl cursor-pointer"
+                  className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-4 py-2.5 rounded-xl cursor-pointer"
                 >
                   ➕ Add New Property
                 </Button>

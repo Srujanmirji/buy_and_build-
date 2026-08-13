@@ -28,7 +28,7 @@ export function AdminOverview({ metrics: _metrics, onNavigateTab }: AdminOvervie
           </div>
           <button
             type="button"
-            className="px-4 py-2 bg-[#053A35] hover:bg-[#032924] text-white font-extrabold text-xs rounded-xl transition-colors shadow-xs cursor-pointer border-none"
+            className="px-4 py-2 bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs rounded-xl transition-colors shadow-xs cursor-pointer border-none"
           >
             Export Report
           </button>
@@ -117,7 +117,7 @@ export function AdminOverview({ metrics: _metrics, onNavigateTab }: AdminOvervie
       {/* System Health & Listings Distribution Cards Row (Screen 4) */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
         {/* System Health Widget (Dark Teal Card) */}
-        <div className="md:col-span-7 bg-[#053A35] text-white p-6 rounded-2xl border border-emerald-950 shadow-sm flex flex-col justify-between space-y-4">
+        <div className="md:col-span-7 bg-brand-ink text-white p-6 rounded-2xl border border-emerald-950 shadow-sm flex flex-col justify-between space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="text-xl">🖥️</span>
@@ -158,7 +158,7 @@ export function AdminOverview({ metrics: _metrics, onNavigateTab }: AdminOvervie
 
           {/* Combined Progress Bar */}
           <div className="w-full h-3 rounded-full overflow-hidden flex bg-slate-100">
-            <div className="bg-[#053A35] h-full w-[55%]" />
+            <div className="bg-brand-ink h-full w-[55%]" />
             <div className="bg-amber-400 h-full w-[30%]" />
             <div className="bg-slate-700 h-full w-[15%]" />
           </div>
@@ -166,7 +166,7 @@ export function AdminOverview({ metrics: _metrics, onNavigateTab }: AdminOvervie
           <div className="space-y-2 text-xs font-semibold text-slate-700">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#053A35]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-brand-ink" />
                 <span>Properties</span>
               </div>
               <span className="font-bold">55% (12.4k)</span>
@@ -200,7 +200,7 @@ export function AdminOverview({ metrics: _metrics, onNavigateTab }: AdminOvervie
             <button
               type="button"
               onClick={() => onNavigateTab('kyc')}
-              className="text-xs font-extrabold text-[#053A35] hover:underline cursor-pointer"
+              className="text-xs font-extrabold text-brand-ink hover:underline cursor-pointer"
             >
               View All
             </button>
@@ -241,7 +241,7 @@ export function AdminOverview({ metrics: _metrics, onNavigateTab }: AdminOvervie
                     <button
                       type="button"
                       onClick={() => onNavigateTab('kyc')}
-                      className="px-4 py-1.5 bg-[#053A35] hover:bg-[#032924] text-white text-xs font-bold rounded-lg transition-colors cursor-pointer border-none"
+                      className="px-4 py-1.5 bg-brand-ink hover:bg-slate-950 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer border-none"
                     >
                       Review
                     </button>
@@ -271,7 +271,7 @@ export function AdminOverview({ metrics: _metrics, onNavigateTab }: AdminOvervie
                     <button
                       type="button"
                       onClick={() => onNavigateTab('kyc')}
-                      className="px-4 py-1.5 bg-[#053A35] hover:bg-[#032924] text-white text-xs font-bold rounded-lg transition-colors cursor-pointer border-none"
+                      className="px-4 py-1.5 bg-brand-ink hover:bg-slate-950 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer border-none"
                     >
                       Review
                     </button>
@@ -301,7 +301,7 @@ export function AdminOverview({ metrics: _metrics, onNavigateTab }: AdminOvervie
                     <button
                       type="button"
                       onClick={() => onNavigateTab('kyc')}
-                      className="px-4 py-1.5 bg-[#053A35] hover:bg-[#032924] text-white text-xs font-bold rounded-lg transition-colors cursor-pointer border-none"
+                      className="px-4 py-1.5 bg-brand-ink hover:bg-slate-950 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer border-none"
                     >
                       Review
                     </button>

@@ -92,21 +92,21 @@ export function ServicesPage() {
           type="button"
           onClick={() => setIsAdvertiseModalOpen(true)}
           aria-label="Advertise With Us"
-          className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs px-2 py-4 rounded-l-xl tracking-wider uppercase shadow-lg border-none cursor-pointer [writing-mode:vertical-rl]"
+          className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-2 py-4 rounded-l-xl tracking-wider uppercase shadow-lg border-none cursor-pointer [writing-mode:vertical-rl]"
         >
           📢 Advertise With Us
         </button>
         <button
           type="button"
           aria-label="Free Provider Listing"
-          className="bg-[#053A35] hover:bg-[#032924] text-white font-black text-xs px-2 py-4 rounded-l-xl tracking-wider uppercase shadow-lg border-none cursor-pointer [writing-mode:vertical-rl]"
+          className="bg-brand-ink hover:bg-slate-950 text-white font-black text-xs px-2 py-4 rounded-l-xl tracking-wider uppercase shadow-lg border-none cursor-pointer [writing-mode:vertical-rl]"
         >
           📑 Free Listing
         </button>
       </div>
 
       {/* Top Deep Forest Teal Hero Search Section (Buy N Build Unified Theme) */}
-      <div className="bg-[#053A35] text-white py-10 px-4 md:px-8 border-b border-emerald-950">
+      <div className="bg-brand-ink text-white py-10 px-4 md:px-8 border-b border-emerald-950">
         <div className="max-w-7xl mx-auto space-y-6">
           <div className="space-y-1">
             <span className="bg-emerald-800/80 text-emerald-300 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full border border-emerald-700/60 inline-block">
@@ -154,7 +154,7 @@ export function ServicesPage() {
             {/* Search Action Button */}
             <button
               type="button"
-              className="w-full md:w-auto px-6 py-3 bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs rounded-xl transition-colors shadow-md cursor-pointer border-none flex items-center justify-center gap-2 shrink-0"
+              className="w-full md:w-auto px-6 py-3 bg-amber-400 hover:bg-amber-500 text-brand-ink font-black text-xs rounded-xl transition-colors shadow-md cursor-pointer border-none flex items-center justify-center gap-2 shrink-0"
             >
               <span>Find Specialists</span>
               <span>🔍</span>
@@ -190,7 +190,7 @@ export function ServicesPage() {
             <div className="pt-4 z-10">
               <button
                 type="button"
-                className="bg-[#053A35] hover:bg-[#032924] text-white font-extrabold text-xs px-4 py-2 rounded-xl transition-colors shadow-xs cursor-pointer border-none"
+                className="bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs px-4 py-2 rounded-xl transition-colors shadow-xs cursor-pointer border-none"
               >
                 Apply Now →
               </button>
@@ -206,7 +206,7 @@ export function ServicesPage() {
           </div>
 
           {/* Card 2: B2B Quick Quotes */}
-          <div className="md:col-span-2 bg-[#053A35] rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-xs border border-emerald-950">
+          <div className="md:col-span-2 bg-brand-ink rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-xs border border-emerald-950">
             <div>
               <span className="font-black text-xl tracking-tight block">B2B</span>
               <span className="text-xs font-semibold text-emerald-200 block">Quick Quotes</span>
@@ -238,7 +238,7 @@ export function ServicesPage() {
           </div>
 
           {/* Card 4: Real Estate */}
-          <div className="md:col-span-2 bg-gradient-to-b from-[#053A35] to-emerald-900 rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-xs">
+          <div className="md:col-span-2 bg-gradient-to-b from-brand-ink to-emerald-900 rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-xs">
             <img
               src="/lodha_bellevue.jpg"
               alt="Real Estate"
@@ -321,7 +321,7 @@ export function ServicesPage() {
               onClick={() => setActiveTab('all')}
               className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                 activeTab === 'all'
-                  ? 'bg-[#053A35] text-white font-extrabold'
+                  ? 'bg-brand-ink text-white font-extrabold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -332,7 +332,7 @@ export function ServicesPage() {
               onClick={() => setActiveTab('today')}
               className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                 activeTab === 'today'
-                  ? 'bg-[#053A35] text-white font-extrabold'
+                  ? 'bg-brand-ink text-white font-extrabold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -343,7 +343,7 @@ export function ServicesPage() {
               onClick={() => setActiveTab('rated')}
               className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                 activeTab === 'rated'
-                  ? 'bg-[#053A35] text-white font-extrabold'
+                  ? 'bg-brand-ink text-white font-extrabold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -426,7 +426,7 @@ export function ServicesPage() {
                   <button
                     type="button"
                     onClick={() => setSelectedProvider(providers[0] || null)}
-                    className="px-5 py-2 bg-[#053A35] hover:bg-[#032924] text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
+                    className="px-5 py-2 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
                   >
                     Contact Provider
                   </button>
@@ -443,7 +443,7 @@ export function ServicesPage() {
                   <button
                     type="button"
                     onClick={() => setSelectedProvider(providers[0] || null)}
-                    className="text-xs text-[#053A35] font-bold hover:underline ml-auto cursor-pointer"
+                    className="text-xs text-brand-ink font-bold hover:underline ml-auto cursor-pointer"
                   >
                     View Provider Profile &amp; Portfolio →
                   </button>
@@ -511,7 +511,7 @@ export function ServicesPage() {
                   <button
                     type="button"
                     onClick={() => setSelectedProvider(providers[1] || null)}
-                    className="px-5 py-2 bg-[#053A35] hover:bg-[#032924] text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
+                    className="px-5 py-2 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
                   >
                     Contact Provider
                   </button>
@@ -544,7 +544,7 @@ export function ServicesPage() {
                       className="w-full h-full object-cover"
                     />
                     <div className="absolute top-2.5 left-2.5">
-                      <span className="bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
+                      <span className="bg-amber-400 text-brand-ink text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
                         <span>⚡</span>
                         <span>{activeSponsoredProvider.disclosureLabel} Provider</span>
                       </span>
@@ -558,13 +558,13 @@ export function ServicesPage() {
                       </span>
                       <h3
                         onClick={() => setSelectedProvider(providers[0])}
-                        className="font-heading font-extrabold text-xl text-slate-900 cursor-pointer hover:text-[#053A35]"
+                        className="font-heading font-extrabold text-xl text-slate-900 cursor-pointer hover:text-brand-ink"
                       >
                         {activeSponsoredProvider.headline}
                       </h3>
 
                       <div className="flex items-center gap-2.5 mt-1.5">
-                        <span className="bg-amber-500 text-slate-950 text-xs font-black px-2 py-0.5 rounded flex items-center gap-1">
+                        <span className="bg-amber-500 text-brand-ink text-xs font-black px-2 py-0.5 rounded flex items-center gap-1">
                           <span>4.9</span>
                           <span>★</span>
                         </span>
@@ -586,7 +586,7 @@ export function ServicesPage() {
                       <button
                         type="button"
                         onClick={() => setSelectedProvider(providers[0])}
-                        className="px-5 py-2 bg-[#053A35] hover:bg-[#032924] text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
+                        className="px-5 py-2 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
                       >
                         Contact Provider
                       </button>
@@ -630,7 +630,7 @@ export function ServicesPage() {
                   <button
                     type="button"
                     onClick={() => setSelectedProvider(providers[0] || null)}
-                    className="text-xs text-[#053A35] font-bold hover:underline cursor-pointer"
+                    className="text-xs text-brand-ink font-bold hover:underline cursor-pointer"
                   >
                     View Provider Profile &amp; Portfolio →
                   </button>
@@ -668,15 +668,15 @@ export function ServicesPage() {
               <div className="space-y-3 text-xs">
                 <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200/70">
                   <span className="font-bold text-slate-700">Verified Contractors</span>
-                  <span className="font-black text-[#053A35]">1,240+</span>
+                  <span className="font-black text-brand-ink">1,240+</span>
                 </div>
                 <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200/70">
                   <span className="font-bold text-slate-700">Licensed Electricians</span>
-                  <span className="font-black text-[#053A35]">890+</span>
+                  <span className="font-black text-brand-ink">890+</span>
                 </div>
                 <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200/70">
                   <span className="font-bold text-slate-700">Architectural Practices</span>
-                  <span className="font-black text-[#053A35]">450+</span>
+                  <span className="font-black text-brand-ink">450+</span>
                 </div>
               </div>
             </div>

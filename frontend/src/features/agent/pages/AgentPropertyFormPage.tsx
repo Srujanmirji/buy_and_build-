@@ -131,7 +131,7 @@ export function AgentPropertyFormPage() {
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Badge variant="primary" className="bg-amber-500 text-slate-950 font-black">
+              <Badge variant="primary" className="bg-amber-500 text-brand-ink font-black">
                 STEP {currentStep} OF 10
               </Badge>
               <span className="text-xs font-bold text-slate-800">
@@ -561,7 +561,7 @@ export function AgentPropertyFormPage() {
                     className="w-full h-32 object-cover"
                   />
                   {img.isCover && (
-                    <span className="absolute top-2 left-2 bg-amber-500 text-slate-950 text-[9px] font-black px-2 py-0.5 rounded">
+                    <span className="absolute top-2 left-2 bg-amber-500 text-brand-ink text-[9px] font-black px-2 py-0.5 rounded">
                       COVER IMAGE
                     </span>
                   )}
@@ -710,7 +710,7 @@ export function AgentPropertyFormPage() {
                 size="sm"
                 isLoading={isSubmitting}
                 onClick={handleSubmitForReview}
-                className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-slate-950 px-6 py-2.5 rounded-xl cursor-pointer"
+                className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink px-6 py-2.5 rounded-xl cursor-pointer"
               >
                 Submit Listing for Moderation Review →
               </Button>
@@ -737,7 +737,7 @@ export function AgentPropertyFormPage() {
               variant="primary"
               size="sm"
               onClick={() => setCurrentStep((prev) => Math.min(10, prev + 1))}
-              className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-slate-950 px-6 py-2.5 rounded-xl cursor-pointer"
+              className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink px-6 py-2.5 rounded-xl cursor-pointer"
             >
               Next Step →
             </Button>

@@ -82,7 +82,7 @@ export function AboutPage() {
 
   return (
     <div className="bg-surface min-h-screen">
-      <header className="bg-gradient-to-br from-[#053A35] via-teal-900 to-[#032924] text-white px-4 sm:px-6 lg:px-8 py-16">
+      <header className="bg-gradient-to-br from-brand-ink via-teal-900 to-slate-950 text-white px-4 sm:px-6 lg:px-8 py-16">
         <div className="max-w-container-max mx-auto">
           <span className="inline-block bg-emerald-800 text-emerald-200 font-bold text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full border border-emerald-700">
             About Buy N Build

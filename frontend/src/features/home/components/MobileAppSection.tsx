@@ -1,6 +1,6 @@
 export function MobileAppSection() {
   return (
-    <section className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-[#053A35] via-teal-950 to-[#02241f] text-white border-t border-b border-emerald-950 relative overflow-hidden">
+    <section className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-brand-ink via-teal-950 to-slate-950 text-white border-t border-b border-emerald-950 relative overflow-hidden">
       {/* Background Glow */}
       <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-0 left-0 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -35,7 +35,9 @@ export function MobileAppSection() {
                 <span className="text-[10px] uppercase text-slate-500 block tracking-wider font-extrabold">
                   DOWNLOAD ON THE
                 </span>
-                <span className="font-extrabold text-sm leading-none text-slate-900">App Store</span>
+                <span className="font-extrabold text-sm leading-none text-slate-900">
+                  App Store
+                </span>
               </div>
             </button>
 
@@ -48,7 +50,9 @@ export function MobileAppSection() {
                 <span className="text-[10px] uppercase text-slate-500 block tracking-wider font-extrabold">
                   GET IT ON
                 </span>
-                <span className="font-extrabold text-sm leading-none text-slate-900">Google Play</span>
+                <span className="font-extrabold text-sm leading-none text-slate-900">
+                  Google Play
+                </span>
               </div>
             </button>
           </div>
@@ -83,11 +87,15 @@ export function MobileAppSection() {
             <div className="space-y-2 pt-2">
               <div className="p-3 bg-slate-50 rounded-xl text-xs flex justify-between items-center border border-slate-100">
                 <span className="font-semibold text-slate-700">Service Request</span>
-                <span className="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">Assigned</span>
+                <span className="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">
+                  Assigned
+                </span>
               </div>
               <div className="p-3 bg-slate-50 rounded-xl text-xs flex justify-between items-center border border-slate-100">
                 <span className="font-semibold text-slate-700">Property Tour</span>
-                <span className="text-slate-600 font-bold bg-slate-100 px-2 py-0.5 rounded-md">Confirmed</span>
+                <span className="text-slate-600 font-bold bg-slate-100 px-2 py-0.5 rounded-md">
+                  Confirmed
+                </span>
               </div>
             </div>
           </div>

@@ -18,7 +18,7 @@ export function SponsoredBanner({ campaign }: SponsoredBannerProps) {
     >
       <a
         href={campaign.destinationUrl}
-        className="group block bg-gradient-to-r from-amber-500/10 via-amber-400/5 to-surface-container-lowest rounded-2xl border border-secondary-container/30 p-5 md:p-6 shadow-[0px_4px_20px_rgba(16,29,45,0.05)] hover:shadow-[0px_8px_30px_rgba(16,29,45,0.1)] transition-all no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary-container"
+        className="group block bg-gradient-to-r from-amber-500/10 via-amber-400/5 to-surface-container-lowest rounded-2xl border border-secondary-container/30 p-5 md:p-6 shadow-card hover:shadow-card-hover transition-all no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary-container"
       >
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           {/* Text Content */}

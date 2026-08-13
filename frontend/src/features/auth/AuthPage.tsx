@@ -119,7 +119,7 @@ export function AuthPage() {
             <Button
               variant="primary"
               onClick={() => navigate('/account')}
-              className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs py-3 border-none"
+              className="w-full bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs py-3 border-none"
             >
               Open Account Dashboard →
             </Button>

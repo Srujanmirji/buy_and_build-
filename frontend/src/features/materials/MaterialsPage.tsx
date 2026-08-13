@@ -187,7 +187,7 @@ export function MaterialsPage() {
       <h1 className="sr-only">Construction Materials Marketplace</h1>
 
       {/* Top Banner Ribbon */}
-      <div className="bg-[#EF0000] text-white text-xs font-black py-2 px-4 text-center tracking-wide flex items-center justify-center gap-2">
+      <div className="bg-brand-green text-brand-cream text-xs font-black py-2 px-4 text-center tracking-wide flex items-center justify-center gap-2">
         <span>⚡ 60-MINUTE EXPRESS DELIVERY IN BANGALORE</span>
         <span className="hidden md:inline">•</span>
         <span className="hidden md:inline">DIRECT MANUFACTURER WARRANTY</span>
@@ -201,10 +201,7 @@ export function MaterialsPage() {
           {/* Logo & Delivery Location Tag */}
           <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-start">
             <div className="flex items-center gap-2">
-              <span className="text-slate-950 font-black text-xl tracking-tighter">
-                Materials
-              </span>
-
+              <span className="text-slate-950 font-black text-xl tracking-tighter">Materials</span>
             </div>
 
             {/* Pincode Selector Pill */}
@@ -226,7 +223,7 @@ export function MaterialsPage() {
 
           {/* Search Bar Input */}
           <div className="w-full md:max-w-xl relative">
-            <div className="flex items-center gap-2 bg-slate-100 rounded-2xl px-4 py-2.5 border border-slate-200 focus-within:border-[#053A35] focus-within:bg-white transition-all shadow-xs">
+            <div className="flex items-center gap-2 bg-slate-100 rounded-2xl px-4 py-2.5 border border-slate-200 focus-within:border-brand-ink focus-within:bg-white transition-all shadow-xs">
               <span className="text-slate-400 text-sm">🔍</span>
               <input
                 type="text"
@@ -252,12 +249,12 @@ export function MaterialsPage() {
             <button
               type="button"
               onClick={() => setIsCartDrawerOpen(true)}
-              className="bg-[#053A35] hover:bg-[#032924] text-white px-4 py-2.5 rounded-2xl font-black text-xs flex items-center gap-2.5 transition-colors shadow-sm cursor-pointer border-none"
+              className="bg-brand-ink hover:bg-slate-950 text-white px-4 py-2.5 rounded-2xl font-black text-xs flex items-center gap-2.5 transition-colors shadow-sm cursor-pointer border-none"
             >
               <span className="text-base">🛒</span>
               <span>Cart</span>
               {cartItemCount > 0 && (
-                <span className="bg-[#EFC41A] text-slate-950 px-2 py-0.5 rounded-full text-[11px] font-black">
+                <span className="bg-brand-gold text-slate-950 px-2 py-0.5 rounded-full text-[11px] font-black">
                   {cartItemCount}
                 </span>
               )}
@@ -282,7 +279,7 @@ export function MaterialsPage() {
           ctaText: 'Get Wholesale Quote',
           ctaLink: '#quote',
           bgType: 'gradient' as const,
-          bgValue: 'from-[#053A35] via-[#042C28] to-[#021F1C]',
+          bgValue: 'from-brand-ink via-emerald-900 to-slate-950',
           advertiserName: 'Buy N Build Direct',
         };
 
@@ -336,7 +333,7 @@ export function MaterialsPage() {
                       incrementClick(activeAd.id);
                     }
                   }}
-                  className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs px-5 py-2.5 rounded-xl transition-colors no-underline shadow-sm mt-1"
+                  className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-brand-ink font-black text-xs px-5 py-2.5 rounded-xl transition-colors no-underline shadow-sm mt-1"
                 >
                   {activeAd.ctaText || 'Learn More'}
                   <span>→</span>
@@ -394,7 +391,7 @@ export function MaterialsPage() {
                   onClick={() => setSelectedCategory(isSelected ? 'All' : cat.label)}
                   className={`p-3 rounded-2xl text-center transition-all cursor-pointer border flex flex-col items-center justify-center gap-1.5 ${
                     isSelected
-                      ? 'bg-[#053A35] text-white border-[#053A35] shadow-md scale-105'
+                      ? 'bg-brand-ink text-white border-brand-ink shadow-md scale-105'
                       : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
                   }`}
                 >
@@ -432,7 +429,7 @@ export function MaterialsPage() {
             <button
               type="button"
               onClick={clearAllFilters}
-              className="text-xs font-bold text-[#053A35] hover:underline cursor-pointer"
+              className="text-xs font-bold text-brand-ink hover:underline cursor-pointer"
             >
               Reset Filters
             </button>
@@ -457,7 +454,7 @@ export function MaterialsPage() {
                     name="deliverySpeed"
                     checked={deliveryFilter === opt.id}
                     onChange={() => setDeliveryFilter(opt.id)}
-                    className="w-4 h-4 text-[#053A35] focus:ring-[#053A35]"
+                    className="w-4 h-4 text-brand-ink focus:ring-brand-ink"
                   />
                   <span>{opt.label}</span>
                 </label>
@@ -473,7 +470,7 @@ export function MaterialsPage() {
                 type="checkbox"
                 checked={inStockOnly}
                 onChange={(e) => setInStockOnly(e.target.checked)}
-                className="w-4 h-4 text-[#053A35] rounded focus:ring-[#053A35]"
+                className="w-4 h-4 text-brand-ink rounded focus:ring-brand-ink"
               />
             </label>
           </div>
@@ -500,7 +497,7 @@ export function MaterialsPage() {
                             isChecked ? prev.filter((b) => b !== brandName) : [...prev, brandName],
                           )
                         }
-                        className="w-4 h-4 rounded text-[#053A35] focus:ring-[#053A35]"
+                        className="w-4 h-4 rounded text-brand-ink focus:ring-brand-ink"
                       />
                       <span>{brandName}</span>
                     </div>
@@ -600,14 +597,14 @@ export function MaterialsPage() {
                     }`}
                   >
                     {/* Studio Image Header */}
-                    <div className="relative bg-[#F3F6F6] h-52 w-full flex items-center justify-center p-4">
+                    <div className="relative bg-surface h-52 w-full flex items-center justify-center p-4">
                       {isSponsored ? (
                         <div className="absolute top-3 left-3 z-10">
                           <SponsoredProductBadge label={adLabel} advertiserName={advertiserName} />
                         </div>
                       ) : (
                         prod.badge && (
-                          <span className="absolute top-3 left-3 z-10 bg-[#053A35] text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-xs">
+                          <span className="absolute top-3 left-3 z-10 bg-brand-ink text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-xs">
                             {prod.badge}
                           </span>
                         )
@@ -662,7 +659,7 @@ export function MaterialsPage() {
 
                         <h3
                           onClick={() => setSelectedSku(prod)}
-                          className="font-heading font-black text-sm text-slate-900 leading-snug line-clamp-2 cursor-pointer hover:text-[#053A35]"
+                          className="font-heading font-black text-sm text-slate-900 leading-snug line-clamp-2 cursor-pointer hover:text-brand-ink"
                         >
                           {prod.name}
                         </h3>
@@ -721,7 +718,7 @@ export function MaterialsPage() {
                           <button
                             type="button"
                             onClick={() => addToCart(prod, prod.minOrderQty || 1)}
-                            className="w-full bg-[#053A35] hover:bg-[#032924] text-white font-black text-xs py-3 rounded-2xl transition-colors shadow-xs flex items-center justify-center gap-2 cursor-pointer border-none"
+                            className="w-full bg-brand-ink hover:bg-slate-950 text-white font-black text-xs py-3 rounded-2xl transition-colors shadow-xs flex items-center justify-center gap-2 cursor-pointer border-none"
                           >
                             <span>🛒</span>
                             <span>Add to Order</span>
@@ -746,15 +743,15 @@ export function MaterialsPage() {
           <button
             type="button"
             onClick={() => setIsCartDrawerOpen(true)}
-            className="w-full bg-[#053A35] text-white py-3.5 px-6 rounded-2xl font-black text-sm flex items-center justify-between shadow-2xl border border-emerald-800 cursor-pointer"
+            className="w-full bg-brand-ink text-white py-3.5 px-6 rounded-2xl font-black text-sm flex items-center justify-between shadow-2xl border border-emerald-800 cursor-pointer"
           >
             <div className="flex items-center gap-2">
-              <span className="bg-[#EFC41A] text-slate-950 px-2.5 py-0.5 rounded-full text-xs font-black">
+              <span className="bg-brand-gold text-slate-950 px-2.5 py-0.5 rounded-full text-xs font-black">
                 {cartItemCount} items
               </span>
               <span>View Cart</span>
             </div>
-            <span className="text-[#EFC41A] text-base">{formatINR(cartTotalPaise)} →</span>
+            <span className="text-brand-gold text-base">{formatINR(cartTotalPaise)} →</span>
           </button>
         </div>
       )}
@@ -767,9 +764,7 @@ export function MaterialsPage() {
             <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <div className="flex items-center gap-2">
                 <span className="text-xl">🛒</span>
-                <h3 className="font-heading font-black text-lg text-slate-900">
-                  Your Order
-                </h3>
+                <h3 className="font-heading font-black text-lg text-slate-900">Your Order</h3>
               </div>
               <button
                 type="button"
@@ -785,7 +780,7 @@ export function MaterialsPage() {
               {remainingForFreeDelivery > 0 ? (
                 <p>
                   Add{' '}
-                  <span className="font-black text-[#053A35]">
+                  <span className="font-black text-brand-ink">
                     {formatINR(remainingForFreeDelivery)}
                   </span>{' '}
                   more for <span className="underline">FREE 60-Min Express Delivery</span>!
@@ -798,7 +793,7 @@ export function MaterialsPage() {
               )}
               <div className="w-full bg-emerald-200 h-2 rounded-full overflow-hidden">
                 <div
-                  className="bg-[#053A35] h-full transition-all duration-300"
+                  className="bg-brand-ink h-full transition-all duration-300"
                   style={{
                     width: `${Math.min(100, (cartTotalPaise / freeDeliveryThresholdPaise) * 100)}%`,
                   }}
@@ -891,7 +886,7 @@ export function MaterialsPage() {
 
                 <div className="flex justify-between items-center text-base font-black text-slate-900 pt-1">
                   <span>Total Payable:</span>
-                  <span className="text-[#053A35] text-xl font-heading">
+                  <span className="text-brand-ink text-xl font-heading">
                     {formatINR(cartTotalPaise)}
                   </span>
                 </div>
@@ -906,7 +901,7 @@ export function MaterialsPage() {
                       setIsCartDrawerOpen(false);
                     }, 2500);
                   }}
-                  className="w-full bg-[#053A35] hover:bg-[#032924] text-white font-black py-3.5 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-md cursor-pointer border-none"
+                  className="w-full bg-brand-ink hover:bg-slate-950 text-white font-black py-3.5 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-md cursor-pointer border-none"
                 >
                   <span>⚡</span>
                   <span>Confirm Express Order</span>

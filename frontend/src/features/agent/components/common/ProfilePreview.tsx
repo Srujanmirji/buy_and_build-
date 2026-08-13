@@ -135,7 +135,7 @@ export const ProfilePreview: React.FC<ProfilePreviewProps> = ({ profile }) => {
         <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
           <button
             type="button"
-            className="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black py-2.5 px-4 rounded-xl shadow-xs cursor-pointer text-center"
+            className="flex-1 bg-amber-500 hover:bg-amber-600 text-brand-ink text-xs font-black py-2.5 px-4 rounded-xl shadow-xs cursor-pointer text-center"
           >
             📞 Reveal Phone Number
           </button>

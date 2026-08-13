@@ -196,7 +196,7 @@ export function AgentListingsPage() {
                 onClick={() => updateFilterParam('status', tab.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   activeStatus === tab.id
-                    ? 'bg-amber-500 text-slate-950 font-black shadow-2xs'
+                    ? 'bg-amber-500 text-brand-ink font-black shadow-2xs'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
@@ -224,7 +224,7 @@ export function AgentListingsPage() {
               onClick={() => {
                 setSearchParams(new URLSearchParams());
               }}
-              className="text-xs font-black bg-amber-500 text-slate-950"
+              className="text-xs font-black bg-amber-500 text-brand-ink"
             >
               Reset Filters
             </Button>
@@ -461,7 +461,7 @@ export function AgentListingsPage() {
                   variant="primary"
                   size="sm"
                   onClick={handleActionExecute}
-                  className="text-xs font-black bg-amber-500 text-slate-950"
+                  className="text-xs font-black bg-amber-500 text-brand-ink"
                 >
                   Confirm &amp; Execute
                 </Button>

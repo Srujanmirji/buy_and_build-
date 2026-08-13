@@ -18,7 +18,7 @@ export function HomepageMarketplaceBanner({ campaign }: HomepageMarketplaceBanne
     >
       <a
         href={campaign.destination}
-        className="group block bg-gradient-to-r from-amber-500/10 via-amber-400/5 to-white rounded-2xl border border-amber-300/80 p-6 shadow-sm hover:shadow-md transition-all no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary-container"
+        className="group block bg-gradient-to-r from-amber-500/10 via-amber-400/5 to-surface-container-lowest rounded-2xl border border-amber-300/80 p-6 shadow-card hover:shadow-card-hover transition-all no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary-container"
       >
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="space-y-2 flex-1 text-left">
@@ -29,7 +29,7 @@ export function HomepageMarketplaceBanner({ campaign }: HomepageMarketplaceBanne
               <span className="text-xs font-bold text-slate-600">{campaign.advertiserName}</span>
             </div>
 
-            <h3 className="font-heading font-black text-lg md:text-xl text-slate-900 leading-snug group-hover:text-[#053A35] transition-colors">
+            <h3 className="font-heading font-black text-lg md:text-xl text-slate-900 leading-snug group-hover:text-brand-ink transition-colors">
               {campaign.headline}
             </h3>
 

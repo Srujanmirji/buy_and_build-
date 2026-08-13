@@ -46,7 +46,7 @@ export function AgentPropertyPreviewPage() {
   return (
     <div className="min-h-screen bg-slate-50 pb-20" data-testid="agent-property-preview">
       {/* Top Preview Mode Banner */}
-      <div className="bg-amber-500 text-slate-950 px-4 py-3 sticky top-0 z-50 shadow-md">
+      <div className="bg-amber-500 text-brand-ink px-4 py-3 sticky top-0 z-50 shadow-md">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 text-xs font-black">
           <div className="flex items-center gap-2">
             <span className="text-base">👁️</span>
@@ -94,10 +94,7 @@ export function AgentPropertyPreviewPage() {
           <div className="lg:col-span-8 space-y-6">
             <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-3 shadow-xs">
               <div className="flex items-center gap-2">
-                <Badge
-                  variant="primary"
-                  className="bg-amber-500 text-slate-950 font-black uppercase"
-                >
+                <Badge variant="primary" className="bg-amber-500 text-brand-ink font-black uppercase">
                   FOR {listing.purpose.toUpperCase()}
                 </Badge>
                 <Badge
@@ -200,7 +197,7 @@ export function AgentPropertyPreviewPage() {
               <div className="space-y-3 pt-2">
                 <Button
                   variant="primary"
-                  className="w-full bg-amber-500 text-slate-950 font-black py-3 rounded-xl text-xs cursor-pointer shadow-sm"
+                  className="w-full bg-amber-500 text-brand-ink font-black py-3 rounded-xl text-xs cursor-pointer shadow-sm"
                 >
                   📞 Reveal Phone Number
                 </Button>

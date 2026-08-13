@@ -70,11 +70,20 @@ export function PropertySubNav() {
           title: 'Property Types',
           links: [
             { label: `Flats in ${city}`, href: `/properties?type=buy&filter=flats&city=${city}` },
-            { label: `House for sale in ${city}`, href: `/properties?type=buy&filter=houses&city=${city}` },
+            {
+              label: `House for sale in ${city}`,
+              href: `/properties?type=buy&filter=houses&city=${city}`,
+            },
             { label: `Villa in ${city}`, href: `/properties?type=buy&filter=villas&city=${city}` },
             { label: `Plot in ${city}`, href: `/properties?type=buy&filter=plots&city=${city}` },
-            { label: `Office Space in ${city}`, href: `/properties?type=buy&filter=office&city=${city}` },
-            { label: `Commercial Space in ${city}`, href: `/properties?type=buy&filter=commercial&city=${city}` },
+            {
+              label: `Office Space in ${city}`,
+              href: `/properties?type=buy&filter=office&city=${city}`,
+            },
+            {
+              label: `Commercial Space in ${city}`,
+              href: `/properties?type=buy&filter=commercial&city=${city}`,
+            },
           ],
         },
         {
@@ -92,7 +101,10 @@ export function PropertySubNav() {
             { label: `Localities in ${city}`, href: `/properties?explore=localities&city=${city}` },
             { label: `Projects in ${city}`, href: `/properties?explore=projects&city=${city}` },
             { label: 'Find an Agent', href: '/properties?explore=agents' },
-            { label: `Home Interiors in ${city}`, href: `/services?category=interiors&city=${city}` },
+            {
+              label: `Home Interiors in ${city}`,
+              href: `/services?category=interiors&city=${city}`,
+            },
           ],
         },
         {
@@ -123,12 +135,27 @@ export function PropertySubNav() {
         {
           title: 'Property Types',
           links: [
-            { label: `Flat for rent in ${city}`, href: `/properties?type=rent&filter=flats&city=${city}` },
-            { label: `House for rent in ${city}`, href: `/properties?type=rent&filter=houses&city=${city}` },
-            { label: `Villa for rent in ${city}`, href: `/properties?type=rent&filter=villas&city=${city}` },
+            {
+              label: `Flat for rent in ${city}`,
+              href: `/properties?type=rent&filter=flats&city=${city}`,
+            },
+            {
+              label: `House for rent in ${city}`,
+              href: `/properties?type=rent&filter=houses&city=${city}`,
+            },
+            {
+              label: `Villa for rent in ${city}`,
+              href: `/properties?type=rent&filter=villas&city=${city}`,
+            },
             { label: `PG in ${city}`, href: `/properties?type=rent&filter=pg&city=${city}` },
-            { label: `Office Space in ${city}`, href: `/properties?type=rent&filter=office&city=${city}` },
-            { label: `Commercial Space in ${city}`, href: `/properties?type=rent&filter=commercial&city=${city}` },
+            {
+              label: `Office Space in ${city}`,
+              href: `/properties?type=rent&filter=office&city=${city}`,
+            },
+            {
+              label: `Commercial Space in ${city}`,
+              href: `/properties?type=rent&filter=commercial&city=${city}`,
+            },
           ],
         },
         {
@@ -219,11 +246,13 @@ export function PropertySubNav() {
                   }`}
                 >
                   <span>{tab.label}</span>
-                  <span className={`text-[10px] transition-transform ${isActive ? 'rotate-180' : ''}`}>
+                  <span
+                    className={`text-[10px] transition-transform ${isActive ? 'rotate-180' : ''}`}
+                  >
                     ▾
                   </span>
                   {tab.badge && (
-                    <span className="bg-amber-400 text-slate-950 text-[9px] font-black px-1.5 py-0.5 rounded-full ml-1">
+                    <span className="bg-amber-400 text-brand-ink text-[9px] font-black px-1.5 py-0.5 rounded-full ml-1">
                       {tab.badge}
                     </span>
                   )}
@@ -244,7 +273,7 @@ export function PropertySubNav() {
                                 <Link
                                   to={link.href}
                                   onClick={() => setActiveTab(null)}
-                                  className="text-sm font-medium text-slate-500 hover:text-[#053A35] transition-colors block py-0.5 no-underline whitespace-nowrap"
+                                  className="text-sm font-medium text-slate-500 hover:text-brand-ink transition-colors block py-0.5 no-underline whitespace-nowrap"
                                 >
                                   {link.label}
                                 </Link>
