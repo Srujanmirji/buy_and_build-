@@ -16,8 +16,10 @@ export interface ModerationItem {
   submittedAt: string;
   status: 'pending' | 'approved' | 'rejected' | 'flagged';
   details: string;
-  /** Referral code quoted by the poster; the owner is paid on approval. */
+  /** Referral code quoted by the poster on this listing. */
   referralCode?: string;
+  /** The account that posted it — the new-vs-existing test runs on this. */
+  postedByUserId?: string;
   /**
    * The poster's own referral code, when the poster is themselves an agent.
    * Needed so approval can refuse to pay an agent for their own listing.
@@ -79,6 +81,7 @@ export const mockModerationQueue: ModerationItem[] = [
     status: 'pending',
     details: '2400 sq.ft plot, North facing, G+1 independent floor.',
     referralCode: 'BNB-RAJ-8412',
+    postedByUserId: 'user-referred-1',
   },
   {
     id: 'mod-02',
@@ -90,7 +93,8 @@ export const mockModerationQueue: ModerationItem[] = [
     status: 'pending',
     details: 'Commercial electrical wiring & solar inverter setup.',
     referralCode: 'BNB-RAJ-8412',
-    // Same agent posting under their own code — must not pay out.
+    postedByUserId: 'user-agent-rajesh',
+    // The agent's own account — must not pay out.
     postedByAgentCode: 'BNB-RAJ-8412',
   },
   {

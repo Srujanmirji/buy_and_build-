@@ -72,7 +72,8 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
       stepNumber: 4,
       title: 'Identity Verification (KYC)',
       shortTitle: 'Identity (KYC)',
-      guidance: 'Upload Aadhaar and PAN documents for verification. Masked values are kept strictly private.',
+      guidance:
+        'Upload Aadhaar and PAN documents for verification. Masked values are kept strictly private.',
       isVisible: true,
     },
     {
@@ -88,7 +89,8 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
       stepNumber: 6,
       title: 'RERA & Agency Details',
       shortTitle: 'RERA / Agency',
-      guidance: 'Provide your state RERA registration certificate and agency details if applicable.',
+      guidance:
+        'Provide your state RERA registration certificate and agency details if applicable.',
       isConditional: true,
       isVisible: showReraAgencyStep,
     },
@@ -105,7 +107,8 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
       stepNumber: 8,
       title: 'Contact Preferences',
       shortTitle: 'Contact Settings',
-      guidance: 'Configure customer contact options. Properties are contact-gated based on membership.',
+      guidance:
+        'Configure customer contact options. Properties are contact-gated based on membership.',
       isVisible: true,
     },
     {
@@ -113,7 +116,8 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
       stepNumber: 9,
       title: 'Review & Submit Application',
       shortTitle: 'Review & Submit',
-      guidance: 'Confirm all details, sign declarations, and submit your agent application for review.',
+      guidance:
+        'Confirm all details, sign declarations, and submit your agent application for review.',
       isVisible: true,
     },
   ];
@@ -134,7 +138,10 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <Link to="/agent" className="flex items-center gap-2 font-heading font-extrabold text-slate-900 text-base">
+            <Link
+              to="/agent"
+              className="flex items-center gap-2 font-heading font-extrabold text-slate-900 text-base"
+            >
               <span>Buy N Build</span>
               <span className="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
                 AGENT CENTRE
@@ -166,7 +173,8 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
         <div className="max-w-7xl mx-auto px-4 mt-4">
           <div className="p-3 bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs font-bold rounded-xl flex items-center justify-between shadow-xs">
             <span className="flex items-center gap-2">
-              <span>✓</span> Progress saved to LocalStorage! You can safely close or refresh your browser.
+              <span>✓</span> Progress saved to LocalStorage! You can safely close or refresh your
+              browser.
             </span>
             <button
               type="button"
@@ -185,7 +193,9 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
           <span>
             Step {currentIndex + 1} of {visibleSteps.length}: {currentStep.shortTitle}
           </span>
-          <span className="text-amber-700 font-extrabold">{Math.round(((currentIndex + 1) / visibleSteps.length) * 100)}%</span>
+          <span className="text-amber-700 font-extrabold">
+            {Math.round(((currentIndex + 1) / visibleSteps.length) * 100)}%
+          </span>
         </div>
         <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
           <div
@@ -202,7 +212,9 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
             <div className="border-b border-slate-100 pb-3">
               <h3 className="font-heading font-black text-sm text-slate-900">Onboarding Steps</h3>
-              <p className="text-[11px] text-slate-500 mt-0.5">Reference ID: {application.referenceNumber}</p>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Reference ID: {application.referenceNumber}
+              </p>
             </div>
 
             <nav className="space-y-1">
@@ -219,8 +231,8 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
                       isActive
                         ? 'bg-amber-500 text-slate-950 font-black shadow-xs'
                         : isCompleted
-                        ? 'bg-emerald-50/60 text-emerald-900 hover:bg-emerald-100/60'
-                        : 'text-slate-600 hover:bg-slate-100'
+                          ? 'bg-emerald-50/60 text-emerald-900 hover:bg-emerald-100/60'
+                          : 'text-slate-600 hover:bg-slate-100'
                     }`}
                   >
                     <span
@@ -228,8 +240,8 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
                         isActive
                           ? 'bg-slate-950 text-white'
                           : isCompleted
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-slate-200 text-slate-700'
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-slate-200 text-slate-700'
                       }`}
                     >
                       {isCompleted ? '✓' : step.stepNumber}
@@ -269,9 +281,12 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
               ⚠️
             </div>
             <div className="space-y-1">
-              <h3 className="font-heading font-black text-lg text-slate-900">Exit Agent Onboarding?</h3>
+              <h3 className="font-heading font-black text-lg text-slate-900">
+                Exit Agent Onboarding?
+              </h3>
               <p className="text-xs text-slate-600 leading-relaxed font-medium">
-                Your application progress is automatically saved as a draft. You can resume anytime from your Seller Centre or Agent Login.
+                Your application progress is automatically saved as a draft. You can resume anytime
+                from your Seller Centre or Agent Login.
               </p>
             </div>
             <div className="flex items-center justify-end gap-3 pt-2">

@@ -22,7 +22,8 @@ export const DEFAULT_MOCK_AGENT_APPLICATION: AgentApplication = {
   personal: {
     fullLegalName: 'Rajesh Kumar Sharma',
     dateOfBirth: '1988-06-15',
-    profilePhotoUrl: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=400&auto=format&fit=crop&q=80',
+    profilePhotoUrl:
+      'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=400&auto=format&fit=crop&q=80',
     residentialAddress: 'Flat 402, Sai Residency, Road No 12, Banjara Hills',
     city: 'Hyderabad',
     state: 'Telangana',
@@ -61,7 +62,12 @@ export const DEFAULT_MOCK_AGENT_APPLICATION: AgentApplication = {
     publicDisplayName: 'Rajesh Sharma',
     professionalHeadline: 'Senior Real Estate Consultant | Prime Hyderabad Properties',
     yearsOfExperience: 8,
-    specializations: ['Residential Sale', 'Residential Rent', 'Luxury Properties', 'Land and Plots'],
+    specializations: [
+      'Residential Sale',
+      'Residential Rent',
+      'Luxury Properties',
+      'Land and Plots',
+    ],
     propertiesHandled: '85+',
     languagesSpoken: ['English', 'Hindi', 'Telugu'],
     primaryCity: 'Hyderabad',
@@ -96,14 +102,20 @@ export const DEFAULT_MOCK_AGENT_APPLICATION: AgentApplication = {
   },
 
   publicProfile: {
-    photoUrl: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=400&auto=format&fit=crop&q=80',
+    photoUrl:
+      'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=400&auto=format&fit=crop&q=80',
     displayName: 'Rajesh Sharma',
     headline: 'Senior Real Estate Consultant | Prime Hyderabad Properties',
     aboutBio:
       'With over 8 years of dedicated experience in Hyderabad real estate, I specialize in premium residential sales, luxury villas, and commercial property investments across Banjara Hills and HITEC City.',
     agencyName: 'Apex Prime Realty Solutions',
     experienceYears: 8,
-    specializations: ['Residential Sale', 'Residential Rent', 'Luxury Properties', 'Land and Plots'],
+    specializations: [
+      'Residential Sale',
+      'Residential Rent',
+      'Luxury Properties',
+      'Land and Plots',
+    ],
     operatingLocations: ['Banjara Hills', 'Jubilee Hills', 'Gachibowli', 'HITEC City'],
     languages: ['English', 'Hindi', 'Telugu'],
     businessHours: 'Mon - Sat: 09:00 AM - 07:00 PM',

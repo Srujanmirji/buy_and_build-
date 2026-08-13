@@ -77,9 +77,7 @@ export const ProfilePreview: React.FC<ProfilePreviewProps> = ({ profile }) => {
             </p>
 
             {profile.agencyName && (
-              <p className="text-xs text-slate-500 font-medium">
-                🏢 {profile.agencyName}
-              </p>
+              <p className="text-xs text-slate-500 font-medium">🏢 {profile.agencyName}</p>
             )}
 
             <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-600 font-medium">
@@ -94,9 +92,7 @@ export const ProfilePreview: React.FC<ProfilePreviewProps> = ({ profile }) => {
         {profile.aboutBio && (
           <div className="py-4 border-b border-slate-100 space-y-1">
             <h4 className="text-xs font-bold text-slate-900">About Agent</h4>
-            <p className="text-xs text-slate-600 leading-relaxed font-medium">
-              {profile.aboutBio}
-            </p>
+            <p className="text-xs text-slate-600 leading-relaxed font-medium">{profile.aboutBio}</p>
           </div>
         )}
 

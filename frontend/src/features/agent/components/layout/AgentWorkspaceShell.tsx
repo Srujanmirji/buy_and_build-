@@ -29,7 +29,10 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
       <header className="bg-slate-900 text-white sticky top-0 z-40 border-b border-slate-800 shadow-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <Link to="/agent/dashboard" className="flex items-center gap-2 font-heading font-black text-white text-base">
+            <Link
+              to="/agent/dashboard"
+              className="flex items-center gap-2 font-heading font-black text-white text-base"
+            >
               <span>Buy N Build</span>
               <span className="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
                 WORKSPACE
@@ -41,11 +44,17 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
             <div className="hidden sm:flex items-center gap-2">
               <span className="font-bold text-xs text-slate-200">{agentName}</span>
               {isReraVerified ? (
-                <Badge variant="primary" className="bg-emerald-700 text-white text-[10px] font-black">
+                <Badge
+                  variant="primary"
+                  className="bg-emerald-700 text-white text-[10px] font-black"
+                >
                   ✓ VERIFIED RERA AGENT
                 </Badge>
               ) : (
-                <Badge variant="neutral" className="bg-slate-800 text-amber-300 text-[10px] font-bold">
+                <Badge
+                  variant="neutral"
+                  className="bg-slate-800 text-amber-300 text-[10px] font-bold"
+                >
                   VERIFIED SELLER
                 </Badge>
               )}
@@ -206,7 +215,9 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
           <Link
             to="/agent/listings"
             className={`flex flex-col items-center gap-1 ${
-              location.pathname.startsWith('/agent/listings') ? 'text-amber-400 font-black' : 'text-slate-400'
+              location.pathname.startsWith('/agent/listings')
+                ? 'text-amber-400 font-black'
+                : 'text-slate-400'
             }`}
           >
             <span className="text-base">🏢</span>

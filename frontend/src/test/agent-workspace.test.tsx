@@ -29,7 +29,7 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
             }
           />
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByRole('heading', { name: /Welcome back,/i })).toBeInTheDocument();
@@ -52,7 +52,7 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
           />
           <Route path="/agent/application-status" element={<div>STATUS_PAGE_MOCK</div>} />
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText('STATUS_PAGE_MOCK')).toBeInTheDocument();
@@ -73,7 +73,7 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
             }
           />
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByTestId('dashboard-new-agent-empty')).toBeInTheDocument();
@@ -93,7 +93,7 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
             }
           />
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText(/Property Listing Portfolio/i)).toBeInTheDocument();
@@ -113,7 +113,7 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
             }
           />
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     const pauseBtns = screen.getAllByRole('button', { name: 'Pause' });
@@ -141,7 +141,7 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
             }
           />
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText(/1. Listing Purpose & Property Type/i)).toBeInTheDocument();
@@ -164,10 +164,12 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
             }
           />
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
-    expect(screen.getByText(/PREVIEW MODE — This is a preview of your listing/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/PREVIEW MODE — This is a preview of your listing/i),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Luxury 3 BHK Apartment in Banjara Hills/i)).toBeInTheDocument();
 
     // Verify absence of forbidden booking/visit scheduling controls

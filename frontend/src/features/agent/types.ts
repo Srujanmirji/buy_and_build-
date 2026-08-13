@@ -306,7 +306,7 @@ export interface AgentPropertyListing {
 
   contactPreferences: AgentContactPreferencesData;
 
-  /** Optional agent referral code quoted while posting. Paid on approval. */
+  /** Referral code quoted while posting. Paid on approval, first listing only. */
   referralCode?: string;
 
   moderation: {

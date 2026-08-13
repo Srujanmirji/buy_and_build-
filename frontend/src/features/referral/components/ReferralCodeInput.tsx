@@ -14,9 +14,12 @@ type CheckState =
 /**
  * Optional referral code captured while posting a listing.
  *
- * Nothing is credited here. The code is only recorded on the listing; the
- * agent is paid when moderation approves it. Validating on entry just saves
- * the poster from a silent typo that would quietly cost their referrer ₹400.
+ * Nothing is credited here — the code is recorded on the listing, and the
+ * agent is paid when moderation approves it. Every approved listing quoting a
+ * valid code pays, whoever posted it.
+ *
+ * Validating on entry saves the poster from a silent typo that would quietly
+ * cost their referrer ₹400.
  */
 export function ReferralCodeInput({ value, onChange, ownAgentCode }: ReferralCodeInputProps) {
   const [check, setCheck] = useState<CheckState>({ kind: 'idle' });
@@ -80,7 +83,7 @@ export function ReferralCodeInput({ value, onChange, ownAgentCode }: ReferralCod
       )}
 
       <p id="referral-code-help" className="text-xs text-slate-500 font-medium leading-relaxed">
-        Got a code from a Buy N Build agent? Enter it here. They are rewarded once your listing is
+        Got a code from a Buy N Build agent? Enter it here. They are rewarded once this listing is
         approved — it costs you nothing.
       </p>
     </div>

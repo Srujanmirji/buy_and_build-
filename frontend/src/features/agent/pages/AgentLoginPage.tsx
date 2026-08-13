@@ -18,10 +18,16 @@ export function AgentLoginPage() {
   };
 
   return (
-    <div className="bg-slate-50 min-h-screen flex items-center justify-center p-4" data-testid="agent-login-page">
+    <div
+      className="bg-slate-50 min-h-screen flex items-center justify-center p-4"
+      data-testid="agent-login-page"
+    >
       <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 p-8 shadow-xl space-y-6">
         <div className="text-center space-y-2">
-          <Link to="/" className="inline-flex items-center gap-2 font-heading font-black text-slate-900 text-xl">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 font-heading font-black text-slate-900 text-xl"
+          >
             <span>Buy N Build</span>
             <span className="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
               AGENT CENTRE
@@ -64,7 +70,10 @@ export function AgentLoginPage() {
         <form onSubmit={handleLoginSubmit} className="space-y-4">
           {authMode === 'mobile' ? (
             <div className="space-y-1.5">
-              <label htmlFor="agent-login-mobile" className="block text-xs font-bold text-slate-800">
+              <label
+                htmlFor="agent-login-mobile"
+                className="block text-xs font-bold text-slate-800"
+              >
                 Mobile Number
               </label>
               <input

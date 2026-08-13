@@ -13,6 +13,7 @@ const LEDGER_KEY = 'buybuild_referral_ledger_v1';
 const AGENTS_KEY = 'buybuild_referral_agents_v1';
 const SETTINGS_KEY = 'buybuild_referral_settings_v1';
 const WITHDRAWALS_KEY = 'buybuild_referral_withdrawals_v1';
+const REFERRED_USERS_KEY = 'buybuild_referral_users_v1';
 
 function load<T>(key: string, fallback: T): T {
   try {
@@ -83,26 +84,36 @@ export const ReferralService = {
   // --------------------------------------------------------------- earning
 
   /**
-   * Credit the owner of `referralCode` for an approved listing.
+   * Credit the agent whose code was quoted on an approved listing.
    *
-   * Call this on APPROVAL, never on submission — otherwise anyone can mint
-   * ₹400 by posting junk. Awards are idempotent per listing: a double-clicked
-   * Approve button, or a listing re-approved after an edit, must not pay twice.
+   * The rule: the code is asked on the listing form, and every approved
+   * listing quoting a valid code pays 400 points. It does not matter whether
+   * the poster is new to the platform or has listed a hundred times before.
+   *
+   * Call it on APPROVAL, never on submission — paying on submission would let
+   * anyone mint ₹400 by posting junk. A human already gates every listing, so
+   * moderation is the control point.
+   *
+   * Awards are idempotent per listing, so a double-clicked Approve or a
+   * re-approval after an edit cannot pay twice. That is a safety property, not
+   * a business rule: the business rule genuinely is once per listing.
    */
   awardForApprovedListing(params: {
     listingId: string;
-    referralCode: string;
+    /** The code quoted on the listing, or null if none was given. */
+    referralCode: string | null;
     /**
-     * The poster's own referral code, or null when the poster is not an agent.
-     *
-     * Required, not optional, on purpose. An agent must not earn from their own
-     * listings, and when this was optional the admin moderation queue simply
-     * omitted it — so the rule silently did not apply on the one path that
-     * actually pays money. Making it required forces every call site to state
-     * who posted, and the compiler catches anyone who forgets.
+     * Who posted it. Required, not optional, on purpose: when the
+     * self-referral check took an optional argument, the admin moderation
+     * queue simply omitted it, so the rule silently did not apply on the one
+     * path that actually pays money. Requiring it makes the compiler catch it.
      */
+    postedByUserId: string;
+    /** The poster's own agent code, when the poster is themselves an agent. */
     postedByAgentCode: string | null;
   }): AwardResult {
+    if (!params.referralCode?.trim()) return { ok: false, reason: 'no_referral_code' };
+
     const code = normaliseCode(params.referralCode);
     const agent = this.findAgent(code);
 
@@ -115,9 +126,7 @@ export const ReferralService = {
     }
 
     const ledger = this.getLedger();
-    const alreadyPaid = ledger.some(
-      (e) => e.type === 'earn' && e.listingId === params.listingId && e.agentCode === code,
-    );
+    const alreadyPaid = ledger.some((e) => e.type === 'earn' && e.listingId === params.listingId);
     if (alreadyPaid) return { ok: false, reason: 'already_awarded' };
 
     const entry: ReferralLedgerEntry = {
@@ -126,6 +135,7 @@ export const ReferralService = {
       type: 'earn',
       points: POINTS_PER_APPROVED_LISTING,
       listingId: params.listingId,
+      referredUserId: params.postedByUserId,
       createdAt: new Date().toISOString(),
       note: `Approved listing ${params.listingId}`,
     };
@@ -303,7 +313,7 @@ export const ReferralService = {
 
   /** Test/demo helper. */
   reset(): void {
-    for (const key of [LEDGER_KEY, AGENTS_KEY, SETTINGS_KEY, WITHDRAWALS_KEY]) {
+    for (const key of [LEDGER_KEY, AGENTS_KEY, SETTINGS_KEY, WITHDRAWALS_KEY, REFERRED_USERS_KEY]) {
       try {
         localStorage.removeItem(key);
       } catch {

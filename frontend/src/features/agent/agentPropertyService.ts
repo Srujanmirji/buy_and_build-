@@ -59,7 +59,7 @@ export const AgentPropertyService = {
           item.basicDetails.title.toLowerCase().includes(q) ||
           item.listingCode.toLowerCase().includes(q) ||
           item.location.localityPublic.toLowerCase().includes(q) ||
-          item.location.city.toLowerCase().includes(q)
+          item.location.city.toLowerCase().includes(q),
       );
     }
 
@@ -75,13 +75,17 @@ export const AgentPropertyService = {
           return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
         }
         if (filters.sortBy === 'price_low_high') {
-          const priceA = a.purpose === 'sale' ? a.pricing.salePricePaise || 0 : a.pricing.monthlyRentPaise || 0;
-          const priceB = b.purpose === 'sale' ? b.pricing.salePricePaise || 0 : b.pricing.monthlyRentPaise || 0;
+          const priceA =
+            a.purpose === 'sale' ? a.pricing.salePricePaise || 0 : a.pricing.monthlyRentPaise || 0;
+          const priceB =
+            b.purpose === 'sale' ? b.pricing.salePricePaise || 0 : b.pricing.monthlyRentPaise || 0;
           return priceA - priceB;
         }
         if (filters.sortBy === 'price_high_low') {
-          const priceA = a.purpose === 'sale' ? a.pricing.salePricePaise || 0 : a.pricing.monthlyRentPaise || 0;
-          const priceB = b.purpose === 'sale' ? b.pricing.salePricePaise || 0 : b.pricing.monthlyRentPaise || 0;
+          const priceA =
+            a.purpose === 'sale' ? a.pricing.salePricePaise || 0 : a.pricing.monthlyRentPaise || 0;
+          const priceB =
+            b.purpose === 'sale' ? b.pricing.salePricePaise || 0 : b.pricing.monthlyRentPaise || 0;
           return priceB - priceA;
         }
         if (filters.sortBy === 'most_enquiries') {

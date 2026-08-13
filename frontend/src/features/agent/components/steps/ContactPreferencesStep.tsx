@@ -33,14 +33,17 @@ export const ContactPreferencesStep: React.FC<ContactPreferencesStepProps> = ({
           Contact Preferences &amp; Notification Settings
         </h2>
         <p className="text-xs text-slate-600 font-medium mt-1">
-          Configure how buyers connect with you. Note: Customer phone numbers are contact-gated based on Buy N Build membership rules.
+          Configure how buyers connect with you. Note: Customer phone numbers are contact-gated
+          based on Buy N Build membership rules.
         </p>
       </div>
 
       <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl space-y-1 text-xs text-amber-950">
         <strong className="font-bold block text-slate-900">🔒 Contact Gating Notice:</strong>
         <p className="leading-relaxed font-medium">
-          Buy N Build properties operate strictly via direct inquiry methods (Reveal Phone, Email Agent, Send Enquiry). Automatic visit scheduling, token payments, or appointment booking are never enabled.
+          Buy N Build properties operate strictly via direct inquiry methods (Reveal Phone, Email
+          Agent, Send Enquiry). Automatic visit scheduling, token payments, or appointment booking
+          are never enabled.
         </p>
       </div>
 
@@ -83,7 +86,9 @@ export const ContactPreferencesStep: React.FC<ContactPreferencesStepProps> = ({
 
           <label className="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
             <div>
-              <span className="text-xs font-bold text-slate-900 block">📥 In-Platform Enquiries</span>
+              <span className="text-xs font-bold text-slate-900 block">
+                📥 In-Platform Enquiries
+              </span>
               <span className="text-[11px] text-slate-500 font-medium">
                 Store leads in your Buy N Build Seller &amp; Agent Lead Management Console.
               </span>
@@ -100,7 +105,9 @@ export const ContactPreferencesStep: React.FC<ContactPreferencesStepProps> = ({
 
           <label className="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
             <div>
-              <span className="text-xs font-bold text-slate-900 block">💬 WhatsApp Contact (When Supported)</span>
+              <span className="text-xs font-bold text-slate-900 block">
+                💬 WhatsApp Contact (When Supported)
+              </span>
               <span className="text-[11px] text-slate-500 font-medium">
                 Allow buyers to initiate WhatsApp chat when supported by system configuration.
               </span>

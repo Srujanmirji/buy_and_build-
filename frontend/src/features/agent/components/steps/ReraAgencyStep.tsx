@@ -61,7 +61,8 @@ export const ReraAgencyStep: React.FC<ReraAgencyStepProps> = ({
           RERA Registration &amp; Agency Details
         </h2>
         <p className="text-xs text-slate-600 font-medium mt-1">
-          Provide your official Real Estate Regulatory Authority (RERA) registration details and agency company structure.
+          Provide your official Real Estate Regulatory Authority (RERA) registration details and
+          agency company structure.
         </p>
       </div>
 
@@ -79,7 +80,8 @@ export const ReraAgencyStep: React.FC<ReraAgencyStepProps> = ({
               State RERA Registration Status
             </h3>
             <p className="text-xs text-slate-500 font-medium">
-              Registered agent badge will appear on your public profile once verified by our legal desk.
+              Registered agent badge will appear on your public profile once verified by our legal
+              desk.
             </p>
           </div>
           <PrivacyBadge type="public" label="Public RERA Number" />
@@ -89,9 +91,7 @@ export const ReraAgencyStep: React.FC<ReraAgencyStepProps> = ({
           <input
             type="checkbox"
             checked={formData.hasReraRegistration}
-            onChange={(e) =>
-              setFormData({ ...formData, hasReraRegistration: e.target.checked })
-            }
+            onChange={(e) => setFormData({ ...formData, hasReraRegistration: e.target.checked })}
             className="w-4 h-4 accent-amber-500 rounded cursor-pointer"
           />
           <span className="text-xs font-bold text-slate-800">
@@ -127,9 +127,7 @@ export const ReraAgencyStep: React.FC<ReraAgencyStepProps> = ({
                 type="text"
                 required={formData.hasReraRegistration}
                 value={formData.reraStateAuthority || ''}
-                onChange={(e) =>
-                  setFormData({ ...formData, reraStateAuthority: e.target.value })
-                }
+                onChange={(e) => setFormData({ ...formData, reraStateAuthority: e.target.value })}
                 placeholder="e.g. TSRERA (Telangana)"
                 className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white font-medium"
               />
@@ -143,9 +141,7 @@ export const ReraAgencyStep: React.FC<ReraAgencyStepProps> = ({
                 id="rera-expiry"
                 type="date"
                 value={formData.reraExpiryDate || ''}
-                onChange={(e) =>
-                  setFormData({ ...formData, reraExpiryDate: e.target.value })
-                }
+                onChange={(e) => setFormData({ ...formData, reraExpiryDate: e.target.value })}
                 className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white font-medium"
               />
             </div>
@@ -253,9 +249,7 @@ export const ReraAgencyStep: React.FC<ReraAgencyStepProps> = ({
                   onUploadSuccess={(meta: DocumentUploadMeta) =>
                     setFormData({ ...formData, authorizationDocument: meta })
                   }
-                  onRemove={() =>
-                    setFormData({ ...formData, authorizationDocument: undefined })
-                  }
+                  onRemove={() => setFormData({ ...formData, authorizationDocument: undefined })}
                 />
               </div>
             )}

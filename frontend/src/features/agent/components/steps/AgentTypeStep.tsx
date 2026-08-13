@@ -72,7 +72,8 @@ const AGENT_TYPES: AgentTypeInfo[] = [
     title: 'Developer Representative',
     badge: 'Corporate',
     icon: '🏙️',
-    whoItIsFor: 'Sales leads and official marketing executives representing real estate developers.',
+    whoItIsFor:
+      'Sales leads and official marketing executives representing real estate developers.',
     requiredVerification: 'Corporate Employer Authorization & Project RERA Status',
     supportingDocuments: 'Developer Auth Letter & Company ID Card',
     publicProfileAvailability: 'Verified Representative Badge on Developer Projects',
@@ -113,7 +114,8 @@ export const AgentTypeStep: React.FC<AgentTypeStepProps> = ({
           Select Your Real Estate Agent Profile Type
         </h2>
         <p className="text-xs text-slate-600 font-medium mt-1">
-          Choose the category that best describes your real estate practice. This configures required documents and public profile badges.
+          Choose the category that best describes your real estate practice. This configures
+          required documents and public profile badges.
         </p>
       </div>
 
@@ -170,7 +172,8 @@ export const AgentTypeStep: React.FC<AgentTypeStepProps> = ({
 
               {item.type === 'agency_team_member' && isSelected && (
                 <div className="mt-4 p-3 bg-amber-100/70 border border-amber-300 rounded-xl text-[11px] font-bold text-amber-950">
-                  ℹ️ Selecting Agency Team Member will require an authorization letter from your Agency Owner. It does not automatically grant administrative access.
+                  ℹ️ Selecting Agency Team Member will require an authorization letter from your
+                  Agency Owner. It does not automatically grant administrative access.
                 </div>
               )}
             </Card>

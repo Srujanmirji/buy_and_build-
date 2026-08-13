@@ -37,11 +37,17 @@ export function AgentStatusPage() {
   ];
 
   return (
-    <div className="bg-slate-50 min-h-screen py-12 px-4 sm:px-6 lg:px-8" data-testid="agent-status-page">
+    <div
+      className="bg-slate-50 min-h-screen py-12 px-4 sm:px-6 lg:px-8"
+      data-testid="agent-status-page"
+    >
       <div className="max-w-4xl mx-auto space-y-8">
         {/* Top Bar */}
         <div className="flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 font-heading font-black text-slate-900 text-lg">
+          <Link
+            to="/"
+            className="flex items-center gap-2 font-heading font-black text-slate-900 text-lg"
+          >
             <span>Buy N Build</span>
             <span className="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
               AGENT CENTRE
@@ -101,22 +107,31 @@ export function AgentStatusPage() {
                   Welcome to Buy N Build Real Estate Agent Network!
                 </h2>
                 <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                  Your identity, RERA registration, and agent credentials have been approved. Your public agent profile and lead workspace are active.
+                  Your identity, RERA registration, and agent credentials have been approved. Your
+                  public agent profile and lead workspace are active.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
                 <div className="bg-white p-4 rounded-xl border border-emerald-200 space-y-1">
                   <span className="text-xs font-bold text-slate-900 block">✓ Agent Profile</span>
-                  <span className="text-[11px] text-emerald-700 font-semibold">Enabled &amp; Public</span>
+                  <span className="text-[11px] text-emerald-700 font-semibold">
+                    Enabled &amp; Public
+                  </span>
                 </div>
                 <div className="bg-white p-4 rounded-xl border border-emerald-200 space-y-1">
-                  <span className="text-xs font-bold text-slate-900 block">✓ Property Listings</span>
-                  <span className="text-[11px] text-emerald-700 font-semibold">Listing Access Active</span>
+                  <span className="text-xs font-bold text-slate-900 block">
+                    ✓ Property Listings
+                  </span>
+                  <span className="text-[11px] text-emerald-700 font-semibold">
+                    Listing Access Active
+                  </span>
                 </div>
                 <div className="bg-white p-4 rounded-xl border border-emerald-200 space-y-1">
                   <span className="text-xs font-bold text-slate-900 block">✓ Lead Workspace</span>
-                  <span className="text-[11px] text-emerald-700 font-semibold">Direct Inquiry Enabled</span>
+                  <span className="text-[11px] text-emerald-700 font-semibold">
+                    Direct Inquiry Enabled
+                  </span>
                 </div>
               </div>
 
@@ -157,10 +172,14 @@ export function AgentStatusPage() {
                 Application Under Active Verification Review
               </h2>
               <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                Our compliance specialists are inspecting your submitted documents and verifying your State RERA certificate.
+                Our compliance specialists are inspecting your submitted documents and verifying
+                your State RERA certificate.
               </p>
               <div className="flex items-center gap-3 text-xs font-bold text-slate-700 pt-2">
-                <span>⏱️ Submitted: {new Date(application.submittedAt || Date.now()).toLocaleDateString()}</span>
+                <span>
+                  ⏱️ Submitted:{' '}
+                  {new Date(application.submittedAt || Date.now()).toLocaleDateString()}
+                </span>
                 <span>•</span>
                 <span>📩 Notification via SMS &amp; Email</span>
               </div>
@@ -173,7 +192,8 @@ export function AgentStatusPage() {
                 Action Required: Additional Information Requested
               </h2>
               <p className="text-xs text-slate-700 font-medium leading-relaxed">
-                Please re-upload a clearer copy of your RERA Agent Certificate to complete identity verification.
+                Please re-upload a clearer copy of your RERA Agent Certificate to complete identity
+                verification.
               </p>
               <Button
                 type="button"
@@ -192,7 +212,8 @@ export function AgentStatusPage() {
                 Application Status: Not Approved
               </h2>
               <p className="text-xs text-slate-700 font-medium leading-relaxed">
-                Your application could not be verified with the provided documents. Please ensure all documents meet state RERA compliance standards.
+                Your application could not be verified with the provided documents. Please ensure
+                all documents meet state RERA compliance standards.
               </p>
               <Button
                 type="button"
@@ -234,7 +255,9 @@ export function AgentStatusPage() {
               </div>
               <div>
                 <span className="text-slate-400 block text-[10px] uppercase">AGENT TYPE</span>
-                <strong className="text-slate-900 capitalize">{application.agentType.replace(/_/g, ' ')}</strong>
+                <strong className="text-slate-900 capitalize">
+                  {application.agentType.replace(/_/g, ' ')}
+                </strong>
               </div>
               <div>
                 <span className="text-slate-400 block text-[10px] uppercase">OPERATING CITY</span>

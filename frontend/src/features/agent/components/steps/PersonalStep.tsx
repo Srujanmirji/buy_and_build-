@@ -53,7 +53,8 @@ export const PersonalStep: React.FC<PersonalStepProps> = ({
           Personal Information (Verification Data)
         </h2>
         <p className="text-xs text-slate-600 font-medium mt-1">
-          Personal identity details are used strictly for background verification and will never be rendered publicly.
+          Personal identity details are used strictly for background verification and will never be
+          rendered publicly.
         </p>
       </div>
 

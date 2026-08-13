@@ -31,6 +31,8 @@ export interface ReferralLedgerEntry {
   points: number;
   /** Set on earn/reversal so an award can be traced to its listing. */
   listingId?: string;
+  /** The account that posted the listing, kept for audit and dispute trails. */
+  referredUserId?: string;
   createdAt: string;
   note: string;
 }
@@ -68,7 +70,17 @@ export interface ReferralSettings {
 
 /** Why an award was refused, so the UI can explain rather than fail silently. */
 export type AwardRejection =
-  'unknown_code' | 'agent_not_approved' | 'agent_removed' | 'self_referral' | 'already_awarded';
+  | 'no_referral_code'
+  | 'unknown_code'
+  | 'agent_not_approved'
+  | 'agent_removed'
+  | 'self_referral'
+  /**
+   * This listing has already paid out. Not a business rule — it exists so a
+   * double-clicked Approve, or a listing re-approved after an edit, cannot
+   * mint a second ₹400.
+   */
+  | 'already_awarded';
 
 export type AwardResult =
   { ok: true; entry: ReferralLedgerEntry } | { ok: false; reason: AwardRejection };

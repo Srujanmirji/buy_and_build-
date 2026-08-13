@@ -66,7 +66,9 @@ export function AgentDashboardPage() {
 
   const publishedCount = listings.filter((l) => l.status === 'published').length;
   const draftCount = listings.filter((l) => l.status === 'draft').length;
-  const reviewCount = listings.filter((l) => l.status === 'under_review' || l.status === 'pending_review').length;
+  const reviewCount = listings.filter(
+    (l) => l.status === 'under_review' || l.status === 'pending_review',
+  ).length;
   const changesRequiredCount = listings.filter((l) => l.status === 'changes_required').length;
   const totalEnquiries = listings.reduce((acc, curr) => acc + curr.metrics.enquiryCount, 0);
 
@@ -80,7 +82,10 @@ export function AgentDashboardPage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 relative z-10">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <Badge variant="primary" className="bg-emerald-800 text-emerald-200 border-emerald-700 text-[10px] font-bold uppercase">
+                <Badge
+                  variant="primary"
+                  className="bg-emerald-800 text-emerald-200 border-emerald-700 text-[10px] font-bold uppercase"
+                >
                   VERIFIED REAL ESTATE AGENT
                 </Badge>
                 <span className="text-xs font-mono text-emerald-200">RERA: {reraNum}</span>
@@ -89,7 +94,8 @@ export function AgentDashboardPage() {
                 Welcome back, {agentName}!
               </h2>
               <p className="text-xs sm:text-sm text-emerald-100/90 font-medium">
-                Manage your real estate listings, inspect buyer inquiries, and update property availability.
+                Manage your real estate listings, inspect buyer inquiries, and update property
+                availability.
               </p>
             </div>
 
@@ -116,7 +122,10 @@ export function AgentDashboardPage() {
 
         {/* New-Agent Empty Dashboard State */}
         {isNewAgent ? (
-          <Card className="p-8 bg-white border border-slate-200 rounded-3xl shadow-sm space-y-6 text-center" data-testid="dashboard-new-agent-empty">
+          <Card
+            className="p-8 bg-white border border-slate-200 rounded-3xl shadow-sm space-y-6 text-center"
+            data-testid="dashboard-new-agent-empty"
+          >
             <div className="w-16 h-16 bg-amber-100 text-amber-800 rounded-full flex items-center justify-center text-3xl font-bold mx-auto">
               🏢
             </div>
@@ -126,7 +135,8 @@ export function AgentDashboardPage() {
                 Welcome to Your Agent Workspace!
               </h3>
               <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                Your Agent profile is verified and active. Create your first property listing to start receiving direct buyer inquiries.
+                Your Agent profile is verified and active. Create your first property listing to
+                start receiving direct buyer inquiries.
               </p>
             </div>
 
@@ -134,7 +144,9 @@ export function AgentDashboardPage() {
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-left space-y-2">
                 <span className="text-2xl">1️⃣</span>
                 <h4 className="font-bold text-xs text-slate-900">Create First Property</h4>
-                <p className="text-[11px] text-slate-600">List apartments, villas, plots, or commercial spaces for sale or rent.</p>
+                <p className="text-[11px] text-slate-600">
+                  List apartments, villas, plots, or commercial spaces for sale or rent.
+                </p>
                 <Button
                   size="sm"
                   variant="primary"
@@ -148,7 +160,9 @@ export function AgentDashboardPage() {
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-left space-y-2">
                 <span className="text-2xl">2️⃣</span>
                 <h4 className="font-bold text-xs text-slate-900">Complete Public Profile</h4>
-                <p className="text-[11px] text-slate-600">Customize your bio, headline, and local operating specializations.</p>
+                <p className="text-[11px] text-slate-600">
+                  Customize your bio, headline, and local operating specializations.
+                </p>
                 <Button
                   size="sm"
                   variant="outline"
@@ -162,7 +176,9 @@ export function AgentDashboardPage() {
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-left space-y-2">
                 <span className="text-2xl">3️⃣</span>
                 <h4 className="font-bold text-xs text-slate-900">Contact Preferences</h4>
-                <p className="text-[11px] text-slate-600">Configure phone reveal, email alerts, and preferred contact hours.</p>
+                <p className="text-[11px] text-slate-600">
+                  Configure phone reveal, email alerts, and preferred contact hours.
+                </p>
                 <Button
                   size="sm"
                   variant="outline"
@@ -183,7 +199,9 @@ export function AgentDashboardPage() {
                   ACTIVE PUBLISHED
                 </span>
                 <div className="flex items-baseline justify-between">
-                  <span className="font-heading font-black text-3xl text-emerald-600">{publishedCount}</span>
+                  <span className="font-heading font-black text-3xl text-emerald-600">
+                    {publishedCount}
+                  </span>
                   <span className="text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
                     Live
                   </span>
@@ -195,7 +213,9 @@ export function AgentDashboardPage() {
                   DRAFT LISTINGS
                 </span>
                 <div className="flex items-baseline justify-between">
-                  <span className="font-heading font-black text-3xl text-slate-700">{draftCount}</span>
+                  <span className="font-heading font-black text-3xl text-slate-700">
+                    {draftCount}
+                  </span>
                   <span className="text-xs font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
                     In Progress
                   </span>
@@ -207,7 +227,9 @@ export function AgentDashboardPage() {
                   UNDER REVIEW
                 </span>
                 <div className="flex items-baseline justify-between">
-                  <span className="font-heading font-black text-3xl text-sky-600">{reviewCount}</span>
+                  <span className="font-heading font-black text-3xl text-sky-600">
+                    {reviewCount}
+                  </span>
                   <span className="text-xs font-bold text-sky-700 bg-sky-100 px-2 py-0.5 rounded-full">
                     Pending
                   </span>
@@ -219,7 +241,9 @@ export function AgentDashboardPage() {
                   ACTION REQUIRED
                 </span>
                 <div className="flex items-baseline justify-between">
-                  <span className="font-heading font-black text-3xl text-amber-600">{changesRequiredCount}</span>
+                  <span className="font-heading font-black text-3xl text-amber-600">
+                    {changesRequiredCount}
+                  </span>
                   <span className="text-xs font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">
                     Review Needed
                   </span>
@@ -234,7 +258,10 @@ export function AgentDashboardPage() {
                   <h3 className="font-heading font-bold text-base text-slate-900 flex items-center gap-2">
                     <span>📩</span> Direct Buyer Inquiries
                   </h3>
-                  <Badge variant="neutral" className="text-[10px] bg-emerald-100 text-emerald-900 font-bold">
+                  <Badge
+                    variant="neutral"
+                    className="text-[10px] bg-emerald-100 text-emerald-900 font-bold"
+                  >
                     {totalEnquiries} Inquiries Total
                   </Badge>
                 </div>
@@ -258,7 +285,9 @@ export function AgentDashboardPage() {
                   <h3 className="font-heading font-bold text-base text-slate-900 flex items-center gap-2">
                     <span>📋</span> Property Availability Reminders
                   </h3>
-                  <Badge variant="neutral" className="text-[10px]">Active</Badge>
+                  <Badge variant="neutral" className="text-[10px]">
+                    Active
+                  </Badge>
                 </div>
                 <p className="text-xs text-slate-600 font-medium">
                   Keep property status updated to maintain buyer trust.
@@ -266,7 +295,8 @@ export function AgentDashboardPage() {
                 <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl text-xs font-semibold text-amber-950 space-y-1">
                   <span>ℹ️ Listing Availability Check:</span>
                   <p className="text-[11px] font-medium text-amber-900">
-                    Your 3 BHK Banjara Hills listing was last updated 7 days ago. Confirm if still available for sale.
+                    Your 3 BHK Banjara Hills listing was last updated 7 days ago. Confirm if still
+                    available for sale.
                   </p>
                 </div>
               </Card>
@@ -274,7 +304,9 @@ export function AgentDashboardPage() {
 
             {/* Quick Operational Actions Grid */}
             <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4 shadow-2xs">
-              <h3 className="font-heading font-bold text-base text-slate-900">Workspace Quick Actions</h3>
+              <h3 className="font-heading font-bold text-base text-slate-900">
+                Workspace Quick Actions
+              </h3>
               <div className="flex flex-wrap gap-3">
                 <Button
                   variant="primary"

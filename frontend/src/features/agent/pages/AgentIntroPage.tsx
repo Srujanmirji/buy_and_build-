@@ -17,7 +17,10 @@ export function AgentIntroPage() {
       <div className="bg-white border-b border-slate-200 py-3 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <Link to="/" className="flex items-center gap-2 font-heading font-black text-slate-900 text-base">
+            <Link
+              to="/"
+              className="flex items-center gap-2 font-heading font-black text-slate-900 text-base"
+            >
               <span>Buy N Build</span>
               <span className="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
                 AGENT CENTRE
@@ -32,7 +35,10 @@ export function AgentIntroPage() {
             <Link to="/agent/login" className="text-amber-700 hover:text-amber-900 font-extrabold">
               Existing Agent Sign In →
             </Link>
-            <Link to="/properties" className="text-slate-500 hover:text-slate-900 border-l border-slate-200 pl-4">
+            <Link
+              to="/properties"
+              className="text-slate-500 hover:text-slate-900 border-l border-slate-200 pl-4"
+            >
               Back to Marketplace
             </Link>
           </div>
@@ -42,14 +48,19 @@ export function AgentIntroPage() {
       {/* Hero Section */}
       <div className="bg-gradient-to-br from-[#053A35] via-[#044a44] to-[#02241f] text-white py-20 px-4 md:px-8 border-b border-emerald-950 relative overflow-hidden">
         <div className="max-w-5xl mx-auto text-center space-y-6 relative z-10">
-          <Badge variant="primary" className="bg-emerald-800/90 text-emerald-200 border-emerald-700/80 px-3.5 py-1 text-xs font-bold uppercase tracking-wider">
+          <Badge
+            variant="primary"
+            className="bg-emerald-800/90 text-emerald-200 border-emerald-700/80 px-3.5 py-1 text-xs font-bold uppercase tracking-wider"
+          >
             OFFICIAL REAL ESTATE AGENT NETWORK
           </Badge>
           <h1 className="font-heading font-black text-3xl sm:text-5xl md:text-6xl tracking-tight leading-tight">
             Grow Your Property Business with Buy N Build
           </h1>
           <p className="text-emerald-100/90 text-sm sm:text-base md:text-lg max-w-3xl mx-auto font-medium leading-relaxed">
-            Connect directly with verified home buyers, investors, and tenants across India. Manage your property listings, showcase your RERA credentials, and receive high-intent inquiries.
+            Connect directly with verified home buyers, investors, and tenants across India. Manage
+            your property listings, showcase your RERA credentials, and receive high-intent
+            inquiries.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
@@ -78,9 +89,12 @@ export function AgentIntroPage() {
             <div className="w-12 h-12 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center text-2xl font-bold">
               🏢
             </div>
-            <h3 className="font-heading font-bold text-lg text-slate-900">Direct Contact-Gated Leads</h3>
+            <h3 className="font-heading font-bold text-lg text-slate-900">
+              Direct Contact-Gated Leads
+            </h3>
             <p className="text-xs text-slate-600 leading-relaxed">
-              No booking tokens or fake appointments. Buyers unlock verified contact details to reach you directly via Phone, Email, or WhatsApp.
+              No booking tokens or fake appointments. Buyers unlock verified contact details to
+              reach you directly via Phone, Email, or WhatsApp.
             </p>
           </Card>
 
@@ -88,9 +102,12 @@ export function AgentIntroPage() {
             <div className="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-2xl font-bold">
               🛡️
             </div>
-            <h3 className="font-heading font-bold text-lg text-slate-900">Verified RERA Agent Badges</h3>
+            <h3 className="font-heading font-bold text-lg text-slate-900">
+              Verified RERA Agent Badges
+            </h3>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Showcase your official State RERA registration number and trust credentials directly on property listings and public profile.
+              Showcase your official State RERA registration number and trust credentials directly
+              on property listings and public profile.
             </p>
           </Card>
 
@@ -98,9 +115,12 @@ export function AgentIntroPage() {
             <div className="w-12 h-12 rounded-xl bg-sky-100 text-sky-800 flex items-center justify-center text-2xl font-bold">
               💼
             </div>
-            <h3 className="font-heading font-bold text-lg text-slate-900">Unified Account Access</h3>
+            <h3 className="font-heading font-bold text-lg text-slate-900">
+              Unified Account Access
+            </h3>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Use your single Buy N Build account for buying, material ordering, and managing your professional agent listings.
+              Use your single Buy N Build account for buying, material ordering, and managing your
+              professional agent listings.
             </p>
           </Card>
         </div>
@@ -112,7 +132,8 @@ export function AgentIntroPage() {
               Agent Onboarding Verification Overview
             </h2>
             <p className="text-xs text-slate-600 mt-1 font-medium">
-              We maintain strict quality &amp; compliance standards for all property agents on our platform.
+              We maintain strict quality &amp; compliance standards for all property agents on our
+              platform.
             </p>
           </div>
 
@@ -168,16 +189,22 @@ export function AgentIntroPage() {
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Card className="p-5 bg-white border border-slate-200 space-y-2">
-              <h4 className="font-bold text-slate-900 text-sm">Can I use my existing buyer account?</h4>
+              <h4 className="font-bold text-slate-900 text-sm">
+                Can I use my existing buyer account?
+              </h4>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Yes! You do not need to create a separate login. Your existing Buy N Build buyer profile can be upgraded to an Agent profile.
+                Yes! You do not need to create a separate login. Your existing Buy N Build buyer
+                profile can be upgraded to an Agent profile.
               </p>
             </Card>
 
             <Card className="p-5 bg-white border border-slate-200 space-y-2">
-              <h4 className="font-bold text-slate-900 text-sm">When does my Agent access become active?</h4>
+              <h4 className="font-bold text-slate-900 text-sm">
+                When does my Agent access become active?
+              </h4>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Agent access remains inactive until your application status is reviewed and approved by our verification desk.
+                Agent access remains inactive until your application status is reviewed and approved
+                by our verification desk.
               </p>
             </Card>
           </div>

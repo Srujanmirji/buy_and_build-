@@ -32,7 +32,9 @@ export const AgentWorkspaceGuard: React.FC<AgentWorkspaceGuardProps> = ({ childr
 
   // Guard Rule 1: No application or not_started -> redirect to login preserving destination
   if (!application || application.status === 'not_started') {
-    return <Navigate to={`/agent/login?redirect=${encodeURIComponent(location.pathname)}`} replace />;
+    return (
+      <Navigate to={`/agent/login?redirect=${encodeURIComponent(location.pathname)}`} replace />
+    );
   }
 
   // Guard Rule 2: Draft application -> redirect to onboarding
@@ -55,7 +57,10 @@ export const AgentWorkspaceGuard: React.FC<AgentWorkspaceGuardProps> = ({ childr
   // Guard Rule 4: Suspended -> Restricted Workspace State
   if (application.status === 'temporarily_suspended') {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4" data-testid="workspace-suspended">
+      <div
+        className="min-h-screen bg-slate-50 flex items-center justify-center p-4"
+        data-testid="workspace-suspended"
+      >
         <div className="max-w-md w-full bg-white rounded-3xl border border-rose-200 p-8 shadow-xl space-y-5 text-center">
           <div className="w-16 h-16 bg-rose-100 text-rose-700 rounded-full flex items-center justify-center text-3xl font-bold mx-auto">
             🚫
@@ -65,7 +70,8 @@ export const AgentWorkspaceGuard: React.FC<AgentWorkspaceGuardProps> = ({ childr
               Agent Access Temporarily Suspended
             </h2>
             <p className="text-xs text-slate-600 font-medium leading-relaxed">
-              Your Real Estate Agent workspace access has been temporarily suspended pending routine compliance audit.
+              Your Real Estate Agent workspace access has been temporarily suspended pending routine
+              compliance audit.
             </p>
           </div>
           <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-left text-xs font-semibold text-slate-700 space-y-1">

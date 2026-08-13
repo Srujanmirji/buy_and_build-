@@ -22,19 +22,25 @@ Regional variation on the seller side needs no table at all: prices differ acros
 
 ---
 
-## 2026-08-12 — Agent referral rewards are an acquisition cost, paid on approval
+## 2026-08-12 — Referral pays ₹400 per approved listing
 
-**Decision:** An approved agent earns 400 points (1 point = ₹1) when a listing quoting their referral code is **approved by moderation** — never on submission. Per listing, not per referred person. Points accrue to an admin-set threshold, then the agent may request a payout.
+**Decision:** The referral code is asked **on the listing form** — when someone goes to post a property or service. Every approved listing quoting a valid code pays the agent 400 points (1 point = ₹1). It does not matter whether the poster is new to the platform or has listed a hundred times before, and there is no cap per person.
 
-Stored as an append-only ledger; balance is always `sum(points)`, never a stored column. Awards are idempotent per listing. Reversals append a negative entry rather than deleting the original.
+Blocked: an agent earning from their own listings. Not blocked: anything else.
 
-**Why:** Paying on submission is a money printer — anyone can mint ₹400 by posting junk. A human already gates every listing, so moderation is the natural control point. The ledger shape is the same reasoning as the payout ledger below: when an agent disputes a balance in month nine, the history has to still exist.
+**Why:** Client, 2026-08-12, after two rounds of clarification: *"its 400 per listing no matter if its a new user or old user."*
 
-The programme is customer acquisition, not revenue. Revenue arrives later, when the referred seller subscribes.
+Payment lands on **approval**, never on submission. Paying on submission would let anyone mint ₹400 by posting junk; a human already gates every listing, so moderation is the natural control point. The side effect is that approving is now a spending decision, so the queue shows the ₹400 cost on the card before the click.
 
-**Rejected:** A `points_balance` column updated in place. Same objection as every other money balance in this system — no audit trail, silent drift.
+Awards are idempotent per listing — a double-clicked Approve, or a re-approval after an edit, cannot pay twice. That is a safety property, not a business rule.
 
-**Revisit if:** the acquisition maths stops working (see the open questions in PRD.md — subscription price and retention are still unknown), or per-listing payout proves exploitable in practice. Capping payout per referred seller, or shifting the trigger to the referred seller's first subscription, are both rule changes the ledger already supports.
+Stored as an append-only ledger; balance is always `sum(points)`, never a stored column. Reversals append a negative entry rather than deleting the original.
+
+**Rejected:** Restricting payment to new users, or capping at one payout per referred person. Both were explored at the client's request and then reversed by them. Worth knowing the cost shape that comes with the current rule: **per-listing payment is unbounded per person** — one prolific referred user posting ten times costs ₹4,000 for a single customer relationship.
+
+**Also rejected:** A `points_balance` column updated in place. Same objection as every other money balance here — no audit trail, silent drift.
+
+**Revisit if:** the acquisition maths stops working. Subscription price and retention are still unknown (see PRD.md open questions). At the 20% conversion target, ₹400 per listing implies ₹2,000 per paying subscriber before accounting for repeat listers, which pushes it higher. A per-person cap and a first-listing-only trigger are both rule changes the ledger already supports — the plumbing for who posted is in place.
 
 ---
 
