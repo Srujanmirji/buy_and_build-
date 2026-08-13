@@ -4,7 +4,7 @@ import { RouterProvider, createMemoryRouter } from 'react-router';
 import { router } from '../routes/router';
 import { signInAsAdmin } from './sessionTestUtils';
 
-describe('Task 06 — Admin Portal & Detail Modal Experiences', () => {
+describe('Task 06 — Admin Portal & Detail Experiences', () => {
   beforeEach(() => {
     localStorage.clear();
     // /admin is behind RequireAuth role="admin"; without a session the guard
@@ -73,30 +73,36 @@ describe('Task 06 — Admin Portal & Detail Modal Experiences', () => {
     expect(screen.getByText('Tarihal')).toBeInTheDocument();
   });
 
-  it('opens MaterialDetailModal on /materials item click', () => {
+  it('navigates from a material card to the product detail page', async () => {
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/materials'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
-    const itemTitle = screen.getByText('UltraTech Super Cement (OPC 53 Grade)');
+    const itemTitle = screen.getAllByRole('link', {
+      name: 'UltraTech Super Cement (OPC 53 Grade)',
+    })[0];
     fireEvent.click(itemTitle);
 
-    expect(screen.getByTestId('material-detail-modal')).toBeInTheDocument();
+    expect(await screen.findByTestId('material-product-detail-page')).toBeInTheDocument();
+    expect(memoryRouter.state.location.pathname).toBe('/materials/mat-101');
     expect(screen.getByText('Technical Specifications')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add to Order' })).toBeInTheDocument();
   });
 
-  it('opens PropertyDetailModal on /properties item click and supports contact reveal', () => {
+  it('navigates from a property listing to the full property detail page', async () => {
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/properties'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
-    const viewSpecsBtn = screen.getAllByText('View Property Specifications →')[0];
-    fireEvent.click(viewSpecsBtn);
+    const viewDetailsLink = screen.getAllByRole('link', { name: 'View Details' })[0];
+    fireEvent.click(viewDetailsLink);
 
-    expect(screen.getByTestId('property-detail-modal')).toBeInTheDocument();
-    expect(screen.getByText('Locality & Connectivity')).toBeInTheDocument();
+    expect(await screen.findByTestId('property-detail-page')).toBeInTheDocument();
+    expect(memoryRouter.state.location.pathname).toBe('/properties/lodha-bellevue');
+    expect(screen.getByText('Configuration & Pricing')).toBeInTheDocument();
+    expect(screen.getByText('Location & Connectivity')).toBeInTheDocument();
   });
 
   it('opens ServiceDetailModal on /services item profile click', () => {

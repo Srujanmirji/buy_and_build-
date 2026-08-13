@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { ContactPanel } from '@buybuild/ui/ContactPanel';
-import { PropertyDetailModal } from './components/PropertyDetailModal';
 import { PROPERTY_LISTINGS } from './fixtures';
 import type { PropertyListing } from './types';
 import { PropertySponsoredBanner } from './components/PropertySponsoredBanner';
@@ -13,7 +13,6 @@ import {
 
 export function PropertiesPage() {
   const [listings, setListings] = useState<PropertyListing[]>(PROPERTY_LISTINGS);
-  const [selectedProperty, setSelectedProperty] = useState<PropertyListing | null>(null);
 
   const [selectedCity, setSelectedCity] = useState('Hyderabad');
   const [searchQuery, setSearchQuery] = useState('');
@@ -44,20 +43,6 @@ export function PropertiesPage() {
       ),
     );
 
-    if (selectedProperty && selectedProperty.id === id) {
-      setSelectedProperty((prev) =>
-        prev
-          ? {
-              ...prev,
-              contactState: {
-                status: 'unlocked',
-                phone: '+91 98450 88776',
-                revealQuotaRemaining: 3,
-              },
-            }
-          : null,
-      );
-    }
   };
 
   const quickFilterPills = [
@@ -300,11 +285,17 @@ export function PropertiesPage() {
           {/* Property Card 1: Lodha Bellevue */}
           <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-12 hover:shadow-md transition-shadow">
             <div className="md:col-span-5 relative h-64 md:h-full bg-slate-100 min-h-[240px]">
-              <img
-                src="/lodha_bellevue.jpg"
-                alt="Lodha Bellevue"
-                className="w-full h-full object-cover"
-              />
+              <Link
+                to="/properties/lodha-bellevue"
+                aria-label="View Lodha Bellevue details"
+                className="block h-full"
+              >
+                <img
+                  src="/lodha_bellevue.jpg"
+                  alt="Lodha Bellevue"
+                  className="w-full h-full object-cover"
+                />
+              </Link>
               <div className="absolute top-3 left-3 flex flex-col gap-1.5">
                 <span className="bg-amber-400 text-brand-ink text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
                   <span>⭐</span>
@@ -329,7 +320,12 @@ export function PropertiesPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h3 className="font-heading font-extrabold text-xl text-slate-900">
-                      3 &amp; 4 BHK Luxury Apartments in Lodha Bellevue
+                      <Link
+                        to="/properties/lodha-bellevue"
+                        className="transition-colors hover:text-primary"
+                      >
+                        3 &amp; 4 BHK Luxury Apartments in Lodha Bellevue
+                      </Link>
                     </h3>
                     <p className="text-xs text-slate-500 font-semibold mt-1">
                       By Lodha Group • 📍 HITEC City, Hyderabad
@@ -381,13 +377,12 @@ export function PropertiesPage() {
                 </span>
 
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedProperty(listings[0])}
+                  <Link
+                    to="/properties/lodha-bellevue"
                     className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold rounded-xl transition-colors cursor-pointer"
                   >
                     View Details
-                  </button>
+                  </Link>
 
                   <button
                     type="button"
@@ -404,11 +399,17 @@ export function PropertiesPage() {
           {/* Property Card 2: Prestige High Fields */}
           <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-12 hover:shadow-md transition-shadow">
             <div className="md:col-span-5 relative h-64 md:h-full bg-slate-100 min-h-[240px]">
-              <img
-                src="/prestige_high_fields.jpg"
-                alt="Prestige High Fields"
-                className="w-full h-full object-cover"
-              />
+              <Link
+                to="/properties/prestige-high-fields"
+                aria-label="View Prestige High Fields details"
+                className="block h-full"
+              >
+                <img
+                  src="/prestige_high_fields.jpg"
+                  alt="Prestige High Fields"
+                  className="w-full h-full object-cover"
+                />
+              </Link>
               <div className="absolute top-3 left-3">
                 <span className="bg-emerald-700 text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
                   <span>✓</span>
@@ -429,7 +430,12 @@ export function PropertiesPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h3 className="font-heading font-extrabold text-xl text-slate-900">
-                      3 BHK Independent Luxury Villa
+                      <Link
+                        to="/properties/prestige-high-fields"
+                        className="transition-colors hover:text-primary"
+                      >
+                        3 BHK Independent Luxury Villa
+                      </Link>
                     </h3>
                     <p className="text-xs text-slate-500 font-semibold mt-1">
                       Prestige High Fields • 📍 Gachibowli, Hyderabad
@@ -476,13 +482,12 @@ export function PropertiesPage() {
 
               <div className="flex flex-col gap-3 pt-3 border-t border-slate-100">
                 <div className="flex items-center justify-between">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedProperty(listings[0])}
+                  <Link
+                    to="/properties/prestige-high-fields"
                     className="text-xs text-brand-ink font-bold hover:underline cursor-pointer"
                   >
                     View Property Specifications →
-                  </button>
+                  </Link>
                   <button
                     type="button"
                     onClick={() => handleRevealContact(listings[0].id)}
@@ -536,11 +541,13 @@ export function PropertiesPage() {
                         <span className="text-[10px] font-black text-amber-900 bg-amber-100 px-2 py-0.5 rounded uppercase tracking-wider block w-fit mb-1">
                           Sponsored by {activeListingAd.advertiserName}
                         </span>
-                        <h3
-                          onClick={() => setSelectedProperty(listings[0])}
-                          className="font-heading font-extrabold text-xl text-slate-900 cursor-pointer hover:text-brand-ink"
-                        >
-                          {activeListingAd.headline}
+                        <h3 className="font-heading font-extrabold text-xl text-slate-900">
+                          <Link
+                            to="/properties/lodha-bellevue"
+                            className="transition-colors hover:text-primary"
+                          >
+                            {activeListingAd.headline}
+                          </Link>
                         </h3>
                         <p className="text-xs text-slate-500 font-semibold mt-1">
                           {activeListingAd.supportingText}
@@ -585,13 +592,12 @@ export function PropertiesPage() {
                   </div>
 
                   <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedProperty(listings[0])}
+                    <Link
+                      to="/properties/lodha-bellevue"
                       className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold rounded-xl transition-colors cursor-pointer"
                     >
                       View Details
-                    </button>
+                    </Link>
                     <a
                       href={activeListingAd.destination}
                       className="px-4 py-2 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors shadow-xs cursor-pointer no-underline flex items-center gap-1"
@@ -704,14 +710,6 @@ export function PropertiesPage() {
           />
         </aside>
       </div>
-
-      {/* Property Detail Modal */}
-      <PropertyDetailModal
-        property={selectedProperty}
-        isOpen={Boolean(selectedProperty)}
-        onClose={() => setSelectedProperty(null)}
-        onRevealContact={handleRevealContact}
-      />
     </div>
   );
 }

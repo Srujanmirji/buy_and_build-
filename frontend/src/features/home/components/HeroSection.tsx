@@ -160,18 +160,18 @@ export function HeroSection() {
       <img
         src="/user_villa_bg.jpg"
         alt="Modern Indian villa with construction materials ready for delivery"
-        className="absolute inset-x-0 top-0 -z-20 h-[440px] w-full object-cover object-[68%_center] opacity-30 sm:h-[620px] lg:inset-0 lg:h-full lg:object-center lg:opacity-100"
+        className="absolute inset-0 -z-20 h-full w-full object-cover object-[68%_center] opacity-55 lg:object-center lg:opacity-100"
       />
-      <div className="absolute inset-x-0 top-0 -z-10 h-[480px] bg-gradient-to-b from-surface/70 via-surface/90 to-surface sm:h-[660px] lg:hidden" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-surface/30 via-surface/55 to-surface/80 lg:hidden" />
 
       <div className="mx-auto grid max-w-[1440px] grid-cols-1 items-center px-4 py-8 sm:min-h-[720px] sm:px-8 sm:py-12 lg:grid-cols-12 lg:px-10 lg:py-16 xl:px-14">
         <div className="lg:col-span-6 xl:col-span-6">
           <h1 className="max-w-[610px] font-heading text-[2.4rem] font-extrabold leading-[1.02] tracking-[-0.05em] text-brand-ink min-[375px]:text-[2.65rem] sm:text-[4.5rem] sm:leading-[0.98] sm:tracking-[-0.055em] lg:text-[4.85rem] xl:text-[5.35rem]">
-            Build better.
+            Build <span className="text-primary">better.</span>
             <br />
-            Find faster.
+            Find <span className="text-primary">faster.</span>
             <br />
-            Live smarter.
+            Live <span className="text-primary">smarter.</span>
           </h1>
 
           <p className="mt-5 max-w-[520px] text-sm font-medium leading-6 text-on-surface-variant sm:mt-7 sm:text-lg sm:leading-7">

@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { Skeleton } from '@buybuild/ui/Skeleton';
 import { EmptyState } from '@buybuild/ui/EmptyState';
-import { MaterialDetailModal } from './components/MaterialDetailModal';
 import { MATERIALS_CATALOG } from './fixtures';
 import type { CartItem, MaterialSKU } from './types';
 import { formatINR } from '../../lib/formatters';
@@ -23,7 +22,6 @@ export function MaterialsPage() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
   const [isCheckoutSuccess, setIsCheckoutSuccess] = useState(false);
-  const [selectedSku, setSelectedSku] = useState<MaterialSKU | null>(null);
   const [deliveryPincode, setDeliveryPincode] = useState('560001');
   const [deliverySlot, setDeliverySlot] = useState('60-Min Instant Express');
   const [wishlist, setWishlist] = useState<string[]>([]);
@@ -620,14 +618,25 @@ export function MaterialsPage() {
                       </button>
 
                       {prod.imageUrl ? (
-                        <img
-                          src={prod.imageUrl}
-                          alt={prod.name}
-                          className="max-h-44 object-contain drop-shadow-sm cursor-pointer group-hover:scale-105 transition-transform duration-300"
-                          onClick={() => setSelectedSku(prod)}
-                        />
+                        <Link
+                          to={`/materials/${prod.id}`}
+                          aria-label={`View details for ${prod.name}`}
+                          className="flex h-full w-full items-center justify-center"
+                        >
+                          <img
+                            src={prod.imageUrl}
+                            alt={prod.name}
+                            className="max-h-44 object-contain drop-shadow-sm group-hover:scale-105 transition-transform duration-300"
+                          />
+                        </Link>
                       ) : (
-                        <span className="text-4xl">📦</span>
+                        <Link
+                          to={`/materials/${prod.id}`}
+                          aria-label={`View details for ${prod.name}`}
+                          className="text-4xl"
+                        >
+                          📦
+                        </Link>
                       )}
 
                       {/* QR Verified Badge Overlay */}
@@ -657,11 +666,13 @@ export function MaterialsPage() {
                           )}
                         </div>
 
-                        <h3
-                          onClick={() => setSelectedSku(prod)}
-                          className="font-heading font-black text-sm text-slate-900 leading-snug line-clamp-2 cursor-pointer hover:text-brand-ink"
-                        >
-                          {prod.name}
+                        <h3 className="font-heading font-black text-sm text-slate-900 leading-snug line-clamp-2">
+                          <Link
+                            to={`/materials/${prod.id}`}
+                            className="transition-colors hover:text-primary"
+                          >
+                            {prod.name}
+                          </Link>
                         </h3>
                         <p className="text-xs text-slate-500 font-medium line-clamp-1">
                           {prod.specification}
@@ -917,14 +928,6 @@ export function MaterialsPage() {
           </div>
         </div>
       )}
-
-      {/* Detail Modal */}
-      <MaterialDetailModal
-        sku={selectedSku}
-        isOpen={Boolean(selectedSku)}
-        onClose={() => setSelectedSku(null)}
-        onAddToCart={addToCart}
-      />
     </div>
   );
 }

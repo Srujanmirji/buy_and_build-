@@ -44,6 +44,16 @@ const AboutPage = lazy(() =>
 const ContactPage = lazy(() =>
   import('../features/legal/ContactPage').then((m) => ({ default: m.ContactPage })),
 );
+const PropertyDetailPage = lazy(() =>
+  import('../features/properties/PropertyDetailPage').then((m) => ({
+    default: m.PropertyDetailPage,
+  })),
+);
+const MaterialProductDetailPage = lazy(() =>
+  import('../features/materials/MaterialProductDetailPage').then((m) => ({
+    default: m.MaterialProductDetailPage,
+  })),
+);
 
 const AgentIntroPage = lazy(() =>
   import('../features/agent/pages/AgentIntroPage').then((m) => ({ default: m.AgentIntroPage })),
@@ -104,8 +114,16 @@ export const router = createBrowserRouter([
         element: <MaterialsPage />,
       },
       {
+        path: 'materials/:productId',
+        element: <MaterialProductDetailPage />,
+      },
+      {
         path: 'properties',
         element: <PropertiesPage />,
+      },
+      {
+        path: 'properties/:propertySlug',
+        element: <PropertyDetailPage />,
       },
       {
         path: 'services',
