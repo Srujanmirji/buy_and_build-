@@ -5,7 +5,12 @@ import { LocationPickerModal } from './LocationPickerModal';
 
 function BrandMark() {
   return (
-    <svg aria-hidden="true" className="h-7 w-7 text-amber-600" fill="none" viewBox="0 0 40 40">
+    <svg
+      aria-hidden="true"
+      className="h-6 w-6 text-brand-gold sm:h-7 sm:w-7"
+      fill="none"
+      viewBox="0 0 40 40"
+    >
       <path
         d="M5 18.5 20 6l15 12.5M9.5 17.5v16h21v-16M16 33.5v-9h8v9M27.5 8.5v6"
         stroke="currentColor"
@@ -64,32 +69,32 @@ export function MobileHeader() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 w-full items-center justify-between border-b border-outline-variant bg-white/95 px-4 backdrop-blur-xl md:hidden">
+    <header className="sticky top-0 z-40 flex h-14 w-full items-center justify-between border-b border-outline-variant bg-white/95 px-3 backdrop-blur-xl sm:h-16 sm:px-4 md:hidden">
       <Link
         to="/"
-        className="flex shrink-0 items-center gap-2 whitespace-nowrap font-heading text-lg font-extrabold tracking-[-0.035em] text-brand-ink"
+        className="flex shrink-0 items-center gap-1.5 whitespace-nowrap font-heading text-base font-extrabold tracking-[-0.035em] text-brand-ink sm:gap-2 sm:text-lg"
       >
         <BrandMark />
         <span className="whitespace-nowrap">Buy N Build</span>
       </Link>
 
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 items-center gap-1 sm:gap-2">
         <button
           type="button"
           onClick={() => setIsLocationModalOpen(true)}
           aria-label={`Current location: ${selectedCity}. Click to change or access location.`}
-          className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border border-outline-variant bg-white px-2.5 text-[11px] font-bold text-on-surface hover:border-primary-container/50"
+          className="inline-flex min-h-[36px] min-w-0 cursor-pointer items-center gap-1.5 rounded-lg border border-outline-variant bg-white px-2 text-[10px] font-bold text-on-surface hover:border-primary-container/50 sm:min-h-[38px] sm:px-2.5 sm:text-[11px]"
         >
           <span className="text-brand-green">
             <LocationIcon />
           </span>
-          <span>{selectedCity}</span>
+          <span className="max-w-[88px] truncate sm:max-w-[120px]">{selectedCity}</span>
         </button>
 
         <Link
           to="/auth"
           aria-label="Sign in"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-primary"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-primary sm:h-9 sm:w-9"
         >
           <AccountIcon />
         </Link>
