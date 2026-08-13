@@ -77,7 +77,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="bg-white border-t border-slate-200 shadow-[0px_-4px_20px_rgba(16,29,45,0.05)] fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 py-1 rounded-t-xl md:hidden"
+      className="fixed bottom-0 left-0 z-50 flex h-16 w-full items-center justify-around rounded-t-xl border-t border-slate-200 bg-white px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] shadow-[0px_-4px_20px_rgba(11,35,24,0.08)] md:hidden"
     >
       {items.map((item) => (
         <NavLink
@@ -85,7 +85,7 @@ export function BottomNav() {
           to={item.to}
           end={item.to === '/'}
           className={({ isActive }) =>
-            `flex flex-col items-center justify-center p-2 rounded-lg transition-colors min-h-[44px] min-w-[44px] text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+            `flex min-h-[52px] min-w-0 flex-1 flex-col items-center justify-center rounded-lg p-1.5 text-[11px] font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
               isActive
                 ? 'text-amber-800 font-bold bg-amber-50'
                 : 'text-slate-600 hover:bg-slate-100'
