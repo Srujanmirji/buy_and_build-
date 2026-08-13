@@ -181,7 +181,6 @@ export const AgentPropertyService = {
   },
 
   async saveDraftListing(listing: AgentPropertyListing): Promise<AgentPropertyListing> {
-    await new Promise((r) => setTimeout(r, 200));
     const list = this.loadProperties();
     const idx = list.findIndex((item) => item.id === listing.id);
 
@@ -201,7 +200,6 @@ export const AgentPropertyService = {
   },
 
   async uploadMediaSimulation(file: File): Promise<PropertyMediaItem> {
-    await new Promise((r) => setTimeout(r, 400));
     const mockUrl = URL.createObjectURL(file);
     return {
       id: `img-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
@@ -213,7 +211,6 @@ export const AgentPropertyService = {
   },
 
   async submitListingForReview(id: string): Promise<AgentPropertyListing> {
-    await new Promise((r) => setTimeout(r, 500));
     const list = this.loadProperties();
     const idx = list.findIndex((item) => item.id === id);
     if (idx < 0) throw new Error('Listing not found');
@@ -284,7 +281,7 @@ export const AgentPropertyService = {
     const codeNum = Math.floor(1000 + Math.random() * 9000);
 
     const duplicate: AgentPropertyListing = {
-      ...JSON.parse(JSON.stringify(original)),
+      ...structuredClone(original),
       id: newId,
       listingCode: `PROP-2026-${codeNum}`,
       status: 'draft',

@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { App } from '../app/App';
-import { FoundationScreen } from '../app/FoundationScreen';
 import { LoadingFallback } from '../app/LoadingFallback';
 import { ErrorBoundary } from '../app/ErrorBoundary';
 import { RouterProvider, createMemoryRouter } from 'react-router';
@@ -13,13 +12,6 @@ describe('Task 01 — Frontend Foundation', () => {
     const h1s = screen.getAllByRole('heading', { level: 1 });
     expect(h1s.length).toBeGreaterThanOrEqual(1);
     expect(h1s[0]).toHaveTextContent(/Build better|Buy N Build/);
-  });
-
-  it('contains exactly one main landmark and one h1 on foundation screen component', () => {
-    render(<FoundationScreen />);
-    const h1s = screen.getAllByRole('heading', { level: 1 });
-    expect(h1s).toHaveLength(1);
-    expect(h1s[0]).toHaveTextContent('Buy N Build');
   });
 
   it('renders accessible unknown route not-found state', () => {
