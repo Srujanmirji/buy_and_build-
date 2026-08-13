@@ -143,7 +143,7 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
               className="flex items-center gap-2 font-heading font-extrabold text-slate-900 text-base"
             >
               <span>Buy N Build</span>
-              <span className="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
+              <span className="bg-amber-500 text-brand-ink text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
                 AGENT CENTRE
               </span>
             </Link>
@@ -229,7 +229,7 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
                     onClick={() => onNavigateStep(step.id)}
                     className={`w-full text-left p-2.5 rounded-xl text-xs font-bold flex items-center gap-3 transition-colors cursor-pointer ${
                       isActive
-                        ? 'bg-amber-500 text-slate-950 font-black shadow-xs'
+                        ? 'bg-amber-500 text-brand-ink font-black shadow-xs'
                         : isCompleted
                           ? 'bg-emerald-50/60 text-emerald-900 hover:bg-emerald-100/60'
                           : 'text-slate-600 hover:bg-slate-100'

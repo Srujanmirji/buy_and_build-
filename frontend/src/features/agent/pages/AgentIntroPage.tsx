@@ -22,7 +22,7 @@ export function AgentIntroPage() {
               className="flex items-center gap-2 font-heading font-black text-slate-900 text-base"
             >
               <span>Buy N Build</span>
-              <span className="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
+              <span className="bg-amber-500 text-brand-ink text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
                 AGENT CENTRE
               </span>
             </Link>
@@ -46,7 +46,7 @@ export function AgentIntroPage() {
       </div>
 
       {/* Hero Section */}
-      <div className="bg-gradient-to-br from-[#053A35] via-[#044a44] to-[#02241f] text-white py-20 px-4 md:px-8 border-b border-emerald-950 relative overflow-hidden">
+      <div className="bg-gradient-to-br from-brand-ink via-brand-green-dark to-slate-950 text-white py-20 px-4 md:px-8 border-b border-emerald-950 relative overflow-hidden">
         <div className="max-w-5xl mx-auto text-center space-y-6 relative z-10">
           <Badge
             variant="primary"
@@ -67,7 +67,7 @@ export function AgentIntroPage() {
             <button
               type="button"
               onClick={() => navigate('/agent/onboarding/agent-type')}
-              className="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-slate-950 font-black px-8 py-3.5 rounded-xl shadow-lg transition-all hover:scale-102 cursor-pointer text-sm"
+              className="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-brand-ink font-black px-8 py-3.5 rounded-xl shadow-lg transition-all hover:scale-102 cursor-pointer text-sm"
             >
               Become an Agent →
             </button>

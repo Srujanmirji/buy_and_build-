@@ -117,8 +117,7 @@ export function SupportPage() {
   ];
 
   const filteredArticles = FAQ_ARTICLES.filter((article) => {
-    const matchesCategory =
-      selectedCategory === 'All' || article.category === selectedCategory;
+    const matchesCategory = selectedCategory === 'All' || article.category === selectedCategory;
     const matchesSearch =
       searchQuery === '' ||
       article.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -157,21 +156,25 @@ export function SupportPage() {
   return (
     <div className="bg-slate-50 min-h-screen pb-24" data-testid="support-page">
       {/* Premium Hero Search Banner */}
-      <div className="relative bg-gradient-to-br from-[#053A35] via-[#044a44] to-[#02241f] text-white py-20 px-4 md:px-8 border-b border-emerald-950 overflow-hidden">
+      <div className="relative bg-gradient-to-br from-brand-ink via-brand-green-dark to-slate-950 text-white py-20 px-4 md:px-8 border-b border-emerald-950 overflow-hidden">
         {/* Subtle Background Pattern Elements */}
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
+        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#F3EFE4_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
         <div className="absolute -top-24 -right-24 w-96 h-96 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative max-w-4xl mx-auto text-center space-y-6">
-          <Badge variant="primary" className="bg-emerald-800/90 text-emerald-200 border-emerald-700/80 px-3.5 py-1 text-xs font-bold tracking-wide uppercase">
+          <Badge
+            variant="primary"
+            className="bg-emerald-800/90 text-emerald-200 border-emerald-700/80 px-3.5 py-1 text-xs font-bold tracking-wide uppercase"
+          >
             🛡️ 24/7 BUY N BUILD HELP DESK
           </Badge>
           <h1 className="font-heading font-black text-3xl sm:text-4xl md:text-5xl tracking-tight leading-tight">
             How can we assist your build today?
           </h1>
           <p className="text-emerald-100/80 text-xs sm:text-sm md:text-base max-w-2xl mx-auto font-medium">
-            Search our verified knowledge base, explore topic guides, or submit a support ticket directly to our specialist team.
+            Search our verified knowledge base, explore topic guides, or submit a support ticket
+            directly to our specialist team.
           </p>
 
           {/* Search Bar */}
@@ -228,9 +231,13 @@ export function SupportPage() {
               📞
             </div>
             <div className="space-y-0.5">
-              <span className="text-[10px] font-black uppercase text-amber-700 tracking-wider">TOLL FREE HELPLINE</span>
+              <span className="text-[10px] font-black uppercase text-amber-700 tracking-wider">
+                TOLL FREE HELPLINE
+              </span>
               <h3 className="font-bold text-slate-900 text-base font-heading">+91 1800 123 4567</h3>
-              <p className="text-xs text-slate-500 font-medium">Available 24/7 across all Indian cities</p>
+              <p className="text-xs text-slate-500 font-medium">
+                Available 24/7 across all Indian cities
+              </p>
             </div>
           </Card>
 
@@ -239,9 +246,15 @@ export function SupportPage() {
               ✉️
             </div>
             <div className="space-y-0.5">
-              <span className="text-[10px] font-black uppercase text-emerald-700 tracking-wider">EMAIL ASSISTANCE</span>
-              <h3 className="font-bold text-slate-900 text-base font-heading">support@buybuild.in</h3>
-              <p className="text-xs text-slate-500 font-medium">Guaranteed response within 2 hours</p>
+              <span className="text-[10px] font-black uppercase text-emerald-700 tracking-wider">
+                EMAIL ASSISTANCE
+              </span>
+              <h3 className="font-bold text-slate-900 text-base font-heading">
+                support@buybuild.in
+              </h3>
+              <p className="text-xs text-slate-500 font-medium">
+                Guaranteed response within 2 hours
+              </p>
             </div>
           </Card>
         </div>
@@ -273,7 +286,9 @@ export function SupportPage() {
                     <h3 className="font-bold text-slate-900 text-base font-heading group-hover:text-emerald-700 transition-colors">
                       Orders &amp; Logistics
                     </h3>
-                    <Badge variant="neutral" className="text-[10px] bg-teal-50/50">14 Articles</Badge>
+                    <Badge variant="neutral" className="text-[10px] bg-teal-50/50">
+                      14 Articles
+                    </Badge>
                   </div>
                   <p className="text-slate-600 text-xs leading-relaxed">
                     Track material shipments, truck delivery schedules, and site unloading policies.
@@ -300,7 +315,9 @@ export function SupportPage() {
                     <h3 className="font-bold text-slate-900 text-base font-heading group-hover:text-amber-700 transition-colors">
                       Payments &amp; Billing
                     </h3>
-                    <Badge variant="neutral" className="text-[10px] bg-amber-50/50">18 Articles</Badge>
+                    <Badge variant="neutral" className="text-[10px] bg-amber-50/50">
+                      18 Articles
+                    </Badge>
                   </div>
                   <p className="text-slate-600 text-xs leading-relaxed">
                     GST tax invoices, Razorpay payment methods, bulk order rebates, and refunds.
@@ -327,10 +344,13 @@ export function SupportPage() {
                     <h3 className="font-bold text-slate-900 text-base font-heading group-hover:text-sky-700 transition-colors">
                       Seller &amp; Dealer Hub
                     </h3>
-                    <Badge variant="neutral" className="text-[10px] bg-sky-50/50">22 Articles</Badge>
+                    <Badge variant="neutral" className="text-[10px] bg-sky-50/50">
+                      22 Articles
+                    </Badge>
                   </div>
                   <p className="text-slate-600 text-xs leading-relaxed">
-                    Listing properties, managing material inventory, leads console, and seller badges.
+                    Listing properties, managing material inventory, leads console, and seller
+                    badges.
                   </p>
                 </div>
               </div>
@@ -354,7 +374,9 @@ export function SupportPage() {
                     <h3 className="font-bold text-slate-900 text-base font-heading group-hover:text-purple-700 transition-colors">
                       Account &amp; Security
                     </h3>
-                    <Badge variant="neutral" className="text-[10px] bg-purple-50/50">11 Articles</Badge>
+                    <Badge variant="neutral" className="text-[10px] bg-purple-50/50">
+                      11 Articles
+                    </Badge>
                   </div>
                   <p className="text-slate-600 text-xs leading-relaxed">
                     KYC document verification, contact reveal security, profile, and settings.
@@ -376,7 +398,8 @@ export function SupportPage() {
                 Help Guides &amp; Knowledge Base
               </h2>
               <p className="text-slate-600 text-xs md:text-sm mt-1">
-                Showing {filteredArticles.length} articles in category: <strong className="text-slate-900">{selectedCategory}</strong>
+                Showing {filteredArticles.length} articles in category:{' '}
+                <strong className="text-slate-900">{selectedCategory}</strong>
               </p>
             </div>
 
@@ -415,22 +438,27 @@ export function SupportPage() {
                   >
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
-                        <Badge variant="secondary" className="text-[10px] bg-slate-100 text-slate-700">
+                        <Badge
+                          variant="secondary"
+                          className="text-[10px] bg-slate-100 text-slate-700"
+                        >
                           {article.category}
                         </Badge>
-                        <span className="text-[11px] font-semibold text-slate-400">{article.readTime}</span>
+                        <span className="text-[11px] font-semibold text-slate-400">
+                          {article.readTime}
+                        </span>
                       </div>
 
                       <h3 className="font-bold text-slate-900 text-base font-heading leading-snug">
                         {article.title}
                       </h3>
-                      <p className="text-slate-600 text-xs leading-relaxed">
-                        {article.summary}
-                      </p>
+                      <p className="text-slate-600 text-xs leading-relaxed">{article.summary}</p>
 
                       {isOpen && (
                         <div className="mt-4 pt-4 border-t border-slate-100 text-slate-700 text-xs bg-slate-50 p-4 rounded-xl border border-slate-200/80 leading-relaxed animate-in fade-in duration-200">
-                          <strong className="block text-slate-900 font-bold mb-1.5 text-xs">Full Guide Details:</strong>
+                          <strong className="block text-slate-900 font-bold mb-1.5 text-xs">
+                            Full Guide Details:
+                          </strong>
                           {article.content}
                         </div>
                       )}
@@ -439,9 +467,7 @@ export function SupportPage() {
                     <div className="mt-6 pt-3 border-t border-slate-100 flex items-center justify-between">
                       <button
                         type="button"
-                        onClick={() =>
-                          setActiveArticleId(isOpen ? null : article.id)
-                        }
+                        onClick={() => setActiveArticleId(isOpen ? null : article.id)}
                         className="text-xs font-bold text-amber-600 hover:text-amber-700 flex items-center gap-1 cursor-pointer"
                       >
                         <span>{isOpen ? 'Hide Details' : 'Read Full Guide'}</span>
@@ -458,7 +484,8 @@ export function SupportPage() {
                   No help articles found matching "{searchQuery}".
                 </p>
                 <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                  Try searching for keywords like "orders", "KYC", "contact reveal", or reset your category filter.
+                  Try searching for keywords like "orders", "KYC", "contact reveal", or reset your
+                  category filter.
                 </p>
                 <button
                   type="button"
@@ -481,16 +508,22 @@ export function SupportPage() {
 
           <div className="border-b border-slate-100 pb-6 space-y-2">
             <div className="flex items-center gap-2">
-              <Badge variant="primary" className="bg-amber-500 text-slate-950 font-black border-amber-600">
+              <Badge
+                variant="primary"
+                className="bg-amber-500 text-brand-ink font-black border-amber-600"
+              >
                 DIRECT SUPPORT TICKET
               </Badge>
-              <span className="text-[11px] font-bold text-slate-400">Average Resolution: &lt; 2 Hours</span>
+              <span className="text-[11px] font-bold text-slate-400">
+                Average Resolution: &lt; 2 Hours
+              </span>
             </div>
             <h2 className="font-heading font-black text-2xl sm:text-3xl text-slate-900">
               Submit a Support Ticket
             </h2>
             <p className="text-slate-600 text-xs sm:text-sm">
-              Have an issue with a property listing, material shipment, or dealer payout? Fill in the details below.
+              Have an issue with a property listing, material shipment, or dealer payout? Fill in
+              the details below.
             </p>
           </div>
 
@@ -500,11 +533,17 @@ export function SupportPage() {
                 ✓
               </div>
               <div className="space-y-2">
-                <Badge variant="primary" className="bg-emerald-600 text-white border-emerald-700">TICKET CONFIRMED</Badge>
-                <h3 className="font-bold text-slate-900 text-xl font-heading">Support Ticket Generated</h3>
+                <Badge variant="primary" className="bg-emerald-600 text-white border-emerald-700">
+                  TICKET CONFIRMED
+                </Badge>
+                <h3 className="font-bold text-slate-900 text-xl font-heading">
+                  Support Ticket Generated
+                </h3>
                 <div className="inline-flex items-center gap-2 bg-white px-4 py-2 rounded-xl border border-emerald-200 shadow-2xs">
                   <span className="text-xs text-slate-500 font-bold">Reference ID:</span>
-                  <span className="text-sm font-black text-emerald-700 font-mono">{ticketSuccess.id}</span>
+                  <span className="text-sm font-black text-emerald-700 font-mono">
+                    {ticketSuccess.id}
+                  </span>
                   <button
                     type="button"
                     onClick={() => handleCopyTicket(ticketSuccess.id)}
@@ -514,7 +553,9 @@ export function SupportPage() {
                   </button>
                 </div>
                 <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed pt-1">
-                  Submitted at <strong className="text-slate-900">{ticketSuccess.submittedAt}</strong>. A dedicated Buy N Build support specialist has been assigned to your ticket.
+                  Submitted at{' '}
+                  <strong className="text-slate-900">{ticketSuccess.submittedAt}</strong>. A
+                  dedicated Buy N Build support specialist has been assigned to your ticket.
                 </p>
               </div>
 
@@ -608,7 +649,10 @@ export function SupportPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="contact-category" className="block text-xs font-bold text-slate-800">
+                  <label
+                    htmlFor="contact-category"
+                    className="block text-xs font-bold text-slate-800"
+                  >
                     Topic / Category
                   </label>
                   <select
@@ -618,9 +662,13 @@ export function SupportPage() {
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/60 bg-white"
                   >
                     <option value="General Query">General Query</option>
-                    <option value="Property Listings">Property Listings &amp; Contact Reveals</option>
+                    <option value="Property Listings">
+                      Property Listings &amp; Contact Reveals
+                    </option>
                     <option value="Material Orders">Material Orders &amp; Delivery Freight</option>
-                    <option value="Contractor Services">Local Services &amp; Trade Professionals</option>
+                    <option value="Contractor Services">
+                      Local Services &amp; Trade Professionals
+                    </option>
                     <option value="Billing & Payouts">Billing, GST Invoices &amp; Payouts</option>
                     <option value="Seller Account">Seller &amp; Dealer Verification</option>
                   </select>
@@ -647,7 +695,7 @@ export function SupportPage() {
                   type="submit"
                   variant="primary"
                   isLoading={isSubmitting}
-                  className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black px-8 py-3 rounded-xl shadow-md transition-all hover:scale-102 cursor-pointer"
+                  className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black px-8 py-3 rounded-xl shadow-md transition-all hover:scale-102 cursor-pointer"
                 >
                   Submit Support Ticket
                 </Button>

@@ -77,7 +77,7 @@ export function ListingModerationQueue({ items: initialItems }: ListingModeratio
             onClick={() => setActiveCategoryFilter('all')}
             className={`px-3 py-1.5 rounded-full text-xs font-black transition-all cursor-pointer border-none ${
               activeCategoryFilter === 'all'
-                ? 'bg-[#053A35] text-white shadow-xs'
+                ? 'bg-brand-ink text-white shadow-xs'
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
@@ -89,7 +89,7 @@ export function ListingModerationQueue({ items: initialItems }: ListingModeratio
             onClick={() => setActiveCategoryFilter('materials')}
             className={`px-3 py-1.5 rounded-full text-xs font-black transition-all cursor-pointer border border-slate-200 ${
               activeCategoryFilter === 'materials'
-                ? 'bg-amber-400 text-slate-950 shadow-xs'
+                ? 'bg-amber-400 text-brand-ink shadow-xs'
                 : 'bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
@@ -101,7 +101,7 @@ export function ListingModerationQueue({ items: initialItems }: ListingModeratio
             onClick={() => setActiveCategoryFilter('properties')}
             className={`px-3 py-1.5 rounded-full text-xs font-black transition-all cursor-pointer border border-slate-200 ${
               activeCategoryFilter === 'properties'
-                ? 'bg-[#053A35] text-white shadow-xs'
+                ? 'bg-brand-ink text-white shadow-xs'
                 : 'bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
@@ -215,7 +215,7 @@ export function ListingModerationQueue({ items: initialItems }: ListingModeratio
                       <button
                         type="button"
                         onClick={() => handleApprove(item.id)}
-                        className="px-4 py-1.5 bg-[#053A35] hover:bg-[#032924] text-white text-xs font-extrabold rounded-lg transition-colors cursor-pointer border-none shadow-xs"
+                        className="px-4 py-1.5 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-lg transition-colors cursor-pointer border-none shadow-xs"
                       >
                         Approve Listing
                       </button>
@@ -246,7 +246,7 @@ export function ListingModerationQueue({ items: initialItems }: ListingModeratio
                       <span>🚩</span>
                       <span>Flagged</span>
                     </span>
-                    <span className="bg-amber-400 text-slate-950 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full shadow-xs">
+                    <span className="bg-amber-400 text-brand-ink text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full shadow-xs">
                       Property
                     </span>
                   </div>
@@ -257,7 +257,7 @@ export function ListingModerationQueue({ items: initialItems }: ListingModeratio
                     <h3 className="font-heading font-extrabold text-base text-slate-900 leading-tight">
                       Luxury Penthouse - The Aura
                     </h3>
-                    <span className="font-black text-[#053A35] text-lg shrink-0">₹4.5Cr</span>
+                    <span className="font-black text-brand-ink text-lg shrink-0">₹4.5Cr</span>
                   </div>
 
                   <div className="space-y-1 text-xs text-slate-500 font-semibold">
@@ -283,7 +283,7 @@ export function ListingModerationQueue({ items: initialItems }: ListingModeratio
                 <button
                   type="button"
                   onClick={() => handleApprove('LST-8903-PR')}
-                  className="flex-1 py-2 bg-[#053A35] hover:bg-[#032924] text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
+                  className="flex-1 py-2 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
                 >
                   Approve
                 </button>
@@ -312,7 +312,7 @@ export function ListingModerationQueue({ items: initialItems }: ListingModeratio
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute top-3 right-3">
-                    <span className="bg-[#053A35] text-white text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full shadow-xs">
+                    <span className="bg-brand-ink text-white text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full shadow-xs">
                       Material
                     </span>
                   </div>
@@ -323,7 +323,7 @@ export function ListingModerationQueue({ items: initialItems }: ListingModeratio
                     <h3 className="font-heading font-extrabold text-base text-slate-900 leading-tight">
                       Premium Teak Wood Planks - Seasoned
                     </h3>
-                    <span className="font-black text-[#053A35] text-base shrink-0">₹2,400/cft</span>
+                    <span className="font-black text-brand-ink text-base shrink-0">₹2,400/cft</span>
                   </div>
 
                   <div className="space-y-1 text-xs text-slate-500 font-semibold pt-4">
@@ -343,7 +343,7 @@ export function ListingModerationQueue({ items: initialItems }: ListingModeratio
                 <button
                   type="button"
                   onClick={() => handleApprove('LST-8901-MT')}
-                  className="flex-1 py-2 bg-[#053A35] hover:bg-[#032924] text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
+                  className="flex-1 py-2 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
                 >
                   Approve
                 </button>
@@ -403,7 +403,7 @@ export function ListingModerationQueue({ items: initialItems }: ListingModeratio
                 <button
                   type="button"
                   onClick={() => handleApprove('srv-1')}
-                  className="flex-1 py-2 bg-[#053A35] hover:bg-[#032924] text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
+                  className="flex-1 py-2 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
                 >
                   Approve
                 </button>

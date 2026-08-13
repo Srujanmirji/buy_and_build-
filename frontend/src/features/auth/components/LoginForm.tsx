@@ -132,7 +132,7 @@ export function LoginForm({ onLoginSuccess, onStartOnboarding }: LoginFormProps)
           }}
           className={`flex-1 py-2 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
             activeTab === 'phone'
-              ? 'bg-amber-500 text-slate-950 shadow-xs'
+              ? 'bg-amber-500 text-brand-ink shadow-xs'
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
@@ -146,7 +146,7 @@ export function LoginForm({ onLoginSuccess, onStartOnboarding }: LoginFormProps)
           }}
           className={`flex-1 py-2 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
             activeTab === 'email'
-              ? 'bg-amber-500 text-slate-950 shadow-xs'
+              ? 'bg-amber-500 text-brand-ink shadow-xs'
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
@@ -160,7 +160,7 @@ export function LoginForm({ onLoginSuccess, onStartOnboarding }: LoginFormProps)
           }}
           className={`flex-1 py-2 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
             activeTab === 'demo'
-              ? 'bg-amber-500 text-slate-950 shadow-xs'
+              ? 'bg-amber-500 text-brand-ink shadow-xs'
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
@@ -204,7 +204,7 @@ export function LoginForm({ onLoginSuccess, onStartOnboarding }: LoginFormProps)
               <Button
                 type="submit"
                 variant="primary"
-                className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs py-3 border-none shadow-sm"
+                className="w-full bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs py-3 border-none shadow-sm"
               >
                 Send Verification OTP →
               </Button>
@@ -231,7 +231,7 @@ export function LoginForm({ onLoginSuccess, onStartOnboarding }: LoginFormProps)
               <Button
                 type="submit"
                 variant="primary"
-                className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs py-3 border-none shadow-sm"
+                className="w-full bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs py-3 border-none shadow-sm"
               >
                 Verify &amp; Continue →
               </Button>
@@ -318,7 +318,7 @@ export function LoginForm({ onLoginSuccess, onStartOnboarding }: LoginFormProps)
           <Button
             type="submit"
             variant="primary"
-            className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs py-3 border-none shadow-sm"
+            className="w-full bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs py-3 border-none shadow-sm"
           >
             Sign In with Email →
           </Button>
@@ -484,7 +484,7 @@ export function LoginForm({ onLoginSuccess, onStartOnboarding }: LoginFormProps)
                   type="submit"
                   variant="primary"
                   size="sm"
-                  className="bg-amber-500 text-slate-950 font-black border-none"
+                  className="bg-amber-500 text-brand-ink font-black border-none"
                 >
                   Send Reset Link
                 </Button>
@@ -499,7 +499,7 @@ export function LoginForm({ onLoginSuccess, onStartOnboarding }: LoginFormProps)
               <Button
                 variant="primary"
                 size="sm"
-                className="w-full bg-amber-500 text-slate-950 font-black border-none"
+                className="w-full bg-amber-500 text-brand-ink font-black border-none"
                 onClick={() => setForgotModalOpen(false)}
               >
                 Back to Sign In

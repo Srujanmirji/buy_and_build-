@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { HeroSection } from './components/HeroSection';
-import { CategoryDiscovery } from './components/CategoryDiscovery';
 import { FeaturedDiscovery } from './components/FeaturedDiscovery';
 import { HowItWorks } from './components/HowItWorks';
 import { PremiumBanner } from './components/PremiumBanner';
@@ -23,8 +22,7 @@ export function HomePage() {
   return (
     <div className="w-full">
       <HeroSection />
-      <CategoryDiscovery />
-      {/* Placement 1: Sponsored Banner below Marketplace cards */}
+      {/* Placement 1: Sponsored Banner below the hero */}
       <HomepageMarketplaceBanner campaign={HOMEPAGE_MARKETPLACE_BANNERS.find((b) => b.active)} />
       <FeaturedDiscovery />
       <HowItWorks />

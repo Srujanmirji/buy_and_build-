@@ -29,7 +29,7 @@ export function AgentLoginPage() {
             className="inline-flex items-center gap-2 font-heading font-black text-slate-900 text-xl"
           >
             <span>Buy N Build</span>
-            <span className="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
+            <span className="bg-amber-500 text-brand-ink text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
               AGENT CENTRE
             </span>
           </Link>
@@ -106,7 +106,7 @@ export function AgentLoginPage() {
           <Button
             type="submit"
             variant="primary"
-            className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black rounded-xl text-sm shadow-md cursor-pointer"
+            className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-brand-ink font-black rounded-xl text-sm shadow-md cursor-pointer"
           >
             Continue with {authMode === 'mobile' ? 'Mobile' : 'Email'} →
           </Button>

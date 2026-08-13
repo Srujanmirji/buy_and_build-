@@ -38,7 +38,7 @@ export function AuditLogView({ logs: _logs }: AuditLogViewProps) {
 
           <button
             type="button"
-            className="px-4 py-2 bg-[#053A35] hover:bg-[#032924] text-white font-extrabold text-xs rounded-xl transition-colors shadow-xs cursor-pointer border-none flex items-center gap-1.5"
+            className="px-4 py-2 bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs rounded-xl transition-colors shadow-xs cursor-pointer border-none flex items-center gap-1.5"
           >
             <span>📥</span>
             <span>Export CSV</span>
@@ -151,19 +151,19 @@ export function AuditLogView({ logs: _logs }: AuditLogViewProps) {
             </label>
             <div className="flex items-center gap-3 pt-1 text-xs font-bold">
               <label className="flex items-center gap-1.5 cursor-pointer">
-                <input type="checkbox" defaultChecked className="rounded text-[#053A35]" />
+                <input type="checkbox" defaultChecked className="rounded text-brand-ink" />
                 <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded text-[10px]">
                   Info
                 </span>
               </label>
               <label className="flex items-center gap-1.5 cursor-pointer">
-                <input type="checkbox" defaultChecked className="rounded text-[#053A35]" />
+                <input type="checkbox" defaultChecked className="rounded text-brand-ink" />
                 <span className="bg-amber-100 text-amber-900 px-2 py-0.5 rounded text-[10px]">
                   Warn
                 </span>
               </label>
               <label className="flex items-center gap-1.5 cursor-pointer">
-                <input type="checkbox" defaultChecked className="rounded text-[#053A35]" />
+                <input type="checkbox" defaultChecked className="rounded text-brand-ink" />
                 <span className="bg-red-100 text-red-700 px-2 py-0.5 rounded text-[10px]">
                   Crit
                 </span>

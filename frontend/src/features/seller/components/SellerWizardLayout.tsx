@@ -100,7 +100,7 @@ export function SellerWizardLayout({
                     disabled={!isCompleted && !isActive}
                     className={`w-full p-2.5 rounded-xl text-xs font-bold flex items-center gap-3 transition-colors text-left ${
                       isActive
-                        ? 'bg-amber-500 text-slate-950 font-black shadow-sm'
+                        ? 'bg-amber-500 text-brand-ink font-black shadow-sm'
                         : isCompleted
                           ? 'bg-emerald-50 text-emerald-950 hover:bg-emerald-100 cursor-pointer'
                           : 'text-slate-400 cursor-not-allowed'

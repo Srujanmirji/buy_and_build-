@@ -66,7 +66,7 @@ export function DevLoginPage() {
               setSession(DEMO_USER, 'buyer');
               window.location.href = '/agent/earnings';
             }}
-            className="w-full bg-amber-500 text-slate-950 font-black text-sm rounded-xl border-none"
+            className="w-full bg-amber-500 text-brand-ink font-black text-sm rounded-xl border-none"
           >
             Approved agent &rarr; referral earnings
           </Button>

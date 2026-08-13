@@ -130,7 +130,7 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
             variant="primary"
             onClick={handleDetectLocation}
             disabled={isDetecting}
-            className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs py-3.5 border-none shadow-sm flex items-center justify-center gap-2"
+            className="w-full bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs py-3.5 border-none shadow-sm flex items-center justify-center gap-2"
           >
             {isDetecting ? (
               <>

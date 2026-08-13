@@ -34,7 +34,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
               className="flex items-center gap-2 font-heading font-black text-white text-base"
             >
               <span>Buy N Build</span>
-              <span className="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
+              <span className="bg-amber-500 text-brand-ink text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
                 WORKSPACE
               </span>
             </Link>
@@ -67,7 +67,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
                 variant="primary"
                 size="sm"
                 onClick={() => navigate('/agent/listings/new')}
-                className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs px-4 py-2 rounded-xl shadow-md border-none cursor-pointer"
+                className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-4 py-2 rounded-xl shadow-md border-none cursor-pointer"
               >
                 + Add Property
               </Button>
@@ -102,7 +102,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
               to="/agent/dashboard"
               className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
                 isActive('/agent/dashboard')
-                  ? 'bg-amber-500 text-slate-950 shadow-xs font-black'
+                  ? 'bg-amber-500 text-brand-ink shadow-xs font-black'
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
@@ -113,7 +113,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
               to="/agent/listings"
               className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
                 location.pathname.startsWith('/agent/listings')
-                  ? 'bg-amber-500 text-slate-950 shadow-xs font-black'
+                  ? 'bg-amber-500 text-brand-ink shadow-xs font-black'
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
@@ -124,7 +124,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
               to="/agent/earnings"
               className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
                 isActive('/agent/earnings')
-                  ? 'bg-amber-500 text-slate-950 shadow-xs font-black'
+                  ? 'bg-amber-500 text-brand-ink shadow-xs font-black'
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
             >

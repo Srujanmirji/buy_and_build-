@@ -717,7 +717,7 @@ export function Footer() {
         <div className="space-y-3">
           <Link
             to="/"
-            className="text-xl font-extrabold font-heading text-[#053A35] tracking-tight flex items-center gap-2"
+            className="text-xl font-extrabold font-heading text-brand-ink tracking-tight flex items-center gap-2"
           >
             <span>Buy N Build</span>
           </Link>
@@ -818,7 +818,7 @@ export function Footer() {
   return (
     <footer className="bg-slate-50 border-t border-slate-200 mt-auto py-12 px-4 sm:px-6 lg:px-8 text-slate-600 text-xs">
       {/* 24/7 Support & Help Center Banner across ALL pages */}
-      <div className="max-w-7xl mx-auto mb-10 p-6 bg-gradient-to-r from-[#053A35] via-teal-900 to-[#032924] rounded-2xl text-white shadow-md flex flex-col md:flex-row items-center justify-between gap-6 border border-emerald-950">
+      <div className="max-w-7xl mx-auto mb-10 p-6 bg-gradient-to-r from-brand-ink via-teal-900 to-slate-950 rounded-2xl text-white shadow-md flex flex-col md:flex-row items-center justify-between gap-6 border border-emerald-950">
         <div className="space-y-1 text-center md:text-left">
           <div className="flex items-center justify-center md:justify-start gap-2">
             <span className="bg-emerald-800 text-emerald-200 font-bold text-[10px] uppercase px-2.5 py-0.5 rounded-full border border-emerald-700">
@@ -841,7 +841,7 @@ export function Footer() {
           </div>
           <Link
             to="/support"
-            className="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black px-5 py-2.5 rounded-xl transition-all shadow-xs whitespace-nowrap cursor-pointer hover:scale-102 w-full sm:w-auto text-center"
+            className="bg-amber-500 hover:bg-amber-600 text-brand-ink text-xs font-black px-5 py-2.5 rounded-xl transition-all shadow-xs whitespace-nowrap cursor-pointer hover:scale-102 w-full sm:w-auto text-center"
           >
             Visit Support &amp; Help Center →
           </Link>

@@ -45,7 +45,7 @@ export function StatusStep({ application, onUpdateInfo, onCompleteBusiness }: St
               onClick={() => setCurrentStatus(st)}
               className={`px-2 py-1 rounded text-[10px] font-bold uppercase transition-colors ${
                 currentStatus === st
-                  ? 'bg-[#053A35] text-white'
+                  ? 'bg-brand-ink text-white'
                   : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-200'
               }`}
             >
@@ -137,7 +137,7 @@ export function StatusStep({ application, onUpdateInfo, onCompleteBusiness }: St
                   currentStatus === 'full_approved'
                     ? 'bg-emerald-600 text-white'
                     : currentStatus === 'under_review'
-                      ? 'bg-amber-400 text-slate-950 font-black ring-2 ring-amber-200'
+                      ? 'bg-amber-400 text-brand-ink font-black ring-2 ring-amber-200'
                       : 'bg-slate-300 text-slate-700'
                 }`}
               >
@@ -223,7 +223,7 @@ export function StatusStep({ application, onUpdateInfo, onCompleteBusiness }: St
                 <Button
                   variant="primary"
                   size="sm"
-                  className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs border-none"
+                  className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs border-none"
                 >
                   List a Property
                 </Button>
@@ -261,7 +261,7 @@ export function StatusStep({ application, onUpdateInfo, onCompleteBusiness }: St
                 <Button
                   variant="primary"
                   size="sm"
-                  className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs border-none"
+                  className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs border-none"
                 >
                   Add Material Product
                 </Button>

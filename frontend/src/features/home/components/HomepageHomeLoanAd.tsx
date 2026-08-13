@@ -13,7 +13,7 @@ export function HomepageHomeLoanAd({ campaign }: HomepageHomeLoanAdProps) {
     <section
       role="region"
       aria-label={`Home Loan Advertisement by ${campaign.advertiserName}`}
-      className="my-6 bg-gradient-to-r from-[#053A35] via-teal-900 to-[#032924] rounded-2xl p-6 text-white shadow-sm border border-emerald-950"
+      className="my-6 bg-gradient-to-r from-brand-ink via-teal-900 to-slate-950 rounded-2xl p-6 text-white shadow-sm border border-emerald-950"
       data-testid="homepage-home-loan-ad"
     >
       <div className="flex flex-col md:flex-row items-center justify-between gap-6">
@@ -22,7 +22,7 @@ export function HomepageHomeLoanAd({ campaign }: HomepageHomeLoanAdProps) {
             <Badge
               variant="secondary"
               shape="pill"
-              className="bg-amber-400 text-slate-950 text-[9px] uppercase font-black"
+              className="bg-amber-400 text-brand-ink text-[9px] uppercase font-black"
             >
               {campaign.disclosureLabel}
             </Badge>
@@ -47,7 +47,7 @@ export function HomepageHomeLoanAd({ campaign }: HomepageHomeLoanAdProps) {
           <Button
             variant="primary"
             size="sm"
-            className="w-full md:w-auto bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs px-6 py-3 border-none"
+            className="w-full md:w-auto bg-amber-400 hover:bg-amber-500 text-brand-ink font-black text-xs px-6 py-3 border-none"
           >
             {campaign.ctaLabel || 'Learn More'} →
           </Button>

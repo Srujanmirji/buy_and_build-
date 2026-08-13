@@ -53,7 +53,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
   return (
     <div className="space-y-8" data-testid="step-review">
       <div className="border-b border-slate-200 pb-4">
-        <Badge variant="primary" className="bg-amber-500 text-slate-950 font-black mb-2">
+        <Badge variant="primary" className="bg-amber-500 text-brand-ink font-black mb-2">
           STEP 9 OF 9
         </Badge>
         <h2 className="font-heading font-black text-2xl text-slate-900">
@@ -423,7 +423,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
             size="sm"
             disabled={!allDeclarationsChecked || isSubmitting}
             onClick={() => setShowConfirmModal(true)}
-            className="text-xs font-black bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-slate-950 px-8 py-2.5 rounded-xl border-none shadow-md cursor-pointer"
+            className="text-xs font-black bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-brand-ink px-8 py-2.5 rounded-xl border-none shadow-md cursor-pointer"
           >
             Submit Agent Application 🎉
           </Button>
@@ -461,7 +461,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
                 size="sm"
                 isLoading={isSubmitting}
                 onClick={handleExecuteSubmit}
-                className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-slate-950"
+                className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink"
               >
                 Confirm &amp; Submit Application
               </Button>

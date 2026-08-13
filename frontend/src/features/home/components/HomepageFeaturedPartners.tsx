@@ -54,7 +54,7 @@ export function HomepageFeaturedPartners({ campaigns }: HomepageFeaturedPartners
                 <span className="text-[9px] font-black text-amber-900 bg-amber-100 px-1.5 py-0.5 rounded uppercase tracking-wider block w-fit mx-auto mb-1">
                   {partner.disclosureLabel}
                 </span>
-                <h4 className="font-heading font-extrabold text-xs text-slate-900 leading-snug group-hover:text-[#053A35]">
+                <h4 className="font-heading font-extrabold text-xs text-slate-900 leading-snug group-hover:text-brand-ink">
                   {partner.advertiserName}
                 </h4>
                 <p className="text-[11px] text-slate-500 font-medium line-clamp-1 mt-0.5">

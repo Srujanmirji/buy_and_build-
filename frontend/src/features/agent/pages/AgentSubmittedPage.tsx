@@ -123,7 +123,7 @@ export function AgentSubmittedPage() {
             type="button"
             variant="primary"
             onClick={() => navigate('/agent/application-status')}
-            className="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-slate-950 font-black px-6 py-3 rounded-xl text-xs shadow-md cursor-pointer"
+            className="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-brand-ink font-black px-6 py-3 rounded-xl text-xs shadow-md cursor-pointer"
           >
             View Application Status →
           </Button>

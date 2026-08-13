@@ -26,7 +26,7 @@ export function UsersManager() {
           </button>
           <button
             type="button"
-            className="px-4 py-2 bg-[#053A35] hover:bg-[#032924] text-white font-extrabold text-xs rounded-xl transition-colors shadow-xs cursor-pointer border-none"
+            className="px-4 py-2 bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs rounded-xl transition-colors shadow-xs cursor-pointer border-none"
           >
             Export Data
           </button>
@@ -130,7 +130,7 @@ export function UsersManager() {
               onClick={() => setSelectedUser('USR-9982')}
               className={`p-4 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-4 ${
                 selectedUser === 'USR-9982'
-                  ? 'bg-emerald-50/60 border-[#053A35] shadow-xs'
+                  ? 'bg-emerald-50/60 border-brand-ink shadow-xs'
                   : 'bg-white border-slate-200/80 hover:bg-slate-50'
               }`}
             >
@@ -162,7 +162,7 @@ export function UsersManager() {
               onClick={() => setSelectedUser('USR-8741')}
               className={`p-4 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-4 ${
                 selectedUser === 'USR-8741'
-                  ? 'bg-emerald-50/60 border-[#053A35] shadow-xs'
+                  ? 'bg-emerald-50/60 border-brand-ink shadow-xs'
                   : 'bg-white border-slate-200/80 hover:bg-slate-50'
               }`}
             >
@@ -193,7 +193,7 @@ export function UsersManager() {
               onClick={() => setSelectedUser('USR-5542')}
               className={`p-4 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-4 ${
                 selectedUser === 'USR-5542'
-                  ? 'bg-emerald-50/60 border-[#053A35] shadow-xs'
+                  ? 'bg-emerald-50/60 border-brand-ink shadow-xs'
                   : 'bg-white border-slate-200/80 hover:bg-slate-50'
               }`}
             >
@@ -225,7 +225,7 @@ export function UsersManager() {
         {/* Right Detail Inspection Pane */}
         <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-6">
           <div className="text-center space-y-3 border-b border-slate-100 pb-5">
-            <div className="w-20 h-20 rounded-full bg-[#053A35] text-white font-black text-2xl flex items-center justify-center mx-auto shadow-md">
+            <div className="w-20 h-20 rounded-full bg-brand-ink text-white font-black text-2xl flex items-center justify-center mx-auto shadow-md">
               RR
             </div>
             <div>
@@ -256,7 +256,7 @@ export function UsersManager() {
               </div>
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
                 <span className="text-[10px] text-slate-400 font-bold block">Est. Trans. Vol.</span>
-                <span className="text-base font-black text-[#053A35]">₹4.2Cr</span>
+                <span className="text-base font-black text-brand-ink">₹4.2Cr</span>
               </div>
             </div>
           </div>

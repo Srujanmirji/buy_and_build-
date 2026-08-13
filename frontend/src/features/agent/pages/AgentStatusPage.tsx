@@ -49,7 +49,7 @@ export function AgentStatusPage() {
             className="flex items-center gap-2 font-heading font-black text-slate-900 text-lg"
           >
             <span>Buy N Build</span>
-            <span className="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
+            <span className="bg-amber-500 text-brand-ink text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
               AGENT CENTRE
             </span>
           </Link>
@@ -140,7 +140,7 @@ export function AgentStatusPage() {
                   type="button"
                   variant="primary"
                   onClick={() => alert('Opening Create First Property Listing Modal')}
-                  className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs px-5 py-2.5 rounded-xl cursor-pointer"
+                  className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-5 py-2.5 rounded-xl cursor-pointer"
                 >
                   ➕ Create First Property
                 </Button>
@@ -199,7 +199,7 @@ export function AgentStatusPage() {
                 type="button"
                 variant="primary"
                 onClick={() => navigate('/agent/onboarding/rera-agency')}
-                className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs px-6 py-2.5 rounded-xl cursor-pointer"
+                className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-6 py-2.5 rounded-xl cursor-pointer"
               >
                 Update Documents &amp; Re-submit →
               </Button>
@@ -238,7 +238,7 @@ export function AgentStatusPage() {
                 type="button"
                 variant="primary"
                 onClick={() => navigate('/agent/onboarding/agent-type')}
-                className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs px-6 py-2.5 rounded-xl cursor-pointer"
+                className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-6 py-2.5 rounded-xl cursor-pointer"
               >
                 Resume Application →
               </Button>

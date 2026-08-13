@@ -55,7 +55,7 @@ export function AdsManagerView() {
         <div>
           <div className="flex items-center gap-2">
             <span className="text-2xl">📢</span>
-            <h2 className="font-heading font-black text-xl text-[#053A35]">
+            <h2 className="font-heading font-black text-xl text-brand-ink">
               Ad Campaigns &amp; Hero Background Manager
             </h2>
           </div>
@@ -67,7 +67,7 @@ export function AdsManagerView() {
 
         <Button
           variant="primary"
-          className="bg-[#053A35] hover:bg-[#032924] text-white font-extrabold text-xs py-3 px-5 rounded-2xl cursor-pointer"
+          className="bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs py-3 px-5 rounded-2xl cursor-pointer"
           onClick={() => setIsCreateModalOpen(true)}
         >
           ➕ Create New Ad Campaign
@@ -182,7 +182,7 @@ export function AdsManagerView() {
                     <span className="text-slate-400 block text-[10px] font-black uppercase">
                       Placement
                     </span>
-                    <span className="text-[#053A35] font-bold">{ad.placement}</span>
+                    <span className="text-brand-ink font-bold">{ad.placement}</span>
                   </div>
                   <div>
                     <span className="text-slate-400 block text-[10px] font-black uppercase">
@@ -236,7 +236,7 @@ export function AdsManagerView() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. UltraTech Super Cement Factory Direct Deal"
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-[#053A35]"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-brand-ink"
             />
           </div>
 
@@ -250,7 +250,7 @@ export function AdsManagerView() {
               value={subtitle}
               onChange={(e) => setSubtitle(e.target.value)}
               placeholder="e.g. Direct mill dispatch OPC 53 Grade bags delivered in 60 minutes with QR code verification."
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-[#053A35]"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-brand-ink"
             />
           </div>
 
@@ -264,7 +264,7 @@ export function AdsManagerView() {
                 value={badgeText}
                 onChange={(e) => setBadgeText(e.target.value)}
                 placeholder="e.g. ⚡ 60-MIN EXPRESS DISPATCH"
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-[#053A35]"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-brand-ink"
               />
             </div>
 
@@ -275,7 +275,7 @@ export function AdsManagerView() {
                 value={advertiserName}
                 onChange={(e) => setAdvertiserName(e.target.value)}
                 placeholder="e.g. UltraTech Cement Ltd"
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-[#053A35]"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-brand-ink"
               />
             </div>
           </div>
@@ -291,14 +291,14 @@ export function AdsManagerView() {
                   value={ctaText}
                   onChange={(e) => setCtaText(e.target.value)}
                   placeholder="e.g. Get Quote"
-                  className="w-1/2 bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-[#053A35]"
+                  className="w-1/2 bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-brand-ink"
                 />
                 <input
                   type="text"
                   value={ctaLink}
                   onChange={(e) => setCtaLink(e.target.value)}
                   placeholder="#link"
-                  className="w-1/2 bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-[#053A35]"
+                  className="w-1/2 bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-brand-ink"
                 />
               </div>
             </div>
@@ -310,7 +310,7 @@ export function AdsManagerView() {
               <select
                 value={placement}
                 onChange={(e) => setPlacement(e.target.value as AdBanner['placement'])}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-[#053A35]"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-brand-ink"
               >
                 <option value="materials_hero">Materials Page Hero Section</option>
                 <option value="home_banner">Homepage Main Banner</option>
@@ -325,7 +325,7 @@ export function AdsManagerView() {
               <select
                 value={bgType}
                 onChange={(e) => setBgType(e.target.value as AdBanner['bgType'])}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-[#053A35]"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-brand-ink"
               >
                 <option value="video">Video Background (MP4)</option>
                 <option value="image">Image Background (JPG/PNG)</option>
@@ -342,7 +342,7 @@ export function AdsManagerView() {
                 value={bgValue}
                 onChange={(e) => setBgValue(e.target.value)}
                 placeholder="e.g. /Architectural_construction_time.mp4 or /hero_house_bg.jpg"
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-[#053A35]"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-brand-ink"
               />
             </div>
           </div>
@@ -358,7 +358,7 @@ export function AdsManagerView() {
 
             <button
               type="submit"
-              className="px-5 py-2.5 bg-[#053A35] hover:bg-[#032924] text-white font-extrabold text-xs rounded-xl shadow-xs border-none cursor-pointer"
+              className="px-5 py-2.5 bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs rounded-xl shadow-xs border-none cursor-pointer"
             >
               Publish &amp; Launch Campaign
             </button>

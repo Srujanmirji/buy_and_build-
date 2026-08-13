@@ -3,7 +3,7 @@ import { Button } from '@buybuild/ui/Button';
 
 export function PremiumBanner() {
   return (
-    <section className="py-20 px-4 sm:px-6 lg:px-8 bg-[#091322] text-white overflow-hidden">
+    <section className="py-20 px-4 sm:px-6 lg:px-8 bg-brand-ink text-white overflow-hidden">
       <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
         {/* Left Side Copy */}
         <div className="lg:col-span-7 space-y-6">
@@ -28,7 +28,7 @@ export function PremiumBanner() {
               <Button
                 variant="primary"
                 size="lg"
-                className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black border-none px-8 py-3.5 shadow-lg"
+                className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black border-none px-8 py-3.5 shadow-lg"
               >
                 Get Premium — ₹499/month
               </Button>

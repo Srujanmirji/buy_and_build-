@@ -191,7 +191,7 @@ export function SellingTypeStep({
                   onClick={() => setFormData({ ...formData, propertySubRole: role })}
                   className={`p-2.5 rounded-lg border text-xs font-bold transition-colors ${
                     formData.propertySubRole === role
-                      ? 'bg-amber-500 text-slate-950 font-black border-amber-500 shadow-sm'
+                      ? 'bg-amber-500 text-brand-ink font-black border-amber-500 shadow-sm'
                       : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                   }`}
                 >
@@ -207,7 +207,8 @@ export function SellingTypeStep({
                     🏢 Real Estate Agent / Broker Verification Track
                   </span>
                   <p className="text-slate-600 font-medium">
-                    Real Estate Agents receive dedicated RERA verification, agent badges, and a custom public profile.
+                    Real Estate Agents receive dedicated RERA verification, agent badges, and a
+                    custom public profile.
                   </p>
                 </div>
                 <a
@@ -241,7 +242,7 @@ export function SellingTypeStep({
                   onClick={() => setFormData({ ...formData, serviceSubRole: role })}
                   className={`p-2.5 rounded-lg border text-xs font-bold transition-colors ${
                     formData.serviceSubRole === role
-                      ? 'bg-amber-500 text-slate-950 font-black border-amber-500 shadow-sm'
+                      ? 'bg-amber-500 text-brand-ink font-black border-amber-500 shadow-sm'
                       : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                   }`}
                 >
@@ -272,7 +273,7 @@ export function SellingTypeStep({
                   onClick={() => setFormData({ ...formData, materialSubRole: role })}
                   className={`p-2.5 rounded-lg border text-xs font-bold transition-colors ${
                     formData.materialSubRole === role
-                      ? 'bg-amber-500 text-slate-950 font-black border-amber-500 shadow-sm'
+                      ? 'bg-amber-500 text-brand-ink font-black border-amber-500 shadow-sm'
                       : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                   }`}
                 >
@@ -309,7 +310,7 @@ export function SellingTypeStep({
             type="submit"
             variant="primary"
             size="sm"
-            className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-slate-950 px-6 border-none"
+            className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink px-6 border-none"
           >
             Continue →
           </Button>

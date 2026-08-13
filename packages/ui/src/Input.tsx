@@ -19,7 +19,7 @@ export function Input({
   const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
 
   const baseInputStyles =
-    'w-full min-h-[44px] h-12 px-3 border rounded-lg bg-surface text-on-surface text-base transition-colors focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed';
+    'w-full min-h-[44px] h-12 px-3 border rounded-xl bg-surface-container-lowest text-on-surface text-base transition-colors focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed';
 
   const stateStyles = error
     ? 'border-2 border-error bg-error-container text-on-error-container focus:border-error focus:ring-1 focus:ring-error'

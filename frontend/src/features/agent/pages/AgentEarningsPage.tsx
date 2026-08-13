@@ -165,7 +165,7 @@ export function AgentEarningsPage() {
             size="md"
             disabled={!gate.ok}
             onClick={handleWithdraw}
-            className="mt-4 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs px-6 rounded-xl border-none"
+            className="mt-4 bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-6 rounded-xl border-none"
           >
             Request withdrawal
           </Button>

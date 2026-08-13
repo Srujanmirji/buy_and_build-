@@ -6,9 +6,59 @@ import { useSession } from '../lib/sessionStore';
 import { LocationPickerModal } from './LocationPickerModal';
 import { PropertiesMegaMenu } from './PropertiesMegaMenu';
 
+function BrandMark() {
+  return (
+    <svg aria-hidden="true" className="h-9 w-9 text-brand-gold" fill="none" viewBox="0 0 40 40">
+      <path
+        d="M5 18.5 20 6l15 12.5"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="3.2"
+      />
+      <path
+        d="M9.5 17.5v16h21v-16M16 33.5v-9h8v9"
+        stroke="currentColor"
+        strokeLinejoin="round"
+        strokeWidth="3.2"
+      />
+      <path d="M27.5 8.5v6" stroke="currentColor" strokeLinecap="round" strokeWidth="3.2" />
+    </svg>
+  );
+}
+
+function LocationIcon() {
+  return (
+    <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24">
+      <path
+        d="M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0Z"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.8"
+      />
+      <circle cx="12" cy="10" r="2.2" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
+  );
+}
+
+function ChevronIcon() {
+  return (
+    <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24">
+      <path
+        d="m7.5 9.5 4.5 4.5 4.5-4.5"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.8"
+      />
+    </svg>
+  );
+}
+
 export function Header() {
   const session = useSession();
-  const [selectedCity, setSelectedCity] = useState(getStoredCity());
+  const [selectedCity, setSelectedCity] = useState(getStoredCity);
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [isPropertiesMenuOpen, setIsPropertiesMenuOpen] = useState(false);
   const location = useLocation();
@@ -41,28 +91,24 @@ export function Header() {
   return (
     <header
       onMouseLeave={() => setIsPropertiesMenuOpen(false)}
-      className="hidden md:flex sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm w-full relative"
+      className="relative sticky top-0 z-50 hidden w-full border-b border-outline-variant bg-white/95 backdrop-blur-xl md:flex"
     >
-      <div className="max-w-7xl mx-auto px-6 h-16 w-full flex items-center justify-between gap-6">
+      <div className="mx-auto flex h-20 w-full max-w-[1440px] items-center justify-between gap-8 px-8 lg:px-10 xl:px-14">
         {/* Left: Brand */}
         <div className="flex items-center gap-6 shrink-0">
           <Link
             to="/"
             aria-label="Buy N Build"
-            className="text-xl lg:text-2xl font-black font-heading text-slate-900 tracking-tight flex items-center gap-2.5 whitespace-nowrap shrink-0"
+            className="flex shrink-0 items-center gap-2.5 whitespace-nowrap font-heading text-xl font-extrabold tracking-[-0.035em] text-brand-ink lg:text-2xl"
           >
-            <span className="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-black text-lg shadow-sm shrink-0">
-              🏠
-            </span>
-            <span className="text-slate-900 font-extrabold whitespace-nowrap leading-none">
-              Buy N Build
-            </span>
+            <BrandMark />
+            <span className="whitespace-nowrap leading-none">Buy N Build</span>
           </Link>
         </div>
 
         {/* Center: Primary Navigation Links */}
         <nav
-          className="flex items-center gap-5 h-16 whitespace-nowrap"
+          className="flex h-20 items-center gap-7 whitespace-nowrap lg:gap-10"
           aria-label="Main Navigation"
         >
           {navItems.map((item) => {
@@ -80,17 +126,15 @@ export function Header() {
                       setIsPropertiesMenuOpen((prev) => !prev);
                     }}
                     className={({ isActive }) =>
-                      `h-full flex items-center text-xs sm:text-sm font-semibold transition-colors border-b-2 px-1 gap-1 cursor-pointer ${
+                      `flex h-full cursor-pointer items-center gap-1 border-b-2 px-1 text-sm font-semibold transition-colors ${
                         isActive || isPropertiesMenuOpen
-                          ? 'border-amber-500 text-slate-950 font-bold'
-                          : 'border-transparent text-slate-600 hover:text-slate-900'
+                          ? 'border-primary-container font-bold text-primary'
+                          : 'border-transparent text-on-surface-variant hover:text-primary'
                       }`
                     }
                   >
                     <span>{item.label}</span>
-                    <span aria-hidden="true" className="text-[10px] text-slate-400">
-                      ▼
-                    </span>
+                    <ChevronIcon />
                   </NavLink>
                 </div>
               );
@@ -101,10 +145,10 @@ export function Header() {
                 key={item.label}
                 to={item.to}
                 className={({ isActive }) =>
-                  `h-full flex items-center text-xs sm:text-sm font-semibold transition-colors border-b-2 px-1 ${
+                  `flex h-full items-center border-b-2 px-1 text-sm font-semibold transition-colors ${
                     isActive
-                      ? 'border-amber-500 text-slate-950 font-bold'
-                      : 'border-transparent text-slate-600 hover:text-slate-900'
+                      ? 'border-primary-container font-bold text-primary'
+                      : 'border-transparent text-on-surface-variant hover:text-primary'
                   }`
                 }
               >
@@ -115,17 +159,19 @@ export function Header() {
         </nav>
 
         {/* Right Actions: Location, Sign In, Get Premium */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex shrink-0 items-center gap-3 lg:gap-4">
           {/* Location Selector Button */}
           <button
             type="button"
             onClick={() => setIsLocationModalOpen(true)}
             aria-label={`Current location: ${selectedCity}. Click to change or access location.`}
-            className="flex items-center gap-1.5 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 px-3.5 py-1.5 rounded-full border border-slate-200 transition-all cursor-pointer shadow-2xs"
+            className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-outline-variant bg-white px-3.5 text-xs font-bold text-on-surface transition-colors hover:border-primary-container/50 hover:text-primary lg:text-sm"
           >
-            <span className="text-sm">📍</span>
-            <span className="font-extrabold">{selectedCity}</span>
-            <span className="text-[10px] text-slate-400 font-black">↕</span>
+            <span className="text-brand-green">
+              <LocationIcon />
+            </span>
+            <span>{selectedCity}</span>
+            <ChevronIcon />
           </button>
 
           {session ? (
@@ -133,7 +179,7 @@ export function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-xs font-semibold text-slate-700 hover:text-slate-900"
+                className="text-sm font-semibold text-on-surface-variant hover:text-primary"
               >
                 {session.user.name.split(' ')[0]}
               </Button>
@@ -143,7 +189,7 @@ export function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-xs font-semibold text-slate-700 hover:text-slate-900"
+                className="text-sm font-semibold text-on-surface-variant hover:text-primary"
               >
                 Sign In
               </Button>
@@ -154,7 +200,7 @@ export function Header() {
             <button
               type="button"
               aria-label="Go Premium"
-              className="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black px-4 py-2 rounded-full transition-colors shadow-xs cursor-pointer whitespace-nowrap"
+              className="min-h-[44px] cursor-pointer whitespace-nowrap rounded-xl bg-primary-container px-5 text-sm font-extrabold text-brand-ink shadow-[0_8px_18px_rgba(11,35,24,0.16)] transition-all hover:-translate-y-0.5 hover:bg-primary-fixed-dim"
             >
               Get Premium
             </button>

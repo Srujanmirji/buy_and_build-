@@ -54,7 +54,7 @@ export function SellerKycQueue({ submissions: _submissions }: SellerKycQueueProp
               onClick={() => setSelectedSellerId('SEL-9921')}
               className={`p-4 rounded-xl border transition-all cursor-pointer space-y-2 ${
                 selectedSellerId === 'SEL-9921'
-                  ? 'bg-emerald-50/60 border-[#053A35] ring-1 ring-[#053A35] shadow-xs'
+                  ? 'bg-emerald-50/60 border-brand-ink ring-1 ring-brand-ink shadow-xs'
                   : 'bg-white border-slate-200/80 hover:bg-slate-50'
               }`}
             >
@@ -80,7 +80,7 @@ export function SellerKycQueue({ submissions: _submissions }: SellerKycQueueProp
               onClick={() => setSelectedSellerId('SEL-9918')}
               className={`p-4 rounded-xl border transition-all cursor-pointer space-y-2 ${
                 selectedSellerId === 'SEL-9918'
-                  ? 'bg-emerald-50/60 border-[#053A35] ring-1 ring-[#053A35] shadow-xs'
+                  ? 'bg-emerald-50/60 border-brand-ink ring-1 ring-brand-ink shadow-xs'
                   : 'bg-white border-slate-200/80 hover:bg-slate-50'
               }`}
             >
@@ -279,7 +279,7 @@ export function SellerKycQueue({ submissions: _submissions }: SellerKycQueueProp
             <button
               type="button"
               onClick={() => setKycStatus('approved')}
-              className="px-6 py-2.5 bg-[#053A35] hover:bg-[#032924] text-white text-xs font-black rounded-xl transition-colors shadow-sm cursor-pointer border-none"
+              className="px-6 py-2.5 bg-brand-ink hover:bg-slate-950 text-white text-xs font-black rounded-xl transition-colors shadow-sm cursor-pointer border-none"
             >
               ✓ Approve Seller
             </button>

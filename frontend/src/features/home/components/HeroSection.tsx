@@ -1,202 +1,265 @@
-import { useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { getStoredCity } from '../../../lib/locationStore';
+
+type SearchMode = 'properties' | 'materials' | 'services';
+
+interface IconProps {
+  className?: string;
+}
+
+function HomeIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg aria-hidden="true" className={className} fill="none" viewBox="0 0 24 24">
+      <path
+        d="m3.5 10.7 8.5-7 8.5 7v9.1a.7.7 0 0 1-.7.7h-5.1v-6.2H9.3v6.2H4.2a.7.7 0 0 1-.7-.7v-9.1Z"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.7"
+      />
+    </svg>
+  );
+}
+
+function BoxIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg aria-hidden="true" className={className} fill="none" viewBox="0 0 24 24">
+      <path
+        d="m4 7.4 8-4.2 8 4.2v9.2l-8 4.2-8-4.2V7.4Zm0 0 8 4.3m8-4.3-8 4.3m0 9.1v-9.1"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.7"
+      />
+    </svg>
+  );
+}
+
+function ToolIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg aria-hidden="true" className={className} fill="none" viewBox="0 0 24 24">
+      <path
+        d="M14.6 6.1a4.8 4.8 0 0 0-6.2 6.2l-5.1 5.1a2.3 2.3 0 0 0 3.3 3.3l5.1-5.1a4.8 4.8 0 0 0 6.2-6.2l-3 3-3.3-.9-.9-3.3 2.9-3Z"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.7"
+      />
+    </svg>
+  );
+}
+
+function SearchIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg aria-hidden="true" className={className} fill="none" viewBox="0 0 24 24">
+      <circle cx="10.8" cy="10.8" r="6.6" stroke="currentColor" strokeWidth="1.8" />
+      <path d="m16 16 4.2 4.2" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
+    </svg>
+  );
+}
+
+function PinIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg aria-hidden="true" className={className} fill="none" viewBox="0 0 24 24">
+      <path
+        d="M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0Z"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.8"
+      />
+      <circle cx="12" cy="10" r="2.2" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
+  );
+}
+
+function ChevronIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <svg aria-hidden="true" className={className} fill="none" viewBox="0 0 24 24">
+      <path
+        d="m7.5 9.5 4.5 4.5 4.5-4.5"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.8"
+      />
+    </svg>
+  );
+}
+
+const SEARCH_MODES: Array<{
+  id: SearchMode;
+  label: string;
+  icon: ReactNode;
+}> = [
+  { id: 'properties', label: 'Properties', icon: <HomeIcon /> },
+  { id: 'materials', label: 'Order Materials', icon: <BoxIcon /> },
+  { id: 'services', label: 'Local Services', icon: <ToolIcon /> },
+];
+
+const CATEGORY_LINKS = [
+  {
+    label: 'Properties for Buy',
+    link: '/properties?type=Buy',
+    icon: <HomeIcon className="h-4 w-4" />,
+  },
+  {
+    label: 'Properties for Rent',
+    link: '/properties?type=Rent',
+    icon: <HomeIcon className="h-4 w-4" />,
+  },
+  { label: 'Cement', link: '/materials?category=Cement', icon: <BoxIcon className="h-4 w-4" /> },
+  { label: 'TMT Steel', link: '/materials?category=Steel', icon: <BoxIcon className="h-4 w-4" /> },
+  {
+    label: 'Architects',
+    link: '/services?category=Architects',
+    icon: <ToolIcon className="h-4 w-4" />,
+  },
+];
 
 export function HeroSection() {
-  const [activeTab, setActiveTab] = useState<'properties' | 'materials' | 'services'>('properties');
+  const [activeTab, setActiveTab] = useState<SearchMode>('properties');
   const [searchQuery, setSearchQuery] = useState('');
-  const [deliveryLocation, setDeliveryLocation] = useState('Hubballi–Dharwad');
+  const [deliveryLocation, setDeliveryLocation] = useState(getStoredCity);
 
-  const categoryChips = [
-    { label: 'Properties for Buy', link: '/properties?type=Buy' },
-    { label: 'Properties for Rent', link: '/properties?type=Rent' },
-    { label: 'Cement', link: '/materials?category=Cement' },
-    { label: 'TMT Steel', link: '/materials?category=Steel' },
-    { label: 'Architects', link: '/services?category=Architects' },
-  ];
+  useEffect(() => {
+    const handleLocationChange = (event: Event) => {
+      const locationEvent = event as CustomEvent<string>;
+      if (locationEvent.detail) {
+        setDeliveryLocation(locationEvent.detail);
+      }
+    };
+
+    window.addEventListener('buybuild:location-changed', handleLocationChange);
+    return () => window.removeEventListener('buybuild:location-changed', handleLocationChange);
+  }, []);
+
+  const destination =
+    activeTab === 'properties'
+      ? '/properties'
+      : activeTab === 'materials'
+        ? '/materials'
+        : '/services';
+  const searchLabel =
+    activeTab === 'properties'
+      ? 'Properties'
+      : activeTab === 'materials'
+        ? 'Materials'
+        : 'Services';
+  const placeholder =
+    activeTab === 'properties'
+      ? 'Search 2 BHK, villa, plot, commercial...'
+      : activeTab === 'materials'
+        ? 'Search cement, plywood, paint, hardware...'
+        : 'Search architect, plumber, electrician...';
 
   return (
-    <section className="relative w-full min-h-[720px] lg:min-h-[780px] flex items-center overflow-hidden py-16 lg:py-24 px-4 sm:px-6 lg:px-8 border-b border-slate-200 bg-white">
-      {/* Prominent Large Background Image Positioned to Fit House Elegantly */}
-      <div className="absolute top-0 right-0 bottom-0 w-full lg:w-[68%] xl:w-[72%] flex items-center justify-end pointer-events-none select-none overflow-hidden">
-        <img
-          src="/user_villa_bg.jpg"
-          alt="Architectural Construction Villa & Materials"
-          className="w-full h-full object-cover object-right sm:object-[82%_center] scale-100 transition-transform duration-300 contrast-[1.03] saturate-[1.04]"
-        />
-      </div>
+    <section className="relative isolate overflow-hidden border-b border-outline-variant bg-surface">
+      <img
+        src="/user_villa_bg.jpg"
+        alt="Modern Indian villa with construction materials ready for delivery"
+        className="hidden lg:block absolute inset-0 -z-10 h-full w-full object-cover object-center"
+      />
 
-      {/* Subtle Soft Blend Overlay on Left Side for Text Readability */}
-      <div className="absolute inset-0 bg-gradient-to-r from-white via-white/85 md:via-white/25 to-transparent pointer-events-none" />
-
-      {/* Foreground Content & Search Card Layered Directly Above Image */}
-      <div className="relative z-10 max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <div className="lg:col-span-7 xl:col-span-6 space-y-6 text-left">
-          {/* Eyebrow Tag */}
-          <div className="inline-block">
-            <span className="text-amber-900 font-black text-[11px] tracking-widest uppercase px-3.5 py-1.5 rounded-full bg-amber-400/20 border border-amber-500/40 shadow-sm">
-              EVERYTHING TO BUY, BUILD &amp; MAINTAIN
-            </span>
-          </div>
-
-          {/* Main Heading */}
-          <h1 className="font-heading font-black text-4xl sm:text-5xl lg:text-6xl text-slate-900 tracking-tight leading-[1.1]">
+      <div className="mx-auto grid min-h-[720px] max-w-[1440px] grid-cols-1 items-center px-5 py-12 sm:px-8 lg:grid-cols-12 lg:px-10 lg:py-16 xl:px-14">
+        <div className="lg:col-span-6 xl:col-span-6">
+          <h1 className="max-w-[610px] font-heading text-[3.15rem] font-extrabold leading-[0.98] tracking-[-0.055em] text-brand-ink sm:text-[4.5rem] lg:text-[4.85rem] xl:text-[5.35rem]">
             Build better.
             <br />
-            <span className="text-amber-500 font-black drop-shadow-sm">Find faster.</span>
+            Find faster.
             <br />
             Live smarter.
           </h1>
 
-          {/* Subtitle */}
-          <p className="text-slate-600 text-sm sm:text-base max-w-xl font-medium leading-relaxed">
+          <p className="mt-7 max-w-[520px] text-base font-medium leading-7 text-on-surface-variant sm:text-lg">
             India&apos;s premium 3-in-1 construction marketplace for property, materials, and
             trusted local services.
           </p>
 
-          {/* Left-Aligned Floating Search Box Card Layered Above Background Image */}
-          <div className="w-full bg-white/95 backdrop-blur-md rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-2xl text-left space-y-4">
-            {/* Top Pill Tabs in Requested Order: Properties first, Materials 2nd, Services last */}
+          <div className="mt-9 max-w-[650px] overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-[0_20px_55px_rgba(11,35,24,0.12)]">
             <div
               role="tablist"
-              className="flex flex-wrap gap-2 sm:gap-3 border-b border-slate-100 pb-3"
+              aria-label="Search marketplace"
+              className="grid grid-cols-3 border-b border-outline-variant px-3 sm:px-4"
             >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'properties'}
-                onClick={() => setActiveTab('properties')}
-                className={`px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm flex items-center gap-2 transition-all cursor-pointer ${
-                  activeTab === 'properties'
-                    ? 'bg-amber-500 text-slate-950 font-black shadow-sm'
-                    : 'text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                <span>🏠 Properties</span>
-                {activeTab === 'properties' && (
-                  <span className="w-4 h-4 rounded-full bg-slate-950 text-amber-400 flex items-center justify-center text-[10px] font-bold">
-                    ✓
-                  </span>
-                )}
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'materials'}
-                onClick={() => setActiveTab('materials')}
-                className={`px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm flex items-center gap-2 transition-all cursor-pointer ${
-                  activeTab === 'materials'
-                    ? 'bg-amber-500 text-slate-950 font-black shadow-sm'
-                    : 'text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                <span>📦 Order Materials</span>
-                {activeTab === 'materials' && (
-                  <span className="w-4 h-4 rounded-full bg-slate-950 text-amber-400 flex items-center justify-center text-[10px] font-bold">
-                    ✓
-                  </span>
-                )}
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'services'}
-                onClick={() => setActiveTab('services')}
-                className={`px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm flex items-center gap-2 transition-all cursor-pointer ${
-                  activeTab === 'services'
-                    ? 'bg-amber-500 text-slate-950 font-black shadow-sm'
-                    : 'text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                <span>🛠️ Local Services</span>
-                {activeTab === 'services' && (
-                  <span className="w-4 h-4 rounded-full bg-slate-950 text-amber-400 flex items-center justify-center text-[10px] font-bold">
-                    ✓
-                  </span>
-                )}
-              </button>
+              {SEARCH_MODES.map((mode) => (
+                <button
+                  key={mode.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === mode.id}
+                  onClick={() => setActiveTab(mode.id)}
+                  className={`relative flex min-h-[66px] items-center justify-center gap-2 px-2 text-xs font-bold transition-colors sm:justify-start sm:px-4 sm:text-sm ${
+                    activeTab === mode.id
+                      ? 'text-primary after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary-container sm:after:inset-x-4'
+                      : 'text-on-surface-variant hover:text-primary'
+                  }`}
+                >
+                  <span className="hidden sm:block">{mode.icon}</span>
+                  <span>{mode.label}</span>
+                </button>
+              ))}
             </div>
 
-            {/* Search Input Row */}
-            <div className="flex flex-col sm:flex-row items-stretch gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
-              {/* Search Query Input */}
-              <div className="flex-1 flex items-center px-3 py-2 bg-white rounded-lg border border-slate-200">
-                <span className="text-slate-400 mr-2 text-base">🔍</span>
+            <div className="grid gap-2 p-3 sm:grid-cols-[minmax(0,1fr)_170px_auto] sm:p-4">
+              <label className="flex min-h-[52px] items-center gap-3 rounded-xl border border-outline-variant bg-white px-4 text-on-surface transition-shadow focus-within:border-primary-container focus-within:ring-2 focus-within:ring-primary-container/15">
+                <SearchIcon className="h-5 w-5 shrink-0" />
+                <span className="sr-only">Search {searchLabel}</span>
                 <input
                   type="text"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={
-                    activeTab === 'properties'
-                      ? 'Search 2 BHK, villa, plot, commercial...'
-                      : activeTab === 'materials'
-                        ? 'Search cement, plywood, paint, hardware...'
-                        : 'Search architect, plumber, electrician...'
-                  }
-                  className="w-full bg-transparent text-slate-900 font-medium text-xs sm:text-sm placeholder:text-slate-400 focus:outline-none"
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder={placeholder}
+                  className="min-w-0 flex-1 bg-transparent text-sm font-medium text-on-surface placeholder:text-slate-500 focus:outline-none"
                 />
-              </div>
+              </label>
 
-              {/* Delivery Location Select */}
-              <div className="flex items-center px-3 py-2 bg-white rounded-lg border border-slate-200 text-xs font-semibold text-slate-700">
-                <span className="mr-1">📍</span>
+              <label className="flex min-h-[52px] items-center gap-2 rounded-xl border border-outline-variant bg-white px-3 text-on-surface transition-shadow focus-within:border-primary-container focus-within:ring-2 focus-within:ring-primary-container/15">
+                <PinIcon className="h-5 w-5 shrink-0" />
+                <span className="sr-only">Delivery location</span>
                 <select
                   value={deliveryLocation}
-                  onChange={(e) => setDeliveryLocation(e.target.value)}
-                  aria-label="Delivery location"
-                  className="bg-transparent font-bold text-slate-800 focus:outline-none cursor-pointer"
+                  onChange={(event) => setDeliveryLocation(event.target.value)}
+                  className="min-w-0 flex-1 appearance-none bg-transparent text-sm font-bold focus:outline-none"
                 >
-                  <option value="Hubballi–Dharwad">Delivery location</option>
-                  <option value="Hubballi–Dharwad">Hubballi–Dharwad</option>
                   <option value="Hyderabad">Hyderabad</option>
+                  <option value="Hubballi–Dharwad">Hubballi–Dharwad</option>
                   <option value="Bengaluru">Bengaluru</option>
                 </select>
-              </div>
+                <ChevronIcon className="h-4 w-4 shrink-0 text-on-surface-variant" />
+              </label>
 
-              {/* Primary Yellow Search Action Button */}
               <Link
-                to={
-                  activeTab === 'properties'
-                    ? `/properties${searchQuery ? `?search=${encodeURIComponent(searchQuery)}` : ''}`
-                    : activeTab === 'materials'
-                      ? `/materials${searchQuery ? `?search=${encodeURIComponent(searchQuery)}` : ''}`
-                      : `/services${searchQuery ? `?search=${encodeURIComponent(searchQuery)}` : ''}`
-                }
-                className="w-full sm:w-auto"
+                to={`${destination}${searchQuery ? `?search=${encodeURIComponent(searchQuery)}` : ''}`}
+                className="inline-flex min-h-[52px] items-center justify-center whitespace-nowrap rounded-xl bg-primary-container px-6 text-sm font-extrabold text-brand-ink shadow-[0_8px_18px_rgba(11,35,24,0.16)] transition-all hover:-translate-y-0.5 hover:bg-primary-fixed-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container focus-visible:ring-offset-2"
               >
-                <button
-                  type="button"
-                  className="w-full h-full min-h-[44px] px-6 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs sm:text-sm rounded-lg transition-colors shadow flex items-center justify-center gap-2 cursor-pointer border-none"
-                >
-                  Search{' '}
-                  {activeTab === 'properties'
-                    ? 'Properties'
-                    : activeTab === 'materials'
-                      ? 'Materials'
-                      : 'Services'}
-                </button>
+                Search {searchLabel}
               </Link>
             </div>
+          </div>
 
-            {/* Quick Tag Pills */}
-            <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-slate-500">
-              {categoryChips.map((chip) => (
-                <Link
-                  key={chip.label}
-                  to={chip.link}
-                  className="px-3 py-1 bg-slate-100 hover:bg-amber-100 text-slate-800 font-semibold rounded-full border border-slate-200 transition-colors flex items-center gap-1"
-                >
-                  <span>🔍</span>
-                  <span>{chip.label}</span>
-                </Link>
-              ))}
-            </div>
+          <div className="mt-4 flex max-w-[650px] flex-wrap gap-2">
+            {CATEGORY_LINKS.map((category) => (
+              <Link
+                key={category.label}
+                to={category.link}
+                className="inline-flex min-h-[36px] items-center gap-2 rounded-lg border border-outline-variant bg-white/90 px-3 text-xs font-semibold text-on-surface-variant transition-colors hover:border-primary-container/40 hover:text-primary"
+              >
+                {category.icon}
+                <span>{category.label}</span>
+              </Link>
+            ))}
+          </div>
+
+          <div className="mt-9 overflow-hidden rounded-2xl border border-outline-variant bg-white lg:hidden">
+            <img
+              src="/user_villa_bg.jpg"
+              alt=""
+              className="aspect-[16/10] h-full w-full object-cover object-right"
+            />
           </div>
         </div>
-
-        {/* Empty right column for desktop layout spacing */}
-        <div className="hidden lg:block lg:col-span-5 xl:col-span-6" />
       </div>
     </section>
   );
