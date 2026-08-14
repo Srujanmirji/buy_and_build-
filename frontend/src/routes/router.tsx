@@ -54,6 +54,9 @@ const MaterialProductDetailPage = lazy(() =>
     default: m.MaterialProductDetailPage,
   })),
 );
+const CheckoutPage = lazy(() =>
+  import('../features/materials/CheckoutPage').then((m) => ({ default: m.CheckoutPage })),
+);
 
 const AgentIntroPage = lazy(() =>
   import('../features/agent/pages/AgentIntroPage').then((m) => ({ default: m.AgentIntroPage })),
@@ -116,6 +119,10 @@ export const router = createBrowserRouter([
       {
         path: 'materials/:productId',
         element: <MaterialProductDetailPage />,
+      },
+      {
+        path: 'checkout',
+        element: <CheckoutPage />,
       },
       {
         path: 'properties',

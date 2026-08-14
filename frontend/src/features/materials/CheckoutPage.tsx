@@ -1,0 +1,383 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
+import { Button } from '@buybuild/ui/Button';
+import { Card } from '@buybuild/ui/Card';
+import { EmptyState } from '@buybuild/ui/EmptyState';
+import { formatINR } from '../../lib/formatters';
+import {
+  FREE_DELIVERY_THRESHOLD_PAISE,
+  clearCart,
+  getTotals,
+  removeFromCart,
+  setQuantity,
+  useCart,
+} from '../../lib/cartStore';
+
+const DELIVERY_SLOTS = [
+  '60-Min Instant Express',
+  'Today, 2 PM – 6 PM',
+  'Tomorrow, 8 AM – 12 PM',
+  'Tomorrow, 2 PM – 6 PM',
+] as const;
+
+interface FormErrors {
+  fullName?: string;
+  phone?: string;
+  pincode?: string;
+  address?: string;
+}
+
+/**
+ * Builds a quotable order reference.
+ *
+ * TODO: replace with the reference returned by the orders API once a backend
+ * exists. Today this screen validates, computes totals and confirms locally,
+ * matching how the other pre-backend flows in this app behave. No payment is
+ * taken and no order is dispatched.
+ */
+function buildOrderReference(): string {
+  const suffix = Math.floor(100000 + Math.random() * 900000);
+  return `BNB-ORD-${new Date().getFullYear()}-${suffix}`;
+}
+
+export function CheckoutPage() {
+  const cart = useCart();
+  const totals = getTotals(cart);
+
+  const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [pincode, setPincode] = useState('');
+  const [address, setAddress] = useState('');
+  const [slot, setSlot] = useState<string>(DELIVERY_SLOTS[0]);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [isPlacing, setIsPlacing] = useState(false);
+  const [orderRef, setOrderRef] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.title = 'Checkout — Buy N Build';
+  }, []);
+
+  const validate = (): FormErrors => {
+    const next: FormErrors = {};
+    if (!fullName.trim()) next.fullName = 'Please enter the name for this delivery';
+    if (!/^(\+91[-\s]?)?[6-9]\d{9}$/.test(phone.trim().replace(/[-\s]/g, ''))) {
+      next.phone = 'Enter a valid 10-digit Indian mobile number';
+    }
+    if (!/^\d{6}$/.test(pincode.trim())) next.pincode = 'Enter a valid 6-digit pincode';
+    if (address.trim().length < 10) next.address = 'Please enter the full site address';
+    return next;
+  };
+
+  const handlePlaceOrder = (event: React.FormEvent) => {
+    event.preventDefault();
+    const found = validate();
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+
+    setIsPlacing(true);
+    const reference = buildOrderReference();
+    setOrderRef(reference);
+    clearCart();
+    setIsPlacing(false);
+  };
+
+  const inputClass =
+    'w-full px-4 py-2.5 rounded-xl border border-outline-variant text-sm bg-surface-container-lowest font-medium focus:outline-none focus:ring-2 focus:ring-primary-container';
+
+  // Confirmation replaces the whole page — the cart is gone by this point, so
+  // showing the form again would be misleading.
+  if (orderRef) {
+    return (
+      <div className="bg-surface min-h-screen px-4 sm:px-6 lg:px-8 py-14">
+        <div className="max-w-2xl mx-auto text-center" data-testid="order-confirmation">
+          <span aria-hidden="true" className="text-5xl">
+            ✅
+          </span>
+          <h1 className="font-heading font-black text-2xl sm:text-3xl text-on-surface mt-4">
+            Order placed
+          </h1>
+          <p className="text-on-surface-variant text-sm mt-3 leading-relaxed">
+            Your order reference is{' '}
+            <strong className="text-on-surface font-mono">{orderRef}</strong>. Quote it when
+            contacting support about this delivery.
+          </p>
+
+          <Card padding="none" className="p-5 mt-6 text-left">
+            <p className="text-xs font-bold text-on-surface">Delivering to</p>
+            <p className="text-sm text-on-surface-variant mt-1 leading-relaxed">
+              {fullName}
+              <br />
+              {address}, {pincode}
+              <br />
+              {phone}
+            </p>
+            <p className="text-xs font-bold text-on-surface mt-4">Slot</p>
+            <p className="text-sm text-on-surface-variant mt-1">{slot}</p>
+          </Card>
+
+          <p className="text-xs text-on-surface-variant mt-6 leading-relaxed">
+            No payment has been taken. A member of the team will call to confirm stock and
+            collect payment before dispatch.
+          </p>
+
+          <div className="flex flex-col sm:flex-row gap-3 justify-center mt-7">
+            <Link to="/materials">
+              <Button variant="primary" size="lg">
+                Continue shopping
+              </Button>
+            </Link>
+            <Link to="/account">
+              <Button variant="outline" size="lg">
+                Go to my account
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (cart.length === 0) {
+    return (
+      <div className="bg-surface min-h-screen px-4 sm:px-6 lg:px-8 py-14">
+        <div className="max-w-xl mx-auto" data-testid="checkout-empty">
+          <EmptyState
+            icon="🛒"
+            title="Your cart is empty"
+            description="Add cement, steel, plywood or fittings from the materials marketplace and they will show up here."
+            action={
+              <Link to="/materials">
+                <Button variant="primary" size="lg">
+                  Browse materials
+                </Button>
+              </Link>
+            }
+          />
+        </div>
+      </div>
+    );
+  }
+
+  const remainingForFreeDelivery = FREE_DELIVERY_THRESHOLD_PAISE - totals.subtotalPaise;
+
+  return (
+    <div className="bg-surface min-h-screen">
+      <header className="px-4 sm:px-6 lg:px-8 py-8 border-b border-outline-variant">
+        <div className="max-w-container-max mx-auto">
+          <h1 className="font-heading font-black text-2xl sm:text-3xl text-on-surface">Checkout</h1>
+          <p className="text-on-surface-variant text-sm mt-1">
+            {totals.itemCount} {totals.itemCount === 1 ? 'item' : 'items'} · scheduled site delivery
+          </p>
+        </div>
+      </header>
+
+      <form
+        onSubmit={handlePlaceOrder}
+        className="max-w-container-max mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 lg:grid-cols-3 gap-8"
+      >
+        <div className="lg:col-span-2 space-y-8">
+          <section aria-labelledby="items-heading">
+            <h2 id="items-heading" className="font-heading font-black text-lg text-on-surface">
+              Your items
+            </h2>
+
+            <ul className="mt-4 space-y-3" data-testid="checkout-items">
+              {cart.map(({ sku, quantity }) => (
+                <li key={sku.id}>
+                  <Card padding="none" className="p-4 flex flex-wrap items-center gap-4">
+                    <div className="min-w-0 grow">
+                      <p className="font-bold text-sm text-on-surface">{sku.name}</p>
+                      <p className="text-xs text-on-surface-variant mt-0.5">
+                        {sku.brand} · {formatINR(sku.pricePaise)} per {sku.unit}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <label htmlFor={`qty-${sku.id}`} className="sr-only">
+                        Quantity for {sku.name}
+                      </label>
+                      <input
+                        id={`qty-${sku.id}`}
+                        type="number"
+                        min={1}
+                        value={quantity}
+                        onChange={(e) => setQuantity(sku.id, Number(e.target.value))}
+                        className="w-20 px-3 py-2 rounded-lg border border-outline-variant text-sm font-bold text-center bg-surface-container-lowest"
+                      />
+                      <span className="text-xs text-on-surface-variant">{sku.unit}</span>
+                    </div>
+
+                    <p className="font-black text-sm text-on-surface w-24 text-right">
+                      {formatINR(sku.pricePaise * quantity)}
+                    </p>
+
+                    <button
+                      type="button"
+                      onClick={() => removeFromCart(sku.id)}
+                      aria-label={`Remove ${sku.name}`}
+                      className="text-xs font-bold text-error hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section aria-labelledby="delivery-heading">
+            <h2 id="delivery-heading" className="font-heading font-black text-lg text-on-surface">
+              Delivery details
+            </h2>
+
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label htmlFor="fullName" className="block text-xs font-bold text-on-surface">
+                  Name on site <span className="text-error">*</span>
+                </label>
+                <input
+                  id="fullName"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className={inputClass}
+                />
+                {errors.fullName && (
+                  <p role="alert" className="text-xs font-bold text-error">
+                    {errors.fullName}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="phone" className="block text-xs font-bold text-on-surface">
+                  Mobile number <span className="text-error">*</span>
+                </label>
+                <input
+                  id="phone"
+                  inputMode="tel"
+                  placeholder="98450 12345"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className={inputClass}
+                />
+                {errors.phone && (
+                  <p role="alert" className="text-xs font-bold text-error">
+                    {errors.phone}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="pincode" className="block text-xs font-bold text-on-surface">
+                  Pincode <span className="text-error">*</span>
+                </label>
+                <input
+                  id="pincode"
+                  inputMode="numeric"
+                  placeholder="580021"
+                  value={pincode}
+                  onChange={(e) => setPincode(e.target.value)}
+                  className={inputClass}
+                />
+                {errors.pincode && (
+                  <p role="alert" className="text-xs font-bold text-error">
+                    {errors.pincode}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="slot" className="block text-xs font-bold text-on-surface">
+                  Delivery slot
+                </label>
+                <select
+                  id="slot"
+                  value={slot}
+                  onChange={(e) => setSlot(e.target.value)}
+                  className={inputClass}
+                >
+                  {DELIVERY_SLOTS.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-2">
+                <label htmlFor="address" className="block text-xs font-bold text-on-surface">
+                  Site address <span className="text-error">*</span>
+                </label>
+                <textarea
+                  id="address"
+                  rows={3}
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  className={inputClass}
+                />
+                {errors.address && (
+                  <p role="alert" className="text-xs font-bold text-error">
+                    {errors.address}
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside className="lg:col-span-1">
+          <Card padding="none" className="p-5 lg:sticky lg:top-24">
+            <h2 className="font-heading font-black text-base text-on-surface">Order summary</h2>
+
+            <dl className="mt-4 space-y-2 text-sm" data-testid="order-summary">
+              <div className="flex justify-between">
+                <dt className="text-on-surface-variant">Subtotal</dt>
+                <dd className="font-bold text-on-surface">{formatINR(totals.subtotalPaise)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-on-surface-variant">GST (18%)</dt>
+                <dd className="font-bold text-on-surface">{formatINR(totals.gstPaise)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-on-surface-variant">Delivery</dt>
+                <dd className="font-bold text-on-surface">
+                  {totals.deliveryPaise === 0 ? 'Free' : formatINR(totals.deliveryPaise)}
+                </dd>
+              </div>
+              <div className="flex justify-between pt-3 mt-1 border-t border-outline-variant">
+                <dt className="font-black text-on-surface">Total</dt>
+                <dd
+                  data-testid="order-total"
+                  className="font-black text-lg text-on-surface"
+                >
+                  {formatINR(totals.totalPaise)}
+                </dd>
+              </div>
+            </dl>
+
+            {remainingForFreeDelivery > 0 && (
+              <p className="text-xs text-on-surface-variant mt-3 leading-relaxed">
+                Add {formatINR(remainingForFreeDelivery)} more for free delivery.
+              </p>
+            )}
+
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              disabled={isPlacing}
+              className="w-full mt-5"
+            >
+              Place order
+            </Button>
+
+            <p className="text-xs text-on-surface-variant mt-3 leading-relaxed">
+              No payment is taken online. We call to confirm stock and collect payment before
+              dispatch.
+            </p>
+          </Card>
+        </aside>
+      </form>
+    </div>
+  );
+}
