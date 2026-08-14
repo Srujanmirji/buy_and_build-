@@ -16,11 +16,24 @@
  * This script prints the host only, never the full URL.
  */
 import pg from 'pg';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
+
+// Node's --env-file does NOT override a variable already set in the shell, so
+// a stale `export DATABASE_URL=...` silently beats the .env file and the edits
+// you make there appear to do nothing. Say so rather than let it puzzle anyone.
+const envFile = join(here, '.env');
+if (existsSync(envFile) && process.env.DATABASE_URL) {
+  const fromFile = readFileSync(envFile, 'utf8').match(/^\s*DATABASE_URL\s*=\s*(.+)$/m)?.[1];
+  if (fromFile && fromFile.trim().replace(/^['"]|['"]$/g, '') !== process.env.DATABASE_URL) {
+    console.error('backend/.env sets a different DATABASE_URL than your shell does,');
+    console.error('and the shell wins. Run `unset DATABASE_URL` and try again.');
+    process.exit(1);
+  }
+}
 
 const url = process.env.DATABASE_URL;
 if (!url) {
