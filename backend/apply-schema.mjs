@@ -1,11 +1,9 @@
 /**
- * Applies schema.sql to a real Postgres, then verifies the parts schema.test.mjs
- * cannot reach.
+ * Applies schema.sql to a real Postgres and smoke-tests the result.
  *
- * PGlite has no PostGIS and no citext, so the geography columns, the GiST
- * indexes, and case-insensitive email uniqueness are stubbed there and go
- * untested. Those are exactly what this script checks after applying, against
- * the real server.
+ * schema.sql needs no extensions, so schema.test.mjs already covers it in full
+ * against PGlite. This script exists to put it on the real server and confirm
+ * the objects actually landed.
  *
  *   export DATABASE_URL='...'        # Railway → Postgres → Variables
  *   node backend/apply-schema.mjs
@@ -19,7 +17,6 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const REQUIRED_EXTENSIONS = ['postgis', 'citext'];
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -47,95 +44,83 @@ console.log(`connected to ${host}`);
 const { rows: [{ version }] } = await client.query('SELECT version()');
 console.log(version.split(',')[0]);
 
-// Preflight. Without this, a missing PostGIS fails partway through the file
-// with a message that reads like a syntax problem rather than a missing image.
-const { rows: available } = await client.query(
-  `SELECT name, default_version, installed_version
-     FROM pg_available_extensions WHERE name = ANY($1)`,
-  [REQUIRED_EXTENSIONS],
-);
-const missing = REQUIRED_EXTENSIONS.filter((e) => !available.some((r) => r.name === e));
-
-if (missing.length) {
-  console.error(`\nThis server cannot provide: ${missing.join(', ')}`);
-  if (missing.includes('postgis')) {
-    console.error(
-      '\nRailway\'s standard Postgres image has no PostGIS. Either deploy the\n' +
-        'PostGIS template instead (Railway → New → Database → search "PostGIS"),\n' +
-        'or drop the geography columns and GiST indexes from schema.sql and lose\n' +
-        'distance-based delivery pricing and radius search.',
-    );
-  }
-  await client.end();
-  process.exit(1);
-}
-console.log(`extensions available: ${available.map((r) => r.name).join(', ')}`);
-
 // schema.sql is wrapped in BEGIN/COMMIT, so a failure anywhere rolls the whole
 // thing back and leaves the database untouched.
 console.log('\napplying schema.sql …');
 await client.query(readFileSync(join(here, 'schema.sql'), 'utf8'));
 console.log('applied');
 
-// --- what PGlite could not check -------------------------------------------
+// --- confirm the objects actually landed -----------------------------------
 const failures = [];
 const verify = async (name, fn) => {
   try {
     await fn();
-    console.log(`  ✓ ${name}`);
+    console.log(`  \u2713 ${name}`);
   } catch (e) {
     failures.push(`${name}: ${e.message}`);
-    console.log(`  ✗ ${name}: ${e.message}`);
+    console.log(`  \u2717 ${name}: ${e.message}`);
   }
 };
 
-console.log('\nverifying what PGlite stubbed out:');
+console.log('\nsmoke-testing the live database:');
 
-await verify('geography columns are real PostGIS, not text', async () => {
+await verify('all five schemas exist', async () => {
   const { rows } = await client.query(
-    `SELECT c.relname AS tbl, a.attname AS col, format_type(a.atttypid, a.atttypmod) AS type
-       FROM pg_attribute a
-       JOIN pg_class c ON c.oid = a.attrelid
-       JOIN pg_namespace n ON n.oid = c.relnamespace
-      WHERE n.nspname IN ('geo','estate','trades')
-        AND a.attname IN ('centroid','location') AND a.attnum > 0`,
+    `SELECT nspname FROM pg_namespace
+      WHERE nspname IN ('identity','geo','estate','trades','referral')`,
   );
-  if (rows.length !== 3) throw new Error(`expected 3 geography columns, found ${rows.length}`);
-  const wrong = rows.filter((r) => !r.type.startsWith('geography'));
-  if (wrong.length) throw new Error(wrong.map((r) => `${r.tbl}.${r.col} is ${r.type}`).join(', '));
-});
-
-await verify('a radius query actually uses the GiST index', async () => {
-  // AGENTS.md, known gotchas: a missing GiST index turns 8ms into 2s and still
-  // looks fine in review. A seq scan here is the failure.
-  await client.query(`SET LOCAL enable_seqscan = off`);
-  const { rows } = await client.query(
-    `EXPLAIN SELECT id FROM estate.listings
-      WHERE ST_DWithin(location, ST_MakePoint(75.13, 15.36)::geography, 5000)`,
-  );
-  const plan = rows.map((r) => r['QUERY PLAN']).join(' ');
-  if (!/listings_location_idx/.test(plan)) {
-    throw new Error(`planner ignored the GiST index — ${plan.trim().slice(0, 120)}`);
+  if (rows.length !== 5) {
+    throw new Error(`found ${rows.length}: ${rows.map((r) => r.nspname).join(', ')}`);
   }
 });
 
-await verify('email uniqueness is case-insensitive', async () => {
+await verify('the ledger guards are attached', async () => {
+  const { rows } = await client.query(
+    `SELECT tgname FROM pg_trigger t
+       JOIN pg_class c ON c.oid = t.tgrelid
+       JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'referral' AND c.relname = 'ledger_entries'
+        AND NOT t.tgisinternal`,
+  );
+  const names = rows.map((r) => r.tgname);
+  for (const need of ['ledger_entries_append_only', 'ledger_entries_validate']) {
+    if (!names.includes(need)) throw new Error(`${need} is missing`);
+  }
+});
+
+await verify('the append-only ledger really is append-only', async () => {
+  // The one guard worth proving on the real server rather than trusting.
   await client.query('BEGIN');
   try {
-    await client.query(
-      `INSERT INTO identity.users (phone, email, full_name)
-       VALUES ('+919000000001','Case.Test@example.com','A')`,
-    );
-    await client.query(
-      `INSERT INTO identity.users (phone, email, full_name)
-       VALUES ('+919000000002','case.test@EXAMPLE.com','B')`,
-    );
-    throw new Error('two casings of the same address were both accepted');
+    await client.query(`UPDATE referral.ledger_entries SET points = 1`);
+    throw new Error('an UPDATE was accepted');
   } catch (e) {
-    if (!/duplicate key/.test(e.message)) throw e;
+    if (!/append-only/.test(e.message)) throw e;
   } finally {
     await client.query('ROLLBACK');
   }
+});
+
+await verify('coordinates are numeric, not text', async () => {
+  const { rows } = await client.query(
+    `SELECT format_type(a.atttypid, a.atttypmod) AS type
+       FROM pg_attribute a
+       JOIN pg_class c ON c.oid = a.attrelid
+       JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname IN ('geo','estate','trades') AND c.relname <> 'post_offices_raw'
+        AND a.attname IN ('latitude','longitude') AND a.attnum > 0`,
+  );
+  if (rows.length !== 6) throw new Error(`expected 6 coordinate columns, found ${rows.length}`);
+  const wrong = rows.filter((r) => r.type !== 'double precision');
+  if (wrong.length) throw new Error(`wrong type: ${wrong.map((r) => r.type).join(', ')}`);
+});
+
+await verify('the referral rate is seeded', async () => {
+  const { rows } = await client.query(
+    `SELECT points_per_approved_listing AS p FROM referral.settings`,
+  );
+  if (rows.length !== 1) throw new Error(`expected 1 settings row, found ${rows.length}`);
+  if (rows[0].p !== 400) throw new Error(`award rate is ${rows[0].p}, expected 400`);
 });
 
 await client.end();
