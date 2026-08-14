@@ -1,9 +1,38 @@
 # backend
 
-Not started. Empty workspace package so pnpm and turbo see it.
-
 Build order is set in [AGENTS.md](../AGENTS.md): `schema.sql` → `openapi.yaml` →
 `packages/contracts` → api.
+
+| Step               | State                                                     |
+| ------------------ | --------------------------------------------------------- |
+| `schema.sql`       | **Done** — first slice: identity, geo, estate, trades, referral |
+| `openapi.yaml`     | Not started                                               |
+| `packages/contracts` | Not started                                             |
+| api                | Not started                                               |
+
+Materials orders, ads, and subscriptions are deliberately out of the first
+slice. They land once this one is proven end to end.
+
+## Applying the schema
+
+```bash
+psql "$DATABASE_URL" -f backend/schema.sql
+```
+
+Needs Postgres 16 with PostGIS. `schema.sql` creates the database once; every
+change after the first apply goes through drizzle-kit migrations, not by
+editing that file.
+
+## Testing it
+
+```bash
+pnpm --filter @buybuild/backend test
+```
+
+Runs the ledger and listing rules against PGlite — Postgres in WASM, so no
+database or Docker is needed. PGlite has neither PostGIS nor citext, so both
+are stubbed: the geography columns, GiST indexes, and case-insensitive email
+uniqueness are **not** covered and still need a real Postgres to verify.
 
 ## Reference data
 

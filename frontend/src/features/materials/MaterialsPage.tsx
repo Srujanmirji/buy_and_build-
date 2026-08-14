@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Skeleton } from '@buybuild/ui/Skeleton';
 import { EmptyState } from '@buybuild/ui/EmptyState';
 import { MATERIALS_CATALOG } from './fixtures';
-import type { CartItem, MaterialSKU } from './types';
+import type { MaterialSKU } from './types';
 import { formatINR } from '../../lib/formatters';
+import {
+  FREE_DELIVERY_THRESHOLD_PAISE,
+  addToCart as storeAddToCart,
+  clearCart,
+  setQuantity,
+  useCart,
+} from '../../lib/cartStore';
 import { useAdsStore } from '../../lib/adsStore';
 import { SponsoredBanner } from './components/SponsoredBanner';
 import { SponsoredProductBadge } from './components/SponsoredProductBadge';
@@ -17,11 +24,11 @@ import {
 
 export function MaterialsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const { activeMaterialsHeroAds, incrementClick } = useAdsStore();
   const [currentAdIndex, setCurrentAdIndex] = useState(0);
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const cart = useCart();
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
-  const [isCheckoutSuccess, setIsCheckoutSuccess] = useState(false);
   const [deliveryPincode, setDeliveryPincode] = useState('560001');
   const [deliverySlot, setDeliverySlot] = useState('60-Min Instant Express');
   const [wishlist, setWishlist] = useState<string[]>([]);
@@ -44,21 +51,15 @@ export function MaterialsPage() {
     setWishlist((prev) => (prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]));
   };
 
+  // Delta-based so the existing +/- steppers keep working unchanged; the store
+  // itself only knows absolute quantities.
   const addToCart = (sku: MaterialSKU, delta = 1) => {
-    setCart((prev) => {
-      const existing = prev.find((i) => i.sku.id === sku.id);
-      if (existing) {
-        const newQty = existing.quantity + delta;
-        if (newQty <= 0) {
-          return prev.filter((i) => i.sku.id !== sku.id);
-        }
-        return prev.map((i) => (i.sku.id === sku.id ? { ...i, quantity: newQty } : i));
-      }
-      if (delta > 0) {
-        return [...prev, { sku, quantity: Math.max(sku.minOrderQty || 1, delta) }];
-      }
-      return prev;
-    });
+    const existing = cart.find((i) => i.sku.id === sku.id);
+    if (existing) {
+      setQuantity(sku.id, existing.quantity + delta);
+      return;
+    }
+    if (delta > 0) storeAddToCart(sku, Math.max(sku.minOrderQty || 1, delta));
   };
 
   const getCartQuantity = (skuId: string) => {
@@ -68,7 +69,7 @@ export function MaterialsPage() {
 
   const cartTotalPaise = cart.reduce((sum, item) => sum + item.sku.pricePaise * item.quantity, 0);
   const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const freeDeliveryThresholdPaise = 199900; // ₹1,999
+  const freeDeliveryThresholdPaise = FREE_DELIVERY_THRESHOLD_PAISE;
   const remainingForFreeDelivery = Math.max(0, freeDeliveryThresholdPaise - cartTotalPaise);
 
   const clearAllFilters = () => {
@@ -905,24 +906,22 @@ export function MaterialsPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    setIsCheckoutSuccess(true);
-                    setCart([]);
-                    setTimeout(() => {
-                      setIsCheckoutSuccess(false);
-                      setIsCartDrawerOpen(false);
-                    }, 2500);
+                    setIsCartDrawerOpen(false);
+                    navigate('/checkout');
                   }}
                   className="w-full bg-brand-ink hover:bg-slate-950 text-white font-black py-3.5 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-md cursor-pointer border-none"
                 >
                   <span>⚡</span>
-                  <span>Confirm Express Order</span>
+                  <span>Proceed to checkout</span>
                 </button>
 
-                {isCheckoutSuccess && (
-                  <div className="p-3 bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-xl text-center text-xs font-bold animate-in fade-in">
-                    🎉 Order placed successfully! Delivery scheduled via {deliverySlot}.
-                  </div>
-                )}
+                <button
+                  type="button"
+                  onClick={clearCart}
+                  className="w-full text-xs font-bold text-slate-500 hover:text-slate-800 bg-transparent border-none cursor-pointer"
+                >
+                  Empty cart
+                </button>
               </div>
             )}
           </div>

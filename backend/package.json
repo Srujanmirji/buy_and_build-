@@ -2,5 +2,11 @@
   "name": "@buybuild/backend",
   "version": "0.1.0",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "test": "node schema.test.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.4"
+  }
 }
