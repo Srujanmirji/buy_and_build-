@@ -2,18 +2,42 @@
 
 ## Design Tokens & Palette
 
-The design system baseline is derived from `stitch_buy_build_design_system/industrial_integrity_1/DESIGN.md`.
+Defined in `frontend/tailwind.config.js`, which is the source of truth. Six brand
+colours, applied as a light theme: warm cream ground, forest text, gold accents.
 
-### Color Palette Tokens
+### Brand colours
 
-- **Canvas / Background (`surface`)**: `#F8FAFB`
-- **Card / Container (`surface-container-lowest`)**: `#FFFFFF`
-- **Subtle Background (`surface-container-low`)**: `#F2F4F5`
-- **Brand Primary (`primary-container` / `primary`)**: `#087968` / `#005E50` (Deep Teal)
-- **Brand Secondary (`secondary-container` / `secondary`)**: `#FEBA39` / `#7E5700` (Muted Gold)
-- **Text Primary (`on-surface`)**: `#191C1D` (Dark Navy / High Contrast)
-- **Text Secondary (`on-surface-variant`)**: `#3E4946`
-- **Borders & Dividers (`outline` / `outline-variant`)**: `#6E7A76` / `#BDC9C5`
+| Name        | Hex       | Role                                                 |
+| ----------- | --------- | ---------------------------------------------------- |
+| Forest Deep | `#0B2318` | Primary text, darkest tone                           |
+| Forest      | `#123A26` | Secondary surfaces, gradients, panel fills           |
+| Gold        | `#D9A857` | Primary accent — kickers, labels, CTAs               |
+| Gold Bright | `#EFC97C` | Highlight accent — emphasised headline words, logo   |
+| Cream       | `#F3EFE4` | Page ground; primary text when on dark surfaces      |
+| Cream Dim   | `#C9CFC6` | Muted body copy, so it never competes with headlines |
+
+**Gold is never body text on a light surface.** Gold on Cream measures 1.89:1,
+well below the 4.5:1 WCAG AA floor. On cream it is decorative only — fills,
+rules, borders. As text it belongs on forest, where it clears AA comfortably.
+
+### Semantic tokens
+
+`surface` / `on-surface` / `primary` / `secondary` / `outline` map onto the six
+above. Prefer these over raw palette classes in new code.
+
+### A note on the raw palettes
+
+Most of the app was written against raw Tailwind classes (`slate-*`, `amber-*`,
+`emerald-*`) rather than semantic tokens — roughly 3,900 usages. Those scales are
+therefore **remapped** in `tailwind.config.js` onto the brand palette, so existing
+markup renders in the theme without being rewritten.
+
+Two consequences worth knowing before editing colours:
+
+- Tailwind config changes do **not** hot-reload. Restart the dev server after
+  editing, or you will see a half-applied theme and chase ghosts.
+- `Card` sets its own background, so passing `className="bg-…"` to it silently
+  loses. Give it a surface prop rather than fighting the cascade.
 
 ### Typography Strategy
 
