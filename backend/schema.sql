@@ -412,14 +412,20 @@ CREATE TYPE trades.service_category AS ENUM (
   'architects', 'plumbers', 'electricians', 'contractors'
 );
 
+-- Same values as estate.listing_status, deliberately duplicated rather than
+-- shared. Reusing estate's type would couple this module to another one's
+-- schema, and the two lifecycles are free to diverge later.
+CREATE TYPE trades.listing_status AS ENUM (
+  'draft', 'pending_review', 'under_review', 'published', 'changes_required',
+  'paused', 'unavailable', 'rejected', 'expired', 'archived'
+);
+
 CREATE TABLE trades.providers (
   id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   listing_code        TEXT NOT NULL UNIQUE,          -- e.g. SVC-2026-1180
   posted_by_user_id   UUID NOT NULL REFERENCES identity.users(id),
 
-  -- Same lifecycle as a property listing: the referral award fires on approval
-  -- for both, so they must share the vocabulary.
-  status              estate.listing_status NOT NULL DEFAULT 'draft',
+  status              trades.listing_status NOT NULL DEFAULT 'draft',
 
   business_name       TEXT NOT NULL,
   category            trades.service_category NOT NULL,
@@ -547,6 +553,10 @@ CREATE TABLE referral.ledger_entries (
   referred_user_id  UUID REFERENCES identity.users(id),
   withdrawal_id     UUID REFERENCES referral.withdrawals(id),
 
+  -- The award this entry reverses. Without it a listing could be reversed over
+  -- and over, each time draining ₹400 that was earned somewhere else.
+  reverses_entry_id UUID REFERENCES referral.ledger_entries(id),
+
   note              TEXT NOT NULL,
   created_by        UUID REFERENCES identity.users(id),
   created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -555,15 +565,32 @@ CREATE TABLE referral.ledger_entries (
   CONSTRAINT reversal_is_negative CHECK (entry_type <> 'reversal' OR points < 0),
   CONSTRAINT withdrawal_is_negative CHECK (entry_type <> 'withdrawal' OR points < 0),
 
-  -- An award has to name the listing it paid for, or the audit trail is useless.
+  -- An award has to name the listing it paid for AND who posted it. The poster
+  -- is not optional: the self-referral rule below compares against it, and a
+  -- NULL would slip past the comparison rather than fail it.
   CONSTRAINT award_names_its_listing CHECK (
-    entry_type = 'withdrawal'
-    OR (listing_id IS NOT NULL AND listing_kind IS NOT NULL)
+    entry_type <> 'earn'
+    OR (listing_id IS NOT NULL AND listing_kind IS NOT NULL AND referred_user_id IS NOT NULL)
+  ),
+  CONSTRAINT reversal_names_its_award CHECK (
+    entry_type <> 'reversal' OR reverses_entry_id IS NOT NULL
   ),
   CONSTRAINT withdrawal_names_its_request CHECK (
     entry_type <> 'withdrawal' OR withdrawal_id IS NOT NULL
+  ),
+  -- Only a reversal reverses something; only a withdrawal draws on a request.
+  CONSTRAINT reverses_only_on_reversal CHECK (
+    entry_type = 'reversal' OR reverses_entry_id IS NULL
+  ),
+  CONSTRAINT withdrawal_id_only_on_withdrawal CHECK (
+    entry_type = 'withdrawal' OR withdrawal_id IS NULL
   )
 );
+
+-- An award can be reversed at most once.
+CREATE UNIQUE INDEX ledger_one_reversal_per_award_idx
+  ON referral.ledger_entries (reverses_entry_id)
+  WHERE reverses_entry_id IS NOT NULL;
 
 CREATE INDEX ledger_agent_idx ON referral.ledger_entries (agent_code, created_at DESC);
 
@@ -597,8 +624,11 @@ CREATE TRIGGER ledger_entries_append_only
 CREATE OR REPLACE FUNCTION referral.validate_ledger_entry()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE
-  agent_row     referral.agents%ROWTYPE;
-  balance_after BIGINT;
+  agent_row       referral.agents%ROWTYPE;
+  config          referral.settings%ROWTYPE;
+  original        referral.ledger_entries%ROWTYPE;
+  request         referral.withdrawals%ROWTYPE;
+  balance_before  BIGINT;
 BEGIN
   -- FOR UPDATE serialises concurrent writes for this agent. Without it, two
   -- withdrawal requests submitted at the same instant both read the same
@@ -612,28 +642,81 @@ BEGIN
     RAISE EXCEPTION 'unknown referral code %', NEW.agent_code;
   END IF;
 
-  IF NEW.entry_type = 'earn' THEN
-    IF agent_row.is_removed THEN
-      RAISE EXCEPTION 'agent % is removed and cannot earn', NEW.agent_code;
-    END IF;
-    IF NOT agent_row.is_approved THEN
-      RAISE EXCEPTION 'agent % is not approved and cannot earn', NEW.agent_code;
-    END IF;
-    -- Self-referral. This rule existed in the service layer and silently never
-    -- fired for weeks because one caller forgot to pass the agent's code, so
-    -- it lives here too where no caller can skip it.
-    IF NEW.referred_user_id IS NOT NULL AND NEW.referred_user_id = agent_row.user_id THEN
-      RAISE EXCEPTION 'agent % cannot earn on their own listing', NEW.agent_code;
-    END IF;
-  END IF;
+  SELECT * INTO config FROM referral.settings WHERE id;
 
-  SELECT COALESCE(SUM(points), 0) + NEW.points INTO balance_after
+  SELECT COALESCE(SUM(points), 0) INTO balance_before
     FROM referral.ledger_entries
    WHERE agent_code = NEW.agent_code;
 
-  IF balance_after < 0 THEN
-    RAISE EXCEPTION
-      'entry would take agent % to a balance of % points', NEW.agent_code, balance_after;
+  -- A removed agent is frozen in both directions: no new earnings, and no
+  -- drawing the balance down. It is preserved for support to settle by hand.
+  IF agent_row.is_removed THEN
+    RAISE EXCEPTION 'agent % is removed', NEW.agent_code;
+  END IF;
+
+  IF NEW.entry_type = 'earn' THEN
+    IF NOT agent_row.is_approved THEN
+      RAISE EXCEPTION 'agent % is not approved and cannot earn', NEW.agent_code;
+    END IF;
+    -- Self-referral. The award constraint makes referred_user_id mandatory, so
+    -- unlike the service-layer version of this rule there is no way to skip the
+    -- comparison by leaving the field out.
+    IF NEW.referred_user_id = agent_row.user_id THEN
+      RAISE EXCEPTION 'agent % cannot earn on their own listing', NEW.agent_code;
+    END IF;
+    -- The award is the rate in settings, not whatever the caller passed.
+    IF NEW.points <> config.points_per_approved_listing THEN
+      RAISE EXCEPTION 'award must be % points, got %',
+        config.points_per_approved_listing, NEW.points;
+    END IF;
+
+  ELSIF NEW.entry_type = 'reversal' THEN
+    SELECT * INTO original
+      FROM referral.ledger_entries
+     WHERE id = NEW.reverses_entry_id;
+
+    IF NOT FOUND OR original.entry_type <> 'earn' THEN
+      RAISE EXCEPTION 'a reversal must point at an earn entry';
+    END IF;
+    IF original.agent_code <> NEW.agent_code THEN
+      RAISE EXCEPTION 'cannot reverse agent %s entry against agent %',
+        original.agent_code, NEW.agent_code;
+    END IF;
+    IF NEW.points <> -original.points THEN
+      RAISE EXCEPTION 'reversal must be % points, got %', -original.points, NEW.points;
+    END IF;
+
+  ELSIF NEW.entry_type = 'withdrawal' THEN
+    IF agent_row.is_redemption_blocked THEN
+      RAISE EXCEPTION 'withdrawals are blocked on agent %', NEW.agent_code;
+    END IF;
+    IF config.is_redemption_paused_globally THEN
+      RAISE EXCEPTION 'withdrawals are paused platform-wide';
+    END IF;
+    IF balance_before < config.withdrawal_threshold_points THEN
+      RAISE EXCEPTION 'balance % is below the withdrawal threshold of %',
+        balance_before, config.withdrawal_threshold_points;
+    END IF;
+
+    SELECT * INTO request
+      FROM referral.withdrawals
+     WHERE id = NEW.withdrawal_id;
+
+    -- Without these two, a withdrawal entry could be booked against another
+    -- agent's request, or for a different amount than the request approved.
+    IF request.agent_code <> NEW.agent_code THEN
+      RAISE EXCEPTION 'withdrawal request % belongs to agent %, not %',
+        NEW.withdrawal_id, request.agent_code, NEW.agent_code;
+    END IF;
+    IF NEW.points <> -request.points THEN
+      RAISE EXCEPTION 'withdrawal must be % points to match request %, got %',
+        -request.points, NEW.withdrawal_id, NEW.points;
+    END IF;
+  END IF;
+
+  IF balance_before + NEW.points < 0 THEN
+    RAISE EXCEPTION 'entry would take agent % to a balance of % points',
+      NEW.agent_code, balance_before + NEW.points;
   END IF;
 
   RETURN NEW;
