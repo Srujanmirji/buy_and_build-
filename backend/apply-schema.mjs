@@ -109,11 +109,29 @@ console.log(`connected to ${host}`);
 const { rows: [{ version }] } = await client.query('SELECT version()');
 console.log(version.split(',')[0]);
 
-// schema.sql is wrapped in BEGIN/COMMIT, so a failure anywhere rolls the whole
-// thing back and leaves the database untouched.
-console.log('\napplying schema.sql …');
-await client.query(readFileSync(join(here, 'schema.sql'), 'utf8'));
-console.log('applied');
+const { rows: [{ exists: alreadyApplied }] } = await client.query(
+  `SELECT to_regclass('referral.ledger_entries') IS NOT NULL AS exists`,
+);
+
+if (alreadyApplied && process.env.RESET === '1') {
+  console.log('\nRESET=1 — dropping every schema and its data');
+  await client.query(
+    `DROP SCHEMA IF EXISTS referral, trades, estate, geo, identity CASCADE`,
+  );
+}
+
+if (alreadyApplied && process.env.RESET !== '1') {
+  // CREATE TYPE and CREATE TABLE are not idempotent, so re-running would fail
+  // on the first type and roll back. Verify what is there instead.
+  console.log('\nschema is already applied — skipping to verification');
+  console.log('(RESET=1 drops all five schemas and their data, then reapplies)');
+} else {
+  // schema.sql is wrapped in BEGIN/COMMIT, so a failure anywhere rolls the whole
+  // thing back and leaves the database untouched.
+  console.log('\napplying schema.sql …');
+  await client.query(readFileSync(join(here, 'schema.sql'), 'utf8'));
+  console.log('applied');
+}
 
 // --- confirm the objects actually landed -----------------------------------
 const failures = [];
@@ -153,14 +171,36 @@ await verify('the ledger guards are attached', async () => {
   }
 });
 
-await verify('the append-only ledger really is append-only', async () => {
-  // The one guard worth proving on the real server rather than trusting.
+await verify('an award can be booked and cannot then be edited', async () => {
+  // Row-level triggers fire per affected row, so an UPDATE against the empty
+  // table proved nothing — it matched no rows and was trivially "accepted".
+  // Book a real award first, inside a transaction that is always rolled back.
   await client.query('BEGIN');
   try {
-    await client.query(`UPDATE referral.ledger_entries SET points = 1`);
-    throw new Error('an UPDATE was accepted');
-  } catch (e) {
-    if (!/append-only/.test(e.message)) throw e;
+    await client.query(`
+      INSERT INTO identity.users (id, phone, full_name, role) VALUES
+        ('11111111-1111-1111-1111-111111111111','+919845000001','Smoke Agent','agent'),
+        ('22222222-2222-2222-2222-222222222222','+919845000002','Smoke Poster','buyer');
+      INSERT INTO referral.agents (code, user_id, agent_name, is_approved)
+        VALUES ('SMOKE001','11111111-1111-1111-1111-111111111111','Smoke Agent',TRUE);
+      INSERT INTO referral.ledger_entries
+        (agent_code, entry_type, points, listing_id, listing_kind, referred_user_id, note)
+        VALUES ('SMOKE001','earn',400,'33333333-3333-3333-3333-333333333333',
+                'property','22222222-2222-2222-2222-222222222222','smoke test');`);
+
+    const { rows } = await client.query(
+      `SELECT balance_points FROM referral.agent_balances WHERE code = 'SMOKE001'`,
+    );
+    if (Number(rows[0].balance_points) !== 400) {
+      throw new Error(`balance came back as ${rows[0].balance_points}, expected 400`);
+    }
+
+    try {
+      await client.query(`UPDATE referral.ledger_entries SET points = 99999`);
+      throw new Error('the ledger accepted an UPDATE');
+    } catch (e) {
+      if (!/append-only/.test(e.message)) throw e;
+    }
   } finally {
     await client.query('ROLLBACK');
   }
@@ -172,7 +212,11 @@ await verify('coordinates are numeric, not text', async () => {
        FROM pg_attribute a
        JOIN pg_class c ON c.oid = a.attrelid
        JOIN pg_namespace n ON n.oid = c.relnamespace
-      WHERE n.nspname IN ('geo','estate','trades') AND c.relname <> 'post_offices_raw'
+      -- relkind 'r' = ordinary table. Without it this also matches the indexes
+      -- built on those columns, which carry attributes of the same name and
+      -- doubled the count to 12.
+      WHERE n.nspname IN ('geo','estate','trades') AND c.relkind = 'r'
+        AND c.relname <> 'post_offices_raw'
         AND a.attname IN ('latitude','longitude') AND a.attnum > 0`,
   );
   if (rows.length !== 6) throw new Error(`expected 6 coordinate columns, found ${rows.length}`);
