@@ -63,8 +63,17 @@ if (/railway\.internal/.test(url)) {
 // "password authentication failed" and reads like a real credential problem.
 const placeholder = url.match(/PASTE_[A-Z_]+|NEW_PASSWORD|THE_REAL_PASSWORD|<[^>]+>|\$\{\{[^}]*\}\}/);
 if (placeholder) {
-  console.error(`DATABASE_URL still contains the placeholder "${placeholder[0]}".`);
-  console.error('Replace it with the real value from Railway → Postgres → Variables.');
+  console.error(`The connection URL still contains the placeholder "${placeholder[0]}".`);
+  if (placeholder[0].startsWith('${{')) {
+    // Railway expands its own ${{NAME}} references only within the service that
+    // owns them, so an unexpanded one here means the wrong service is linked.
+    console.error('\nThat is Railway\'s own templating, unexpanded — which means the command');
+    console.error('ran against the wrong service. Name the database service explicitly:\n');
+    console.error('  railway run --service Postgres pnpm --filter @buybuild/backend db:apply\n');
+    console.error('`railway status` shows what is currently linked.');
+  } else {
+    console.error('Replace it with the real value from Railway → Postgres → Variables.');
+  }
   process.exit(1);
 }
 
