@@ -67,29 +67,49 @@ await db.exec(`
 `);
 
 // --- the rules that cost money if they are wrong ---------------------------
+// One agent per scenario, so no test depends on the order of another.
 
-await check('earn credits 400 points', async () => {
-  await db.exec(`
-    INSERT INTO referral.ledger_entries
-      (agent_code, entry_type, points, listing_id, listing_kind, referred_user_id, note)
-    VALUES ('BNBASHA1', 'earn', 400, '33333333-3333-3333-3333-333333333333',
-            'property', '22222222-2222-2222-2222-222222222222', 'Approved PROP-2026-0001');`);
+const AWARD = 400;
+const earn = (agent, listing, poster, pts = AWARD) =>
+  `INSERT INTO referral.ledger_entries
+     (agent_code, entry_type, points, listing_id, listing_kind, referred_user_id, note)
+   VALUES ('${agent}','earn',${pts},'${listing}','property','${poster}','award');`;
+
+const POSTER = '22222222-2222-2222-2222-222222222222';
+const L = (n) => `${n}${n}${n}${n}${n}${n}${n}${n}-${n}${n}${n}${n}-${n}${n}${n}${n}-${n}${n}${n}${n}-${n}${n}${n}${n}${n}${n}${n}${n}${n}${n}${n}${n}`;
+
+await check('an approved agent earns the configured award', async () => {
+  await db.exec(earn('BNBASHA1', L('3'), POSTER));
   const r = await db.query(`SELECT balance_points FROM referral.agent_balances WHERE code='BNBASHA1'`);
-  if (Number(r.rows[0].balance_points) !== 400) throw new Error(`balance ${r.rows[0].balance_points}`);
+  if (Number(r.rows[0].balance_points) !== AWARD) throw new Error(`balance ${r.rows[0].balance_points}`);
 });
 
 await mustReject('same listing cannot pay twice',
-  `INSERT INTO referral.ledger_entries
-     (agent_code, entry_type, points, listing_id, listing_kind, note)
-   VALUES ('BNBASHA1','earn',400,'33333333-3333-3333-3333-333333333333','property','dupe');`,
-  'duplicate key');
+  earn('BNBASHA1', L('3'), POSTER), 'duplicate key');
 
 await mustReject('agent cannot earn on their own listing',
+  earn('BNBASHA1', L('4'), '11111111-1111-1111-1111-111111111111'), 'own listing');
+
+// Regression: the guard used to be `referred_user_id IS NOT NULL AND ...`, so
+// simply omitting the poster walked straight past the self-referral check.
+await mustReject('an award without a named poster is refused',
   `INSERT INTO referral.ledger_entries
-     (agent_code, entry_type, points, listing_id, listing_kind, referred_user_id, note)
-   VALUES ('BNBASHA1','earn',400,'44444444-4444-4444-4444-444444444444','property',
-           '11111111-1111-1111-1111-111111111111','self');`,
-  'own listing');
+     (agent_code, entry_type, points, listing_id, listing_kind, note)
+   VALUES ('BNBASHA1','earn',400,'${L('4')}','property','no poster');`,
+  'award_names_its_listing');
+
+await mustReject('an award cannot be for an arbitrary amount',
+  earn('BNBASHA1', L('4'), POSTER, 5000), 'award must be 400 points');
+
+await mustReject('an award must name its listing',
+  `INSERT INTO referral.ledger_entries (agent_code, entry_type, points, referred_user_id, note)
+   VALUES ('BNBASHA1',' earn'::text::referral.ledger_entry_type,400,'${POSTER}','x');`,
+  '');
+
+// The exact-amount rule catches this before the earn_is_positive CHECK gets a
+// look in — BEFORE triggers run ahead of constraints. Both still hold.
+await mustReject('an earn cannot be negative',
+  earn('BNBASHA1', L('6'), POSTER, -400), 'award must be 400 points');
 
 await mustReject('ledger rows cannot be updated',
   `UPDATE referral.ledger_entries SET points = 99999 WHERE agent_code='BNBASHA1';`,
@@ -99,31 +119,26 @@ await mustReject('ledger rows cannot be deleted',
   `DELETE FROM referral.ledger_entries WHERE agent_code='BNBASHA1';`,
   'append-only');
 
-await mustReject('cannot withdraw more than the balance',
-  `INSERT INTO referral.withdrawals (id, agent_code, points)
-     VALUES ('55555555-5555-5555-5555-555555555555','BNBASHA1',900);
-   INSERT INTO referral.ledger_entries
-     (agent_code, entry_type, points, withdrawal_id, note)
-   VALUES ('BNBASHA1','withdrawal',-900,'55555555-5555-5555-5555-555555555555','cash out');`,
-  'balance of');
+// --- reversals must point at the award they undo ---------------------------
 
-await mustReject('an earn cannot be negative',
-  `INSERT INTO referral.ledger_entries
-     (agent_code, entry_type, points, listing_id, listing_kind, note)
-   VALUES ('BNBASHA1','earn',-400,'66666666-6666-6666-6666-666666666666','property','neg');`,
-  'earn_is_positive');
+const awardId = (await db.query(
+  `SELECT id FROM referral.ledger_entries
+    WHERE agent_code='BNBASHA1' AND entry_type='earn' LIMIT 1`)).rows[0].id;
 
-await mustReject('an award must name its listing',
+await mustReject('a reversal must name the award it undoes',
   `INSERT INTO referral.ledger_entries (agent_code, entry_type, points, note)
-   VALUES ('BNBASHA1','earn',400,'no listing');`,
-  'award_names_its_listing');
+   VALUES ('BNBASHA1','reversal',-400,'orphan reversal');`,
+  'must point at an earn entry');
+
+await mustReject('a reversal cannot be for a different amount',
+  `INSERT INTO referral.ledger_entries (agent_code, entry_type, points, reverses_entry_id, note)
+   VALUES ('BNBASHA1','reversal',-100,'${awardId}','partial');`,
+  'reversal must be -400 points');
 
 await check('a reversal appends rather than erasing', async () => {
-  await db.exec(`
-    INSERT INTO referral.ledger_entries
-      (agent_code, entry_type, points, listing_id, listing_kind, note)
-    VALUES ('BNBASHA1','reversal',-400,'33333333-3333-3333-3333-333333333333',
-            'property','Listing withdrawn after approval');`);
+  await db.exec(
+    `INSERT INTO referral.ledger_entries (agent_code, entry_type, points, reverses_entry_id, note)
+     VALUES ('BNBASHA1','reversal',-400,'${awardId}','Listing withdrawn after approval');`);
   const r = await db.query(
     `SELECT balance_points, lifetime_earned_points, approved_listings
        FROM referral.agent_balances WHERE code='BNBASHA1'`);
@@ -133,7 +148,17 @@ await check('a reversal appends rather than erasing', async () => {
   if (Number(approved_listings) !== 1) throw new Error(`rows still ${approved_listings}`);
 });
 
-// --- a removed / unapproved agent stops earning ----------------------------
+// Reversing twice drains ₹400 earned on a different listing. Asha earns again
+// first, so the balance floor cannot be what stops this — the unique index has
+// to be the thing that catches it.
+await db.exec(earn('BNBASHA1', L('7'), POSTER));
+
+await mustReject('an award can only be reversed once',
+  `INSERT INTO referral.ledger_entries (agent_code, entry_type, points, reverses_entry_id, note)
+   VALUES ('BNBASHA1','reversal',-400,'${awardId}','again');`,
+  'duplicate key');
+
+// --- a removed agent is frozen in both directions --------------------------
 await db.exec(`
   INSERT INTO identity.users (id, phone, full_name, role)
     VALUES ('77777777-7777-7777-7777-777777777777','+919845000003','Blocked Bob','agent');
@@ -141,10 +166,86 @@ await db.exec(`
     VALUES ('BNBBOB1','77777777-7777-7777-7777-777777777777','Blocked Bob', TRUE, TRUE);`);
 
 await mustReject('a removed agent cannot earn',
-  `INSERT INTO referral.ledger_entries
-     (agent_code, entry_type, points, listing_id, listing_kind, note)
-   VALUES ('BNBBOB1','earn',400,'88888888-8888-8888-8888-888888888888','property','x');`,
-  'is removed');
+  earn('BNBBOB1', L('8'), POSTER), 'is removed');
+
+// --- withdrawals -----------------------------------------------------------
+// Deepa earns 5 x 400 = 2000, exactly the default threshold.
+await db.exec(`
+  INSERT INTO identity.users (id, phone, full_name, role)
+    VALUES ('99999999-9999-9999-9999-999999999999','+919845000004','Deepa Agent','agent');
+  INSERT INTO referral.agents (code, user_id, agent_name, is_approved)
+    VALUES ('BNBDEEP1','99999999-9999-9999-9999-999999999999','Deepa Agent', TRUE);`);
+
+await mustReject('a reversal cannot undo another agent\'s award',
+  `INSERT INTO referral.ledger_entries (agent_code, entry_type, points, reverses_entry_id, note)
+   VALUES ('BNBDEEP1','reversal',-400,'${awardId}','not mine');`,
+  'cannot reverse agent');
+
+await check('deepa reaches the withdrawal threshold', async () => {
+  for (const n of ['a', 'b', 'c', 'd', 'e']) {
+    await db.exec(earn('BNBDEEP1', `aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa${n === 'a' ? 1 : n === 'b' ? 2 : n === 'c' ? 3 : n === 'd' ? 4 : 5}`, POSTER));
+  }
+  const r = await db.query(`SELECT balance_points FROM referral.agent_balances WHERE code='BNBDEEP1'`);
+  if (Number(r.rows[0].balance_points) !== 2000) throw new Error(`balance ${r.rows[0].balance_points}`);
+});
+
+await db.exec(`
+  INSERT INTO referral.withdrawals (id, agent_code, points)
+    VALUES ('dddddddd-dddd-dddd-dddd-dddddddddddd','BNBDEEP1',2000),
+           ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee','BNBASHA1',400);`);
+
+await mustReject('a withdrawal cannot draw on another agent\'s request',
+  `INSERT INTO referral.ledger_entries (agent_code, entry_type, points, withdrawal_id, note)
+   VALUES ('BNBDEEP1','withdrawal',-400,'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee','not mine');`,
+  'belongs to agent');
+
+await mustReject('a withdrawal must match the amount its request approved',
+  `INSERT INTO referral.ledger_entries (agent_code, entry_type, points, withdrawal_id, note)
+   VALUES ('BNBDEEP1','withdrawal',-1900,'dddddddd-dddd-dddd-dddd-dddddddddddd','skim');`,
+  'must be -2000 points');
+
+await check('a blocked agent cannot withdraw', async () => {
+  await db.exec(`UPDATE referral.agents SET is_redemption_blocked = TRUE WHERE code='BNBDEEP1';`);
+  await mustReject('redemption block stops a withdrawal',
+    `INSERT INTO referral.ledger_entries (agent_code, entry_type, points, withdrawal_id, note)
+     VALUES ('BNBDEEP1','withdrawal',-2000,'dddddddd-dddd-dddd-dddd-dddddddddddd','blocked');`,
+    'withdrawals are blocked');
+  await db.exec(`UPDATE referral.agents SET is_redemption_blocked = FALSE WHERE code='BNBDEEP1';`);
+});
+
+await check('the global pause stops a withdrawal', async () => {
+  await db.exec(`UPDATE referral.settings SET is_redemption_paused_globally = TRUE;`);
+  await mustReject('global pause stops a withdrawal',
+    `INSERT INTO referral.ledger_entries (agent_code, entry_type, points, withdrawal_id, note)
+     VALUES ('BNBDEEP1','withdrawal',-2000,'dddddddd-dddd-dddd-dddd-dddddddddddd','paused');`,
+    'paused platform-wide');
+  await db.exec(`UPDATE referral.settings SET is_redemption_paused_globally = FALSE;`);
+});
+
+await mustReject('a balance below the threshold cannot be withdrawn',
+  `INSERT INTO referral.withdrawals (id, agent_code, points)
+     VALUES ('ffffffff-ffff-ffff-ffff-ffffffffffff','BNBASHA1',400);
+   INSERT INTO referral.ledger_entries (agent_code, entry_type, points, withdrawal_id, note)
+   VALUES ('BNBASHA1','withdrawal',-400,'ffffffff-ffff-ffff-ffff-ffffffffffff','too early');`,
+  'below the withdrawal threshold');
+
+// Isolates the balance floor: 2000 clears the threshold and the amount matches
+// its request, so nothing else can be what rejects this — only the floor.
+await mustReject('a withdrawal cannot overdraw the balance',
+  `INSERT INTO referral.withdrawals (id, agent_code, points)
+     VALUES ('cccccccc-cccc-cccc-cccc-cccccccccccc','BNBDEEP1',2400);
+   INSERT INTO referral.ledger_entries (agent_code, entry_type, points, withdrawal_id, note)
+   VALUES ('BNBDEEP1','withdrawal',-2400,'cccccccc-cccc-cccc-cccc-cccccccccccc','overdraw');`,
+  'balance of -400 points');
+
+// Positive control: with every gate open, the withdrawal actually goes through.
+await check('a valid withdrawal clears the balance', async () => {
+  await db.exec(
+    `INSERT INTO referral.ledger_entries (agent_code, entry_type, points, withdrawal_id, note)
+     VALUES ('BNBDEEP1','withdrawal',-2000,'dddddddd-dddd-dddd-dddd-dddddddddddd','payout');`);
+  const r = await db.query(`SELECT balance_points FROM referral.agent_balances WHERE code='BNBDEEP1'`);
+  if (Number(r.rows[0].balance_points) !== 0) throw new Error(`balance ${r.rows[0].balance_points}`);
+});
 
 // --- listing rules ---------------------------------------------------------
 await check('a draft listing may be saved without a price', async () => {
