@@ -28,20 +28,34 @@ const here = dirname(fileURLToPath(import.meta.url));
 const envFile = join(here, '.env');
 if (existsSync(envFile) && process.env.DATABASE_URL) {
   const fromFile = readFileSync(envFile, 'utf8').match(/^\s*DATABASE_URL\s*=\s*(.+)$/m)?.[1];
-  if (fromFile && fromFile.trim().replace(/^['"]|['"]$/g, '') !== process.env.DATABASE_URL) {
+  const cleaned = fromFile?.trim().replace(/^['"]|['"]$/g, '');
+  // A value still full of ${{...}} is Railway's raw template, not a competing
+  // configuration — it cannot be what the user meant to connect with, so it is
+  // not worth stopping for.
+  if (cleaned && !cleaned.includes('${{') && cleaned !== process.env.DATABASE_URL) {
     console.error('backend/.env sets a different DATABASE_URL than your shell does,');
     console.error('and the shell wins. Run `unset DATABASE_URL` and try again.');
     process.exit(1);
   }
 }
 
-const url = process.env.DATABASE_URL;
+// PUBLIC first. Under `railway run`, Railway injects DATABASE_URL pointing at
+// the private *.railway.internal host, which resolves only from inside their
+// network — DATABASE_PUBLIC_URL is the one that works from a laptop.
+const url = process.env.DATABASE_PUBLIC_URL || process.env.DATABASE_URL;
 if (!url) {
-  console.error('DATABASE_URL is not set.\n');
-  console.error('Create backend/.env (it is gitignored) containing:\n');
-  console.error('  DATABASE_URL=postgresql://user:password@host:port/database\n');
-  console.error('Copy it from Railway → Postgres → Variables → DATABASE_PUBLIC_URL,');
-  console.error('substituting the real values for any ${{...}} placeholders.');
+  console.error('No DATABASE_PUBLIC_URL or DATABASE_URL in the environment.\n');
+  console.error('Either run it through Railway:\n');
+  console.error('  railway run pnpm --filter @buybuild/backend db:apply\n');
+  console.error('or create backend/.env (gitignored) containing:\n');
+  console.error('  DATABASE_URL=postgresql://user:password@host:port/database');
+  process.exit(1);
+}
+
+if (/railway\.internal/.test(url)) {
+  console.error('That URL points at a *.railway.internal host, which resolves only');
+  console.error('from inside Railway. Use the public proxy host (*.proxy.rlwy.net),');
+  console.error('which Railway exposes as DATABASE_PUBLIC_URL.');
   process.exit(1);
 }
 
