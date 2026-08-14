@@ -5,8 +5,12 @@
  * against PGlite. This script exists to put it on the real server and confirm
  * the objects actually landed.
  *
- *   export DATABASE_URL='...'        # Railway → Postgres → Variables
- *   node backend/apply-schema.mjs
+ * Put the connection string in backend/.env (gitignored, and unlike an export
+ * it never lands in shell history):
+ *
+ *   DATABASE_URL=postgresql://user:password@host:port/database
+ *
+ * Then: pnpm --filter @buybuild/backend db:apply
  *
  * Never paste DATABASE_URL into a chat or commit it — it carries the password.
  * This script prints the host only, never the full URL.
@@ -21,7 +25,16 @@ const here = dirname(fileURLToPath(import.meta.url));
 const url = process.env.DATABASE_URL;
 if (!url) {
   console.error('DATABASE_URL is not set.\n');
-  console.error("  export DATABASE_URL='postgresql://...'   # Railway → Postgres → Variables");
+  console.error('Create backend/.env (it is gitignored) containing:\n');
+  console.error('  DATABASE_URL=postgresql://user:password@host:port/database\n');
+  console.error('Copy it from Railway → Postgres → Variables → DATABASE_PUBLIC_URL,');
+  console.error('substituting the real values for any ${{...}} placeholders.');
+  process.exit(1);
+}
+
+if (/NEW_PASSWORD|<[^>]+>|\$\{\{/.test(url)) {
+  console.error('DATABASE_URL still contains a placeholder rather than real values.');
+  console.error('Replace it with the actual host, port, database and password.');
   process.exit(1);
 }
 
@@ -38,7 +51,20 @@ const host = (() => {
   }
 })();
 
-await client.connect();
+try {
+  await client.connect();
+} catch (e) {
+  // A raw pg stack trace for a wrong password helps nobody. Name the cause.
+  const why = {
+    '28P01': 'the password is wrong — copy it again from Railway → Variables',
+    '3D000': 'that database does not exist on the server',
+    ENOTFOUND: 'that host does not resolve — check you used the PUBLIC url, not the .railway.internal one',
+    ETIMEDOUT: 'the host did not answer — a .railway.internal host only works from inside Railway',
+    ECONNREFUSED: 'nothing is listening on that port',
+  }[e.code];
+  console.error(`\nCould not connect to ${host}: ${why || e.message}`);
+  process.exit(1);
+}
 console.log(`connected to ${host}`);
 
 const { rows: [{ version }] } = await client.query('SELECT version()');

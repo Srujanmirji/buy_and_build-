@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node schema.test.mjs",
-    "db:apply": "node apply-schema.mjs"
+    "db:apply": "node --env-file-if-exists=.env apply-schema.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.4",
