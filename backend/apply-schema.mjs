@@ -45,9 +45,12 @@ if (!url) {
   process.exit(1);
 }
 
-if (/NEW_PASSWORD|<[^>]+>|\$\{\{/.test(url)) {
-  console.error('DATABASE_URL still contains a placeholder rather than real values.');
-  console.error('Replace it with the actual host, port, database and password.');
+// Catches the unedited-template case, which otherwise surfaces as a bare
+// "password authentication failed" and reads like a real credential problem.
+const placeholder = url.match(/PASTE_[A-Z_]+|NEW_PASSWORD|THE_REAL_PASSWORD|<[^>]+>|\$\{\{[^}]*\}\}/);
+if (placeholder) {
+  console.error(`DATABASE_URL still contains the placeholder "${placeholder[0]}".`);
+  console.error('Replace it with the real value from Railway → Postgres → Variables.');
   process.exit(1);
 }
 
