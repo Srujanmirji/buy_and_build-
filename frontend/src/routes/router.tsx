@@ -12,6 +12,8 @@ import { AgentWorkspaceGuard } from '../features/agent/components/layout/AgentWo
 import { DevLoginPage } from '../features/dev/DevLoginPage';
 import { RequireAuth } from '../app/RequireAuth';
 import { NotFound } from '../app/NotFound';
+import { ErrorPage } from '../app/ErrorPage';
+import { RouteErrorBoundary } from '../app/RouteErrorBoundary';
 
 // Routes below are code-split: the agent portal, support centre, and legal
 // pages are large but reached by a small fraction of visitors, so keeping them
@@ -107,6 +109,9 @@ export const router = createBrowserRouter([
   {
     path: '/',
     element: <AppShell />,
+    // Anything thrown while a route renders, loads or acts lands here. Without
+    // it React Router shows its own developer screen, stack trace and all.
+    errorElement: <RouteErrorBoundary />,
     children: [
       {
         index: true,
@@ -268,6 +273,11 @@ export const router = createBrowserRouter([
       ...(import.meta.env.DEV
         ? [{ path: 'dev-login', element: <DevLoginPage /> }]
         : []),
+      // Addressable error screens: /error/500, /error/server-busy, /error/offline.
+      {
+        path: 'error/:slug',
+        element: <ErrorPage />,
+      },
       {
         path: '*',
         element: <NotFound />,

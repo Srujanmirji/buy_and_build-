@@ -20,7 +20,7 @@ describe('Task 01 — Frontend Foundation', () => {
     });
 
     render(<RouterProvider router={memoryRouter} />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Page Not Found');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('This page does not exist');
     expect(screen.getByRole('main')).toBeInTheDocument();
   });
 
@@ -44,8 +44,13 @@ describe('Task 01 — Frontend Foundation', () => {
       </ErrorBoundary>,
     );
 
-    const main = screen.getByRole('main');
-    expect(main).toHaveAttribute('aria-live', 'assertive');
+    // The boundary renders outside AppShell, so it must supply the landmark
+    // itself, and the error must still be announced assertively.
+    expect(screen.getByRole('main')).toBeInTheDocument();
+    expect(screen.getByTestId('error-unknown').parentElement).toHaveAttribute(
+      'aria-live',
+      'assertive',
+    );
     expect(screen.getByText('Something went wrong')).toBeInTheDocument();
 
     consoleError.mockRestore();
