@@ -4,10 +4,8 @@
  * Runs against PGlite (Postgres compiled to WASM) so `pnpm test` needs no
  * database, no Docker, and no install beyond one dev dependency.
  *
- * WHAT THIS DOES NOT COVER: PGlite ships neither PostGIS nor citext, so both
- * are stubbed out below. The geography columns, the GiST indexes, and the
- * case-insensitive email uniqueness are NOT exercised here — they need a real
- * Postgres 16 + PostGIS. Everything else is the real query planner.
+ * schema.sql needs no extensions, so this runs the file EXACTLY as written —
+ * nothing stubbed, no gap between what is tested and what gets deployed.
  *
  * Every check here has been mutation-tested: removing the guard it covers makes
  * it fail. If you add a constraint, add the check, then delete the constraint
@@ -22,12 +20,12 @@ import { dirname, join } from 'node:path';
 
 const schemaPath = process.env.SCHEMA || join(dirname(fileURLToPath(import.meta.url)), 'schema.sql');
 
-let sql = readFileSync(schemaPath, 'utf8')
-  .replace(/CREATE EXTENSION IF NOT EXISTS "postgis";/, '-- postgis stubbed')
-  .replace(/CREATE EXTENSION IF NOT EXISTS "citext";/, '-- citext stubbed')
-  .replace(/\bCITEXT\b/g, 'TEXT')
-  .replace(/geography\(Point, 4326\)/g, 'TEXT')
-  .replace(/USING GIST \((centroid|location)\)/g, '($1)');
+const sql = readFileSync(schemaPath, 'utf8');
+
+if (/CREATE EXTENSION/.test(sql)) {
+  console.error('schema.sql gained an extension — this suite no longer covers the real file.');
+  process.exit(1);
+}
 
 const db = new PGlite();
 await db.exec(sql);
@@ -290,6 +288,39 @@ await mustReject('settings cannot grow a second row',
 
 await mustReject('a malformed pincode is refused',
   `INSERT INTO geo.pincodes (pincode, district, state) VALUES ('0123','X','Y');`, '');
+
+// --- coordinates and email, the parts that used to need extensions ----------
+
+await mustReject('an out-of-range latitude is refused',
+  `INSERT INTO geo.pincodes (pincode, district, state, latitude, longitude)
+   VALUES ('580021','Dharwad','Karnataka', 91.0, 75.13);`, 'latitude');
+
+await mustReject('an out-of-range longitude is refused',
+  `INSERT INTO geo.pincodes (pincode, district, state, latitude, longitude)
+   VALUES ('580022','Dharwad','Karnataka', 15.36, 181.0);`, 'longitude');
+
+await check('a real Hubballi coordinate round-trips', async () => {
+  await db.exec(
+    `INSERT INTO geo.pincodes (pincode, district, state, latitude, longitude)
+     VALUES ('580020','Dharwad','Karnataka', 15.3647, 75.1240);`);
+  const r = await db.query(`SELECT latitude, longitude FROM geo.pincodes WHERE pincode='580020'`);
+  if (Number(r.rows[0].latitude).toFixed(4) !== '15.3647') throw new Error('latitude drifted');
+});
+
+// The CHECK is what makes a plain UNIQUE behave case-insensitively. Without it,
+// Case.Test@ and case.test@ would be two separate accounts.
+await mustReject('a non-lowercase email is refused',
+  `INSERT INTO identity.users (phone, email, full_name)
+   VALUES ('+919000000001','Case.Test@example.com','A');`, 'users_email_check');
+
+await check('two casings cannot become two accounts', async () => {
+  await db.exec(
+    `INSERT INTO identity.users (phone, email, full_name)
+     VALUES ('+919000000002','case.test@example.com','A');`);
+  await mustReject('the same address cannot be inserted twice',
+    `INSERT INTO identity.users (phone, email, full_name)
+     VALUES ('+919000000003',lower('Case.Test@EXAMPLE.com'),'B');`, 'duplicate key');
+});
 
 console.log(`\n${ok.length} passed`);
 ok.forEach((n) => console.log('  ✓ ' + n));

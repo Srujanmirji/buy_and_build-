@@ -167,11 +167,11 @@ export function HeroSection() {
       <div className="mx-auto grid max-w-[1440px] grid-cols-1 items-center px-4 py-8 sm:min-h-[720px] sm:px-8 sm:py-12 lg:grid-cols-12 lg:px-10 lg:py-16 xl:px-14">
         <div className="lg:col-span-6 xl:col-span-6">
           <h1 className="max-w-[610px] font-heading text-[2.4rem] font-extrabold leading-[1.02] tracking-[-0.05em] text-brand-ink min-[375px]:text-[2.65rem] sm:text-[4.5rem] sm:leading-[0.98] sm:tracking-[-0.055em] lg:text-[4.85rem] xl:text-[5.35rem]">
-            Build <span className="text-primary">better.</span>
+            Build better.
             <br />
-            Find <span className="text-primary">faster.</span>
+            Find faster.
             <br />
-            Live <span className="text-primary">smarter.</span>
+            Live smarter.
           </h1>
 
           <p className="mt-5 max-w-[520px] text-sm font-medium leading-6 text-on-surface-variant sm:mt-7 sm:text-lg sm:leading-7">
@@ -179,7 +179,7 @@ export function HeroSection() {
             trusted local services.
           </p>
 
-          <div className="mt-6 max-w-[650px] overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-[0_12px_32px_rgba(11,35,24,0.1)] sm:mt-9 sm:rounded-2xl sm:shadow-[0_20px_55px_rgba(11,35,24,0.12)]">
+          <div className="mt-6 max-w-[650px] overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-[0_12px_32px_rgba(9,38,52,0.1)] sm:mt-9 sm:rounded-2xl sm:shadow-[0_20px_55px_rgba(9,38,52,0.12)]">
             <div
               role="tablist"
               aria-label="Search marketplace"
@@ -195,7 +195,7 @@ export function HeroSection() {
                   onClick={() => setActiveTab(mode.id)}
                   className={`relative flex min-h-[54px] items-center justify-center gap-1 whitespace-nowrap px-1 text-[11px] font-bold leading-tight transition-colors sm:min-h-[66px] sm:justify-start sm:gap-2 sm:px-4 sm:text-sm ${
                     activeTab === mode.id
-                      ? 'text-primary after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary-container sm:after:inset-x-4'
+                      ? 'text-primary after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary sm:after:inset-x-4'
                       : 'text-on-surface-variant hover:text-primary'
                   }`}
                 >
@@ -236,7 +236,7 @@ export function HeroSection() {
 
               <Link
                 to={`${destination}${searchQuery ? `?search=${encodeURIComponent(searchQuery)}` : ''}`}
-                className="inline-flex min-h-[48px] items-center justify-center whitespace-nowrap rounded-xl bg-primary-container px-5 text-sm font-extrabold text-brand-ink shadow-[0_8px_18px_rgba(11,35,24,0.16)] transition-all hover:-translate-y-0.5 hover:bg-primary-fixed-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container focus-visible:ring-offset-2 sm:min-h-[52px] sm:px-6"
+                className="inline-flex min-h-[48px] items-center justify-center whitespace-nowrap rounded-xl bg-primary px-5 text-sm font-extrabold text-white shadow-[0_8px_20px_rgba(0,78,114,0.2)] transition-all hover:-translate-y-0.5 hover:bg-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:min-h-[52px] sm:px-6"
               >
                 Search {searchLabel}
               </Link>
@@ -255,7 +255,6 @@ export function HeroSection() {
               </Link>
             ))}
           </div>
-
         </div>
       </div>
     </section>

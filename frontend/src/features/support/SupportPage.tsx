@@ -158,7 +158,7 @@ export function SupportPage() {
       {/* Premium Hero Search Banner */}
       <div className="relative bg-gradient-to-br from-brand-ink via-brand-green-dark to-slate-950 text-white py-20 px-4 md:px-8 border-b border-emerald-950 overflow-hidden">
         {/* Subtle Background Pattern Elements */}
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#F3EFE4_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(#F9F9F9_1px,transparent_1px)] opacity-10 [background-size:16px_16px]" />
         <div className="absolute -top-24 -right-24 w-96 h-96 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
 

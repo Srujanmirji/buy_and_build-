@@ -30,9 +30,13 @@ BEGIN;
 -- Extensions
 -- ---------------------------------------------------------------------------
 
--- gen_random_uuid() is core Postgres since 13 — pgcrypto is not needed for it.
-CREATE EXTENSION IF NOT EXISTS "citext";     -- case-insensitive email
-CREATE EXTENSION IF NOT EXISTS "postgis";    -- geography columns + GiST
+-- None. gen_random_uuid() is core Postgres since 13.
+--
+-- Deliberately no PostGIS: coordinates are stored as plain lat/long, which any
+-- Postgres can host. See the note on geo.pincodes for the upgrade path, and
+-- DECISIONS.md 2026-08-14. Keeping the extension list empty also means the
+-- PGlite test suite exercises this file exactly as written, with nothing
+-- stubbed out.
 
 -- ---------------------------------------------------------------------------
 -- Schemas — one per domain module
@@ -77,7 +81,9 @@ CREATE TABLE identity.users (
                         CHECK (phone ~ '^\+[1-9][0-9]{7,14}$'),
   phone_verified_at   TIMESTAMPTZ,
 
-  email               CITEXT UNIQUE,
+  -- Stored lowercase, enforced by the CHECK, so a plain UNIQUE gives
+  -- case-insensitive addresses without citext. Normalise on write.
+  email               TEXT UNIQUE CHECK (email = lower(email)),
   email_verified_at   TIMESTAMPTZ,
 
   -- Nullable: OTP-only accounts never set one. Argon2id, never plaintext.
@@ -230,7 +236,14 @@ CREATE TABLE geo.pincodes (
 
   -- Centroid of the pincode's delivery post offices. Nullable: 12,613 source
   -- rows have no coordinates at all.
-  centroid      geography(Point, 4326),
+  --
+  -- Plain lat/long rather than a PostGIS geography, because these two columns
+  -- are the raw truth and a geography can be derived from them at any time.
+  -- Nothing is lost by deferring: when listing volume makes seq scans hurt,
+  -- add PostGIS (or cube/earthdistance) and backfill from these columns in one
+  -- migration. Until then a bounding-box prefilter over 19,586 rows is fast.
+  latitude      DOUBLE PRECISION CHECK (latitude BETWEEN -90 AND 90),
+  longitude     DOUBLE PRECISION CHECK (longitude BETWEEN -180 AND 180),
 
   -- FALSE for the 7,726 non-delivery offices — real data behind "we don't
   -- serve this pincode" instead of a guess.
@@ -240,7 +253,7 @@ CREATE TABLE geo.pincodes (
 );
 
 CREATE INDEX pincodes_state_district_idx ON geo.pincodes (state, district);
-CREATE INDEX pincodes_centroid_idx ON geo.pincodes USING GIST (centroid);
+CREATE INDEX pincodes_coords_idx ON geo.pincodes (latitude, longitude);
 
 -- Per-pincode delivery pricing. Empty means "fall back to the flat rate" — the
 -- client wants per-pincode charges but will not hand-fill 19,586 rows on day
@@ -296,7 +309,8 @@ CREATE TABLE estate.listings (
   state                 TEXT NOT NULL,
   pincode               TEXT REFERENCES geo.pincodes(pincode),
   landmark              TEXT,
-  location              geography(Point, 4326),
+  latitude              DOUBLE PRECISION CHECK (latitude BETWEEN -90 AND 90),
+  longitude             DOUBLE PRECISION CHECK (longitude BETWEEN -180 AND 180),
 
   property_type         estate.property_type NOT NULL,
   bedrooms              SMALLINT CHECK (bedrooms >= 0),
@@ -364,9 +378,12 @@ CREATE INDEX listings_posted_by_idx ON estate.listings (posted_by_user_id, updat
 CREATE INDEX listings_moderation_idx ON estate.listings (status, created_at)
   WHERE status IN ('pending_review', 'under_review');
 
--- Without this a radius search goes from 8ms to 2s and still looks fine in
--- review (AGENTS.md, known gotchas).
-CREATE INDEX listings_location_idx ON estate.listings USING GIST (location);
+-- Bounding-box prefilter for radius search: narrow by latitude on the index,
+-- then compute exact distances on the survivors. AGENTS.md warns that a missing
+-- geo index turns 8ms into 2s — this is the no-extension version of that index,
+-- and it is the thing to revisit first when listing volume grows.
+CREATE INDEX listings_coords_idx ON estate.listings (latitude, longitude)
+  WHERE status = 'published';
 
 CREATE TRIGGER listings_set_updated_at
   BEFORE UPDATE ON estate.listings
@@ -434,7 +451,8 @@ CREATE TABLE trades.providers (
   locality            TEXT NOT NULL,
   city                TEXT NOT NULL,
   pincode             TEXT REFERENCES geo.pincodes(pincode),
-  location            geography(Point, 4326),
+  latitude            DOUBLE PRECISION CHECK (latitude BETWEEN -90 AND 90),
+  longitude           DOUBLE PRECISION CHECK (longitude BETWEEN -180 AND 180),
 
   experience_years    SMALLINT NOT NULL DEFAULT 0 CHECK (experience_years >= 0),
   projects_completed  INTEGER NOT NULL DEFAULT 0 CHECK (projects_completed >= 0),
@@ -461,7 +479,7 @@ CREATE INDEX providers_browse_idx
   WHERE status = 'published';
 
 CREATE INDEX providers_posted_by_idx ON trades.providers (posted_by_user_id, updated_at DESC);
-CREATE INDEX providers_location_idx ON trades.providers USING GIST (location);
+CREATE INDEX providers_coords_idx ON trades.providers (latitude, longitude);
 
 CREATE TRIGGER providers_set_updated_at
   BEFORE UPDATE ON trades.providers

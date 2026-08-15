@@ -73,7 +73,7 @@ export function SellerOnboardingLanding({
 
       {/* Hero Section — Premium Dark Slate & Orange Brand Colors */}
       <section className="relative bg-gradient-to-br from-brand-ink via-slate-800 to-slate-950 text-white py-16 px-4 sm:px-6 lg:px-8 overflow-hidden">
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#F3EFE4_1px,transparent_1px)] [background-size:16px_16px]" />
+        <div className="absolute inset-0 bg-[radial-gradient(#F9F9F9_1px,transparent_1px)] opacity-10 [background-size:16px_16px]" />
         <div className="max-w-5xl mx-auto text-center space-y-6 relative z-10">
           <span className="inline-block bg-amber-500/20 border border-amber-400/60 text-amber-300 font-extrabold text-xs uppercase tracking-widest px-4 py-1.5 rounded-full shadow-sm">
             VERIFIED CONSTRUCTION &amp; PROPERTY PLATFORM

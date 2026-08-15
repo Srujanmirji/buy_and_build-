@@ -22,6 +22,7 @@ export function HomePage() {
   return (
     <div className="w-full">
       <HeroSection />
+      <TrustBar />
       {/* Placement 1: Sponsored Banner below the hero */}
       <HomepageMarketplaceBanner campaign={HOMEPAGE_MARKETPLACE_BANNERS.find((b) => b.active)} />
       <FeaturedDiscovery />
@@ -30,7 +31,6 @@ export function HomePage() {
       {/* Placement 4: Featured Partners section near bottom of homepage */}
       <HomepageFeaturedPartners campaigns={HOMEPAGE_FEATURED_PARTNERS} />
       <MobileAppSection />
-      <TrustBar />
       {/* Placement 5: Website Entry Pop-up Modal */}
       <HomepageEntryAdModal campaign={HOMEPAGE_ENTRY_POPUP_ADS.find((b) => b.active)} />
     </div>

@@ -5,20 +5,12 @@ import { LocationPickerModal } from './LocationPickerModal';
 
 function BrandMark() {
   return (
-    <svg
+    <span
       aria-hidden="true"
-      className="h-6 w-6 text-brand-gold sm:h-7 sm:w-7"
-      fill="none"
-      viewBox="0 0 40 40"
+      className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-primary-container font-heading text-sm font-extrabold text-white shadow-[0_4px_12px_rgba(255,110,66,0.2)] sm:h-8 sm:w-8"
     >
-      <path
-        d="M5 18.5 20 6l15 12.5M9.5 17.5v16h21v-16M16 33.5v-9h8v9M27.5 8.5v6"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="3.2"
-      />
-    </svg>
+      N
+    </span>
   );
 }
 
@@ -85,7 +77,7 @@ export function MobileHeader() {
           aria-label={`Current location: ${selectedCity}. Click to change or access location.`}
           className="inline-flex min-h-[36px] min-w-0 cursor-pointer items-center gap-1.5 rounded-lg border border-outline-variant bg-white px-2 text-[10px] font-bold text-on-surface hover:border-primary-container/50 sm:min-h-[38px] sm:px-2.5 sm:text-[11px]"
         >
-          <span className="text-brand-green">
+          <span className="text-primary">
             <LocationIcon />
           </span>
           <span className="max-w-[88px] truncate sm:max-w-[120px]">{selectedCity}</span>

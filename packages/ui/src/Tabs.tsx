@@ -29,9 +29,9 @@ export function Tabs({ tabs, activeTabId, onChange, className = '', ...props }: 
             aria-selected={isActive}
             disabled={tab.disabled}
             onClick={() => !tab.disabled && onChange(tab.id)}
-            className={`pb-2.5 min-h-[44px] px-1 font-semibold text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container focus-visible:ring-offset-2 ${
+            className={`min-h-[44px] px-1 pb-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
               isActive
-                ? 'border-b-2 border-primary-container text-primary-container'
+                ? 'border-b-2 border-primary text-primary'
                 : 'text-on-surface-variant hover:text-on-surface'
             } ${tab.disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
           >

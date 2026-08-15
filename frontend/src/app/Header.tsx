@@ -8,22 +8,12 @@ import { PropertiesMegaMenu } from './PropertiesMegaMenu';
 
 function BrandMark() {
   return (
-    <svg aria-hidden="true" className="h-9 w-9 text-brand-gold" fill="none" viewBox="0 0 40 40">
-      <path
-        d="M5 18.5 20 6l15 12.5"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="3.2"
-      />
-      <path
-        d="M9.5 17.5v16h21v-16M16 33.5v-9h8v9"
-        stroke="currentColor"
-        strokeLinejoin="round"
-        strokeWidth="3.2"
-      />
-      <path d="M27.5 8.5v6" stroke="currentColor" strokeLinecap="round" strokeWidth="3.2" />
-    </svg>
+    <span
+      aria-hidden="true"
+      className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] bg-primary-container font-heading text-lg font-extrabold text-white shadow-[0_6px_16px_rgba(255,110,66,0.22)]"
+    >
+      N
+    </span>
   );
 }
 
@@ -93,7 +83,7 @@ export function Header() {
       onMouseLeave={() => setIsPropertiesMenuOpen(false)}
       className="relative sticky top-0 z-50 hidden w-full border-b border-outline-variant bg-white/95 backdrop-blur-xl md:flex"
     >
-      <div className="mx-auto flex h-20 w-full max-w-[1440px] items-center justify-between gap-8 px-8 lg:px-10 xl:px-14">
+      <div className="mx-auto flex h-[72px] w-full max-w-[1440px] items-center justify-between gap-8 px-8 lg:px-10 xl:px-14">
         {/* Left: Brand */}
         <div className="flex items-center gap-6 shrink-0">
           <Link
@@ -108,7 +98,7 @@ export function Header() {
 
         {/* Center: Primary Navigation Links */}
         <nav
-          className="flex h-20 items-center gap-7 whitespace-nowrap lg:gap-10"
+          className="flex h-[72px] items-center gap-7 whitespace-nowrap lg:gap-10"
           aria-label="Main Navigation"
         >
           {navItems.map((item) => {
@@ -128,7 +118,7 @@ export function Header() {
                     className={({ isActive }) =>
                       `flex h-full cursor-pointer items-center gap-1 border-b-2 px-1 text-sm font-semibold transition-colors ${
                         isActive || isPropertiesMenuOpen
-                          ? 'border-primary-container font-bold text-primary'
+                          ? 'border-primary font-bold text-primary'
                           : 'border-transparent text-on-surface-variant hover:text-primary'
                       }`
                     }
@@ -147,7 +137,7 @@ export function Header() {
                 className={({ isActive }) =>
                   `flex h-full items-center border-b-2 px-1 text-sm font-semibold transition-colors ${
                     isActive
-                      ? 'border-primary-container font-bold text-primary'
+                      ? 'border-primary font-bold text-primary'
                       : 'border-transparent text-on-surface-variant hover:text-primary'
                   }`
                 }
@@ -167,7 +157,7 @@ export function Header() {
             aria-label={`Current location: ${selectedCity}. Click to change or access location.`}
             className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-outline-variant bg-white px-3.5 text-xs font-bold text-on-surface transition-colors hover:border-primary-container/50 hover:text-primary lg:text-sm"
           >
-            <span className="text-brand-green">
+            <span className="text-primary">
               <LocationIcon />
             </span>
             <span>{selectedCity}</span>
@@ -200,7 +190,7 @@ export function Header() {
             <button
               type="button"
               aria-label="Go Premium"
-              className="min-h-[44px] cursor-pointer whitespace-nowrap rounded-xl bg-primary-container px-5 text-sm font-extrabold text-brand-ink shadow-[0_8px_18px_rgba(11,35,24,0.16)] transition-all hover:-translate-y-0.5 hover:bg-primary-fixed-dim"
+              className="min-h-[44px] cursor-pointer whitespace-nowrap rounded-xl bg-primary-container px-5 text-sm font-extrabold text-white shadow-[0_8px_20px_rgba(255,110,66,0.24)] transition-all hover:-translate-y-0.5 hover:bg-amber-600"
             >
               Get Premium
             </button>

@@ -53,7 +53,7 @@ describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
     });
 
     render(<RouterProvider router={memoryRouter} />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Page Not Found');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('This page does not exist');
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
   });
 });
