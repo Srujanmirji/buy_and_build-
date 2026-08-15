@@ -2,23 +2,22 @@
 
 ## Design Tokens & Palette
 
-Defined in `frontend/tailwind.config.js`, which is the source of truth. Six brand
-colours, applied as a light theme: warm cream ground, forest text, gold accents.
+Defined in `frontend/tailwind.config.js`, which is the source of truth. Four supplied
+brand colours anchor a crisp light theme: off-white ground, navy text and structure,
+blue interaction states, and orange calls to action.
 
 ### Brand colours
 
-| Name        | Hex       | Role                                                 |
-| ----------- | --------- | ---------------------------------------------------- |
-| Forest Deep | `#0B2318` | Primary text, darkest tone                           |
-| Forest      | `#123A26` | Secondary surfaces, gradients, panel fills           |
-| Gold        | `#D9A857` | Primary accent — kickers, labels, CTAs               |
-| Gold Bright | `#EFC97C` | Highlight accent — emphasised headline words, logo   |
-| Cream       | `#F3EFE4` | Page ground; primary text when on dark surfaces      |
-| Cream Dim   | `#C9CFC6` | Muted body copy, so it never competes with headlines |
+| Name      | Hex       | Role                                                   |
+| --------- | --------- | ------------------------------------------------------ |
+| Off-white | `#F9F9F9` | Page ground and light surfaces                         |
+| Blue      | `#004E72` | Selected states, links, filters, and secondary actions |
+| Navy      | `#092634` | Primary text, navigation structure, and dark bands     |
+| Orange    | `#FF6E42` | Premium moments and primary calls to action            |
 
-**Gold is never body text on a light surface.** Gold on Cream measures 1.89:1,
-well below the 4.5:1 WCAG AA floor. On cream it is decorative only — fills,
-rules, borders. As text it belongs on forest, where it clears AA comfortably.
+**Orange is never body text on a light surface.** It is reserved for fills, small
+decorative marks, and large bold accents. Body copy and interactive text use navy or
+blue so contrast remains dependable.
 
 ### Semantic tokens
 
@@ -28,9 +27,9 @@ above. Prefer these over raw palette classes in new code.
 ### A note on the raw palettes
 
 Most of the app was written against raw Tailwind classes (`slate-*`, `amber-*`,
-`emerald-*`) rather than semantic tokens — roughly 3,900 usages. Those scales are
-therefore **remapped** in `tailwind.config.js` onto the brand palette, so existing
-markup renders in the theme without being rewritten.
+`emerald-*`) rather than semantic tokens. Those scales are therefore **remapped** in
+`tailwind.config.js` onto tints and shades derived from the four-colour brand system,
+so every existing route renders cohesively without per-page colour overrides.
 
 Two consequences worth knowing before editing colours:
 

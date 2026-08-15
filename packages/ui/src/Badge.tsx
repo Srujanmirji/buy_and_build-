@@ -21,9 +21,8 @@ export function Badge({
   };
 
   const variantStyles = {
-    primary: 'bg-primary-container/10 text-primary-container border-primary-container/20',
-    secondary:
-      'bg-secondary-container/20 text-on-secondary-container border-secondary-container/30',
+    primary: 'border-blue-200 bg-blue-50 text-blue-800',
+    secondary: 'border-amber-200 bg-amber-50 text-amber-800',
     neutral: 'bg-surface text-on-surface-variant border-outline-variant',
     error: 'bg-error-container text-on-error-container border-error/20',
   };

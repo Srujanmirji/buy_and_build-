@@ -43,46 +43,46 @@ export function TrustBar() {
   const trustFeatures = [
     {
       icon: <ShieldIcon />,
-      iconColor: 'text-brand-green',
-      title: 'Secure Payments',
-      subtitle: '100% protected',
+      iconColor: 'text-blue-200',
+      title: 'Trusted & Verified',
+      subtitle: 'Vetted sellers and pros',
     },
     {
       icon: <ReturnsIcon />,
-      iconColor: 'text-primary-container',
-      title: 'Easy Returns',
-      subtitle: 'On material defects',
+      iconColor: 'text-orange-300',
+      title: 'Best Prices',
+      subtitle: 'Compare and save',
     },
     {
       icon: '🧾',
       iconColor: '',
-      title: 'GST Invoicing',
-      subtitle: 'Input tax credit',
+      title: 'Quality Assured',
+      subtitle: 'Checks that matter',
     },
     {
       icon: '🎧',
       iconColor: '',
-      title: 'Dedicated Support',
-      subtitle: '24/7 assistance',
+      title: 'Local Support',
+      subtitle: 'Experts when needed',
     },
   ];
 
   return (
-    <section className="py-8 px-4 sm:px-6 lg:px-8 bg-slate-50 border-t border-b border-slate-200">
-      <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-6 text-center md:text-left">
+    <section className="border-y border-blue-800 bg-brand-ink px-4 py-7 text-white sm:px-6 lg:px-8">
+      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 text-center md:grid-cols-4 md:text-left">
         {trustFeatures.map((feat) => (
           <div
             key={feat.title}
             className="flex flex-col md:flex-row items-center gap-3 justify-center md:justify-start"
           >
             <span
-              className={`w-10 h-10 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-center text-xl ${feat.iconColor}`}
+              className={`flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-xl shadow-sm ${feat.iconColor}`}
             >
               {feat.icon}
             </span>
             <div>
-              <h4 className="font-bold text-xs sm:text-sm text-slate-900">{feat.title}</h4>
-              <p className="text-[11px] text-slate-500 font-medium">{feat.subtitle}</p>
+              <h4 className="text-xs font-bold text-white sm:text-sm">{feat.title}</h4>
+              <p className="text-[11px] font-medium text-slate-300">{feat.subtitle}</p>
             </div>
           </div>
         ))}

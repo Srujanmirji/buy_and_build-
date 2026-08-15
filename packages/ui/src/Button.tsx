@@ -18,17 +18,16 @@ export function Button({
   ...props
 }: ButtonProps) {
   const baseStyles =
-    'inline-flex items-center justify-center font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 min-h-[44px] rounded-xl cursor-pointer';
+    'inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl font-bold tracking-[-0.01em] transition-[transform,background-color,border-color,color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50';
 
   const variantStyles = {
     primary:
-      'bg-primary-container text-on-primary-container shadow-[0_8px_18px_rgba(11,35,24,0.16)] hover:bg-primary hover:-translate-y-0.5 focus-visible:ring-primary-container',
+      'bg-primary-container text-on-primary-container shadow-[0_8px_20px_rgba(255,110,66,0.22)] hover:-translate-y-0.5 hover:bg-amber-600 hover:shadow-[0_12px_26px_rgba(255,110,66,0.28)] focus-visible:ring-primary-container',
     secondary:
-      'bg-secondary-container text-on-secondary-container hover:bg-secondary-fixed-dim focus-visible:ring-secondary-container',
+      'bg-primary text-on-primary shadow-[0_8px_20px_rgba(0,78,114,0.18)] hover:-translate-y-0.5 hover:bg-blue-600 focus-visible:ring-primary',
     outline:
-      'border border-primary-container text-primary-container bg-transparent hover:bg-surface-container-low focus-visible:ring-primary-container',
-    ghost:
-      'bg-transparent text-primary-container hover:bg-surface-container-low focus-visible:ring-primary-container',
+      'border border-primary/35 bg-transparent text-primary hover:border-primary hover:bg-secondary-fixed focus-visible:ring-primary',
+    ghost: 'bg-transparent text-primary hover:bg-secondary-fixed focus-visible:ring-primary',
   };
 
   const sizeStyles = {
@@ -58,7 +57,7 @@ export function Button({
     >
       {isLoading ? (
         <span className="flex items-center gap-2">
-          <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
           <span>Loading...</span>
         </span>
       ) : (

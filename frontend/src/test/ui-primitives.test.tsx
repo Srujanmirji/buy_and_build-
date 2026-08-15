@@ -47,7 +47,7 @@ describe('Task 02 — Reusable UI Primitives', () => {
       render(<Badge variant="secondary">Premium</Badge>);
       const badge = screen.getByText('Premium');
       expect(badge).toBeInTheDocument();
-      expect(badge).toHaveClass('bg-secondary-container/20');
+      expect(badge).toHaveClass('bg-amber-50');
     });
   });
 

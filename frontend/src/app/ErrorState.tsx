@@ -35,56 +35,92 @@ export function ErrorState({ kind, detail, onRetry }: ErrorStateProps) {
     // landmark. role="alert" implies exactly this aria-live value anyway.
     <div
       aria-live="assertive"
-      className="min-h-[70vh] bg-surface text-on-surface flex items-center justify-center px-4 sm:px-6 py-14"
+      className="relative flex min-h-[70vh] items-center justify-center overflow-hidden bg-surface px-4 py-12 text-on-surface sm:px-6 sm:py-16"
     >
-      <div className="max-w-lg w-full text-center" data-testid={`error-${kind}`}>
-        <span aria-hidden="true" className="text-5xl sm:text-6xl block">
-          {content.icon}
-        </span>
+      <div
+        aria-hidden="true"
+        className="absolute -right-24 top-14 h-64 w-64 rounded-full border-[44px] border-blue-100/70"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute -bottom-24 -left-20 h-52 w-52 rounded-[48px] bg-amber-100/70"
+      />
 
-        {content.code && (
-          <span className="inline-block mt-5 px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] font-black tracking-wider">
-            {content.code}
+      <div
+        className="relative grid w-full max-w-5xl overflow-hidden rounded-3xl border border-outline-variant bg-surface-container-lowest shadow-[0_28px_80px_rgba(9,38,52,0.12)] md:grid-cols-[0.8fr_1.2fr]"
+        data-testid={`error-${kind}`}
+      >
+        <div className="relative flex min-h-[250px] flex-col justify-between overflow-hidden bg-brand-ink p-7 text-white sm:min-h-[310px] sm:p-10">
+          <div
+            aria-hidden="true"
+            className="absolute -right-12 -top-12 h-40 w-40 rounded-full border-[30px] border-white/5"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute bottom-12 right-8 h-3 w-20 rounded-full bg-primary-container"
+          />
+
+          <span className="relative inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-3xl shadow-sm sm:h-16 sm:w-16 sm:text-4xl">
+            {content.icon}
           </span>
-        )}
 
-        <h1 className="font-heading font-black text-2xl sm:text-3xl text-on-surface mt-4 text-balance">
-          {content.title}
-        </h1>
-
-        <p className="text-on-surface-variant text-sm mt-3 leading-relaxed">{content.body}</p>
-
-        {content.reassurance && (
-          <p className="text-sm font-bold text-on-surface mt-4 px-4 py-3 rounded-xl bg-surface-container-low border border-outline-variant">
-            {content.reassurance}
-          </p>
-        )}
-
-        {detail && (
-          <p className="text-xs text-on-surface-variant mt-4 font-mono break-words">{detail}</p>
-        )}
-
-        <div className="flex flex-col sm:flex-row gap-3 justify-center mt-8">
-          {content.isRetryable && (
-            <Button variant="primary" size="lg" onClick={handleRetry}>
-              Try again
-            </Button>
-          )}
-
-          <a href={kind === 'unauthorized' ? '/auth' : '/'}>
-            <Button variant={content.isRetryable ? 'outline' : 'primary'} size="lg">
-              {kind === 'unauthorized' ? 'Sign in' : 'Go to homepage'}
-            </Button>
-          </a>
+          <div className="relative mt-12">
+            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-blue-200">
+              Buy N Build
+            </p>
+            <p className="mt-2 font-heading text-6xl font-extrabold leading-none tracking-[-0.06em] text-white sm:text-7xl">
+              {content.code ?? 'Oops'}
+            </p>
+          </div>
         </div>
 
-        <p className="text-xs text-on-surface-variant mt-8">
-          Still stuck?{' '}
-          <a href="/support" className="font-bold underline text-on-surface">
-            Contact support
-          </a>
-          .
-        </p>
+        <div className="flex flex-col justify-center p-7 sm:p-10 md:p-12">
+          <h1 className="text-balance font-heading text-3xl font-extrabold leading-tight tracking-[-0.035em] text-on-surface sm:text-4xl">
+            {content.title}
+          </h1>
+
+          <p className="mt-4 max-w-xl text-sm leading-6 text-on-surface-variant sm:text-base sm:leading-7">
+            {content.body}
+          </p>
+
+          {content.reassurance && (
+            <p className="mt-5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-on-surface">
+              {content.reassurance}
+            </p>
+          )}
+
+          {detail && (
+            <p className="mt-4 break-words rounded-lg bg-slate-100 px-3 py-2 font-mono text-xs text-on-surface-variant">
+              {detail}
+            </p>
+          )}
+
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            {content.isRetryable && (
+              <Button variant="primary" size="lg" onClick={handleRetry}>
+                Try again
+              </Button>
+            )}
+
+            <a href={kind === 'unauthorized' ? '/auth' : '/'}>
+              <Button
+                variant={content.isRetryable ? 'outline' : 'secondary'}
+                size="lg"
+                className="w-full"
+              >
+                {kind === 'unauthorized' ? 'Sign in' : 'Go to homepage'}
+              </Button>
+            </a>
+          </div>
+
+          <p className="mt-7 text-xs text-on-surface-variant">
+            Still stuck?{' '}
+            <a href="/support" className="font-bold text-primary underline underline-offset-4">
+              Contact support
+            </a>
+            .
+          </p>
+        </div>
       </div>
     </div>
   );

@@ -19,11 +19,11 @@ export function Input({
   const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
 
   const baseInputStyles =
-    'w-full min-h-[44px] h-12 px-3 border rounded-xl bg-surface-container-lowest text-on-surface text-base transition-colors focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed';
+    'h-12 min-h-[44px] w-full rounded-xl border bg-surface-container-lowest px-3 text-base text-on-surface shadow-[0_1px_0_rgba(9,38,52,0.03)] transition-[border-color,box-shadow] placeholder:text-slate-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50';
 
   const stateStyles = error
     ? 'border-2 border-error bg-error-container text-on-error-container focus:border-error focus:ring-1 focus:ring-error'
-    : 'border-outline-variant focus:border-primary-container focus:ring-1 focus:ring-primary-container';
+    : 'border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/15';
 
   return (
     <div className="w-full">
