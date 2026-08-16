@@ -6,6 +6,7 @@ import { MobileHeader } from './MobileHeader';
 import { BottomNav } from './BottomNav';
 import { Footer } from './Footer';
 import { LoadingFallback } from './LoadingFallback';
+import { StorageNotice } from './StorageNotice';
 
 export function AppShell() {
   return (
@@ -20,6 +21,7 @@ export function AppShell() {
       </main>
       <Footer />
       <BottomNav />
+      <StorageNotice />
     </div>
   );
 }

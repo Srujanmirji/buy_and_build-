@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router';
 import { getStoredCity } from '../lib/locationStore';
+import { openCookieSettings } from './StorageNotice';
 
 export function Footer() {
   const location = useLocation();
@@ -876,6 +877,14 @@ export function Footer() {
           <Link to="/terms" className="hover:text-slate-900 transition-colors">
             Terms of Service
           </Link>
+          <span aria-hidden="true">•</span>
+          <button
+            type="button"
+            onClick={openCookieSettings}
+            className="cursor-pointer hover:text-slate-900 transition-colors"
+          >
+            Cookie settings
+          </button>
         </nav>
       </div>
     </footer>

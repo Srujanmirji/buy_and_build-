@@ -124,8 +124,8 @@ export const PRIVACY_POLICY: LegalDocument = {
       id: 'cookies',
       heading: '9. Cookies and Local Storage',
       paragraphs: [
-        'We use browser storage for functional purposes only: keeping you signed in, remembering your selected city, saving onboarding progress so you do not lose a partly completed form, and remembering that you dismissed a notice.',
-        'We do not use third-party advertising or cross-site tracking cookies. Clearing your browser storage will sign you out and discard saved drafts.',
+        'We always use essential browser storage for keeping you signed in, remembering your selected city, saving onboarding progress so you do not lose a partly completed form, and remembering your cookie choices.',
+        'Optional analytics and marketing storage is disabled until you allow it. You can accept, reject, or change those optional categories at any time through Cookie settings in the footer. Clearing your browser storage will reset your choice, sign you out, and discard saved drafts.',
       ],
     },
     {
