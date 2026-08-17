@@ -18,15 +18,6 @@ export type ApplicationStatus =
   | 'temporarily_suspended'
   | 'reverification_required';
 
-export type ReraStatus =
-  | 'not_provided'
-  | 'submitted'
-  | 'under_review'
-  | 'verified'
-  | 'more_info_required'
-  | 'expired'
-  | 'rejected';
-
 export type DocumentState =
   | 'empty'
   | 'drag_over'
@@ -105,15 +96,7 @@ export interface AgentProfessionalData {
   preferredContactMethods: ('Reveal Phone' | 'Email Agent' | 'Send Enquiry' | 'WhatsApp')[];
 }
 
-export interface AgentReraAgencyData {
-  hasReraRegistration: boolean;
-  reraStatus: ReraStatus;
-  reraRegistrationNumber?: string;
-  reraStateAuthority?: string;
-  reraExpiryDate?: string;
-  reraDocument?: DocumentUploadMeta;
-
-  // Conditional Agency / Company Info
+export interface AgentAgencyData {
   agencyName?: string;
   businessType?: 'Sole Proprietorship' | 'Partnership' | 'PVT LTD' | 'LLP' | 'Corporate';
   registeredAddress?: string;
@@ -140,8 +123,6 @@ export interface AgentPublicProfileData {
   operatingLocations: string[];
   languages: string[];
   businessHours: string;
-  publicReraNumber?: string;
-  showPublicReraBadge: boolean;
   contactPreferences: ('Reveal Phone' | 'Email Agent' | 'Send Enquiry' | 'WhatsApp')[];
   websiteUrl?: string;
 }
@@ -171,7 +152,7 @@ export interface AgentApplication {
   personal: AgentPersonalData;
   identity: AgentIdentityData;
   professional: AgentProfessionalData;
-  reraAgency: AgentReraAgencyData;
+  agencyDetails: AgentAgencyData;
   publicProfile: AgentPublicProfileData;
   contactPreferences: AgentContactPreferencesData;
 

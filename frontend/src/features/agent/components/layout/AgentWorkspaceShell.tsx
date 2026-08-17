@@ -19,7 +19,6 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
   const navigate = useNavigate();
   const application = AgentService.loadApplication();
   const agentName = application.account.fullLegalName || 'Real Estate Agent';
-  const isReraVerified = application.reraAgency?.hasReraRegistration;
 
   const isActive = (path: string) => location.pathname === path;
 
@@ -43,21 +42,12 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
 
             <div className="hidden sm:flex items-center gap-2">
               <span className="font-bold text-xs text-slate-200">{agentName}</span>
-              {isReraVerified ? (
-                <Badge
-                  variant="primary"
-                  className="bg-emerald-700 text-white text-[10px] font-black"
-                >
-                  ✓ VERIFIED RERA AGENT
-                </Badge>
-              ) : (
-                <Badge
-                  variant="neutral"
-                  className="bg-slate-800 text-amber-300 text-[10px] font-bold"
-                >
-                  VERIFIED SELLER
-                </Badge>
-              )}
+              <Badge
+                variant="primary"
+                className="bg-emerald-700 text-white text-[10px] font-black"
+              >
+                ✓ VERIFIED AGENT
+              </Badge>
             </div>
           </div>
 

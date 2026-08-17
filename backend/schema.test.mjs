@@ -1,35 +1,20 @@
 /**
- * schema.sql rules that cost money if they are wrong.
+ * Database rules that cost money if they are wrong.
  *
- * Runs against PGlite (Postgres compiled to WASM) so `pnpm test` needs no
- * database, no Docker, and no install beyond one dev dependency.
- *
- * schema.sql needs no extensions, so this runs the file EXACTLY as written —
- * nothing stubbed, no gap between what is tested and what gets deployed.
- *
- * Every check here has been mutation-tested: removing the guard it covers makes
- * it fail. If you add a constraint, add the check, then delete the constraint
- * and confirm the check goes red before you trust it.
- *
- *   node backend/schema.test.mjs
+ * Runs the checked-in Drizzle migrations against an empty PGlite database,
+ * then exercises the migrated constraints and triggers. No Docker or developer
+ * database is required.
  */
 import { PGlite } from '@electric-sql/pglite';
-import { readFileSync } from 'node:fs';
+import { drizzle } from 'drizzle-orm/pglite';
+import { migrate } from 'drizzle-orm/pglite/migrator';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-const schemaPath = process.env.SCHEMA || join(dirname(fileURLToPath(import.meta.url)), 'schema.sql');
-
-const sql = readFileSync(schemaPath, 'utf8');
-
-if (/CREATE EXTENSION/.test(sql)) {
-  console.error('schema.sql gained an extension — this suite no longer covers the real file.');
-  process.exit(1);
-}
-
 const db = new PGlite();
-await db.exec(sql);
-console.log('✓ schema applies');
+const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), 'drizzle');
+await migrate(drizzle(db), { migrationsFolder });
+console.log('✓ migrations apply to an empty database');
 
 const ok = [];
 const bad = [];

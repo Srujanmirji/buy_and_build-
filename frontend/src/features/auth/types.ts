@@ -1,5 +1,3 @@
-export type AuthTab = 'phone' | 'email' | 'demo';
-
 export type BuyerRole = 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker';
 
 export interface UserProfile {
@@ -16,14 +14,6 @@ export interface UserProfile {
   whatsappNotifications: boolean;
   isOnboarded: boolean;
   createdAt: string;
-}
-
-export interface LoginFormData {
-  phone: string;
-  otp: string;
-  email: string;
-  password: string;
-  rememberMe: boolean;
 }
 
 export interface OnboardingWizardData {

@@ -319,7 +319,7 @@ export const ProfessionalStep: React.FC<ProfessionalStepProps> = ({
             size="sm"
             className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink px-8 py-2.5 rounded-xl border-none shadow-md cursor-pointer"
           >
-            Continue to RERA / Agency Details →
+            Continue to Agency Details →
           </Button>
         </div>
       </div>

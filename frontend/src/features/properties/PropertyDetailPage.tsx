@@ -156,7 +156,7 @@ export function PropertyDetailPage() {
 
               <dl className="grid grid-cols-2 divide-x divide-y divide-outline-variant">
                 {[
-                  ['RERA', 'Govt. RERA Approved'],
+                  ['Verification', 'Documents Reviewed'],
                   ['Listing', 'Verified Project'],
                   ['Unit size', property.areaRange],
                   ['Configuration', property.configuration],
@@ -287,12 +287,8 @@ export function PropertyDetailPage() {
 
         <section className="mt-10 grid overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest lg:grid-cols-[1fr_1fr_1.15fr]">
           <div className="p-5 sm:p-6">
-            <h2 className="font-heading text-xl font-extrabold text-brand-ink">RERA Information</h2>
+            <h2 className="font-heading text-xl font-extrabold text-brand-ink">Project Information</h2>
             <dl className="mt-4 space-y-2 text-sm">
-              <div className="flex justify-between gap-4">
-                <dt className="text-on-surface-variant">RERA number</dt>
-                <dd className="font-extrabold text-on-surface">{property.reraNumber}</dd>
-              </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-on-surface-variant">Project status</dt>
                 <dd className="font-extrabold text-on-surface">{property.status}</dd>

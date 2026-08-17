@@ -65,11 +65,6 @@ export const ProfilePreview: React.FC<ProfilePreviewProps> = ({ profile }) => {
               <h3 className="font-heading font-black text-slate-900 text-lg sm:text-xl">
                 {profile.displayName || 'Your Public Name'}
               </h3>
-              {profile.showPublicReraBadge && profile.publicReraNumber && (
-                <span className="bg-emerald-100 text-emerald-900 text-[10px] font-black px-2 py-0.5 rounded-full border border-emerald-300">
-                  ✓ RERA: {profile.publicReraNumber}
-                </span>
-              )}
             </div>
 
             <p className="text-xs font-bold text-amber-700 font-heading">

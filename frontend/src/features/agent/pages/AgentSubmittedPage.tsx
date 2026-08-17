@@ -82,10 +82,8 @@ export function AgentSubmittedPage() {
               <strong className="text-slate-900">{application.professional.primaryCity}</strong>
             </div>
             <div>
-              <span className="text-slate-500 block">RERA Registration:</span>
-              <strong className="text-slate-900 font-mono">
-                {application.reraAgency.reraRegistrationNumber || 'Submitted'}
-              </strong>
+              <span className="text-slate-500 block">Application Status:</span>
+              <strong className="text-slate-900 capitalize">{application.status}</strong>
             </div>
           </div>
         </div>
@@ -99,7 +97,7 @@ export function AgentSubmittedPage() {
             <li className="flex items-start gap-2">
               <span className="text-emerald-700 font-bold">1.</span>
               <span>
-                Our compliance desk verifies uploaded Aadhaar, PAN, and State RERA certificates.
+                Our compliance desk verifies uploaded identity and authorization documents.
               </span>
             </li>
             <li className="flex items-start gap-2">

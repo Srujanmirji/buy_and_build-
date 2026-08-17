@@ -1,0 +1,30 @@
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { Pool } from 'pg';
+
+const databaseUrl = process.env.DATABASE_URL;
+
+if (!databaseUrl) {
+  throw new Error('DATABASE_URL is required');
+}
+
+const { hostname } = new URL(databaseUrl);
+const usesRailwayProxy = hostname.endsWith('.proxy.rlwy.net');
+
+// Railway's Variables panel offers both DATABASE_URL (private) and
+// DATABASE_PUBLIC_URL (proxied). The private *.railway.internal host resolves
+// only from inside Railway, so locally it fails at first query rather than at
+// boot — a 500 on the request that finally touches the database, a long way
+// from the config that caused it. Say it here instead.
+if (hostname.endsWith('.railway.internal') && !process.env.RAILWAY_ENVIRONMENT) {
+  throw new Error(
+    `DATABASE_URL points at ${hostname}, which resolves only inside Railway. ` +
+      'Locally, use the public proxy host from DATABASE_PUBLIC_URL (*.proxy.rlwy.net).',
+  );
+}
+
+export const databasePool = new Pool({
+  connectionString: databaseUrl,
+  ssl: usesRailwayProxy ? { rejectUnauthorized: false } : undefined,
+});
+
+export const database = drizzle({ client: databasePool });

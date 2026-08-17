@@ -99,25 +99,70 @@ const SEARCH_MODES: Array<{
   { id: 'services', label: 'Local Services', mobileLabel: 'Services', icon: <ToolIcon /> },
 ];
 
-const CATEGORY_LINKS = [
-  {
-    label: 'Properties for Buy',
-    link: '/properties?type=Buy',
-    icon: <HomeIcon className="h-4 w-4" />,
-  },
-  {
-    label: 'Properties for Rent',
-    link: '/properties?type=Rent',
-    icon: <HomeIcon className="h-4 w-4" />,
-  },
-  { label: 'Cement', link: '/materials?category=Cement', icon: <BoxIcon className="h-4 w-4" /> },
-  { label: 'TMT Steel', link: '/materials?category=Steel', icon: <BoxIcon className="h-4 w-4" /> },
-  {
-    label: 'Architects',
-    link: '/services?category=Architects',
-    icon: <ToolIcon className="h-4 w-4" />,
-  },
-];
+// Suggestions follow the chosen tab. A shopper on Materials has no use for
+// "Properties for Rent", and mixing all three made the row read as decoration
+// rather than a shortcut.
+//
+// Materials uses ?search= because that is the only param MaterialsPage reads
+// today, so these genuinely filter. The property and service params are the
+// shapes those pages should read — see the note in the module docblock.
+const CATEGORY_LINKS: Record<
+  SearchMode,
+  Array<{ label: string; link: string; icon: ReactNode }>
+> = {
+  properties: [
+    {
+      label: 'Properties for Buy',
+      link: '/properties?type=Buy',
+      icon: <HomeIcon className="h-4 w-4" />,
+    },
+    {
+      label: 'Properties for Rent',
+      link: '/properties?type=Rent',
+      icon: <HomeIcon className="h-4 w-4" />,
+    },
+    { label: 'Plots', link: '/properties?category=Plot', icon: <HomeIcon className="h-4 w-4" /> },
+    {
+      label: 'New Projects',
+      link: '/properties?category=New',
+      icon: <HomeIcon className="h-4 w-4" />,
+    },
+    {
+      label: 'Commercial',
+      link: '/properties?category=Commercial',
+      icon: <HomeIcon className="h-4 w-4" />,
+    },
+  ],
+  materials: [
+    { label: 'Cement', link: '/materials?search=Cement', icon: <BoxIcon className="h-4 w-4" /> },
+    { label: 'TMT Steel', link: '/materials?search=Steel', icon: <BoxIcon className="h-4 w-4" /> },
+    { label: 'Plywood', link: '/materials?search=Plywood', icon: <BoxIcon className="h-4 w-4" /> },
+    { label: 'Paints', link: '/materials?search=Paint', icon: <BoxIcon className="h-4 w-4" /> },
+    { label: 'Electrical', link: '/materials?search=Wire', icon: <BoxIcon className="h-4 w-4" /> },
+  ],
+  services: [
+    {
+      label: 'Architects',
+      link: '/services?category=Architects',
+      icon: <ToolIcon className="h-4 w-4" />,
+    },
+    {
+      label: 'Plumbers',
+      link: '/services?category=Plumbers',
+      icon: <ToolIcon className="h-4 w-4" />,
+    },
+    {
+      label: 'Electricians',
+      link: '/services?category=Electricians',
+      icon: <ToolIcon className="h-4 w-4" />,
+    },
+    {
+      label: 'Contractors',
+      link: '/services?category=Contractors',
+      icon: <ToolIcon className="h-4 w-4" />,
+    },
+  ],
+};
 
 export function HeroSection() {
   const [activeTab, setActiveTab] = useState<SearchMode>('properties');
@@ -244,7 +289,7 @@ export function HeroSection() {
           </div>
 
           <div className="mt-3 flex max-w-[650px] flex-wrap gap-1.5 sm:mt-4 sm:gap-2">
-            {CATEGORY_LINKS.map((category) => (
+            {CATEGORY_LINKS[activeTab].map((category) => (
               <Link
                 key={category.label}
                 to={category.link}

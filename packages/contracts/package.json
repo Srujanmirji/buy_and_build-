@@ -1,0 +1,22 @@
+{
+  "name": "@buybuild/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./types": "./generated/types.gen.ts",
+    "./schemas": "./generated/zod.gen.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@buybuild/config": "workspace:*",
+    "typescript": "^5.7.3"
+  },
+  "dependencies": {
+    "zod": "4.4.3"
+  }
+}

@@ -35,12 +35,11 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
   const [isSavedNoticeOpen, setIsSavedNoticeOpen] = useState(false);
 
   // Define All Steps
-  const showReraAgencyStep =
+  const showAgencyDetailsStep =
     application.agentType === 'agency_owner' ||
     application.agentType === 'agency_team_member' ||
     application.agentType === 'developer_representative' ||
-    application.agentType === 'builder_representative' ||
-    application.reraAgency?.hasReraRegistration;
+    application.agentType === 'builder_representative';
 
   const STEPS: StepDefinition[] = [
     {
@@ -85,14 +84,13 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
       isVisible: true,
     },
     {
-      id: 'rera-agency',
+      id: 'agency-details',
       stepNumber: 6,
-      title: 'RERA & Agency Details',
-      shortTitle: 'RERA / Agency',
-      guidance:
-        'Provide your state RERA registration certificate and agency details if applicable.',
+      title: 'Agency Details',
+      shortTitle: 'Agency',
+      guidance: 'Provide your agency or company details and authorization if applicable.',
       isConditional: true,
-      isVisible: showReraAgencyStep,
+      isVisible: showAgencyDetailsStep,
     },
     {
       id: 'public-profile',

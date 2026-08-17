@@ -1,74 +1,8 @@
-import type { UserProfile, BuyerRole } from './types';
+import type { BuyerRole } from './types';
 
-export const DEMO_USER_PROFILES: Record<BuyerRole, UserProfile> = {
-  home_builder: {
-    id: 'user-001',
-    name: 'Rajesh Kumar',
-    phone: '9845012345',
-    email: 'rajesh.kumar@example.com',
-    role: 'home_builder',
-    city: 'Hubballi–Dharwad',
-    pincode: '580020',
-    deliverySpeed: 'express',
-    interestedCategories: ['Cement', 'TMT Steel', 'Architects', 'Residential Plots'],
-    whatsappNotifications: true,
-    isOnboarded: true,
-    createdAt: '2026-01-15T09:00:00Z',
-  },
-  contractor_pro: {
-    id: 'user-002',
-    name: 'Vidyadhar Patil (Vidyadhar Builders)',
-    phone: '9900112233',
-    email: 'patil.constructions@example.com',
-    role: 'contractor_pro',
-    city: 'Hubballi–Dharwad',
-    pincode: '580023',
-    deliverySpeed: 'scheduled',
-    interestedCategories: [
-      'Ready-Mix Concrete',
-      'TMT Steel',
-      'Heavy Equipment',
-      'Structural Engineers',
-    ],
-    gstin: '29ABCDE1234F1Z5',
-    whatsappNotifications: true,
-    isOnboarded: true,
-    createdAt: '2025-11-20T14:30:00Z',
-  },
-  property_investor: {
-    id: 'user-003',
-    name: 'Priya Sharma',
-    phone: '9741234567',
-    email: 'priya.sharma@example.com',
-    role: 'property_investor',
-    city: 'Bengaluru',
-    pincode: '560001',
-    deliverySpeed: 'standard',
-    interestedCategories: [
-      'Residential Plots',
-      'Luxury Apartments',
-      'Commercial Units',
-      'Legal Services',
-    ],
-    whatsappNotifications: false,
-    isOnboarded: true,
-    createdAt: '2026-02-01T11:15:00Z',
-  },
-  service_seeker: {
-    id: 'user-004',
-    name: 'Anil Mehta',
-    phone: '9880098765',
-    email: 'anil.mehta@example.com',
-    role: 'service_seeker',
-    city: 'Hyderabad',
-    pincode: '500081',
-    deliverySpeed: 'standard',
-    interestedCategories: ['Interior Designers', 'Electricians', 'Plumbers', 'Paints'],
-    whatsappNotifications: true,
-    isOnboarded: false,
-    createdAt: '2026-03-10T16:00:00Z',
-  },
-};
+// The demo persona fixtures that used to live here are gone with the Quick Demo
+// login — they signed a fake user in without an OTP. What remains is the copy
+// the onboarding wizard renders.
 
 export const BUYER_ROLE_DETAILS: Record<
   BuyerRole,

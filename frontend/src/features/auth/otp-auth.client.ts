@@ -1,0 +1,202 @@
+import { zProblem, zSessionResponse } from '@buybuild/contracts/schemas';
+import type { SessionResponse, VerifyMsg91AccessTokenRequest } from '@buybuild/contracts/types';
+
+const MSG91_SCRIPT_URL = 'https://verify.msg91.com/otp-provider.js';
+const MSG91_CAPTCHA_ID = 'msg91-captcha';
+const MSG91_READY_TIMEOUT_MS = 10_000;
+
+type Msg91Callback = (value: unknown) => void;
+
+interface Msg91Configuration {
+  captchaRenderId: string;
+  exposeMethods: true;
+  failure: Msg91Callback;
+  success: Msg91Callback;
+  tokenAuth: string;
+  widgetId: string;
+}
+
+declare global {
+  interface Window {
+    initSendOTP?: (configuration: Msg91Configuration) => void;
+    retryOtp?: (
+      channel: string | null,
+      success?: Msg91Callback,
+      failure?: Msg91Callback,
+      requestId?: string,
+    ) => void;
+    sendOtp?: (identifier: string, success?: Msg91Callback, failure?: Msg91Callback) => void;
+    verifyOtp?: (
+      otp: string,
+      success?: Msg91Callback,
+      failure?: Msg91Callback,
+      requestId?: string,
+    ) => void;
+  }
+}
+
+let readyPromise: Promise<void> | null = null;
+
+function hasExposedMethods(): boolean {
+  return Boolean(window.sendOtp && window.retryOtp && window.verifyOtp);
+}
+
+function toError(value: unknown): Error {
+  if (value instanceof Error) return value;
+  if (typeof value === 'object' && value !== null && 'message' in value) {
+    const message = Reflect.get(value, 'message');
+    if (typeof message === 'string' && message.trim()) return new Error(message);
+  }
+  return new Error('OTP service could not complete the request. Please try again.');
+}
+
+function waitForExposedMethods(resolve: () => void, reject: (error: Error) => void): void {
+  const deadline = Date.now() + MSG91_READY_TIMEOUT_MS;
+
+  const check = () => {
+    if (hasExposedMethods()) {
+      resolve();
+      return;
+    }
+    if (Date.now() >= deadline) {
+      reject(new Error('OTP service took too long to load. Please refresh and try again.'));
+      return;
+    }
+    window.setTimeout(check, 50);
+  };
+
+  check();
+}
+
+function initializeMsg91(): Promise<void> {
+  if (hasExposedMethods()) return Promise.resolve();
+  if (readyPromise) return readyPromise;
+
+  const widgetId = import.meta.env.VITE_MSG91_WIDGET_ID?.trim();
+  const tokenAuth = import.meta.env.VITE_MSG91_TOKEN_AUTH?.trim();
+
+  if (!widgetId || !tokenAuth) {
+    return Promise.reject(
+      new Error('OTP login is not configured yet. Please contact Buy & Build support.'),
+    );
+  }
+
+  readyPromise = new Promise<void>((resolve, reject) => {
+    const start = () => {
+      try {
+        if (!window.initSendOTP) {
+          reject(new Error('OTP service failed to load. Please refresh and try again.'));
+          return;
+        }
+        window.initSendOTP({
+          captchaRenderId: MSG91_CAPTCHA_ID,
+          exposeMethods: true,
+          failure: () => undefined,
+          success: () => undefined,
+          tokenAuth,
+          widgetId,
+        });
+        waitForExposedMethods(resolve, reject);
+      } catch (error) {
+        reject(toError(error));
+      }
+    };
+
+    if (window.initSendOTP) {
+      start();
+      return;
+    }
+
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${MSG91_SCRIPT_URL}"]`);
+    const script = existing ?? document.createElement('script');
+    script.addEventListener('load', start, { once: true });
+    script.addEventListener(
+      'error',
+      () => {
+        if (!existing) script.remove();
+        reject(new Error('OTP service failed to load. Please check your connection.'));
+      },
+      { once: true },
+    );
+
+    if (!existing) {
+      script.async = true;
+      script.src = MSG91_SCRIPT_URL;
+      document.head.append(script);
+    }
+  }).catch((error: unknown) => {
+    readyPromise = null;
+    throw toError(error);
+  });
+
+  return readyPromise;
+}
+
+function invokeMsg91(register: (success: Msg91Callback, failure: Msg91Callback) => void) {
+  return new Promise<unknown>((resolve, reject) => {
+    register(resolve, (error) => reject(toError(error)));
+  });
+}
+
+function readAccessToken(value: unknown): string | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const type = Reflect.get(value, 'type');
+  if (type !== undefined && type !== 'success') return null;
+
+  const token = Reflect.get(value, 'access-token') ?? Reflect.get(value, 'message');
+  return typeof token === 'string' && token.trim() ? token : null;
+}
+
+async function exchangeAccessToken(
+  accessToken: string,
+  rememberMe: boolean,
+): Promise<SessionResponse> {
+  const body: VerifyMsg91AccessTokenRequest = { accessToken, rememberMe };
+  const response = await fetch('/v1/auth/msg91/verify', {
+    body: JSON.stringify(body),
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    method: 'POST',
+  });
+  const json: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const problem = zProblem.safeParse(json);
+    throw new Error(
+      problem.success
+        ? (problem.data.detail ?? problem.data.title)
+        : 'Could not create your session. Please try again.',
+    );
+  }
+
+  const session = zSessionResponse.safeParse(json);
+  if (!session.success) {
+    throw new Error('The server returned an invalid session. Please try again.');
+  }
+  return session.data;
+}
+
+export async function sendPhoneOtp(phone: string): Promise<void> {
+  await initializeMsg91();
+  const sendOtp = window.sendOtp;
+  if (!sendOtp) throw new Error('OTP service is unavailable. Please refresh and try again.');
+  await invokeMsg91((success, failure) => sendOtp(`91${phone}`, success, failure));
+}
+
+export async function retryPhoneOtp(): Promise<void> {
+  await initializeMsg91();
+  const retryOtp = window.retryOtp;
+  if (!retryOtp) throw new Error('OTP service is unavailable. Please refresh and try again.');
+  await invokeMsg91((success, failure) => retryOtp('11', success, failure));
+}
+
+export async function verifyPhoneOtp(otp: string, rememberMe: boolean): Promise<SessionResponse> {
+  await initializeMsg91();
+  const verifyOtp = window.verifyOtp;
+  if (!verifyOtp) throw new Error('OTP service is unavailable. Please refresh and try again.');
+
+  const result = await invokeMsg91((success, failure) => verifyOtp(otp, success, failure));
+  const accessToken = readAccessToken(result);
+  if (!accessToken) throw new Error('OTP verification did not return a valid access token.');
+  return exchangeAccessToken(accessToken, rememberMe);
+}

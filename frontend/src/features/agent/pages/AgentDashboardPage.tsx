@@ -16,7 +16,6 @@ export function AgentDashboardPage() {
 
   const application = AgentService.loadApplication();
   const agentName = application.account.fullLegalName || 'Real Estate Agent';
-  const reraNum = application.reraAgency?.reraRegistrationNumber || 'Verified Agent';
 
   useEffect(() => {
     document.title = 'Agent Workspace Overview — Buy N Build';
@@ -88,7 +87,6 @@ export function AgentDashboardPage() {
                 >
                   VERIFIED REAL ESTATE AGENT
                 </Badge>
-                <span className="text-xs font-mono text-emerald-200">RERA: {reraNum}</span>
               </div>
               <h2 className="font-heading font-black text-2xl sm:text-3xl text-white">
                 Welcome back, {agentName}!

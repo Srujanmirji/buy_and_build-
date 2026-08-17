@@ -18,7 +18,7 @@ const PILLARS: Pillar[] = [
     icon: '🏘️',
     title: 'Property',
     description:
-      'Homes, plots, and commercial space listed by owners, RERA-registered agents, and developers. Contact details stay gated until a genuine enquiry is made, which keeps listings free of broker spam.',
+      'Homes, plots, and commercial space listed by owners, verified agents, and developers. Contact details stay gated until a genuine enquiry is made, which keeps listings free of broker spam.',
     to: '/properties',
     linkLabel: 'Browse properties',
   },

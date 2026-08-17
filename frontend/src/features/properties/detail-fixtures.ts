@@ -22,7 +22,6 @@ export interface PropertyDetail {
   configuration: string;
   status: string;
   possession: string;
-  reraNumber: string;
   overview: string;
   configurations: PropertyConfiguration[];
   amenities: string[];
@@ -51,7 +50,6 @@ export const PROPERTY_DETAILS: PropertyDetail[] = [
     configuration: '3 & 4 BHK',
     status: 'Under Construction',
     possession: 'December 2028',
-    reraNumber: 'P02400004856',
     overview:
       'Lodha Bellevue is a landmark residential address in HITEC City, designed for families who value generous spaces, excellent connectivity and a refined urban lifestyle. The project pairs efficient 3 and 4 BHK layouts with landscaped open spaces, a full-service clubhouse and trusted Lodha construction quality.',
     configurations: [
@@ -115,7 +113,6 @@ export const PROPERTY_DETAILS: PropertyDetail[] = [
     configuration: '3 BHK Villa',
     status: 'Ready to Move',
     possession: 'Immediate',
-    reraNumber: 'P02400003192',
     overview:
       'A private three-bedroom villa in a gated Gachibowli community with contemporary interiors, generous natural light and quick access to Hyderabad’s financial district.',
     configurations: [
