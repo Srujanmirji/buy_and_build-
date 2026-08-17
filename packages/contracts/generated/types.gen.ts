@@ -69,7 +69,7 @@ export type ReferralSummary = {
 
 export type ReferralLedgerEntry = {
     id: string;
-    entryType: 'earn' | 'reversal' | 'withdrawal';
+    entryType: 'earn' | 'reversal' | 'withdrawal' | 'refund';
     /**
      * Signed. Positive credits the agent, negative debits them.
      */
@@ -85,6 +85,48 @@ export type WithdrawalRequest = {
     note?: string | null;
     requestedAt: string;
     settledAt?: string | null;
+};
+
+export type ReferralSettings = {
+    withdrawalThresholdPoints: number;
+    isRedemptionPausedGlobally: boolean;
+    pointsPerApprovedListing: number;
+};
+
+export type UpdateReferralSettingsRequest = {
+    withdrawalThresholdPoints?: number;
+    isRedemptionPausedGlobally?: boolean;
+};
+
+export type UpdateReferralAgentRequest = {
+    isRedemptionBlocked?: boolean;
+    isRemoved?: boolean;
+};
+
+export type SettleWithdrawalRequest = {
+    status: 'paid' | 'rejected';
+    note?: string;
+};
+
+export type ReferralAdminAgent = {
+    code: string;
+    agentName: string;
+    balancePoints: number;
+    lifetimeEarnedPoints: number;
+    approvedListings: number;
+    isApproved: boolean;
+    isRemoved: boolean;
+    isRedemptionBlocked: boolean;
+};
+
+export type ReferralAdminOverview = {
+    settings: ReferralSettings;
+    agents: Array<ReferralAdminAgent>;
+    pendingWithdrawals: Array<AdminWithdrawalRequest>;
+};
+
+export type AdminWithdrawalRequest = WithdrawalRequest & {
+    agentCode: string;
 };
 
 export type Problem = {
@@ -283,3 +325,147 @@ export type RequestWithdrawalResponses = {
 };
 
 export type RequestWithdrawalResponse = RequestWithdrawalResponses[keyof RequestWithdrawalResponses];
+
+export type GetReferralAdminOverviewData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/referral/admin/overview';
+};
+
+export type GetReferralAdminOverviewErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type GetReferralAdminOverviewError = GetReferralAdminOverviewErrors[keyof GetReferralAdminOverviewErrors];
+
+export type GetReferralAdminOverviewResponses = {
+    /**
+     * The referral programme's current state.
+     */
+    200: ReferralAdminOverview;
+};
+
+export type GetReferralAdminOverviewResponse = GetReferralAdminOverviewResponses[keyof GetReferralAdminOverviewResponses];
+
+export type UpdateReferralSettingsData = {
+    body: UpdateReferralSettingsRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/referral/admin/settings';
+};
+
+export type UpdateReferralSettingsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type UpdateReferralSettingsError = UpdateReferralSettingsErrors[keyof UpdateReferralSettingsErrors];
+
+export type UpdateReferralSettingsResponses = {
+    /**
+     * The updated settings.
+     */
+    200: ReferralSettings;
+};
+
+export type UpdateReferralSettingsResponse = UpdateReferralSettingsResponses[keyof UpdateReferralSettingsResponses];
+
+export type UpdateReferralAgentData = {
+    body: UpdateReferralAgentRequest;
+    path: {
+        agentCode: string;
+    };
+    query?: never;
+    url: '/v1/referral/admin/agents/{agentCode}';
+};
+
+export type UpdateReferralAgentErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type UpdateReferralAgentError = UpdateReferralAgentErrors[keyof UpdateReferralAgentErrors];
+
+export type UpdateReferralAgentResponses = {
+    /**
+     * The updated agent.
+     */
+    200: ReferralAdminAgent;
+};
+
+export type UpdateReferralAgentResponse = UpdateReferralAgentResponses[keyof UpdateReferralAgentResponses];
+
+export type SettleWithdrawalData = {
+    body: SettleWithdrawalRequest;
+    path: {
+        withdrawalId: string;
+    };
+    query?: never;
+    url: '/v1/referral/admin/withdrawals/{withdrawalId}';
+};
+
+export type SettleWithdrawalErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The agent is not currently eligible to withdraw — removed, blocked, globally paused, or below the minimum threshold.
+     */
+    409: Problem;
+};
+
+export type SettleWithdrawalError = SettleWithdrawalErrors[keyof SettleWithdrawalErrors];
+
+export type SettleWithdrawalResponses = {
+    /**
+     * The settled withdrawal.
+     */
+    200: WithdrawalRequest;
+};
+
+export type SettleWithdrawalResponse = SettleWithdrawalResponses[keyof SettleWithdrawalResponses];

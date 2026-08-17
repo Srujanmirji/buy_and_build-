@@ -68,7 +68,8 @@ export const zReferralLedgerEntry = z.object({
     entryType: z.enum([
         'earn',
         'reversal',
-        'withdrawal'
+        'withdrawal',
+        'refund'
     ]),
     points: z.int().register(z.globalRegistry, {
         description: 'Signed. Positive credits the agent, negative debits them.'
@@ -108,6 +109,48 @@ export const zReferralSummary = z.object({
     ]).optional(),
     ledger: z.array(zReferralLedgerEntry),
     withdrawals: z.array(zWithdrawalRequest)
+});
+
+export const zReferralSettings = z.object({
+    withdrawalThresholdPoints: z.int().gte(0),
+    isRedemptionPausedGlobally: z.boolean(),
+    pointsPerApprovedListing: z.int().gte(1)
+});
+
+export const zUpdateReferralSettingsRequest = z.object({
+    withdrawalThresholdPoints: z.int().gte(0).lte(1000000).optional(),
+    isRedemptionPausedGlobally: z.boolean().optional()
+});
+
+export const zUpdateReferralAgentRequest = z.object({
+    isRedemptionBlocked: z.boolean().optional(),
+    isRemoved: z.boolean().optional()
+});
+
+export const zSettleWithdrawalRequest = z.object({
+    status: z.enum(['paid', 'rejected']),
+    note: z.string().max(500).optional()
+});
+
+export const zReferralAdminAgent = z.object({
+    code: z.string(),
+    agentName: z.string(),
+    balancePoints: z.int(),
+    lifetimeEarnedPoints: z.int(),
+    approvedListings: z.int(),
+    isApproved: z.boolean(),
+    isRemoved: z.boolean(),
+    isRedemptionBlocked: z.boolean()
+});
+
+export const zAdminWithdrawalRequest = zWithdrawalRequest.and(z.object({
+    agentCode: z.string()
+}));
+
+export const zReferralAdminOverview = z.object({
+    settings: zReferralSettings,
+    agents: z.array(zReferralAdminAgent),
+    pendingWithdrawals: z.array(zAdminWithdrawalRequest)
 });
 
 export const zProblem = z.object({
@@ -161,3 +204,37 @@ export const zGetMyReferralSummaryResponse = zReferralSummary;
  * The withdrawal request was recorded.
  */
 export const zRequestWithdrawalResponse = zWithdrawalRequest;
+
+/**
+ * The referral programme's current state.
+ */
+export const zGetReferralAdminOverviewResponse = zReferralAdminOverview;
+
+export const zUpdateReferralSettingsBody = zUpdateReferralSettingsRequest;
+
+/**
+ * The updated settings.
+ */
+export const zUpdateReferralSettingsResponse = zReferralSettings;
+
+export const zUpdateReferralAgentBody = zUpdateReferralAgentRequest;
+
+export const zUpdateReferralAgentPath = z.object({
+    agentCode: z.string().regex(/^[A-Z0-9]{4,16}$/)
+});
+
+/**
+ * The updated agent.
+ */
+export const zUpdateReferralAgentResponse = zReferralAdminAgent;
+
+export const zSettleWithdrawalBody = zSettleWithdrawalRequest;
+
+export const zSettleWithdrawalPath = z.object({
+    withdrawalId: z.uuid()
+});
+
+/**
+ * The settled withdrawal.
+ */
+export const zSettleWithdrawalResponse = zWithdrawalRequest;

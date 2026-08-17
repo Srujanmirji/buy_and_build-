@@ -8,6 +8,20 @@
       "when": 1786899313119,
       "tag": "0000_initial-schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1786972975819,
+      "tag": "0001_abandoned_storm",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1786972975820,
+      "tag": "0002_refund_constraints",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { agentBalances, agents, ledgerEntries, settings, withdrawals } from './referral.schema.js';
@@ -139,6 +139,165 @@ export class ReferralRepository {
       });
 
       return request;
+    });
+  }
+
+  // ---- admin ---------------------------------------------------------------
+
+  async listAgents() {
+    const rows = await this.database.select().from(agentBalances).orderBy(agentBalances.code);
+
+    return rows.map((row) => ({
+      agentName: row.agentName,
+      approvedListings: Number(row.approvedListings),
+      balancePoints: Number(row.balancePoints),
+      code: row.code,
+      isApproved: row.isApproved,
+      isRedemptionBlocked: row.isRedemptionBlocked,
+      isRemoved: row.isRemoved,
+      lifetimeEarnedPoints: Number(row.lifetimeEarnedPoints),
+    }));
+  }
+
+  async listPendingWithdrawals(limit = 100) {
+    return this.database
+      .select({
+        id: withdrawals.id,
+        agentCode: withdrawals.agentCode,
+        points: withdrawals.points,
+        status: withdrawals.status,
+        note: withdrawals.note,
+        requestedAt: withdrawals.requestedAt,
+        settledAt: withdrawals.settledAt,
+      })
+      .from(withdrawals)
+      .where(eq(withdrawals.status, 'requested'))
+      .orderBy(withdrawals.requestedAt)
+      .limit(limit);
+  }
+
+  async getFullSettings() {
+    const [row] = await this.database
+      .select({
+        isRedemptionPausedGlobally: settings.isRedemptionPausedGlobally,
+        pointsPerApprovedListing: settings.pointsPerApprovedListing,
+        withdrawalThresholdPoints: settings.withdrawalThresholdPoints,
+      })
+      .from(settings)
+      .limit(1);
+
+    if (!row) throw new Error('referral.settings has no row');
+
+    return row;
+  }
+
+  async updateSettings(
+    patch: { isRedemptionPausedGlobally?: boolean; withdrawalThresholdPoints?: number },
+    updatedBy: string,
+  ) {
+    const [row] = await this.database
+      .update(settings)
+      .set({ ...patch, updatedAt: new Date(), updatedBy })
+      .returning({
+        isRedemptionPausedGlobally: settings.isRedemptionPausedGlobally,
+        pointsPerApprovedListing: settings.pointsPerApprovedListing,
+        withdrawalThresholdPoints: settings.withdrawalThresholdPoints,
+      });
+
+    if (!row) throw new Error('referral.settings update matched no row');
+
+    return row;
+  }
+
+  async updateAgent(code: string, patch: { isRedemptionBlocked?: boolean; isRemoved?: boolean }) {
+    const [row] = await this.database
+      .update(agents)
+      .set({ ...patch, updatedAt: new Date() })
+      .where(eq(agents.code, code))
+      .returning({ code: agents.code });
+
+    if (!row) return null;
+
+    const [balance] = await this.database
+      .select()
+      .from(agentBalances)
+      .where(eq(agentBalances.code, code))
+      .limit(1);
+
+    if (!balance) return null;
+
+    return {
+      agentName: balance.agentName,
+      approvedListings: Number(balance.approvedListings),
+      balancePoints: Number(balance.balancePoints),
+      code: balance.code,
+      isApproved: balance.isApproved,
+      isRedemptionBlocked: balance.isRedemptionBlocked,
+      isRemoved: balance.isRemoved,
+      lifetimeEarnedPoints: Number(balance.lifetimeEarnedPoints),
+    };
+  }
+
+  async findPendingWithdrawal(id: string) {
+    const [row] = await this.database
+      .select({
+        id: withdrawals.id,
+        agentCode: withdrawals.agentCode,
+        points: withdrawals.points,
+        status: withdrawals.status,
+      })
+      .from(withdrawals)
+      .where(and(eq(withdrawals.id, id), eq(withdrawals.status, 'requested')))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  /**
+   * Settles a request, and on rejection returns the points.
+   *
+   * The refund is a new positive ledger entry, never a deletion of the original
+   * debit: the ledger is append-only, and the record of money that was asked
+   * for and refused is exactly the history a dispute needs.
+   */
+  async settleWithdrawal(
+    id: string,
+    status: 'paid' | 'rejected',
+    settledBy: string,
+    note: string | undefined,
+    refund: { agentCode: string; points: number } | null,
+  ) {
+    return this.database.transaction(async (tx) => {
+      const [row] = await tx
+        .update(withdrawals)
+        .set({ note, settledAt: new Date(), settledBy, status })
+        .where(and(eq(withdrawals.id, id), eq(withdrawals.status, 'requested')))
+        .returning({
+          id: withdrawals.id,
+          points: withdrawals.points,
+          status: withdrawals.status,
+          note: withdrawals.note,
+          requestedAt: withdrawals.requestedAt,
+          settledAt: withdrawals.settledAt,
+        });
+
+      if (!row) return null;
+
+      if (status === 'rejected' && refund) {
+        await tx.insert(ledgerEntries).values({
+          agentCode: refund.agentCode,
+          // 'refund', not 'earn'. An earn means a listing was approved, so it is
+          // held to the configured award amount and must name that listing —
+          // returning 2400 points as an earn is rejected by the database, which
+          // is exactly how this bug surfaced.
+          entryType: 'refund',
+          points: refund.points,
+          withdrawalId: id,
+          note: `Withdrawal rejected — ${refund.points} points returned`,
+        });
+      }
+
+      return row;
     });
   }
 }

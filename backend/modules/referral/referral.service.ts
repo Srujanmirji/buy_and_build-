@@ -1,11 +1,31 @@
-import type { ReferralSummary, WithdrawalRequest } from '@buybuild/contracts/types';
+import type {
+  ReferralAdminAgent,
+  ReferralAdminOverview,
+  ReferralSettings,
+  ReferralSummary,
+  SettleWithdrawalRequest,
+  UpdateReferralAgentRequest,
+  UpdateReferralSettingsRequest,
+  WithdrawalRequest,
+} from '@buybuild/contracts/types';
 
 import { ConflictError, NotFoundError } from '../../src/http/app-error.js';
 import type { AgentBalance, ReferralRepository } from './referral.repository.js';
 
 type Repository = Pick<
   ReferralRepository,
-  'createWithdrawal' | 'findBalanceByUserId' | 'getSettings' | 'listLedger' | 'listWithdrawals'
+  | 'createWithdrawal'
+  | 'findBalanceByUserId'
+  | 'findPendingWithdrawal'
+  | 'getFullSettings'
+  | 'getSettings'
+  | 'listAgents'
+  | 'listLedger'
+  | 'listPendingWithdrawals'
+  | 'listWithdrawals'
+  | 'settleWithdrawal'
+  | 'updateAgent'
+  | 'updateSettings'
 >;
 
 type BlockedReason = NonNullable<ReferralSummary['withdrawalBlockedReason']>;
@@ -96,6 +116,82 @@ export class ReferralService {
     }
 
     return toWithdrawal(await this.repository.createWithdrawal(agent.code, agent.balancePoints));
+  }
+
+  // ---- admin ---------------------------------------------------------------
+
+  async getAdminOverview(): Promise<ReferralAdminOverview> {
+    const [settings, agents, pending] = await Promise.all([
+      this.repository.getFullSettings(),
+      this.repository.listAgents(),
+      this.repository.listPendingWithdrawals(),
+    ]);
+
+    return {
+      settings,
+      agents,
+      pendingWithdrawals: pending.map((row) => ({
+        ...toWithdrawal(row),
+        agentCode: row.agentCode,
+      })),
+    };
+  }
+
+  async updateSettings(
+    patch: UpdateReferralSettingsRequest,
+    adminUserId: string,
+  ): Promise<ReferralSettings> {
+    return this.repository.updateSettings(patch, adminUserId);
+  }
+
+  async updateAgent(
+    agentCode: string,
+    patch: UpdateReferralAgentRequest,
+  ): Promise<ReferralAdminAgent> {
+    const agent = await this.repository.updateAgent(agentCode, patch);
+
+    if (!agent) {
+      throw new NotFoundError(`No referral agent with code ${agentCode}`, 'AGENT_NOT_FOUND');
+    }
+
+    return agent;
+  }
+
+  /**
+   * Settles a pending request.
+   *
+   * Rejecting returns the points as a fresh positive entry rather than removing
+   * the debit — an agent whose payout is refused must get their balance back,
+   * and the ledger must still show that it was asked for and refused.
+   */
+  async settleWithdrawal(
+    withdrawalId: string,
+    body: SettleWithdrawalRequest,
+    adminUserId: string,
+  ): Promise<WithdrawalRequest> {
+    const pending = await this.repository.findPendingWithdrawal(withdrawalId);
+
+    if (!pending) {
+      throw new NotFoundError(
+        'No pending withdrawal with that id — it may already be settled',
+        'WITHDRAWAL_NOT_PENDING',
+      );
+    }
+
+    const settled = await this.repository.settleWithdrawal(
+      withdrawalId,
+      body.status,
+      adminUserId,
+      body.note,
+      body.status === 'rejected' ? { agentCode: pending.agentCode, points: pending.points } : null,
+    );
+
+    if (!settled) {
+      // Another admin settled it between the read above and this write.
+      throw new ConflictError('WITHDRAWAL_ALREADY_SETTLED', 'That withdrawal was already settled');
+    }
+
+    return toWithdrawal(settled);
   }
 }
 

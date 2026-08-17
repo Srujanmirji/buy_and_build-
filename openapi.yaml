@@ -183,6 +183,137 @@ paths:
         '409':
           $ref: '#/components/responses/WithdrawalNotAllowed'
 
+  /v1/referral/admin/overview:
+    get:
+      tags:
+        - Referral
+      operationId: getReferralAdminOverview
+      summary: Read programme settings, agents, and pending withdrawals
+      description: Requires the admin role. Enforced server-side, not by hiding UI.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The referral programme's current state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralAdminOverview'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/referral/admin/settings:
+    patch:
+      tags:
+        - Referral
+      operationId: updateReferralSettings
+      summary: Change the withdrawal threshold or pause redemptions platform-wide
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateReferralSettingsRequest'
+      responses:
+        '200':
+          description: The updated settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/referral/admin/agents/{agentCode}:
+    patch:
+      tags:
+        - Referral
+      operationId: updateReferralAgent
+      summary: Block redemption for an agent, or remove them from the programme
+      description: >-
+        Removing an agent freezes the balance in both directions rather than
+        deleting it — the history behind money that has moved has to survive.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: agentCode
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Z0-9]{4,16}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateReferralAgentRequest'
+      responses:
+        '200':
+          description: The updated agent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralAdminAgent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/referral/admin/withdrawals/{withdrawalId}:
+    patch:
+      tags:
+        - Referral
+      operationId: settleWithdrawal
+      summary: Mark a withdrawal request paid or rejected
+      description: >-
+        Rejecting appends a positive ledger entry returning the points, rather
+        than deleting the debit — the ledger is append-only.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: withdrawalId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettleWithdrawalRequest'
+      responses:
+        '200':
+          description: The settled withdrawal.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WithdrawalRequest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/WithdrawalNotAllowed'
+
 components:
   securitySchemes:
     sessionCookie:
@@ -385,6 +516,7 @@ components:
             - earn
             - reversal
             - withdrawal
+            - refund
         points:
           type: integer
           description: Signed. Positive credits the agent, negative debits them.
@@ -424,6 +556,119 @@ components:
           type: string
           format: date-time
           nullable: true
+
+    ReferralSettings:
+      type: object
+      additionalProperties: false
+      required:
+        - withdrawalThresholdPoints
+        - isRedemptionPausedGlobally
+        - pointsPerApprovedListing
+      properties:
+        withdrawalThresholdPoints:
+          type: integer
+          minimum: 0
+        isRedemptionPausedGlobally:
+          type: boolean
+        pointsPerApprovedListing:
+          type: integer
+          minimum: 1
+
+    UpdateReferralSettingsRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        withdrawalThresholdPoints:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        isRedemptionPausedGlobally:
+          type: boolean
+
+    UpdateReferralAgentRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        isRedemptionBlocked:
+          type: boolean
+        isRemoved:
+          type: boolean
+
+    SettleWithdrawalRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - paid
+            - rejected
+        note:
+          type: string
+          maxLength: 500
+
+    ReferralAdminAgent:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - agentName
+        - balancePoints
+        - lifetimeEarnedPoints
+        - approvedListings
+        - isApproved
+        - isRemoved
+        - isRedemptionBlocked
+      properties:
+        code:
+          type: string
+        agentName:
+          type: string
+        balancePoints:
+          type: integer
+        lifetimeEarnedPoints:
+          type: integer
+        approvedListings:
+          type: integer
+        isApproved:
+          type: boolean
+        isRemoved:
+          type: boolean
+        isRedemptionBlocked:
+          type: boolean
+
+    ReferralAdminOverview:
+      type: object
+      additionalProperties: false
+      required:
+        - settings
+        - agents
+        - pendingWithdrawals
+      properties:
+        settings:
+          $ref: '#/components/schemas/ReferralSettings'
+        agents:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReferralAdminAgent'
+        pendingWithdrawals:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminWithdrawalRequest'
+
+    AdminWithdrawalRequest:
+      allOf:
+        - $ref: '#/components/schemas/WithdrawalRequest'
+        - type: object
+          required:
+            - agentCode
+          properties:
+            agentCode:
+              type: string
 
     Problem:
       type: object
@@ -483,6 +728,13 @@ components:
       description: >-
         The agent is not currently eligible to withdraw — removed, blocked,
         globally paused, or below the minimum threshold.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    Forbidden:
+      description: The session is valid but lacks the required role.
       content:
         application/problem+json:
           schema:

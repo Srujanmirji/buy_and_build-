@@ -32,6 +32,12 @@ export class NotFoundError extends AppError {
   }
 }
 
+export class ForbiddenError extends AppError {
+  constructor(code: string, detail?: string) {
+    super(403, code, 'Forbidden', detail);
+  }
+}
+
 export class ConflictError extends AppError {
   constructor(code: string, detail?: string) {
     super(409, code, 'Conflict', detail);

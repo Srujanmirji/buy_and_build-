@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 
 import type { SessionResponse } from '@buybuild/contracts/types';
 
-import { UnauthorizedError } from '../../src/http/app-error.js';
+import { ForbiddenError, UnauthorizedError } from '../../src/http/app-error.js';
 import type { IdentityRepository, OnboardingInput } from './identity.repository.js';
 
 const PERSISTENT_SESSION_MS = 30 * 24 * 60 * 60 * 1_000;
@@ -118,5 +118,21 @@ export class IdentityService {
         isOnboarded: user.isOnboarded,
       },
     };
+  }
+
+  /**
+   * Like requireUser, but also demands the admin role.
+   *
+   * 403 rather than 404: the caller is who they say they are, they simply are
+   * not allowed. Hiding the admin UI in the client is not a control — this is.
+   */
+  async requireAdmin(sessionToken: string | undefined) {
+    const user = await this.requireUser(sessionToken);
+
+    if (user.role !== 'admin') {
+      throw new ForbiddenError('ADMIN_REQUIRED', 'This action requires an administrator account');
+    }
+
+    return user;
   }
 }
