@@ -1,8 +1,33 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { router } from '../routes/router';
 import { signInAsAdmin } from './sessionTestUtils';
+
+// The moderation queue reads from the API now, so this route needs the client
+// stubbed — in jsdom there is no server to answer it.
+vi.mock('../features/listings/listings.client', () => ({
+  fetchModerationQueue: vi.fn(),
+  moderateListing: vi.fn(),
+}));
+
+const PENDING_LISTING = {
+  id: 'listing-1',
+  listingCode: 'PROP-2026-000001',
+  title: '3BHK Villa in Shirur Park',
+  purpose: 'sale' as const,
+  propertyType: 'villa',
+  status: 'pending_review',
+  localityPublic: 'Shirur Park',
+  city: 'Hubballi',
+  state: 'Karnataka',
+  pincode: '580021',
+  salePricePaise: 9000000000,
+  monthlyRentPaise: null,
+  referralCode: null,
+  reviewerFeedback: null,
+  createdAt: '2026-08-17T12:00:00.000Z',
+};
 
 describe('Task 06 — Admin Portal & Detail Experiences', () => {
   beforeEach(() => {
@@ -25,20 +50,34 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     expect(screen.getByText('₹48,500')).toBeInTheDocument();
   });
 
-  it('switches tabs on /admin route and updates moderation queue items', async () => {
+  it('switches tabs on /admin route and moderates a listing through the API', async () => {
+    const { fetchModerationQueue, moderateListing } = await import(
+      '../features/listings/listings.client'
+    );
+    vi.mocked(fetchModerationQueue).mockResolvedValue([PENDING_LISTING]);
+    vi.mocked(moderateListing).mockResolvedValue({
+      listing: { ...PENDING_LISTING, status: 'published' },
+      award: { paid: false, points: null, agentCode: null, reason: 'no_referral_code' },
+    });
+
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/admin?tab=moderation'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
     expect(await screen.findByTestId('listing-moderation-queue')).toBeInTheDocument();
-    expect(screen.getByText('3BHK Villa in Shirur Park')).toBeInTheDocument();
+    expect(await screen.findByText('3BHK Villa in Shirur Park')).toBeInTheDocument();
 
-    const approveButtons = screen.getAllByRole('button', { name: 'Approve Listing' });
-    fireEvent.click(approveButtons[0]);
+    fireEvent.click(screen.getByRole('button', { name: /Approve/i }));
 
-    // First item approved, pending count reduces
-    expect(screen.queryByText('3BHK Villa in Shirur Park')).not.toBeInTheDocument();
+    // Removed from the queue only after the server confirms it.
+    await waitFor(() =>
+      expect(screen.queryByText('3BHK Villa in Shirur Park')).not.toBeInTheDocument(),
+    );
+    expect(vi.mocked(moderateListing)).toHaveBeenCalledWith('listing-1', {
+      decision: 'approve',
+      reviewerFeedback: undefined,
+    });
   });
 
   it('renders /admin KYC queue with masked Aadhaar tokens', async () => {

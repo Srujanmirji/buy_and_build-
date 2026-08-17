@@ -13,7 +13,6 @@ import { AdsManagerView } from './components/AdsManagerView';
 import { useAdsStore } from '../../lib/adsStore';
 import {
   mockAdminMetrics,
-  mockModerationQueue,
   mockKycQueue,
   mockLocalities,
   mockAuditLogs,
@@ -189,7 +188,7 @@ export function AdminPage() {
 
           {currentTab === 'kyc' && <SellerKycQueue submissions={mockKycQueue} />}
 
-          {currentTab === 'moderation' && <ListingModerationQueue items={mockModerationQueue} />}
+          {currentTab === 'moderation' && <ListingModerationQueue />}
 
           {currentTab === 'users' && <UsersManager />}
 
