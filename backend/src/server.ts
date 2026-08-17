@@ -5,6 +5,9 @@ import { createIdentityRouter } from '../modules/identity/identity.routes.js';
 import { IdentityService } from '../modules/identity/identity.service.js';
 import { verifyDevAccessToken } from '../modules/identity/dev-verifier.js';
 import { verifyMsg91AccessToken } from '../modules/identity/msg91.client.js';
+import { EstateRepository } from '../modules/estate/estate.repository.js';
+import { createEstateRouter } from '../modules/estate/estate.routes.js';
+import { EstateService } from '../modules/estate/estate.service.js';
 import { ReferralRepository } from '../modules/referral/referral.repository.js';
 import { createReferralRouter } from '../modules/referral/referral.routes.js';
 import { ReferralService } from '../modules/referral/referral.service.js';
@@ -51,6 +54,11 @@ const referralRouter = createReferralRouter(
   identityService,
 );
 
-createApp(logger, identityRouter, referralRouter).listen(port, () => {
+const estateRouter = createEstateRouter(
+  new EstateService(new EstateRepository(database)),
+  identityService,
+);
+
+createApp(logger, identityRouter, referralRouter, estateRouter).listen(port, () => {
   logger.info({ port }, 'API listening');
 });

@@ -129,6 +129,68 @@ export type AdminWithdrawalRequest = WithdrawalRequest & {
     agentCode: string;
 };
 
+export type SubmitListingRequest = {
+    /**
+     * How the poster is entitled to list this property. Required, and deliberately not defaulted — who is authorised to sell a property is a legal question, not a form convenience.
+     */
+    relationship: 'owner' | 'authorized_agent' | 'exclusive_agent' | 'developer_rep';
+    title: string;
+    description?: string;
+    purpose: 'sale' | 'rent';
+    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural';
+    localityPublic: string;
+    city: string;
+    state: string;
+    pincode?: string;
+    salePricePaise?: number;
+    monthlyRentPaise?: number;
+    /**
+     * The agent code quoted while posting. Paid only on approval.
+     */
+    referralCode?: string;
+};
+
+export type Listing = {
+    id: string;
+    listingCode: string;
+    title: string;
+    purpose: 'sale' | 'rent';
+    propertyType: string;
+    status: string;
+    localityPublic: string;
+    city: string;
+    state: string;
+    pincode?: string | null;
+    salePricePaise?: number | null;
+    monthlyRentPaise?: number | null;
+    referralCode?: string | null;
+    reviewerFeedback?: string | null;
+    createdAt: string;
+};
+
+export type ModerateListingRequest = {
+    decision: 'approve' | 'reject';
+    /**
+     * Customer-safe explanation. Required when rejecting.
+     */
+    reviewerFeedback?: string;
+};
+
+export type ModerationResult = {
+    listing: Listing;
+    award: ReferralAwardOutcome;
+};
+
+export type ReferralAwardOutcome = {
+    paid: boolean;
+    points?: number | null;
+    agentCode?: string | null;
+    /**
+     * Why nothing was paid, when paid is false.
+     */
+    reason?: 'no_referral_code' | 'unknown_code' | 'agent_not_approved' | 'agent_removed' | 'self_referral' | 'already_awarded';
+};
+
 export type Problem = {
     type: string;
     title: string;
@@ -469,3 +531,125 @@ export type SettleWithdrawalResponses = {
 };
 
 export type SettleWithdrawalResponse = SettleWithdrawalResponses[keyof SettleWithdrawalResponses];
+
+export type ListMyListingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/listings';
+};
+
+export type ListMyListingsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ListMyListingsError = ListMyListingsErrors[keyof ListMyListingsErrors];
+
+export type ListMyListingsResponses = {
+    /**
+     * The caller's listings, newest first.
+     */
+    200: Array<Listing>;
+};
+
+export type ListMyListingsResponse = ListMyListingsResponses[keyof ListMyListingsResponses];
+
+export type SubmitListingData = {
+    body: SubmitListingRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/listings';
+};
+
+export type SubmitListingErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type SubmitListingError = SubmitListingErrors[keyof SubmitListingErrors];
+
+export type SubmitListingResponses = {
+    /**
+     * The listing was submitted.
+     */
+    201: Listing;
+};
+
+export type SubmitListingResponse = SubmitListingResponses[keyof SubmitListingResponses];
+
+export type GetModerationQueueData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/listings/admin/queue';
+};
+
+export type GetModerationQueueErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type GetModerationQueueError = GetModerationQueueErrors[keyof GetModerationQueueErrors];
+
+export type GetModerationQueueResponses = {
+    /**
+     * Listings awaiting review, oldest first.
+     */
+    200: Array<Listing>;
+};
+
+export type GetModerationQueueResponse = GetModerationQueueResponses[keyof GetModerationQueueResponses];
+
+export type ModerateListingData = {
+    body: ModerateListingRequest;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/admin/{listingId}/moderate';
+};
+
+export type ModerateListingErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ModerateListingError = ModerateListingErrors[keyof ModerateListingErrors];
+
+export type ModerateListingResponses = {
+    /**
+     * The moderated listing and what the referral award did.
+     */
+    200: ModerationResult;
+};
+
+export type ModerateListingResponse = ModerateListingResponses[keyof ModerateListingResponses];

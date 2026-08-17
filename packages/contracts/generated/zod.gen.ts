@@ -153,6 +153,85 @@ export const zReferralAdminOverview = z.object({
     pendingWithdrawals: z.array(zAdminWithdrawalRequest)
 });
 
+export const zSubmitListingRequest = z.object({
+    relationship: z.enum([
+        'owner',
+        'authorized_agent',
+        'exclusive_agent',
+        'developer_rep'
+    ]).register(z.globalRegistry, {
+        description: 'How the poster is entitled to list this property. Required, and deliberately not defaulted — who is authorised to sell a property is a legal question, not a form convenience.'
+    }),
+    title: z.string().min(3).max(200),
+    description: z.string().max(5000).optional(),
+    purpose: z.enum(['sale', 'rent']),
+    propertyType: z.enum([
+        'apartment',
+        'villa',
+        'plot',
+        'commercial_office',
+        'commercial_shop',
+        'warehouse',
+        'industrial',
+        'agricultural'
+    ]),
+    localityPublic: z.string().min(1).max(160),
+    city: z.string().min(1).max(120),
+    state: z.string().min(1).max(120),
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
+    salePricePaise: z.int().gte(0).optional(),
+    monthlyRentPaise: z.int().gte(0).optional(),
+    referralCode: z.string().regex(/^[A-Z0-9]{4,16}$/).register(z.globalRegistry, {
+        description: 'The agent code quoted while posting. Paid only on approval.'
+    }).optional()
+});
+
+export const zListing = z.object({
+    id: z.uuid(),
+    listingCode: z.string(),
+    title: z.string(),
+    purpose: z.enum(['sale', 'rent']),
+    propertyType: z.string(),
+    status: z.string(),
+    localityPublic: z.string(),
+    city: z.string(),
+    state: z.string(),
+    pincode: z.string().nullish(),
+    salePricePaise: z.int().nullish(),
+    monthlyRentPaise: z.int().nullish(),
+    referralCode: z.string().nullish(),
+    reviewerFeedback: z.string().nullish(),
+    createdAt: z.iso.datetime()
+});
+
+export const zModerateListingRequest = z.object({
+    decision: z.enum(['approve', 'reject']),
+    reviewerFeedback: z.string().max(1000).register(z.globalRegistry, {
+        description: 'Customer-safe explanation. Required when rejecting.'
+    }).optional()
+});
+
+export const zReferralAwardOutcome = z.object({
+    paid: z.boolean(),
+    points: z.int().nullish(),
+    agentCode: z.string().nullish(),
+    reason: z.enum([
+        'no_referral_code',
+        'unknown_code',
+        'agent_not_approved',
+        'agent_removed',
+        'self_referral',
+        'already_awarded'
+    ]).register(z.globalRegistry, {
+        description: 'Why nothing was paid, when paid is false.'
+    }).optional()
+});
+
+export const zModerationResult = z.object({
+    listing: zListing,
+    award: zReferralAwardOutcome
+});
+
 export const zProblem = z.object({
     type: z.string(),
     title: z.string(),
@@ -238,3 +317,35 @@ export const zSettleWithdrawalPath = z.object({
  * The settled withdrawal.
  */
 export const zSettleWithdrawalResponse = zWithdrawalRequest;
+
+/**
+ * The caller's listings, newest first.
+ */
+export const zListMyListingsResponse = z.array(zListing).register(z.globalRegistry, {
+    description: 'The caller\'s listings, newest first.'
+});
+
+export const zSubmitListingBody = zSubmitListingRequest;
+
+/**
+ * The listing was submitted.
+ */
+export const zSubmitListingResponse = zListing;
+
+/**
+ * Listings awaiting review, oldest first.
+ */
+export const zGetModerationQueueResponse = z.array(zListing).register(z.globalRegistry, {
+    description: 'Listings awaiting review, oldest first.'
+});
+
+export const zModerateListingBody = zModerateListingRequest;
+
+export const zModerateListingPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The moderated listing and what the referral award did.
+ */
+export const zModerateListingResponse = zModerationResult;

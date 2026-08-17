@@ -14,6 +14,7 @@ export function createApp(
   logger: Logger,
   identityRouter?: Router,
   referralRouter?: Router,
+  estateRouter?: Router,
 ): Express {
   const app = express();
 
@@ -58,6 +59,10 @@ export function createApp(
 
   if (referralRouter) {
     app.use('/v1/referral', referralRouter);
+  }
+
+  if (estateRouter) {
+    app.use('/v1/listings', estateRouter);
   }
 
   app.use((request, _response, next) => {
