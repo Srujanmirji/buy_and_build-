@@ -1,0 +1,83 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  doublePrecision,
+  index,
+  integer,
+  pgSchema,
+  smallint,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+import { pincodes } from '../geo/geo.schema.js';
+import { users } from '../identity/identity.schema.js';
+
+export const tradesSchema = pgSchema('trades');
+
+export const serviceCategory = tradesSchema.enum('service_category', [
+  'architects',
+  'plumbers',
+  'electricians',
+  'contractors',
+]);
+
+export const listingStatus = tradesSchema.enum('listing_status', [
+  'draft',
+  'pending_review',
+  'under_review',
+  'published',
+  'changes_required',
+  'paused',
+  'unavailable',
+  'rejected',
+  'expired',
+  'archived',
+]);
+
+export const providers = tradesSchema.table(
+  'providers',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    listingCode: text('listing_code').notNull().unique(),
+    postedByUserId: uuid('posted_by_user_id')
+      .notNull()
+      .references(() => users.id),
+    status: listingStatus('status').notNull().default('draft'),
+    businessName: text('business_name').notNull(),
+    category: serviceCategory('category').notNull(),
+    about: text('about').notNull().default(''),
+    locality: text('locality').notNull(),
+    city: text('city').notNull(),
+    pincode: text('pincode').references(() => pincodes.pincode),
+    latitude: doublePrecision('latitude'),
+    longitude: doublePrecision('longitude'),
+    experienceYears: smallint('experience_years').notNull().default(0),
+    projectsCompleted: integer('projects_completed').notNull().default(0),
+    ratingSum: integer('rating_sum').notNull().default(0),
+    ratingCount: integer('rating_count').notNull().default(0),
+    isVerified: boolean('is_verified').notNull().default(false),
+    referralCode: text('referral_code'),
+    reviewerFeedback: text('reviewer_feedback'),
+    reviewedBy: uuid('reviewed_by').references(() => users.id),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check('providers_latitude_check', sql`${table.latitude} between -90 and 90`),
+    check('providers_longitude_check', sql`${table.longitude} between -180 and 180`),
+    check('providers_experience_years_check', sql`${table.experienceYears} >= 0`),
+    check('providers_projects_completed_check', sql`${table.projectsCompleted} >= 0`),
+    check('providers_rating_sum_check', sql`${table.ratingSum} >= 0`),
+    check('providers_rating_count_check', sql`${table.ratingCount} >= 0`),
+    index('providers_browse_idx')
+      .on(table.city, table.category, table.publishedAt.desc().nullsFirst())
+      .where(sql`${table.status} = 'published'`),
+    index('providers_posted_by_idx').on(table.postedByUserId, table.updatedAt.desc().nullsFirst()),
+    index('providers_coords_idx').on(table.latitude, table.longitude),
+  ],
+);

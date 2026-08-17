@@ -78,7 +78,7 @@ export const AgentWorkspaceGuard: React.FC<AgentWorkspaceGuardProps> = ({ childr
             <span>Next Safe Actions:</span>
             <ul className="list-disc list-inside space-y-1 text-slate-600 font-medium text-[11px]">
               <li>Contact Buy N Build Compliance Helpdesk</li>
-              <li>Review updated State RERA agent guidelines</li>
+              <li>Review the latest agent verification requirements</li>
             </ul>
           </div>
           <div className="flex justify-center gap-3 pt-2">

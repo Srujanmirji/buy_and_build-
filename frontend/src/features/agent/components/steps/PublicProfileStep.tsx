@@ -133,17 +133,6 @@ export const PublicProfileStep: React.FC<PublicProfileStepProps> = ({
             />
           </div>
 
-          <label className="flex items-center gap-3 cursor-pointer pt-2">
-            <input
-              type="checkbox"
-              checked={formData.showPublicReraBadge}
-              onChange={(e) => setFormData({ ...formData, showPublicReraBadge: e.target.checked })}
-              className="w-4 h-4 accent-amber-500 rounded cursor-pointer"
-            />
-            <span className="text-xs font-bold text-slate-800">
-              Show Verified RERA Badge on Profile (When RERA is approved)
-            </span>
-          </label>
         </div>
 
         {/* Right Side Live Profile Preview */}

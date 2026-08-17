@@ -59,7 +59,7 @@ export function AgentIntroPage() {
           </h1>
           <p className="text-emerald-100/90 text-sm sm:text-base md:text-lg max-w-3xl mx-auto font-medium leading-relaxed">
             Connect directly with verified home buyers, investors, and tenants across India. Manage
-            your property listings, showcase your RERA credentials, and receive high-intent
+            your property listings, build a verified public profile, and receive high-intent
             inquiries.
           </p>
 
@@ -103,11 +103,11 @@ export function AgentIntroPage() {
               🛡️
             </div>
             <h3 className="font-heading font-bold text-lg text-slate-900">
-              Verified RERA Agent Badges
+              Verified Agent Profiles
             </h3>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Showcase your official State RERA registration number and trust credentials directly
-              on property listings and public profile.
+              Build buyer trust with reviewed identity, business, and authorization details on your
+              property listings and public profile.
             </p>
           </Card>
 
@@ -153,7 +153,7 @@ export function AgentIntroPage() {
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="text-emerald-600 font-bold">✓</span>
-                  <span>State RERA Real Estate Agent Registration Certificate</span>
+                  <span>Agency Authorization Letter (when applicable)</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="text-emerald-600 font-bold">✓</span>
@@ -174,7 +174,7 @@ export function AgentIntroPage() {
                 <li>Select Agent Subtype (Independent, Agency Owner, Associate, etc.)</li>
                 <li>Verify Mobile &amp; Email Contact Information</li>
                 <li>Upload Identity KYC Documents (Sensitive numbers are encrypted)</li>
-                <li>Provide State RERA License &amp; Specializations</li>
+                <li>Provide Professional Details &amp; Specializations</li>
                 <li>Customize Public Profile Preview &amp; Contact Preferences</li>
                 <li>Submit for Background &amp; Compliance Review</li>
               </ol>

@@ -138,14 +138,14 @@ export function SellerOnboardingLanding({
                     Real Estate Agent / Broker
                   </h3>
                   <p className="text-xs text-slate-300 font-medium leading-relaxed mt-1">
-                    Independent brokers, agency owners, corporate developers, and team associates
-                    with RERA credentials.
+                    Independent brokers, agency owners, corporate developers, and authorized team
+                    associates.
                   </p>
                 </div>
               </div>
               <div className="pt-4 border-t border-slate-700/80 flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-emerald-300">
-                  RERA &amp; KYC Verification
+                  Identity &amp; KYC Verification
                 </span>
                 <Link
                   to="/agent"

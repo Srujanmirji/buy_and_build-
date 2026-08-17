@@ -247,31 +247,29 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
           </div>
         </div>
 
-        {/* Section 6: RERA & Agency Information */}
+        {/* Section 6: Agency Information */}
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-2">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <span className="font-bold text-slate-900 text-sm">6. RERA &amp; Agency Details</span>
+            <span className="font-bold text-slate-900 text-sm">6. Agency Details</span>
             <button
               type="button"
-              onClick={() => onEditStep('rera-agency')}
+              onClick={() => onEditStep('agency-details')}
               className="text-xs font-bold text-amber-700 hover:underline cursor-pointer"
             >
               Edit ✏️
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-medium">
-            <div>
-              <span className="text-slate-500 block">RERA Status:</span>
-              <strong className="text-slate-900">
-                {application.reraAgency.hasReraRegistration
-                  ? `Active (${application.reraAgency.reraRegistrationNumber})`
-                  : 'Not Provided'}
-              </strong>
-            </div>
-            {application.reraAgency.agencyName && (
+            {application.agencyDetails.agencyName && (
               <div>
                 <span className="text-slate-500 block">Agency / Firm Name:</span>
-                <strong className="text-slate-900">{application.reraAgency.agencyName}</strong>
+                <strong className="text-slate-900">{application.agencyDetails.agencyName}</strong>
+              </div>
+            )}
+            {application.agencyDetails.businessType && (
+              <div>
+                <span className="text-slate-500 block">Business Type:</span>
+                <strong className="text-slate-900">{application.agencyDetails.businessType}</strong>
               </div>
             )}
           </div>
@@ -293,12 +291,6 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
               <span className="text-emerald-600 font-bold">✓</span>
               <span>PAN Document: {application.identity.panDocument?.fileName || 'Uploaded'}</span>
             </li>
-            {application.reraAgency.reraDocument?.fileName && (
-              <li className="flex items-center gap-2">
-                <span className="text-emerald-600 font-bold">✓</span>
-                <span>RERA Certificate: {application.reraAgency.reraDocument.fileName}</span>
-              </li>
-            )}
           </ul>
         </div>
       </div>
@@ -334,7 +326,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
               className="w-4 h-4 mt-0.5 accent-amber-500 rounded cursor-pointer"
             />
             <span className="text-slate-800 font-bold">
-              I am authorized to use the uploaded identity and RERA registration documents.
+              I am authorized to use the uploaded identity and authorization documents.
             </span>
           </label>
 

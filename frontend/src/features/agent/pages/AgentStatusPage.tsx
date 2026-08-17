@@ -107,8 +107,8 @@ export function AgentStatusPage() {
                   Welcome to Buy N Build Real Estate Agent Network!
                 </h2>
                 <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                  Your identity, RERA registration, and agent credentials have been approved. Your
-                  public agent profile and lead workspace are active.
+                  Your identity and agent credentials have been approved. Your public agent profile
+                  and lead workspace are active.
                 </p>
               </div>
 
@@ -172,8 +172,8 @@ export function AgentStatusPage() {
                 Application Under Active Verification Review
               </h2>
               <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                Our compliance specialists are inspecting your submitted documents and verifying
-                your State RERA certificate.
+                Our compliance specialists are inspecting your submitted identity and authorization
+                documents.
               </p>
               <div className="flex items-center gap-3 text-xs font-bold text-slate-700 pt-2">
                 <span>
@@ -192,13 +192,13 @@ export function AgentStatusPage() {
                 Action Required: Additional Information Requested
               </h2>
               <p className="text-xs text-slate-700 font-medium leading-relaxed">
-                Please re-upload a clearer copy of your RERA Agent Certificate to complete identity
+                Please re-upload the requested identity or authorization document to complete
                 verification.
               </p>
               <Button
                 type="button"
                 variant="primary"
-                onClick={() => navigate('/agent/onboarding/rera-agency')}
+                onClick={() => navigate('/agent/onboarding/identity')}
                 className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-6 py-2.5 rounded-xl cursor-pointer"
               >
                 Update Documents &amp; Re-submit →
@@ -213,7 +213,7 @@ export function AgentStatusPage() {
               </h2>
               <p className="text-xs text-slate-700 font-medium leading-relaxed">
                 Your application could not be verified with the provided documents. Please ensure
-                all documents meet state RERA compliance standards.
+                all documents are clear, current, and match the submitted information.
               </p>
               <Button
                 type="button"

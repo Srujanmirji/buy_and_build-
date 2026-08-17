@@ -8,7 +8,7 @@ import { AccountStep } from '../components/steps/AccountStep';
 import { PersonalStep } from '../components/steps/PersonalStep';
 import { IdentityStep } from '../components/steps/IdentityStep';
 import { ProfessionalStep } from '../components/steps/ProfessionalStep';
-import { ReraAgencyStep } from '../components/steps/ReraAgencyStep';
+import { AgencyDetailsStep } from '../components/steps/AgencyDetailsStep';
 import { PublicProfileStep } from '../components/steps/PublicProfileStep';
 import { ContactPreferencesStep } from '../components/steps/ContactPreferencesStep';
 import { ReviewStep } from '../components/steps/ReviewStep';
@@ -44,11 +44,10 @@ export function AgentOnboardingPage() {
       application.agentType === 'agency_owner' ||
       application.agentType === 'agency_team_member' ||
       application.agentType === 'developer_representative' ||
-      application.agentType === 'builder_representative' ||
-      application.reraAgency?.hasReraRegistration
-        ? 'rera-agency'
+      application.agentType === 'builder_representative'
+        ? 'agency-details'
         : 'public-profile',
-    'rera-agency': 'public-profile',
+    'agency-details': 'public-profile',
     'public-profile': 'contact-preferences',
     'contact-preferences': 'review',
   };
@@ -58,14 +57,13 @@ export function AgentOnboardingPage() {
     personal: 'account',
     identity: 'personal',
     professional: 'identity',
-    'rera-agency': 'professional',
+    'agency-details': 'professional',
     'public-profile':
       application.agentType === 'agency_owner' ||
       application.agentType === 'agency_team_member' ||
       application.agentType === 'developer_representative' ||
-      application.agentType === 'builder_representative' ||
-      application.reraAgency?.hasReraRegistration
-        ? 'rera-agency'
+      application.agentType === 'builder_representative'
+        ? 'agency-details'
         : 'professional',
     'contact-preferences': 'public-profile',
     review: 'contact-preferences',
@@ -148,17 +146,17 @@ export function AgentOnboardingPage() {
         />
       )}
 
-      {/* Step 6: RERA & Agency Details */}
-      {activeStepId === 'rera-agency' && (
-        <ReraAgencyStep
+      {/* Step 6: Agency Details */}
+      {activeStepId === 'agency-details' && (
+        <AgencyDetailsStep
           agentType={application.agentType}
-          initialData={application.reraAgency}
-          onNext={async (reraData) => {
-            const updated = await AgentService.updateSection('reraAgency', reraData);
+          initialData={application.agencyDetails}
+          onNext={async (agencyData) => {
+            const updated = await AgentService.updateSection('agencyDetails', agencyData);
             setApplication(updated);
-            handleNavigateStep(nextStepMap['rera-agency']);
+            handleNavigateStep(nextStepMap['agency-details']);
           }}
-          onBack={() => handleNavigateStep(prevStepMap['rera-agency'])}
+          onBack={() => handleNavigateStep(prevStepMap['agency-details'])}
           onSaveDraft={handleSaveDraft}
         />
       )}

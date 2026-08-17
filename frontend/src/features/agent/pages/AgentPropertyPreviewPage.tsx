@@ -16,7 +16,6 @@ export function AgentPropertyPreviewPage() {
   const [listing, setListing] = useState<AgentPropertyListing | null>(null);
   const application = AgentService.loadApplication();
   const agentName = application.account.fullLegalName || 'Real Estate Agent';
-  const reraNum = application.reraAgency?.reraRegistrationNumber || 'Verified Agent';
 
   useEffect(() => {
     document.title = 'Property Listing Preview — Buy N Build';
@@ -189,7 +188,7 @@ export function AgentPropertyPreviewPage() {
                   variant="primary"
                   className="bg-emerald-700 text-white text-[10px] font-bold"
                 >
-                  ✓ VERIFIED RERA AGENT ({reraNum})
+                  ✓ VERIFIED AGENT
                 </Badge>
               </div>
 

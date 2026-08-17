@@ -1,0 +1,252 @@
+openapi: 3.0.3
+info:
+  title: Buy & Build API
+  version: 0.1.0
+  description: HTTP contract for the Buy & Build web and mobile clients.
+
+tags:
+  - name: Infrastructure
+    description: Service health and operational endpoints.
+  - name: Authentication
+    description: Phone verification and server-managed user sessions.
+
+paths:
+  /health:
+    get:
+      tags:
+        - Infrastructure
+      operationId: getHealth
+      summary: Check whether the API process is healthy
+      responses:
+        '200':
+          description: The API process is healthy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /v1/auth/msg91/verify:
+    post:
+      tags:
+        - Authentication
+      operationId: verifyMsg91AccessToken
+      summary: Exchange a verified MSG91 access token for a Buy & Build session
+      description: >-
+        Validates the short-lived access token returned by the MSG91 OTP Widget,
+        finds or creates the matching phone user, and sets an opaque session cookie.
+        The MSG91 account Authkey is used only by the server and is never accepted
+        from the client.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyMsg91AccessTokenRequest'
+      responses:
+        '200':
+          description: The phone was verified and a session was created.
+          headers:
+            Set-Cookie:
+              description: >-
+                Opaque session cookie. Production responses use HttpOnly, Secure,
+                SameSite=Lax, Path=/, and no Domain attribute.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/InvalidOtpVerification'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          $ref: '#/components/responses/OtpProviderUnavailable'
+
+  /v1/auth/me:
+    get:
+      tags:
+        - Authentication
+      operationId: getCurrentSession
+      summary: Read the current authenticated user
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The current session is valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/auth/logout:
+    post:
+      tags:
+        - Authentication
+      operationId: logoutCurrentSession
+      summary: Revoke the current session
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          description: The session was revoked or was already absent.
+          headers:
+            Set-Cookie:
+              description: Clears the session cookie in the browser.
+              schema:
+                type: string
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-bnb_session
+
+  schemas:
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+
+    VerifyMsg91AccessTokenRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - accessToken
+      properties:
+        accessToken:
+          type: string
+          minLength: 1
+          maxLength: 8192
+          description: Short-lived access token returned after MSG91 verifies the OTP.
+        rememberMe:
+          type: boolean
+          default: true
+          description: Whether the session should persist after the browser closes.
+
+    SessionResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - user
+        - onboardingRequired
+      properties:
+        user:
+          $ref: '#/components/schemas/SessionUser'
+        onboardingRequired:
+          type: boolean
+          description: Whether the user must complete the buyer onboarding flow.
+
+    SessionUser:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - phone
+        - role
+        - isOnboarded
+      properties:
+        id:
+          type: string
+          format: uuid
+        phone:
+          type: string
+          pattern: '^\+[1-9][0-9]{7,14}$'
+          description: The current user's own verified phone number in E.164 format.
+        fullName:
+          type: string
+          nullable: true
+        role:
+          type: string
+          enum:
+            - buyer
+            - agent
+            - admin
+        buyerRole:
+          type: string
+          nullable: true
+          enum:
+            - home_builder
+            - contractor_pro
+            - property_investor
+            - service_seeker
+        isOnboarded:
+          type: boolean
+
+    Problem:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - code
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        code:
+          type: string
+          description: Stable application error code suitable for client branching.
+        detail:
+          type: string
+        requestId:
+          type: string
+
+  responses:
+    BadRequest:
+      description: The request body is invalid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    InvalidOtpVerification:
+      description: The MSG91 access token is invalid, expired, or already consumed.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    Unauthenticated:
+      description: No valid Buy & Build session was provided.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    RateLimited:
+      description: Too many authentication attempts were made.
+      headers:
+        Retry-After:
+          description: Seconds until the client may try again.
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    OtpProviderUnavailable:
+      description: MSG91 could not be reached or returned an unusable response.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'

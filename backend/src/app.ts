@@ -1,0 +1,62 @@
+import { randomUUID } from 'node:crypto';
+import { performance } from 'node:perf_hooks';
+
+import type { HealthResponse } from '@buybuild/contracts/types';
+import express, { type Express, type Router } from 'express';
+import type { Logger } from 'pino';
+
+import { NotFoundError } from './http/app-error.js';
+import { createErrorHandler } from './http/error.middleware.js';
+
+const MAX_REQUEST_ID_LENGTH = 128;
+
+export function createApp(logger: Logger, identityRouter?: Router): Express {
+  const app = express();
+
+  app.disable('x-powered-by');
+
+  app.use((request, response, next) => {
+    const suppliedRequestId = request.get('x-request-id')?.trim();
+    const requestId =
+      suppliedRequestId && suppliedRequestId.length <= MAX_REQUEST_ID_LENGTH
+        ? suppliedRequestId
+        : randomUUID();
+    const startedAt = performance.now();
+
+    response.setHeader('x-request-id', requestId);
+    response.once('finish', () => {
+      logger.info(
+        {
+          durationMs: Number((performance.now() - startedAt).toFixed(2)),
+          method: request.method,
+          path: request.path,
+          requestId,
+          statusCode: response.statusCode,
+        },
+        'request completed',
+      );
+    });
+
+    next();
+  });
+
+  app.get('/health', (_request, response) => {
+    const body: HealthResponse = { status: 'ok' };
+
+    response.status(200).json(body);
+  });
+
+  app.use(express.json({ limit: '16kb' }));
+
+  if (identityRouter) {
+    app.use('/v1/auth', identityRouter);
+  }
+
+  app.use((request, _response, next) => {
+    next(new NotFoundError(`No route matches ${request.method} ${request.path}`));
+  });
+
+  app.use(createErrorHandler(logger));
+
+  return app;
+}

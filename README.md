@@ -13,7 +13,7 @@ Read these before writing any code. They exist so agents stop asking what the da
 | File                | What it answers                                             | Status     |
 | ------------------- | ----------------------------------------------------------- | ---------- |
 | **PRD.md**          | What we're building and — more importantly — what we're not | ✅         |
-| **schema.sql**      | The data shape. Source of truth for everything downstream   | ✅         |
+| **backend/modules** | Drizzle data model. Source of truth for database migrations | ✅         |
 | **ARCHITECTURE.md** | Folder structure, layer boundaries, where things go         | ✅         |
 | **AGENTS.md**       | Stack, commands, conventions, hard rules                    | ✅         |
 | **DECISIONS.md**    | Why things are the way they are. Stops "helpful" undoing    | ✅         |
@@ -28,10 +28,10 @@ ln -s AGENTS.md CLAUDE.md
 
 ## Order things were decided
 
-Data shape before screens, always. `schema.sql` came before any API design, and `openapi.yaml` is generated against it. Types in `packages/contracts` are generated from the spec — never hand-written.
+Data shape before screens, always. Drizzle schemas define the database model, and `openapi.yaml` defines the public API. Types in `packages/contracts` are generated from the spec — never hand-written.
 
 ```
-schema.sql → openapi.yaml → packages/contracts → api + web + mobile
+Drizzle schemas → migrations → openapi.yaml → packages/contracts → api + web + mobile
 ```
 
 Change the schema, regenerate, and every mismatch surfaces as a compile error instead of a production bug. This is the whole reason three different AI tools can work on this repo without inventing three different field names.

@@ -77,19 +77,7 @@ export const DEFAULT_MOCK_AGENT_APPLICATION: AgentApplication = {
     preferredContactMethods: ['Reveal Phone', 'Email Agent', 'Send Enquiry'],
   },
 
-  reraAgency: {
-    hasReraRegistration: true,
-    reraStatus: 'submitted',
-    reraRegistrationNumber: 'A51900012984',
-    reraStateAuthority: 'TSRERA (Telangana Real Estate Regulatory Authority)',
-    reraExpiryDate: '2028-12-31',
-    reraDocument: {
-      fileId: 'doc_rera_004',
-      fileName: 'TSRERA_Agent_Certificate_2026.pdf',
-      fileSize: '2.2 MB',
-      uploadedAt: '2026-08-09T09:25:00.000Z',
-      status: 'uploaded',
-    },
+  agencyDetails: {
     agencyName: 'Apex Prime Realty Solutions',
     businessType: 'Sole Proprietorship',
     registeredAddress: 'Suite 301, Apex Towers, Madhapur',
@@ -119,8 +107,6 @@ export const DEFAULT_MOCK_AGENT_APPLICATION: AgentApplication = {
     operatingLocations: ['Banjara Hills', 'Jubilee Hills', 'Gachibowli', 'HITEC City'],
     languages: ['English', 'Hindi', 'Telugu'],
     businessHours: 'Mon - Sat: 09:00 AM - 07:00 PM',
-    publicReraNumber: 'A51900012984',
-    showPublicReraBadge: true,
     contactPreferences: ['Reveal Phone', 'Email Agent', 'Send Enquiry'],
     websiteUrl: 'https://apexprimerealty.com',
   },

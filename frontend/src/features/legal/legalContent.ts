@@ -46,7 +46,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       ],
       bullets: [
         'Account data — your name, mobile number, email address, preferred language, and city. Mobile numbers are verified by one-time password (OTP).',
-        'Identity and verification data — for sellers, service providers, and real-estate agents only: Aadhaar number, PAN, address proof, and where applicable RERA registration details, agency registration documents, and authorisation letters.',
+        'Identity and verification data — for sellers, service providers, and real-estate agents only: Aadhaar number, PAN, address proof, agency registration documents, and authorisation letters.',
         'Transaction data — orders for construction materials, delivery addresses and schedules, invoices, and payment confirmations received from our payment processor.',
         'Usage data — pages viewed, searches and filters applied, contact-reveal events, and device or browser information used for security and fraud prevention.',
       ],
@@ -81,7 +81,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         'To process material orders, arrange delivery, and issue GST-compliant tax invoices.',
         'To connect buyers with sellers when a contact reveal is requested.',
         'To detect fraud, abuse, duplicate listings, and misrepresented properties.',
-        'To meet legal, tax, and regulatory obligations, including RERA-related record keeping.',
+        'To meet applicable legal, tax, and regulatory obligations.',
       ],
     },
     {
@@ -109,7 +109,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       heading: '7. How Long We Keep Data',
       paragraphs: [
         'We keep account data for as long as your account is active. After you close your account we delete or anonymise personal data within 90 days, with two exceptions.',
-        'Transaction and invoice records are retained for eight years to meet Indian tax and accounting requirements. Verification records for agents and sellers are retained for the period required by applicable RERA and anti-fraud rules. These retained records are locked down and used only to answer a legal or regulatory query.',
+        'Transaction and invoice records are retained for eight years to meet Indian tax and accounting requirements. Verification records for agents and sellers are retained for the period required by applicable law and anti-fraud rules. These retained records are locked down and used only to answer a legal or regulatory query.',
       ],
     },
     {
@@ -192,7 +192,6 @@ export const TERMS_OF_SERVICE: LegalDocument = {
         'You own the item or are authorised by the owner to list it, and can produce that authorisation on request.',
         'Photographs and floor plans depict the actual property or product being offered.',
         'Prices, areas, availability, and possession status are accurate and current.',
-        'Where RERA registration is required for the property or your role as an agent, you hold a valid registration and have disclosed it truthfully.',
         'The listing does not discriminate on the basis of religion, caste, region, gender, marital status, or diet — such listings are removed.',
       ],
     },
@@ -238,7 +237,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
       heading: '8. Disclaimers and Limitation of Liability',
       paragraphs: [
         'The platform is provided on an "as is" basis. We do not warrant that listings are error-free, that a property has clear title, that a service provider will perform to your expectations, or that the platform will be uninterrupted.',
-        'Do your own due diligence before committing money: verify title documents and encumbrance certificates through a qualified advocate, confirm RERA registration on the official state portal, and inspect materials on delivery.',
+        'Do your own due diligence before committing money: verify title documents and encumbrance certificates through a qualified advocate, confirm the seller has authority to transact, and inspect materials on delivery.',
         'To the extent permitted by law, our aggregate liability arising out of your use of the platform is limited to the amount you paid us in fees during the twelve months before the claim. We are not liable for indirect or consequential loss, including lost profit or lost opportunity.',
       ],
     },

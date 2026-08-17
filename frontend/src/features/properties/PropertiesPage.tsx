@@ -373,7 +373,7 @@ export function PropertiesPage() {
               <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
                 <span className="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2.5 py-1 rounded-full border border-emerald-200 flex items-center gap-1">
                   <span>🛡️</span>
-                  <span>Govt. RERA Approved</span>
+                  <span>Documents Reviewed</span>
                 </span>
 
                 <div className="flex items-center gap-2">

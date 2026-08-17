@@ -1,27 +1,35 @@
 # backend
 
-Build order is set in [AGENTS.md](../AGENTS.md): `schema.sql` → `openapi.yaml` →
-`packages/contracts` → api.
+Build order is set in [AGENTS.md](../AGENTS.md): Drizzle schemas and migrations →
+`openapi.yaml` → `packages/contracts` → api.
 
-| Step               | State                                                     |
-| ------------------ | --------------------------------------------------------- |
-| `schema.sql`       | **Done** — first slice: identity, geo, estate, trades, referral |
-| `openapi.yaml`     | Not started                                               |
-| `packages/contracts` | Not started                                             |
-| api                | Not started                                               |
+| Step                 | State                                                           |
+| -------------------- | --------------------------------------------------------------- |
+| Drizzle schema       | **Done** — first slice: identity, geo, estate, trades, referral |
+| `openapi.yaml`       | **Done** — first authentication slice                           |
+| `packages/contracts` | **Done** — generated TypeScript types and Zod schemas           |
+| api                  | **In progress** — Express and Drizzle schemas complete          |
 
 Materials orders, ads, and subscriptions are deliberately out of the first
 slice. They land once this one is proven end to end.
 
-## Applying the schema
+## Generating API contracts
 
 ```bash
-psql "$DATABASE_URL" -f backend/schema.sql
+pnpm gen:contracts
 ```
 
-Needs Postgres 16 with PostGIS. `schema.sql` creates the database once; every
-change after the first apply goes through drizzle-kit migrations, not by
-editing that file.
+The generated files live in `packages/contracts/generated`. Never edit them
+directly; change `openapi.yaml` and regenerate instead.
+
+## Running database migrations
+
+```bash
+pnpm db:migrate
+```
+
+The command reads `backend/.env`, prefers `DATABASE_PUBLIC_URL` when running
+locally, and otherwise uses `DATABASE_URL`.
 
 ## Testing it
 
@@ -29,10 +37,9 @@ editing that file.
 pnpm --filter @buybuild/backend test
 ```
 
-Runs the ledger and listing rules against PGlite — Postgres in WASM, so no
-database or Docker is needed. PGlite has neither PostGIS nor citext, so both
-are stubbed: the geography columns, GiST indexes, and case-insensitive email
-uniqueness are **not** covered and still need a real Postgres to verify.
+Applies the real Drizzle migrations to an empty PGlite database, then runs the
+ledger, listing, location, and identity rules against the migrated schema. No
+database or Docker is needed.
 
 ## Reference data
 

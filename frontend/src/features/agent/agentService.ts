@@ -1,7 +1,7 @@
 import { DEFAULT_MOCK_AGENT_APPLICATION } from './agentFixtures';
 import type { AgentApplication, ApplicationStatus, DocumentUploadMeta } from './types';
 
-const STORAGE_KEY = 'buybuild_agent_application_v1';
+const STORAGE_KEY = 'buybuild_agent_application_v2';
 
 export class AgentService {
   /**

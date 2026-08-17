@@ -1,8 +1,22 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { router } from '../routes/router';
 import { signInAsBuyer } from './sessionTestUtils';
+
+vi.mock('../features/auth/otp-auth.client', () => ({
+  retryPhoneOtp: vi.fn().mockResolvedValue(undefined),
+  sendPhoneOtp: vi.fn().mockResolvedValue(undefined),
+  verifyPhoneOtp: vi.fn().mockResolvedValue({
+    onboardingRequired: true,
+    user: {
+      id: '11111111-1111-4111-8111-111111111111',
+      phone: '+919845012345',
+      role: 'buyer',
+      isOnboarded: false,
+    },
+  }),
+}));
 
 describe('Task 05 — Feature Routes & URL State Integration', () => {
   it('renders /materials route with category filters and INR pricing', () => {
@@ -48,7 +62,7 @@ describe('Task 05 — Feature Routes & URL State Integration', () => {
     expect(screen.getByText('BuildRight Architects & Interior Designers')).toBeInTheDocument();
   });
 
-  it('renders /auth flow with phone input and OTP steps', () => {
+  it('renders /auth flow with phone input and OTP steps', async () => {
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/auth'],
     });
@@ -62,7 +76,7 @@ describe('Task 05 — Feature Routes & URL State Integration', () => {
     const getOtpBtn = screen.getByRole('button', { name: /Send Verification OTP →/i });
     fireEvent.click(getOtpBtn);
 
-    expect(screen.getByText(/OTP Sent to \+91/i)).toBeInTheDocument();
+    expect(await screen.findByText(/OTP Sent to \+91/i)).toBeInTheDocument();
   });
 
   it('renders /account and /seller dashboard routes', async () => {

@@ -207,7 +207,7 @@ export function SellingTypeStep({
                     🏢 Real Estate Agent / Broker Verification Track
                   </span>
                   <p className="text-slate-600 font-medium">
-                    Real Estate Agents receive dedicated RERA verification, agent badges, and a
+                    Real Estate Agents receive dedicated identity verification, agent badges, and a
                     custom public profile.
                   </p>
                 </div>

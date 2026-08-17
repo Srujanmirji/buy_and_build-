@@ -112,7 +112,7 @@ export function Footer() {
                 Testing
               </li>
               <li>
-                <span className="text-emerald-700 font-bold">✓ RERA</span> Compliant Listing Audits
+                <span className="text-emerald-700 font-bold">✓ Reviewed</span> Listing Documents
               </li>
               <li>
                 <span className="text-emerald-700 font-bold">✓ 100% Secure</span> GST Invoicing
