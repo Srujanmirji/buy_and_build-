@@ -20,7 +20,7 @@ const LISTING = {
   title: '3 BHK near Gokul Road',
   purpose: 'sale' as const,
   propertyType: 'apartment',
-  status: 'pending_review',
+  status: 'published',
   localityPublic: 'Gokul Road',
   city: 'Hubballi',
   state: 'Karnataka',
@@ -53,16 +53,16 @@ describe('Listing moderation and the referral payout', () => {
     });
 
     await renderQueue();
-    await user.click(screen.getByRole('button', { name: /Approve/i }));
+    await user.click(screen.getByRole('button', { name: /Keep & pay/i }));
 
-    expect(await screen.findByText(/₹400 credited to BNBASHA1/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Reviewed and kept\. ₹400 credited to BNBASHA1/i)).toBeInTheDocument();
     expect(vi.mocked(moderateListing)).toHaveBeenCalledWith('listing-1', {
       decision: 'approve',
       reviewerFeedback: undefined,
     });
   });
 
-  it('says plainly that nobody was paid, and still publishes', async () => {
+  it('says plainly that nobody was paid, and leaves the listing up', async () => {
     const user = userEvent.setup();
     const { moderateListing } = await import('../features/listings/listings.client');
     vi.mocked(moderateListing).mockResolvedValue({
@@ -71,7 +71,7 @@ describe('Listing moderation and the referral payout', () => {
     });
 
     await renderQueue();
-    await user.click(screen.getByRole('button', { name: /Approve/i }));
+    await user.click(screen.getByRole('button', { name: /Keep & pay/i }));
 
     expect(await screen.findByText(/No referral payout — self referral/i)).toBeInTheDocument();
   });
@@ -85,9 +85,9 @@ describe('Listing moderation and the referral payout', () => {
     });
 
     await renderQueue();
-    await user.click(screen.getByRole('button', { name: /Approve/i }));
+    await user.click(screen.getByRole('button', { name: /Keep & pay/i }));
 
-    expect(await screen.findByText(/^Approved and published\.$/i)).toBeInTheDocument();
+    expect(await screen.findByText(/^Reviewed and kept\.$/i)).toBeInTheDocument();
     expect(screen.queryByText(/credited to/i)).not.toBeInTheDocument();
   });
 
@@ -99,11 +99,11 @@ describe('Listing moderation and the referral payout', () => {
     vi.mocked(moderateListing).mockRejectedValue(new Error('Your session has expired'));
 
     await renderQueue();
-    await user.click(screen.getByRole('button', { name: /Approve/i }));
+    await user.click(screen.getByRole('button', { name: /Keep & pay/i }));
 
     expect(await screen.findByText(/Your session has expired/i)).toBeInTheDocument();
     expect(screen.queryByText(/credited to/i)).not.toBeInTheDocument();
-    // The listing stays in the queue, because it was not actually moderated.
+    // The listing stays in the queue, because it was not actually reviewed.
     expect(screen.getByText(/3 BHK near Gokul Road/i)).toBeInTheDocument();
   });
 
@@ -113,7 +113,7 @@ describe('Listing moderation and the referral payout', () => {
     vi.spyOn(window, 'prompt').mockReturnValue('   ');
 
     await renderQueue();
-    await user.click(screen.getByRole('button', { name: /Reject/i }));
+    await user.click(screen.getByRole('button', { name: /Take down/i }));
 
     await waitFor(() => expect(vi.mocked(moderateListing)).not.toHaveBeenCalled());
   });
@@ -128,7 +128,7 @@ describe('Listing moderation and the referral payout', () => {
     });
 
     await renderQueue();
-    await user.click(screen.getByRole('button', { name: /Reject/i }));
+    await user.click(screen.getByRole('button', { name: /Take down/i }));
 
     await waitFor(() =>
       expect(vi.mocked(moderateListing)).toHaveBeenCalledWith('listing-1', {

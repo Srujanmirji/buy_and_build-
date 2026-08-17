@@ -205,9 +205,11 @@ export const zListing = z.object({
 });
 
 export const zModerateListingRequest = z.object({
-    decision: z.enum(['approve', 'reject']),
+    decision: z.enum(['approve', 'reject']).register(z.globalRegistry, {
+        description: '`approve` keeps the live listing and pays the referring agent. `reject` takes it down.'
+    }),
     reviewerFeedback: z.string().max(1000).register(z.globalRegistry, {
-        description: 'Customer-safe explanation. Required when rejecting.'
+        description: 'Customer-safe explanation. Required when taking a listing down.'
     }).optional()
 });
 
@@ -333,10 +335,10 @@ export const zSubmitListingBody = zSubmitListingRequest;
 export const zSubmitListingResponse = zListing;
 
 /**
- * Listings awaiting review, oldest first.
+ * Live listings nobody has checked yet, oldest first. Nothing here is hidden from users; this is post-moderation.
  */
 export const zGetModerationQueueResponse = z.array(zListing).register(z.globalRegistry, {
-    description: 'Listings awaiting review, oldest first.'
+    description: 'Live listings nobody has checked yet, oldest first. Nothing here is hidden from users; this is post-moderation.'
 });
 
 export const zModerateListingBody = zModerateListingRequest;

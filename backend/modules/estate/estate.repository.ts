@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { agents, ledgerEntries, settings } from '../referral/referral.schema.js';
@@ -50,6 +50,7 @@ const SELECT_LISTING = {
   reviewerFeedback: listings.reviewerFeedback,
   createdAt: listings.createdAt,
   postedByUserId: listings.postedByUserId,
+  reviewedAt: listings.reviewedAt,
 };
 
 export class EstateRepository {
@@ -73,7 +74,11 @@ export class EstateRepository {
         // Generated here rather than by the client: a caller-supplied code
         // could collide with, or impersonate, an existing listing.
         listingCode: `PROP-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`,
-        status: 'pending_review',
+        // Live immediately — sellers should not wait on a queue to be visible.
+        // `reviewedAt` staying null is what marks it as not yet checked, so no
+        // extra column is needed to tell "live" from "live and reviewed".
+        status: 'published',
+        publishedAt: new Date(),
         // The columns are bigint-mode, so drizzle wants a BigInt rather than a
         // string. Money stays integer paise either way.
         salePricePaise:
@@ -96,25 +101,41 @@ export class EstateRepository {
       .limit(limit);
   }
 
-  async listPendingModeration(limit = 100) {
+  /**
+   * Listings that are live but have not been reviewed yet.
+   *
+   * Post-moderation: nothing here is waiting for permission to be seen. The
+   * queue exists so bad listings can be taken down and so the referral award
+   * has a checkpoint that cannot be farmed by simply posting.
+   */
+  async listAwaitingReview(limit = 100) {
     return this.database
       .select(SELECT_LISTING)
       .from(listings)
-      .where(inArray(listings.status, ['pending_review', 'under_review']))
+      .where(and(eq(listings.status, 'published'), isNull(listings.reviewedAt)))
       .orderBy(asc(listings.createdAt))
       .limit(limit);
   }
 
-  async findPending(id: string) {
+  async findAwaitingReview(id: string) {
     const [row] = await this.database
       .select(SELECT_LISTING)
       .from(listings)
-      .where(and(eq(listings.id, id), inArray(listings.status, ['pending_review', 'under_review'])))
+      .where(
+        and(eq(listings.id, id), eq(listings.status, 'published'), isNull(listings.reviewedAt)),
+      )
       .limit(1);
 
     return row ?? null;
   }
 
+  /**
+   * Records the review outcome.
+   *
+   * Keeping a listing leaves it published and simply stamps it reviewed.
+   * Rejecting takes a live listing down, which is the real difference from a
+   * pre-publish gate: this removes something the public could already see.
+   */
   async setModerationResult(
     id: string,
     status: 'published' | 'rejected',
@@ -128,7 +149,6 @@ export class EstateRepository {
         reviewedBy,
         reviewerFeedback,
         reviewedAt: new Date(),
-        ...(status === 'published' ? { publishedAt: new Date() } : {}),
       })
       .where(eq(listings.id, id))
       .returning(SELECT_LISTING);

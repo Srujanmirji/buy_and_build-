@@ -19,14 +19,15 @@ const PENDING = {
   reviewerFeedback: null,
   salePricePaise: 7500000000n,
   state: 'Karnataka',
-  status: 'pending_review' as const,
+  status: 'published' as const,
+  reviewedAt: null,
   title: '3 BHK near Gokul Road',
 };
 
 function buildService(overrides: Record<string, unknown> = {}) {
   const calls: { awardedFor?: string; awardedCode?: string | null; status?: string } = {};
   const repository = {
-    async findPending() {
+    async findAwaitingReview() {
       return PENDING;
     },
     async setModerationResult(_id: string, status: 'published' | 'rejected') {
@@ -44,7 +45,34 @@ function buildService(overrides: Record<string, unknown> = {}) {
   return { calls, service: new EstateService(repository) };
 }
 
-test('approving pays the referring agent', async () => {
+test('a submitted listing is live immediately, before any review', async () => {
+  // The point of the change: sellers do not wait on a queue to be visible.
+  const calls: { status?: string } = {};
+  const repository = {
+    async create(input: Record<string, unknown>) {
+      calls.status = 'published';
+      return { ...PENDING, ...input, status: 'published' as const };
+    },
+  } as unknown as EstateRepository;
+
+  const listing = await new EstateService(repository).submit(
+    {
+      title: 'A listing',
+      purpose: 'sale',
+      propertyType: 'apartment',
+      localityPublic: 'Gokul Road',
+      city: 'Hubballi',
+      state: 'Karnataka',
+      relationship: 'owner',
+      salePricePaise: 100,
+    },
+    'user-1',
+  );
+
+  assert.equal(listing.status, 'published');
+});
+
+test('keeping a reviewed listing pays the referring agent', async () => {
   const { calls, service } = buildService();
 
   const result = await service.moderate(PENDING.id, { decision: 'approve' }, 'admin-1');
@@ -54,9 +82,9 @@ test('approving pays the referring agent', async () => {
   assert.equal(calls.awardedCode, 'BNBASHA1');
 });
 
-test('rejecting pays nobody', async () => {
-  // The award must never fire on anything but approval, or it could be farmed
-  // by submitting listings that are never approved.
+test('taking a listing down pays nobody', async () => {
+  // The award must never fire on posting, or an agent could farm it by having
+  // junk listings submitted under their code.
   const { calls, service } = buildService();
 
   const result = await service.moderate(
@@ -70,7 +98,7 @@ test('rejecting pays nobody', async () => {
   assert.equal(calls.awardedFor, undefined);
 });
 
-test('rejecting requires a customer-safe explanation', async () => {
+test('taking a listing down requires a customer-safe explanation', async () => {
   const { calls, service } = buildService();
 
   await assert.rejects(
@@ -80,22 +108,22 @@ test('rejecting requires a customer-safe explanation', async () => {
   assert.equal(calls.status, undefined);
 });
 
-test('a listing already moderated cannot be moderated again', async () => {
+test('a listing already reviewed cannot be reviewed again', async () => {
   // This is what stops a double-clicked Approve paying twice.
   const { service } = buildService({
-    async findPending() {
+    async findAwaitingReview() {
       return null;
     },
   });
 
   await assert.rejects(
     () => service.moderate(PENDING.id, { decision: 'approve' }, 'admin-1'),
-    /No listing awaiting moderation/,
+    /No listing awaiting review/,
   );
 });
 
-test('a refused award still publishes the listing', async () => {
-  // A self-referral or an unknown code is not a reason to withhold a valid
+test('a refused award still leaves the listing up', async () => {
+  // A self-referral or an unknown code is not a reason to remove a valid
   // listing from the marketplace — it is a reason to pay nobody.
   const { service } = buildService({
     async awardForApprovedListing() {

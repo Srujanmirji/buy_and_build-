@@ -6,11 +6,12 @@ import { PAISE_PER_POINT } from '../../referral/types';
 import { formatINR } from '../../../lib/formatters';
 
 /**
- * The live moderation queue.
+ * Post-publish review.
  *
- * Reads pending listings from the server and moderates them there. It used to
- * work on a fixture array held in component state, which meant an approval —
- * and the ₹400 it spends — existed only in the browser that clicked it.
+ * Nothing in this list is waiting for permission to be seen — every listing here
+ * is already live. The queue exists so bad listings can be taken down, and so
+ * the ₹400 referral award has a checkpoint that an agent cannot farm simply by
+ * having listings posted under their code.
  */
 export function ListingModerationQueue() {
   const [items, setItems] = useState<Listing[]>([]);
@@ -36,11 +37,12 @@ export function ListingModerationQueue() {
   }, [load]);
 
   /**
-   * Approving is a spending decision, and the server makes it.
+   * Reviewing is a spending decision, and the server makes it.
    *
-   * The response says whether the referring agent was paid and, when not, why.
-   * A refused award never blocks the listing — it still publishes, and the
-   * admin is told plainly that nobody was paid.
+   * Keeping a listing pays the referring agent; taking it down pays nobody. The
+   * response says whether the agent was credited and, when not, why. A refused
+   * award never removes the listing — it stays up, and the admin is told plainly
+   * that nobody was paid.
    */
   const moderate = async (id: string, decision: 'approve' | 'reject', reviewerFeedback?: string) => {
     setBusyId(id);
@@ -49,15 +51,15 @@ export function ListingModerationQueue() {
       const { award } = await moderateListing(id, { decision, reviewerFeedback });
 
       if (decision === 'reject') {
-        setNotice('Listing rejected. The reason has been recorded for the poster.');
+        setNotice('Listing taken down. The reason has been recorded for the poster.');
       } else if (award.paid && award.points && award.agentCode) {
         setNotice(
-          `Approved. ${formatINR(award.points * PAISE_PER_POINT)} credited to ${award.agentCode}.`,
+          `Reviewed and kept. ${formatINR(award.points * PAISE_PER_POINT)} credited to ${award.agentCode}.`,
         );
       } else if (award.reason && award.reason !== 'no_referral_code') {
-        setNotice(`Approved. No referral payout — ${award.reason.replace(/_/g, ' ')}.`);
+        setNotice(`Reviewed and kept. No referral payout — ${award.reason.replace(/_/g, ' ')}.`);
       } else {
-        setNotice('Approved and published.');
+        setNotice('Reviewed and kept.');
       }
 
       setItems((prev) => prev.filter((entry) => entry.id !== id));
@@ -71,7 +73,9 @@ export function ListingModerationQueue() {
   const handleReject = (id: string) => {
     // The API refuses a rejection without a reason: whoever posted this is
     // owed an explanation they can act on.
-    const reason = window.prompt('Why is this listing being rejected? The poster will see this.');
+    const reason = window.prompt(
+      'Why is this listing being taken down? The poster will see this.',
+    );
     if (!reason?.trim()) return;
     void moderate(id, 'reject', reason.trim());
   };
@@ -79,7 +83,7 @@ export function ListingModerationQueue() {
   if (isLoading) {
     return (
       <div role="status" className="py-16 text-center text-sm font-bold text-slate-500">
-        Loading the moderation queue…
+        Loading live listings…
       </div>
     );
   }
@@ -100,9 +104,12 @@ export function ListingModerationQueue() {
     <div className="space-y-5" data-testid="listing-moderation-queue">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-heading font-black text-lg text-slate-900">Listings awaiting review</h2>
+          <h2 className="font-heading font-black text-lg text-slate-900">
+            Live listings awaiting review
+          </h2>
           <p className="text-xs text-slate-500 font-semibold mt-0.5">
-            {items.length} pending · approving a listing that quoted a referral code pays that agent
+            {items.length} live and unreviewed · keeping one that quoted a referral code pays that
+            agent
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={() => void load()} className="text-xs">
@@ -121,8 +128,10 @@ export function ListingModerationQueue() {
 
       {items.length === 0 ? (
         <div className="py-14 text-center">
-          <p className="text-sm font-bold text-slate-700">Nothing waiting for review.</p>
-          <p className="text-xs text-slate-500 mt-1">New submissions appear here automatically.</p>
+          <p className="text-sm font-bold text-slate-700">Everything live has been reviewed.</p>
+          <p className="text-xs text-slate-500 mt-1">
+            New listings publish immediately and appear here for checking.
+          </p>
         </div>
       ) : (
         <ul className="space-y-3">
@@ -142,6 +151,9 @@ export function ListingModerationQueue() {
                     </span>
                     <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">
                       {item.purpose === 'sale' ? 'For sale' : 'For rent'}
+                    </span>
+                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                      Live
                     </span>
                     {item.referralCode && (
                       <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
@@ -172,7 +184,7 @@ export function ListingModerationQueue() {
                     onClick={() => handleReject(item.id)}
                     className="text-xs font-bold"
                   >
-                    Reject
+                    Take down
                   </Button>
                   <Button
                     variant="primary"
@@ -181,7 +193,7 @@ export function ListingModerationQueue() {
                     onClick={() => void moderate(item.id, 'approve')}
                     className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink border-none"
                   >
-                    Approve
+                    Keep &amp; pay
                   </Button>
                 </div>
               </li>

@@ -12,9 +12,9 @@ type Repository = Pick<
   EstateRepository,
   | 'awardForApprovedListing'
   | 'create'
-  | 'findPending'
+  | 'findAwaitingReview'
   | 'listForUser'
-  | 'listPendingModeration'
+  | 'listAwaitingReview'
   | 'setModerationResult'
 >;
 
@@ -60,16 +60,20 @@ export class EstateService {
     return (await this.repository.listForUser(userId)).map(toListing);
   }
 
+  /** Live listings nobody has checked yet. Nothing here is hidden from users. */
   async moderationQueue(): Promise<Listing[]> {
-    return (await this.repository.listPendingModeration()).map(toListing);
+    return (await this.repository.listAwaitingReview()).map(toListing);
   }
 
   /**
-   * Approving is also a spending decision.
+   * Reviews a listing that is already live.
    *
-   * The award is attempted only on approval — never on submission, which could
-   * be farmed by posting listings that are never approved. A rejected award
-   * does not fail the moderation: the listing is still published, and the
+   * Keeping it pays the referring agent; taking it down pays nobody. The award
+   * deliberately does not fire when the listing is posted, because posting is
+   * something an agent can cause at will — a payout on submission is a payout
+   * for junk. Review is the cheapest checkpoint that cannot be farmed.
+   *
+   * A refused award never changes the listing's fate: it stays up, and the
    * reason is reported so an admin can see why nobody was paid.
    */
   async moderate(
@@ -80,15 +84,15 @@ export class EstateService {
     if (body.decision === 'reject' && !body.reviewerFeedback?.trim()) {
       throw new BadRequestError(
         'FEEDBACK_REQUIRED',
-        'Rejecting a listing needs a customer-safe explanation',
+        'Taking a listing down needs a customer-safe explanation',
       );
     }
 
-    const pending = await this.repository.findPending(listingId);
+    const pending = await this.repository.findAwaitingReview(listingId);
 
     if (!pending) {
       throw new NotFoundError(
-        'No listing awaiting moderation with that id',
+        'No listing awaiting review with that id',
         'LISTING_NOT_PENDING',
       );
     }
@@ -101,7 +105,7 @@ export class EstateService {
     );
 
     if (!updated) {
-      throw new NotFoundError('That listing was already moderated', 'LISTING_NOT_PENDING');
+      throw new NotFoundError('That listing was already reviewed', 'LISTING_NOT_PENDING');
     }
 
     const award =

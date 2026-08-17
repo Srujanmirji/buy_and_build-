@@ -169,9 +169,12 @@ export type Listing = {
 };
 
 export type ModerateListingRequest = {
+    /**
+     * `approve` keeps the live listing and pays the referring agent. `reject` takes it down.
+     */
     decision: 'approve' | 'reject';
     /**
-     * Customer-safe explanation. Required when rejecting.
+     * Customer-safe explanation. Required when taking a listing down.
      */
     reviewerFeedback?: string;
 };
@@ -608,7 +611,7 @@ export type GetModerationQueueError = GetModerationQueueErrors[keyof GetModerati
 
 export type GetModerationQueueResponses = {
     /**
-     * Listings awaiting review, oldest first.
+     * Live listings nobody has checked yet, oldest first. Nothing here is hidden from users; this is post-moderation.
      */
     200: Array<Listing>;
 };

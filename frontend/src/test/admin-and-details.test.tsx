@@ -17,7 +17,7 @@ const PENDING_LISTING = {
   title: '3BHK Villa in Shirur Park',
   purpose: 'sale' as const,
   propertyType: 'villa',
-  status: 'pending_review',
+  status: 'published',
   localityPublic: 'Shirur Park',
   city: 'Hubballi',
   state: 'Karnataka',
@@ -68,7 +68,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     expect(await screen.findByTestId('listing-moderation-queue')).toBeInTheDocument();
     expect(await screen.findByText('3BHK Villa in Shirur Park')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Approve/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Keep & pay/i }));
 
     // Removed from the queue only after the server confirms it.
     await waitFor(() =>

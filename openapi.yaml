@@ -323,9 +323,11 @@ paths:
       operationId: submitListing
       summary: Submit a property listing for moderation
       description: >-
-        Creates the listing as pending_review. A quoted referral code is recorded
-        but pays nothing yet — the award fires on approval, never on submission,
-        or it could be farmed by submitting listings that are never approved.
+        Publishes the listing immediately — sellers do not wait on a queue to be
+        visible. A quoted referral code is recorded but pays nothing yet: the
+        award fires when the listing passes review, because posting is something
+        an agent can cause at will and a payout on submission is a payout for
+        junk.
       security:
         - sessionCookie: []
       requestBody:
@@ -370,12 +372,14 @@ paths:
       tags:
         - Listings
       operationId: getModerationQueue
-      summary: Read listings awaiting moderation
+      summary: Read live listings that have not been reviewed yet
       security:
         - sessionCookie: []
       responses:
         '200':
-          description: Listings awaiting review, oldest first.
+          description: >-
+            Live listings nobody has checked yet, oldest first. Nothing here is
+            hidden from users; this is post-moderation.
           content:
             application/json:
               schema:
@@ -392,11 +396,12 @@ paths:
       tags:
         - Listings
       operationId: moderateListing
-      summary: Approve or reject a listing, paying the referring agent on approval
+      summary: Review a live listing — keep it and pay, or take it down
       description: >-
-        Approving is a spending decision. If the listing quoted a referral code,
-        the referring agent is credited. The database enforces the rest: one
-        award per listing, no self-referral, and the amount from settings.
+        Keeping a listing credits the referring agent if one was quoted. Taking
+        it down removes something the public can already see and pays nobody.
+        The database enforces the rest: one award per listing, no self-referral,
+        and the amount from settings.
       security:
         - sessionCookie: []
       parameters:
@@ -916,11 +921,14 @@ components:
       properties:
         decision:
           type: string
+          description: >-
+            `approve` keeps the live listing and pays the referring agent.
+            `reject` takes it down.
           enum: [approve, reject]
         reviewerFeedback:
           type: string
           maxLength: 1000
-          description: Customer-safe explanation. Required when rejecting.
+          description: Customer-safe explanation. Required when taking a listing down.
 
     ModerationResult:
       type: object

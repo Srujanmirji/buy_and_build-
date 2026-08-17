@@ -91,9 +91,13 @@ All completed against fixtures and localStorage. Real data came later.
 - [x] **Admin role gate.** `requireAdmin` on every admin endpoint. There was no
       role check anywhere on the API before this — only a client-side guard
       that hid a button.
-- [x] **Listings and moderation.** Submit, admin queue, approve or reject with
-      a reason, and the ₹400 award firing on approval. Guarded in the database:
-      one award per listing, no self-referral, amount pinned to settings.
+- [x] **Listings and post-publish review.** Listings go live the moment they are
+      submitted — sellers do not wait on a queue. An admin queue still lists
+      everything live-but-unreviewed so bad listings can be taken down, and the
+      ₹400 award fires when a listing passes review rather than when it is
+      posted, because posting is something an agent can cause at will. Guarded
+      in the database: one award per listing, no self-referral, amount pinned to
+      settings.
 
 ---
 
