@@ -5,6 +5,9 @@ import { createIdentityRouter } from '../modules/identity/identity.routes.js';
 import { IdentityService } from '../modules/identity/identity.service.js';
 import { verifyDevAccessToken } from '../modules/identity/dev-verifier.js';
 import { verifyMsg91AccessToken } from '../modules/identity/msg91.client.js';
+import { ReferralRepository } from '../modules/referral/referral.repository.js';
+import { createReferralRouter } from '../modules/referral/referral.routes.js';
+import { ReferralService } from '../modules/referral/referral.service.js';
 import { createApp } from './app.js';
 import { database } from './database/database.js';
 
@@ -43,6 +46,11 @@ if (useDevAuthBypass) {
 }
 const identityRouter = createIdentityRouter(identityService);
 
-createApp(logger, identityRouter).listen(port, () => {
+const referralRouter = createReferralRouter(
+  new ReferralService(new ReferralRepository(database)),
+  identityService,
+);
+
+createApp(logger, identityRouter, referralRouter).listen(port, () => {
   logger.info({ port }, 'API listening');
 });

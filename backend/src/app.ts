@@ -10,7 +10,11 @@ import { createErrorHandler } from './http/error.middleware.js';
 
 const MAX_REQUEST_ID_LENGTH = 128;
 
-export function createApp(logger: Logger, identityRouter?: Router): Express {
+export function createApp(
+  logger: Logger,
+  identityRouter?: Router,
+  referralRouter?: Router,
+): Express {
   const app = express();
 
   app.disable('x-powered-by');
@@ -50,6 +54,10 @@ export function createApp(logger: Logger, identityRouter?: Router): Express {
 
   if (identityRouter) {
     app.use('/v1/auth', identityRouter);
+  }
+
+  if (referralRouter) {
+    app.use('/v1/referral', referralRouter);
   }
 
   app.use((request, _response, next) => {

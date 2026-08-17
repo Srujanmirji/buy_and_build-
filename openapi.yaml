@@ -9,6 +9,8 @@ tags:
     description: Service health and operational endpoints.
   - name: Authentication
     description: Phone verification and server-managed user sessions.
+  - name: Referral
+    description: Agent referral points, balances, and withdrawal requests.
 
 paths:
   /health:
@@ -130,6 +132,56 @@ paths:
               description: Clears the session cookie in the browser.
               schema:
                 type: string
+
+  /v1/referral/me:
+    get:
+      tags:
+        - Referral
+      operationId: getMyReferralSummary
+      summary: Read the signed-in agent's referral balance and history
+      description: >-
+        Balance is computed server-side as the sum of the append-only ledger.
+        The client is never trusted with it: an agent who could set their own
+        balance could request a withdrawal for any amount.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The agent's referral summary.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralSummary'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/referral/withdrawals:
+    post:
+      tags:
+        - Referral
+      operationId: requestWithdrawal
+      summary: Request a payout of the agent's whole available balance
+      description: >-
+        The amount is decided by the server from the ledger, not supplied by the
+        client. Eligibility (approval, removal, per-agent block, global pause and
+        the minimum threshold) is enforced in the database as well as here.
+      security:
+        - sessionCookie: []
+      responses:
+        '201':
+          description: The withdrawal request was recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WithdrawalRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/WithdrawalNotAllowed'
 
 components:
   securitySchemes:
@@ -268,6 +320,111 @@ components:
         isOnboarded:
           type: boolean
 
+    ReferralSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - agentCode
+        - agentName
+        - balancePoints
+        - lifetimeEarnedPoints
+        - approvedListings
+        - withdrawalThresholdPoints
+        - canWithdraw
+        - ledger
+        - withdrawals
+      properties:
+        agentCode:
+          type: string
+        agentName:
+          type: string
+        balancePoints:
+          type: integer
+          description: Sum of the append-only ledger. 1 point = 1 rupee.
+        lifetimeEarnedPoints:
+          type: integer
+        approvedListings:
+          type: integer
+        withdrawalThresholdPoints:
+          type: integer
+        canWithdraw:
+          type: boolean
+        withdrawalBlockedReason:
+          type: string
+          nullable: true
+          enum:
+            - agent_removed
+            - redemption_blocked
+            - redemption_paused
+            - below_threshold
+        ledger:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReferralLedgerEntry'
+        withdrawals:
+          type: array
+          items:
+            $ref: '#/components/schemas/WithdrawalRequest'
+
+    ReferralLedgerEntry:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - entryType
+        - points
+        - note
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        entryType:
+          type: string
+          enum:
+            - earn
+            - reversal
+            - withdrawal
+        points:
+          type: integer
+          description: Signed. Positive credits the agent, negative debits them.
+        note:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    WithdrawalRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - points
+        - status
+        - requestedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        points:
+          type: integer
+        status:
+          type: string
+          enum:
+            - requested
+            - paid
+            - rejected
+        note:
+          type: string
+          nullable: true
+        requestedAt:
+          type: string
+          format: date-time
+        settledAt:
+          type: string
+          format: date-time
+          nullable: true
+
     Problem:
       type: object
       required:
@@ -310,6 +467,22 @@ components:
 
     Unauthenticated:
       description: No valid Buy & Build session was provided.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    NotFound:
+      description: The requested resource does not exist for this user.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    WithdrawalNotAllowed:
+      description: >-
+        The agent is not currently eligible to withdraw — removed, blocked,
+        globally paused, or below the minimum threshold.
       content:
         application/problem+json:
           schema:

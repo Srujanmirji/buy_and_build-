@@ -63,6 +63,53 @@ export const zSessionResponse = z.object({
     })
 });
 
+export const zReferralLedgerEntry = z.object({
+    id: z.uuid(),
+    entryType: z.enum([
+        'earn',
+        'reversal',
+        'withdrawal'
+    ]),
+    points: z.int().register(z.globalRegistry, {
+        description: 'Signed. Positive credits the agent, negative debits them.'
+    }),
+    note: z.string(),
+    createdAt: z.iso.datetime()
+});
+
+export const zWithdrawalRequest = z.object({
+    id: z.uuid(),
+    points: z.int(),
+    status: z.enum([
+        'requested',
+        'paid',
+        'rejected'
+    ]),
+    note: z.string().nullish(),
+    requestedAt: z.iso.datetime(),
+    settledAt: z.iso.datetime().nullish()
+});
+
+export const zReferralSummary = z.object({
+    agentCode: z.string(),
+    agentName: z.string(),
+    balancePoints: z.int().register(z.globalRegistry, {
+        description: 'Sum of the append-only ledger. 1 point = 1 rupee.'
+    }),
+    lifetimeEarnedPoints: z.int(),
+    approvedListings: z.int(),
+    withdrawalThresholdPoints: z.int(),
+    canWithdraw: z.boolean(),
+    withdrawalBlockedReason: z.enum([
+        'agent_removed',
+        'redemption_blocked',
+        'redemption_paused',
+        'below_threshold'
+    ]).optional(),
+    ledger: z.array(zReferralLedgerEntry),
+    withdrawals: z.array(zWithdrawalRequest)
+});
+
 export const zProblem = z.object({
     type: z.string(),
     title: z.string(),
@@ -104,3 +151,13 @@ export const zCompleteOnboardingResponse = zSessionResponse;
 export const zLogoutCurrentSessionResponse = z.void().register(z.globalRegistry, {
     description: 'The session was revoked or was already absent.'
 });
+
+/**
+ * The agent's referral summary.
+ */
+export const zGetMyReferralSummaryResponse = zReferralSummary;
+
+/**
+ * The withdrawal request was recorded.
+ */
+export const zRequestWithdrawalResponse = zWithdrawalRequest;

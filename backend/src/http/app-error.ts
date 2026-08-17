@@ -24,8 +24,17 @@ export class UnauthorizedError extends AppError {
 }
 
 export class NotFoundError extends AppError {
-  constructor(detail?: string) {
-    super(404, 'ROUTE_NOT_FOUND', 'Not Found', detail);
+  // `code` is second so the existing single-argument callers keep working while
+  // newer resource-specific cases can still give clients something stable to
+  // branch on.
+  constructor(detail?: string, code = 'ROUTE_NOT_FOUND') {
+    super(404, code, 'Not Found', detail);
+  }
+}
+
+export class ConflictError extends AppError {
+  constructor(code: string, detail?: string) {
+    super(409, code, 'Conflict', detail);
   }
 }
 

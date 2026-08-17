@@ -51,6 +51,42 @@ export type SessionUser = {
     isOnboarded: boolean;
 };
 
+export type ReferralSummary = {
+    agentCode: string;
+    agentName: string;
+    /**
+     * Sum of the append-only ledger. 1 point = 1 rupee.
+     */
+    balancePoints: number;
+    lifetimeEarnedPoints: number;
+    approvedListings: number;
+    withdrawalThresholdPoints: number;
+    canWithdraw: boolean;
+    withdrawalBlockedReason?: 'agent_removed' | 'redemption_blocked' | 'redemption_paused' | 'below_threshold';
+    ledger: Array<ReferralLedgerEntry>;
+    withdrawals: Array<WithdrawalRequest>;
+};
+
+export type ReferralLedgerEntry = {
+    id: string;
+    entryType: 'earn' | 'reversal' | 'withdrawal';
+    /**
+     * Signed. Positive credits the agent, negative debits them.
+     */
+    points: number;
+    note: string;
+    createdAt: string;
+};
+
+export type WithdrawalRequest = {
+    id: string;
+    points: number;
+    status: 'requested' | 'paid' | 'rejected';
+    note?: string | null;
+    requestedAt: string;
+    settledAt?: string | null;
+};
+
 export type Problem = {
     type: string;
     title: string;
@@ -185,3 +221,65 @@ export type LogoutCurrentSessionResponses = {
 };
 
 export type LogoutCurrentSessionResponse = LogoutCurrentSessionResponses[keyof LogoutCurrentSessionResponses];
+
+export type GetMyReferralSummaryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/referral/me';
+};
+
+export type GetMyReferralSummaryErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetMyReferralSummaryError = GetMyReferralSummaryErrors[keyof GetMyReferralSummaryErrors];
+
+export type GetMyReferralSummaryResponses = {
+    /**
+     * The agent's referral summary.
+     */
+    200: ReferralSummary;
+};
+
+export type GetMyReferralSummaryResponse = GetMyReferralSummaryResponses[keyof GetMyReferralSummaryResponses];
+
+export type RequestWithdrawalData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/referral/withdrawals';
+};
+
+export type RequestWithdrawalErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The agent is not currently eligible to withdraw — removed, blocked, globally paused, or below the minimum threshold.
+     */
+    409: Problem;
+};
+
+export type RequestWithdrawalError = RequestWithdrawalErrors[keyof RequestWithdrawalErrors];
+
+export type RequestWithdrawalResponses = {
+    /**
+     * The withdrawal request was recorded.
+     */
+    201: WithdrawalRequest;
+};
+
+export type RequestWithdrawalResponse = RequestWithdrawalResponses[keyof RequestWithdrawalResponses];
