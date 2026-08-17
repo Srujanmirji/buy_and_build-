@@ -31,8 +31,8 @@ describe('User Login & Personalization Onboarding System', () => {
     );
 
     expect(screen.getByTestId('auth-page')).toBeInTheDocument();
-    expect(screen.getByLabelText(/10-Digit Mobile Number/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Send Verification OTP/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Mobile number/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Send verification code/i })).toBeInTheDocument();
   });
 
   // Each of these used to sign a fixture user straight in without an OTP, so
@@ -63,7 +63,7 @@ describe('User Login & Personalization Onboarding System', () => {
     const phoneInput = screen.getByPlaceholderText(/98450 12345/i);
     fireEvent.change(phoneInput, { target: { value: '123' } });
 
-    const submitBtn = screen.getByRole('button', { name: /Send Verification OTP →/i });
+    const submitBtn = screen.getByRole('button', { name: /Send verification code/i });
     fireEvent.click(submitBtn);
 
     expect(screen.getByText(/Please enter a valid 10-digit mobile number/i)).toBeInTheDocument();
@@ -79,17 +79,16 @@ describe('User Login & Personalization Onboarding System', () => {
     const phoneInput = screen.getByPlaceholderText(/98450 12345/i);
     fireEvent.change(phoneInput, { target: { value: '9845012345' } });
 
-    const sendOtpBtn = screen.getByRole('button', { name: /Send Verification OTP →/i });
+    const sendOtpBtn = screen.getByRole('button', { name: /Send verification code/i });
     fireEvent.click(sendOtpBtn);
 
-    expect(await screen.findByText(/OTP Sent to \+91 9845012345/i)).toBeInTheDocument();
+    expect(await screen.findByText(/\+91 9845012345/i)).toBeInTheDocument();
 
-    const otpInput = screen.getByLabelText(/6-Digit OTP Code \*/i);
-    fireEvent.change(otpInput, { target: { value: '123456' } });
+    // Pasting the code into the first box fills all six and auto-submits, so
+    // there is no Verify click here by design.
+    fireEvent.change(screen.getByLabelText(/Digit 1/i), { target: { value: '123456' } });
 
-    const verifyBtn = screen.getByRole('button', { name: /Verify & Continue →/i });
-    fireEvent.click(verifyBtn);
-
+    expect(await screen.findByTestId('otp-verified')).toBeInTheDocument();
     expect(await screen.findByTestId('user-onboarding-wizard')).toBeInTheDocument();
   });
 
@@ -112,15 +111,15 @@ describe('User Login & Personalization Onboarding System', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.change(screen.getByLabelText(/10-Digit Mobile Number/i), {
+    fireEvent.change(screen.getByLabelText(/Mobile number/i), {
       target: { value: '9845012345' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /Send Verification OTP/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Send verification code/i }));
 
-    fireEvent.change(await screen.findByLabelText(/6-Digit OTP Code/i), {
+    // Pasting the whole code into the first box fills all six and auto-submits.
+    fireEvent.change(await screen.findByLabelText(/Digit 1/i), {
       target: { value: '123456' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /Verify & Continue/i }));
 
     // Navigated away rather than shown the wizard.
     await waitFor(() =>

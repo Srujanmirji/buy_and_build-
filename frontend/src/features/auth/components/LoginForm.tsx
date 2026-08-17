@@ -1,25 +1,26 @@
-import { useState } from 'react';
-import { Card } from '@buybuild/ui/Card';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@buybuild/ui/Button';
-import { Input } from '@buybuild/ui/Input';
-import { Badge } from '@buybuild/ui/Badge';
 import type { SessionResponse } from '@buybuild/contracts/types';
 import { retryPhoneOtp, sendPhoneOtp, verifyPhoneOtp } from '../otp-auth.client';
 import type { UserProfile } from '../types';
+import { OtpInput } from './OtpInput';
 
 interface LoginFormProps {
   /** `isNewUser` decides whether the caller sends them to onboarding. */
   onLoginSuccess: (user: UserProfile, isNewUser: boolean) => void;
 }
 
-/**
- * Phone OTP is the only way in.
- *
- * The email/password tab, the Quick Demo persona switcher, and the Google and
- * WhatsApp buttons are all gone. None of them verified anything — every one
- * signed a fixture user straight into the app, which meant three unauthenticated
- * routes past the OTP the whole login exists to enforce.
- */
+const RESEND_COOLDOWN_SECONDS = 30;
+
+/** Shown in sequence while the round trip to MSG91 is in flight. */
+const VERIFY_STAGES = ['Checking your code…', 'Confirming with MSG91…', 'Opening your account…'];
+
+const TRUST_POINTS = [
+  { icon: '🏗️', title: 'Materials in 60 minutes', copy: 'Cement, steel and fittings to your site.' },
+  { icon: '🏠', title: 'Verified property listings', copy: 'Owners and agents we have checked.' },
+  { icon: '🔧', title: 'Trusted local trades', copy: 'Rated plumbers, electricians, contractors.' },
+];
+
 function toUserProfile(session: SessionResponse): UserProfile {
   return {
     id: session.user.id,
@@ -49,7 +50,31 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
   const [otpCode, setOtpCode] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [verifyStage, setVerifyStage] = useState(0);
+  const [isVerified, setIsVerified] = useState(false);
   const [error, setError] = useState('');
+  const [cooldown, setCooldown] = useState(0);
+
+  // Held so the success frame can be shown before the caller navigates away.
+  const pendingSession = useRef<{ user: UserProfile; isNew: boolean } | null>(null);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const id = window.setInterval(() => setCooldown((s) => Math.max(0, s - 1)), 1000);
+    return () => window.clearInterval(id);
+  }, [cooldown]);
+
+  // Cycles the reassurance copy while the request is in flight. Cleared on
+  // unmount so a fast response cannot advance a stage after the fact.
+  useEffect(() => {
+    if (!isSubmitting || !otpStep) return;
+    setVerifyStage(0);
+    const id = window.setInterval(
+      () => setVerifyStage((s) => Math.min(s + 1, VERIFY_STAGES.length - 1)),
+      700,
+    );
+    return () => window.clearInterval(id);
+  }, [isSubmitting, otpStep]);
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,6 +89,7 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
       await sendPhoneOtp(cleanPhone);
       setPhone(cleanPhone);
       setOtpStep(true);
+      setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (error) {
       setError(getErrorMessage(error));
     } finally {
@@ -71,31 +97,44 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
     }
   };
 
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!/^\d{6}$/.test(otpCode)) {
+  const submitOtp = async (code: string) => {
+    if (!/^\d{6}$/.test(code)) {
       setError('Please enter the 6-digit OTP sent to your phone');
       return;
     }
     setError('');
     setIsSubmitting(true);
     try {
-      const session = await verifyPhoneOtp(otpCode, rememberMe);
-      // The server decides who is new — it is the only side that knows whether
-      // this phone number already had an account.
-      onLoginSuccess(toUserProfile(session), session.onboardingRequired);
+      const session = await verifyPhoneOtp(code, rememberMe);
+      pendingSession.current = {
+        user: toUserProfile(session),
+        isNew: session.onboardingRequired,
+      };
+      setIsVerified(true);
     } catch (error) {
       setError(getErrorMessage(error));
-    } finally {
+      setOtpCode('');
       setIsSubmitting(false);
     }
   };
 
+  // Success frame, then hand off. Kept short: this is confirmation, not a show.
+  useEffect(() => {
+    if (!isVerified) return;
+    const id = window.setTimeout(() => {
+      const pending = pendingSession.current;
+      if (pending) onLoginSuccess(pending.user, pending.isNew);
+    }, 900);
+    return () => window.clearTimeout(id);
+  }, [isVerified, onLoginSuccess]);
+
   const handleResendOtp = async () => {
+    if (cooldown > 0) return;
     setError('');
     setIsSubmitting(true);
     try {
       await retryPhoneOtp();
+      setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (error) {
       setError(getErrorMessage(error));
     } finally {
@@ -104,148 +143,227 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
   };
 
   return (
-    <Card className="p-6 sm:p-8 max-w-md mx-auto shadow-xl border border-slate-200 bg-white">
-      <div className="text-center space-y-2 mb-6">
-        <Badge
-          variant="secondary"
-          className="bg-amber-100 text-amber-900 font-extrabold text-[10px] uppercase tracking-wider px-3 py-1"
-        >
-          BUY &amp; BUILD AUTHENTICATION
-        </Badge>
-        <h1 className="font-heading font-extrabold text-2xl text-slate-900">
-          Welcome to Buy &amp; Build
-        </h1>
-        <p className="text-xs text-slate-600 font-medium leading-relaxed">
-          Sign in with your mobile number to access material orders, property contacts, trade
-          services, and site deliveries.
-        </p>
-      </div>
-
-      {error && (
+    <div className="grid lg:grid-cols-[1.05fr_1fr] rounded-3xl overflow-hidden shadow-card-hover border border-outline-variant bg-surface-container-lowest max-w-4xl mx-auto">
+      {/* Brand panel — hidden on small screens, where it would push the actual
+          form below the fold. */}
+      <aside className="hidden lg:flex flex-col justify-between bg-brand-ink p-10 relative overflow-hidden">
         <div
-          role="alert"
-          className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-900 text-xs font-semibold flex items-center gap-2"
-        >
-          <span aria-hidden="true">⚠️</span>
-          <span>{error}</span>
+          aria-hidden="true"
+          className="absolute -top-24 -right-20 w-72 h-72 rounded-full bg-primary-container/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute -bottom-28 -left-16 w-72 h-72 rounded-full bg-secondary-container/10 blur-3xl"
+        />
+
+        <div className="relative animate-fade-up">
+          <span className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.15em] text-primary-container">
+            <span className="w-6 h-px bg-primary-container" />
+            Buy N Build
+          </span>
+          <h2 className="font-heading font-black text-3xl text-white mt-5 leading-tight text-balance">
+            Everything a site needs, in one account.
+          </h2>
         </div>
-      )}
 
-      {!otpStep ? (
-        <form onSubmit={handleSendOtp} className="space-y-4 text-left">
-          <div>
-            <label htmlFor="phoneInput" className="block text-xs font-bold text-slate-800 mb-1">
-              10-Digit Mobile Number *
-            </label>
-            <div className="flex gap-2">
-              <span className="inline-flex items-center px-3 rounded-lg border border-slate-300 bg-slate-100 text-xs font-bold text-slate-700">
-                +91
+        <ul className="relative space-y-5 mt-10">
+          {TRUST_POINTS.map((point, index) => (
+            <li
+              key={point.title}
+              className="flex gap-3 animate-fade-up"
+              style={{ animationDelay: `${120 + index * 90}ms` }}
+            >
+              <span aria-hidden="true" className="text-xl leading-none mt-0.5">
+                {point.icon}
               </span>
-              <Input
-                id="phoneInput"
-                type="tel"
-                inputMode="numeric"
-                autoComplete="tel-national"
-                placeholder="98450 12345"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                required
-                maxLength={10}
-                className="flex-1 font-semibold"
-              />
-            </div>
-          </div>
+              <div>
+                <p className="text-sm font-bold text-white">{point.title}</p>
+                <p className="text-xs text-secondary-fixed-dim mt-0.5 leading-relaxed">
+                  {point.copy}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
 
-          <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700 font-semibold">
-            <input
-              type="checkbox"
-              checked={rememberMe}
-              onChange={(e) => setRememberMe(e.target.checked)}
-              className="w-4 h-4 accent-amber-500 rounded"
-            />
-            Keep me signed in on this device
-          </label>
-
-          {/* MSG91 mounts its captcha challenge here when one is required. */}
-          <div id="msg91-captcha" />
-
-          <Button
-            type="submit"
-            variant="primary"
-            isLoading={isSubmitting}
-            className="w-full bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs py-3 border-none shadow-sm"
-          >
-            Send Verification OTP →
-          </Button>
-
-          <p className="text-[11px] text-slate-500 font-medium text-center leading-relaxed pt-1">
-            First time here? Signing in creates your account — we will ask a few quick questions
-            afterwards.
-          </p>
-        </form>
-      ) : (
-        <form onSubmit={handleVerifyOtp} className="space-y-4 text-left">
-          <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 space-y-1 text-xs">
-            <span className="font-extrabold text-amber-950 block">OTP Sent to +91 {phone}</span>
-            <p className="text-amber-900 text-[11px] font-medium">
-              Enter the 6-digit verification code sent by MSG91.
-            </p>
-          </div>
-
-          <Input
-            label="6-Digit OTP Code *"
-            placeholder="123456"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            value={otpCode}
-            onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            required
-            className="text-center font-black tracking-widest text-lg"
-          />
-
-          <Button
-            type="submit"
-            variant="primary"
-            isLoading={isSubmitting}
-            className="w-full bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs py-3 border-none shadow-sm"
-          >
-            Verify &amp; Continue →
-          </Button>
-
-          <div className="flex items-center justify-between text-xs pt-1">
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => {
-                setOtpCode('');
-                setOtpStep(false);
-                setError('');
-              }}
-              className="font-bold text-slate-600 hover:text-slate-900 underline cursor-pointer"
-            >
-              Edit Mobile Number
-            </button>
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={handleResendOtp}
-              className="font-bold text-amber-700 hover:text-amber-900 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isSubmitting ? 'Sending…' : 'Resend OTP'}
-            </button>
-          </div>
-        </form>
-      )}
-
-      <div className="mt-6 pt-4 border-t border-slate-100 text-center">
-        <p className="text-[11px] text-slate-500 font-medium">
-          Want to sell materials or list properties?{' '}
-          <a href="/seller" className="font-bold text-slate-800 hover:underline">
-            Become a Seller →
-          </a>
+        <p className="relative text-[11px] text-secondary-fixed-dim/80 mt-10">
+          Your number is used to sign you in and reach you about orders. Nothing else.
         </p>
+      </aside>
+
+      {/* Form panel */}
+      <div className="p-7 sm:p-10 flex flex-col justify-center min-h-[30rem]">
+        {isVerified ? (
+          <div className="text-center animate-pop-in" data-testid="otp-verified">
+            <div className="relative w-20 h-20 mx-auto">
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 rounded-full bg-primary-container/30 animate-ring-pulse"
+              />
+              <span className="relative flex items-center justify-center w-20 h-20 rounded-full bg-primary-container text-on-primary-container text-3xl font-black">
+                ✓
+              </span>
+            </div>
+            <h1 className="font-heading font-black text-2xl text-on-surface mt-6">Verified</h1>
+            <p className="text-sm text-on-surface-variant mt-2">Taking you through…</p>
+          </div>
+        ) : (
+          <>
+            <header className="animate-fade-up">
+              <span className="inline-block px-2.5 py-1 rounded-full bg-tertiary-container text-on-tertiary-container text-[10px] font-black uppercase tracking-wider">
+                {otpStep ? 'Step 2 of 2' : 'Step 1 of 2'}
+              </span>
+              <h1 className="font-heading font-black text-2xl sm:text-3xl text-on-surface mt-4 text-balance">
+                {otpStep ? 'Enter your code' : 'Sign in to Buy N Build'}
+              </h1>
+              <p className="text-sm text-on-surface-variant mt-2 leading-relaxed">
+                {otpStep ? (
+                  <>
+                    Sent to{' '}
+                    <strong className="text-on-surface font-bold">+91 {phone}</strong>.{' '}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOtpStep(false);
+                        setOtpCode('');
+                        setError('');
+                      }}
+                      className="font-bold text-primary underline underline-offset-2 hover:text-on-surface cursor-pointer bg-transparent border-none p-0"
+                    >
+                      Change
+                    </button>
+                  </>
+                ) : (
+                  'We will text you a 6-digit code. No password to remember.'
+                )}
+              </p>
+            </header>
+
+            {error && (
+              <div
+                role="alert"
+                className="mt-5 p-3 rounded-xl bg-error-container border border-error/30 text-on-error-container text-xs font-bold flex items-start gap-2 animate-fade-up"
+              >
+                <span aria-hidden="true">⚠️</span>
+                <span>{error}</span>
+              </div>
+            )}
+
+            {!otpStep ? (
+              <form onSubmit={handleSendOtp} className="mt-7 space-y-5">
+                <div>
+                  <label
+                    htmlFor="phoneInput"
+                    className="block text-xs font-black text-on-surface mb-2 uppercase tracking-wide"
+                  >
+                    Mobile number
+                  </label>
+                  <div className="flex items-stretch rounded-xl border-2 border-outline-variant bg-surface-container-lowest focus-within:border-primary-container focus-within:ring-4 focus-within:ring-primary-container/25 transition-all">
+                    <span className="inline-flex items-center px-4 text-sm font-black text-on-surface-variant border-r border-outline-variant select-none">
+                      +91
+                    </span>
+                    <input
+                      id="phoneInput"
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel-national"
+                      placeholder="98450 12345"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                      required
+                      maxLength={10}
+                      className="flex-1 min-w-0 px-4 py-3.5 bg-transparent text-lg font-bold tracking-wide text-on-surface outline-none placeholder:text-on-surface-variant/50 placeholder:font-medium"
+                    />
+                  </div>
+                </div>
+
+                <label className="flex items-center gap-2.5 cursor-pointer text-xs text-on-surface-variant font-bold">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="w-4 h-4 accent-primary-container rounded"
+                  />
+                  Keep me signed in on this device
+                </label>
+
+                {/* MSG91 mounts its captcha challenge here when one is required. */}
+                <div id="msg91-captcha" />
+
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  isLoading={isSubmitting}
+                  className="w-full"
+                >
+                  Send verification code
+                </Button>
+
+                <p className="text-[11px] text-on-surface-variant text-center leading-relaxed">
+                  First time here? Signing in creates your account — we will ask a few quick
+                  questions afterwards.
+                </p>
+              </form>
+            ) : (
+              <div className="mt-7 space-y-5">
+                <OtpInput
+                  value={otpCode}
+                  onChange={setOtpCode}
+                  onComplete={submitOtp}
+                  disabled={isSubmitting}
+                  hasError={Boolean(error)}
+                />
+
+                {isSubmitting ? (
+                  <div
+                    className="space-y-2.5 animate-fade-up"
+                    role="status"
+                    aria-live="polite"
+                    data-testid="otp-verifying"
+                  >
+                    <div className="h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+                      <div className="h-full w-1/3 rounded-full bg-primary-container animate-sweep" />
+                    </div>
+                    <p className="text-xs font-bold text-on-surface-variant text-center">
+                      {VERIFY_STAGES[verifyStage]}
+                    </p>
+                  </div>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="lg"
+                    onClick={() => submitOtp(otpCode)}
+                    disabled={otpCode.length < 6}
+                    className="w-full"
+                  >
+                    Verify &amp; continue
+                  </Button>
+                )}
+
+                <div className="text-center">
+                  <button
+                    type="button"
+                    disabled={isSubmitting || cooldown > 0}
+                    onClick={handleResendOtp}
+                    className="text-xs font-bold text-primary hover:text-on-surface disabled:text-on-surface-variant/60 disabled:cursor-not-allowed cursor-pointer bg-transparent border-none"
+                  >
+                    {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <p className="text-[11px] text-on-surface-variant text-center mt-8 pt-5 border-t border-outline-variant">
+              Want to sell materials or list properties?{' '}
+              <a href="/seller" className="font-bold text-on-surface hover:underline">
+                Become a seller →
+              </a>
+            </p>
+          </>
+        )}
       </div>
-    </Card>
+    </div>
   );
 }

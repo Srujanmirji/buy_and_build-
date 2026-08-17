@@ -68,15 +68,17 @@ describe('Task 05 — Feature Routes & URL State Integration', () => {
     });
 
     render(<RouterProvider router={memoryRouter} />);
-    expect(screen.getByRole('heading', { name: /Welcome to Buy & Build/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Sign in to Buy N Build/i })).toBeInTheDocument();
 
     const phoneInput = screen.getByPlaceholderText('98450 12345');
     fireEvent.change(phoneInput, { target: { value: '9845012345' } });
 
-    const getOtpBtn = screen.getByRole('button', { name: /Send Verification OTP →/i });
+    const getOtpBtn = screen.getByRole('button', { name: /Send verification code/i });
     fireEvent.click(getOtpBtn);
 
-    expect(await screen.findByText(/OTP Sent to \+91/i)).toBeInTheDocument();
+    expect(await screen.findByText(/\+91 9845012345/i)).toBeInTheDocument();
+    // Six discrete boxes replace the single OTP field.
+    expect(screen.getByLabelText(/Digit 6/i)).toBeInTheDocument();
   });
 
   it('renders /account and /seller dashboard routes', async () => {
