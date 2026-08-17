@@ -3,6 +3,20 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { AuthPage } from '../features/auth/AuthPage';
 
+vi.mock('../features/auth/onboarding.client', () => ({
+  completeOnboarding: vi.fn().mockResolvedValue({
+    onboardingRequired: false,
+    user: {
+      id: '33333333-3333-4333-8333-333333333333',
+      phone: '+919845012345',
+      fullName: 'Srujan User',
+      role: 'buyer',
+      buyerRole: 'home_builder',
+      isOnboarded: true,
+    },
+  }),
+}));
+
 vi.mock('../features/auth/otp-auth.client', () => ({
   retryPhoneOtp: vi.fn().mockResolvedValue(undefined),
   sendPhoneOtp: vi.fn().mockResolvedValue(undefined),
@@ -127,7 +141,7 @@ describe('User Login & Personalization Onboarding System', () => {
     );
   });
 
-  test('6. UserOnboardingWizard advances through all 5 steps', () => {
+  test('6. UserOnboardingWizard advances through all 5 steps', async () => {
     render(
       <MemoryRouter initialEntries={['/auth?mode=onboarding']}>
         <AuthPage />
@@ -162,9 +176,34 @@ describe('User Login & Personalization Onboarding System', () => {
     const reviewBtn = screen.getByRole('button', { name: /Review & Complete →/i });
     fireEvent.click(reviewBtn);
 
-    // Step 5: Completion
-    expect(screen.getByText(/ONBOARDING COMPLETE!/i)).toBeInTheDocument();
+    // Step 5 only appears once the answers are actually saved server-side.
+    expect(await screen.findByText(/ONBOARDING COMPLETE!/i)).toBeInTheDocument();
     expect(screen.getByText(/Welcome to Buy & Build, Srujan User!/i)).toBeInTheDocument();
+  });
+
+  // The bug this guards: the wizard used to fabricate a user and report success
+  // without persisting anything, so is_onboarded stayed false in the database
+  // and the next sign-in put the user straight back through it.
+  test('8. Completion is not claimed when the server rejects the save', async () => {
+    const { completeOnboarding } = await import('../features/auth/onboarding.client');
+    vi.mocked(completeOnboarding).mockRejectedValueOnce(new Error('Your session has expired'));
+
+    render(
+      <MemoryRouter initialEntries={['/auth?mode=onboarding']}>
+        <AuthPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Continue →/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Continue →/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Continue →/i }));
+    fireEvent.change(screen.getByLabelText(/Full Legal Name \*/i), {
+      target: { value: 'Srujan User' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Review & Complete →/i }));
+
+    expect(await screen.findByText(/Your session has expired/i)).toBeInTheDocument();
+    expect(screen.queryByText(/ONBOARDING COMPLETE!/i)).not.toBeInTheDocument();
   });
 
   // Onboarding is only reachable after a verified sign-in now: there is nothing

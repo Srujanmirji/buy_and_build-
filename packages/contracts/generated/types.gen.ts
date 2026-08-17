@@ -19,6 +19,18 @@ export type VerifyMsg91AccessTokenRequest = {
     rememberMe?: boolean;
 };
 
+export type CompleteOnboardingRequest = {
+    buyerRole: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker';
+    city: string;
+    pincode: string;
+    deliverySpeed?: 'standard' | 'express' | 'scheduled';
+    interestedCategories?: Array<string>;
+    fullName: string;
+    email?: string;
+    gstin?: string;
+    whatsappNotifications?: boolean;
+};
+
 export type SessionResponse = {
     user: SessionUser;
     /**
@@ -128,6 +140,35 @@ export type GetCurrentSessionResponses = {
 };
 
 export type GetCurrentSessionResponse = GetCurrentSessionResponses[keyof GetCurrentSessionResponses];
+
+export type CompleteOnboardingData = {
+    body: CompleteOnboardingRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/onboarding';
+};
+
+export type CompleteOnboardingErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type CompleteOnboardingError = CompleteOnboardingErrors[keyof CompleteOnboardingErrors];
+
+export type CompleteOnboardingResponses = {
+    /**
+     * The answers were saved and the account is now onboarded.
+     */
+    200: SessionResponse;
+};
+
+export type CompleteOnboardingResponse = CompleteOnboardingResponses[keyof CompleteOnboardingResponses];
 
 export type LogoutCurrentSessionData = {
     body?: never;

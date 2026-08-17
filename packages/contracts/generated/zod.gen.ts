@@ -15,6 +15,27 @@ export const zVerifyMsg91AccessTokenRequest = z.object({
     }).optional().default(true)
 });
 
+export const zCompleteOnboardingRequest = z.object({
+    buyerRole: z.enum([
+        'home_builder',
+        'contractor_pro',
+        'property_investor',
+        'service_seeker'
+    ]),
+    city: z.string().min(1).max(120),
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/),
+    deliverySpeed: z.enum([
+        'standard',
+        'express',
+        'scheduled'
+    ]).optional().default('standard'),
+    interestedCategories: z.array(z.string().min(1).max(60)).max(24).optional().default([]),
+    fullName: z.string().min(1).max(120),
+    email: z.email().max(254).optional(),
+    gstin: z.string().regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/).optional(),
+    whatsappNotifications: z.boolean().optional().default(true)
+});
+
 export const zSessionUser = z.object({
     id: z.uuid(),
     phone: z.string().regex(/^\+[1-9][0-9]{7,14}$/).register(z.globalRegistry, {
@@ -69,6 +90,13 @@ export const zVerifyMsg91AccessTokenResponse = zSessionResponse;
  * The current session is valid.
  */
 export const zGetCurrentSessionResponse = zSessionResponse;
+
+export const zCompleteOnboardingBody = zCompleteOnboardingRequest;
+
+/**
+ * The answers were saved and the account is now onboarded.
+ */
+export const zCompleteOnboardingResponse = zSessionResponse;
 
 /**
  * The session was revoked or was already absent.

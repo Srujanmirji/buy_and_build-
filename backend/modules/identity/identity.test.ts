@@ -67,15 +67,21 @@ test('MSG91 rejects invalid tokens and unusable success responses', async () => 
 
 test('identity service stores only a hash of the opaque session token', async () => {
   let storedSession: Parameters<IdentityRepository['createSession']>[0] | undefined;
-  const repository: Pick<IdentityRepository, 'createSession' | 'findOrCreateVerifiedUser'> = {
-    async createSession(input) {
+  const repository = {
+    async createSession(input: Parameters<IdentityRepository['createSession']>[0]) {
       storedSession = input;
     },
-    async findOrCreateVerifiedUser(phone) {
+    async findOrCreateVerifiedUser(phone: string) {
       assert.equal(phone, user.phone);
       return user;
     },
-  };
+    async findUserBySessionToken() {
+      return null;
+    },
+    async completeOnboarding() {
+      throw new Error('not used in this test');
+    },
+  } as unknown as IdentityRepository;
   const service = new IdentityService(repository, async () => user.phone);
 
   const result = await service.verifyMsg91AndCreateSession({
@@ -96,6 +102,9 @@ test('identity service stores only a hash of the opaque session token', async ()
 
 test('verification route sets a secure opaque session cookie', async () => {
   const identityRouter = createIdentityRouter({
+    async completeOnboarding() {
+      throw new Error('not used in this test');
+    },
     async verifyMsg91AndCreateSession(input) {
       assert.equal(input.accessToken, 'verified-widget-token');
       assert.equal(input.rememberMe, false);
@@ -148,6 +157,9 @@ test('verification route sets a secure opaque session cookie', async () => {
 
 test('verification route rejects invalid and malformed request bodies', async () => {
   const identityRouter = createIdentityRouter({
+    async completeOnboarding() {
+      throw new Error('service should not be called');
+    },
     async verifyMsg91AndCreateSession() {
       throw new Error('service should not be called');
     },
