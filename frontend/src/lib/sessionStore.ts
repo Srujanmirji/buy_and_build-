@@ -77,6 +77,32 @@ export async function signOut(): Promise<void> {
   }
 }
 
+/**
+ * Discards the stored session if the server does not recognise it.
+ *
+ * The browser's copy is a plain localStorage object with no way to know whether
+ * the HttpOnly cookie beside it is still valid. When they disagree the app
+ * looks signed in and behaves signed out — a header with your name above a page
+ * of "Sign in to continue", which is worse than either state on its own. It
+ * happens after a session expires, after signing out in another tab, and
+ * whenever a stale test session is left behind.
+ *
+ * The server is the authority: a 401 clears the local copy so the app agrees
+ * with reality. Any other failure — offline, API down — leaves it alone, since
+ * an unreachable server is not evidence that the session ended.
+ */
+export async function verifyStoredSession(): Promise<void> {
+  if (!getSession()) return;
+
+  try {
+    const response = await fetch('/v1/auth/me', { credentials: 'include' });
+    if (response.status === 401) clearSession();
+  } catch {
+    // Offline. Keep what we have; the next privileged request will fail
+    // honestly on its own.
+  }
+}
+
 export function clearSession(): void {
   try {
     localStorage.removeItem(STORAGE_KEY);
