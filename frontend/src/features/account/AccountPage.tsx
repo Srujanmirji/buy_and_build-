@@ -4,6 +4,7 @@ import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import { useNavigate } from 'react-router';
 import { ProfileForm } from './components/ProfileForm';
+import { OrderHistory } from './components/OrderHistory';
 import { signOut } from '../../lib/sessionStore';
 
 export function AccountPage() {
@@ -40,6 +41,8 @@ export function AccountPage() {
       </header>
 
       <ProfileForm />
+
+      <OrderHistory />
 
       {/* Plan Status Card */}
       <Card>

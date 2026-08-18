@@ -12,16 +12,12 @@ This file is the working order of play.
 In order. Each line says why it is where it is, because the order is the useful
 part — a list without one just becomes a pile.
 
-1. **[ ] Customers cannot see their own orders.** `GET /v1/orders` is
-   implemented and nothing calls it. After checkout the order exists, is
-   priced and is stored — and the buyer can never look at it again.
-
-2. **[ ] Agent applications (KYC) → API.** _Parked by the client._ The
+1. **[ ] Agent applications (KYC) → API.** _Parked by the client._ The
    seven-step wizard writes to localStorage; `identity.agent_applications` is
    ready and waiting.
    _Note: store Aadhaar last-4 only — never the full number._
 
-3. **[ ] Withdrawal payout execution.** The ledger records what is owed and an
+2. **[ ] Withdrawal payout execution.** The ledger records what is owed and an
    admin can mark a request paid, but no money moves. Needs Razorpay payouts,
    so it is gated on the client's KYC below.
 
@@ -95,6 +91,9 @@ All completed against fixtures and localStorage. Real data came later.
       no amount crosses the wire — so a customer cannot name their own price.
       Catalogue prices seeded for the twelve materials SKUs; GST applied per
       line, because cement is taxed at 28% and steel at 18%.
+- [x] **Customers can see their orders.** `/account` lists what they placed,
+      with the breakdown as it was stored rather than recomputed from today's
+      catalogue — an old invoice does not change when a price does.
 - [x] **The referral programme is the database's.** The admin console read
       localStorage, so raising the withdrawal threshold raised it in one browser
       and "pause redemptions" paused nothing. And the seller-facing code input

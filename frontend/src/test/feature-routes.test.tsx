@@ -18,7 +18,12 @@ vi.mock('../features/auth/otp-auth.client', () => ({
   }),
 }));
 
-vi.mock('../features/orders/orders.client', () => ({ fetchCatalogue: vi.fn() }));
+// The account page reads orders too; a partial mock leaves fetchMyOrders
+// undefined and the component throws on render.
+vi.mock('../features/orders/orders.client', () => ({
+  fetchCatalogue: vi.fn(),
+  fetchMyOrders: vi.fn(),
+}));
 
 const sku = (skuCode: string, name: string, pricePaise: number) => ({
   id: `uuid-${skuCode}`, skuCode, name, category: 'cement' as const, brand: 'UltraTech',
@@ -34,8 +39,9 @@ const CATALOGUE = [
 ];
 
 beforeEach(async () => {
-  const { fetchCatalogue } = await import('../features/orders/orders.client');
+  const { fetchCatalogue, fetchMyOrders } = await import('../features/orders/orders.client');
   vi.mocked(fetchCatalogue).mockResolvedValue(CATALOGUE);
+  vi.mocked(fetchMyOrders).mockResolvedValue([]);
 });
 
 describe('Task 05 — Feature Routes & URL State Integration', () => {
