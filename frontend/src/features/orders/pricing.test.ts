@@ -7,6 +7,8 @@ const CEMENT_SKU: Sku = {
   id: 'uuid-cement', skuCode: 'mat-101', name: 'UltraTech Cement', category: 'cement',
   brand: 'UltraTech', specification: '50kg', pricePaise: 38000, mrpPaise: 42000,
   unit: 'bag', gstRateBp: 2800, inStock: true, minOrderQty: 5,
+  imageUrl: null, badge: null, deliveryTime: null, isQrVerified: true,
+  ratingCount: 0, averageRating: null,
 };
 const STEEL_SKU: Sku = { ...CEMENT_SKU, id: 'uuid-steel', skuCode: 'mat-108',
   name: 'Jindal TMT', category: 'steel', pricePaise: 5400, unit: 'kg',

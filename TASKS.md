@@ -90,6 +90,10 @@ All completed against fixtures and localStorage. Real data came later.
       no amount crosses the wire — so a customer cannot name their own price.
       Catalogue prices seeded for the twelve materials SKUs; GST applied per
       line, because cement is taxed at 28% and steel at 18%.
+- [x] **Materials browse from the catalogue.** The page reads the same rows
+      checkout bills from, so a price change is one UPDATE rather than a code
+      change, and the shelf can no longer disagree with the invoice. Images,
+      badges, delivery times and ratings moved into the table with the prices.
 - [x] **The trade directory is real.** `/services` renders published providers
       from the database, ranked by average rating rather than by rating total,
       so fifty three-star reviews no longer outrank ten fives. Each provider has
@@ -133,9 +137,6 @@ Not scheduled, but real, and easier to fix now than after launch.
       seeded from the old fixtures and are seeded unverified on purpose. A
       tradesperson has no way to list themselves, which is the next thing the
       directory needs.
-- [ ] **Materials still browse from fixtures.** The catalogue API exists and
-      checkout uses it, but `MaterialsPage` still lists the hard-coded twelve.
-      Adding a SKU means editing code.
 - [ ] **No error reporting.** `ErrorBoundary` has a TODO where Sentry should be.
       Production failures are currently invisible.
 - [ ] **`Footer.tsx` is 892 lines** of hand-written links — a data array and a

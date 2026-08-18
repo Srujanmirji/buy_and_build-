@@ -6,6 +6,21 @@ import { signInAsAdmin } from './sessionTestUtils';
 
 // The moderation queue reads from the API now, so this route needs the client
 // stubbed — in jsdom there is no server to answer it.
+vi.mock('../features/orders/orders.client', () => ({ fetchCatalogue: vi.fn() }));
+
+const sku = (skuCode: string, name: string, pricePaise: number) => ({
+  id: `uuid-${skuCode}`, skuCode, name, category: 'cement' as const, brand: 'UltraTech',
+  specification: '50kg bag', pricePaise, mrpPaise: pricePaise + 4000, unit: 'bag',
+  gstRateBp: 2800, inStock: true, minOrderQty: 5, imageUrl: null, badge: null,
+  deliveryTime: null, isQrVerified: true, ratingCount: 10, averageRating: 4.8,
+});
+
+const CATALOGUE = [
+  sku('mat-101', 'UltraTech Super Cement (OPC 53 Grade)', 38000),
+  sku('mat-102', 'ACC Gold Water Shield Cement (50kg)', 41000),
+  sku('mat-104', 'CenturyPly Club Prime BWP Plywood (19mm)', 125000),
+];
+
 vi.mock('../features/services/providers.search', () => ({ searchProviders: vi.fn() }));
 
 const LIVE_PROVIDER = {
@@ -140,10 +155,14 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
       initialEntries: ['/materials'],
     });
 
+    const { fetchCatalogue } = await import('../features/orders/orders.client');
+    vi.mocked(fetchCatalogue).mockResolvedValue(CATALOGUE);
+
     render(<RouterProvider router={memoryRouter} />);
-    const itemTitle = screen.getAllByRole('link', {
-      name: 'UltraTech Super Cement (OPC 53 Grade)',
-    })[0];
+    // The grid is fetched now, so the link only exists once it lands.
+    const itemTitle = (
+      await screen.findAllByRole('link', { name: 'UltraTech Super Cement (OPC 53 Grade)' })
+    )[0];
     fireEvent.click(itemTitle);
 
     expect(await screen.findByTestId('material-product-detail-page')).toBeInTheDocument();

@@ -338,6 +338,15 @@ export type Sku = {
     gstRateBp: number;
     inStock: boolean;
     minOrderQty: number;
+    imageUrl?: string | null;
+    badge?: string | null;
+    deliveryTime?: string | null;
+    isQrVerified: boolean;
+    ratingCount: number;
+    /**
+     * Null until somebody has rated it; never shown as zero stars.
+     */
+    averageRating?: number | null;
 };
 
 export type PlaceOrderLine = {

@@ -30,6 +30,8 @@ const skus = [...source.matchAll(/\{\s*id: '(mat-[^']+)'[\s\S]*?\n  \}/g)].map((
   const f = (key) => block.match(new RegExp(`${key}: '([^']*)'`))?.[1];
   const n = (key) => Number(block.match(new RegExp(`${key}: (\\d+)`))?.[1]);
   const category = CATEGORY[f('category')];
+  const ratingMatch = block.match(/rating: ([\d.]+)/);
+  const reviewCount = n('reviewCount');
   return {
     id, category,
     name: f('name'), brand: f('brand'), specification: f('specification') ?? '',
@@ -37,6 +39,15 @@ const skus = [...source.matchAll(/\{\s*id: '(mat-[^']+)'[\s\S]*?\n  \}/g)].map((
     minOrderQty: n('minOrderQty') || 1,
     inStock: /inStock: true/.test(block),
     gstRateBp: GST_BP[category] ?? DEFAULT_GST_BP,
+    imageUrl: f('imageUrl') ?? null,
+    badge: f('badge') ?? null,
+    deliveryTime: f('deliveryTime') ?? null,
+    isQrVerified: /qrVerified: true/.test(block),
+    // The fixture stores an average; the table stores the sum, so the average
+    // stays derived from real counts rather than being a stored number that
+    // can drift from them.
+    ratingCount: reviewCount,
+    ratingSum: ratingMatch ? Math.round(Number(ratingMatch[1]) * reviewCount) : 0,
   };
 });
 
@@ -56,16 +67,21 @@ for (const s of skus) {
   await client.query(
     `insert into catalogue.skus
        (sku_code, name, category, brand, specification, price_paise, mrp_paise,
-        unit, gst_rate_bp, in_stock, min_order_qty)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+        unit, gst_rate_bp, in_stock, min_order_qty, image_url, badge, delivery_time,
+        is_qr_verified, rating_sum, rating_count)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
      on conflict (sku_code) do update set
        name = excluded.name, category = excluded.category, brand = excluded.brand,
        specification = excluded.specification, price_paise = excluded.price_paise,
        mrp_paise = excluded.mrp_paise, unit = excluded.unit,
        gst_rate_bp = excluded.gst_rate_bp, in_stock = excluded.in_stock,
-       min_order_qty = excluded.min_order_qty, updated_at = now()`,
+       min_order_qty = excluded.min_order_qty, image_url = excluded.image_url,
+       badge = excluded.badge, delivery_time = excluded.delivery_time,
+       is_qr_verified = excluded.is_qr_verified, rating_sum = excluded.rating_sum,
+       rating_count = excluded.rating_count, updated_at = now()`,
     [s.id, s.name, s.category, s.brand, s.specification, s.pricePaise, s.mrpPaise,
-     s.unit, s.gstRateBp, s.inStock, s.minOrderQty],
+     s.unit, s.gstRateBp, s.inStock, s.minOrderQty, s.imageUrl, s.badge, s.deliveryTime,
+     s.isQrVerified, s.ratingSum, s.ratingCount],
   );
 }
 

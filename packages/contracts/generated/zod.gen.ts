@@ -421,7 +421,13 @@ export const zSku = z.object({
         description: 'GST in basis points — 1800 is 18%. Varies by category.'
     }),
     inStock: z.boolean(),
-    minOrderQty: z.int()
+    minOrderQty: z.int(),
+    imageUrl: z.string().nullish(),
+    badge: z.string().nullish(),
+    deliveryTime: z.string().nullish(),
+    isQrVerified: z.boolean(),
+    ratingCount: z.int(),
+    averageRating: z.number().nullish()
 });
 
 export const zPlaceOrderLine = z.object({

@@ -38,6 +38,15 @@ function toSku(row: SkuRow): Sku {
     gstRateBp: row.gstRateBp,
     inStock: row.inStock,
     minOrderQty: row.minOrderQty,
+    imageUrl: row.imageUrl,
+    badge: row.badge,
+    deliveryTime: row.deliveryTime,
+    isQrVerified: row.isQrVerified,
+    ratingCount: row.ratingCount,
+    // Null until somebody has rated it. Sending 0 renders as zero stars, which
+    // reads as "rated badly" rather than "not rated yet".
+    averageRating:
+      row.ratingCount > 0 ? Math.round((row.ratingSum / row.ratingCount) * 10) / 10 : null,
   };
 }
 

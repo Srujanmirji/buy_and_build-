@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { router } from '../routes/router';
 import { signInAsBuyer } from './sessionTestUtils';
@@ -18,18 +18,39 @@ vi.mock('../features/auth/otp-auth.client', () => ({
   }),
 }));
 
+vi.mock('../features/orders/orders.client', () => ({ fetchCatalogue: vi.fn() }));
+
+const sku = (skuCode: string, name: string, pricePaise: number) => ({
+  id: `uuid-${skuCode}`, skuCode, name, category: 'cement' as const, brand: 'UltraTech',
+  specification: '50kg bag', pricePaise, mrpPaise: pricePaise + 4000, unit: 'bag',
+  gstRateBp: 2800, inStock: true, minOrderQty: 5, imageUrl: null, badge: null,
+  deliveryTime: null, isQrVerified: true, ratingCount: 10, averageRating: 4.8,
+});
+
+const CATALOGUE = [
+  sku('mat-101', 'UltraTech Super Cement (OPC 53 Grade)', 38000),
+  sku('mat-102', 'ACC Gold Water Shield Cement (50kg)', 41000),
+  sku('mat-104', 'CenturyPly Club Prime BWP Plywood (19mm)', 125000),
+];
+
+beforeEach(async () => {
+  const { fetchCatalogue } = await import('../features/orders/orders.client');
+  vi.mocked(fetchCatalogue).mockResolvedValue(CATALOGUE);
+});
+
 describe('Task 05 — Feature Routes & URL State Integration', () => {
-  it('renders /materials route with category filters and INR pricing', () => {
+  it('renders /materials from the catalogue the server serves', async () => {
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/materials'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
+
     expect(
       screen.getByRole('heading', { name: 'Construction Materials Marketplace' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('UltraTech Super Cement (OPC 53 Grade)')).toBeInTheDocument();
-    // Verify integer paise formatted display ₹380
+    // The price shown is the server's, which is also the one checkout bills.
+    expect(await screen.findByText('UltraTech Super Cement (OPC 53 Grade)')).toBeInTheDocument();
     expect(screen.getAllByText('₹380')[0]).toBeInTheDocument();
   });
 

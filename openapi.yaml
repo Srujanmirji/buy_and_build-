@@ -1537,6 +1537,8 @@ components:
         - gstRateBp
         - inStock
         - minOrderQty
+        - isQrVerified
+        - ratingCount
       properties:
         id:
           type: string
@@ -1567,6 +1569,15 @@ components:
           type: boolean
         minOrderQty:
           type: integer
+        imageUrl: { type: string, nullable: true }
+        badge: { type: string, nullable: true }
+        deliveryTime: { type: string, nullable: true }
+        isQrVerified: { type: boolean }
+        ratingCount: { type: integer }
+        averageRating:
+          type: number
+          nullable: true
+          description: Null until somebody has rated it; never shown as zero stars.
 
     PlaceOrderLine:
       type: object

@@ -57,6 +57,20 @@ export const skus = catalogueSchema.table(
      * every bag of cement sold.
      */
     gstRateBp: smallint('gst_rate_bp').notNull().default(1800),
+    /**
+     * Display fields the materials page needs.
+     *
+     * These lived only in the frontend fixture, which is why browsing showed
+     * one set of products while checkout priced from another. Stored here so
+     * adding a product is a row rather than a code change.
+     */
+    imageUrl: text('image_url'),
+    badge: text('badge'),
+    deliveryTime: text('delivery_time'),
+    isQrVerified: boolean('is_qr_verified').notNull().default(false),
+    /** Same shape as providers: an average is derived, never stored. */
+    ratingSum: integer('rating_sum').notNull().default(0),
+    ratingCount: integer('rating_count').notNull().default(0),
     inStock: boolean('in_stock').notNull().default(true),
     minOrderQty: integer('min_order_qty').notNull().default(1),
     isActive: boolean('is_active').notNull().default(true),
@@ -68,6 +82,14 @@ export const skus = catalogueSchema.table(
     check('skus_mrp_paise_check', sql`${table.mrpPaise} is null or ${table.mrpPaise} > 0`),
     check('skus_gst_rate_bp_check', sql`${table.gstRateBp} between 0 and 10000`),
     check('skus_min_order_qty_check', sql`${table.minOrderQty} > 0`),
+    check('skus_rating_sum_check', sql`${table.ratingSum} >= 0`),
+    check('skus_rating_count_check', sql`${table.ratingCount} >= 0`),
+    // A rating total with nobody behind it would render as an average of
+    // something divided by zero.
+    check(
+      'skus_rating_needs_raters',
+      sql`${table.ratingCount} > 0 or ${table.ratingSum} = 0`,
+    ),
     index('skus_browse_idx').on(table.category, table.isActive),
   ],
 );
