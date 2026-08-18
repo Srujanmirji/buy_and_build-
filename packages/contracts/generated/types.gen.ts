@@ -206,6 +206,79 @@ export type Problem = {
     requestId?: string;
 };
 
+export type Sku = {
+    id: string;
+    skuCode: string;
+    name: string;
+    category: 'cement' | 'steel' | 'plywood' | 'paints' | 'electrical' | 'plumbing' | 'hardware' | 'kitchen_bath';
+    brand: string;
+    specification: string;
+    /**
+     * Integer paise. What the server will charge.
+     */
+    pricePaise: number;
+    mrpPaise?: number | null;
+    unit: string;
+    /**
+     * GST in basis points — 1800 is 18%. Varies by category.
+     */
+    gstRateBp: number;
+    inStock: boolean;
+    minOrderQty: number;
+};
+
+export type PlaceOrderLine = {
+    skuId: string;
+    quantity: number;
+};
+
+/**
+ * Carries no prices. Amounts are computed server-side from the catalogue.
+ */
+export type PlaceOrderRequest = {
+    items: Array<PlaceOrderLine>;
+    deliveryName: string;
+    deliveryPhone: string;
+    deliveryPincode: string;
+    deliveryAddress: string;
+    deliverySlot: string;
+};
+
+/**
+ * A line as billed. Every field but skuId and quantity is a snapshot taken when the order was placed, so repricing the catalogue never alters it.
+ */
+export type OrderItem = {
+    skuId: string;
+    skuCode: string;
+    name: string;
+    unit: string;
+    unitPricePaise: number;
+    gstRateBp: number;
+    quantity: number;
+    lineSubtotalPaise: number;
+    lineGstPaise: number;
+};
+
+export type Order = {
+    id: string;
+    orderCode: string;
+    status: 'placed' | 'confirmed' | 'dispatched' | 'delivered' | 'cancelled';
+    items: Array<OrderItem>;
+    deliveryName: string;
+    deliveryPhone: string;
+    deliveryPincode: string;
+    deliveryAddress: string;
+    deliverySlot: string;
+    subtotalPaise: number;
+    gstPaise: number;
+    deliveryPaise: number;
+    /**
+     * Always equals subtotal + GST + delivery; enforced in the database.
+     */
+    totalPaise: number;
+    placedAt: string;
+};
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -656,3 +729,108 @@ export type ModerateListingResponses = {
 };
 
 export type ModerateListingResponse = ModerateListingResponses[keyof ModerateListingResponses];
+
+export type ListSkusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/catalogue/skus';
+};
+
+export type ListSkusResponses = {
+    /**
+     * Every active SKU.
+     */
+    200: Array<Sku>;
+};
+
+export type ListSkusResponse = ListSkusResponses[keyof ListSkusResponses];
+
+export type ListMyOrdersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/orders';
+};
+
+export type ListMyOrdersErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ListMyOrdersError = ListMyOrdersErrors[keyof ListMyOrdersErrors];
+
+export type ListMyOrdersResponses = {
+    /**
+     * The customer's orders, newest first.
+     */
+    200: Array<Order>;
+};
+
+export type ListMyOrdersResponse = ListMyOrdersResponses[keyof ListMyOrdersResponses];
+
+export type PlaceOrderData = {
+    body: PlaceOrderRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/orders';
+};
+
+export type PlaceOrderErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The order cannot be placed as sent — an unknown or delisted SKU, one that is out of stock, or a quantity below the SKU's minimum.
+     */
+    409: Problem;
+};
+
+export type PlaceOrderError = PlaceOrderErrors[keyof PlaceOrderErrors];
+
+export type PlaceOrderResponses = {
+    /**
+     * The order as recorded, priced by the server.
+     */
+    201: Order;
+};
+
+export type PlaceOrderResponse = PlaceOrderResponses[keyof PlaceOrderResponses];
+
+export type GetMyOrderData = {
+    body?: never;
+    path: {
+        orderCode: string;
+    };
+    query?: never;
+    url: '/v1/orders/{orderCode}';
+};
+
+export type GetMyOrderErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetMyOrderError = GetMyOrderErrors[keyof GetMyOrderErrors];
+
+export type GetMyOrderResponses = {
+    /**
+     * The order.
+     */
+    200: Order;
+};
+
+export type GetMyOrderResponse = GetMyOrderResponses[keyof GetMyOrderResponses];

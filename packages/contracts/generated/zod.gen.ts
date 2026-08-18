@@ -245,6 +245,95 @@ export const zProblem = z.object({
     requestId: z.string().optional()
 });
 
+export const zSku = z.object({
+    id: z.uuid(),
+    skuCode: z.string(),
+    name: z.string(),
+    category: z.enum([
+        'cement',
+        'steel',
+        'plywood',
+        'paints',
+        'electrical',
+        'plumbing',
+        'hardware',
+        'kitchen_bath'
+    ]),
+    brand: z.string(),
+    specification: z.string(),
+    pricePaise: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).register(z.globalRegistry, {
+        description: 'Integer paise. What the server will charge.'
+    }),
+    mrpPaise: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).nullish(),
+    unit: z.string(),
+    gstRateBp: z.int().register(z.globalRegistry, {
+        description: 'GST in basis points — 1800 is 18%. Varies by category.'
+    }),
+    inStock: z.boolean(),
+    minOrderQty: z.int()
+});
+
+export const zPlaceOrderLine = z.object({
+    skuId: z.uuid(),
+    quantity: z.int().gte(1).lte(10000)
+});
+
+/**
+ * Carries no prices. Amounts are computed server-side from the catalogue.
+ */
+export const zPlaceOrderRequest = z.object({
+    items: z.array(zPlaceOrderLine).min(1).max(50),
+    deliveryName: z.string().min(1).max(120),
+    deliveryPhone: z.string().regex(/^[6-9][0-9]{9}$/),
+    deliveryPincode: z.string().regex(/^[1-9][0-9]{5}$/),
+    deliveryAddress: z.string().min(10).max(500),
+    deliverySlot: z.string().min(1).max(80)
+}).register(z.globalRegistry, {
+    description: 'Carries no prices. Amounts are computed server-side from the catalogue.'
+});
+
+/**
+ * A line as billed. Every field but skuId and quantity is a snapshot taken when the order was placed, so repricing the catalogue never alters it.
+ */
+export const zOrderItem = z.object({
+    skuId: z.uuid(),
+    skuCode: z.string(),
+    name: z.string(),
+    unit: z.string(),
+    unitPricePaise: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    gstRateBp: z.int(),
+    quantity: z.int(),
+    lineSubtotalPaise: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    lineGstPaise: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
+}).register(z.globalRegistry, {
+    description: 'A line as billed. Every field but skuId and quantity is a snapshot taken when the order was placed, so repricing the catalogue never alters it.'
+});
+
+export const zOrder = z.object({
+    id: z.uuid(),
+    orderCode: z.string(),
+    status: z.enum([
+        'placed',
+        'confirmed',
+        'dispatched',
+        'delivered',
+        'cancelled'
+    ]),
+    items: z.array(zOrderItem),
+    deliveryName: z.string(),
+    deliveryPhone: z.string(),
+    deliveryPincode: z.string(),
+    deliveryAddress: z.string(),
+    deliverySlot: z.string(),
+    subtotalPaise: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    gstPaise: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    deliveryPaise: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    totalPaise: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).register(z.globalRegistry, {
+        description: 'Always equals subtotal + GST + delivery; enforced in the database.'
+    }),
+    placedAt: z.iso.datetime()
+});
+
 /**
  * The API process is healthy.
  */
@@ -351,3 +440,33 @@ export const zModerateListingPath = z.object({
  * The moderated listing and what the referral award did.
  */
 export const zModerateListingResponse = zModerationResult;
+
+/**
+ * Every active SKU.
+ */
+export const zListSkusResponse = z.array(zSku).register(z.globalRegistry, {
+    description: 'Every active SKU.'
+});
+
+/**
+ * The customer's orders, newest first.
+ */
+export const zListMyOrdersResponse = z.array(zOrder).register(z.globalRegistry, {
+    description: 'The customer\'s orders, newest first.'
+});
+
+export const zPlaceOrderBody = zPlaceOrderRequest;
+
+/**
+ * The order as recorded, priced by the server.
+ */
+export const zPlaceOrderResponse = zOrder;
+
+export const zGetMyOrderPath = z.object({
+    orderCode: z.string()
+});
+
+/**
+ * The order.
+ */
+export const zGetMyOrderResponse = zOrder;

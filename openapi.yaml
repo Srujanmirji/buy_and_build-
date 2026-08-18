@@ -433,6 +433,101 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/catalogue/skus:
+    get:
+      tags:
+        - Orders
+      operationId: listSkus
+      summary: The materials catalogue, with the prices the server will bill
+      description: >-
+        Public. These are the only prices an order can be placed at — checkout
+        sends SKU ids and quantities, never amounts.
+      responses:
+        '200':
+          description: Every active SKU.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Sku'
+
+  /v1/orders:
+    get:
+      tags:
+        - Orders
+      operationId: listMyOrders
+      summary: Orders placed by the signed-in customer
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The customer's orders, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    post:
+      tags:
+        - Orders
+      operationId: placeOrder
+      summary: Place an order for materials
+      description: >-
+        The request carries SKU ids and quantities only. Every price, the GST
+        and the delivery charge are decided by the server from its own
+        catalogue — a client that sent amounts could name its own price.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceOrderRequest'
+      responses:
+        '201':
+          description: The order as recorded, priced by the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/OrderNotAllowed'
+
+  /v1/orders/{orderCode}:
+    get:
+      tags:
+        - Orders
+      operationId: getMyOrder
+      summary: Read one of the signed-in customer's orders
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: orderCode
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
   securitySchemes:
     sessionCookie:
@@ -993,6 +1088,205 @@ components:
         requestId:
           type: string
 
+    Sku:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - skuCode
+        - name
+        - category
+        - brand
+        - specification
+        - pricePaise
+        - unit
+        - gstRateBp
+        - inStock
+        - minOrderQty
+      properties:
+        id:
+          type: string
+          format: uuid
+        skuCode:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          enum: [cement, steel, plywood, paints, electrical, plumbing, hardware, kitchen_bath]
+        brand:
+          type: string
+        specification:
+          type: string
+        pricePaise:
+          type: integer
+          format: int64
+          description: Integer paise. What the server will charge.
+        mrpPaise:
+          type: integer
+          format: int64
+          nullable: true
+        unit:
+          type: string
+        gstRateBp:
+          type: integer
+          description: GST in basis points — 1800 is 18%. Varies by category.
+        inStock:
+          type: boolean
+        minOrderQty:
+          type: integer
+
+    PlaceOrderLine:
+      type: object
+      additionalProperties: false
+      required:
+        - skuId
+        - quantity
+      properties:
+        skuId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 10000
+
+    PlaceOrderRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - deliveryName
+        - deliveryPhone
+        - deliveryPincode
+        - deliveryAddress
+        - deliverySlot
+      description: >-
+        Carries no prices. Amounts are computed server-side from the catalogue.
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/PlaceOrderLine'
+        deliveryName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        deliveryPhone:
+          type: string
+          pattern: '^[6-9][0-9]{9}$'
+        deliveryPincode:
+          type: string
+          pattern: '^[1-9][0-9]{5}$'
+        deliveryAddress:
+          type: string
+          minLength: 10
+          maxLength: 500
+        deliverySlot:
+          type: string
+          minLength: 1
+          maxLength: 80
+
+    OrderItem:
+      type: object
+      additionalProperties: false
+      required:
+        - skuId
+        - skuCode
+        - name
+        - unit
+        - unitPricePaise
+        - gstRateBp
+        - quantity
+        - lineSubtotalPaise
+        - lineGstPaise
+      description: >-
+        A line as billed. Every field but skuId and quantity is a snapshot taken
+        when the order was placed, so repricing the catalogue never alters it.
+      properties:
+        skuId:
+          type: string
+          format: uuid
+        skuCode:
+          type: string
+        name:
+          type: string
+        unit:
+          type: string
+        unitPricePaise:
+          type: integer
+          format: int64
+        gstRateBp:
+          type: integer
+        quantity:
+          type: integer
+        lineSubtotalPaise:
+          type: integer
+          format: int64
+        lineGstPaise:
+          type: integer
+          format: int64
+
+    Order:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - orderCode
+        - status
+        - items
+        - deliveryName
+        - deliveryPhone
+        - deliveryPincode
+        - deliveryAddress
+        - deliverySlot
+        - subtotalPaise
+        - gstPaise
+        - deliveryPaise
+        - totalPaise
+        - placedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderCode:
+          type: string
+        status:
+          type: string
+          enum: [placed, confirmed, dispatched, delivered, cancelled]
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        deliveryName:
+          type: string
+        deliveryPhone:
+          type: string
+        deliveryPincode:
+          type: string
+        deliveryAddress:
+          type: string
+        deliverySlot:
+          type: string
+        subtotalPaise:
+          type: integer
+          format: int64
+        gstPaise:
+          type: integer
+          format: int64
+        deliveryPaise:
+          type: integer
+          format: int64
+        totalPaise:
+          type: integer
+          format: int64
+          description: Always equals subtotal + GST + delivery; enforced in the database.
+        placedAt:
+          type: string
+          format: date-time
+
   responses:
     BadRequest:
       description: The request body is invalid.
@@ -1017,6 +1311,15 @@ components:
 
     NotFound:
       description: The requested resource does not exist for this user.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    OrderNotAllowed:
+      description: >-
+        The order cannot be placed as sent — an unknown or delisted SKU, one
+        that is out of stock, or a quantity below the SKU's minimum.
       content:
         application/problem+json:
           schema:

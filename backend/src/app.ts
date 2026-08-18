@@ -15,6 +15,7 @@ export function createApp(
   identityRouter?: Router,
   referralRouter?: Router,
   estateRouter?: Router,
+  ordersRouter?: Router,
 ): Express {
   const app = express();
 
@@ -63,6 +64,13 @@ export function createApp(
 
   if (estateRouter) {
     app.use('/v1/listings', estateRouter);
+  }
+
+  // Mounted at /v1 rather than a single prefix: this router serves both the
+  // public catalogue and a customer's orders, and those read better as
+  // /v1/catalogue/skus and /v1/orders than nested under one of them.
+  if (ordersRouter) {
+    app.use('/v1', ordersRouter);
   }
 
   app.use((request, _response, next) => {
