@@ -245,6 +245,48 @@ export const zProblem = z.object({
     requestId: z.string().optional()
 });
 
+/**
+ * A listing as shown to the public. Deliberately smaller than Listing — it carries no poster id, no exact address and no contact details.
+ */
+export const zPublicListing = z.object({
+    id: z.uuid(),
+    listingCode: z.string(),
+    title: z.string(),
+    description: z.string().optional(),
+    purpose: z.enum(['sale', 'rent']),
+    propertyType: z.enum([
+        'apartment',
+        'villa',
+        'plot',
+        'commercial_office',
+        'commercial_shop',
+        'warehouse',
+        'industrial',
+        'agricultural'
+    ]),
+    localityPublic: z.string(),
+    city: z.string(),
+    state: z.string(),
+    pincode: z.string().nullish(),
+    bedrooms: z.int().nullish(),
+    bathrooms: z.int().nullish(),
+    builtUpAreaSqft: z.int().nullish(),
+    salePricePaise: z.int().nullish(),
+    monthlyRentPaise: z.int().nullish(),
+    isVerified: z.boolean(),
+    coverImageUrl: z.string().nullish(),
+    publishedAt: z.iso.datetime().nullable()
+}).register(z.globalRegistry, {
+    description: 'A listing as shown to the public. Deliberately smaller than Listing — it carries no poster id, no exact address and no contact details.'
+});
+
+export const zListingSearchResult = z.object({
+    items: z.array(zPublicListing),
+    total: z.int().register(z.globalRegistry, {
+        description: 'How many published listings match, ignoring the limit.'
+    })
+});
+
 export const zSku = z.object({
     id: z.uuid(),
     skuCode: z.string(),
@@ -440,6 +482,44 @@ export const zModerateListingPath = z.object({
  * The moderated listing and what the referral award did.
  */
 export const zModerateListingResponse = zModerationResult;
+
+export const zSearchListingsQuery = z.object({
+    city: z.string().max(80).optional(),
+    purpose: z.enum(['sale', 'rent']).optional(),
+    propertyType: z.enum([
+        'apartment',
+        'villa',
+        'plot',
+        'commercial_office',
+        'commercial_shop',
+        'warehouse',
+        'industrial',
+        'agricultural'
+    ]).optional(),
+    q: z.string().max(120).register(z.globalRegistry, {
+        description: 'Free text over the title and locality.'
+    }).optional(),
+    sort: z.enum([
+        'recent',
+        'price_low_high',
+        'price_high_low'
+    ]).optional().default('recent'),
+    limit: z.int().gte(1).lte(60).optional().default(24)
+});
+
+/**
+ * Matching published listings.
+ */
+export const zSearchListingsResponse = zListingSearchResult;
+
+export const zGetPublicListingPath = z.object({
+    listingCode: z.string()
+});
+
+/**
+ * The listing.
+ */
+export const zGetPublicListingResponse = zPublicListing;
 
 /**
  * Every active SKU.

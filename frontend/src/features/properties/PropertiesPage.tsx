@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
-import { ContactPanel } from '@buybuild/ui/ContactPanel';
-import { PROPERTY_LISTINGS } from './fixtures';
-import type { PropertyListing } from './types';
+import { Fragment, useEffect, useState } from 'react';
+import { useUrlFilter } from '../../lib/useUrlFilter';
+import { PropertyCard } from './components/PropertyCard';
+import { SponsoredPropertyListing } from './components/SponsoredPropertyListing';
+import { searchListings } from './listings.search';
+import type { ListingSearchResult } from '@buybuild/contracts/types';
 import { PropertySponsoredBanner } from './components/PropertySponsoredBanner';
 import { PropertySidebarAd } from './components/PropertySidebarAd';
 import {
@@ -12,38 +13,79 @@ import {
 } from './ads/propertyAdFixtures';
 
 export function PropertiesPage() {
-  const [listings, setListings] = useState<PropertyListing[]>(PROPERTY_LISTINGS);
 
-  const [selectedCity, setSelectedCity] = useState('Hyderabad');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activePropertyTab, setActivePropertyTab] = useState<
-    'buy' | 'rent' | 'commercial' | 'plots'
-  >('buy');
-  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
-  const [sortBy, setSortBy] = useState('Relevance');
-  const [activeCategoryFilter, setActiveCategoryFilter] = useState('All');
+  // Filters live in the URL, so a filtered page can be shared, bookmarked and
+  // indexed. For a marketplace those links are how people arrive.
+  const [selectedCity, setSelectedCity] = useUrlFilter('city', 'Hyderabad');
+  const [searchQuery, setSearchQuery] = useUrlFilter('q', '');
+  const [activePropertyTab, setActivePropertyTab] = useUrlFilter(
+    'tab',
+    'buy',
+    ['buy', 'rent', 'commercial', 'plots'] as const,
+  );
+  const [viewMode, setViewMode] = useUrlFilter('view', 'list', ['list', 'map'] as const);
+  const [sortBy, setSortBy] = useUrlFilter('sort', 'Relevance');
+  const [activeCategoryFilter, setActiveCategoryFilter] = useUrlFilter('category', 'All');
+
+  const sponsoredListing = PROPERTY_SPONSORED_LISTINGS.find((campaign) => campaign.active);
+
+  const [results, setResults] = useState<ListingSearchResult>({ items: [], total: 0 });
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  /**
+   * The tabs are a shopper's language; the API speaks its own. Commercial and
+   * plots are property types rather than purposes, so they map across rather
+   * than one-to-one.
+   */
+  const query = {
+    city: selectedCity,
+    q: searchQuery || undefined,
+    purpose: activePropertyTab === 'rent' ? 'rent' : 'sale',
+    propertyType:
+      activePropertyTab === 'plots'
+        ? 'plot'
+        : activePropertyTab === 'commercial'
+          ? 'commercial_office'
+          : undefined,
+    sort:
+      sortBy === 'PriceLowHigh'
+        ? 'price_low_high'
+        : sortBy === 'PriceHighLow'
+          ? 'price_high_low'
+          : 'recent',
+  };
+  const queryKey = JSON.stringify(query);
+
+  useEffect(() => {
+    let isCurrent = true;
+    setIsLoading(true);
+
+    searchListings(JSON.parse(queryKey) as typeof query)
+      .then((found) => {
+        // Filters change faster than requests return; without this an earlier
+        // search can land after a later one and show the wrong list.
+        if (!isCurrent) return;
+        setResults(found);
+        setLoadError('');
+      })
+      .catch((error: unknown) => {
+        if (!isCurrent) return;
+        setLoadError(error instanceof Error ? error.message : 'Could not load listings.');
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [queryKey]);
 
   useEffect(() => {
     document.title = 'Properties Marketplace — Buy N Build';
   }, []);
 
-  const handleRevealContact = (id: string) => {
-    setListings((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              contactState: {
-                status: 'unlocked',
-                phone: '+91 98450 88776',
-                revealQuotaRemaining: 3,
-              },
-            }
-          : item,
-      ),
-    );
-
-  };
 
   const quickFilterPills = [
     { label: 'Owner Properties', icon: '🏢' },
@@ -233,7 +275,11 @@ export function PropertiesPage() {
                 Properties for Sale in {selectedCity}
               </h3>
               <p className="text-xs text-slate-500 font-semibold mt-0.5">
-                Showing 1,245 premium and verified listings
+                {isLoading
+                  ? 'Loading listings…'
+                  : `Showing ${results.items.length} of ${results.total} published ${
+                      results.total === 1 ? 'listing' : 'listings'
+                    }`}
               </p>
             </div>
 
@@ -282,334 +328,48 @@ export function PropertiesPage() {
             </div>
           </div>
 
-          {/* Property Card 1: Lodha Bellevue */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-12 hover:shadow-md transition-shadow">
-            <div className="md:col-span-5 relative h-64 md:h-full bg-slate-100 min-h-[240px]">
-              <Link
-                to="/properties/lodha-bellevue"
-                aria-label="View Lodha Bellevue details"
-                className="block h-full"
-              >
-                <img
-                  src="/lodha_bellevue.jpg"
-                  alt="Lodha Bellevue"
-                  className="w-full h-full object-cover"
-                />
-              </Link>
-              <div className="absolute top-3 left-3 flex flex-col gap-1.5">
-                <span className="bg-amber-400 text-brand-ink text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
-                  <span>⭐</span>
-                  <span>Featured Project</span>
-                </span>
-                <span className="bg-emerald-700 text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
-                  <span>✓</span>
-                  <span>Verified Listing</span>
-                </span>
-              </div>
-              <button
-                type="button"
-                aria-label="Wishlist"
-                className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 backdrop-blur-xs text-slate-700 flex items-center justify-center text-xs shadow-sm hover:bg-white transition-colors cursor-pointer"
-              >
-                🤍
-              </button>
+          {/* Listings, from the server. Previously two hand-written cards. */}
+          {isLoading && (
+            <div role="status" className="py-16 text-center text-sm font-bold text-slate-500">
+              Loading listings…
             </div>
+          )}
 
-            <div className="md:col-span-7 p-6 flex flex-col justify-between space-y-4">
-              <div>
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="font-heading font-extrabold text-xl text-slate-900">
-                      <Link
-                        to="/properties/lodha-bellevue"
-                        className="transition-colors hover:text-primary"
-                      >
-                        3 &amp; 4 BHK Luxury Apartments in Lodha Bellevue
-                      </Link>
-                    </h3>
-                    <p className="text-xs text-slate-500 font-semibold mt-1">
-                      By Lodha Group • 📍 HITEC City, Hyderabad
-                    </p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <span className="text-2xl font-black font-heading text-brand-ink block">
-                      ₹3.5 Cr
-                    </span>
-                    <span className="text-[10px] text-slate-400 font-bold block">
-                      ₹19,444 / sq.ft
-                    </span>
-                  </div>
-                </div>
-
-                {/* 3-Column Highlights Grid */}
-                <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-slate-100 bg-slate-50/80 p-3 rounded-xl text-center">
-                  <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block">
-                      Carpet Area
-                    </span>
-                    <span className="text-xs font-black text-slate-800 block mt-0.5">
-                      1,800 - 2,400 sq.ft
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block">
-                      Status
-                    </span>
-                    <span className="text-xs font-black text-emerald-700 block mt-0.5">
-                      Under Construction
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block">
-                      Floor
-                    </span>
-                    <span className="text-xs font-black text-slate-800 block mt-0.5">
-                      18th of 42
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
-                <span className="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2.5 py-1 rounded-full border border-emerald-200 flex items-center gap-1">
-                  <span>🛡️</span>
-                  <span>Documents Reviewed</span>
-                </span>
-
-                <div className="flex items-center gap-2">
-                  <Link
-                    to="/properties/lodha-bellevue"
-                    className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold rounded-xl transition-colors cursor-pointer"
-                  >
-                    View Details
-                  </Link>
-
-                  <button
-                    type="button"
-                    onClick={() => handleRevealContact(listings[0].id)}
-                    className="px-4 py-2 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors shadow-xs cursor-pointer border-none"
-                  >
-                    Contact Builder
-                  </button>
-                </div>
-              </div>
+          {!isLoading && loadError && (
+            <div
+              role="alert"
+              data-testid="listings-error"
+              className="p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
+            >
+              {loadError}
             </div>
-          </div>
+          )}
 
-          {/* Property Card 2: Prestige High Fields */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-12 hover:shadow-md transition-shadow">
-            <div className="md:col-span-5 relative h-64 md:h-full bg-slate-100 min-h-[240px]">
-              <Link
-                to="/properties/prestige-high-fields"
-                aria-label="View Prestige High Fields details"
-                className="block h-full"
-              >
-                <img
-                  src="/prestige_high_fields.jpg"
-                  alt="Prestige High Fields"
-                  className="w-full h-full object-cover"
-                />
-              </Link>
-              <div className="absolute top-3 left-3">
-                <span className="bg-emerald-700 text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
-                  <span>✓</span>
-                  <span>Verified Listing</span>
-                </span>
-              </div>
-              <button
-                type="button"
-                aria-label="Wishlist"
-                className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 backdrop-blur-xs text-slate-700 flex items-center justify-center text-xs shadow-sm hover:bg-white transition-colors cursor-pointer"
-              >
-                🤍
-              </button>
+          {!isLoading && !loadError && results.items.length === 0 && (
+            <div className="py-16 text-center" data-testid="listings-empty">
+              <p className="text-sm font-bold text-slate-700">
+                No properties match these filters.
+              </p>
+              <p className="text-xs text-slate-500 mt-1">
+                Try a different city, or clear the search.
+              </p>
             </div>
+          )}
 
-            <div className="md:col-span-7 p-6 flex flex-col justify-between space-y-4">
-              <div>
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="font-heading font-extrabold text-xl text-slate-900">
-                      <Link
-                        to="/properties/prestige-high-fields"
-                        className="transition-colors hover:text-primary"
-                      >
-                        3 BHK Independent Luxury Villa
-                      </Link>
-                    </h3>
-                    <p className="text-xs text-slate-500 font-semibold mt-1">
-                      Prestige High Fields • 📍 Gachibowli, Hyderabad
-                    </p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <span className="text-2xl font-black font-heading text-brand-ink block">
-                      ₹2.5 Cr
-                    </span>
-                    <span className="text-[10px] text-slate-400 font-bold block">
-                      ₹16,233 / sq.ft
-                    </span>
-                  </div>
-                </div>
-
-                {/* 3-Column Highlights Grid */}
-                <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-slate-100 bg-slate-50/80 p-3 rounded-xl text-center">
-                  <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block">
-                      Type
-                    </span>
-                    <span className="text-xs font-black text-slate-800 block mt-0.5">
-                      3 BHK Villa
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block">
-                      Area
-                    </span>
-                    <span className="text-xs font-black text-slate-800 block mt-0.5">
-                      1,540 sq.ft
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block">
-                      Status
-                    </span>
-                    <span className="text-xs font-black text-emerald-700 block mt-0.5">
-                      Ready to Move
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-3 pt-3 border-t border-slate-100">
-                <div className="flex items-center justify-between">
-                  <Link
-                    to="/properties/prestige-high-fields"
-                    className="text-xs text-brand-ink font-bold hover:underline cursor-pointer"
-                  >
-                    View Property Specifications →
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => handleRevealContact(listings[0].id)}
-                    className="px-5 py-2 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
-                  >
-                    Contact Lister
-                  </button>
-                </div>
-
-                <ContactPanel
-                  contactState={listings[0].contactState}
-                  ownerName={listings[0].ownerName}
-                  ownerRole="Property Lister"
-                  onReveal={() => handleRevealContact(listings[0].id)}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Sponsored Property Listing (Injected into regular results grid) */}
-          {(() => {
-            const activeListingAd = PROPERTY_SPONSORED_LISTINGS.find((c) => c.active);
-            if (!activeListingAd) return null;
-            return (
-              <div
-                data-testid="sponsored-property-listing"
-                className="bg-white rounded-2xl border border-amber-300/80 shadow-xs bg-amber-50/10 overflow-hidden grid grid-cols-1 md:grid-cols-12 hover:shadow-md transition-shadow"
-              >
-                <div className="md:col-span-5 relative h-64 md:h-full bg-slate-100 min-h-[240px]">
-                  <img
-                    src={activeListingAd.image || '/lodha_bellevue.jpg'}
-                    alt={activeListingAd.headline}
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute top-3 left-3 flex flex-col gap-1.5">
-                    <span className="bg-amber-400 text-brand-ink text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
-                      <span>⚡</span>
-                      <span>{activeListingAd.disclosureLabel} Listing</span>
-                    </span>
-                    <span className="bg-emerald-700 text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
-                      <span>✓</span>
-                      <span>Verified Listing</span>
-                    </span>
-                  </div>
-                </div>
-
-                <div className="md:col-span-7 p-6 flex flex-col justify-between space-y-4 text-left">
-                  <div>
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <span className="text-[10px] font-black text-amber-900 bg-amber-100 px-2 py-0.5 rounded uppercase tracking-wider block w-fit mb-1">
-                          Sponsored by {activeListingAd.advertiserName}
-                        </span>
-                        <h3 className="font-heading font-extrabold text-xl text-slate-900">
-                          <Link
-                            to="/properties/lodha-bellevue"
-                            className="transition-colors hover:text-primary"
-                          >
-                            {activeListingAd.headline}
-                          </Link>
-                        </h3>
-                        <p className="text-xs text-slate-500 font-semibold mt-1">
-                          {activeListingAd.supportingText}
-                        </p>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <span className="text-2xl font-black font-heading text-brand-ink block">
-                          ₹1.85 Cr
-                        </span>
-                        <span className="text-[10px] text-slate-400 font-bold block">
-                          ₹12,200 / sq.ft
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-slate-100 bg-slate-50/80 p-3 rounded-xl text-center">
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">
-                          Type
-                        </span>
-                        <span className="text-xs font-black text-slate-800 block mt-0.5">
-                          3 BHK Township
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">
-                          Area
-                        </span>
-                        <span className="text-xs font-black text-slate-800 block mt-0.5">
-                          1,850 sq.ft
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">
-                          Status
-                        </span>
-                        <span className="text-xs font-black text-emerald-700 block mt-0.5">
-                          Under Construction
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-                    <Link
-                      to="/properties/lodha-bellevue"
-                      className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold rounded-xl transition-colors cursor-pointer"
-                    >
-                      View Details
-                    </Link>
-                    <a
-                      href={activeListingAd.destination}
-                      className="px-4 py-2 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors shadow-xs cursor-pointer no-underline flex items-center gap-1"
-                    >
-                      <span>Explore Project</span>
-                      <span>→</span>
-                    </a>
-                  </div>
-                </div>
-              </div>
-            );
-          })()}
+          {!isLoading &&
+            !loadError &&
+            results.items.map((listing, index) => (
+              <Fragment key={listing.id}>
+                <PropertyCard listing={listing} />
+                {/*
+                  After the first organic result, never before it. An advertiser
+                  may sit among the listings but may not buy the top of the page.
+                */}
+                {index === 0 && sponsoredListing && (
+                  <SponsoredPropertyListing campaign={sponsoredListing} />
+                )}
+              </Fragment>
+            ))}
 
           {/* Property Card 3: Unlock Premium Owner Listings */}
           <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 flex flex-col md:flex-row items-center justify-between gap-6 hover:shadow-md transition-shadow">

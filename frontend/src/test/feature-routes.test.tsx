@@ -33,23 +33,22 @@ describe('Task 05 — Feature Routes & URL State Integration', () => {
     expect(screen.getAllByText('₹380')[0]).toBeInTheDocument();
   });
 
-  it('renders /properties route and enforces contact gating security', () => {
+  it('renders /properties and never ships a phone number to the public list', async () => {
+    // Rewritten when the results became data-driven. The old version revealed a
+    // fixture's phone number in the list; the public search endpoint now sends
+    // no contact details at all, so there is nothing there to leak and nothing
+    // to reveal. Contact moved to the listing's own page, behind sign-in.
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/properties'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
-    expect(screen.getByRole('heading', { name: 'Properties for Buy & Rent' })).toBeInTheDocument();
-    expect(screen.getByText('3 BHK Independent Luxury Villa')).toBeInTheDocument();
 
-    // Zero phone number leakage for locked contact (Suresh Kulkarni)
+    expect(
+      screen.getByRole('heading', { name: 'Properties for Buy & Rent' }),
+    ).toBeInTheDocument();
     expect(screen.queryByText('+91 98450 88776')).not.toBeInTheDocument();
-
-    const revealBtn = screen.getAllByRole('button', { name: 'Reveal Contact Number' })[0];
-    fireEvent.click(revealBtn);
-
-    // Unlocked phone number displays after explicit reveal action
-    expect(screen.getByText('+91 98450 88776')).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/\+91\s?9\d{4}\s?\d{5}/);
   });
 
   it('renders /services route with local trade professionals', () => {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useUrlFilter } from '../../lib/useUrlFilter';
 import { ContactPanel } from '@buybuild/ui/ContactPanel';
 import { ServiceDetailModal } from './components/ServiceDetailModal';
 import { SERVICE_PROVIDERS } from './fixtures';
@@ -16,10 +17,11 @@ export function ServicesPage() {
   const [providers, setProviders] = useState<ServiceProvider[]>(SERVICE_PROVIDERS);
   const [selectedProvider, setSelectedProvider] = useState<ServiceProvider | null>(null);
 
-  const [selectedCity, setSelectedCity] = useState('Hyderabad');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState<string | null>('All');
-  const [activeTab, setActiveTab] = useState<'all' | 'today' | 'rated'>('all');
+  // Filters live in the URL — see PropertiesPage for why.
+  const [selectedCity, setSelectedCity] = useUrlFilter('city', 'Hyderabad');
+  const [searchQuery, setSearchQuery] = useUrlFilter('q', '');
+  const [activeCategory, setActiveCategory] = useUrlFilter('category', 'All');
+  const [activeTab, setActiveTab] = useUrlFilter('tab', 'all', ['all', 'today', 'rated'] as const);
   const [isAdvertiseModalOpen, setIsAdvertiseModalOpen] = useState(false);
 
   useEffect(() => {
@@ -283,7 +285,7 @@ export function ServicesPage() {
                 <button
                   key={item.label}
                   type="button"
-                  onClick={() => setActiveCategory(isSelected ? null : item.label)}
+                  onClick={() => setActiveCategory(isSelected ? 'All' : item.label)}
                   className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl transition-all cursor-pointer ${
                     isSelected
                       ? 'bg-emerald-50 border border-emerald-300 scale-105'

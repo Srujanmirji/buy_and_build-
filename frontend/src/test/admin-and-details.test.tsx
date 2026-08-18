@@ -29,6 +29,20 @@ const PENDING_LISTING = {
   createdAt: '2026-08-17T12:00:00.000Z',
 };
 
+vi.mock('../features/properties/listings.search', () => ({
+  searchListings: vi.fn(),
+  fetchPublicListing: vi.fn(),
+}));
+
+const LIVE_LISTING = {
+  id: 'listing-1', listingCode: 'PROP-2026-000001', title: 'A real posted listing',
+  description: 'Posted through the app', purpose: 'sale' as const,
+  propertyType: 'apartment' as const, localityPublic: 'Gokul Road', city: 'Hubballi',
+  state: 'Karnataka', pincode: '580030', bedrooms: 3, bathrooms: 2, builtUpAreaSqft: 1450,
+  salePricePaise: 7500000000, monthlyRentPaise: null, isVerified: true,
+  coverImageUrl: null, publishedAt: '2026-08-17T12:00:00.000Z',
+};
+
 describe('Task 06 — Admin Portal & Detail Experiences', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -129,19 +143,27 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     expect(screen.getByRole('button', { name: 'Add to Order' })).toBeInTheDocument();
   });
 
-  it('navigates from a property listing to the full property detail page', async () => {
+  it('navigates from a listing card to that listing\'s own detail page', async () => {
+    // The card used to link to a hard-coded fixture slug. It now carries the
+    // listing code, and the detail page looks that code up — the failure this
+    // guards is every card on the marketplace redirecting back to the list.
+    const { searchListings, fetchPublicListing } = await import(
+      '../features/properties/listings.search'
+    );
+    vi.mocked(searchListings).mockResolvedValue({ items: [LIVE_LISTING], total: 1 });
+    vi.mocked(fetchPublicListing).mockResolvedValue(LIVE_LISTING);
+
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/properties'],
     });
-
     render(<RouterProvider router={memoryRouter} />);
-    const viewDetailsLink = screen.getAllByRole('link', { name: 'View Details' })[0];
-    fireEvent.click(viewDetailsLink);
+
+    const viewDetails = (await screen.findAllByRole('link', { name: 'View Details' }))[0];
+    fireEvent.click(viewDetails);
 
     expect(await screen.findByTestId('property-detail-page')).toBeInTheDocument();
-    expect(memoryRouter.state.location.pathname).toBe('/properties/lodha-bellevue');
-    expect(screen.getByText('Configuration & Pricing')).toBeInTheDocument();
-    expect(screen.getByText('Location & Connectivity')).toBeInTheDocument();
+    expect(memoryRouter.state.location.pathname).toBe('/properties/PROP-2026-000001');
+    expect(screen.getByText('A real posted listing')).toBeInTheDocument();
   });
 
   it('opens ServiceDetailModal on /services item profile click', () => {

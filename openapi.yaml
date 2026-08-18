@@ -433,6 +433,76 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/listings/search:
+    get:
+      tags:
+        - Estate
+      operationId: searchListings
+      summary: Browse published listings
+      description: >-
+        Public and unauthenticated — this is what the properties marketplace
+        shows. Only published listings are returned, and only the fields safe to
+        show a stranger: the locality, never the exact address, and never the
+        poster's identity or phone number.
+      parameters:
+        - name: city
+          in: query
+          schema: { type: string, maxLength: 80 }
+        - name: purpose
+          in: query
+          schema: { type: string, enum: [sale, rent] }
+        - name: propertyType
+          in: query
+          schema:
+            type: string
+            enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural]
+        - name: q
+          in: query
+          description: Free text over the title and locality.
+          schema: { type: string, maxLength: 120 }
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [recent, price_low_high, price_high_low]
+            default: recent
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 60, default: 24 }
+      responses:
+        '200':
+          description: Matching published listings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingSearchResult'
+
+  /v1/listings/public/{listingCode}:
+    get:
+      tags:
+        - Estate
+      operationId: getPublicListing
+      summary: Read one published listing
+      description: >-
+        Public and unauthenticated, and returns the same reduced shape as
+        search — no seller identity, no exact address, no contact details. An
+        unpublished or taken-down listing is a 404 rather than a 403, so the
+        endpoint does not confirm that a hidden listing exists.
+      parameters:
+        - name: listingCode
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The listing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicListing'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /v1/catalogue/skus:
     get:
       tags:
@@ -1087,6 +1157,60 @@ components:
           type: string
         requestId:
           type: string
+
+    PublicListing:
+      type: object
+      additionalProperties: false
+      description: >-
+        A listing as shown to the public. Deliberately smaller than Listing —
+        it carries no poster id, no exact address and no contact details.
+      required:
+        - id
+        - listingCode
+        - title
+        - purpose
+        - propertyType
+        - localityPublic
+        - city
+        - state
+        - isVerified
+        - publishedAt
+      properties:
+        id: { type: string, format: uuid }
+        listingCode: { type: string }
+        title: { type: string }
+        description: { type: string }
+        purpose: { type: string, enum: [sale, rent] }
+        propertyType:
+          type: string
+          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural]
+        localityPublic: { type: string }
+        city: { type: string }
+        state: { type: string }
+        pincode: { type: string, nullable: true }
+        bedrooms: { type: integer, nullable: true }
+        bathrooms: { type: integer, nullable: true }
+        builtUpAreaSqft: { type: integer, nullable: true }
+        salePricePaise: { type: integer, nullable: true }
+        monthlyRentPaise: { type: integer, nullable: true }
+        isVerified: { type: boolean }
+        coverImageUrl: { type: string, nullable: true }
+        publishedAt: { type: string, format: date-time, nullable: true }
+
+    ListingSearchResult:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicListing'
+        total:
+          type: integer
+          description: How many published listings match, ignoring the limit.
 
     Sku:
       type: object

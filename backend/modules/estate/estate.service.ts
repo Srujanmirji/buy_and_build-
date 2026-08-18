@@ -1,5 +1,7 @@
 import type {
   Listing,
+  ListingSearchResult,
+  PublicListing,
   ModerateListingRequest,
   ModerationResult,
   SubmitListingRequest,
@@ -10,6 +12,8 @@ import type { EstateRepository } from './estate.repository.js';
 
 type Repository = Pick<
   EstateRepository,
+  | 'findPublishedByCode'
+  | 'searchPublished'
   | 'awardForApprovedListing'
   | 'create'
   | 'findAwaitingReview'
@@ -40,6 +44,31 @@ function toListing(row: Row): Listing {
   };
 }
 
+type PublicRow = Awaited<ReturnType<EstateRepository['searchPublished']>>['rows'][number];
+
+function toPublicListing(row: PublicRow): PublicListing {
+  return {
+    id: row.id,
+    listingCode: row.listingCode,
+    title: row.title,
+    description: row.description,
+    purpose: row.purpose,
+    propertyType: row.propertyType,
+    localityPublic: row.localityPublic,
+    city: row.city,
+    state: row.state,
+    pincode: row.pincode,
+    bedrooms: row.bedrooms,
+    bathrooms: row.bathrooms,
+    builtUpAreaSqft: row.builtUpAreaSqft,
+    salePricePaise: row.salePricePaise === null ? null : Number(row.salePricePaise),
+    monthlyRentPaise: row.monthlyRentPaise === null ? null : Number(row.monthlyRentPaise),
+    isVerified: row.isVerified,
+    coverImageUrl: row.coverImageUrl,
+    publishedAt: row.publishedAt === null ? null : row.publishedAt.toISOString(),
+  };
+}
+
 export class EstateService {
   constructor(private readonly repository: Repository) {}
 
@@ -54,6 +83,21 @@ export class EstateService {
     }
 
     return toListing(await this.repository.create({ ...input, postedByUserId: userId }));
+  }
+
+  /** The public marketplace browse. No session, no seller details. */
+  async search(
+    filters: Parameters<EstateRepository['searchPublished']>[0],
+  ): Promise<ListingSearchResult> {
+    const { rows, total } = await this.repository.searchPublished(filters);
+    return { items: rows.map(toPublicListing), total };
+  }
+
+  /** One published listing for the public detail page. */
+  async findPublic(listingCode: string): Promise<PublicListing> {
+    const row = await this.repository.findPublishedByCode(listingCode);
+    if (!row) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
+    return toPublicListing(row);
   }
 
   async listMine(userId: string): Promise<Listing[]> {

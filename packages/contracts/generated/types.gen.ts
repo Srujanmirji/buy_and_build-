@@ -206,6 +206,38 @@ export type Problem = {
     requestId?: string;
 };
 
+/**
+ * A listing as shown to the public. Deliberately smaller than Listing — it carries no poster id, no exact address and no contact details.
+ */
+export type PublicListing = {
+    id: string;
+    listingCode: string;
+    title: string;
+    description?: string;
+    purpose: 'sale' | 'rent';
+    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural';
+    localityPublic: string;
+    city: string;
+    state: string;
+    pincode?: string | null;
+    bedrooms?: number | null;
+    bathrooms?: number | null;
+    builtUpAreaSqft?: number | null;
+    salePricePaise?: number | null;
+    monthlyRentPaise?: number | null;
+    isVerified: boolean;
+    coverImageUrl?: string | null;
+    publishedAt: string | null;
+};
+
+export type ListingSearchResult = {
+    items: Array<PublicListing>;
+    /**
+     * How many published listings match, ignoring the limit.
+     */
+    total: number;
+};
+
 export type Sku = {
     id: string;
     skuCode: string;
@@ -729,6 +761,59 @@ export type ModerateListingResponses = {
 };
 
 export type ModerateListingResponse = ModerateListingResponses[keyof ModerateListingResponses];
+
+export type SearchListingsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        city?: string;
+        purpose?: 'sale' | 'rent';
+        propertyType?: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural';
+        /**
+         * Free text over the title and locality.
+         */
+        q?: string;
+        sort?: 'recent' | 'price_low_high' | 'price_high_low';
+        limit?: number;
+    };
+    url: '/v1/listings/search';
+};
+
+export type SearchListingsResponses = {
+    /**
+     * Matching published listings.
+     */
+    200: ListingSearchResult;
+};
+
+export type SearchListingsResponse = SearchListingsResponses[keyof SearchListingsResponses];
+
+export type GetPublicListingData = {
+    body?: never;
+    path: {
+        listingCode: string;
+    };
+    query?: never;
+    url: '/v1/listings/public/{listingCode}';
+};
+
+export type GetPublicListingErrors = {
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetPublicListingError = GetPublicListingErrors[keyof GetPublicListingErrors];
+
+export type GetPublicListingResponses = {
+    /**
+     * The listing.
+     */
+    200: PublicListing;
+};
+
+export type GetPublicListingResponse = GetPublicListingResponses[keyof GetPublicListingResponses];
 
 export type ListSkusData = {
     body?: never;

@@ -3,6 +3,9 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { ContactPanel } from '@buybuild/ui/ContactPanel';
 import { formatINR } from '../../lib/formatters';
 import { getPropertyDetail, PROPERTY_DETAILS } from './detail-fixtures';
+import { fetchPublicListing } from './listings.search';
+import { PublicListingDetail } from './components/PublicListingDetail';
+import type { PublicListing } from '@buybuild/contracts/types';
 
 interface IconProps {
   className?: string;
@@ -46,6 +49,38 @@ export function PropertyDetailPage() {
   const { propertySlug } = useParams();
   const navigate = useNavigate();
   const property = getPropertyDetail(propertySlug);
+
+  /**
+   * Two sources, deliberately.
+   *
+   * The fixtures are the two demo properties the page was built around. Every
+   * listing an agent actually posts arrives by code instead, and used to match
+   * no fixture and redirect away — so every card on the marketplace was a dead
+   * link. Anything that is not a demo slug is looked up in the database.
+   */
+  const [liveListing, setLiveListing] = useState<PublicListing | null>(null);
+  const [isLookingUp, setIsLookingUp] = useState(!property);
+
+  useEffect(() => {
+    if (property || !propertySlug) return;
+
+    let isCurrent = true;
+    setIsLookingUp(true);
+    fetchPublicListing(propertySlug)
+      .then((found) => {
+        if (isCurrent) setLiveListing(found);
+      })
+      .catch(() => {
+        if (isCurrent) setLiveListing(null);
+      })
+      .finally(() => {
+        if (isCurrent) setIsLookingUp(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [property, propertySlug]);
   const [activeImage, setActiveImage] = useState(0);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [siteVisitRequested, setSiteVisitRequested] = useState(false);
@@ -59,6 +94,14 @@ export function PropertyDetailPage() {
   }, [property]);
 
   if (!property) {
+    if (isLookingUp) {
+      return (
+        <div role="status" className="bg-surface min-h-screen py-24 text-center text-sm font-bold text-on-surface-variant">
+          Loading listing…
+        </div>
+      );
+    }
+    if (liveListing) return <PublicListingDetail listing={liveListing} />;
     return <Navigate to="/properties" replace />;
   }
 

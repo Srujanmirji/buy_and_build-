@@ -1,0 +1,119 @@
+import { Link } from 'react-router';
+import type { PublicListing } from '@buybuild/contracts/types';
+import { Card } from '@buybuild/ui/Card';
+import { formatArea, formatPropertyPrice } from '../../../lib/formatters';
+
+/**
+ * The detail page for a listing that came from the database.
+ *
+ * The older, richer detail page is driven by two hand-written fixtures keyed by
+ * slug, so a real listing code matched nothing and every card on the
+ * marketplace led to a redirect. This renders what the public API actually
+ * returns — which is deliberately less: no seller name, no phone, no exact
+ * address. Contact goes through sign-in rather than being printed here.
+ */
+interface PublicListingDetailProps {
+  listing: PublicListing;
+}
+
+export function PublicListingDetail({ listing }: PublicListingDetailProps) {
+  const pricePaise = listing.purpose === 'sale' ? listing.salePricePaise : listing.monthlyRentPaise;
+
+  return (
+    <div className="bg-surface min-h-screen" data-testid="property-detail-page">
+      <div className="max-w-container-max mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <Link to="/properties" className="text-xs font-bold text-on-surface-variant hover:underline">
+          ← Back to properties
+        </Link>
+
+        <div className="mt-4 rounded-2xl overflow-hidden bg-slate-100 h-64 sm:h-80 flex items-center justify-center">
+          {listing.coverImageUrl ? (
+            <img
+              src={listing.coverImageUrl}
+              alt={listing.title}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <span aria-hidden="true" className="text-6xl">
+              🏠
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-start justify-between gap-4 mt-6">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                {listing.listingCode}
+              </span>
+              <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">
+                {listing.purpose === 'sale' ? 'For sale' : 'For rent'}
+              </span>
+              {listing.isVerified && (
+                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                  Verified
+                </span>
+              )}
+            </div>
+            <h1 className="font-heading font-black text-2xl sm:text-3xl text-on-surface mt-2">
+              {listing.title}
+            </h1>
+            <p className="text-sm text-on-surface-variant font-semibold mt-1">
+              📍 {listing.localityPublic}, {listing.city}, {listing.state}
+              {listing.pincode ? ` — ${listing.pincode}` : ''}
+            </p>
+          </div>
+
+          <span className="font-heading font-black text-3xl text-on-surface shrink-0">
+            {pricePaise ? formatPropertyPrice(pricePaise) : 'Price on request'}
+          </span>
+        </div>
+
+        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
+          <Fact label="Type" value={listing.propertyType.replace(/_/g, ' ')} />
+          <Fact
+            label="Built-up area"
+            value={listing.builtUpAreaSqft ? formatArea(listing.builtUpAreaSqft) : '—'}
+          />
+          <Fact label="Bedrooms" value={listing.bedrooms === null ? '—' : `${listing.bedrooms}`} />
+          <Fact
+            label="Bathrooms"
+            value={listing.bathrooms === null ? '—' : `${listing.bathrooms}`}
+          />
+        </dl>
+
+        {listing.description && (
+          <Card padding="none" className="p-5 mt-6">
+            <h2 className="font-heading font-black text-base text-on-surface">About this property</h2>
+            <p className="text-sm text-on-surface-variant mt-2 leading-relaxed whitespace-pre-line">
+              {listing.description}
+            </p>
+          </Card>
+        )}
+
+        <Card padding="none" className="p-5 mt-6" id="contact">
+          <h2 className="font-heading font-black text-base text-on-surface">Contact the seller</h2>
+          <p className="text-sm text-on-surface-variant mt-1 leading-relaxed">
+            Contact details are shown to signed-in buyers, and each reveal is counted against your
+            monthly allowance.
+          </p>
+          <Link
+            to={`/auth?redirect=${encodeURIComponent(`/properties/${listing.listingCode}#contact`)}`}
+            className="inline-block mt-3 px-5 py-2.5 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors no-underline"
+          >
+            Sign in to see contact details
+          </Link>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-outline-variant p-3">
+      <dt className="text-[10px] font-bold text-on-surface-variant uppercase">{label}</dt>
+      <dd className="text-sm font-black text-on-surface mt-0.5 capitalize">{value}</dd>
+    </div>
+  );
+}

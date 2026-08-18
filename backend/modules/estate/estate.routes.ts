@@ -6,11 +6,44 @@ import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionCookie } from '../identity/session-cookie.js';
 import type { EstateService } from './estate.service.js';
 
-type Estate = Pick<EstateService, 'listMine' | 'moderate' | 'moderationQueue' | 'submit'>;
+type Estate = Pick<
+  EstateService,
+  'findPublic' | 'listMine' | 'moderate' | 'moderationQueue' | 'search' | 'submit'
+>;
 type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
 
 export function createEstateRouter(estate: Estate, identity: Identity): Router {
   const router = Router();
+
+  /**
+   * Public browse. Declared before '/' so the authenticated my-listings route
+   * below never shadows it.
+   */
+  router.get('/search', async (request, response) => {
+    const query = request.query as Record<string, string | undefined>;
+    const asEnum = <T extends string>(value: string | undefined, allowed: readonly T[]) =>
+      value !== undefined && (allowed as readonly string[]).includes(value)
+        ? (value as T)
+        : undefined;
+
+    response.status(200).json(
+      await estate.search({
+        city: query.city?.trim() || undefined,
+        q: query.q?.trim() || undefined,
+        purpose: asEnum(query.purpose, ['sale', 'rent'] as const),
+        propertyType: asEnum(query.propertyType, [
+          'apartment', 'villa', 'plot', 'commercial_office',
+          'commercial_shop', 'warehouse', 'industrial', 'agricultural',
+        ] as const),
+        sort: asEnum(query.sort, ['recent', 'price_low_high', 'price_high_low'] as const),
+        limit: Number.isFinite(Number(query.limit)) ? Number(query.limit) : undefined,
+      }),
+    );
+  });
+
+  router.get('/public/:listingCode', async (request, response) => {
+    response.status(200).json(await estate.findPublic(request.params.listingCode));
+  });
 
   router.post('/', async (request, response) => {
     const user = await identity.requireUser(readSessionCookie(request.get('cookie')));

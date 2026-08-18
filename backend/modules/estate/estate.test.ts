@@ -158,3 +158,72 @@ test('a sale needs a price and a rental needs a rent', async () => {
     /needs a monthly rent/,
   );
 });
+
+/**
+ * The public browse endpoint answers strangers, so what it does NOT return
+ * matters more than what it does.
+ */
+const PUBLIC_ROW = {
+  id: '22222222-2222-4222-8222-222222222222',
+  listingCode: 'PROP-2026-000002',
+  title: '3 BHK near Gokul Road',
+  description: 'Spacious',
+  purpose: 'sale' as const,
+  propertyType: 'apartment' as const,
+  localityPublic: 'Gokul Road',
+  city: 'Hubballi',
+  state: 'Karnataka',
+  pincode: '580030',
+  bedrooms: 3,
+  bathrooms: 2,
+  builtUpAreaSqft: 1450,
+  salePricePaise: 7500000000n,
+  monthlyRentPaise: null,
+  isVerified: true,
+  coverImageUrl: 'https://cdn.example/1.jpg' as string | null,
+  publishedAt: new Date('2026-08-17T12:00:00Z'),
+};
+
+function buildSearchService(rows = [PUBLIC_ROW]) {
+  const seen: { filters?: unknown } = {};
+  const repository = {
+    async searchPublished(filters: unknown) {
+      seen.filters = filters;
+      return { rows, total: rows.length };
+    },
+  } as unknown as EstateRepository;
+  return { service: new EstateService(repository), seen };
+}
+
+test('public search never returns anything identifying the seller', async () => {
+  // The failure this guards: a browse endpoint that hands a stranger the
+  // poster's id, exact address or phone number.
+  const { service } = buildSearchService();
+
+  const result = await service.search({});
+  const serialised = JSON.stringify(result);
+
+  for (const leak of ['postedByUserId', 'exactAddress', 'ownerName', 'phone', 'referralCode']) {
+    assert.equal(serialised.includes(leak), false, `public listing must not carry ${leak}`);
+  }
+  assert.equal(result.items[0]?.localityPublic, 'Gokul Road');
+  assert.equal(result.total, 1);
+});
+
+test('public search converts paise out of bigint so the contract holds', async () => {
+  const { service } = buildSearchService();
+
+  const result = await service.search({});
+
+  assert.equal(result.items[0]?.salePricePaise, 7500000000);
+  assert.equal(typeof result.items[0]?.salePricePaise, 'number');
+});
+
+test('a listing with no photo is still returned', async () => {
+  const { service } = buildSearchService([{ ...PUBLIC_ROW, coverImageUrl: null }]);
+
+  const result = await service.search({});
+
+  assert.equal(result.items.length, 1);
+  assert.equal(result.items[0]?.coverImageUrl, null);
+});

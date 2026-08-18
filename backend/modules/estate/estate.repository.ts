@@ -1,8 +1,17 @@
-import { and, asc, desc, eq, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { agents, ledgerEntries, settings } from '../referral/referral.schema.js';
-import { listings } from './estate.schema.js';
+import { listingMedia, listings } from './estate.schema.js';
+
+export interface ListingSearch {
+  city?: string;
+  limit?: number;
+  propertyType?: (typeof listings.propertyType.enumValues)[number];
+  purpose?: 'sale' | 'rent';
+  q?: string;
+  sort?: 'recent' | 'price_low_high' | 'price_high_low';
+}
 
 export interface NewListing {
   city: string;
@@ -32,6 +41,42 @@ export type AwardRejection =
 export type AwardOutcome =
   | { agentCode: string; paid: true; points: number }
   | { paid: false; reason: AwardRejection };
+
+/**
+ * The only columns a stranger may see.
+ *
+ * Shared by search and by the single-listing read so the two can never drift
+ * into exposing different fields. Deliberately absent: postedByUserId,
+ * exactAddressPrivate, referralCode and anything else that identifies the
+ * seller or locates the property precisely.
+ */
+const SELECT_PUBLIC = {
+  id: listings.id,
+  listingCode: listings.listingCode,
+  title: listings.title,
+  description: listings.description,
+  purpose: listings.purpose,
+  propertyType: listings.propertyType,
+  localityPublic: listings.localityPublic,
+  city: listings.city,
+  state: listings.state,
+  pincode: listings.pincode,
+  bedrooms: listings.bedrooms,
+  bathrooms: listings.bathrooms,
+  builtUpAreaSqft: listings.builtUpAreaSqft,
+  salePricePaise: listings.salePricePaise,
+  monthlyRentPaise: listings.monthlyRentPaise,
+  isVerified: listings.isVerified,
+  publishedAt: listings.publishedAt,
+  // The cover photo, chosen by a partial unique index so a listing can only
+  // ever have one. Left-joined, so a listing with no photos still appears.
+  coverImageUrl: listingMedia.url,
+};
+
+const COVER_PHOTO_JOIN = and(
+  eq(listingMedia.isCover, true),
+  eq(listingMedia.kind, 'photo'),
+);
 
 const SELECT_LISTING = {
   id: listings.id,
@@ -90,6 +135,71 @@ export class EstateRepository {
 
     if (!row) throw new Error('Listing insert returned no row');
     return row;
+  }
+
+  /**
+   * Published listings, for the public marketplace.
+   *
+   * The selected columns are the whole security story here. This is the one
+   * query in the module that answers an unauthenticated stranger, so it must
+   * never reach for exactAddressPrivate, postedByUserId or anything that
+   * identifies the seller — a public browse endpoint that leaks a home address
+   * is worse than no browse endpoint.
+   */
+  async searchPublished(filters: ListingSearch) {
+    const where = and(
+      eq(listings.status, 'published'),
+      filters.city ? ilike(listings.city, filters.city) : undefined,
+      filters.purpose ? eq(listings.purpose, filters.purpose) : undefined,
+      filters.propertyType ? eq(listings.propertyType, filters.propertyType) : undefined,
+      filters.q
+        ? or(
+            ilike(listings.title, `%${filters.q}%`),
+            ilike(listings.localityPublic, `%${filters.q}%`),
+          )
+        : undefined,
+    );
+
+    // Sale and rent listings price in different columns, so ordering has to
+    // coalesce them or every rental sorts as though it were free.
+    const price = sql`coalesce(${listings.salePricePaise}, ${listings.monthlyRentPaise})`;
+    const orderBy =
+      filters.sort === 'price_low_high'
+        ? asc(price)
+        : filters.sort === 'price_high_low'
+          ? desc(price)
+          : desc(listings.publishedAt);
+
+    const [rows, [totals]] = await Promise.all([
+      this.database
+        .select(SELECT_PUBLIC)
+        .from(listings)
+        .leftJoin(listingMedia, and(eq(listingMedia.listingId, listings.id), COVER_PHOTO_JOIN))
+        .where(where)
+        .orderBy(orderBy)
+        .limit(Math.min(filters.limit ?? 24, 60)),
+      this.database.select({ value: count() }).from(listings).where(where),
+    ]);
+
+    return { rows, total: totals?.value ?? 0 };
+  }
+
+  /**
+   * One published listing, by code, in the same public shape as search.
+   *
+   * A taken-down or still-unpublished listing simply is not found, which is
+   * also why this filters on status rather than letting the caller decide:
+   * a 404 does not confirm that a hidden listing exists.
+   */
+  async findPublishedByCode(listingCode: string) {
+    const [row] = await this.database
+      .select(SELECT_PUBLIC)
+      .from(listings)
+      .leftJoin(listingMedia, and(eq(listingMedia.listingId, listings.id), COVER_PHOTO_JOIN))
+      .where(and(eq(listings.listingCode, listingCode), eq(listings.status, 'published')))
+      .limit(1);
+
+    return row ?? null;
   }
 
   async listForUser(userId: string, limit = 100) {
