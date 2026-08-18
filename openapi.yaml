@@ -536,6 +536,85 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/geo/suggest:
+    get:
+      tags:
+        - Geo
+      operationId: suggestPlaces
+      summary: Type-ahead over Indian districts and pincodes
+      description: >-
+        Public. A six-digit query is treated as a pincode and matched exactly;
+        anything else is a district-name prefix. Backed by the India Post
+        dataset, so it covers the whole country rather than a handful of cities.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, maxLength: 80 }
+      responses:
+        '200':
+          description: Matching places, at most eight.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlaceSuggestion'
+
+  /v1/geo/nearest:
+    get:
+      tags:
+        - Geo
+      operationId: findNearestPlace
+      summary: The serviceable area nearest a coordinate
+      description: >-
+        Public, and used for "use my location" after the browser has asked the
+        user's permission. Bounded to roughly 150km so a coordinate far from
+        India returns 404 rather than a confident wrong answer.
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema: { type: number }
+        - name: lng
+          in: query
+          required: true
+          schema: { type: number }
+      responses:
+        '200':
+          description: The nearest place.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Place'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/geo/pincodes/{pincode}:
+    get:
+      tags:
+        - Geo
+      operationId: lookupPincode
+      summary: Look up one pincode
+      parameters:
+        - name: pincode
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[1-9][0-9]{5}$' }
+      responses:
+        '200':
+          description: The place that pincode belongs to.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Place'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /v1/catalogue/skus:
     get:
       tags:
@@ -1309,6 +1388,33 @@ components:
         total:
           type: integer
           description: How many published listings match, ignoring the limit.
+
+    Place:
+      type: object
+      additionalProperties: false
+      required:
+        - pincode
+        - district
+        - state
+        - isDeliverable
+      properties:
+        pincode: { type: string }
+        district: { type: string }
+        state: { type: string }
+        latitude: { type: number, nullable: true }
+        longitude: { type: number, nullable: true }
+        isDeliverable: { type: boolean }
+
+    PlaceSuggestion:
+      allOf:
+        - $ref: '#/components/schemas/Place'
+        - type: object
+          required:
+            - label
+          properties:
+            label:
+              type: string
+              description: Ready to show in a dropdown.
 
     Sku:
       type: object

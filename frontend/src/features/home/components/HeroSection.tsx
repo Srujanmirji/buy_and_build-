@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { getStoredCity } from '../../../lib/locationStore';
+import { placeLabel, useSelectedPlace } from '../../../lib/locationStore';
+import { LocationPickerModal } from '../../../app/LocationPickerModal';
 
 type SearchMode = 'properties' | 'materials' | 'services';
 
@@ -167,19 +168,9 @@ const CATEGORY_LINKS: Record<
 export function HeroSection() {
   const [activeTab, setActiveTab] = useState<SearchMode>('properties');
   const [searchQuery, setSearchQuery] = useState('');
-  const [deliveryLocation, setDeliveryLocation] = useState(getStoredCity);
+  const deliveryLocation = placeLabel(useSelectedPlace());
+  const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
 
-  useEffect(() => {
-    const handleLocationChange = (event: Event) => {
-      const locationEvent = event as CustomEvent<string>;
-      if (locationEvent.detail) {
-        setDeliveryLocation(locationEvent.detail);
-      }
-    };
-
-    window.addEventListener('buybuild:location-changed', handleLocationChange);
-    return () => window.removeEventListener('buybuild:location-changed', handleLocationChange);
-  }, []);
 
   const destination =
     activeTab === 'properties'
@@ -264,20 +255,24 @@ export function HeroSection() {
                 />
               </label>
 
-              <label className="flex min-h-[48px] items-center gap-2 rounded-xl border border-outline-variant bg-white px-3 text-on-surface transition-shadow focus-within:border-primary-container focus-within:ring-2 focus-within:ring-primary-container/15 sm:min-h-[52px]">
+              {/*
+                Opens the same picker the header uses rather than being a third
+                list of cities. Three separate controls each holding their own
+                idea of the location is how the header could read one city while
+                the page below searched another.
+              */}
+              <button
+                type="button"
+                onClick={() => setIsLocationModalOpen(true)}
+                aria-label={`Delivery location: ${deliveryLocation}. Change it`}
+                className="flex min-h-[48px] items-center gap-2 rounded-xl border border-outline-variant bg-white px-3 text-on-surface transition-shadow hover:border-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container/15 sm:min-h-[52px] cursor-pointer"
+              >
                 <PinIcon className="h-5 w-5 shrink-0" />
-                <span className="sr-only">Delivery location</span>
-                <select
-                  value={deliveryLocation}
-                  onChange={(event) => setDeliveryLocation(event.target.value)}
-                  className="min-w-0 flex-1 appearance-none bg-transparent text-sm font-bold focus:outline-none"
-                >
-                  <option value="Hyderabad">Hyderabad</option>
-                  <option value="Hubballi–Dharwad">Hubballi–Dharwad</option>
-                  <option value="Bengaluru">Bengaluru</option>
-                </select>
+                <span className="min-w-0 flex-1 truncate text-left text-sm font-bold">
+                  {deliveryLocation}
+                </span>
                 <ChevronIcon className="h-4 w-4 shrink-0 text-on-surface-variant" />
-              </label>
+              </button>
 
               <Link
                 to={`${destination}${searchQuery ? `?search=${encodeURIComponent(searchQuery)}` : ''}`}
@@ -302,6 +297,11 @@ export function HeroSection() {
           </div>
         </div>
       </div>
+
+      <LocationPickerModal
+        isOpen={isLocationModalOpen}
+        onClose={() => setIsLocationModalOpen(false)}
+      />
     </section>
   );
 }

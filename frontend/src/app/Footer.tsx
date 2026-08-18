@@ -1,10 +1,10 @@
 import { Link, useLocation } from 'react-router';
-import { getStoredCity } from '../lib/locationStore';
+import { placeLabel, useSelectedPlace } from '../lib/locationStore';
 import { openCookieSettings } from './StorageNotice';
 
 export function Footer() {
   const location = useLocation();
-  const selectedCity = getStoredCity();
+  const selectedCity = placeLabel(useSelectedPlace());
   const pathname = location.pathname;
 
   // Render Page-Specific Footer Sections

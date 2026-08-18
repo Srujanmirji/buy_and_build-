@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
-import { getStoredCity } from '../lib/locationStore';
+import { placeLabel, useSelectedPlace } from '../lib/locationStore';
 import { LocationPickerModal } from './LocationPickerModal';
 
 function BrandMark() {
@@ -44,21 +44,9 @@ function AccountIcon() {
 }
 
 export function MobileHeader() {
-  const [selectedCity, setSelectedCity] = useState(getStoredCity);
+  const selectedCity = placeLabel(useSelectedPlace());
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
 
-  useEffect(() => {
-    const handleLocationEvent = (e: Event) => {
-      const customEvent = e as CustomEvent<string>;
-      if (customEvent.detail) {
-        setSelectedCity(customEvent.detail);
-      }
-    };
-    window.addEventListener('buybuild:location-changed', handleLocationEvent);
-    return () => {
-      window.removeEventListener('buybuild:location-changed', handleLocationEvent);
-    };
-  }, []);
 
   return (
     <header className="sticky top-0 z-40 flex h-14 w-full items-center justify-between border-b border-outline-variant bg-white/95 px-3 backdrop-blur-xl sm:h-16 sm:px-4 md:hidden">
@@ -95,7 +83,6 @@ export function MobileHeader() {
       <LocationPickerModal
         isOpen={isLocationModalOpen}
         onClose={() => setIsLocationModalOpen(false)}
-        onSelectCity={(city) => setSelectedCity(city)}
       />
     </header>
   );

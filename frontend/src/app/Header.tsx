@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { Button } from '@buybuild/ui/Button';
-import { getStoredCity } from '../lib/locationStore';
+import { placeLabel, useSelectedPlace } from '../lib/locationStore';
 import { useSession } from '../lib/sessionStore';
 import { LocationPickerModal } from './LocationPickerModal';
 import { PropertiesMegaMenu } from './PropertiesMegaMenu';
@@ -48,23 +48,11 @@ function ChevronIcon() {
 
 export function Header() {
   const session = useSession();
-  const [selectedCity, setSelectedCity] = useState(getStoredCity);
+  const selectedCity = placeLabel(useSelectedPlace());
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [isPropertiesMenuOpen, setIsPropertiesMenuOpen] = useState(false);
   const location = useLocation();
 
-  useEffect(() => {
-    const handleLocationEvent = (e: Event) => {
-      const customEvent = e as CustomEvent<string>;
-      if (customEvent.detail) {
-        setSelectedCity(customEvent.detail);
-      }
-    };
-    window.addEventListener('buybuild:location-changed', handleLocationEvent);
-    return () => {
-      window.removeEventListener('buybuild:location-changed', handleLocationEvent);
-    };
-  }, []);
 
   // Close mega menu on route change
   useEffect(() => {
@@ -209,7 +197,6 @@ export function Header() {
       <LocationPickerModal
         isOpen={isLocationModalOpen}
         onClose={() => setIsLocationModalOpen(false)}
-        onSelectCity={(city) => setSelectedCity(city)}
       />
     </header>
   );

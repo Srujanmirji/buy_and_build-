@@ -16,6 +16,7 @@ export function createApp(
   referralRouter?: Router,
   estateRouter?: Router,
   ordersRouter?: Router,
+  geoRouter?: Router,
 ): Express {
   const app = express();
 
@@ -71,6 +72,10 @@ export function createApp(
   // /v1/catalogue/skus and /v1/orders than nested under one of them.
   if (ordersRouter) {
     app.use('/v1', ordersRouter);
+  }
+
+  if (geoRouter) {
+    app.use('/v1/geo', geoRouter);
   }
 
   app.use((request, _response, next) => {

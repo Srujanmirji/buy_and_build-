@@ -349,6 +349,21 @@ export const zListingSearchResult = z.object({
     })
 });
 
+export const zPlace = z.object({
+    pincode: z.string(),
+    district: z.string(),
+    state: z.string(),
+    latitude: z.number().nullish(),
+    longitude: z.number().nullish(),
+    isDeliverable: z.boolean()
+});
+
+export const zPlaceSuggestion = zPlace.and(z.object({
+    label: z.string().register(z.globalRegistry, {
+        description: 'Ready to show in a dropdown.'
+    })
+}));
+
 export const zSku = z.object({
     id: z.uuid(),
     skuCode: z.string(),
@@ -589,6 +604,36 @@ export const zGetPublicListingPath = z.object({
  * The listing.
  */
 export const zGetPublicListingResponse = zPublicListing;
+
+export const zSuggestPlacesQuery = z.object({
+    q: z.string().max(80)
+});
+
+/**
+ * Matching places, at most eight.
+ */
+export const zSuggestPlacesResponse = z.array(zPlaceSuggestion).register(z.globalRegistry, {
+    description: 'Matching places, at most eight.'
+});
+
+export const zFindNearestPlaceQuery = z.object({
+    lat: z.number(),
+    lng: z.number()
+});
+
+/**
+ * The nearest place.
+ */
+export const zFindNearestPlaceResponse = zPlace;
+
+export const zLookupPincodePath = z.object({
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/)
+});
+
+/**
+ * The place that pincode belongs to.
+ */
+export const zLookupPincodeResponse = zPlace;
 
 /**
  * Every active SKU.

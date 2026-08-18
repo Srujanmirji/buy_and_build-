@@ -275,6 +275,22 @@ export type ListingSearchResult = {
     total: number;
 };
 
+export type Place = {
+    pincode: string;
+    district: string;
+    state: string;
+    latitude?: number | null;
+    longitude?: number | null;
+    isDeliverable: boolean;
+};
+
+export type PlaceSuggestion = Place & {
+    /**
+     * Ready to show in a dropdown.
+     */
+    label: string;
+};
+
 export type Sku = {
     id: string;
     skuCode: string;
@@ -884,6 +900,87 @@ export type GetPublicListingResponses = {
 };
 
 export type GetPublicListingResponse = GetPublicListingResponses[keyof GetPublicListingResponses];
+
+export type SuggestPlacesData = {
+    body?: never;
+    path?: never;
+    query: {
+        q: string;
+    };
+    url: '/v1/geo/suggest';
+};
+
+export type SuggestPlacesResponses = {
+    /**
+     * Matching places, at most eight.
+     */
+    200: Array<PlaceSuggestion>;
+};
+
+export type SuggestPlacesResponse = SuggestPlacesResponses[keyof SuggestPlacesResponses];
+
+export type FindNearestPlaceData = {
+    body?: never;
+    path?: never;
+    query: {
+        lat: number;
+        lng: number;
+    };
+    url: '/v1/geo/nearest';
+};
+
+export type FindNearestPlaceErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type FindNearestPlaceError = FindNearestPlaceErrors[keyof FindNearestPlaceErrors];
+
+export type FindNearestPlaceResponses = {
+    /**
+     * The nearest place.
+     */
+    200: Place;
+};
+
+export type FindNearestPlaceResponse = FindNearestPlaceResponses[keyof FindNearestPlaceResponses];
+
+export type LookupPincodeData = {
+    body?: never;
+    path: {
+        pincode: string;
+    };
+    query?: never;
+    url: '/v1/geo/pincodes/{pincode}';
+};
+
+export type LookupPincodeErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type LookupPincodeError = LookupPincodeErrors[keyof LookupPincodeErrors];
+
+export type LookupPincodeResponses = {
+    /**
+     * The place that pincode belongs to.
+     */
+    200: Place;
+};
+
+export type LookupPincodeResponse = LookupPincodeResponses[keyof LookupPincodeResponses];
 
 export type ListSkusData = {
     body?: never;
