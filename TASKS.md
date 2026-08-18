@@ -140,8 +140,6 @@ Not scheduled, but real, and easier to fix now than after launch.
       they decide what every customer is charged.
 - [ ] **No error reporting.** `ErrorBoundary` has a TODO where Sentry should be.
       Production failures are currently invisible.
-- [ ] **`Footer.tsx` is 892 lines** of hand-written links — a data array and a
-      `.map()` would be roughly 150.
 - [ ] **Five types model one ad** across the four ad subsystems, with different
       field names for the same concept.
 - [ ] **Two sidebar ad components are byte-identical** apart from a border
