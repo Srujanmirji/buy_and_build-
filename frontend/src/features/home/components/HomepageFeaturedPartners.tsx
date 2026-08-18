@@ -36,7 +36,7 @@ export function HomepageFeaturedPartners({ campaigns }: HomepageFeaturedPartners
             <a
               key={partner.id}
               href={partner.destination}
-              className="group bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-md transition-all flex flex-col items-center text-center space-y-3 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary-container"
+              className="group bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm hover:shadow-md transition-all flex flex-col items-center text-center space-y-3 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary-container"
             >
               {partner.image && (
                 <div className="w-16 h-16 rounded-xl overflow-hidden bg-slate-100 border border-slate-200/60 shrink-0">

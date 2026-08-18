@@ -83,7 +83,7 @@ export function AgentPropertyPreviewPage() {
             alt={listing.basicDetails.title}
             className="w-full h-[400px] object-cover"
           />
-          <div className="absolute bottom-4 left-4 bg-slate-900/80 backdrop-blur-xs text-white text-xs font-bold px-3 py-1.5 rounded-xl border border-white/20">
+          <div className="absolute bottom-4 left-4 bg-slate-900/80 backdrop-blur-sm text-white text-xs font-bold px-3 py-1.5 rounded-xl border border-white/20">
             📷 {listing.media.photos.length || 1} Property Photos
           </div>
         </div>
@@ -91,7 +91,7 @@ export function AgentPropertyPreviewPage() {
         {/* Title, Locality & Pricing Row */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-8 space-y-6">
-            <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-3 shadow-xs">
+            <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-3 shadow-sm">
               <div className="flex items-center gap-2">
                 <Badge variant="primary" className="bg-amber-500 text-brand-ink font-black uppercase">
                   FOR {listing.purpose.toUpperCase()}
@@ -120,7 +120,7 @@ export function AgentPropertyPreviewPage() {
             </div>
 
             {/* Property Key Specs */}
-            <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-4 shadow-xs">
+            <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-4 shadow-sm">
               <h3 className="font-heading font-bold text-base text-slate-900">Property Overview</h3>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-medium">
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
@@ -151,7 +151,7 @@ export function AgentPropertyPreviewPage() {
             </div>
 
             {/* Description */}
-            <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-3 shadow-xs">
+            <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-3 shadow-sm">
               <h3 className="font-heading font-bold text-base text-slate-900">Description</h3>
               <p className="text-xs text-slate-700 font-medium leading-relaxed whitespace-pre-line">
                 {listing.basicDetails.description || 'No description provided.'}
@@ -159,7 +159,7 @@ export function AgentPropertyPreviewPage() {
             </div>
 
             {/* Amenities */}
-            <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-3 shadow-xs">
+            <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-3 shadow-sm">
               <h3 className="font-heading font-bold text-base text-slate-900">
                 Amenities &amp; Features
               </h3>

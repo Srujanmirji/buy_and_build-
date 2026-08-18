@@ -136,12 +136,6 @@ Not scheduled, but real, and easier to fix now than after launch.
 - [ ] **Materials still browse from fixtures.** The catalogue API exists and
       checkout uses it, but `MaterialsPage` still lists the hard-coded twelve.
       Adding a SKU means editing code.
-- [ ] **122 Tailwind classes silently do nothing.** `shadow-xs` (90),
-      `shadow-2xs` (26) and `backdrop-blur-xs` (6) across 33 files are Tailwind
-      v4 names; this project is on v3.4, where they emit no CSS at all —
-      verified against the built stylesheet. Every one is a shadow or blur the
-      designer intended and nobody is seeing. The v3 spellings are `shadow-sm`,
-      `shadow-sm`/none and `backdrop-blur-sm`.
 - [ ] **No error reporting.** `ErrorBoundary` has a TODO where Sentry should be.
       Production failures are currently invisible.
 - [ ] **`Footer.tsx` is 892 lines** of hand-written links — a data array and a

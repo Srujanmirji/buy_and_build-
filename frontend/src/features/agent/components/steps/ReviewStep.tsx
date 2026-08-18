@@ -82,7 +82,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
       {/* Summary Sections */}
       <div className="space-y-6">
         {/* Section 1: Agent Type */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-2">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
               <span className="font-bold text-slate-900 text-sm">1. Agent Profile Type</span>
@@ -107,7 +107,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
         </div>
 
         {/* Section 2: Account */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-2">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <span className="font-bold text-slate-900 text-sm">
               2. Account &amp; Verification Contact
@@ -145,7 +145,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
         </div>
 
         {/* Section 3 & 4: Personal & Identity (Masked) */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
               <span className="font-bold text-slate-900 text-sm">
@@ -186,7 +186,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
         </div>
 
         {/* Section 5: Professional Details */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <span className="font-bold text-slate-900 text-sm">
               5. Professional Details &amp; Localities
@@ -248,7 +248,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
         </div>
 
         {/* Section 6: Agency Information */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-2">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <span className="font-bold text-slate-900 text-sm">6. Agency Details</span>
             <button
@@ -424,7 +424,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
 
       {/* Submission Confirmation Modal */}
       {showConfirmModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 border border-slate-200 shadow-2xl animate-in fade-in zoom-in-95">
             <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl font-bold">
               🚀

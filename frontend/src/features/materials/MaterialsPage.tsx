@@ -195,7 +195,7 @@ export function MaterialsPage() {
       </div>
 
       {/* Primary Header & Search Bar */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 md:px-8 py-3 flex flex-col md:flex-row items-center justify-between gap-4">
           {/* Logo & Delivery Location Tag */}
           <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-start">
@@ -222,7 +222,7 @@ export function MaterialsPage() {
 
           {/* Search Bar Input */}
           <div className="w-full md:max-w-xl relative">
-            <div className="flex items-center gap-2 bg-slate-100 rounded-2xl px-4 py-2.5 border border-slate-200 focus-within:border-brand-ink focus-within:bg-white transition-all shadow-xs">
+            <div className="flex items-center gap-2 bg-slate-100 rounded-2xl px-4 py-2.5 border border-slate-200 focus-within:border-brand-ink focus-within:bg-white transition-all shadow-sm">
               <span className="text-slate-400 text-sm">🔍</span>
               <input
                 type="text"
@@ -510,7 +510,7 @@ export function MaterialsPage() {
         {/* Right Product Grid Area */}
         <main className="lg:col-span-9 space-y-6">
           {/* Top Results Toolbar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-3xl border border-slate-200 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-3xl border border-slate-200 shadow-sm">
             <div>
               <h3 className="font-heading font-black text-base text-slate-900">
                 Buy N Build Direct Material Catalog
@@ -591,7 +591,7 @@ export function MaterialsPage() {
                     key={`${prod.id}-${itemIdx}`}
                     className={`bg-white rounded-3xl border overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow group ${
                       isSponsored
-                        ? 'border-amber-300/80 shadow-xs bg-amber-50/10'
+                        ? 'border-amber-300/80 shadow-sm bg-amber-50/10'
                         : 'border-slate-200/90 shadow-sm'
                     }`}
                   >
@@ -603,7 +603,7 @@ export function MaterialsPage() {
                         </div>
                       ) : (
                         prod.badge && (
-                          <span className="absolute top-3 left-3 z-10 bg-brand-ink text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-xs">
+                          <span className="absolute top-3 left-3 z-10 bg-brand-ink text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm">
                             {prod.badge}
                           </span>
                         )
@@ -711,7 +711,7 @@ export function MaterialsPage() {
                             <button
                               type="button"
                               onClick={() => addToCart(prod, -1)}
-                              className="w-9 h-9 rounded-xl bg-white font-black text-slate-800 shadow-xs hover:bg-slate-50 cursor-pointer text-sm"
+                              className="w-9 h-9 rounded-xl bg-white font-black text-slate-800 shadow-sm hover:bg-slate-50 cursor-pointer text-sm"
                             >
                               -
                             </button>
@@ -721,7 +721,7 @@ export function MaterialsPage() {
                             <button
                               type="button"
                               onClick={() => addToCart(prod, 1)}
-                              className="w-9 h-9 rounded-xl bg-white font-black text-slate-800 shadow-xs hover:bg-slate-50 cursor-pointer text-sm"
+                              className="w-9 h-9 rounded-xl bg-white font-black text-slate-800 shadow-sm hover:bg-slate-50 cursor-pointer text-sm"
                             >
                               +
                             </button>
@@ -730,7 +730,7 @@ export function MaterialsPage() {
                           <button
                             type="button"
                             onClick={() => addToCart(prod, prod.minOrderQty || 1)}
-                            className="w-full bg-brand-ink hover:bg-slate-950 text-white font-black text-xs py-3 rounded-2xl transition-colors shadow-xs flex items-center justify-center gap-2 cursor-pointer border-none"
+                            className="w-full bg-brand-ink hover:bg-slate-950 text-white font-black text-xs py-3 rounded-2xl transition-colors shadow-sm flex items-center justify-center gap-2 cursor-pointer border-none"
                           >
                             <span>🛒</span>
                             <span>Add to Order</span>
@@ -770,7 +770,7 @@ export function MaterialsPage() {
 
       {/* Slide-over Cart Drawer */}
       {isCartDrawerOpen && (
-        <div className="fixed inset-0 z-50 overflow-hidden bg-slate-900/60 backdrop-blur-xs flex justify-end">
+        <div className="fixed inset-0 z-50 overflow-hidden bg-slate-900/60 backdrop-blur-sm flex justify-end">
           <div className="bg-white w-full max-w-md h-full shadow-2xl flex flex-col justify-between transform transition-transform animate-in slide-in-from-right duration-200">
             {/* Drawer Header */}
             <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">

@@ -29,7 +29,7 @@ export function ServiceSponsoredStrip({ campaigns, onSelectCampaign }: ServiceSp
         {activeCampaigns.slice(0, 3).map((campaign) => (
           <div
             key={campaign.id}
-            className="snap-start shrink-0 w-[85vw] sm:w-[320px] md:w-auto bg-white rounded-2xl border border-amber-300/80 shadow-xs p-5 flex flex-col justify-between hover:shadow-md transition-all space-y-4"
+            className="snap-start shrink-0 w-[85vw] sm:w-[320px] md:w-auto bg-white rounded-2xl border border-amber-300/80 shadow-sm p-5 flex flex-col justify-between hover:shadow-md transition-all space-y-4"
           >
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">

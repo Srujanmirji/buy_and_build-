@@ -235,7 +235,7 @@ export function PropertiesPage() {
       </div>
 
       {/* Quick Filter Pills Bar */}
-      <div className="bg-white border-b border-slate-200 py-3 px-4 md:px-8 sticky top-16 z-30 shadow-xs">
+      <div className="bg-white border-b border-slate-200 py-3 px-4 md:px-8 sticky top-16 z-30 shadow-sm">
         <div className="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto scrollbar-none">
           <span className="text-xs font-extrabold text-slate-400 uppercase tracking-wider shrink-0 mr-1">
             Quick Filters:
@@ -249,7 +249,7 @@ export function PropertiesPage() {
                 onClick={() => setActiveCategoryFilter(isSelected ? 'All' : pill.label)}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer border shrink-0 flex items-center gap-1.5 ${
                   isSelected
-                    ? 'bg-brand-ink text-white border-brand-ink shadow-xs'
+                    ? 'bg-brand-ink text-white border-brand-ink shadow-sm'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                 }`}
               >
@@ -269,7 +269,7 @@ export function PropertiesPage() {
         {/* Left Column: Real Estate Listings Cards */}
         <main className="lg:col-span-8 space-y-6">
           {/* Results Header Control Strip */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm">
             <div>
               <h3 className="font-heading font-extrabold text-lg text-slate-900">
                 Properties for Sale in {selectedCity}
@@ -291,7 +291,7 @@ export function PropertiesPage() {
                   onClick={() => setViewMode('list')}
                   className={`px-3 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
                     viewMode === 'list'
-                      ? 'bg-white text-slate-900 shadow-xs font-black'
+                      ? 'bg-white text-slate-900 shadow-sm font-black'
                       : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
@@ -303,7 +303,7 @@ export function PropertiesPage() {
                   onClick={() => setViewMode('map')}
                   className={`px-3 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
                     viewMode === 'map'
-                      ? 'bg-white text-slate-900 shadow-xs font-black'
+                      ? 'bg-white text-slate-900 shadow-sm font-black'
                       : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
@@ -374,7 +374,7 @@ export function PropertiesPage() {
           {/* Property Card 3: Unlock Premium Owner Listings */}
           <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 flex flex-col md:flex-row items-center justify-between gap-6 hover:shadow-md transition-shadow">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center text-2xl shrink-0 shadow-xs">
+              <div className="w-14 h-14 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center text-2xl shrink-0 shadow-sm">
                 🔒
               </div>
               <div className="space-y-1">
@@ -389,7 +389,7 @@ export function PropertiesPage() {
 
             <button
               type="button"
-              className="bg-amber-400 hover:bg-amber-500 text-brand-ink font-black text-xs px-6 py-3 rounded-xl transition-colors shadow-xs cursor-pointer border-none shrink-0"
+              className="bg-amber-400 hover:bg-amber-500 text-brand-ink font-black text-xs px-6 py-3 rounded-xl transition-colors shadow-sm cursor-pointer border-none shrink-0"
             >
               👑 Get Premium Access
             </button>

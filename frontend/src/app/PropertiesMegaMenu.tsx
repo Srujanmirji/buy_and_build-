@@ -70,7 +70,7 @@ export function PropertiesMegaMenu({ selectedCity, isOpen, onClose }: Properties
                 onClick={() => setActiveTab(tab.key)}
                 className={`flex items-center gap-1.5 px-4 py-2 rounded-t-lg text-sm font-extrabold transition-all cursor-pointer border-t-2 ${
                   isActive
-                    ? 'border-amber-500 bg-amber-50/60 text-amber-700 shadow-xs'
+                    ? 'border-amber-500 bg-amber-50/60 text-amber-700 shadow-sm'
                     : 'border-transparent text-slate-700 hover:text-amber-600 hover:bg-slate-50'
                 }`}
               >

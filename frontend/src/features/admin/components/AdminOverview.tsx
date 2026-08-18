@@ -22,13 +22,13 @@ export function AdminOverview({ metrics: _metrics, onNavigateTab }: AdminOvervie
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 shadow-xs">
+          <div className="flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 shadow-sm">
             <span>📅</span>
             <span>Last 30 Days</span>
           </div>
           <button
             type="button"
-            className="px-4 py-2 bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs rounded-xl transition-colors shadow-xs cursor-pointer border-none"
+            className="px-4 py-2 bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs rounded-xl transition-colors shadow-sm cursor-pointer border-none"
           >
             Export Report
           </button>

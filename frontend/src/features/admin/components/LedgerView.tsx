@@ -21,7 +21,7 @@ export function LedgerView() {
           </button>
           <button
             type="button"
-            className="px-4 py-2 bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs rounded-xl transition-colors shadow-xs cursor-pointer border-none flex items-center gap-1.5"
+            className="px-4 py-2 bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs rounded-xl transition-colors shadow-sm cursor-pointer border-none flex items-center gap-1.5"
           >
             <span>📥</span>
             <span>Export CSV</span>

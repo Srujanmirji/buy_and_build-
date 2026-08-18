@@ -23,7 +23,7 @@ export function AuditLogView({ logs: _logs }: AuditLogViewProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
-          <div className="flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-700 shadow-2xs">
+          <div className="flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-700 shadow-sm">
             <span>📅</span>
             <span>Last 7 Days</span>
           </div>
@@ -38,7 +38,7 @@ export function AuditLogView({ logs: _logs }: AuditLogViewProps) {
 
           <button
             type="button"
-            className="px-4 py-2 bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs rounded-xl transition-colors shadow-xs cursor-pointer border-none flex items-center gap-1.5"
+            className="px-4 py-2 bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs rounded-xl transition-colors shadow-sm cursor-pointer border-none flex items-center gap-1.5"
           >
             <span>📥</span>
             <span>Export CSV</span>

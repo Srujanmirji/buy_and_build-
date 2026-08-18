@@ -203,7 +203,7 @@ export function ServicesPage() {
             <div className="pt-4 z-10">
               <button
                 type="button"
-                className="bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs px-4 py-2 rounded-xl transition-colors shadow-xs cursor-pointer border-none"
+                className="bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs px-4 py-2 rounded-xl transition-colors shadow-sm cursor-pointer border-none"
               >
                 Apply Now →
               </button>
@@ -219,21 +219,21 @@ export function ServicesPage() {
           </div>
 
           {/* Card 2: B2B Quick Quotes */}
-          <div className="md:col-span-2 bg-brand-ink rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-xs border border-emerald-950">
+          <div className="md:col-span-2 bg-brand-ink rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-sm border border-emerald-950">
             <div>
               <span className="font-black text-xl tracking-tight block">B2B</span>
               <span className="text-xs font-semibold text-emerald-200 block">Quick Quotes</span>
             </div>
             <button
               type="button"
-              className="bg-white/20 hover:bg-white/30 backdrop-blur-xs text-white text-[11px] font-bold px-3 py-1 rounded-lg self-start cursor-pointer border-none"
+              className="bg-white/20 hover:bg-white/30 backdrop-blur-sm text-white text-[11px] font-bold px-3 py-1 rounded-lg self-start cursor-pointer border-none"
             >
               Explore &gt;
             </button>
           </div>
 
           {/* Card 3: Repairs & Services */}
-          <div className="md:col-span-2 bg-slate-900 rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-xs">
+          <div className="md:col-span-2 bg-slate-900 rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-sm">
             <img
               src="/repairs_technician_banner.jpg"
               alt="Repairs"
@@ -251,7 +251,7 @@ export function ServicesPage() {
           </div>
 
           {/* Card 4: Real Estate */}
-          <div className="md:col-span-2 bg-gradient-to-b from-brand-ink to-emerald-900 rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-xs">
+          <div className="md:col-span-2 bg-gradient-to-b from-brand-ink to-emerald-900 rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-sm">
             <img
               src="/lodha_bellevue.jpg"
               alt="Real Estate"
@@ -267,7 +267,7 @@ export function ServicesPage() {
           </div>
 
           {/* Card 5: Contractors */}
-          <div className="md:col-span-2 bg-gradient-to-b from-emerald-800 to-teal-900 rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-xs">
+          <div className="md:col-span-2 bg-gradient-to-b from-emerald-800 to-teal-900 rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-sm">
             <img
               src="/trade_contractor_banner.jpg"
               alt="Contractors"
@@ -288,7 +288,7 @@ export function ServicesPage() {
 
       {/* Iconic Category Grid (20 Items) */}
       <div className="max-w-7xl mx-auto px-4 md:px-8 pt-10">
-        <div className="bg-white rounded-3xl border border-slate-200/90 p-6 shadow-xs space-y-6">
+        <div className="bg-white rounded-3xl border border-slate-200/90 p-6 shadow-sm space-y-6">
           <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-10 gap-4 text-center">
             {categoryIcons.map((item) => {
               const isSelected = activeCategory === item.label;
@@ -303,7 +303,7 @@ export function ServicesPage() {
                       : 'hover:bg-slate-50'
                   }`}
                 >
-                  <div className="w-13 h-13 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center text-2xl shadow-2xs">
+                  <div className="w-13 h-13 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center text-2xl shadow-sm">
                     {item.icon}
                   </div>
                   <span className="text-[11px] font-bold text-slate-700 leading-tight">
@@ -419,7 +419,7 @@ export function ServicesPage() {
           {/* Directory Insights & Ad Sidebar */}
           <aside className="lg:col-span-4 space-y-6">
             {/* Widget: Directory Stats */}
-            <div className="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-xs space-y-4">
+            <div className="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-sm space-y-4">
               <div className="border-b border-slate-100 pb-3">
                 <h4 className="font-heading font-extrabold text-base text-slate-900 flex items-center gap-2">
                   <span>📊</span>

@@ -134,9 +134,9 @@ export function UserOnboardingWizard({
   return (
     <div className="max-w-2xl mx-auto py-6" data-testid="user-onboarding-wizard">
       {/* Wizard Progress Indicator Header */}
-      <div className="mb-6 bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex items-center justify-between">
+      <div className="mb-6 bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <span className="w-9 h-9 rounded-full bg-amber-500 text-brand-ink font-black text-sm flex items-center justify-center shadow-xs">
+          <span className="w-9 h-9 rounded-full bg-amber-500 text-brand-ink font-black text-sm flex items-center justify-center shadow-sm">
             {currentStep}
           </span>
           <div>
@@ -354,7 +354,7 @@ export function UserOnboardingWizard({
                     onClick={() => toggleCategory(item.id)}
                     className={`p-3 rounded-xl border text-xs font-extrabold text-left flex items-center gap-2 transition-all cursor-pointer ${
                       isSelected
-                        ? 'border-amber-500 bg-amber-500 text-brand-ink shadow-xs'
+                        ? 'border-amber-500 bg-amber-500 text-brand-ink shadow-sm'
                         : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
                     }`}
                   >
@@ -439,7 +439,7 @@ export function UserOnboardingWizard({
         {/* Step 5: Completion & Customized Gateway */}
         {currentStep === 5 && (
           <div className="space-y-6 text-center py-2">
-            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-800 text-3xl font-black mx-auto flex items-center justify-center shadow-xs">
+            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-800 text-3xl font-black mx-auto flex items-center justify-center shadow-sm">
               ✓
             </div>
 
@@ -540,7 +540,7 @@ export function UserOnboardingWizard({
               size="sm"
               onClick={handleNext}
               isLoading={isSaving}
-              className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-6 border-none shadow-xs"
+              className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-6 border-none shadow-sm"
             >
               {currentStep === 4 ? 'Review & Complete →' : 'Continue →'}
             </Button>

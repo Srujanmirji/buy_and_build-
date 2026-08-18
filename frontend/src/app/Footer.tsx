@@ -842,7 +842,7 @@ export function Footer() {
           </div>
           <Link
             to="/support"
-            className="bg-amber-500 hover:bg-amber-600 text-brand-ink text-xs font-black px-5 py-2.5 rounded-xl transition-all shadow-xs whitespace-nowrap cursor-pointer hover:scale-102 w-full sm:w-auto text-center"
+            className="bg-amber-500 hover:bg-amber-600 text-brand-ink text-xs font-black px-5 py-2.5 rounded-xl transition-all shadow-sm whitespace-nowrap cursor-pointer hover:scale-102 w-full sm:w-auto text-center"
           >
             Visit Support &amp; Help Center →
           </Link>

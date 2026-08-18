@@ -133,7 +133,7 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
   return (
     <div className="bg-slate-50 min-h-screen pb-24 md:pb-12" data-testid="agent-onboarding-shell">
       {/* Header Bar */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link
@@ -169,7 +169,7 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
       {/* Draft Saved Notification Toast */}
       {isSavedNoticeOpen && (
         <div className="max-w-7xl mx-auto px-4 mt-4">
-          <div className="p-3 bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs font-bold rounded-xl flex items-center justify-between shadow-xs">
+          <div className="p-3 bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs font-bold rounded-xl flex items-center justify-between shadow-sm">
             <span className="flex items-center gap-2">
               <span>✓</span> Progress saved to LocalStorage! You can safely close or refresh your
               browser.
@@ -186,7 +186,7 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
       )}
 
       {/* Mobile Compact Progress Header */}
-      <div className="md:hidden bg-white border-b border-slate-200 px-4 py-3 sticky top-16 z-20 shadow-2xs">
+      <div className="md:hidden bg-white border-b border-slate-200 px-4 py-3 sticky top-16 z-20 shadow-sm">
         <div className="flex items-center justify-between text-xs font-bold text-slate-800 mb-1.5">
           <span>
             Step {currentIndex + 1} of {visibleSteps.length}: {currentStep.shortTitle}
@@ -207,7 +207,7 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Progress Sidebar (Desktop) */}
         <aside className="hidden lg:block lg:col-span-3 space-y-6">
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
             <div className="border-b border-slate-100 pb-3">
               <h3 className="font-heading font-black text-sm text-slate-900">Onboarding Steps</h3>
               <p className="text-[11px] text-slate-500 mt-0.5">
@@ -227,7 +227,7 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
                     onClick={() => onNavigateStep(step.id)}
                     className={`w-full text-left p-2.5 rounded-xl text-xs font-bold flex items-center gap-3 transition-colors cursor-pointer ${
                       isActive
-                        ? 'bg-amber-500 text-brand-ink font-black shadow-xs'
+                        ? 'bg-amber-500 text-brand-ink font-black shadow-sm'
                         : isCompleted
                           ? 'bg-emerald-50/60 text-emerald-900 hover:bg-emerald-100/60'
                           : 'text-slate-600 hover:bg-slate-100'
@@ -273,7 +273,7 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
 
       {/* Unsaved Changes Confirmation Modal */}
       {showExitConfirm && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 border border-slate-200 shadow-2xl animate-in fade-in zoom-in-95">
             <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-2xl font-bold">
               ⚠️

@@ -26,7 +26,7 @@ export function UsersManager() {
           </button>
           <button
             type="button"
-            className="px-4 py-2 bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs rounded-xl transition-colors shadow-xs cursor-pointer border-none"
+            className="px-4 py-2 bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs rounded-xl transition-colors shadow-sm cursor-pointer border-none"
           >
             Export Data
           </button>
@@ -93,7 +93,7 @@ export function UsersManager() {
                 onClick={() => setUserFilter('all')}
                 className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
                   userFilter === 'all'
-                    ? 'bg-white text-slate-900 font-extrabold shadow-xs'
+                    ? 'bg-white text-slate-900 font-extrabold shadow-sm'
                     : 'text-slate-500'
                 }`}
               >
@@ -104,7 +104,7 @@ export function UsersManager() {
                 onClick={() => setUserFilter('buyers')}
                 className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
                   userFilter === 'buyers'
-                    ? 'bg-white text-slate-900 font-extrabold shadow-xs'
+                    ? 'bg-white text-slate-900 font-extrabold shadow-sm'
                     : 'text-slate-500'
                 }`}
               >
@@ -115,7 +115,7 @@ export function UsersManager() {
                 onClick={() => setUserFilter('sellers')}
                 className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
                   userFilter === 'sellers'
-                    ? 'bg-white text-slate-900 font-extrabold shadow-xs'
+                    ? 'bg-white text-slate-900 font-extrabold shadow-sm'
                     : 'text-slate-500'
                 }`}
               >
@@ -130,7 +130,7 @@ export function UsersManager() {
               onClick={() => setSelectedUser('USR-9982')}
               className={`p-4 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-4 ${
                 selectedUser === 'USR-9982'
-                  ? 'bg-emerald-50/60 border-brand-ink shadow-xs'
+                  ? 'bg-emerald-50/60 border-brand-ink shadow-sm'
                   : 'bg-white border-slate-200/80 hover:bg-slate-50'
               }`}
             >
@@ -162,7 +162,7 @@ export function UsersManager() {
               onClick={() => setSelectedUser('USR-8741')}
               className={`p-4 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-4 ${
                 selectedUser === 'USR-8741'
-                  ? 'bg-emerald-50/60 border-brand-ink shadow-xs'
+                  ? 'bg-emerald-50/60 border-brand-ink shadow-sm'
                   : 'bg-white border-slate-200/80 hover:bg-slate-50'
               }`}
             >
@@ -193,7 +193,7 @@ export function UsersManager() {
               onClick={() => setSelectedUser('USR-5542')}
               className={`p-4 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-4 ${
                 selectedUser === 'USR-5542'
-                  ? 'bg-emerald-50/60 border-brand-ink shadow-xs'
+                  ? 'bg-emerald-50/60 border-brand-ink shadow-sm'
                   : 'bg-white border-slate-200/80 hover:bg-slate-50'
               }`}
             >

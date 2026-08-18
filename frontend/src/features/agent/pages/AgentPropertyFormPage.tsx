@@ -165,7 +165,7 @@ export function AgentPropertyFormPage() {
     >
       <div className="space-y-6" data-testid="agent-property-form">
         {/* Step Progress Header */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Badge variant="primary" className="bg-amber-500 text-brand-ink font-black">
