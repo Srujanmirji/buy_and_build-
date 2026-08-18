@@ -2,17 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { placeLabel, useSelectedPlace } from '../lib/locationStore';
 import { LocationPickerModal } from './LocationPickerModal';
-
-function BrandMark() {
-  return (
-    <span
-      aria-hidden="true"
-      className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-primary-container font-heading text-sm font-extrabold text-white shadow-[0_4px_12px_rgba(255,110,66,0.2)] sm:h-8 sm:w-8"
-    >
-      N
-    </span>
-  );
-}
+import { BrandLogo } from './BrandLogo';
 
 function LocationIcon() {
   return (
@@ -50,13 +40,7 @@ export function MobileHeader() {
 
   return (
     <header className="sticky top-0 z-40 flex h-14 w-full items-center justify-between border-b border-outline-variant bg-white/95 px-3 backdrop-blur-xl sm:h-16 sm:px-4 md:hidden">
-      <Link
-        to="/"
-        className="flex shrink-0 items-center gap-1.5 whitespace-nowrap font-heading text-base font-extrabold tracking-[-0.035em] text-brand-ink sm:gap-2 sm:text-lg"
-      >
-        <BrandMark />
-        <span className="whitespace-nowrap">Buy N Build</span>
-      </Link>
+      <BrandLogo compact />
 
       <div className="flex min-w-0 items-center gap-1 sm:gap-2">
         <button

@@ -2,20 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { Button } from '@buybuild/ui/Button';
 import { placeLabel, useSelectedPlace } from '../lib/locationStore';
+import { BrandLogo } from './BrandLogo';
 import { useSession } from '../lib/sessionStore';
 import { LocationPickerModal } from './LocationPickerModal';
 import { PropertiesMegaMenu } from './PropertiesMegaMenu';
-
-function BrandMark() {
-  return (
-    <span
-      aria-hidden="true"
-      className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] bg-primary-container font-heading text-lg font-extrabold text-white shadow-[0_6px_16px_rgba(255,110,66,0.22)]"
-    >
-      N
-    </span>
-  );
-}
 
 function LocationIcon() {
   return (
@@ -74,14 +64,7 @@ export function Header() {
       <div className="mx-auto flex h-[72px] w-full max-w-[1440px] items-center justify-between gap-8 px-8 lg:px-10 xl:px-14">
         {/* Left: Brand */}
         <div className="flex items-center gap-6 shrink-0">
-          <Link
-            to="/"
-            aria-label="Buy N Build"
-            className="flex shrink-0 items-center gap-2.5 whitespace-nowrap font-heading text-xl font-extrabold tracking-[-0.035em] text-brand-ink lg:text-2xl"
-          >
-            <BrandMark />
-            <span className="whitespace-nowrap leading-none">Buy N Build</span>
-          </Link>
+          <BrandLogo />
         </div>
 
         {/* Center: Primary Navigation Links */}
