@@ -11,7 +11,11 @@ import { SESSION_COOKIE, readSessionCookie } from './session-cookie.js';
 
 type Service = Pick<
   IdentityService,
-  'completeOnboarding' | 'getProfile' | 'updateProfile' | 'verifyMsg91AndCreateSession'
+  | 'completeOnboarding'
+  | 'getProfile'
+  | 'logout'
+  | 'updateProfile'
+  | 'verifyMsg91AndCreateSession'
 >;
 
 export function createIdentityRouter(service: Service): Router {
@@ -46,6 +50,18 @@ export function createIdentityRouter(service: Service): Router {
     }
 
     response.cookie(SESSION_COOKIE, result.sessionToken, cookie).status(200).json(result.response);
+  });
+
+  router.post('/logout', async (request, response) => {
+    await service.logout(readSessionCookie(request.get('cookie')));
+
+    // Cleared with the same attributes it was set with — a __Host- cookie is
+    // only removed by a Set-Cookie matching its path and security flags, so
+    // getting these wrong leaves the browser still holding the old one.
+    response
+      .clearCookie(SESSION_COOKIE, { httpOnly: true, path: '/', sameSite: 'lax', secure: true })
+      .status(204)
+      .end();
   });
 
   router.get('/me', async (request, response) => {

@@ -14,6 +14,7 @@ type Repository = Pick<
   | 'createSession'
   | 'findOrCreateVerifiedUser'
   | 'findProfile'
+  | 'revokeSession'
   | 'findUserBySessionToken'
   | 'updateProfile'
 >;
@@ -189,6 +190,19 @@ export class IdentityService {
       }
       throw error;
     }
+  }
+
+  /**
+   * Ends the current session.
+   *
+   * Deliberately silent about whether there was one to end: an endpoint that
+   * distinguished "revoked" from "no such session" would confirm to an attacker
+   * that a stolen token is still live. Signing out is also the one action that
+   * must never fail in a way that leaves the user apparently signed in.
+   */
+  async logout(sessionToken: string | undefined): Promise<void> {
+    if (!sessionToken) return;
+    await this.repository.revokeSession(hashSessionToken(sessionToken));
   }
 
   async requireAdmin(sessionToken: string | undefined) {

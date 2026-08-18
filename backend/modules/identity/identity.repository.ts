@@ -130,6 +130,21 @@ export class IdentityRepository {
     return row ?? null;
   }
 
+  /**
+   * Revokes one session by its token.
+   *
+   * Revoking rather than deleting: the row is the record that this session
+   * existed and when it ended, which is what an audit of "who was signed in on
+   * that device" needs. `findUserBySessionToken` already refuses a revoked row,
+   * so the token stops working the moment this returns.
+   */
+  async revokeSession(tokenHash: Buffer) {
+    await this.database
+      .update(sessions)
+      .set({ revokedAt: new Date() })
+      .where(and(eq(sessions.tokenHash, tokenHash), isNull(sessions.revokedAt)));
+  }
+
   async findProfile(userId: string) {
     const [row] = await this.database
       .select(SELECT_PROFILE)

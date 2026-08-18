@@ -2,9 +2,13 @@ import { useEffect } from 'react';
 import { Card } from '@buybuild/ui/Card';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
+import { useNavigate } from 'react-router';
 import { ProfileForm } from './components/ProfileForm';
+import { signOut } from '../../lib/sessionStore';
 
 export function AccountPage() {
+  const navigate = useNavigate();
+
   useEffect(() => {
     document.title = 'My Account — Buy N Build';
   }, []);
@@ -79,6 +83,31 @@ export function AccountPage() {
           ))}
         </div>
       </div>
+      {/*
+        A buyer previously had no way to sign out anywhere in the app — the
+        only Sign Out was in the agent workspace, and it was a link that did
+        not end the session.
+      */}
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="font-heading font-black text-base text-on-surface">Sign out</h2>
+            <p className="text-xs text-on-surface-variant font-semibold mt-0.5">
+              Ends this session everywhere it is used. Worth doing on a shared device.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            onClick={() => {
+              void signOut().then(() => navigate('/'));
+            }}
+            className="text-rose-700 border-rose-200 hover:bg-rose-50"
+          >
+            Sign out
+          </Button>
+        </div>
+      </Card>
+
     </div>
   );
 }

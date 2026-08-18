@@ -58,6 +58,25 @@ export function setSession(user: UserProfile, role: SessionRole = 'buyer'): void
   window.dispatchEvent(new Event(SESSION_CHANGED_EVENT));
 }
 
+/**
+ * Ends the session on the server, then locally.
+ *
+ * clearSession alone only forgets the browser's copy — the session cookie is
+ * HttpOnly and the server would still accept it, so "Sign Out" left the user
+ * signed in. The local clear happens whatever the request does: a network
+ * failure must not leave someone stuck in an account they asked to leave.
+ */
+export async function signOut(): Promise<void> {
+  try {
+    await fetch('/v1/auth/logout', { method: 'POST', credentials: 'include' });
+  } catch {
+    // Offline or the API is down. The server session outlives this, which is
+    // why it is also given a finite expiry.
+  } finally {
+    clearSession();
+  }
+}
+
 export function clearSession(): void {
   try {
     localStorage.removeItem(STORAGE_KEY);

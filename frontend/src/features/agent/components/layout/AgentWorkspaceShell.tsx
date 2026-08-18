@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import { AgentService } from '../../agentService';
+import { signOut } from '../../../../lib/sessionStore';
 
 interface AgentWorkspaceShellProps {
   title: string;
@@ -170,12 +171,19 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
               <span>📞</span> Help &amp; Support
             </Link>
 
-            <Link
-              to="/agent/login"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-rose-700 hover:bg-rose-50 transition-all"
+            {/*
+              Was a plain <Link>, which navigated and left the session intact —
+              hitting back put you straight back into the account.
+            */}
+            <button
+              type="button"
+              onClick={() => {
+                void signOut().then(() => navigate('/auth'));
+              }}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-rose-700 hover:bg-rose-50 transition-all cursor-pointer bg-transparent border-none text-left"
             >
-              <span>🚪</span> Sign Out
-            </Link>
+              <span aria-hidden="true">🚪</span> Sign Out
+            </button>
           </div>
         </aside>
 

@@ -84,6 +84,9 @@ test('identity service stores only a hash of the opaque session token', async ()
     async getProfile() {
       throw new Error('not used in this test');
     },
+    async logout() {
+      throw new Error('not used in this test');
+    },
     async updateProfile() {
       throw new Error('not used in this test');
     },
@@ -112,6 +115,9 @@ test('verification route sets a secure opaque session cookie', async () => {
       throw new Error('not used in this test');
     },
     async getProfile() {
+      throw new Error('not used in this test');
+    },
+    async logout() {
       throw new Error('not used in this test');
     },
     async updateProfile() {
@@ -173,6 +179,9 @@ test('verification route rejects invalid and malformed request bodies', async ()
       throw new Error('service should not be called');
     },
     async getProfile() {
+      throw new Error('service should not be called');
+    },
+    async logout() {
       throw new Error('service should not be called');
     },
     async updateProfile() {
@@ -308,4 +317,39 @@ test('reading a profile requires a session', async () => {
   });
 
   await assert.rejects(() => service.getProfile('bad-token'), /session has expired/i);
+});
+
+test('logging out revokes the session token itself, not just the cookie', async () => {
+  // The failure this guards: clearing the cookie while the token stays valid,
+  // so anyone who captured it is still signed in.
+  const revoked: Buffer[] = [];
+  const repository = {
+    async revokeSession(tokenHash: Buffer) {
+      revoked.push(tokenHash);
+    },
+  } as unknown as IdentityRepository;
+
+  await new IdentityService(repository, async () => '+919845012345').logout('a-real-token');
+
+  assert.equal(revoked.length, 1);
+  assert.deepEqual(
+    revoked[0],
+    createHash('sha256').update('a-real-token').digest(),
+    'the stored hash is revoked, never the raw token',
+  );
+});
+
+test('logging out without a session is silent rather than an error', async () => {
+  // Signing out must never fail in a way that leaves someone apparently signed
+  // in, and must not confirm whether a token was live.
+  let called = false;
+  const repository = {
+    async revokeSession() {
+      called = true;
+    },
+  } as unknown as IdentityRepository;
+
+  await new IdentityService(repository, async () => '+91').logout(undefined);
+
+  assert.equal(called, false);
 });

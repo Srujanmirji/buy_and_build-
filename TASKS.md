@@ -12,10 +12,11 @@ This file is the working order of play.
 In order. Each line says why it is where it is, because the order is the useful
 part — a list without one just becomes a pile.
 
-1. **[ ] Filters in the URL, on properties and services.** Both read filters
-   from React state, so a filtered page cannot be shared or indexed. AGENTS.md
-   already requires this, and for a marketplace those URLs are acquisition
-   traffic.
+1. **[ ] Services page → API, with filters that work.** Properties is done;
+   services is the same job. Its four filter controls are decoration — the
+   search box, the tabs and the category chips change nothing, and the page
+   renders hard-coded provider cards. `trades.providers` exists in the database
+   with no repository, service or routes.
 
 2. **[ ] Agent applications (KYC) → API.** The seven-step wizard writes to
    localStorage. `identity.agent_applications` is ready and waiting.
@@ -24,9 +25,6 @@ part — a list without one just becomes a pile.
 3. **[ ] Withdrawal payout execution.** The ledger records what is owed and an
    admin can mark a request paid, but no money moves. Needs Razorpay payouts,
    so it is gated on the client's KYC below.
-
-4. **[ ] `GET /v1/auth/me` and logout.** Both are specified in `openapi.yaml`
-   and neither is implemented. Sessions currently have no way to end.
 
 ---
 
@@ -81,6 +79,16 @@ All completed against fixtures and localStorage. Real data came later.
 - [x] **Admin role gate.** `requireAdmin` on every admin endpoint. There was no
       role check anywhere on the API before this — only a client-side guard
       that hid a button.
+- [x] **Signing out works.** It was a link that navigated: the session cookie
+      is HttpOnly, so the browser could not clear it and the server kept
+      accepting the token — pressing back put you back in the account. Logout
+      now revokes the token server-side, and a buyer has a sign-out at all,
+      which they previously did not.
+- [x] **Your own profile.** `GET`/`PATCH /v1/auth/me`. Phone, role and
+      onboarding status are not editable by the account that would benefit.
+- [x] **Location covers India.** Any district or pincode from the 19,586 the
+      database holds, or the browser's own position. It was five hard-coded
+      cities, and declining the GPS prompt silently moved you to Hubballi.
 - [x] **Orders are real.** Checkout places an order the server prices from its
       own catalogue and stores. It previously invented a reference in the
       browser and told nobody. The request carries SKU ids and quantities only —
