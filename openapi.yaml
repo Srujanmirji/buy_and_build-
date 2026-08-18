@@ -1120,11 +1120,9 @@ components:
           type: string
         pricePaise:
           type: integer
-          format: int64
           description: Integer paise. What the server will charge.
         mrpPaise:
           type: integer
-          format: int64
           nullable: true
         unit:
           type: string
@@ -1217,17 +1215,14 @@ components:
           type: string
         unitPricePaise:
           type: integer
-          format: int64
         gstRateBp:
           type: integer
         quantity:
           type: integer
         lineSubtotalPaise:
           type: integer
-          format: int64
         lineGstPaise:
           type: integer
-          format: int64
 
     Order:
       type: object
@@ -1272,16 +1267,12 @@ components:
           type: string
         subtotalPaise:
           type: integer
-          format: int64
         gstPaise:
           type: integer
-          format: int64
         deliveryPaise:
           type: integer
-          format: int64
         totalPaise:
           type: integer
-          format: int64
           description: Always equals subtotal + GST + delivery; enforced in the database.
         placedAt:
           type: string

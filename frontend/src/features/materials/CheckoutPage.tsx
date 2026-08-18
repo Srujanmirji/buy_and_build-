@@ -4,14 +4,10 @@ import { Button } from '@buybuild/ui/Button';
 import { Card } from '@buybuild/ui/Card';
 import { EmptyState } from '@buybuild/ui/EmptyState';
 import { formatINR } from '../../lib/formatters';
-import {
-  FREE_DELIVERY_THRESHOLD_PAISE,
-  clearCart,
-  getTotals,
-  removeFromCart,
-  setQuantity,
-  useCart,
-} from '../../lib/cartStore';
+import { clearCart, removeFromCart, setQuantity, useCart } from '../../lib/cartStore';
+import { fetchCatalogue, placeOrder } from '../orders/orders.client';
+import { FREE_DELIVERY_THRESHOLD_PAISE, priceCart } from '../orders/pricing';
+import type { Sku } from '@buybuild/contracts/types';
 
 const DELIVERY_SLOTS = [
   '60-Min Instant Express',
@@ -27,22 +23,19 @@ interface FormErrors {
   address?: string;
 }
 
-/**
- * Builds a quotable order reference.
- *
- * TODO: replace with the reference returned by the orders API once a backend
- * exists. Today this screen validates, computes totals and confirms locally,
- * matching how the other pre-backend flows in this app behave. No payment is
- * taken and no order is dispatched.
- */
-function buildOrderReference(): string {
-  const suffix = Math.floor(100000 + Math.random() * 900000);
-  return `BNB-ORD-${new Date().getFullYear()}-${suffix}`;
-}
-
 export function CheckoutPage() {
   const cart = useCart();
-  const totals = getTotals(cart);
+
+  /**
+   * Prices come from the server, not from the cart.
+   *
+   * The cart stores whole SKU objects captured whenever each item was added.
+   * The server bills from its own catalogue and ignores anything sent to it, so
+   * pricing the summary from the cart would show one number and charge another.
+   */
+  const [catalogue, setCatalogue] = useState<Sku[] | null>(null);
+  const [loadError, setLoadError] = useState('');
+  const totals = priceCart(cart, catalogue ?? []);
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -57,6 +50,17 @@ export function CheckoutPage() {
     document.title = 'Checkout — Buy N Build';
   }, []);
 
+  useEffect(() => {
+    fetchCatalogue()
+      .then((skus) => {
+        setCatalogue(skus);
+        setLoadError('');
+      })
+      .catch((error: unknown) => {
+        setLoadError(error instanceof Error ? error.message : 'Could not load current prices.');
+      });
+  }, []);
+
   const validate = (): FormErrors => {
     const next: FormErrors = {};
     if (!fullName.trim()) next.fullName = 'Please enter the name for this delivery';
@@ -68,17 +72,35 @@ export function CheckoutPage() {
     return next;
   };
 
-  const handlePlaceOrder = (event: React.FormEvent) => {
+  const handlePlaceOrder = async (event: React.FormEvent) => {
     event.preventDefault();
     const found = validate();
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
     setIsPlacing(true);
-    const reference = buildOrderReference();
-    setOrderRef(reference);
-    clearCart();
-    setIsPlacing(false);
+    setLoadError('');
+    try {
+      // Ids and quantities only. Every amount is the server's to decide, and it
+      // will refuse anything it cannot price from its own catalogue.
+      const order = await placeOrder({
+        items: totals.lines.map((line) => ({ skuId: line.skuId, quantity: line.quantity })),
+        deliveryName: fullName.trim(),
+        deliveryPhone: phone.trim().replace(/[-\s]/g, '').replace(/^\+91/, ''),
+        deliveryPincode: pincode.trim(),
+        deliveryAddress: address.trim(),
+        deliverySlot: slot,
+      });
+
+      // Cleared only after the server confirms. Clearing first would lose the
+      // basket on a failed request and leave nothing to retry with.
+      setOrderRef(order.orderCode);
+      clearCart();
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'Could not place your order.');
+    } finally {
+      setIsPlacing(false);
+    }
   };
 
   const inputClass =
@@ -166,7 +188,7 @@ export function CheckoutPage() {
         <div className="max-w-container-max mx-auto">
           <h1 className="font-heading font-black text-2xl sm:text-3xl text-on-surface">Checkout</h1>
           <p className="text-on-surface-variant text-sm mt-1">
-            {totals.itemCount} {totals.itemCount === 1 ? 'item' : 'items'} · scheduled site delivery
+            {cart.length} {cart.length === 1 ? 'item' : 'items'} · scheduled site delivery
           </p>
         </div>
       </header>
@@ -182,13 +204,26 @@ export function CheckoutPage() {
             </h2>
 
             <ul className="mt-4 space-y-3" data-testid="checkout-items">
-              {cart.map(({ sku, quantity }) => (
+              {cart.map(({ sku, quantity }) => {
+                // The priced line is what will be billed; the cart entry only
+                // supplies the controls' identity and the fallback name while
+                // the catalogue is still loading.
+                const line = totals.lines.find((entry) => entry.skuCode === sku.id);
+                const unitPricePaise = line?.unitPricePaise ?? sku.pricePaise;
+
+                return (
                 <li key={sku.id}>
                   <Card padding="none" className="p-4 flex flex-wrap items-center gap-4">
                     <div className="min-w-0 grow">
                       <p className="font-bold text-sm text-on-surface">{sku.name}</p>
                       <p className="text-xs text-on-surface-variant mt-0.5">
-                        {sku.brand} · {formatINR(sku.pricePaise)} per {sku.unit}
+                        {sku.brand} ·{' '}
+                        {line?.wasPricePaise !== undefined && (
+                          <s className="text-on-surface-variant/70">
+                            {formatINR(line.wasPricePaise)}
+                          </s>
+                        )}{' '}
+                        {formatINR(unitPricePaise)} per {sku.unit}
                       </p>
                     </div>
 
@@ -208,7 +243,7 @@ export function CheckoutPage() {
                     </div>
 
                     <p className="font-black text-sm text-on-surface w-24 text-right">
-                      {formatINR(sku.pricePaise * quantity)}
+                      {formatINR(unitPricePaise * quantity)}
                     </p>
 
                     <button
@@ -221,7 +256,8 @@ export function CheckoutPage() {
                     </button>
                   </Card>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           </section>
 
@@ -335,7 +371,7 @@ export function CheckoutPage() {
                 <dd className="font-bold text-on-surface">{formatINR(totals.subtotalPaise)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-on-surface-variant">GST (18%)</dt>
+                <dt className="text-on-surface-variant">GST</dt>
                 <dd className="font-bold text-on-surface">{formatINR(totals.gstPaise)}</dd>
               </div>
               <div className="flex justify-between">
@@ -361,14 +397,37 @@ export function CheckoutPage() {
               </p>
             )}
 
+            {totals.warnings.length > 0 && (
+              <ul
+                role="status"
+                data-testid="checkout-warnings"
+                className="mt-4 space-y-1.5 text-xs font-bold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-3"
+              >
+                {totals.warnings.map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
+            )}
+
+            {loadError && (
+              <p
+                role="alert"
+                data-testid="checkout-error"
+                className="mt-4 text-xs font-bold text-error bg-error-container/40 border border-error/30 rounded-xl p-3"
+              >
+                {loadError}
+              </p>
+            )}
+
             <Button
               type="submit"
               variant="primary"
               size="lg"
-              disabled={isPlacing}
+              disabled={isPlacing || catalogue === null || totals.lines.length === 0}
+              isLoading={isPlacing}
               className="w-full mt-5"
             >
-              Place order
+              {catalogue === null ? 'Loading prices…' : 'Place order'}
             </Button>
 
             <p className="text-xs text-on-surface-variant mt-3 leading-relaxed">

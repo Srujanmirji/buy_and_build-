@@ -261,10 +261,10 @@ export const zSku = z.object({
     ]),
     brand: z.string(),
     specification: z.string(),
-    pricePaise: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).register(z.globalRegistry, {
+    pricePaise: z.int().register(z.globalRegistry, {
         description: 'Integer paise. What the server will charge.'
     }),
-    mrpPaise: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).nullish(),
+    mrpPaise: z.int().nullish(),
     unit: z.string(),
     gstRateBp: z.int().register(z.globalRegistry, {
         description: 'GST in basis points — 1800 is 18%. Varies by category.'
@@ -300,11 +300,11 @@ export const zOrderItem = z.object({
     skuCode: z.string(),
     name: z.string(),
     unit: z.string(),
-    unitPricePaise: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    unitPricePaise: z.int(),
     gstRateBp: z.int(),
     quantity: z.int(),
-    lineSubtotalPaise: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    lineGstPaise: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
+    lineSubtotalPaise: z.int(),
+    lineGstPaise: z.int()
 }).register(z.globalRegistry, {
     description: 'A line as billed. Every field but skuId and quantity is a snapshot taken when the order was placed, so repricing the catalogue never alters it.'
 });
@@ -325,10 +325,10 @@ export const zOrder = z.object({
     deliveryPincode: z.string(),
     deliveryAddress: z.string(),
     deliverySlot: z.string(),
-    subtotalPaise: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    gstPaise: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    deliveryPaise: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    totalPaise: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).register(z.globalRegistry, {
+    subtotalPaise: z.int(),
+    gstPaise: z.int(),
+    deliveryPaise: z.int(),
+    totalPaise: z.int().register(z.globalRegistry, {
         description: 'Always equals subtotal + GST + delivery; enforced in the database.'
     }),
     placedAt: z.iso.datetime()

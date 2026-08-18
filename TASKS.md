@@ -12,25 +12,20 @@ This file is the working order of play.
 In order. Each line says why it is where it is, because the order is the useful
 part — a list without one just becomes a pile.
 
-1. **[ ] Orders → API.** Checkout takes an address, shows a total and issues a
-   reference that reaches nobody. This is the flow most likely to be demoed and
-   the most embarrassing to have working only in one browser.
-   _Needs: an `orders` schema; none exists yet._
-
-2. **[ ] Filters in the URL, on properties and services.** Both read filters
+1. **[ ] Filters in the URL, on properties and services.** Both read filters
    from React state, so a filtered page cannot be shared or indexed. AGENTS.md
    already requires this, and for a marketplace those URLs are acquisition
    traffic.
 
-3. **[ ] Agent applications (KYC) → API.** The seven-step wizard writes to
+2. **[ ] Agent applications (KYC) → API.** The seven-step wizard writes to
    localStorage. `identity.agent_applications` is ready and waiting.
    _Note: store Aadhaar last-4 only — never the full number._
 
-4. **[ ] Withdrawal payout execution.** The ledger records what is owed and an
+3. **[ ] Withdrawal payout execution.** The ledger records what is owed and an
    admin can mark a request paid, but no money moves. Needs Razorpay payouts,
    so it is gated on the client's KYC below.
 
-5. **[ ] `GET /v1/auth/me` and logout.** Both are specified in `openapi.yaml`
+4. **[ ] `GET /v1/auth/me` and logout.** Both are specified in `openapi.yaml`
    and neither is implemented. Sessions currently have no way to end.
 
 ---
@@ -86,6 +81,12 @@ All completed against fixtures and localStorage. Real data came later.
 - [x] **Admin role gate.** `requireAdmin` on every admin endpoint. There was no
       role check anywhere on the API before this — only a client-side guard
       that hid a button.
+- [x] **Orders are real.** Checkout places an order the server prices from its
+      own catalogue and stores. It previously invented a reference in the
+      browser and told nobody. The request carries SKU ids and quantities only —
+      no amount crosses the wire — so a customer cannot name their own price.
+      Catalogue prices seeded for the twelve materials SKUs; GST applied per
+      line, because cement is taxed at 28% and steel at 18%.
 - [x] **Agents post through the app.** The form publishes to the server and the
       listings page shows what the server actually has, including the reviewer's
       note when something was taken down. Drafts stay local while being written
@@ -107,6 +108,12 @@ Not scheduled, but real, and easier to fix now than after launch.
 - [ ] **TDS on referral commission.** Once an agent passes roughly ₹15,000 in a
       year, s.194H requires tax deducted at source. A compliance obligation, not
       a feature.
+- [ ] **GST rates need confirming.** Cement is seeded at 28% and everything
+      else at 18%. Those are my reading of the slabs, not the client's — and
+      they decide what every customer is charged.
+- [ ] **Materials still browse from fixtures.** The catalogue API exists and
+      checkout uses it, but `MaterialsPage` still lists the hard-coded twelve.
+      Adding a SKU means editing code.
 - [ ] **No error reporting.** `ErrorBoundary` has a TODO where Sentry should be.
       Production failures are currently invisible.
 - [ ] **`Footer.tsx` is 892 lines** of hand-written links — a data array and a
