@@ -218,6 +218,37 @@ paths:
         '409':
           $ref: '#/components/responses/WithdrawalNotAllowed'
 
+  /v1/referral/codes/{agentCode}:
+    get:
+      tags:
+        - Referral
+      operationId: checkReferralCode
+      summary: Check whether a referral code can be used
+      description: >-
+        Requires a session. The person typing a code is listing a property, so
+        they are signed in — and requiring it stops the endpoint being used
+        anonymously to walk the code space. The agent's name is returned so the
+        seller can confirm they typed the right one; it is already shown on the
+        agent's public profile.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: agentCode
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 32
+      responses:
+        '200':
+          description: What the code resolves to. An unusable code is a 200, not an error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralCodeCheck'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
   /v1/referral/admin/overview:
     get:
       tags:
@@ -1208,6 +1239,22 @@ components:
           type: boolean
         isRedemptionBlocked:
           type: boolean
+
+    ReferralCodeCheck:
+      type: object
+      additionalProperties: false
+      required:
+        - isUsable
+      properties:
+        isUsable: { type: boolean }
+        agentName:
+          type: string
+          nullable: true
+          description: Present only when the code is usable, so a rejected guess reveals nothing.
+        reason:
+          type: string
+          nullable: true
+          enum: [unknown_code, not_approved, removed, null]
 
     ReferralAdminOverview:
       type: object

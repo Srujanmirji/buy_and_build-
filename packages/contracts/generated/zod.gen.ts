@@ -205,6 +205,16 @@ export const zReferralAdminAgent = z.object({
     isRedemptionBlocked: z.boolean()
 });
 
+export const zReferralCodeCheck = z.object({
+    isUsable: z.boolean(),
+    agentName: z.string().nullish(),
+    reason: z.enum([
+        'unknown_code',
+        'not_approved',
+        'removed'
+    ]).nullish()
+});
+
 export const zAdminWithdrawalRequest = zWithdrawalRequest.and(z.object({
     agentCode: z.string()
 }));
@@ -559,6 +569,15 @@ export const zGetMyReferralSummaryResponse = zReferralSummary;
  * The withdrawal request was recorded.
  */
 export const zRequestWithdrawalResponse = zWithdrawalRequest;
+
+export const zCheckReferralCodePath = z.object({
+    agentCode: z.string().max(32)
+});
+
+/**
+ * What the code resolves to. An unusable code is a 200, not an error.
+ */
+export const zCheckReferralCodeResponse = zReferralCodeCheck;
 
 /**
  * The referral programme's current state.

@@ -1,5 +1,25 @@
-import { zProblem, zReferralSummary, zWithdrawalRequest } from '@buybuild/contracts/schemas';
-import type { ReferralSummary, WithdrawalRequest } from '@buybuild/contracts/types';
+import {
+  zAdminWithdrawalRequest,
+  zProblem,
+  zReferralAdminAgent,
+  zReferralAdminOverview,
+  zReferralCodeCheck,
+  zReferralSettings,
+  zReferralSummary,
+  zWithdrawalRequest,
+} from '@buybuild/contracts/schemas';
+import type {
+  AdminWithdrawalRequest,
+  ReferralAdminAgent,
+  ReferralAdminOverview,
+  ReferralCodeCheck,
+  ReferralSettings,
+  ReferralSummary,
+  SettleWithdrawalRequest,
+  UpdateReferralAgentRequest,
+  UpdateReferralSettingsRequest,
+  WithdrawalRequest,
+} from '@buybuild/contracts/types';
 
 /**
  * Referral money, read from the server.
@@ -53,4 +73,103 @@ export async function requestWithdrawal(): Promise<WithdrawalRequest> {
   }
 
   return parsed.data;
+}
+
+/**
+ * Admin surface.
+ *
+ * The console read localStorage until now, which meant an admin raising the
+ * withdrawal threshold raised it in their own browser, pausing redemptions
+ * paused nothing, and the agents on screen were invented — while the ledger
+ * these settings govern sat in Postgres. Every call below is admin-gated
+ * server-side; hiding the controls only ever hid the buttons.
+ */
+async function adminRequest<T>(
+  path: string,
+  init: RequestInit,
+  schema: { safeParse: (value: unknown) => { success: boolean; data?: T } },
+  fallback: string,
+): Promise<T> {
+  const response = await fetch(path, { credentials: 'include', ...init });
+  if (!response.ok) await readProblem(response, fallback);
+
+  const parsed = schema.safeParse(await response.json().catch(() => null));
+  if (!parsed.success || parsed.data === undefined) {
+    throw new Error('The server returned an unexpected response.');
+  }
+  return parsed.data;
+}
+
+export function fetchReferralAdminOverview(): Promise<ReferralAdminOverview> {
+  return adminRequest(
+    '/v1/referral/admin/overview',
+    {},
+    zReferralAdminOverview,
+    'Could not load the referral programme.',
+  );
+}
+
+export function updateReferralSettings(
+  patch: UpdateReferralSettingsRequest,
+): Promise<ReferralSettings> {
+  return adminRequest(
+    '/v1/referral/admin/settings',
+    {
+      body: JSON.stringify(patch),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'PATCH',
+    },
+    zReferralSettings,
+    'Could not save the programme settings.',
+  );
+}
+
+export function updateReferralAgent(
+  agentCode: string,
+  patch: UpdateReferralAgentRequest,
+): Promise<ReferralAdminAgent> {
+  return adminRequest(
+    `/v1/referral/admin/agents/${encodeURIComponent(agentCode)}`,
+    {
+      body: JSON.stringify(patch),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'PATCH',
+    },
+    zReferralAdminAgent,
+    'Could not update this agent.',
+  );
+}
+
+/** Marking a payout paid is a money decision; the server records who made it. */
+export function settleWithdrawal(
+  withdrawalId: string,
+  decision: SettleWithdrawalRequest,
+): Promise<AdminWithdrawalRequest> {
+  return adminRequest(
+    `/v1/referral/admin/withdrawals/${encodeURIComponent(withdrawalId)}`,
+    {
+      body: JSON.stringify(decision),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'PATCH',
+    },
+    zAdminWithdrawalRequest,
+    'Could not settle this withdrawal.',
+  );
+}
+
+
+/**
+ * Whether a referral code can be used.
+ *
+ * The seller-facing input checked a localStorage list of agents, so a real
+ * agent's code was rejected as invalid the moment a seller typed it — and the
+ * server-side award logic never got the chance to run.
+ */
+export function checkReferralCode(agentCode: string): Promise<ReferralCodeCheck> {
+  return adminRequest(
+    `/v1/referral/codes/${encodeURIComponent(agentCode)}`,
+    {},
+    zReferralCodeCheck,
+    'Could not check that referral code.',
+  );
 }

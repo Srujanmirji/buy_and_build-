@@ -7,6 +7,7 @@ import type {
   UpdateReferralAgentRequest,
   UpdateReferralSettingsRequest,
   WithdrawalRequest,
+  ReferralCodeCheck,
 } from '@buybuild/contracts/types';
 
 import { ConflictError, NotFoundError } from '../../src/http/app-error.js';
@@ -15,6 +16,7 @@ import type { AgentBalance, ReferralRepository } from './referral.repository.js'
 type Repository = Pick<
   ReferralRepository,
   | 'createWithdrawal'
+  | 'findAgentByCode'
   | 'findBalanceByUserId'
   | 'findPendingWithdrawal'
   | 'getFullSettings'
@@ -50,6 +52,24 @@ export function withdrawalBlockedReason(
 
 export class ReferralService {
   constructor(private readonly repository: Repository) {}
+
+  /**
+   * Whether a referral code can be used, for the input a seller types into.
+   *
+   * An unusable code is a 200 with `isUsable: false`, not an error — the caller
+   * is asking a question, not failing. The agent's name comes back only when
+   * the code is usable, so guessing at codes reveals nothing about the ones
+   * that miss.
+   */
+  async checkCode(agentCode: string): Promise<ReferralCodeCheck> {
+    const agent = await this.repository.findAgentByCode(agentCode.trim().toUpperCase());
+
+    if (!agent) return { isUsable: false, agentName: null, reason: 'unknown_code' };
+    if (agent.isRemoved) return { isUsable: false, agentName: null, reason: 'removed' };
+    if (!agent.isApproved) return { isUsable: false, agentName: null, reason: 'not_approved' };
+
+    return { isUsable: true, agentName: agent.agentName, reason: null };
+  }
 
   async getSummaryForUser(userId: string): Promise<ReferralSummary> {
     const agent = await this.repository.findBalanceByUserId(userId);

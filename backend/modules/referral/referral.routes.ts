@@ -13,6 +13,7 @@ import type { ReferralService } from './referral.service.js';
 
 type Referral = Pick<
   ReferralService,
+  | 'checkCode'
   | 'getAdminOverview'
   | 'getSummaryForUser'
   | 'requestWithdrawal'
@@ -47,6 +48,14 @@ export function createReferralRouter(referral: Referral, identity: Identity): Ro
   // ---- admin --------------------------------------------------------------
   // requireAdmin on every one. The client also hides these controls, but that
   // hides the button, not the endpoint.
+
+  router.get('/codes/:agentCode', async (request, response) => {
+    // Session-gated: the endpoint answers "does this code exist", which is
+    // exactly the question someone walking the code space would ask.
+    await identity.requireUser(readSessionCookie(request.get('cookie')));
+
+    response.status(200).json(await referral.checkCode(request.params.agentCode));
+  });
 
   router.get('/admin/overview', async (request, response) => {
     await identity.requireAdmin(readSessionCookie(request.get('cookie')));

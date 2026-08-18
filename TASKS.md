@@ -12,28 +12,16 @@ This file is the working order of play.
 In order. Each line says why it is where it is, because the order is the useful
 part — a list without one just becomes a pile.
 
-1. **[ ] Admin referral console → API.** `ReferralAdminView` reads
-   `localStorage`, so an admin changing the withdrawal threshold changes it in
-   their own browser, pausing redemptions pauses nothing, and the agents and
-   pending withdrawals on screen are invented. The endpoints already exist and
-   are implemented — `/v1/referral/admin/overview`, `/admin/settings`,
-   `/admin/agents/{code}`. This is wiring, not building, and it is money.
-
-2. **[ ] Referral codes are validated against a local list.**
-   `ReferralCodeInput` calls `ReferralService.findAgent`, so a real agent's code
-   is rejected as invalid at the moment a seller types it. That breaks the ₹400
-   loop from the seller's end, whatever the server does afterwards.
-
-3. **[ ] Customers cannot see their own orders.** `GET /v1/orders` is
+1. **[ ] Customers cannot see their own orders.** `GET /v1/orders` is
    implemented and nothing calls it. After checkout the order exists, is
    priced and is stored — and the buyer can never look at it again.
 
-4. **[ ] Agent applications (KYC) → API.** _Parked by the client._ The
+2. **[ ] Agent applications (KYC) → API.** _Parked by the client._ The
    seven-step wizard writes to localStorage; `identity.agent_applications` is
    ready and waiting.
    _Note: store Aadhaar last-4 only — never the full number._
 
-5. **[ ] Withdrawal payout execution.** The ledger records what is owed and an
+3. **[ ] Withdrawal payout execution.** The ledger records what is owed and an
    admin can mark a request paid, but no money moves. Needs Razorpay payouts,
    so it is gated on the client's KYC below.
 
@@ -107,6 +95,12 @@ All completed against fixtures and localStorage. Real data came later.
       no amount crosses the wire — so a customer cannot name their own price.
       Catalogue prices seeded for the twelve materials SKUs; GST applied per
       line, because cement is taxed at 28% and steel at 18%.
+- [x] **The referral programme is the database's.** The admin console read
+      localStorage, so raising the withdrawal threshold raised it in one browser
+      and "pause redemptions" paused nothing. And the seller-facing code input
+      checked a local list of agents, so the only real agent's code — BNBLIVE1 —
+      was rejected as invalid the moment anyone typed it, and the award logic
+      never ran. Both talk to the server now.
 - [x] **Footer links are data.** 81 links across six route blocks became an
       array and a `.map()`; 892 lines became 196 plus 225 of data.
 - [x] **Shadows actually render.** 115 uses of `shadow-xs`, `shadow-2xs` and

@@ -156,6 +156,15 @@ export type ReferralAdminAgent = {
     isRedemptionBlocked: boolean;
 };
 
+export type ReferralCodeCheck = {
+    isUsable: boolean;
+    /**
+     * Present only when the code is usable, so a rejected guess reveals nothing.
+     */
+    agentName?: string | null;
+    reason?: 'unknown_code' | 'not_approved' | 'removed' | null;
+};
+
 export type ReferralAdminOverview = {
     settings: ReferralSettings;
     agents: Array<ReferralAdminAgent>;
@@ -632,6 +641,33 @@ export type RequestWithdrawalResponses = {
 };
 
 export type RequestWithdrawalResponse = RequestWithdrawalResponses[keyof RequestWithdrawalResponses];
+
+export type CheckReferralCodeData = {
+    body?: never;
+    path: {
+        agentCode: string;
+    };
+    query?: never;
+    url: '/v1/referral/codes/{agentCode}';
+};
+
+export type CheckReferralCodeErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type CheckReferralCodeError = CheckReferralCodeErrors[keyof CheckReferralCodeErrors];
+
+export type CheckReferralCodeResponses = {
+    /**
+     * What the code resolves to. An unusable code is a 200, not an error.
+     */
+    200: ReferralCodeCheck;
+};
+
+export type CheckReferralCodeResponse = CheckReferralCodeResponses[keyof CheckReferralCodeResponses];
 
 export type GetReferralAdminOverviewData = {
     body?: never;
