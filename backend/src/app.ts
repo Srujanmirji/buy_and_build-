@@ -17,6 +17,7 @@ export function createApp(
   estateRouter?: Router,
   ordersRouter?: Router,
   geoRouter?: Router,
+  tradesRouter?: Router,
 ): Express {
   const app = express();
 
@@ -76,6 +77,10 @@ export function createApp(
 
   if (geoRouter) {
     app.use('/v1/geo', geoRouter);
+  }
+
+  if (tradesRouter) {
+    app.use('/v1/providers', tradesRouter);
   }
 
   app.use((request, _response, next) => {

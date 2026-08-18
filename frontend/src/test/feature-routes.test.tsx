@@ -51,14 +51,19 @@ describe('Task 05 — Feature Routes & URL State Integration', () => {
     expect(document.body.textContent).not.toMatch(/\+91\s?9\d{4}\s?\d{5}/);
   });
 
-  it('renders /services route with local trade professionals', () => {
+  it('renders /services and never ships a phone number to the public directory', () => {
+    // The provider it used to assert on was a fixture rendered into hard-coded
+    // markup; one card even showed a masked phone belonging to nobody. The
+    // directory endpoint now sends no contact details at all.
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/services'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
+
     expect(screen.getByRole('heading', { name: 'Local Services Directory' })).toBeInTheDocument();
-    expect(screen.getByText('BuildRight Architects & Interior Designers')).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/\+91\s?9\d{4}\s?\d{5}/);
+    expect(document.body.textContent).not.toMatch(/98•/);
   });
 
   it('renders /auth flow with phone input and OTP steps', async () => {

@@ -12,17 +12,11 @@ This file is the working order of play.
 In order. Each line says why it is where it is, because the order is the useful
 part — a list without one just becomes a pile.
 
-1. **[ ] Services page → API, with filters that work.** Properties is done;
-   services is the same job. Its four filter controls are decoration — the
-   search box, the tabs and the category chips change nothing, and the page
-   renders hard-coded provider cards. `trades.providers` exists in the database
-   with no repository, service or routes.
-
-2. **[ ] Agent applications (KYC) → API.** The seven-step wizard writes to
+1. **[ ] Agent applications (KYC) → API.** The seven-step wizard writes to
    localStorage. `identity.agent_applications` is ready and waiting.
    _Note: store Aadhaar last-4 only — never the full number._
 
-3. **[ ] Withdrawal payout execution.** The ledger records what is owed and an
+2. **[ ] Withdrawal payout execution.** The ledger records what is owed and an
    admin can mark a request paid, but no money moves. Needs Razorpay payouts,
    so it is gated on the client's KYC below.
 
@@ -96,6 +90,12 @@ All completed against fixtures and localStorage. Real data came later.
       no amount crosses the wire — so a customer cannot name their own price.
       Catalogue prices seeded for the twelve materials SKUs; GST applied per
       line, because cement is taxed at 28% and steel at 18%.
+- [x] **The trade directory is real.** `/services` renders published providers
+      from the database, ranked by average rating rather than by rating total,
+      so fifty three-star reviews no longer outrank ten fives. Each provider has
+      a page of its own; it was a modal populated from a fixture, so every card
+      opened the same person. One card also displayed a masked phone number
+      belonging to nobody — the public endpoint sends no contact details at all.
 - [x] **Buyers can browse real listings.** `/properties` renders what the
       database holds, filtered and sorted by the server, with the filters in the
       URL so a filtered page can be shared and indexed. It previously showed two
@@ -129,6 +129,10 @@ Not scheduled, but real, and easier to fix now than after launch.
 - [ ] **GST rates need confirming.** Cement is seeded at 28% and everything
       else at 18%. Those are my reading of the slabs, not the client's — and
       they decide what every customer is charged.
+- [ ] **Nothing can create a trade provider.** The four in the database were
+      seeded from the old fixtures and are seeded unverified on purpose. A
+      tradesperson has no way to list themselves, which is the next thing the
+      directory needs.
 - [ ] **Materials still browse from fixtures.** The catalogue API exists and
       checkout uses it, but `MaterialsPage` still lists the hard-coded twelve.
       Adding a SKU means editing code.

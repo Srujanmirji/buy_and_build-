@@ -349,6 +349,38 @@ export const zListingSearchResult = z.object({
     })
 });
 
+/**
+ * A trade provider as shown to the public. Carries no owner identity and no contact details.
+ */
+export const zPublicProvider = z.object({
+    id: z.uuid(),
+    listingCode: z.string(),
+    businessName: z.string(),
+    category: z.enum([
+        'architects',
+        'plumbers',
+        'electricians',
+        'contractors'
+    ]),
+    about: z.string().optional(),
+    locality: z.string(),
+    city: z.string(),
+    pincode: z.string().nullish(),
+    experienceYears: z.int(),
+    projectsCompleted: z.int(),
+    ratingCount: z.int(),
+    averageRating: z.number().nullish(),
+    isVerified: z.boolean(),
+    publishedAt: z.iso.datetime().nullish()
+}).register(z.globalRegistry, {
+    description: 'A trade provider as shown to the public. Carries no owner identity and no contact details.'
+});
+
+export const zProviderSearchResult = z.object({
+    items: z.array(zPublicProvider),
+    total: z.int()
+});
+
 export const zPlace = z.object({
     pincode: z.string(),
     district: z.string(),
@@ -604,6 +636,37 @@ export const zGetPublicListingPath = z.object({
  * The listing.
  */
 export const zGetPublicListingResponse = zPublicListing;
+
+export const zSearchProvidersQuery = z.object({
+    city: z.string().max(80).optional(),
+    category: z.enum([
+        'architects',
+        'plumbers',
+        'electricians',
+        'contractors'
+    ]).optional(),
+    q: z.string().max(120).optional(),
+    sort: z.enum([
+        'rating',
+        'experience',
+        'recent'
+    ]).optional().default('rating'),
+    limit: z.int().gte(1).lte(60).optional().default(24)
+});
+
+/**
+ * Matching providers.
+ */
+export const zSearchProvidersResponse = zProviderSearchResult;
+
+export const zGetPublicProviderPath = z.object({
+    listingCode: z.string()
+});
+
+/**
+ * The provider.
+ */
+export const zGetPublicProviderResponse = zPublicProvider;
 
 export const zSuggestPlacesQuery = z.object({
     q: z.string().max(80)

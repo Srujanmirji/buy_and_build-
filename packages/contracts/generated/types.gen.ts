@@ -275,6 +275,34 @@ export type ListingSearchResult = {
     total: number;
 };
 
+/**
+ * A trade provider as shown to the public. Carries no owner identity and no contact details.
+ */
+export type PublicProvider = {
+    id: string;
+    listingCode: string;
+    businessName: string;
+    category: 'architects' | 'plumbers' | 'electricians' | 'contractors';
+    about?: string;
+    locality: string;
+    city: string;
+    pincode?: string | null;
+    experienceYears: number;
+    projectsCompleted: number;
+    ratingCount: number;
+    /**
+     * Null until someone has rated them; never shown as zero stars.
+     */
+    averageRating?: number | null;
+    isVerified: boolean;
+    publishedAt?: string | null;
+};
+
+export type ProviderSearchResult = {
+    items: Array<PublicProvider>;
+    total: number;
+};
+
 export type Place = {
     pincode: string;
     district: string;
@@ -900,6 +928,55 @@ export type GetPublicListingResponses = {
 };
 
 export type GetPublicListingResponse = GetPublicListingResponses[keyof GetPublicListingResponses];
+
+export type SearchProvidersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        city?: string;
+        category?: 'architects' | 'plumbers' | 'electricians' | 'contractors';
+        q?: string;
+        sort?: 'rating' | 'experience' | 'recent';
+        limit?: number;
+    };
+    url: '/v1/providers/search';
+};
+
+export type SearchProvidersResponses = {
+    /**
+     * Matching providers.
+     */
+    200: ProviderSearchResult;
+};
+
+export type SearchProvidersResponse = SearchProvidersResponses[keyof SearchProvidersResponses];
+
+export type GetPublicProviderData = {
+    body?: never;
+    path: {
+        listingCode: string;
+    };
+    query?: never;
+    url: '/v1/providers/{listingCode}';
+};
+
+export type GetPublicProviderErrors = {
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetPublicProviderError = GetPublicProviderErrors[keyof GetPublicProviderErrors];
+
+export type GetPublicProviderResponses = {
+    /**
+     * The provider.
+     */
+    200: PublicProvider;
+};
+
+export type GetPublicProviderResponse = GetPublicProviderResponses[keyof GetPublicProviderResponses];
 
 export type SuggestPlacesData = {
     body?: never;

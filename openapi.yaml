@@ -536,6 +536,61 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/providers/search:
+    get:
+      tags:
+        - Trades
+      operationId: searchProviders
+      summary: Browse published trade providers
+      description: >-
+        Public. Only published providers, and only the fields safe to show a
+        stranger — never the owner's identity or phone number, which is what a
+        contact reveal is for.
+      parameters:
+        - name: city
+          in: query
+          schema: { type: string, maxLength: 80 }
+        - name: category
+          in: query
+          schema: { type: string, enum: [architects, plumbers, electricians, contractors] }
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 120 }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [rating, experience, recent], default: rating }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 60, default: 24 }
+      responses:
+        '200':
+          description: Matching providers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderSearchResult'
+
+  /v1/providers/{listingCode}:
+    get:
+      tags:
+        - Trades
+      operationId: getPublicProvider
+      summary: Read one published provider
+      parameters:
+        - name: listingCode
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The provider.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicProvider'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /v1/geo/suggest:
     get:
       tags:
@@ -1388,6 +1443,57 @@ components:
         total:
           type: integer
           description: How many published listings match, ignoring the limit.
+
+    PublicProvider:
+      type: object
+      additionalProperties: false
+      description: >-
+        A trade provider as shown to the public. Carries no owner identity and
+        no contact details.
+      required:
+        - id
+        - listingCode
+        - businessName
+        - category
+        - locality
+        - city
+        - experienceYears
+        - projectsCompleted
+        - ratingCount
+        - isVerified
+      properties:
+        id: { type: string, format: uuid }
+        listingCode: { type: string }
+        businessName: { type: string }
+        category:
+          type: string
+          enum: [architects, plumbers, electricians, contractors]
+        about: { type: string }
+        locality: { type: string }
+        city: { type: string }
+        pincode: { type: string, nullable: true }
+        experienceYears: { type: integer }
+        projectsCompleted: { type: integer }
+        ratingCount: { type: integer }
+        averageRating:
+          type: number
+          nullable: true
+          description: Null until someone has rated them; never shown as zero stars.
+        isVerified: { type: boolean }
+        publishedAt: { type: string, format: date-time, nullable: true }
+
+    ProviderSearchResult:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicProvider'
+        total: { type: integer }
 
     Place:
       type: object

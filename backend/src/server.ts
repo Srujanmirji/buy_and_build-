@@ -8,6 +8,9 @@ import { verifyMsg91AccessToken } from '../modules/identity/msg91.client.js';
 import { EstateRepository } from '../modules/estate/estate.repository.js';
 import { createEstateRouter } from '../modules/estate/estate.routes.js';
 import { createGeoRouter } from '../modules/geo/geo.routes.js';
+import { createTradesRouter } from '../modules/trades/trades.routes.js';
+import { TradesRepository } from '../modules/trades/trades.repository.js';
+import { TradesService } from '../modules/trades/trades.service.js';
 import { GeoRepository } from '../modules/geo/geo.repository.js';
 import { GeoService } from '../modules/geo/geo.service.js';
 import { createOrdersRouter } from '../modules/orders/orders.routes.js';
@@ -72,7 +75,17 @@ const ordersRouter = createOrdersRouter(
 
 const geoRouter = createGeoRouter(new GeoService(new GeoRepository(database)));
 
-createApp(logger, identityRouter, referralRouter, estateRouter, ordersRouter, geoRouter).listen(
+const tradesRouter = createTradesRouter(new TradesService(new TradesRepository(database)));
+
+createApp(
+  logger,
+  identityRouter,
+  referralRouter,
+  estateRouter,
+  ordersRouter,
+  geoRouter,
+  tradesRouter,
+).listen(
   port,
   () => {
     logger.info({ port }, 'API listening');

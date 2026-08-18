@@ -6,6 +6,15 @@ import { signInAsAdmin } from './sessionTestUtils';
 
 // The moderation queue reads from the API now, so this route needs the client
 // stubbed — in jsdom there is no server to answer it.
+vi.mock('../features/services/providers.search', () => ({ searchProviders: vi.fn() }));
+
+const LIVE_PROVIDER = {
+  id: 'provider-1', listingCode: 'srv-live-1', businessName: 'A real posted provider',
+  category: 'electricians' as const, about: '', locality: 'Keshwapur', city: 'Hubballi',
+  pincode: '580023', experienceYears: 8, projectsCompleted: 40, ratingCount: 20,
+  averageRating: 4.8, isVerified: true, publishedAt: '2026-08-17T12:00:00.000Z',
+};
+
 vi.mock('../features/listings/listings.client', () => ({
   fetchModerationQueue: vi.fn(),
   moderateListing: vi.fn(),
@@ -166,16 +175,19 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     expect(screen.getByText('A real posted listing')).toBeInTheDocument();
   });
 
-  it('opens ServiceDetailModal on /services item profile click', () => {
+  it("navigates from a provider card to that provider's own page", async () => {
+    // Was a modal populated from a fixture, so every card opened the same
+    // person whichever you clicked. Each provider now has an address of its own.
+    const { searchProviders } = await import('../features/services/providers.search');
+    vi.mocked(searchProviders).mockResolvedValue({ items: [LIVE_PROVIDER], total: 1 });
+
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/services'],
     });
-
     render(<RouterProvider router={memoryRouter} />);
-    const viewProfileBtn = screen.getAllByText('View Provider Profile & Portfolio →')[0];
-    fireEvent.click(viewProfileBtn);
 
-    expect(screen.getByTestId('service-detail-modal')).toBeInTheDocument();
-    expect(screen.getByText('Trade Services & Specializations')).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('link', { name: /View Provider Profile/i }));
+
+    expect(memoryRouter.state.location.pathname).toBe('/services/srv-live-1');
   });
 });
