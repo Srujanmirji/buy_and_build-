@@ -12,6 +12,36 @@ import {
 } from '../features/properties/ads/propertyAdFixtures';
 import type { PropertyAdCampaign } from '../features/properties/ads/types';
 
+/**
+ * The page now renders listings from the server rather than from two
+ * hand-written cards, so these use a stubbed search. The rules being checked
+ * are unchanged: an ad may sit alongside the results but must never outrank or
+ * reorder them.
+ */
+vi.mock('../features/properties/listings.search', () => ({ searchListings: vi.fn() }));
+
+const listing = (id: string, title: string) => ({
+  id, listingCode: `PROP-2026-${id}`, title, description: '',
+  purpose: 'sale' as const, propertyType: 'apartment' as const,
+  localityPublic: 'Gokul Road', city: 'Hubballi', state: 'Karnataka', pincode: '580030',
+  bedrooms: 3, bathrooms: 2, builtUpAreaSqft: 1450,
+  salePricePaise: 7500000000, monthlyRentPaise: null, isVerified: true,
+  coverImageUrl: null, publishedAt: '2026-08-17T12:00:00.000Z',
+});
+
+const ORGANIC = [listing('000001', 'First organic listing'), listing('000002', 'Second organic listing')];
+
+async function renderPageWithResults() {
+  const { searchListings } = await import('../features/properties/listings.search');
+  vi.mocked(searchListings).mockResolvedValue({ items: ORGANIC, total: ORGANIC.length });
+  render(
+    <MemoryRouter initialEntries={['/properties']}>
+      <PropertiesPage />
+    </MemoryRouter>,
+  );
+  return screen.findByText('First organic listing');
+}
+
 describe('Properties Advertising System', () => {
   test('1. Sponsored banner appears on Properties page after Quick Filters', () => {
     const activeBanner = PROPERTY_SPONSORED_BANNERS.find((b) => b.active);
@@ -53,30 +83,27 @@ describe('Properties Advertising System', () => {
     expect(sidebarRegion).toBeInTheDocument();
   });
 
-  test('3. Sponsored listing is not the first property result', () => {
+  test('3. A sponsored listing never outranks the first organic result', async () => {
     const activeSpListing = PROPERTY_SPONSORED_LISTINGS.find((c) => c.active)!;
-    render(
-      <MemoryRouter initialEntries={['/properties']}>
-        <PropertiesPage />
-      </MemoryRouter>,
-    );
+    await renderPageWithResults();
 
-    const mainElement = screen.getByRole('main');
-    const mainHeadings = within(mainElement).getAllByRole('heading', { level: 3 });
-    // Index 0 is the results section header ("Properties for Sale in Hyderabad"), Index 1 is the 1st organic property card
-    expect(mainHeadings[1].textContent).toContain('Lodha Bellevue');
+    const headings = within(screen.getByRole('main')).getAllByRole('heading', { level: 3 });
+    // Index 0 is the results section header; index 1 must be a real listing,
+    // not the advertiser's.
+    expect(headings[1]?.textContent).toContain('First organic listing');
     expect(screen.getByText(activeSpListing.headline)).toBeInTheDocument();
   });
 
-  test('4. Organic properties retain their original order', () => {
-    render(
-      <MemoryRouter initialEntries={['/properties']}>
-        <PropertiesPage />
-      </MemoryRouter>,
-    );
+  test('4. Organic listings keep the order the server returned', async () => {
+    await renderPageWithResults();
 
-    expect(screen.getByText(/3 & 4 BHK Luxury Apartments in Lodha Bellevue/i)).toBeInTheDocument();
-    expect(screen.getByText(/Prestige High Fields/i)).toBeInTheDocument();
+    const titles = within(screen.getByRole('main'))
+      .getAllByRole('heading', { level: 3 })
+      .map((heading) => heading.textContent ?? '');
+
+    expect(titles.indexOf('First organic listing')).toBeLessThan(
+      titles.indexOf('Second organic listing'),
+    );
   });
 
   test('5. Inactive campaigns do not render', () => {
@@ -139,15 +166,18 @@ describe('Properties Advertising System', () => {
     expect(authContainer.querySelector('[data-testid="property-sidebar-ad"]')).toBeNull();
   });
 
-  test('10. No API or external tracking request is introduced', () => {
+  test('10. Advertising introduces no third-party request', async () => {
+    // The page does call our own search endpoint now — that is the point of it.
+    // What must not appear is a request to anyone else: ad networks and
+    // tracking pixels are exactly what this guards.
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
-    render(
-      <MemoryRouter initialEntries={['/properties']}>
-        <PropertiesPage />
-      </MemoryRouter>,
-    );
+    await renderPageWithResults();
 
-    expect(fetchSpy).not.toHaveBeenCalled();
+    const hosts = fetchSpy.mock.calls
+      .map(([input]) => String(input))
+      .filter((url) => /^https?:\/\//.test(url));
+
+    expect(hosts).toEqual([]);
     fetchSpy.mockRestore();
   });
 });

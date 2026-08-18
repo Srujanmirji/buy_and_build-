@@ -1,120 +1,109 @@
-export interface CityOption {
-  name: string;
-  state: string;
-  pincode: string;
-  lat: number;
-  lng: number;
-  popular?: boolean;
+import { useSyncExternalStore } from 'react';
+import type { Place } from '@buybuild/contracts/types';
+
+/**
+ * Where the user is, as a real place.
+ *
+ * This used to hold one of five hard-coded city names. Anyone in Belagavi,
+ * Mysuru or Nashik had to pretend to be somewhere else, and the header and the
+ * properties hero each kept their own idea of the city — which is how the
+ * header could read "Hubballi–Dharwad" while the page below searched Mumbai.
+ *
+ * A place is now the pincode, district and state the server resolved, so there
+ * is one answer and it covers all 19,586 pincodes in the database.
+ */
+const STORAGE_KEY = 'buybuild_location_v2';
+const LOCATION_CHANGED_EVENT = 'buybuild:location-changed';
+
+/**
+ * Somewhere to start before the user has said. Hubballi is where the client
+ * operates, so a first-time visitor sees a market with listings in it rather
+ * than an empty page.
+ */
+export const DEFAULT_PLACE: Place = {
+  pincode: '580020',
+  district: 'Dharwad',
+  state: 'Karnataka',
+  latitude: 15.3647,
+  longitude: 75.124,
+  isDeliverable: true,
+};
+
+/** What the header shows: "Dharwad" rather than "580020". */
+export function placeLabel(place: Place): string {
+  return place.district;
 }
 
-export const CITIES_LIST: CityOption[] = [
-  {
-    name: 'Hyderabad',
-    state: 'Telangana',
-    pincode: '500001',
-    lat: 17.385,
-    lng: 78.4867,
-    popular: true,
-  },
-  {
-    name: 'Hubballi–Dharwad',
-    state: 'Karnataka',
-    pincode: '580020',
-    lat: 15.3647,
-    lng: 75.124,
-    popular: true,
-  },
-  {
-    name: 'Bengaluru',
-    state: 'Karnataka',
-    pincode: '560001',
-    lat: 12.9716,
-    lng: 77.5946,
-    popular: true,
-  },
-  {
-    name: 'Mumbai',
-    state: 'Maharashtra',
-    pincode: '400001',
-    lat: 19.076,
-    lng: 72.8777,
-    popular: true,
-  },
-  {
-    name: 'Pune',
-    state: 'Maharashtra',
-    pincode: '411001',
-    lat: 18.5204,
-    lng: 73.8567,
-    popular: false,
-  },
-];
-
-const LOCATION_STORAGE_KEY = 'buybuild_selected_city';
-
-// Helper to get initial city
-export function getStoredCity(): string {
+export function getStoredPlace(): Place {
   try {
-    const stored = localStorage.getItem(LOCATION_STORAGE_KEY);
-    if (stored && CITIES_LIST.some((c) => c.name === stored)) {
-      return stored;
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return DEFAULT_PLACE;
+
+    // Storage is user-writable, so this is untrusted input rather than a value
+    // we can assume kept its shape.
+    const parsed = JSON.parse(raw) as Partial<Place>;
+    if (
+      typeof parsed?.pincode !== 'string' ||
+      !/^[1-9][0-9]{5}$/.test(parsed.pincode) ||
+      typeof parsed.district !== 'string' ||
+      typeof parsed.state !== 'string'
+    ) {
+      return DEFAULT_PLACE;
     }
+
+    return {
+      pincode: parsed.pincode,
+      district: parsed.district,
+      state: parsed.state,
+      latitude: typeof parsed.latitude === 'number' ? parsed.latitude : null,
+      longitude: typeof parsed.longitude === 'number' ? parsed.longitude : null,
+      isDeliverable: parsed.isDeliverable !== false,
+    };
   } catch {
-    // Ignore storage error
+    return DEFAULT_PLACE;
   }
-  return 'Hyderabad';
 }
 
-// Helper to set stored city
-export function setStoredCity(cityName: string): void {
+export function setStoredPlace(place: Place): void {
   try {
-    localStorage.setItem(LOCATION_STORAGE_KEY, cityName);
-    window.dispatchEvent(new CustomEvent('buybuild:location-changed', { detail: cityName }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(place));
   } catch {
-    // Ignore storage error
+    // Private mode or quota. The event below still fires, so this session
+    // agrees with itself even when nothing can be written down.
   }
+  window.dispatchEvent(new CustomEvent(LOCATION_CHANGED_EVENT, { detail: place }));
 }
 
-// Distance helper to find nearest city from GPS coordinates
-function findNearestCity(lat: number, lng: number): CityOption {
-  let nearest = CITIES_LIST[0];
-  let minDistance = Infinity;
-
-  for (const city of CITIES_LIST) {
-    const dLat = city.lat - lat;
-    const dLng = city.lng - lng;
-    const dist = Math.sqrt(dLat * dLat + dLng * dLng);
-    if (dist < minDistance) {
-      minDistance = dist;
-      nearest = city;
-    }
-  }
-
-  return nearest;
+function subscribe(onChange: () => void): () => void {
+  window.addEventListener(LOCATION_CHANGED_EVENT, onChange);
+  // `storage` fires when another tab changes it, so every tab agrees.
+  window.addEventListener('storage', onChange);
+  return () => {
+    window.removeEventListener(LOCATION_CHANGED_EVENT, onChange);
+    window.removeEventListener('storage', onChange);
+  };
 }
 
-// Geolocation Detection Service
-export function detectBrowserLocation(): Promise<{ cityName: string; isApprox: boolean }> {
-  return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) {
-      reject(new Error('Geolocation is not supported by your browser'));
-      return;
-    }
+// Cached so getSnapshot returns a stable reference between changes —
+// useSyncExternalStore loops forever if handed a fresh object each call.
+let cachedRaw: string | null = null;
+let cachedPlace: Place = DEFAULT_PLACE;
 
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const { latitude, longitude } = position.coords;
-        const nearestCity = findNearestCity(latitude, longitude);
-        setStoredCity(nearestCity.name);
-        resolve({ cityName: nearestCity.name, isApprox: false });
-      },
-      () => {
-        // Fallback for denied permissions or error: default to Hubballi-Dharwad / Hyderabad demo detection
-        const fallbackCity = 'Hubballi–Dharwad';
-        setStoredCity(fallbackCity);
-        resolve({ cityName: fallbackCity, isApprox: true });
-      },
-      { timeout: 8000, maximumAge: 60000, enableHighAccuracy: true },
-    );
-  });
+function getSnapshot(): Place {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(STORAGE_KEY);
+  } catch {
+    raw = null;
+  }
+  if (raw !== cachedRaw) {
+    cachedRaw = raw;
+    cachedPlace = getStoredPlace();
+  }
+  return cachedPlace;
+}
+
+/** Subscribe a component to the selected place. */
+export function useSelectedPlace(): Place {
+  return useSyncExternalStore(subscribe, getSnapshot, () => DEFAULT_PLACE);
 }

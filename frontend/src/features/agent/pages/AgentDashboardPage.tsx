@@ -192,7 +192,7 @@ export function AgentDashboardPage() {
           <>
             {/* KPI Metric Cards Grid */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <Card className="p-5 bg-white border border-slate-200 rounded-2xl space-y-2 shadow-2xs">
+              <Card className="p-5 bg-white border border-slate-200 rounded-2xl space-y-2 shadow-sm">
                 <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
                   ACTIVE PUBLISHED
                 </span>
@@ -206,7 +206,7 @@ export function AgentDashboardPage() {
                 </div>
               </Card>
 
-              <Card className="p-5 bg-white border border-slate-200 rounded-2xl space-y-2 shadow-2xs">
+              <Card className="p-5 bg-white border border-slate-200 rounded-2xl space-y-2 shadow-sm">
                 <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
                   DRAFT LISTINGS
                 </span>
@@ -220,7 +220,7 @@ export function AgentDashboardPage() {
                 </div>
               </Card>
 
-              <Card className="p-5 bg-white border border-slate-200 rounded-2xl space-y-2 shadow-2xs">
+              <Card className="p-5 bg-white border border-slate-200 rounded-2xl space-y-2 shadow-sm">
                 <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
                   UNDER REVIEW
                 </span>
@@ -234,7 +234,7 @@ export function AgentDashboardPage() {
                 </div>
               </Card>
 
-              <Card className="p-5 bg-white border border-slate-200 rounded-2xl space-y-2 shadow-2xs">
+              <Card className="p-5 bg-white border border-slate-200 rounded-2xl space-y-2 shadow-sm">
                 <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
                   ACTION REQUIRED
                 </span>
@@ -251,7 +251,7 @@ export function AgentDashboardPage() {
 
             {/* Inquiries & Follow-ups Summary Placeholders */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card className="p-6 bg-white border border-slate-200 rounded-2xl space-y-3 shadow-2xs">
+              <Card className="p-6 bg-white border border-slate-200 rounded-2xl space-y-3 shadow-sm">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <h3 className="font-heading font-bold text-base text-slate-900 flex items-center gap-2">
                     <span>📩</span> Direct Buyer Inquiries
@@ -278,7 +278,7 @@ export function AgentDashboardPage() {
                 </div>
               </Card>
 
-              <Card className="p-6 bg-white border border-slate-200 rounded-2xl space-y-3 shadow-2xs">
+              <Card className="p-6 bg-white border border-slate-200 rounded-2xl space-y-3 shadow-sm">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <h3 className="font-heading font-bold text-base text-slate-900 flex items-center gap-2">
                     <span>📋</span> Property Availability Reminders
@@ -301,7 +301,7 @@ export function AgentDashboardPage() {
             </div>
 
             {/* Quick Operational Actions Grid */}
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4 shadow-2xs">
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4 shadow-sm">
               <h3 className="font-heading font-bold text-base text-slate-900">
                 Workspace Quick Actions
               </h3>

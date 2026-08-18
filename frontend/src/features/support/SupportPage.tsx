@@ -275,7 +275,7 @@ export function SupportPage() {
             <button
               type="button"
               onClick={() => setSelectedCategory('Orders & Delivery')}
-              className="text-left bg-white border border-slate-200 hover:border-emerald-500 rounded-2xl p-6 shadow-xs hover:shadow-md transition-all duration-200 group cursor-pointer flex flex-col justify-between"
+              className="text-left bg-white border border-slate-200 hover:border-emerald-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all duration-200 group cursor-pointer flex flex-col justify-between"
             >
               <div className="space-y-4">
                 <div className="w-12 h-12 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center text-2xl font-bold border border-teal-200 group-hover:scale-110 transition-transform">
@@ -304,7 +304,7 @@ export function SupportPage() {
             <button
               type="button"
               onClick={() => setSelectedCategory('Payments & Pricing')}
-              className="text-left bg-white border border-slate-200 hover:border-amber-500 rounded-2xl p-6 shadow-xs hover:shadow-md transition-all duration-200 group cursor-pointer flex flex-col justify-between"
+              className="text-left bg-white border border-slate-200 hover:border-amber-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all duration-200 group cursor-pointer flex flex-col justify-between"
             >
               <div className="space-y-4">
                 <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-2xl font-bold border border-amber-200 group-hover:scale-110 transition-transform">
@@ -333,7 +333,7 @@ export function SupportPage() {
             <button
               type="button"
               onClick={() => setSelectedCategory('Seller Help')}
-              className="text-left bg-white border border-slate-200 hover:border-sky-500 rounded-2xl p-6 shadow-xs hover:shadow-md transition-all duration-200 group cursor-pointer flex flex-col justify-between"
+              className="text-left bg-white border border-slate-200 hover:border-sky-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all duration-200 group cursor-pointer flex flex-col justify-between"
             >
               <div className="space-y-4">
                 <div className="w-12 h-12 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center text-2xl font-bold border border-sky-200 group-hover:scale-110 transition-transform">
@@ -363,7 +363,7 @@ export function SupportPage() {
             <button
               type="button"
               onClick={() => setSelectedCategory('Account & Security')}
-              className="text-left bg-white border border-slate-200 hover:border-purple-500 rounded-2xl p-6 shadow-xs hover:shadow-md transition-all duration-200 group cursor-pointer flex flex-col justify-between"
+              className="text-left bg-white border border-slate-200 hover:border-purple-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all duration-200 group cursor-pointer flex flex-col justify-between"
             >
               <div className="space-y-4">
                 <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center text-2xl font-bold border border-purple-200 group-hover:scale-110 transition-transform">
@@ -412,7 +412,7 @@ export function SupportPage() {
                   onClick={() => setSelectedCategory(cat)}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                     selectedCategory === cat
-                      ? 'bg-slate-900 text-white shadow-xs'
+                      ? 'bg-slate-900 text-white shadow-sm'
                       : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
                   }`}
                 >
@@ -433,7 +433,7 @@ export function SupportPage() {
                     className={`p-6 bg-white border transition-all flex flex-col justify-between rounded-2xl ${
                       isOpen
                         ? 'border-amber-400 ring-2 ring-amber-400/20 shadow-md'
-                        : 'border-slate-200 hover:border-amber-400/60 shadow-xs'
+                        : 'border-slate-200 hover:border-amber-400/60 shadow-sm'
                     }`}
                   >
                     <div className="space-y-3">
@@ -539,7 +539,7 @@ export function SupportPage() {
                 <h3 className="font-bold text-slate-900 text-xl font-heading">
                   Support Ticket Generated
                 </h3>
-                <div className="inline-flex items-center gap-2 bg-white px-4 py-2 rounded-xl border border-emerald-200 shadow-2xs">
+                <div className="inline-flex items-center gap-2 bg-white px-4 py-2 rounded-xl border border-emerald-200 shadow-sm">
                   <span className="text-xs text-slate-500 font-bold">Reference ID:</span>
                   <span className="text-sm font-black text-emerald-700 font-mono">
                     {ticketSuccess.id}
@@ -592,7 +592,7 @@ export function SupportPage() {
                     onClick={() => setPriority('Urgent')}
                     className={`px-3 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                       priority === 'Urgent'
-                        ? 'bg-red-600 text-white shadow-xs'
+                        ? 'bg-red-600 text-white shadow-sm'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >

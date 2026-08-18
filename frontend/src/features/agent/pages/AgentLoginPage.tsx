@@ -48,7 +48,7 @@ export function AgentLoginPage() {
             onClick={() => setAuthMode('mobile')}
             className={`flex-1 py-2 rounded-lg transition-colors cursor-pointer ${
               authMode === 'mobile'
-                ? 'bg-white text-slate-900 shadow-2xs font-extrabold'
+                ? 'bg-white text-slate-900 shadow-sm font-extrabold'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -59,7 +59,7 @@ export function AgentLoginPage() {
             onClick={() => setAuthMode('email')}
             className={`flex-1 py-2 rounded-lg transition-colors cursor-pointer ${
               authMode === 'email'
-                ? 'bg-white text-slate-900 shadow-2xs font-extrabold'
+                ? 'bg-white text-slate-900 shadow-sm font-extrabold'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >

@@ -5,6 +5,22 @@ import { createIdentityRouter } from '../modules/identity/identity.routes.js';
 import { IdentityService } from '../modules/identity/identity.service.js';
 import { verifyDevAccessToken } from '../modules/identity/dev-verifier.js';
 import { verifyMsg91AccessToken } from '../modules/identity/msg91.client.js';
+import { EstateRepository } from '../modules/estate/estate.repository.js';
+import { createEstateRouter } from '../modules/estate/estate.routes.js';
+import { createGeoRouter } from '../modules/geo/geo.routes.js';
+import { createObservabilityRouter } from '../modules/observability/observability.routes.js';
+import { createTradesRouter } from '../modules/trades/trades.routes.js';
+import { TradesRepository } from '../modules/trades/trades.repository.js';
+import { TradesService } from '../modules/trades/trades.service.js';
+import { GeoRepository } from '../modules/geo/geo.repository.js';
+import { GeoService } from '../modules/geo/geo.service.js';
+import { createOrdersRouter } from '../modules/orders/orders.routes.js';
+import { OrdersRepository } from '../modules/orders/orders.repository.js';
+import { OrdersService } from '../modules/orders/orders.service.js';
+import { EstateService } from '../modules/estate/estate.service.js';
+import { ReferralRepository } from '../modules/referral/referral.repository.js';
+import { createReferralRouter } from '../modules/referral/referral.routes.js';
+import { ReferralService } from '../modules/referral/referral.service.js';
 import { createApp } from './app.js';
 import { database } from './database/database.js';
 
@@ -43,6 +59,40 @@ if (useDevAuthBypass) {
 }
 const identityRouter = createIdentityRouter(identityService);
 
-createApp(logger, identityRouter).listen(port, () => {
-  logger.info({ port }, 'API listening');
-});
+const referralRouter = createReferralRouter(
+  new ReferralService(new ReferralRepository(database)),
+  identityService,
+);
+
+const estateRouter = createEstateRouter(
+  new EstateService(new EstateRepository(database)),
+  identityService,
+);
+
+const ordersRouter = createOrdersRouter(
+  new OrdersService(new OrdersRepository(database)),
+  identityService,
+);
+
+const geoRouter = createGeoRouter(new GeoService(new GeoRepository(database)));
+
+const tradesRouter = createTradesRouter(
+  new TradesService(new TradesRepository(database)),
+  identityService,
+);
+
+createApp(
+  logger,
+  identityRouter,
+  referralRouter,
+  estateRouter,
+  ordersRouter,
+  geoRouter,
+  tradesRouter,
+  createObservabilityRouter(logger),
+).listen(
+  port,
+  () => {
+    logger.info({ port }, 'API listening');
+  },
+);

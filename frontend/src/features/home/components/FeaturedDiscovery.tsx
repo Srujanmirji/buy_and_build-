@@ -343,7 +343,7 @@ export function FeaturedDiscovery() {
                 <Card
                   data-testid="sponsored-discovery-card"
                   interactive
-                  className="p-0 overflow-hidden flex flex-col h-full bg-white border border-amber-300/80 shadow-xs"
+                  className="p-0 overflow-hidden flex flex-col h-full bg-white border border-amber-300/80 shadow-sm"
                 >
                   <div className="relative h-44 w-full bg-slate-100 overflow-hidden">
                     <img

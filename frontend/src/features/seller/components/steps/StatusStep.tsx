@@ -56,7 +56,7 @@ export function StatusStep({ application, onUpdateInfo, onCompleteBusiness }: St
       </div>
 
       {/* Main Status Container */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-8 max-w-3xl mx-auto text-left shadow-xs">
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-8 max-w-3xl mx-auto text-left shadow-sm">
         {/* Header Header Status Card */}
         <div className="text-center space-y-3">
           <div className="w-16 h-16 rounded-full bg-slate-100 text-slate-900 mx-auto flex items-center justify-center text-2xl font-black shadow-inner">

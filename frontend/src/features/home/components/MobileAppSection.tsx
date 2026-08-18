@@ -8,7 +8,7 @@ export function MobileAppSection() {
       <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center relative z-10">
         {/* Left Side Copy */}
         <div className="lg:col-span-7 space-y-6">
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 text-[11px] font-extrabold tracking-widest uppercase rounded-full bg-emerald-800/90 text-emerald-200 border border-emerald-700/80 shadow-xs">
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 text-[11px] font-extrabold tracking-widest uppercase rounded-full bg-emerald-800/90 text-emerald-200 border border-emerald-700/80 shadow-sm">
             📱 MOBILE APP
           </span>
 

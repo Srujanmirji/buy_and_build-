@@ -9,6 +9,10 @@ tags:
     description: Service health and operational endpoints.
   - name: Authentication
     description: Phone verification and server-managed user sessions.
+  - name: Referral
+    description: Agent referral points, balances, and withdrawal requests.
+  - name: Listings
+    description: Property listings, their moderation, and the referral award on approval.
 
 paths:
   /health:
@@ -79,7 +83,71 @@ paths:
           content:
             application/json:
               schema:
+                $ref: '#/components/schemas/UserProfile'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+    patch:
+      tags:
+        - Authentication
+      operationId: updateProfile
+      summary: Change the signed-in user's own profile details
+      description: >-
+        Every field is optional; only what is sent is changed. The phone number
+        is deliberately not editable here — it is the verified identity the
+        session was issued against, and changing it would need a fresh OTP.
+        Role and onboarding status are not editable either: a user must not be
+        able to promote themselves.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: The updated profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/EmailTaken'
+
+  /v1/auth/onboarding:
+    post:
+      tags:
+        - Authentication
+      operationId: completeOnboarding
+      summary: Save the buyer onboarding answers and mark the account onboarded
+      description: >-
+        Persists the personalisation answers collected by the buyer onboarding
+        wizard against the signed-in user. Without this the answers live only in
+        the browser, so `onboardingRequired` stays true and the wizard is shown
+        again on the next sign-in and on every other device.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteOnboardingRequest'
+      responses:
+        '200':
+          description: The answers were saved and the account is now onboarded.
+          content:
+            application/json:
+              schema:
                 $ref: '#/components/schemas/SessionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
 
@@ -99,6 +167,708 @@ paths:
               description: Clears the session cookie in the browser.
               schema:
                 type: string
+
+  /v1/referral/me:
+    get:
+      tags:
+        - Referral
+      operationId: getMyReferralSummary
+      summary: Read the signed-in agent's referral balance and history
+      description: >-
+        Balance is computed server-side as the sum of the append-only ledger.
+        The client is never trusted with it: an agent who could set their own
+        balance could request a withdrawal for any amount.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The agent's referral summary.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralSummary'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/referral/withdrawals:
+    post:
+      tags:
+        - Referral
+      operationId: requestWithdrawal
+      summary: Request a payout of the agent's whole available balance
+      description: >-
+        The amount is decided by the server from the ledger, not supplied by the
+        client. Eligibility (approval, removal, per-agent block, global pause and
+        the minimum threshold) is enforced in the database as well as here.
+      security:
+        - sessionCookie: []
+      responses:
+        '201':
+          description: The withdrawal request was recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WithdrawalRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/WithdrawalNotAllowed'
+
+  /v1/referral/codes/{agentCode}:
+    get:
+      tags:
+        - Referral
+      operationId: checkReferralCode
+      summary: Check whether a referral code can be used
+      description: >-
+        Requires a session. The person typing a code is listing a property, so
+        they are signed in — and requiring it stops the endpoint being used
+        anonymously to walk the code space. The agent's name is returned so the
+        seller can confirm they typed the right one; it is already shown on the
+        agent's public profile.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: agentCode
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 32
+      responses:
+        '200':
+          description: What the code resolves to. An unusable code is a 200, not an error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralCodeCheck'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/referral/admin/overview:
+    get:
+      tags:
+        - Referral
+      operationId: getReferralAdminOverview
+      summary: Read programme settings, agents, and pending withdrawals
+      description: Requires the admin role. Enforced server-side, not by hiding UI.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The referral programme's current state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralAdminOverview'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/referral/admin/settings:
+    patch:
+      tags:
+        - Referral
+      operationId: updateReferralSettings
+      summary: Change the withdrawal threshold or pause redemptions platform-wide
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateReferralSettingsRequest'
+      responses:
+        '200':
+          description: The updated settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/referral/admin/agents/{agentCode}:
+    patch:
+      tags:
+        - Referral
+      operationId: updateReferralAgent
+      summary: Block redemption for an agent, or remove them from the programme
+      description: >-
+        Removing an agent freezes the balance in both directions rather than
+        deleting it — the history behind money that has moved has to survive.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: agentCode
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Z0-9]{4,16}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateReferralAgentRequest'
+      responses:
+        '200':
+          description: The updated agent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralAdminAgent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/referral/admin/withdrawals/{withdrawalId}:
+    patch:
+      tags:
+        - Referral
+      operationId: settleWithdrawal
+      summary: Mark a withdrawal request paid or rejected
+      description: >-
+        Rejecting appends a positive ledger entry returning the points, rather
+        than deleting the debit — the ledger is append-only.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: withdrawalId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettleWithdrawalRequest'
+      responses:
+        '200':
+          description: The settled withdrawal.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WithdrawalRequest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/WithdrawalNotAllowed'
+
+  /v1/listings:
+    post:
+      tags:
+        - Listings
+      operationId: submitListing
+      summary: Submit a property listing for moderation
+      description: >-
+        Publishes the listing immediately — sellers do not wait on a queue to be
+        visible. A quoted referral code is recorded but pays nothing yet: the
+        award fires when the listing passes review, because posting is something
+        an agent can cause at will and a payout on submission is a payout for
+        junk.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitListingRequest'
+      responses:
+        '201':
+          description: The listing was submitted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+    get:
+      tags:
+        - Listings
+      operationId: listMyListings
+      summary: Read the signed-in user's own listings
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The caller's listings, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Listing'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/listings/admin/queue:
+    get:
+      tags:
+        - Listings
+      operationId: getModerationQueue
+      summary: Read live listings that have not been reviewed yet
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: >-
+            Live listings nobody has checked yet, oldest first. Nothing here is
+            hidden from users; this is post-moderation.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Listing'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/listings/admin/{listingId}/moderate:
+    patch:
+      tags:
+        - Listings
+      operationId: moderateListing
+      summary: Review a live listing — keep it and pay, or take it down
+      description: >-
+        Keeping a listing credits the referring agent if one was quoted. Taking
+        it down removes something the public can already see and pays nobody.
+        The database enforces the rest: one award per listing, no self-referral,
+        and the amount from settings.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModerateListingRequest'
+      responses:
+        '200':
+          description: The moderated listing and what the referral award did.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModerationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/listings/search:
+    get:
+      tags:
+        - Estate
+      operationId: searchListings
+      summary: Browse published listings
+      description: >-
+        Public and unauthenticated — this is what the properties marketplace
+        shows. Only published listings are returned, and only the fields safe to
+        show a stranger: the locality, never the exact address, and never the
+        poster's identity or phone number.
+      parameters:
+        - name: city
+          in: query
+          schema: { type: string, maxLength: 80 }
+        - name: purpose
+          in: query
+          schema: { type: string, enum: [sale, rent] }
+        - name: propertyType
+          in: query
+          schema:
+            type: string
+            enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural]
+        - name: q
+          in: query
+          description: Free text over the title and locality.
+          schema: { type: string, maxLength: 120 }
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [recent, price_low_high, price_high_low]
+            default: recent
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 60, default: 24 }
+      responses:
+        '200':
+          description: Matching published listings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingSearchResult'
+
+  /v1/listings/public/{listingCode}:
+    get:
+      tags:
+        - Estate
+      operationId: getPublicListing
+      summary: Read one published listing
+      description: >-
+        Public and unauthenticated, and returns the same reduced shape as
+        search — no seller identity, no exact address, no contact details. An
+        unpublished or taken-down listing is a 404 rather than a 403, so the
+        endpoint does not confirm that a hidden listing exists.
+      parameters:
+        - name: listingCode
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The listing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicListing'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/providers/search:
+    get:
+      tags:
+        - Trades
+      operationId: searchProviders
+      summary: Browse published trade providers
+      description: >-
+        Public. Only published providers, and only the fields safe to show a
+        stranger — never the owner's identity or phone number, which is what a
+        contact reveal is for.
+      parameters:
+        - name: city
+          in: query
+          schema: { type: string, maxLength: 80 }
+        - name: category
+          in: query
+          schema: { type: string, enum: [architects, plumbers, electricians, contractors] }
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 120 }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [rating, experience, recent], default: rating }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 60, default: 24 }
+      responses:
+        '200':
+          description: Matching providers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderSearchResult'
+
+  /v1/providers:
+    post:
+      tags:
+        - Trades
+      operationId: listProvider
+      summary: List your trade business
+      description: >-
+        Goes live immediately — a tradesperson does not wait in a queue to be
+        findable. Being listed is not the same as being verified: `isVerified`
+        stays false until somebody checks them.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListProviderRequest'
+      responses:
+        '201':
+          description: The listed business.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicProvider'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/ProviderAlreadyListed'
+
+  /v1/providers/mine:
+    get:
+      tags:
+        - Trades
+      operationId: listMyProviders
+      summary: Businesses the signed-in user has listed
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The user's own listings.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicProvider'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/providers/{listingCode}:
+    get:
+      tags:
+        - Trades
+      operationId: getPublicProvider
+      summary: Read one published provider
+      parameters:
+        - name: listingCode
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The provider.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicProvider'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/client-errors:
+    post:
+      tags:
+        - Observability
+      operationId: reportClientError
+      summary: Report a crash that happened in someone's browser
+      description: >-
+        Unauthenticated, because a crash is most likely when something is
+        already wrong — including being signed out. The body is deliberately
+        small and the server records it through the same logger as everything
+        else, so a production failure is visible without a third-party service.
+        Responds 204 whatever happens: reporting a crash must never cause one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientErrorReport'
+      responses:
+        '204':
+          description: Recorded, or quietly discarded. The caller is not told which.
+
+  /v1/geo/suggest:
+    get:
+      tags:
+        - Geo
+      operationId: suggestPlaces
+      summary: Type-ahead over Indian districts and pincodes
+      description: >-
+        Public. A six-digit query is treated as a pincode and matched exactly;
+        anything else is a district-name prefix. Backed by the India Post
+        dataset, so it covers the whole country rather than a handful of cities.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, maxLength: 80 }
+      responses:
+        '200':
+          description: Matching places, at most eight.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlaceSuggestion'
+
+  /v1/geo/nearest:
+    get:
+      tags:
+        - Geo
+      operationId: findNearestPlace
+      summary: The serviceable area nearest a coordinate
+      description: >-
+        Public, and used for "use my location" after the browser has asked the
+        user's permission. Bounded to roughly 150km so a coordinate far from
+        India returns 404 rather than a confident wrong answer.
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema: { type: number }
+        - name: lng
+          in: query
+          required: true
+          schema: { type: number }
+      responses:
+        '200':
+          description: The nearest place.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Place'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/geo/pincodes/{pincode}:
+    get:
+      tags:
+        - Geo
+      operationId: lookupPincode
+      summary: Look up one pincode
+      parameters:
+        - name: pincode
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[1-9][0-9]{5}$' }
+      responses:
+        '200':
+          description: The place that pincode belongs to.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Place'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/catalogue/skus:
+    get:
+      tags:
+        - Orders
+      operationId: listSkus
+      summary: The materials catalogue, with the prices the server will bill
+      description: >-
+        Public. These are the only prices an order can be placed at — checkout
+        sends SKU ids and quantities, never amounts.
+      responses:
+        '200':
+          description: Every active SKU.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Sku'
+
+  /v1/orders:
+    get:
+      tags:
+        - Orders
+      operationId: listMyOrders
+      summary: Orders placed by the signed-in customer
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The customer's orders, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    post:
+      tags:
+        - Orders
+      operationId: placeOrder
+      summary: Place an order for materials
+      description: >-
+        The request carries SKU ids and quantities only. Every price, the GST
+        and the delivery charge are decided by the server from its own
+        catalogue — a client that sent amounts could name its own price.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceOrderRequest'
+      responses:
+        '201':
+          description: The order as recorded, priced by the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/OrderNotAllowed'
+
+  /v1/orders/{orderCode}:
+    get:
+      tags:
+        - Orders
+      operationId: getMyOrder
+      summary: Read one of the signed-in customer's orders
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: orderCode
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
 components:
   securitySchemes:
@@ -135,6 +905,59 @@ components:
           default: true
           description: Whether the session should persist after the browser closes.
 
+    CompleteOnboardingRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - buyerRole
+        - city
+        - pincode
+        - fullName
+      properties:
+        buyerRole:
+          type: string
+          enum:
+            - home_builder
+            - contractor_pro
+            - property_investor
+            - service_seeker
+        city:
+          type: string
+          minLength: 1
+          maxLength: 120
+        pincode:
+          type: string
+          pattern: '^[1-9][0-9]{5}$'
+        deliverySpeed:
+          type: string
+          default: standard
+          enum:
+            - standard
+            - express
+            - scheduled
+        interestedCategories:
+          type: array
+          default: []
+          maxItems: 24
+          items:
+            type: string
+            minLength: 1
+            maxLength: 60
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        gstin:
+          type: string
+          pattern: '^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$'
+        whatsappNotifications:
+          type: boolean
+          default: true
+
     SessionResponse:
       type: object
       additionalProperties: false
@@ -147,6 +970,70 @@ components:
         onboardingRequired:
           type: boolean
           description: Whether the user must complete the buyer onboarding flow.
+
+    UserProfile:
+      type: object
+      additionalProperties: false
+      description: >-
+        The signed-in user's own record. Only ever returned to that user — it
+        carries their phone number and contact details.
+      required:
+        - id
+        - phone
+        - role
+        - isOnboarded
+        - deliverySpeed
+        - interestedCategories
+        - whatsappNotifications
+      properties:
+        id: { type: string, format: uuid }
+        phone:
+          type: string
+          description: Verified at sign-in and not editable from the profile.
+        fullName: { type: string, nullable: true }
+        email: { type: string, nullable: true }
+        role: { type: string, enum: [buyer, agent, admin] }
+        buyerRole:
+          type: string
+          nullable: true
+          # null is listed explicitly: with `nullable: true` alone the code
+          # generator emits an optional enum that rejects the null the API
+          # actually returns for a user who has not answered onboarding.
+          enum: [home_builder, contractor_pro, property_investor, service_seeker, null]
+        city: { type: string, nullable: true }
+        pincode: { type: string, nullable: true }
+        gstin: { type: string, nullable: true }
+        deliverySpeed: { type: string, enum: [standard, express, scheduled] }
+        interestedCategories:
+          type: array
+          items: { type: string }
+        whatsappNotifications: { type: boolean }
+        isOnboarded: { type: boolean }
+
+    UpdateProfileRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: >-
+        Only the fields sent are changed. Phone, role and onboarding status are
+        absent by design — see the endpoint description.
+      properties:
+        fullName: { type: string, minLength: 1, maxLength: 120 }
+        email: { type: string, format: email, maxLength: 200 }
+        buyerRole:
+          type: string
+          enum: [home_builder, contractor_pro, property_investor, service_seeker]
+        city: { type: string, minLength: 1, maxLength: 80 }
+        pincode: { type: string, pattern: '^[1-9][0-9]{5}$' }
+        gstin:
+          type: string
+          pattern: '^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$'
+        deliverySpeed: { type: string, enum: [standard, express, scheduled] }
+        interestedCategories:
+          type: array
+          maxItems: 20
+          items: { type: string, maxLength: 40 }
+        whatsappNotifications: { type: boolean }
 
     SessionUser:
       type: object
@@ -181,8 +1068,423 @@ components:
             - contractor_pro
             - property_investor
             - service_seeker
+            - null
         isOnboarded:
           type: boolean
+
+    ReferralSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - agentCode
+        - agentName
+        - balancePoints
+        - lifetimeEarnedPoints
+        - approvedListings
+        - withdrawalThresholdPoints
+        - canWithdraw
+        - ledger
+        - withdrawals
+      properties:
+        agentCode:
+          type: string
+        agentName:
+          type: string
+        balancePoints:
+          type: integer
+          description: Sum of the append-only ledger. 1 point = 1 rupee.
+        lifetimeEarnedPoints:
+          type: integer
+        approvedListings:
+          type: integer
+        withdrawalThresholdPoints:
+          type: integer
+        canWithdraw:
+          type: boolean
+        withdrawalBlockedReason:
+          type: string
+          nullable: true
+          enum:
+            - agent_removed
+            - redemption_blocked
+            - redemption_paused
+            - below_threshold
+        ledger:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReferralLedgerEntry'
+        withdrawals:
+          type: array
+          items:
+            $ref: '#/components/schemas/WithdrawalRequest'
+
+    ReferralLedgerEntry:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - entryType
+        - points
+        - note
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        entryType:
+          type: string
+          enum:
+            - earn
+            - reversal
+            - withdrawal
+            - refund
+        points:
+          type: integer
+          description: Signed. Positive credits the agent, negative debits them.
+        note:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    WithdrawalRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - points
+        - status
+        - requestedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        points:
+          type: integer
+        status:
+          type: string
+          enum:
+            - requested
+            - paid
+            - rejected
+        note:
+          type: string
+          nullable: true
+        requestedAt:
+          type: string
+          format: date-time
+        settledAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    ReferralSettings:
+      type: object
+      additionalProperties: false
+      required:
+        - withdrawalThresholdPoints
+        - isRedemptionPausedGlobally
+        - pointsPerApprovedListing
+      properties:
+        withdrawalThresholdPoints:
+          type: integer
+          minimum: 0
+        isRedemptionPausedGlobally:
+          type: boolean
+        pointsPerApprovedListing:
+          type: integer
+          minimum: 1
+
+    UpdateReferralSettingsRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        withdrawalThresholdPoints:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        isRedemptionPausedGlobally:
+          type: boolean
+
+    UpdateReferralAgentRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        isRedemptionBlocked:
+          type: boolean
+        isRemoved:
+          type: boolean
+
+    SettleWithdrawalRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - paid
+            - rejected
+        note:
+          type: string
+          maxLength: 500
+
+    ReferralAdminAgent:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - agentName
+        - balancePoints
+        - lifetimeEarnedPoints
+        - approvedListings
+        - isApproved
+        - isRemoved
+        - isRedemptionBlocked
+      properties:
+        code:
+          type: string
+        agentName:
+          type: string
+        balancePoints:
+          type: integer
+        lifetimeEarnedPoints:
+          type: integer
+        approvedListings:
+          type: integer
+        isApproved:
+          type: boolean
+        isRemoved:
+          type: boolean
+        isRedemptionBlocked:
+          type: boolean
+
+    ReferralCodeCheck:
+      type: object
+      additionalProperties: false
+      required:
+        - isUsable
+      properties:
+        isUsable: { type: boolean }
+        agentName:
+          type: string
+          nullable: true
+          description: Present only when the code is usable, so a rejected guess reveals nothing.
+        reason:
+          type: string
+          nullable: true
+          enum: [unknown_code, not_approved, removed, null]
+
+    ReferralAdminOverview:
+      type: object
+      additionalProperties: false
+      required:
+        - settings
+        - agents
+        - pendingWithdrawals
+      properties:
+        settings:
+          $ref: '#/components/schemas/ReferralSettings'
+        agents:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReferralAdminAgent'
+        pendingWithdrawals:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminWithdrawalRequest'
+
+    AdminWithdrawalRequest:
+      allOf:
+        - $ref: '#/components/schemas/WithdrawalRequest'
+        - type: object
+          required:
+            - agentCode
+          properties:
+            agentCode:
+              type: string
+
+    SubmitListingRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - title
+        - purpose
+        - propertyType
+        - localityPublic
+        - city
+        - state
+        - relationship
+      properties:
+        relationship:
+          type: string
+          description: >-
+            How the poster is entitled to list this property. Required, and
+            deliberately not defaulted — who is authorised to sell a property is
+            a legal question, not a form convenience.
+          enum:
+            - owner
+            - authorized_agent
+            - exclusive_agent
+            - developer_rep
+        title:
+          type: string
+          minLength: 3
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 5000
+        purpose:
+          type: string
+          enum: [sale, rent]
+        propertyType:
+          type: string
+          enum:
+            - apartment
+            - villa
+            - plot
+            - commercial_office
+            - commercial_shop
+            - warehouse
+            - industrial
+            - agricultural
+        localityPublic:
+          type: string
+          minLength: 1
+          maxLength: 160
+        city:
+          type: string
+          minLength: 1
+          maxLength: 120
+        state:
+          type: string
+          minLength: 1
+          maxLength: 120
+        pincode:
+          type: string
+          pattern: '^[1-9][0-9]{5}$'
+        salePricePaise:
+          type: integer
+          minimum: 0
+        monthlyRentPaise:
+          type: integer
+          minimum: 0
+        referralCode:
+          type: string
+          pattern: '^[A-Z0-9]{4,16}$'
+          description: The agent code quoted while posting. Paid only on approval.
+
+    Listing:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - listingCode
+        - title
+        - purpose
+        - propertyType
+        - status
+        - localityPublic
+        - city
+        - state
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        listingCode:
+          type: string
+        title:
+          type: string
+        purpose:
+          type: string
+          enum: [sale, rent]
+        propertyType:
+          type: string
+        status:
+          type: string
+        localityPublic:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        pincode:
+          type: string
+          nullable: true
+        salePricePaise:
+          type: integer
+          nullable: true
+        monthlyRentPaise:
+          type: integer
+          nullable: true
+        referralCode:
+          type: string
+          nullable: true
+        reviewerFeedback:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+
+    ModerateListingRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - decision
+      properties:
+        decision:
+          type: string
+          description: >-
+            `approve` keeps the live listing and pays the referring agent.
+            `reject` takes it down.
+          enum: [approve, reject]
+        reviewerFeedback:
+          type: string
+          maxLength: 1000
+          description: Customer-safe explanation. Required when taking a listing down.
+
+    ModerationResult:
+      type: object
+      additionalProperties: false
+      required:
+        - listing
+        - award
+      properties:
+        listing:
+          $ref: '#/components/schemas/Listing'
+        award:
+          $ref: '#/components/schemas/ReferralAwardOutcome'
+
+    ReferralAwardOutcome:
+      type: object
+      additionalProperties: false
+      required:
+        - paid
+      properties:
+        paid:
+          type: boolean
+        points:
+          type: integer
+          nullable: true
+        agentCode:
+          type: string
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+          description: Why nothing was paid, when paid is false.
+          enum:
+            - no_referral_code
+            - unknown_code
+            - agent_not_approved
+            - agent_removed
+            - self_referral
+            - already_awarded
 
     Problem:
       type: object
@@ -209,6 +1511,379 @@ components:
         requestId:
           type: string
 
+    PublicListing:
+      type: object
+      additionalProperties: false
+      description: >-
+        A listing as shown to the public. Deliberately smaller than Listing —
+        it carries no poster id, no exact address and no contact details.
+      required:
+        - id
+        - listingCode
+        - title
+        - purpose
+        - propertyType
+        - localityPublic
+        - city
+        - state
+        - isVerified
+        - publishedAt
+      properties:
+        id: { type: string, format: uuid }
+        listingCode: { type: string }
+        title: { type: string }
+        description: { type: string }
+        purpose: { type: string, enum: [sale, rent] }
+        propertyType:
+          type: string
+          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural]
+        localityPublic: { type: string }
+        city: { type: string }
+        state: { type: string }
+        pincode: { type: string, nullable: true }
+        bedrooms: { type: integer, nullable: true }
+        bathrooms: { type: integer, nullable: true }
+        builtUpAreaSqft: { type: integer, nullable: true }
+        salePricePaise: { type: integer, nullable: true }
+        monthlyRentPaise: { type: integer, nullable: true }
+        isVerified: { type: boolean }
+        coverImageUrl: { type: string, nullable: true }
+        publishedAt: { type: string, format: date-time, nullable: true }
+
+    ListingSearchResult:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicListing'
+        total:
+          type: integer
+          description: How many published listings match, ignoring the limit.
+
+    ListProviderRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - businessName
+        - category
+        - locality
+        - city
+      description: >-
+        Carries no rating, no verification flag and no listing code — those are
+        the server's to decide. A business that could set its own rating would.
+      properties:
+        businessName: { type: string, minLength: 2, maxLength: 120 }
+        category:
+          type: string
+          enum: [architects, plumbers, electricians, contractors]
+        about: { type: string, maxLength: 2000 }
+        locality: { type: string, minLength: 2, maxLength: 80 }
+        city: { type: string, minLength: 2, maxLength: 80 }
+        pincode: { type: string, pattern: '^[1-9][0-9]{5}$' }
+        experienceYears: { type: integer, minimum: 0, maximum: 80 }
+        projectsCompleted: { type: integer, minimum: 0, maximum: 100000 }
+
+    PublicProvider:
+      type: object
+      additionalProperties: false
+      description: >-
+        A trade provider as shown to the public. Carries no owner identity and
+        no contact details.
+      required:
+        - id
+        - listingCode
+        - businessName
+        - category
+        - locality
+        - city
+        - experienceYears
+        - projectsCompleted
+        - ratingCount
+        - isVerified
+      properties:
+        id: { type: string, format: uuid }
+        listingCode: { type: string }
+        businessName: { type: string }
+        category:
+          type: string
+          enum: [architects, plumbers, electricians, contractors]
+        about: { type: string }
+        locality: { type: string }
+        city: { type: string }
+        pincode: { type: string, nullable: true }
+        experienceYears: { type: integer }
+        projectsCompleted: { type: integer }
+        ratingCount: { type: integer }
+        averageRating:
+          type: number
+          nullable: true
+          description: Null until someone has rated them; never shown as zero stars.
+        isVerified: { type: boolean }
+        publishedAt: { type: string, format: date-time, nullable: true }
+
+    ProviderSearchResult:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicProvider'
+        total: { type: integer }
+
+    ClientErrorReport:
+      type: object
+      additionalProperties: false
+      required:
+        - message
+      description: >-
+        No user id, no query string and no form values. A stack trace is quite
+        enough of someone's session to be handling carefully.
+      properties:
+        message: { type: string, maxLength: 500 }
+        stack: { type: string, maxLength: 4000 }
+        path:
+          type: string
+          maxLength: 200
+          description: Route path only — query strings can carry what the user typed.
+        componentStack: { type: string, maxLength: 4000 }
+
+    Place:
+      type: object
+      additionalProperties: false
+      required:
+        - pincode
+        - district
+        - state
+        - isDeliverable
+      properties:
+        pincode: { type: string }
+        district: { type: string }
+        state: { type: string }
+        latitude: { type: number, nullable: true }
+        longitude: { type: number, nullable: true }
+        isDeliverable: { type: boolean }
+
+    PlaceSuggestion:
+      allOf:
+        - $ref: '#/components/schemas/Place'
+        - type: object
+          required:
+            - label
+          properties:
+            label:
+              type: string
+              description: Ready to show in a dropdown.
+
+    Sku:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - skuCode
+        - name
+        - category
+        - brand
+        - specification
+        - pricePaise
+        - unit
+        - gstRateBp
+        - inStock
+        - minOrderQty
+        - isQrVerified
+        - ratingCount
+      properties:
+        id:
+          type: string
+          format: uuid
+        skuCode:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          enum: [cement, steel, plywood, paints, electrical, plumbing, hardware, kitchen_bath]
+        brand:
+          type: string
+        specification:
+          type: string
+        pricePaise:
+          type: integer
+          description: Integer paise. What the server will charge.
+        mrpPaise:
+          type: integer
+          nullable: true
+        unit:
+          type: string
+        gstRateBp:
+          type: integer
+          description: GST in basis points — 1800 is 18%. Varies by category.
+        inStock:
+          type: boolean
+        minOrderQty:
+          type: integer
+        imageUrl: { type: string, nullable: true }
+        badge: { type: string, nullable: true }
+        deliveryTime: { type: string, nullable: true }
+        isQrVerified: { type: boolean }
+        ratingCount: { type: integer }
+        averageRating:
+          type: number
+          nullable: true
+          description: Null until somebody has rated it; never shown as zero stars.
+
+    PlaceOrderLine:
+      type: object
+      additionalProperties: false
+      required:
+        - skuId
+        - quantity
+      properties:
+        skuId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 10000
+
+    PlaceOrderRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - deliveryName
+        - deliveryPhone
+        - deliveryPincode
+        - deliveryAddress
+        - deliverySlot
+      description: >-
+        Carries no prices. Amounts are computed server-side from the catalogue.
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/PlaceOrderLine'
+        deliveryName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        deliveryPhone:
+          type: string
+          pattern: '^[6-9][0-9]{9}$'
+        deliveryPincode:
+          type: string
+          pattern: '^[1-9][0-9]{5}$'
+        deliveryAddress:
+          type: string
+          minLength: 10
+          maxLength: 500
+        deliverySlot:
+          type: string
+          minLength: 1
+          maxLength: 80
+
+    OrderItem:
+      type: object
+      additionalProperties: false
+      required:
+        - skuId
+        - skuCode
+        - name
+        - unit
+        - unitPricePaise
+        - gstRateBp
+        - quantity
+        - lineSubtotalPaise
+        - lineGstPaise
+      description: >-
+        A line as billed. Every field but skuId and quantity is a snapshot taken
+        when the order was placed, so repricing the catalogue never alters it.
+      properties:
+        skuId:
+          type: string
+          format: uuid
+        skuCode:
+          type: string
+        name:
+          type: string
+        unit:
+          type: string
+        unitPricePaise:
+          type: integer
+        gstRateBp:
+          type: integer
+        quantity:
+          type: integer
+        lineSubtotalPaise:
+          type: integer
+        lineGstPaise:
+          type: integer
+
+    Order:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - orderCode
+        - status
+        - items
+        - deliveryName
+        - deliveryPhone
+        - deliveryPincode
+        - deliveryAddress
+        - deliverySlot
+        - subtotalPaise
+        - gstPaise
+        - deliveryPaise
+        - totalPaise
+        - placedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderCode:
+          type: string
+        status:
+          type: string
+          enum: [placed, confirmed, dispatched, delivered, cancelled]
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        deliveryName:
+          type: string
+        deliveryPhone:
+          type: string
+        deliveryPincode:
+          type: string
+        deliveryAddress:
+          type: string
+        deliverySlot:
+          type: string
+        subtotalPaise:
+          type: integer
+        gstPaise:
+          type: integer
+        deliveryPaise:
+          type: integer
+        totalPaise:
+          type: integer
+          description: Always equals subtotal + GST + delivery; enforced in the database.
+        placedAt:
+          type: string
+          format: date-time
+
   responses:
     BadRequest:
       description: The request body is invalid.
@@ -226,6 +1901,52 @@ components:
 
     Unauthenticated:
       description: No valid Buy & Build session was provided.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    NotFound:
+      description: The requested resource does not exist for this user.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    OrderNotAllowed:
+      description: >-
+        The order cannot be placed as sent — an unknown or delisted SKU, one
+        that is out of stock, or a quantity below the SKU's minimum.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    ProviderAlreadyListed:
+      description: This account already lists a business in that trade.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    EmailTaken:
+      description: That email address already belongs to another account.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    WithdrawalNotAllowed:
+      description: >-
+        The agent is not currently eligible to withdraw — removed, blocked,
+        globally paused, or below the minimum threshold.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    Forbidden:
+      description: The session is valid but lacks the required role.
       content:
         application/problem+json:
           schema:

@@ -1,4 +1,4 @@
-import { describe, test, expect, vi } from 'vitest';
+import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { SponsoredBanner } from '../features/materials/components/SponsoredBanner';
@@ -14,6 +14,26 @@ import {
   FEATURED_BRAND_CAMPAIGNS,
 } from '../features/materials/ads/adFixtures';
 import type { AdCampaign } from '../features/materials/ads/types';
+
+vi.mock('../features/orders/orders.client', () => ({ fetchCatalogue: vi.fn() }));
+
+const sku = (skuCode: string, name: string, pricePaise: number) => ({
+  id: `uuid-${skuCode}`, skuCode, name, category: 'cement' as const, brand: 'UltraTech',
+  specification: '50kg bag', pricePaise, mrpPaise: pricePaise + 4000, unit: 'bag',
+  gstRateBp: 2800, inStock: true, minOrderQty: 5, imageUrl: null, badge: null,
+  deliveryTime: null, isQrVerified: true, ratingCount: 10, averageRating: 4.8,
+});
+
+const CATALOGUE = [
+  sku('mat-101', 'UltraTech Super Cement (OPC 53 Grade)', 38000),
+  sku('mat-102', 'ACC Gold Water Shield Cement (50kg)', 41000),
+  sku('mat-104', 'CenturyPly Club Prime BWP Plywood (19mm)', 125000),
+];
+
+beforeEach(async () => {
+  const { fetchCatalogue } = await import('../features/orders/orders.client');
+  vi.mocked(fetchCatalogue).mockResolvedValue(CATALOGUE);
+});
 
 describe('Materials Advertising System', () => {
   test('1. Banner appears on Materials page after categories with valid content', () => {
@@ -55,15 +75,15 @@ describe('Materials Advertising System', () => {
     expect(screen.getByText(activeSp.label)).toBeInTheDocument();
   });
 
-  test('4. Sponsored-product insertion does not remove or reorder organic products', () => {
+  test('4. Sponsored-product insertion does not remove or reorder organic products', async () => {
     render(
       <MemoryRouter initialEntries={['/materials']}>
         <MaterialsPage />
       </MemoryRouter>,
     );
 
-    // Verify organic products exist in document
-    expect(screen.getByText(/UltraTech Super Cement/i)).toBeInTheDocument();
+    // Every product the server returned is still on the page, in its order.
+    expect(await screen.findByText(/UltraTech Super Cement/i)).toBeInTheDocument();
     expect(screen.getByText(/ACC Gold Water Shield Cement/i)).toBeInTheDocument();
     expect(screen.getByText(/CenturyPly Club Prime BWP Plywood/i)).toBeInTheDocument();
   });
@@ -165,15 +185,22 @@ describe('Materials Advertising System', () => {
     expect(brandsSection.className).toContain('max-w-7xl');
   });
 
-  test('10. No API or external tracking fetch request is executed', () => {
+  test('10. No third-party tracking request is executed', async () => {
+    // The page reads our own catalogue endpoint now — that is the point of it.
+    // What must not appear is a request to anyone else.
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     render(
       <MemoryRouter initialEntries={['/materials']}>
         <MaterialsPage />
       </MemoryRouter>,
     );
+    await screen.findByText(/UltraTech Super Cement/i);
 
-    expect(fetchSpy).not.toHaveBeenCalled();
+    const external = fetchSpy.mock.calls
+      .map(([input]) => String(input))
+      .filter((url) => /^https?:\/\//.test(url));
+
+    expect(external).toEqual([]);
     fetchSpy.mockRestore();
   });
 });

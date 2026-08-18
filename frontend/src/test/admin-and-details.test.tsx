@@ -1,8 +1,71 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { router } from '../routes/router';
 import { signInAsAdmin } from './sessionTestUtils';
+
+// The moderation queue reads from the API now, so this route needs the client
+// stubbed — in jsdom there is no server to answer it.
+vi.mock('../features/orders/orders.client', () => ({ fetchCatalogue: vi.fn() }));
+
+const sku = (skuCode: string, name: string, pricePaise: number) => ({
+  id: `uuid-${skuCode}`, skuCode, name, category: 'cement' as const, brand: 'UltraTech',
+  specification: '50kg bag', pricePaise, mrpPaise: pricePaise + 4000, unit: 'bag',
+  gstRateBp: 2800, inStock: true, minOrderQty: 5, imageUrl: null, badge: null,
+  deliveryTime: null, isQrVerified: true, ratingCount: 10, averageRating: 4.8,
+});
+
+const CATALOGUE = [
+  sku('mat-101', 'UltraTech Super Cement (OPC 53 Grade)', 38000),
+  sku('mat-102', 'ACC Gold Water Shield Cement (50kg)', 41000),
+  sku('mat-104', 'CenturyPly Club Prime BWP Plywood (19mm)', 125000),
+];
+
+vi.mock('../features/services/providers.search', () => ({ searchProviders: vi.fn() }));
+
+const LIVE_PROVIDER = {
+  id: 'provider-1', listingCode: 'srv-live-1', businessName: 'A real posted provider',
+  category: 'electricians' as const, about: '', locality: 'Keshwapur', city: 'Hubballi',
+  pincode: '580023', experienceYears: 8, projectsCompleted: 40, ratingCount: 20,
+  averageRating: 4.8, isVerified: true, publishedAt: '2026-08-17T12:00:00.000Z',
+};
+
+vi.mock('../features/listings/listings.client', () => ({
+  fetchModerationQueue: vi.fn(),
+  moderateListing: vi.fn(),
+}));
+
+const PENDING_LISTING = {
+  id: 'listing-1',
+  listingCode: 'PROP-2026-000001',
+  title: '3BHK Villa in Shirur Park',
+  purpose: 'sale' as const,
+  propertyType: 'villa',
+  status: 'published',
+  localityPublic: 'Shirur Park',
+  city: 'Hubballi',
+  state: 'Karnataka',
+  pincode: '580021',
+  salePricePaise: 9000000000,
+  monthlyRentPaise: null,
+  referralCode: null,
+  reviewerFeedback: null,
+  createdAt: '2026-08-17T12:00:00.000Z',
+};
+
+vi.mock('../features/properties/listings.search', () => ({
+  searchListings: vi.fn(),
+  fetchPublicListing: vi.fn(),
+}));
+
+const LIVE_LISTING = {
+  id: 'listing-1', listingCode: 'PROP-2026-000001', title: 'A real posted listing',
+  description: 'Posted through the app', purpose: 'sale' as const,
+  propertyType: 'apartment' as const, localityPublic: 'Gokul Road', city: 'Hubballi',
+  state: 'Karnataka', pincode: '580030', bedrooms: 3, bathrooms: 2, builtUpAreaSqft: 1450,
+  salePricePaise: 7500000000, monthlyRentPaise: null, isVerified: true,
+  coverImageUrl: null, publishedAt: '2026-08-17T12:00:00.000Z',
+};
 
 describe('Task 06 — Admin Portal & Detail Experiences', () => {
   beforeEach(() => {
@@ -25,20 +88,34 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     expect(screen.getByText('₹48,500')).toBeInTheDocument();
   });
 
-  it('switches tabs on /admin route and updates moderation queue items', async () => {
+  it('switches tabs on /admin route and moderates a listing through the API', async () => {
+    const { fetchModerationQueue, moderateListing } = await import(
+      '../features/listings/listings.client'
+    );
+    vi.mocked(fetchModerationQueue).mockResolvedValue([PENDING_LISTING]);
+    vi.mocked(moderateListing).mockResolvedValue({
+      listing: { ...PENDING_LISTING, status: 'published' },
+      award: { paid: false, points: null, agentCode: null, reason: 'no_referral_code' },
+    });
+
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/admin?tab=moderation'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
     expect(await screen.findByTestId('listing-moderation-queue')).toBeInTheDocument();
-    expect(screen.getByText('3BHK Villa in Shirur Park')).toBeInTheDocument();
+    expect(await screen.findByText('3BHK Villa in Shirur Park')).toBeInTheDocument();
 
-    const approveButtons = screen.getAllByRole('button', { name: 'Approve Listing' });
-    fireEvent.click(approveButtons[0]);
+    fireEvent.click(screen.getByRole('button', { name: /Keep & pay/i }));
 
-    // First item approved, pending count reduces
-    expect(screen.queryByText('3BHK Villa in Shirur Park')).not.toBeInTheDocument();
+    // Removed from the queue only after the server confirms it.
+    await waitFor(() =>
+      expect(screen.queryByText('3BHK Villa in Shirur Park')).not.toBeInTheDocument(),
+    );
+    expect(vi.mocked(moderateListing)).toHaveBeenCalledWith('listing-1', {
+      decision: 'approve',
+      reviewerFeedback: undefined,
+    });
   });
 
   it('renders /admin KYC queue with masked Aadhaar tokens', async () => {
@@ -78,10 +155,14 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
       initialEntries: ['/materials'],
     });
 
+    const { fetchCatalogue } = await import('../features/orders/orders.client');
+    vi.mocked(fetchCatalogue).mockResolvedValue(CATALOGUE);
+
     render(<RouterProvider router={memoryRouter} />);
-    const itemTitle = screen.getAllByRole('link', {
-      name: 'UltraTech Super Cement (OPC 53 Grade)',
-    })[0];
+    // The grid is fetched now, so the link only exists once it lands.
+    const itemTitle = (
+      await screen.findAllByRole('link', { name: 'UltraTech Super Cement (OPC 53 Grade)' })
+    )[0];
     fireEvent.click(itemTitle);
 
     expect(await screen.findByTestId('material-product-detail-page')).toBeInTheDocument();
@@ -90,31 +171,42 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     expect(screen.getByRole('button', { name: 'Add to Order' })).toBeInTheDocument();
   });
 
-  it('navigates from a property listing to the full property detail page', async () => {
+  it('navigates from a listing card to that listing\'s own detail page', async () => {
+    // The card used to link to a hard-coded fixture slug. It now carries the
+    // listing code, and the detail page looks that code up — the failure this
+    // guards is every card on the marketplace redirecting back to the list.
+    const { searchListings, fetchPublicListing } = await import(
+      '../features/properties/listings.search'
+    );
+    vi.mocked(searchListings).mockResolvedValue({ items: [LIVE_LISTING], total: 1 });
+    vi.mocked(fetchPublicListing).mockResolvedValue(LIVE_LISTING);
+
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/properties'],
     });
-
     render(<RouterProvider router={memoryRouter} />);
-    const viewDetailsLink = screen.getAllByRole('link', { name: 'View Details' })[0];
-    fireEvent.click(viewDetailsLink);
+
+    const viewDetails = (await screen.findAllByRole('link', { name: 'View Details' }))[0];
+    fireEvent.click(viewDetails);
 
     expect(await screen.findByTestId('property-detail-page')).toBeInTheDocument();
-    expect(memoryRouter.state.location.pathname).toBe('/properties/lodha-bellevue');
-    expect(screen.getByText('Configuration & Pricing')).toBeInTheDocument();
-    expect(screen.getByText('Location & Connectivity')).toBeInTheDocument();
+    expect(memoryRouter.state.location.pathname).toBe('/properties/PROP-2026-000001');
+    expect(screen.getByText('A real posted listing')).toBeInTheDocument();
   });
 
-  it('opens ServiceDetailModal on /services item profile click', () => {
+  it("navigates from a provider card to that provider's own page", async () => {
+    // Was a modal populated from a fixture, so every card opened the same
+    // person whichever you clicked. Each provider now has an address of its own.
+    const { searchProviders } = await import('../features/services/providers.search');
+    vi.mocked(searchProviders).mockResolvedValue({ items: [LIVE_PROVIDER], total: 1 });
+
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/services'],
     });
-
     render(<RouterProvider router={memoryRouter} />);
-    const viewProfileBtn = screen.getAllByText('View Provider Profile & Portfolio →')[0];
-    fireEvent.click(viewProfileBtn);
 
-    expect(screen.getByTestId('service-detail-modal')).toBeInTheDocument();
-    expect(screen.getByText('Trade Services & Specializations')).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('link', { name: /View Provider Profile/i }));
+
+    expect(memoryRouter.state.location.pathname).toBe('/services/srv-live-1');
   });
 });

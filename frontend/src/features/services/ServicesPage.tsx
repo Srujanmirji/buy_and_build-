@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
-import { ContactPanel } from '@buybuild/ui/ContactPanel';
-import { ServiceDetailModal } from './components/ServiceDetailModal';
-import { SERVICE_PROVIDERS } from './fixtures';
-import type { ServiceProvider } from './types';
+import { Fragment, useEffect, useState } from 'react';
+import { Link } from 'react-router';
+import { useUrlFilter } from '../../lib/useUrlFilter';
+import { ProviderCard } from './components/ProviderCard';
+import { SponsoredProviderCard } from './components/SponsoredProviderCard';
+import { searchProviders } from './providers.search';
+import type { ProviderSearchResult } from '@buybuild/contracts/types';
 import { ServiceSponsoredStrip } from './components/ServiceSponsoredStrip';
 import { ServiceSidebarAd } from './components/ServiceSidebarAd';
 import { ServiceAdvertiseModal } from './components/ServiceAdvertiseModal';
@@ -13,50 +15,63 @@ import {
 } from './ads/serviceAdFixtures';
 
 export function ServicesPage() {
-  const [providers, setProviders] = useState<ServiceProvider[]>(SERVICE_PROVIDERS);
-  const [selectedProvider, setSelectedProvider] = useState<ServiceProvider | null>(null);
 
-  const [selectedCity, setSelectedCity] = useState('Hyderabad');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState<string | null>('All');
-  const [activeTab, setActiveTab] = useState<'all' | 'today' | 'rated'>('all');
+  // Filters live in the URL — see PropertiesPage for why.
+  const [selectedCity, setSelectedCity] = useUrlFilter('city', 'Hyderabad');
+  const [searchQuery, setSearchQuery] = useUrlFilter('q', '');
+  const [activeCategory, setActiveCategory] = useUrlFilter('category', 'All');
+  const [activeTab, setActiveTab] = useUrlFilter('tab', 'all', ['all', 'today', 'rated'] as const);
+
+  const sponsoredProvider = SERVICE_SPONSORED_PROVIDERS.find((campaign) => campaign.active);
+
+  const [results, setResults] = useState<ProviderSearchResult>({ items: [], total: 0 });
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  /**
+   * The chips are a customer's words; the API has its own. "Architects" is a
+   * category, but "All" means no filter rather than a category called All.
+   */
+  const query = {
+    city: selectedCity,
+    q: searchQuery || undefined,
+    category: activeCategory === 'All' ? undefined : activeCategory.toLowerCase(),
+    // The "Top rated" tab is a sort, not a filter — showing only five-star
+    // providers would hide everyone else rather than rank them.
+    sort: activeTab === 'rated' ? 'rating' : activeTab === 'today' ? 'recent' : 'rating',
+  };
+  const queryKey = JSON.stringify(query);
+
+  useEffect(() => {
+    let isCurrent = true;
+    setIsLoading(true);
+
+    searchProviders(JSON.parse(queryKey) as typeof query)
+      .then((found) => {
+        // Filters change faster than requests return; without this an earlier
+        // search can land after a later one and show the wrong list.
+        if (!isCurrent) return;
+        setResults(found);
+        setLoadError('');
+      })
+      .catch((error: unknown) => {
+        if (!isCurrent) return;
+        setLoadError(error instanceof Error ? error.message : 'Could not load providers.');
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [queryKey]);
   const [isAdvertiseModalOpen, setIsAdvertiseModalOpen] = useState(false);
 
   useEffect(() => {
     document.title = 'Local Services Directory — Buy N Build';
   }, []);
 
-  const handleRevealContact = (id: string) => {
-    setProviders((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              contactState: {
-                status: 'unlocked',
-                phone: '+91 98860 77889',
-                revealQuotaRemaining: 3,
-              },
-            }
-          : item,
-      ),
-    );
-
-    if (selectedProvider && selectedProvider.id === id) {
-      setSelectedProvider((prev) =>
-        prev
-          ? {
-              ...prev,
-              contactState: {
-                status: 'unlocked',
-                phone: '+91 98860 77889',
-                revealQuotaRemaining: 3,
-              },
-            }
-          : null,
-      );
-    }
-  };
 
   const categoryIcons = [
     { icon: '🏗️', label: 'Contractors' },
@@ -96,13 +111,14 @@ export function ServicesPage() {
         >
           📢 Advertise With Us
         </button>
-        <button
-          type="button"
-          aria-label="Free Provider Listing"
-          className="bg-brand-ink hover:bg-slate-950 text-white font-black text-xs px-2 py-4 rounded-l-xl tracking-wider uppercase shadow-lg border-none cursor-pointer [writing-mode:vertical-rl]"
+        {/* Had no onClick at all, so the one route onto the directory did nothing. */}
+        <Link
+          to="/services/list-your-business"
+          aria-label="List your business free"
+          className="bg-brand-ink hover:bg-slate-950 text-white font-black text-xs px-2 py-4 rounded-l-xl tracking-wider uppercase shadow-lg cursor-pointer [writing-mode:vertical-rl] no-underline"
         >
           📑 Free Listing
-        </button>
+        </Link>
       </div>
 
       {/* Top Deep Forest Teal Hero Search Section (Buy N Build Unified Theme) */}
@@ -166,7 +182,6 @@ export function ServicesPage() {
       {/* Sponsored Provider Strip Placement (Immediately below Search Hero section) */}
       <ServiceSponsoredStrip
         campaigns={SERVICE_FEATURED_STRIP_ADS}
-        onSelectCampaign={() => setSelectedProvider(providers[0])}
       />
 
       {/* Hero Category Banners Row */}
@@ -190,7 +205,7 @@ export function ServicesPage() {
             <div className="pt-4 z-10">
               <button
                 type="button"
-                className="bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs px-4 py-2 rounded-xl transition-colors shadow-xs cursor-pointer border-none"
+                className="bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs px-4 py-2 rounded-xl transition-colors shadow-sm cursor-pointer border-none"
               >
                 Apply Now →
               </button>
@@ -206,21 +221,21 @@ export function ServicesPage() {
           </div>
 
           {/* Card 2: B2B Quick Quotes */}
-          <div className="md:col-span-2 bg-brand-ink rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-xs border border-emerald-950">
+          <div className="md:col-span-2 bg-brand-ink rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-sm border border-emerald-950">
             <div>
               <span className="font-black text-xl tracking-tight block">B2B</span>
               <span className="text-xs font-semibold text-emerald-200 block">Quick Quotes</span>
             </div>
             <button
               type="button"
-              className="bg-white/20 hover:bg-white/30 backdrop-blur-xs text-white text-[11px] font-bold px-3 py-1 rounded-lg self-start cursor-pointer border-none"
+              className="bg-white/20 hover:bg-white/30 backdrop-blur-sm text-white text-[11px] font-bold px-3 py-1 rounded-lg self-start cursor-pointer border-none"
             >
               Explore &gt;
             </button>
           </div>
 
           {/* Card 3: Repairs & Services */}
-          <div className="md:col-span-2 bg-slate-900 rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-xs">
+          <div className="md:col-span-2 bg-slate-900 rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-sm">
             <img
               src="/repairs_technician_banner.jpg"
               alt="Repairs"
@@ -238,7 +253,7 @@ export function ServicesPage() {
           </div>
 
           {/* Card 4: Real Estate */}
-          <div className="md:col-span-2 bg-gradient-to-b from-brand-ink to-emerald-900 rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-xs">
+          <div className="md:col-span-2 bg-gradient-to-b from-brand-ink to-emerald-900 rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-sm">
             <img
               src="/lodha_bellevue.jpg"
               alt="Real Estate"
@@ -254,7 +269,7 @@ export function ServicesPage() {
           </div>
 
           {/* Card 5: Contractors */}
-          <div className="md:col-span-2 bg-gradient-to-b from-emerald-800 to-teal-900 rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-xs">
+          <div className="md:col-span-2 bg-gradient-to-b from-emerald-800 to-teal-900 rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-sm">
             <img
               src="/trade_contractor_banner.jpg"
               alt="Contractors"
@@ -275,7 +290,7 @@ export function ServicesPage() {
 
       {/* Iconic Category Grid (20 Items) */}
       <div className="max-w-7xl mx-auto px-4 md:px-8 pt-10">
-        <div className="bg-white rounded-3xl border border-slate-200/90 p-6 shadow-xs space-y-6">
+        <div className="bg-white rounded-3xl border border-slate-200/90 p-6 shadow-sm space-y-6">
           <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-10 gap-4 text-center">
             {categoryIcons.map((item) => {
               const isSelected = activeCategory === item.label;
@@ -283,14 +298,14 @@ export function ServicesPage() {
                 <button
                   key={item.label}
                   type="button"
-                  onClick={() => setActiveCategory(isSelected ? null : item.label)}
+                  onClick={() => setActiveCategory(isSelected ? 'All' : item.label)}
                   className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl transition-all cursor-pointer ${
                     isSelected
                       ? 'bg-emerald-50 border border-emerald-300 scale-105'
                       : 'hover:bg-slate-50'
                   }`}
                 >
-                  <div className="w-13 h-13 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center text-2xl shadow-2xs">
+                  <div className="w-13 h-13 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center text-2xl shadow-sm">
                     {item.icon}
                   </div>
                   <span className="text-[11px] font-bold text-slate-700 leading-tight">
@@ -356,293 +371,45 @@ export function ServicesPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Directory Provider List */}
           <main className="lg:col-span-8 space-y-6">
-            {/* Card 1: Ramesh Kumar */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 hover:shadow-md transition-shadow grid grid-cols-1 md:grid-cols-12 gap-5">
-              <div className="md:col-span-4 relative h-48 md:h-full min-h-[180px] rounded-xl overflow-hidden bg-slate-100">
-                <img
-                  src="/ramesh_electrician.jpg"
-                  alt="Ramesh Kumar - Master Electrician"
-                  className="w-full h-full object-cover"
-                />
-                <button
-                  type="button"
-                  aria-label="Wishlist"
-                  className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 backdrop-blur-xs text-slate-700 flex items-center justify-center text-xs shadow-sm hover:bg-white transition-colors cursor-pointer"
-                >
-                  🤍
-                </button>
+            {/* Providers, from the database. Previously three fixed cards. */}
+            {isLoading && (
+              <div role="status" className="py-16 text-center text-sm font-bold text-slate-500">
+                Loading providers…
               </div>
+            )}
 
-              <div className="md:col-span-8 flex flex-col justify-between space-y-3">
-                <div>
-                  <h3 className="font-heading font-extrabold text-xl text-slate-900 flex items-center gap-1.5">
-                    <span className="text-emerald-600 text-lg">👍</span>
-                    <span>Ramesh Kumar - Master Electrician</span>
-                  </h3>
-
-                  <div className="flex items-center gap-2.5 mt-1.5">
-                    <span className="bg-emerald-700 text-white text-xs font-black px-2 py-0.5 rounded flex items-center gap-1">
-                      <span>4.9</span>
-                      <span>★</span>
-                    </span>
-                    <span className="text-xs font-semibold text-slate-500">142 Ratings</span>
-                    <span className="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
-                      <span>✓</span>
-                      <span>Verified</span>
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-slate-500 font-medium mt-2">
-                    📍 HITEC City (4km) • Less than 5 mins walk to Metro
-                  </p>
-
-                  <div className="flex flex-wrap gap-1.5 mt-3">
-                    <span className="bg-slate-100 text-slate-700 text-[11px] font-semibold px-2.5 py-1 rounded-md border border-slate-200/60">
-                      Panel Upgrades
-                    </span>
-                    <span className="bg-slate-100 text-slate-700 text-[11px] font-semibold px-2.5 py-1 rounded-md border border-slate-200/60">
-                      Smart Wiring
-                    </span>
-                    <span className="bg-slate-100 text-slate-700 text-[11px] font-semibold px-2.5 py-1 rounded-md border border-slate-200/60">
-                      Troubleshooting
-                    </span>
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => handleRevealContact(providers[0]?.id || 'srv-1')}
-                    className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 border-none shadow-xs"
-                  >
-                    <span>📞</span>
-                    <span>
-                      {providers[0]?.contactState.status === 'unlocked'
-                        ? providers[0].contactState.phone
-                        : '+91 98••• ••210'}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedProvider(providers[0] || null)}
-                    className="px-5 py-2 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
-                  >
-                    Contact Provider
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedProvider(providers[0] || null)}
-                    className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
-                  >
-                    <span>💬</span>
-                    <span>WhatsApp</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedProvider(providers[0] || null)}
-                    className="text-xs text-brand-ink font-bold hover:underline ml-auto cursor-pointer"
-                  >
-                    View Provider Profile &amp; Portfolio →
-                  </button>
-                </div>
+            {!isLoading && loadError && (
+              <div
+                role="alert"
+                data-testid="providers-error"
+                className="p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
+              >
+                {loadError}
               </div>
-            </div>
+            )}
 
-            {/* Card 2: Priya Sharma Tech Services */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 hover:shadow-md transition-shadow grid grid-cols-1 md:grid-cols-12 gap-5">
-              <div className="md:col-span-4 relative h-48 md:h-full min-h-[180px] rounded-xl overflow-hidden bg-slate-100">
-                <img
-                  src="/priya_tech_services.jpg"
-                  alt="Priya Sharma Tech Services"
-                  className="w-full h-full object-cover"
-                />
+            {!isLoading && !loadError && results.items.length === 0 && (
+              <div className="py-16 text-center" data-testid="providers-empty">
+                <p className="text-sm font-bold text-slate-700">
+                  No providers match these filters.
+                </p>
+                <p className="text-xs text-slate-500 mt-1">
+                  Try another trade, or clear the search.
+                </p>
               </div>
+            )}
 
-              <div className="md:col-span-8 flex flex-col justify-between space-y-3">
-                <div>
-                  <h3 className="font-heading font-extrabold text-xl text-slate-900 flex items-center gap-1.5">
-                    <span className="text-emerald-600 text-lg">👍</span>
-                    <span>Priya Sharma Tech Services</span>
-                  </h3>
-
-                  <div className="flex items-center gap-2.5 mt-1.5">
-                    <span className="bg-emerald-700 text-white text-xs font-black px-2 py-0.5 rounded flex items-center gap-1">
-                      <span>4.7</span>
-                      <span>★</span>
-                    </span>
-                    <span className="text-xs font-semibold text-slate-500">89 Ratings</span>
-                    <span className="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
-                      <span>✓</span>
-                      <span>Verified</span>
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-slate-500 font-medium mt-2">
-                    📍 Gachibowli (7km) • Near Station
-                  </p>
-
-                  <div className="flex flex-wrap gap-1.5 mt-3">
-                    <span className="bg-slate-100 text-slate-700 text-[11px] font-semibold px-2.5 py-1 rounded-md border border-slate-200/60">
-                      IoT Setup
-                    </span>
-                    <span className="bg-slate-100 text-slate-700 text-[11px] font-semibold px-2.5 py-1 rounded-md border border-slate-200/60">
-                      Commercial Lighting
-                    </span>
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => handleRevealContact(providers[1]?.id || 'srv-2')}
-                    className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 border-none shadow-xs"
-                  >
-                    <span>📞</span>
-                    <span>
-                      {providers[1]?.contactState.status === 'unlocked'
-                        ? providers[1].contactState.phone
-                        : '+91 97••• ••882'}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedProvider(providers[1] || null)}
-                    className="px-5 py-2 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
-                  >
-                    Contact Provider
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedProvider(providers[1] || null)}
-                    className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
-                  >
-                    <span>💬</span>
-                    <span>WhatsApp</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Sponsored Provider Card Placement (Injected after organic providers) */}
-            {(() => {
-              const activeSponsoredProvider = SERVICE_SPONSORED_PROVIDERS.find((c) => c.active);
-              if (!activeSponsoredProvider) return null;
-              return (
-                <div
-                  data-testid="sponsored-provider-card"
-                  className="bg-white rounded-2xl border border-amber-300/80 shadow-xs p-5 hover:shadow-md transition-shadow grid grid-cols-1 md:grid-cols-12 gap-5"
-                >
-                  <div className="md:col-span-4 relative h-48 md:h-full min-h-[180px] rounded-xl overflow-hidden bg-slate-100">
-                    <img
-                      src={activeSponsoredProvider.image || '/trade_contractor_banner.jpg'}
-                      alt={activeSponsoredProvider.headline}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute top-2.5 left-2.5">
-                      <span className="bg-amber-400 text-brand-ink text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
-                        <span>⚡</span>
-                        <span>{activeSponsoredProvider.disclosureLabel} Provider</span>
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="md:col-span-8 flex flex-col justify-between space-y-3 text-left">
-                    <div>
-                      <span className="text-[10px] font-black text-amber-900 bg-amber-100 px-2 py-0.5 rounded uppercase tracking-wider block w-fit mb-1">
-                        Sponsored by {activeSponsoredProvider.advertiserName}
-                      </span>
-                      <h3
-                        onClick={() => setSelectedProvider(providers[0])}
-                        className="font-heading font-extrabold text-xl text-slate-900 cursor-pointer hover:text-brand-ink"
-                      >
-                        {activeSponsoredProvider.headline}
-                      </h3>
-
-                      <div className="flex items-center gap-2.5 mt-1.5">
-                        <span className="bg-amber-500 text-brand-ink text-xs font-black px-2 py-0.5 rounded flex items-center gap-1">
-                          <span>4.9</span>
-                          <span>★</span>
-                        </span>
-                        <span className="text-xs font-semibold text-slate-500">
-                          120+ Verified Reviews
-                        </span>
-                        <span className="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
-                          <span>✓</span>
-                          <span>Verified</span>
-                        </span>
-                      </div>
-
-                      <p className="text-xs text-slate-500 font-medium mt-2">
-                        {activeSponsoredProvider.supportingText}
-                      </p>
-                    </div>
-
-                    <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedProvider(providers[0])}
-                        className="px-5 py-2 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none shadow-xs"
-                      >
-                        Contact Provider
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedProvider(providers[0])}
-                        className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold rounded-xl transition-colors cursor-pointer"
-                      >
-                        View Profile →
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-
-            {/* Card 3: BuildRight Architects & Interior Designers */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 hover:shadow-md transition-shadow grid grid-cols-1 md:grid-cols-12 gap-5">
-              <div className="md:col-span-4 relative h-48 md:h-full min-h-[180px] rounded-xl overflow-hidden bg-slate-100">
-                <img
-                  src="/electrical_plumbing_works.jpg"
-                  alt="BuildRight Architects & Interior Designers"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="md:col-span-8 flex flex-col justify-between space-y-3">
-                <div>
-                  <h3 className="font-heading font-extrabold text-xl text-slate-900">
-                    BuildRight Architects &amp; Interior Designers
-                  </h3>
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="bg-emerald-700 text-white text-xs font-black px-2 py-0.5 rounded">
-                      4.8 ★
-                    </span>
-                    <span className="text-xs text-slate-500 font-semibold">
-                      Architects &amp; Interior Designers
-                    </span>
-                  </div>
-                </div>
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedProvider(providers[0] || null)}
-                    className="text-xs text-brand-ink font-bold hover:underline cursor-pointer"
-                  >
-                    View Provider Profile &amp; Portfolio →
-                  </button>
-                  <ContactPanel
-                    contactState={providers[0]?.contactState || { status: 'locked' }}
-                    ownerName="BuildRight Lead"
-                    ownerRole="Architect"
-                    onReveal={() => handleRevealContact(providers[0]?.id || 'srv-1')}
-                  />
-                </div>
-              </div>
-            </div>
+            {!isLoading &&
+              !loadError &&
+              results.items.map((provider, index) => (
+                <Fragment key={provider.id}>
+                  <ProviderCard provider={provider} />
+                  {/* After the first organic result, never before it. */}
+                  {index === 0 && sponsoredProvider && (
+                    <SponsoredProviderCard campaign={sponsoredProvider} />
+                  )}
+                </Fragment>
+              ))}
 
             {/* Mobile Sidebar Ad Placement (Shown below results on mobile screens) */}
             <ServiceSidebarAd
@@ -654,7 +421,7 @@ export function ServicesPage() {
           {/* Directory Insights & Ad Sidebar */}
           <aside className="lg:col-span-4 space-y-6">
             {/* Widget: Directory Stats */}
-            <div className="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-xs space-y-4">
+            <div className="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-sm space-y-4">
               <div className="border-b border-slate-100 pb-3">
                 <h4 className="font-heading font-extrabold text-base text-slate-900 flex items-center gap-2">
                   <span>📊</span>
@@ -691,12 +458,6 @@ export function ServicesPage() {
       </div>
 
       {/* Service Detail Modal */}
-      <ServiceDetailModal
-        provider={selectedProvider}
-        isOpen={Boolean(selectedProvider)}
-        onClose={() => setSelectedProvider(null)}
-        onRevealContact={handleRevealContact}
-      />
 
       {/* Advertise With Us Modal */}
       <ServiceAdvertiseModal

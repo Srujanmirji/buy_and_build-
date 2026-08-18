@@ -1,4 +1,4 @@
-import { describe, test, expect, vi } from 'vitest';
+import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { ServiceSponsoredStrip } from '../features/services/components/ServiceSponsoredStrip';
@@ -12,6 +12,35 @@ import {
   SERVICE_SIDEBAR_ADS,
 } from '../features/services/ads/serviceAdFixtures';
 import type { ServiceAdCampaign } from '../features/services/ads/types';
+
+vi.mock('../features/services/providers.search', () => ({ searchProviders: vi.fn() }));
+
+const provider = (id: string, businessName: string) => ({
+  id, listingCode: `srv-${id}`, businessName, category: 'electricians' as const,
+  about: '', locality: 'Keshwapur', city: 'Hubballi', pincode: '580023',
+  experienceYears: 8, projectsCompleted: 40, ratingCount: 20,
+  averageRating: 4.8, isVerified: true, publishedAt: '2026-08-17T12:00:00.000Z',
+});
+
+const ORGANIC = [provider('1', 'First organic provider'), provider('2', 'Second organic provider')];
+
+async function renderDirectory() {
+  const { searchProviders } = await import('../features/services/providers.search');
+  vi.mocked(searchProviders).mockResolvedValue({ items: ORGANIC, total: ORGANIC.length });
+  render(
+    <MemoryRouter initialEntries={['/services']}>
+      <ServicesPage />
+    </MemoryRouter>,
+  );
+  return screen.findByText('First organic provider');
+}
+
+// Any test that renders the page without arranging results still needs the
+// search to resolve; without this the component awaits undefined and throws.
+beforeEach(async () => {
+  const { searchProviders } = await import('../features/services/providers.search');
+  vi.mocked(searchProviders).mockResolvedValue({ items: [], total: 0 });
+});
 
 describe('Services Advertising System', () => {
   test('1. Sponsored strip appears below search and above categories', () => {
@@ -53,30 +82,25 @@ describe('Services Advertising System', () => {
     expect(screen.queryByText(/Book Now/i)).not.toBeInTheDocument();
   });
 
-  test('4. Sponsored providers are not inserted as the first result', () => {
+  test('4. A sponsored provider never outranks the first organic result', async () => {
     const activeSpProvider = SERVICE_SPONSORED_PROVIDERS.find((c) => c.active)!;
-    render(
-      <MemoryRouter initialEntries={['/services']}>
-        <ServicesPage />
-      </MemoryRouter>,
-    );
+    await renderDirectory();
 
-    const mainElement = screen.getByRole('main');
-    const mainHeadings = within(mainElement).getAllByRole('heading', { level: 3 });
-    // First result in directory list must be an organic provider
-    expect(mainHeadings[0].textContent).toContain('Ramesh Kumar');
+    const headings = within(screen.getByRole('main')).getAllByRole('heading', { level: 3 });
+    expect(headings[0]?.textContent).toContain('First organic provider');
     expect(screen.getByText(activeSpProvider.headline)).toBeInTheDocument();
   });
 
-  test('5. Organic providers retain their original order', () => {
-    render(
-      <MemoryRouter initialEntries={['/services']}>
-        <ServicesPage />
-      </MemoryRouter>,
-    );
+  test('5. Organic providers keep the order the server returned', async () => {
+    await renderDirectory();
 
-    expect(screen.getByText(/Ramesh Kumar - Master Electrician/i)).toBeInTheDocument();
-    expect(screen.getByText(/Priya Sharma Tech Services/i)).toBeInTheDocument();
+    const titles = within(screen.getByRole('main'))
+      .getAllByRole('heading', { level: 3 })
+      .map((heading) => heading.textContent ?? '');
+
+    expect(titles.indexOf('First organic provider')).toBeLessThan(
+      titles.indexOf('Second organic provider'),
+    );
   });
 
   test('6. Advertising does not change verification status', () => {
@@ -125,7 +149,7 @@ describe('Services Advertising System', () => {
     expect(screen.getAllByText(activeSidebar.headline).length).toBeGreaterThan(0);
   });
 
-  test('10. "Advertise With Us" and "Free Listing" remain separate actions and trigger info modal', () => {
+  test('10. "Advertise With Us" and "Free Listing" are separate, and both now do something', () => {
     render(
       <MemoryRouter initialEntries={['/services']}>
         <ServicesPage />
@@ -133,10 +157,13 @@ describe('Services Advertising System', () => {
     );
 
     const advertiseBtn = screen.getByRole('button', { name: /Advertise With Us/i });
-    const freeListingBtn = screen.getByRole('button', { name: /Free Provider Listing/i });
+
+    // Free Listing had no handler at all — it was the only route onto the
+    // directory and it did nothing. It is a link to the listing form now.
+    const freeListing = screen.getByRole('link', { name: /List your business free/i });
 
     expect(advertiseBtn).toBeInTheDocument();
-    expect(freeListingBtn).toBeInTheDocument();
+    expect(freeListing).toHaveAttribute('href', '/services/list-your-business');
 
     // Click Advertise With Us opens modal
     fireEvent.click(advertiseBtn);
@@ -158,15 +185,17 @@ describe('Services Advertising System', () => {
     });
   });
 
-  test('12. No tracking, ad-network, or API request is introduced', () => {
+  test('12. Advertising introduces no third-party request', async () => {
+    // The directory calls our own search endpoint now — that is the point of
+    // it. What must not appear is a request to anyone else.
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
-    render(
-      <MemoryRouter initialEntries={['/services']}>
-        <ServicesPage />
-      </MemoryRouter>,
-    );
+    await renderDirectory();
 
-    expect(fetchSpy).not.toHaveBeenCalled();
+    const external = fetchSpy.mock.calls
+      .map(([input]) => String(input))
+      .filter((url) => /^https?:\/\//.test(url));
+
+    expect(external).toEqual([]);
     fetchSpy.mockRestore();
   });
 

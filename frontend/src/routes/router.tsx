@@ -51,6 +51,16 @@ const PropertyDetailPage = lazy(() =>
     default: m.PropertyDetailPage,
   })),
 );
+const ListYourBusinessPage = lazy(() =>
+  import('../features/services/ListYourBusinessPage').then((m) => ({
+    default: m.ListYourBusinessPage,
+  })),
+);
+const ProviderDetailPage = lazy(() =>
+  import('../features/services/ProviderDetailPage').then((m) => ({
+    default: m.ProviderDetailPage,
+  })),
+);
 const MaterialProductDetailPage = lazy(() =>
   import('../features/materials/MaterialProductDetailPage').then((m) => ({
     default: m.MaterialProductDetailPage,
@@ -136,6 +146,14 @@ export const router = createBrowserRouter([
       {
         path: 'properties/:propertySlug',
         element: <PropertyDetailPage />,
+      },
+      {
+        path: 'services/list-your-business',
+        element: <ListYourBusinessPage />,
+      },
+      {
+        path: 'services/:providerCode',
+        element: <ProviderDetailPage />,
       },
       {
         path: 'services',

@@ -10,7 +10,16 @@ import { createErrorHandler } from './http/error.middleware.js';
 
 const MAX_REQUEST_ID_LENGTH = 128;
 
-export function createApp(logger: Logger, identityRouter?: Router): Express {
+export function createApp(
+  logger: Logger,
+  identityRouter?: Router,
+  referralRouter?: Router,
+  estateRouter?: Router,
+  ordersRouter?: Router,
+  geoRouter?: Router,
+  tradesRouter?: Router,
+  observabilityRouter?: Router,
+): Express {
   const app = express();
 
   app.disable('x-powered-by');
@@ -50,6 +59,33 @@ export function createApp(logger: Logger, identityRouter?: Router): Express {
 
   if (identityRouter) {
     app.use('/v1/auth', identityRouter);
+  }
+
+  if (referralRouter) {
+    app.use('/v1/referral', referralRouter);
+  }
+
+  if (estateRouter) {
+    app.use('/v1/listings', estateRouter);
+  }
+
+  // Mounted at /v1 rather than a single prefix: this router serves both the
+  // public catalogue and a customer's orders, and those read better as
+  // /v1/catalogue/skus and /v1/orders than nested under one of them.
+  if (ordersRouter) {
+    app.use('/v1', ordersRouter);
+  }
+
+  if (geoRouter) {
+    app.use('/v1/geo', geoRouter);
+  }
+
+  if (tradesRouter) {
+    app.use('/v1/providers', tradesRouter);
+  }
+
+  if (observabilityRouter) {
+    app.use('/v1', observabilityRouter);
   }
 
   app.use((request, _response, next) => {

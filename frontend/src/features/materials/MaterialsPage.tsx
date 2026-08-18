@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Skeleton } from '@buybuild/ui/Skeleton';
 import { EmptyState } from '@buybuild/ui/EmptyState';
-import { MATERIALS_CATALOG } from './fixtures';
+import { fetchCatalogue } from '../orders/orders.client';
+import { toMaterialSKU } from './catalogue';
 import type { MaterialSKU } from './types';
 import { formatINR } from '../../lib/formatters';
 import {
@@ -26,6 +27,41 @@ export function MaterialsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { activeMaterialsHeroAds, incrementClick } = useAdsStore();
+  /**
+   * The catalogue, from the server.
+   *
+   * Browsing used to read a hard-coded list while checkout priced from the
+   * database. Two sources for one set of prices is how a customer sees Rs380
+   * and is billed Rs400 — checkout still guards against that, but the real fix
+   * is for both to read the same rows.
+   */
+  const [catalogue, setCatalogue] = useState<MaterialSKU[]>([]);
+  const [isCatalogueLoading, setIsCatalogueLoading] = useState(true);
+  const [catalogueError, setCatalogueError] = useState('');
+
+  useEffect(() => {
+    let isCurrent = true;
+    fetchCatalogue()
+      .then((skus) => {
+        if (!isCurrent) return;
+        setCatalogue(skus.map(toMaterialSKU));
+        setCatalogueError('');
+      })
+      .catch((error: unknown) => {
+        if (!isCurrent) return;
+        setCatalogueError(
+          error instanceof Error ? error.message : 'Could not load the materials catalogue.',
+        );
+      })
+      .finally(() => {
+        if (isCurrent) setIsCatalogueLoading(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
   const [currentAdIndex, setCurrentAdIndex] = useState(0);
   const cart = useCart();
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
@@ -41,7 +77,6 @@ export function MaterialsPage() {
   const [sortBy, setSortBy] = useState('Relevance');
 
   const searchQuery = searchParams.get('search') || '';
-  const [isLoading] = useState(false);
 
   useEffect(() => {
     document.title = 'Buy N Build — 60 Min Construction Materials Delivery in Bangalore';
@@ -109,7 +144,7 @@ export function MaterialsPage() {
   ];
 
   // Filter Catalog Items
-  const filteredProducts = MATERIALS_CATALOG.filter((prod) => {
+  const filteredProducts = catalogue.filter((prod) => {
     // Search query
     if (
       searchQuery &&
@@ -165,8 +200,7 @@ export function MaterialsPage() {
       const campaign = activeSponsoredCampaigns[sponsoredIndex];
       if (campaign) {
         const sponsoredSku =
-          MATERIALS_CATALOG.find((m) => m.id === campaign.sponsoredProductId) ||
-          MATERIALS_CATALOG[0];
+          catalogue.find((m) => m.id === campaign.sponsoredProductId) || catalogue[0];
         gridItems.push({
           isSponsored: true,
           adLabel: campaign.label,
@@ -195,7 +229,7 @@ export function MaterialsPage() {
       </div>
 
       {/* Primary Header & Search Bar */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 md:px-8 py-3 flex flex-col md:flex-row items-center justify-between gap-4">
           {/* Logo & Delivery Location Tag */}
           <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-start">
@@ -222,7 +256,7 @@ export function MaterialsPage() {
 
           {/* Search Bar Input */}
           <div className="w-full md:max-w-xl relative">
-            <div className="flex items-center gap-2 bg-slate-100 rounded-2xl px-4 py-2.5 border border-slate-200 focus-within:border-brand-ink focus-within:bg-white transition-all shadow-xs">
+            <div className="flex items-center gap-2 bg-slate-100 rounded-2xl px-4 py-2.5 border border-slate-200 focus-within:border-brand-ink focus-within:bg-white transition-all shadow-sm">
               <span className="text-slate-400 text-sm">🔍</span>
               <input
                 type="text"
@@ -510,7 +544,7 @@ export function MaterialsPage() {
         {/* Right Product Grid Area */}
         <main className="lg:col-span-9 space-y-6">
           {/* Top Results Toolbar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-3xl border border-slate-200 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-3xl border border-slate-200 shadow-sm">
             <div>
               <h3 className="font-heading font-black text-base text-slate-900">
                 Buy N Build Direct Material Catalog
@@ -538,11 +572,19 @@ export function MaterialsPage() {
           </div>
 
           {/* Product Cards Grid */}
-          {isLoading ? (
+          {isCatalogueLoading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
               <Skeleton variant="rectangular" className="h-80 rounded-3xl" />
               <Skeleton variant="rectangular" className="h-80 rounded-3xl" />
               <Skeleton variant="rectangular" className="h-80 rounded-3xl" />
+            </div>
+          ) : catalogueError ? (
+            <div
+              role="alert"
+              data-testid="catalogue-error"
+              className="p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
+            >
+              {catalogueError}
             </div>
           ) : filteredProducts.length === 0 ? (
             <EmptyState
@@ -570,8 +612,8 @@ export function MaterialsPage() {
                     const campaign = activeSponsoredCampaigns[sponsoredIndex];
                     if (campaign) {
                       const sponsoredSku =
-                        MATERIALS_CATALOG.find((m) => m.id === campaign.sponsoredProductId) ||
-                        MATERIALS_CATALOG[0];
+                        catalogue.find((m) => m.id === campaign.sponsoredProductId) ||
+                        catalogue[0];
                       gridItems.push({
                         isSponsored: true,
                         adLabel: campaign.label,
@@ -591,7 +633,7 @@ export function MaterialsPage() {
                     key={`${prod.id}-${itemIdx}`}
                     className={`bg-white rounded-3xl border overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow group ${
                       isSponsored
-                        ? 'border-amber-300/80 shadow-xs bg-amber-50/10'
+                        ? 'border-amber-300/80 shadow-sm bg-amber-50/10'
                         : 'border-slate-200/90 shadow-sm'
                     }`}
                   >
@@ -603,7 +645,7 @@ export function MaterialsPage() {
                         </div>
                       ) : (
                         prod.badge && (
-                          <span className="absolute top-3 left-3 z-10 bg-brand-ink text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-xs">
+                          <span className="absolute top-3 left-3 z-10 bg-brand-ink text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm">
                             {prod.badge}
                           </span>
                         )
@@ -711,7 +753,7 @@ export function MaterialsPage() {
                             <button
                               type="button"
                               onClick={() => addToCart(prod, -1)}
-                              className="w-9 h-9 rounded-xl bg-white font-black text-slate-800 shadow-xs hover:bg-slate-50 cursor-pointer text-sm"
+                              className="w-9 h-9 rounded-xl bg-white font-black text-slate-800 shadow-sm hover:bg-slate-50 cursor-pointer text-sm"
                             >
                               -
                             </button>
@@ -721,7 +763,7 @@ export function MaterialsPage() {
                             <button
                               type="button"
                               onClick={() => addToCart(prod, 1)}
-                              className="w-9 h-9 rounded-xl bg-white font-black text-slate-800 shadow-xs hover:bg-slate-50 cursor-pointer text-sm"
+                              className="w-9 h-9 rounded-xl bg-white font-black text-slate-800 shadow-sm hover:bg-slate-50 cursor-pointer text-sm"
                             >
                               +
                             </button>
@@ -730,7 +772,7 @@ export function MaterialsPage() {
                           <button
                             type="button"
                             onClick={() => addToCart(prod, prod.minOrderQty || 1)}
-                            className="w-full bg-brand-ink hover:bg-slate-950 text-white font-black text-xs py-3 rounded-2xl transition-colors shadow-xs flex items-center justify-center gap-2 cursor-pointer border-none"
+                            className="w-full bg-brand-ink hover:bg-slate-950 text-white font-black text-xs py-3 rounded-2xl transition-colors shadow-sm flex items-center justify-center gap-2 cursor-pointer border-none"
                           >
                             <span>🛒</span>
                             <span>Add to Order</span>
@@ -770,7 +812,7 @@ export function MaterialsPage() {
 
       {/* Slide-over Cart Drawer */}
       {isCartDrawerOpen && (
-        <div className="fixed inset-0 z-50 overflow-hidden bg-slate-900/60 backdrop-blur-xs flex justify-end">
+        <div className="fixed inset-0 z-50 overflow-hidden bg-slate-900/60 backdrop-blur-sm flex justify-end">
           <div className="bg-white w-full max-w-md h-full shadow-2xl flex flex-col justify-between transform transition-transform animate-in slide-in-from-right duration-200">
             {/* Drawer Header */}
             <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">

@@ -51,7 +51,7 @@ export function AdsManagerView() {
   return (
     <div className="space-y-6" data-testid="ads-manager-view">
       {/* Top Header & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
         <div>
           <div className="flex items-center gap-2">
             <span className="text-2xl">📢</span>
@@ -76,7 +76,7 @@ export function AdsManagerView() {
 
       {/* Campaign Performance Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-1">
+        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-1">
           <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
             Total Campaigns
           </span>
@@ -86,7 +86,7 @@ export function AdsManagerView() {
           <span className="text-[11px] font-bold text-emerald-600 block">System Active</span>
         </div>
 
-        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-1">
+        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-1">
           <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
             Running Background Ads
           </span>
@@ -96,7 +96,7 @@ export function AdsManagerView() {
           <span className="text-[11px] font-bold text-slate-500 block">Live on Marketplace</span>
         </div>
 
-        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-1">
+        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-1">
           <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
             Total Impressions
           </span>
@@ -106,7 +106,7 @@ export function AdsManagerView() {
           <span className="text-[11px] font-bold text-slate-500 block">Hero Views</span>
         </div>
 
-        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-1">
+        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-1">
           <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
             Total Clicks
           </span>
@@ -358,7 +358,7 @@ export function AdsManagerView() {
 
             <button
               type="submit"
-              className="px-5 py-2.5 bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs rounded-xl shadow-xs border-none cursor-pointer"
+              className="px-5 py-2.5 bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs rounded-xl shadow-sm border-none cursor-pointer"
             >
               Publish &amp; Launch Campaign
             </button>

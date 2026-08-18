@@ -60,7 +60,7 @@ export function AgentStatusPage() {
         </div>
 
         {/* Status Simulator Bar for Testing */}
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-2">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2">
           <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
             TEST STATUS VARIANT SIMULATOR
           </span>
@@ -72,7 +72,7 @@ export function AgentStatusPage() {
                 onClick={() => handleSimulateStatus(item.status)}
                 className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   application.status === item.status
-                    ? 'bg-slate-900 text-white shadow-xs'
+                    ? 'bg-slate-900 text-white shadow-sm'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >

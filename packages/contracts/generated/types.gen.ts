@@ -19,12 +19,61 @@ export type VerifyMsg91AccessTokenRequest = {
     rememberMe?: boolean;
 };
 
+export type CompleteOnboardingRequest = {
+    buyerRole: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker';
+    city: string;
+    pincode: string;
+    deliverySpeed?: 'standard' | 'express' | 'scheduled';
+    interestedCategories?: Array<string>;
+    fullName: string;
+    email?: string;
+    gstin?: string;
+    whatsappNotifications?: boolean;
+};
+
 export type SessionResponse = {
     user: SessionUser;
     /**
      * Whether the user must complete the buyer onboarding flow.
      */
     onboardingRequired: boolean;
+};
+
+/**
+ * The signed-in user's own record. Only ever returned to that user — it carries their phone number and contact details.
+ */
+export type UserProfile = {
+    id: string;
+    /**
+     * Verified at sign-in and not editable from the profile.
+     */
+    phone: string;
+    fullName?: string | null;
+    email?: string | null;
+    role: 'buyer' | 'agent' | 'admin';
+    buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker' | null;
+    city?: string | null;
+    pincode?: string | null;
+    gstin?: string | null;
+    deliverySpeed: 'standard' | 'express' | 'scheduled';
+    interestedCategories: Array<string>;
+    whatsappNotifications: boolean;
+    isOnboarded: boolean;
+};
+
+/**
+ * Only the fields sent are changed. Phone, role and onboarding status are absent by design — see the endpoint description.
+ */
+export type UpdateProfileRequest = {
+    fullName?: string;
+    email?: string;
+    buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker';
+    city?: string;
+    pincode?: string;
+    gstin?: string;
+    deliverySpeed?: 'standard' | 'express' | 'scheduled';
+    interestedCategories?: Array<string>;
+    whatsappNotifications?: boolean;
 };
 
 export type SessionUser = {
@@ -35,8 +84,160 @@ export type SessionUser = {
     phone: string;
     fullName?: string | null;
     role: 'buyer' | 'agent' | 'admin';
-    buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker';
+    buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker' | null;
     isOnboarded: boolean;
+};
+
+export type ReferralSummary = {
+    agentCode: string;
+    agentName: string;
+    /**
+     * Sum of the append-only ledger. 1 point = 1 rupee.
+     */
+    balancePoints: number;
+    lifetimeEarnedPoints: number;
+    approvedListings: number;
+    withdrawalThresholdPoints: number;
+    canWithdraw: boolean;
+    withdrawalBlockedReason?: 'agent_removed' | 'redemption_blocked' | 'redemption_paused' | 'below_threshold';
+    ledger: Array<ReferralLedgerEntry>;
+    withdrawals: Array<WithdrawalRequest>;
+};
+
+export type ReferralLedgerEntry = {
+    id: string;
+    entryType: 'earn' | 'reversal' | 'withdrawal' | 'refund';
+    /**
+     * Signed. Positive credits the agent, negative debits them.
+     */
+    points: number;
+    note: string;
+    createdAt: string;
+};
+
+export type WithdrawalRequest = {
+    id: string;
+    points: number;
+    status: 'requested' | 'paid' | 'rejected';
+    note?: string | null;
+    requestedAt: string;
+    settledAt?: string | null;
+};
+
+export type ReferralSettings = {
+    withdrawalThresholdPoints: number;
+    isRedemptionPausedGlobally: boolean;
+    pointsPerApprovedListing: number;
+};
+
+export type UpdateReferralSettingsRequest = {
+    withdrawalThresholdPoints?: number;
+    isRedemptionPausedGlobally?: boolean;
+};
+
+export type UpdateReferralAgentRequest = {
+    isRedemptionBlocked?: boolean;
+    isRemoved?: boolean;
+};
+
+export type SettleWithdrawalRequest = {
+    status: 'paid' | 'rejected';
+    note?: string;
+};
+
+export type ReferralAdminAgent = {
+    code: string;
+    agentName: string;
+    balancePoints: number;
+    lifetimeEarnedPoints: number;
+    approvedListings: number;
+    isApproved: boolean;
+    isRemoved: boolean;
+    isRedemptionBlocked: boolean;
+};
+
+export type ReferralCodeCheck = {
+    isUsable: boolean;
+    /**
+     * Present only when the code is usable, so a rejected guess reveals nothing.
+     */
+    agentName?: string | null;
+    reason?: 'unknown_code' | 'not_approved' | 'removed' | null;
+};
+
+export type ReferralAdminOverview = {
+    settings: ReferralSettings;
+    agents: Array<ReferralAdminAgent>;
+    pendingWithdrawals: Array<AdminWithdrawalRequest>;
+};
+
+export type AdminWithdrawalRequest = WithdrawalRequest & {
+    agentCode: string;
+};
+
+export type SubmitListingRequest = {
+    /**
+     * How the poster is entitled to list this property. Required, and deliberately not defaulted — who is authorised to sell a property is a legal question, not a form convenience.
+     */
+    relationship: 'owner' | 'authorized_agent' | 'exclusive_agent' | 'developer_rep';
+    title: string;
+    description?: string;
+    purpose: 'sale' | 'rent';
+    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural';
+    localityPublic: string;
+    city: string;
+    state: string;
+    pincode?: string;
+    salePricePaise?: number;
+    monthlyRentPaise?: number;
+    /**
+     * The agent code quoted while posting. Paid only on approval.
+     */
+    referralCode?: string;
+};
+
+export type Listing = {
+    id: string;
+    listingCode: string;
+    title: string;
+    purpose: 'sale' | 'rent';
+    propertyType: string;
+    status: string;
+    localityPublic: string;
+    city: string;
+    state: string;
+    pincode?: string | null;
+    salePricePaise?: number | null;
+    monthlyRentPaise?: number | null;
+    referralCode?: string | null;
+    reviewerFeedback?: string | null;
+    createdAt: string;
+};
+
+export type ModerateListingRequest = {
+    /**
+     * `approve` keeps the live listing and pays the referring agent. `reject` takes it down.
+     */
+    decision: 'approve' | 'reject';
+    /**
+     * Customer-safe explanation. Required when taking a listing down.
+     */
+    reviewerFeedback?: string;
+};
+
+export type ModerationResult = {
+    listing: Listing;
+    award: ReferralAwardOutcome;
+};
+
+export type ReferralAwardOutcome = {
+    paid: boolean;
+    points?: number | null;
+    agentCode?: string | null;
+    /**
+     * Why nothing was paid, when paid is false.
+     */
+    reason?: 'no_referral_code' | 'unknown_code' | 'agent_not_approved' | 'agent_removed' | 'self_referral' | 'already_awarded';
 };
 
 export type Problem = {
@@ -49,6 +250,191 @@ export type Problem = {
     code: string;
     detail?: string;
     requestId?: string;
+};
+
+/**
+ * A listing as shown to the public. Deliberately smaller than Listing — it carries no poster id, no exact address and no contact details.
+ */
+export type PublicListing = {
+    id: string;
+    listingCode: string;
+    title: string;
+    description?: string;
+    purpose: 'sale' | 'rent';
+    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural';
+    localityPublic: string;
+    city: string;
+    state: string;
+    pincode?: string | null;
+    bedrooms?: number | null;
+    bathrooms?: number | null;
+    builtUpAreaSqft?: number | null;
+    salePricePaise?: number | null;
+    monthlyRentPaise?: number | null;
+    isVerified: boolean;
+    coverImageUrl?: string | null;
+    publishedAt: string | null;
+};
+
+export type ListingSearchResult = {
+    items: Array<PublicListing>;
+    /**
+     * How many published listings match, ignoring the limit.
+     */
+    total: number;
+};
+
+/**
+ * Carries no rating, no verification flag and no listing code — those are the server's to decide. A business that could set its own rating would.
+ */
+export type ListProviderRequest = {
+    businessName: string;
+    category: 'architects' | 'plumbers' | 'electricians' | 'contractors';
+    about?: string;
+    locality: string;
+    city: string;
+    pincode?: string;
+    experienceYears?: number;
+    projectsCompleted?: number;
+};
+
+/**
+ * A trade provider as shown to the public. Carries no owner identity and no contact details.
+ */
+export type PublicProvider = {
+    id: string;
+    listingCode: string;
+    businessName: string;
+    category: 'architects' | 'plumbers' | 'electricians' | 'contractors';
+    about?: string;
+    locality: string;
+    city: string;
+    pincode?: string | null;
+    experienceYears: number;
+    projectsCompleted: number;
+    ratingCount: number;
+    /**
+     * Null until someone has rated them; never shown as zero stars.
+     */
+    averageRating?: number | null;
+    isVerified: boolean;
+    publishedAt?: string | null;
+};
+
+export type ProviderSearchResult = {
+    items: Array<PublicProvider>;
+    total: number;
+};
+
+/**
+ * No user id, no query string and no form values. A stack trace is quite enough of someone's session to be handling carefully.
+ */
+export type ClientErrorReport = {
+    message: string;
+    stack?: string;
+    /**
+     * Route path only — query strings can carry what the user typed.
+     */
+    path?: string;
+    componentStack?: string;
+};
+
+export type Place = {
+    pincode: string;
+    district: string;
+    state: string;
+    latitude?: number | null;
+    longitude?: number | null;
+    isDeliverable: boolean;
+};
+
+export type PlaceSuggestion = Place & {
+    /**
+     * Ready to show in a dropdown.
+     */
+    label: string;
+};
+
+export type Sku = {
+    id: string;
+    skuCode: string;
+    name: string;
+    category: 'cement' | 'steel' | 'plywood' | 'paints' | 'electrical' | 'plumbing' | 'hardware' | 'kitchen_bath';
+    brand: string;
+    specification: string;
+    /**
+     * Integer paise. What the server will charge.
+     */
+    pricePaise: number;
+    mrpPaise?: number | null;
+    unit: string;
+    /**
+     * GST in basis points — 1800 is 18%. Varies by category.
+     */
+    gstRateBp: number;
+    inStock: boolean;
+    minOrderQty: number;
+    imageUrl?: string | null;
+    badge?: string | null;
+    deliveryTime?: string | null;
+    isQrVerified: boolean;
+    ratingCount: number;
+    /**
+     * Null until somebody has rated it; never shown as zero stars.
+     */
+    averageRating?: number | null;
+};
+
+export type PlaceOrderLine = {
+    skuId: string;
+    quantity: number;
+};
+
+/**
+ * Carries no prices. Amounts are computed server-side from the catalogue.
+ */
+export type PlaceOrderRequest = {
+    items: Array<PlaceOrderLine>;
+    deliveryName: string;
+    deliveryPhone: string;
+    deliveryPincode: string;
+    deliveryAddress: string;
+    deliverySlot: string;
+};
+
+/**
+ * A line as billed. Every field but skuId and quantity is a snapshot taken when the order was placed, so repricing the catalogue never alters it.
+ */
+export type OrderItem = {
+    skuId: string;
+    skuCode: string;
+    name: string;
+    unit: string;
+    unitPricePaise: number;
+    gstRateBp: number;
+    quantity: number;
+    lineSubtotalPaise: number;
+    lineGstPaise: number;
+};
+
+export type Order = {
+    id: string;
+    orderCode: string;
+    status: 'placed' | 'confirmed' | 'dispatched' | 'delivered' | 'cancelled';
+    items: Array<OrderItem>;
+    deliveryName: string;
+    deliveryPhone: string;
+    deliveryPincode: string;
+    deliveryAddress: string;
+    deliverySlot: string;
+    subtotalPaise: number;
+    gstPaise: number;
+    deliveryPaise: number;
+    /**
+     * Always equals subtotal + GST + delivery; enforced in the database.
+     */
+    totalPaise: number;
+    placedAt: string;
 };
 
 export type GetHealthData = {
@@ -124,10 +510,72 @@ export type GetCurrentSessionResponses = {
     /**
      * The current session is valid.
      */
-    200: SessionResponse;
+    200: UserProfile;
 };
 
 export type GetCurrentSessionResponse = GetCurrentSessionResponses[keyof GetCurrentSessionResponses];
+
+export type UpdateProfileData = {
+    body: UpdateProfileRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/me';
+};
+
+export type UpdateProfileErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * That email address already belongs to another account.
+     */
+    409: Problem;
+};
+
+export type UpdateProfileError = UpdateProfileErrors[keyof UpdateProfileErrors];
+
+export type UpdateProfileResponses = {
+    /**
+     * The updated profile.
+     */
+    200: UserProfile;
+};
+
+export type UpdateProfileResponse = UpdateProfileResponses[keyof UpdateProfileResponses];
+
+export type CompleteOnboardingData = {
+    body: CompleteOnboardingRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/onboarding';
+};
+
+export type CompleteOnboardingErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type CompleteOnboardingError = CompleteOnboardingErrors[keyof CompleteOnboardingErrors];
+
+export type CompleteOnboardingResponses = {
+    /**
+     * The answers were saved and the account is now onboarded.
+     */
+    200: SessionResponse;
+};
+
+export type CompleteOnboardingResponse = CompleteOnboardingResponses[keyof CompleteOnboardingResponses];
 
 export type LogoutCurrentSessionData = {
     body?: never;
@@ -144,3 +592,720 @@ export type LogoutCurrentSessionResponses = {
 };
 
 export type LogoutCurrentSessionResponse = LogoutCurrentSessionResponses[keyof LogoutCurrentSessionResponses];
+
+export type GetMyReferralSummaryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/referral/me';
+};
+
+export type GetMyReferralSummaryErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetMyReferralSummaryError = GetMyReferralSummaryErrors[keyof GetMyReferralSummaryErrors];
+
+export type GetMyReferralSummaryResponses = {
+    /**
+     * The agent's referral summary.
+     */
+    200: ReferralSummary;
+};
+
+export type GetMyReferralSummaryResponse = GetMyReferralSummaryResponses[keyof GetMyReferralSummaryResponses];
+
+export type RequestWithdrawalData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/referral/withdrawals';
+};
+
+export type RequestWithdrawalErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The agent is not currently eligible to withdraw — removed, blocked, globally paused, or below the minimum threshold.
+     */
+    409: Problem;
+};
+
+export type RequestWithdrawalError = RequestWithdrawalErrors[keyof RequestWithdrawalErrors];
+
+export type RequestWithdrawalResponses = {
+    /**
+     * The withdrawal request was recorded.
+     */
+    201: WithdrawalRequest;
+};
+
+export type RequestWithdrawalResponse = RequestWithdrawalResponses[keyof RequestWithdrawalResponses];
+
+export type CheckReferralCodeData = {
+    body?: never;
+    path: {
+        agentCode: string;
+    };
+    query?: never;
+    url: '/v1/referral/codes/{agentCode}';
+};
+
+export type CheckReferralCodeErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type CheckReferralCodeError = CheckReferralCodeErrors[keyof CheckReferralCodeErrors];
+
+export type CheckReferralCodeResponses = {
+    /**
+     * What the code resolves to. An unusable code is a 200, not an error.
+     */
+    200: ReferralCodeCheck;
+};
+
+export type CheckReferralCodeResponse = CheckReferralCodeResponses[keyof CheckReferralCodeResponses];
+
+export type GetReferralAdminOverviewData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/referral/admin/overview';
+};
+
+export type GetReferralAdminOverviewErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type GetReferralAdminOverviewError = GetReferralAdminOverviewErrors[keyof GetReferralAdminOverviewErrors];
+
+export type GetReferralAdminOverviewResponses = {
+    /**
+     * The referral programme's current state.
+     */
+    200: ReferralAdminOverview;
+};
+
+export type GetReferralAdminOverviewResponse = GetReferralAdminOverviewResponses[keyof GetReferralAdminOverviewResponses];
+
+export type UpdateReferralSettingsData = {
+    body: UpdateReferralSettingsRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/referral/admin/settings';
+};
+
+export type UpdateReferralSettingsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type UpdateReferralSettingsError = UpdateReferralSettingsErrors[keyof UpdateReferralSettingsErrors];
+
+export type UpdateReferralSettingsResponses = {
+    /**
+     * The updated settings.
+     */
+    200: ReferralSettings;
+};
+
+export type UpdateReferralSettingsResponse = UpdateReferralSettingsResponses[keyof UpdateReferralSettingsResponses];
+
+export type UpdateReferralAgentData = {
+    body: UpdateReferralAgentRequest;
+    path: {
+        agentCode: string;
+    };
+    query?: never;
+    url: '/v1/referral/admin/agents/{agentCode}';
+};
+
+export type UpdateReferralAgentErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type UpdateReferralAgentError = UpdateReferralAgentErrors[keyof UpdateReferralAgentErrors];
+
+export type UpdateReferralAgentResponses = {
+    /**
+     * The updated agent.
+     */
+    200: ReferralAdminAgent;
+};
+
+export type UpdateReferralAgentResponse = UpdateReferralAgentResponses[keyof UpdateReferralAgentResponses];
+
+export type SettleWithdrawalData = {
+    body: SettleWithdrawalRequest;
+    path: {
+        withdrawalId: string;
+    };
+    query?: never;
+    url: '/v1/referral/admin/withdrawals/{withdrawalId}';
+};
+
+export type SettleWithdrawalErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The agent is not currently eligible to withdraw — removed, blocked, globally paused, or below the minimum threshold.
+     */
+    409: Problem;
+};
+
+export type SettleWithdrawalError = SettleWithdrawalErrors[keyof SettleWithdrawalErrors];
+
+export type SettleWithdrawalResponses = {
+    /**
+     * The settled withdrawal.
+     */
+    200: WithdrawalRequest;
+};
+
+export type SettleWithdrawalResponse = SettleWithdrawalResponses[keyof SettleWithdrawalResponses];
+
+export type ListMyListingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/listings';
+};
+
+export type ListMyListingsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ListMyListingsError = ListMyListingsErrors[keyof ListMyListingsErrors];
+
+export type ListMyListingsResponses = {
+    /**
+     * The caller's listings, newest first.
+     */
+    200: Array<Listing>;
+};
+
+export type ListMyListingsResponse = ListMyListingsResponses[keyof ListMyListingsResponses];
+
+export type SubmitListingData = {
+    body: SubmitListingRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/listings';
+};
+
+export type SubmitListingErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type SubmitListingError = SubmitListingErrors[keyof SubmitListingErrors];
+
+export type SubmitListingResponses = {
+    /**
+     * The listing was submitted.
+     */
+    201: Listing;
+};
+
+export type SubmitListingResponse = SubmitListingResponses[keyof SubmitListingResponses];
+
+export type GetModerationQueueData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/listings/admin/queue';
+};
+
+export type GetModerationQueueErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type GetModerationQueueError = GetModerationQueueErrors[keyof GetModerationQueueErrors];
+
+export type GetModerationQueueResponses = {
+    /**
+     * Live listings nobody has checked yet, oldest first. Nothing here is hidden from users; this is post-moderation.
+     */
+    200: Array<Listing>;
+};
+
+export type GetModerationQueueResponse = GetModerationQueueResponses[keyof GetModerationQueueResponses];
+
+export type ModerateListingData = {
+    body: ModerateListingRequest;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/admin/{listingId}/moderate';
+};
+
+export type ModerateListingErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ModerateListingError = ModerateListingErrors[keyof ModerateListingErrors];
+
+export type ModerateListingResponses = {
+    /**
+     * The moderated listing and what the referral award did.
+     */
+    200: ModerationResult;
+};
+
+export type ModerateListingResponse = ModerateListingResponses[keyof ModerateListingResponses];
+
+export type SearchListingsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        city?: string;
+        purpose?: 'sale' | 'rent';
+        propertyType?: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural';
+        /**
+         * Free text over the title and locality.
+         */
+        q?: string;
+        sort?: 'recent' | 'price_low_high' | 'price_high_low';
+        limit?: number;
+    };
+    url: '/v1/listings/search';
+};
+
+export type SearchListingsResponses = {
+    /**
+     * Matching published listings.
+     */
+    200: ListingSearchResult;
+};
+
+export type SearchListingsResponse = SearchListingsResponses[keyof SearchListingsResponses];
+
+export type GetPublicListingData = {
+    body?: never;
+    path: {
+        listingCode: string;
+    };
+    query?: never;
+    url: '/v1/listings/public/{listingCode}';
+};
+
+export type GetPublicListingErrors = {
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetPublicListingError = GetPublicListingErrors[keyof GetPublicListingErrors];
+
+export type GetPublicListingResponses = {
+    /**
+     * The listing.
+     */
+    200: PublicListing;
+};
+
+export type GetPublicListingResponse = GetPublicListingResponses[keyof GetPublicListingResponses];
+
+export type SearchProvidersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        city?: string;
+        category?: 'architects' | 'plumbers' | 'electricians' | 'contractors';
+        q?: string;
+        sort?: 'rating' | 'experience' | 'recent';
+        limit?: number;
+    };
+    url: '/v1/providers/search';
+};
+
+export type SearchProvidersResponses = {
+    /**
+     * Matching providers.
+     */
+    200: ProviderSearchResult;
+};
+
+export type SearchProvidersResponse = SearchProvidersResponses[keyof SearchProvidersResponses];
+
+export type ListProviderData = {
+    body: ListProviderRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/providers';
+};
+
+export type ListProviderErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * This account already lists a business in that trade.
+     */
+    409: Problem;
+};
+
+export type ListProviderError = ListProviderErrors[keyof ListProviderErrors];
+
+export type ListProviderResponses = {
+    /**
+     * The listed business.
+     */
+    201: PublicProvider;
+};
+
+export type ListProviderResponse = ListProviderResponses[keyof ListProviderResponses];
+
+export type ListMyProvidersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/providers/mine';
+};
+
+export type ListMyProvidersErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ListMyProvidersError = ListMyProvidersErrors[keyof ListMyProvidersErrors];
+
+export type ListMyProvidersResponses = {
+    /**
+     * The user's own listings.
+     */
+    200: Array<PublicProvider>;
+};
+
+export type ListMyProvidersResponse = ListMyProvidersResponses[keyof ListMyProvidersResponses];
+
+export type GetPublicProviderData = {
+    body?: never;
+    path: {
+        listingCode: string;
+    };
+    query?: never;
+    url: '/v1/providers/{listingCode}';
+};
+
+export type GetPublicProviderErrors = {
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetPublicProviderError = GetPublicProviderErrors[keyof GetPublicProviderErrors];
+
+export type GetPublicProviderResponses = {
+    /**
+     * The provider.
+     */
+    200: PublicProvider;
+};
+
+export type GetPublicProviderResponse = GetPublicProviderResponses[keyof GetPublicProviderResponses];
+
+export type ReportClientErrorData = {
+    body: ClientErrorReport;
+    path?: never;
+    query?: never;
+    url: '/v1/client-errors';
+};
+
+export type ReportClientErrorResponses = {
+    /**
+     * Recorded, or quietly discarded. The caller is not told which.
+     */
+    204: void;
+};
+
+export type ReportClientErrorResponse = ReportClientErrorResponses[keyof ReportClientErrorResponses];
+
+export type SuggestPlacesData = {
+    body?: never;
+    path?: never;
+    query: {
+        q: string;
+    };
+    url: '/v1/geo/suggest';
+};
+
+export type SuggestPlacesResponses = {
+    /**
+     * Matching places, at most eight.
+     */
+    200: Array<PlaceSuggestion>;
+};
+
+export type SuggestPlacesResponse = SuggestPlacesResponses[keyof SuggestPlacesResponses];
+
+export type FindNearestPlaceData = {
+    body?: never;
+    path?: never;
+    query: {
+        lat: number;
+        lng: number;
+    };
+    url: '/v1/geo/nearest';
+};
+
+export type FindNearestPlaceErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type FindNearestPlaceError = FindNearestPlaceErrors[keyof FindNearestPlaceErrors];
+
+export type FindNearestPlaceResponses = {
+    /**
+     * The nearest place.
+     */
+    200: Place;
+};
+
+export type FindNearestPlaceResponse = FindNearestPlaceResponses[keyof FindNearestPlaceResponses];
+
+export type LookupPincodeData = {
+    body?: never;
+    path: {
+        pincode: string;
+    };
+    query?: never;
+    url: '/v1/geo/pincodes/{pincode}';
+};
+
+export type LookupPincodeErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type LookupPincodeError = LookupPincodeErrors[keyof LookupPincodeErrors];
+
+export type LookupPincodeResponses = {
+    /**
+     * The place that pincode belongs to.
+     */
+    200: Place;
+};
+
+export type LookupPincodeResponse = LookupPincodeResponses[keyof LookupPincodeResponses];
+
+export type ListSkusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/catalogue/skus';
+};
+
+export type ListSkusResponses = {
+    /**
+     * Every active SKU.
+     */
+    200: Array<Sku>;
+};
+
+export type ListSkusResponse = ListSkusResponses[keyof ListSkusResponses];
+
+export type ListMyOrdersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/orders';
+};
+
+export type ListMyOrdersErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ListMyOrdersError = ListMyOrdersErrors[keyof ListMyOrdersErrors];
+
+export type ListMyOrdersResponses = {
+    /**
+     * The customer's orders, newest first.
+     */
+    200: Array<Order>;
+};
+
+export type ListMyOrdersResponse = ListMyOrdersResponses[keyof ListMyOrdersResponses];
+
+export type PlaceOrderData = {
+    body: PlaceOrderRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/orders';
+};
+
+export type PlaceOrderErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The order cannot be placed as sent — an unknown or delisted SKU, one that is out of stock, or a quantity below the SKU's minimum.
+     */
+    409: Problem;
+};
+
+export type PlaceOrderError = PlaceOrderErrors[keyof PlaceOrderErrors];
+
+export type PlaceOrderResponses = {
+    /**
+     * The order as recorded, priced by the server.
+     */
+    201: Order;
+};
+
+export type PlaceOrderResponse = PlaceOrderResponses[keyof PlaceOrderResponses];
+
+export type GetMyOrderData = {
+    body?: never;
+    path: {
+        orderCode: string;
+    };
+    query?: never;
+    url: '/v1/orders/{orderCode}';
+};
+
+export type GetMyOrderErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetMyOrderError = GetMyOrderErrors[keyof GetMyOrderErrors];
+
+export type GetMyOrderResponses = {
+    /**
+     * The order.
+     */
+    200: Order;
+};
+
+export type GetMyOrderResponse = GetMyOrderResponses[keyof GetMyOrderResponses];

@@ -1,12 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  CITIES_LIST,
-  getStoredCity,
-  setStoredCity,
-  detectBrowserLocation,
-  type CityOption,
-} from '../lib/locationStore';
+import type { Place, PlaceSuggestion } from '@buybuild/contracts/types';
+import { getStoredPlace, setStoredPlace } from '../lib/locationStore';
+import { detectMyPlace, suggestPlaces } from '../lib/geo.client';
 import { Button } from '@buybuild/ui/Button';
 
 interface LocationPickerModalProps {
@@ -15,25 +11,59 @@ interface LocationPickerModalProps {
   onSelectCity?: (city: string) => void;
 }
 
+const MIN_QUERY_LENGTH = 2;
+const DEBOUNCE_MS = 250;
+
 export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationPickerModalProps) {
-  const [currentCity, setCurrentCity] = useState<string>(getStoredCity());
+  const [currentPlace, setCurrentPlace] = useState<Place>(getStoredPlace());
   const [searchQuery, setSearchQuery] = useState('');
+  const [results, setResults] = useState<PlaceSuggestion[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState('');
   const [isDetecting, setIsDetecting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const modalRef = useRef<HTMLDivElement>(null);
 
+  /**
+   * Searches the server's pincode table rather than filtering five hard-coded
+   * cities. Debounced, so typing a six-digit pincode is one request not six.
+   */
   useEffect(() => {
-    const handleLocationEvent = (e: Event) => {
-      const customEvent = e as CustomEvent<string>;
-      if (customEvent.detail) {
-        setCurrentCity(customEvent.detail);
-      }
-    };
-    window.addEventListener('buybuild:location-changed', handleLocationEvent);
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < MIN_QUERY_LENGTH) {
+      setResults([]);
+      return;
+    }
+
+    let isCurrent = true;
+    const timer = setTimeout(() => {
+      setIsSearching(true);
+      suggestPlaces(trimmed)
+        .then((found) => {
+          if (!isCurrent) return;
+          setResults(found);
+          setSearchError('');
+        })
+        .catch((cause: unknown) => {
+          // Not the same thing as "no such place": if the server is
+          // unreachable, saying "check the spelling" sends the user hunting for
+          // a typo that isn't there.
+          if (!isCurrent) return;
+          setResults([]);
+          setSearchError(
+            cause instanceof Error ? cause.message : 'Could not search places right now.',
+          );
+        })
+        .finally(() => {
+          if (isCurrent) setIsSearching(false);
+        });
+    }, DEBOUNCE_MS);
+
     return () => {
-      window.removeEventListener('buybuild:location-changed', handleLocationEvent);
+      isCurrent = false;
+      clearTimeout(timer);
     };
-  }, []);
+  }, [searchQuery]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -68,41 +98,35 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
 
   if (!isOpen) return null;
 
-  const handleSelect = (cityName: string) => {
-    setStoredCity(cityName);
-    setCurrentCity(cityName);
-    if (onSelectCity) onSelectCity(cityName);
+  const handleSelect = (place: Place) => {
+    setStoredPlace(place);
+    setCurrentPlace(place);
+    if (onSelectCity) onSelectCity(place.district);
     onClose();
   };
 
+  /**
+   * Declining location leaves the location alone.
+   *
+   * The previous version resolved with 'Hubballi–Dharwad' on refusal and stored
+   * it, so saying no to the browser prompt silently moved you 500km. A refusal
+   * now says so and the user types a pincode instead.
+   */
   const handleDetectLocation = async () => {
     setIsDetecting(true);
-    setStatusMessage('Accessing location via GPS...');
+    setStatusMessage('Asking your browser where you are…');
     try {
-      const result = await detectBrowserLocation();
-      setCurrentCity(result.cityName);
-      if (onSelectCity) onSelectCity(result.cityName);
+      const place = await detectMyPlace();
+      setStatusMessage(`📍 ${place.district}, ${place.state} — ${place.pincode}`);
+      handleSelect(place);
+    } catch (error) {
       setStatusMessage(
-        result.isApprox
-          ? `📍 Location updated to ${result.cityName}`
-          : `🎯 GPS location detected: ${result.cityName}`,
+        error instanceof Error ? error.message : 'Could not read your location. Enter a pincode.',
       );
-      setTimeout(() => {
-        setIsDetecting(false);
-        onClose();
-      }, 700);
-    } catch {
-      setStatusMessage('Unable to access GPS. Please select a city manually.');
+    } finally {
       setIsDetecting(false);
     }
   };
-
-  const filteredCities = CITIES_LIST.filter(
-    (c) =>
-      c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.state.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.pincode.includes(searchQuery),
-  );
 
   return createPortal(
     // Portalled to <body> on purpose. The header carries backdrop-filter, and
@@ -198,7 +222,7 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search city, state, or pincode..."
+              placeholder="Search any district or 6-digit pincode…"
               className="w-full pl-9 pr-3 py-2.5 bg-slate-100/80 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition-all"
             />
           </div>
@@ -206,50 +230,86 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
           {/* Popular Cities List */}
           <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
             <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider block px-1">
-              Major Marketplace Hubs
+              {searchQuery.trim().length >= MIN_QUERY_LENGTH ? 'Matching places' : 'Your location'}
             </span>
 
             <div className="space-y-1">
-              {filteredCities.map((city: CityOption) => {
-                const isSelected = currentCity === city.name;
-                return (
-                  <button
-                    key={city.name}
-                    type="button"
-                    onClick={() => handleSelect(city.name)}
-                    className={`w-full p-3 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer ${
-                      isSelected
-                        ? 'border-amber-500 bg-amber-50/60 font-black text-slate-900 shadow-sm'
-                        : 'border-slate-100 bg-white hover:bg-slate-50 text-slate-700 font-semibold'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="text-lg">{isSelected ? '📍' : '🏢'}</span>
-                      <div>
-                        <span className="text-xs font-extrabold text-slate-900 block">
-                          {city.name}
-                        </span>
-                        <span className="text-[10px] text-slate-500 font-medium">
-                          {city.state} &bull; Pin {city.pincode}
-                        </span>
-                      </div>
-                    </div>
-
-                    {isSelected && (
-                      <span className="text-xs font-black text-amber-900 bg-amber-200/80 px-2 py-0.5 rounded-full">
-                        ✓ Active
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-
-              {filteredCities.length === 0 && (
-                <p className="text-xs text-slate-500 text-center py-4 font-medium">
-                  No matching cities found. Try searching for Hyderabad, Hubballi, Bengaluru, or
-                  Mumbai.
+              {isSearching && (
+                <p role="status" className="text-xs text-slate-500 text-center py-4 font-medium">
+                  Searching…
                 </p>
               )}
+
+              {!isSearching &&
+                results.map((place) => {
+                  const isSelected = currentPlace.pincode === place.pincode;
+                  return (
+                    <button
+                      key={`${place.pincode}-${place.district}`}
+                      type="button"
+                      onClick={() => handleSelect(place)}
+                      className={`w-full p-3 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer ${
+                        isSelected
+                          ? 'border-amber-500 bg-amber-50/60 font-black text-slate-900 shadow-sm'
+                          : 'border-slate-100 bg-white hover:bg-slate-50 text-slate-700 font-semibold'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="text-lg" aria-hidden="true">
+                          {isSelected ? '📍' : '🏢'}
+                        </span>
+                        <div>
+                          <span className="text-xs font-extrabold text-slate-900 block">
+                            {place.district}
+                          </span>
+                          <span className="text-[10px] text-slate-500 font-medium">
+                            {place.state} &bull; Pin {place.pincode}
+                          </span>
+                        </div>
+                      </div>
+                      {!place.isDeliverable && (
+                        <span className="text-[10px] font-black text-amber-900 bg-amber-100 px-2 py-0.5 rounded-full">
+                          No delivery yet
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+
+              {!isSearching && searchQuery.trim().length < MIN_QUERY_LENGTH && (
+                <div className="w-full p-3 rounded-xl border border-amber-500 bg-amber-50/60 flex items-center gap-3">
+                  <span className="text-lg" aria-hidden="true">📍</span>
+                  <div>
+                    <span className="text-xs font-extrabold text-slate-900 block">
+                      {currentPlace.district}
+                    </span>
+                    <span className="text-[10px] text-slate-500 font-medium">
+                      {currentPlace.state} &bull; Pin {currentPlace.pincode}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {!isSearching && searchError && (
+                <p
+                  role="alert"
+                  data-testid="location-search-error"
+                  className="text-xs font-bold text-error bg-error-container/40 border border-error/30 rounded-xl p-2.5 text-center"
+                >
+                  {searchError}
+                </p>
+              )}
+
+              {!isSearching &&
+                !searchError &&
+                searchQuery.trim().length >= MIN_QUERY_LENGTH &&
+                results.length === 0 && (
+                  <p className="text-xs text-slate-500 text-center py-4 font-medium">
+                    {/^\d+$/.test(searchQuery.trim()) && searchQuery.trim().length < 6
+                      ? 'Keep typing — a pincode is six digits.'
+                      : 'No matching place. Check the spelling, or try the pincode.'}
+                  </p>
+                )}
             </div>
           </div>
 

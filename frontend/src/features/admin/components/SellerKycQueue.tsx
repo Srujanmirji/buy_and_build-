@@ -54,7 +54,7 @@ export function SellerKycQueue({ submissions: _submissions }: SellerKycQueueProp
               onClick={() => setSelectedSellerId('SEL-9921')}
               className={`p-4 rounded-xl border transition-all cursor-pointer space-y-2 ${
                 selectedSellerId === 'SEL-9921'
-                  ? 'bg-emerald-50/60 border-brand-ink ring-1 ring-brand-ink shadow-xs'
+                  ? 'bg-emerald-50/60 border-brand-ink ring-1 ring-brand-ink shadow-sm'
                   : 'bg-white border-slate-200/80 hover:bg-slate-50'
               }`}
             >
@@ -80,7 +80,7 @@ export function SellerKycQueue({ submissions: _submissions }: SellerKycQueueProp
               onClick={() => setSelectedSellerId('SEL-9918')}
               className={`p-4 rounded-xl border transition-all cursor-pointer space-y-2 ${
                 selectedSellerId === 'SEL-9918'
-                  ? 'bg-emerald-50/60 border-brand-ink ring-1 ring-brand-ink shadow-xs'
+                  ? 'bg-emerald-50/60 border-brand-ink ring-1 ring-brand-ink shadow-sm'
                   : 'bg-white border-slate-200/80 hover:bg-slate-50'
               }`}
             >
@@ -271,7 +271,7 @@ export function SellerKycQueue({ submissions: _submissions }: SellerKycQueueProp
             <button
               type="button"
               onClick={() => setKycStatus('rejected')}
-              className="px-6 py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold rounded-xl transition-colors shadow-xs cursor-pointer border-none"
+              className="px-6 py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold rounded-xl transition-colors shadow-sm cursor-pointer border-none"
             >
               🚫 Reject
             </button>

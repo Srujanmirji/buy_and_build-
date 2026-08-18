@@ -1,10 +1,168 @@
 # Buy & Build — Roadmap & Tasks
 
-## Task Status Summary
+Backend detail lives in [backend/TASKS-backend.md](backend/TASKS-backend.md).
+This file is the working order of play.
 
-- [x] **TASK 01 / F01: Frontend Foundation** — Project setup, pnpm workspace, Turborepo, Vite React 19 app, Tailwind CSS, router, error boundary, testing, documentation, and design inventory.
-- [x] **TASK 02 / F02: Design Tokens & Reusable UI Primitives** — Extended Tailwind tokens (`industrial_integrity_1/DESIGN.md`), component primitives (`Button`, `Input`, `Badge`, `Card`, `Tabs`, `Modal`, `Skeleton`, `EmptyState`, `ContactPanel`), subpath exports, and test suite.
-- [x] **TASK 03 / F03: Public Application Shell & Responsive Navigation** — Master layout shell (`AppShell`), desktop header (`Header`), mobile header (`MobileHeader`), mobile bottom navigation (`BottomNav`), footer (`Footer`), accessibility skip link (`SkipLink`), and responsive navigation test suite.
-- [x] **TASK 04 / F04: Homepage & Discovery Hub** — Hero section (`HeroSection`), 3-in-1 marketplace pillars (`CategoryDiscovery`), featured discovery section (`FeaturedDiscovery`), 3-step workflow (`HowItWorks`), premium membership banner (`PremiumBanner`), integer paise formatters (`formatINR`), static Hubballi–Dharwad discovery data, and test suite.
-- [x] **TASK 05 / F05: Feature Routes** — Implemented `/materials` (Materials Marketplace), `/properties` (Property Discovery), `/services` (Local Services Directory), `/auth` (Phone + OTP Authentication), `/account` (Buyer Account), and `/seller` (Seller & Provider Portal) with URL parameter state synchronization, 4 list states, contact gating, and test suite.
-- [x] **TASK 06 / F06: Admin Moderation Portal & Detail Modal Experiences** — Implemented `/admin` (Admin Operations Portal, KPI Metrics, Listing Moderation Queue, Masked Aadhaar Seller KYC Review, Locality Manager, Platform Audit Logs) and Item Detail Modals (`MaterialDetailModal`, `PropertyDetailModal`, `ServiceDetailModal`) with URL parameter tab synchronization and test suite.
+**Legend:** `[x]` done · `[~]` part-done, with what is missing named · `[ ]` not started.
+
+---
+
+## Next up
+
+In order. Each line says why it is where it is, because the order is the useful
+part — a list without one just becomes a pile.
+
+1. **[ ] Agent applications (KYC) → API.** _Parked by the client._ The
+   seven-step wizard writes to localStorage; `identity.agent_applications` is
+   ready and waiting.
+   _Note: store Aadhaar last-4 only — never the full number._
+
+2. **[ ] Withdrawal payout execution.** The ledger records what is owed and an
+   admin can mark a request paid, but no money moves. Needs Razorpay payouts,
+   so it is gated on the client's KYC below.
+
+---
+
+## Waiting on the client, not on code
+
+These have long lead times and block work that cannot start without them. They
+are first on this page for that reason.
+
+- [ ] **Razorpay merchant KYC** — days to weeks. Needs business PAN, GST
+      certificate, bank proof. Blocks payments and referral payouts.
+- [ ] **DLT sender registration** — days to weeks. Blocks live OTP SMS.
+- [ ] **Registered business address** — legally required, currently a
+      placeholder visible on the live site.
+- [ ] **Grievance officer name** — same, and Razorpay's review reads these pages.
+- [ ] **Subscription pricing** — needed to check the referral economics stand up
+      at ₹400 per approved listing.
+
+---
+
+## Done
+
+### Frontend foundation (TASK 01–06)
+
+All completed against fixtures and localStorage. Real data came later.
+
+- [x] **TASK 01 — Frontend Foundation.** pnpm workspace, Turborepo, Vite React 19, Tailwind, router, error boundary, testing.
+- [x] **TASK 02 — Design Tokens & UI Primitives.** `Button`, `Input`, `Badge`, `Card`, `Tabs`, `Modal`, `Skeleton`, `EmptyState`, `ContactPanel`.
+- [x] **TASK 03 — Application Shell & Navigation.** `AppShell`, desktop and mobile headers, bottom nav, footer, skip link.
+- [x] **TASK 04 — Homepage & Discovery.** Hero, marketplace pillars, featured discovery, how-it-works, premium banner, `formatINR`.
+- [x] **TASK 05 — Feature Routes.** `/materials`, `/properties`, `/services`, `/auth`, `/account`, `/seller`. Contact gating as built here is gone from the properties list — the public API sends no phone number at all, so there is nothing to gate; contact moved to the listing's own page.
+- [x] **TASK 06 — Admin Portal & Detail Modals.** `/admin` with KPIs, moderation queue, masked-Aadhaar KYC review, audit logs.
+
+### Making it real
+
+- [x] **Checkout flow.** Cart survives navigation, delivery details, GST and
+      delivery breakdown. Superseded by **Orders are real** below, which
+      replaced the browser-generated reference with a real order. Still no
+      payment is taken, and the page says so.
+- [x] **Error pages.** 404, 500, server busy, unreachable, maintenance,
+      offline, 403, 401 — each addressable at `/error/…`, plus a route error
+      boundary. Previously a thrown route error showed React Router's developer
+      screen to users.
+- [x] **Sign-in rebuilt.** Phone OTP only. The email tab, Quick Demo switcher,
+      and the Google and WhatsApp buttons each signed a fixture user straight
+      in with no OTP — four ways past the login.
+- [x] **Database live.** Drizzle schema on Railway Postgres; 19,586 pincodes
+      across 37 states loaded from the India Post dataset.
+- [x] **Onboarding persists.** Answers save server-side, so a returning user is
+      not asked the same five steps again on every device.
+- [x] **Referral money server-side.** Balance is `sum(points)` over an
+      append-only ledger, so an agent can no longer set their own. Withdrawals
+      take no amount from the client.
+- [x] **Admin role gate.** `requireAdmin` on every admin endpoint. There was no
+      role check anywhere on the API before this — only a client-side guard
+      that hid a button.
+- [x] **Signing out works.** It was a link that navigated: the session cookie
+      is HttpOnly, so the browser could not clear it and the server kept
+      accepting the token — pressing back put you back in the account. Logout
+      now revokes the token server-side, and a buyer has a sign-out at all,
+      which they previously did not.
+- [x] **Your own profile.** `GET`/`PATCH /v1/auth/me`. Phone, role and
+      onboarding status are not editable by the account that would benefit.
+- [x] **Location covers India.** Any district or pincode from the 19,586 the
+      database holds, or the browser's own position. It was five hard-coded
+      cities, and declining the GPS prompt silently moved you to Hubballi.
+- [x] **Orders are real.** Checkout places an order the server prices from its
+      own catalogue and stores. It previously invented a reference in the
+      browser and told nobody. The request carries SKU ids and quantities only —
+      no amount crosses the wire — so a customer cannot name their own price.
+      Catalogue prices seeded for the twelve materials SKUs; GST applied per
+      line, because cement is taxed at 28% and steel at 18%.
+- [x] **Crashes are visible.** `ErrorBoundary` had a TODO where reporting
+      belongs, so a production failure was invisible unless a user mentioned it.
+      Crashes now post to the API and land in the log drain that already exists.
+      No query strings, no form values, no user id — a stack trace is already a
+      lot of someone's session.
+- [x] **Customers can see their orders.** `/account` lists what they placed,
+      with the breakdown as it was stored rather than recomputed from today's
+      catalogue — an old invoice does not change when a price does.
+- [x] **The referral programme is the database's.** The admin console read
+      localStorage, so raising the withdrawal threshold raised it in one browser
+      and "pause redemptions" paused nothing. And the seller-facing code input
+      checked a local list of agents, so the only real agent's code — BNBLIVE1 —
+      was rejected as invalid the moment anyone typed it, and the award logic
+      never ran. Both talk to the server now.
+- [x] **Footer links are data.** 81 links across six route blocks became an
+      array and a `.map()`; 892 lines became 196 plus 225 of data.
+- [x] **Shadows actually render.** 115 uses of `shadow-xs`, `shadow-2xs` and
+      `backdrop-blur-xs` were Tailwind v4 names on a v3.4 project, emitting no
+      CSS. Every card had been sitting flat since it was written.
+- [x] **Tradespeople can list themselves.** A plumber had no way onto a
+      plumbing marketplace — the directory held four seeded demos and nothing
+      could add a fifth. A short form lists a business immediately; being listed
+      is not being verified, and the form says so instead of implying the badge
+      comes with the submission. One business per person per trade.
+- [x] **Materials browse from the catalogue.** The page reads the same rows
+      checkout bills from, so a price change is one UPDATE rather than a code
+      change, and the shelf can no longer disagree with the invoice. Images,
+      badges, delivery times and ratings moved into the table with the prices.
+- [x] **The trade directory is real.** `/services` renders published providers
+      from the database, ranked by average rating rather than by rating total,
+      so fifty three-star reviews no longer outrank ten fives. Each provider has
+      a page of its own; it was a modal populated from a fixture, so every card
+      opened the same person. One card also displayed a masked phone number
+      belonging to nobody — the public endpoint sends no contact details at all.
+- [x] **Buyers can browse real listings.** `/properties` renders what the
+      database holds, filtered and sorted by the server, with the filters in the
+      URL so a filtered page can be shared and indexed. It previously showed two
+      hand-written cards above the line "Showing 1,245 listings", and every
+      filter on the page was decoration. Needed a public read API —
+      `GET /v1/listings/search` and `/v1/listings/public/{code}` — which was
+      also the missing link that had kept every published listing invisible to
+      buyers. Those endpoints share one column list so they cannot drift into
+      exposing a seller's identity, exact address or phone number.
+- [x] **Agents post through the app.** The form publishes to the server and the
+      listings page shows what the server actually has, including the reviewer's
+      note when something was taken down. Drafts stay local while being written
+      — that is one person's unfinished work — but submitting is real.
+- [x] **Listings and post-publish review.** Listings go live the moment they are
+      submitted — sellers do not wait on a queue. An admin queue still lists
+      everything live-but-unreviewed so bad listings can be taken down, and the
+      ₹400 award fires when a listing passes review rather than when it is
+      posted, because posting is something an agent can cause at will. Guarded
+      in the database: one award per listing, no self-referral, amount pinned to
+      settings.
+
+---
+
+## Known gaps worth naming
+
+Not scheduled, but real, and easier to fix now than after launch.
+
+- [ ] **TDS on referral commission.** Once an agent passes roughly ₹15,000 in a
+      year, s.194H requires tax deducted at source. A compliance obligation, not
+      a feature.
+- [ ] **GST rates need confirming.** Cement is seeded at 28% and everything
+      else at 18%. Those are my reading of the slabs, not the client's — and
+      they decide what every customer is charged.
+- [ ] **Error reporting is first-party only.** A crash now reaches the server
+      log, which is enough to know it happened. It is not enough to group,
+      alert on, or see a release trend — `reportClientError` is the seam Sentry
+      would plug into when the client wants one.
+- [ ] **Five types model one ad** across the four ad subsystems, with different
+      field names for the same concept.
+- [ ] **Two sidebar ad components are byte-identical** apart from a border
+      radius and a CTA label.

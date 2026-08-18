@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { isRouteErrorResponse, useRouteError } from 'react-router';
+import { reportClientError } from '../lib/reportError';
 import { ErrorState } from './ErrorState';
 import { errorKindForStatus, type ErrorKind } from './errorContent';
 
@@ -26,6 +28,19 @@ export function RouteErrorBoundary() {
   // internal paths, or IDs that the user should not see.
   const detail =
     import.meta.env.DEV && error instanceof Error ? error.message : undefined;
+
+  /**
+   * Reported only when it is a real fault.
+   *
+   * A 404 or a dead connection is not a bug, and filling the log with them
+   * would bury the crashes worth looking at. `useEffect` rather than during
+   * render, because a render that fires a request twice under StrictMode would
+   * double-count every failure.
+   */
+  const isFault = kind === 'unknown' || kind === 'server_error';
+  useEffect(() => {
+    if (isFault) reportClientError(error);
+  }, [error, isFault]);
 
   return <ErrorState kind={kind} detail={detail} />;
 }

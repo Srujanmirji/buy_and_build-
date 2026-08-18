@@ -13,7 +13,6 @@ import { AdsManagerView } from './components/AdsManagerView';
 import { useAdsStore } from '../../lib/adsStore';
 import {
   mockAdminMetrics,
-  mockModerationQueue,
   mockKycQueue,
   mockLocalities,
   mockAuditLogs,
@@ -96,7 +95,7 @@ export function AdminPage() {
                   onClick={() => handleTabChange(item.id)}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer border-none ${
                     isActive
-                      ? 'bg-brand-ink text-white shadow-xs font-black'
+                      ? 'bg-brand-ink text-white shadow-sm font-black'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-brand-ink'
                   }`}
                 >
@@ -170,7 +169,7 @@ export function AdminPage() {
             >
               ❓
             </button>
-            <div className="w-8 h-8 rounded-full bg-brand-ink text-white flex items-center justify-center font-bold text-xs shadow-xs">
+            <div className="w-8 h-8 rounded-full bg-brand-ink text-white flex items-center justify-center font-bold text-xs shadow-sm">
               AD
             </div>
           </div>
@@ -189,7 +188,7 @@ export function AdminPage() {
 
           {currentTab === 'kyc' && <SellerKycQueue submissions={mockKycQueue} />}
 
-          {currentTab === 'moderation' && <ListingModerationQueue items={mockModerationQueue} />}
+          {currentTab === 'moderation' && <ListingModerationQueue />}
 
           {currentTab === 'users' && <UsersManager />}
 

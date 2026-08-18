@@ -1,0 +1,124 @@
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  check,
+  index,
+  integer,
+  pgSchema,
+  smallint,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+import { skus } from '../catalogue/catalogue.schema.js';
+import { pincodes } from '../geo/geo.schema.js';
+import { users } from '../identity/identity.schema.js';
+
+export const ordersSchema = pgSchema('orders');
+
+export const orderStatus = ordersSchema.enum('order_status', [
+  'placed',
+  'confirmed',
+  'dispatched',
+  'delivered',
+  'cancelled',
+]);
+
+/**
+ * A placed order.
+ *
+ * The totals are stored rather than derived, which is the opposite of the
+ * referral ledger's rule — deliberately. A balance is a live figure and must
+ * always equal the sum of its entries. An order is a historical document: what
+ * this customer agreed to pay on this day, at that day's prices and that day's
+ * tax rate. Recomputing it later from a catalogue that has since changed would
+ * quietly rewrite an invoice.
+ *
+ * The arithmetic is still checked, just at write time rather than read time —
+ * see `orders_total_is_sum_of_parts`.
+ */
+export const orders = ordersSchema.table(
+  'orders',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    orderCode: text('order_code').notNull().unique(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    status: orderStatus('status').notNull().default('placed'),
+
+    deliveryName: text('delivery_name').notNull(),
+    deliveryPhone: text('delivery_phone').notNull(),
+    deliveryPincode: text('delivery_pincode')
+      .notNull()
+      .references(() => pincodes.pincode),
+    deliveryAddress: text('delivery_address').notNull(),
+    deliverySlot: text('delivery_slot').notNull(),
+
+    subtotalPaise: bigint('subtotal_paise', { mode: 'bigint' }).notNull(),
+    gstPaise: bigint('gst_paise', { mode: 'bigint' }).notNull(),
+    deliveryPaise: bigint('delivery_paise', { mode: 'bigint' }).notNull(),
+    totalPaise: bigint('total_paise', { mode: 'bigint' }).notNull(),
+
+    placedAt: timestamp('placed_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check('orders_subtotal_paise_check', sql`${table.subtotalPaise} > 0`),
+    check('orders_gst_paise_check', sql`${table.gstPaise} >= 0`),
+    check('orders_delivery_paise_check', sql`${table.deliveryPaise} >= 0`),
+    /**
+     * The displayed breakdown must add up to the amount charged. A total a
+     * rupee off from its own parts is the fastest way to lose a customer at
+     * checkout, and the cheapest place to catch it is here — one constraint
+     * covering every code path that will ever write an order.
+     */
+    check(
+      'orders_total_is_sum_of_parts',
+      sql`${table.totalPaise} = ${table.subtotalPaise} + ${table.gstPaise} + ${table.deliveryPaise}`,
+    ),
+    check('orders_delivery_phone_check', sql`${table.deliveryPhone} ~ '^[6-9][0-9]{9}$'`),
+    index('orders_by_user_idx').on(table.userId, table.placedAt.desc()),
+  ],
+);
+
+/**
+ * One line of an order, with the price frozen at the moment it was placed.
+ *
+ * Everything here except `skuId` and `quantity` is a snapshot. The catalogue
+ * will be repriced, renamed and eventually delisted; none of that may reach
+ * back and alter what someone was already charged. Joining to `catalogue.skus`
+ * for the price at display time would do exactly that.
+ */
+export const orderItems = ordersSchema.table(
+  'order_items',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    skuId: uuid('sku_id')
+      .notNull()
+      .references(() => skus.id),
+
+    skuCode: text('sku_code').notNull(),
+    name: text('name').notNull(),
+    unit: text('unit').notNull(),
+    unitPricePaise: bigint('unit_price_paise', { mode: 'bigint' }).notNull(),
+    gstRateBp: smallint('gst_rate_bp').notNull(),
+    quantity: integer('quantity').notNull(),
+    lineSubtotalPaise: bigint('line_subtotal_paise', { mode: 'bigint' }).notNull(),
+    lineGstPaise: bigint('line_gst_paise', { mode: 'bigint' }).notNull(),
+  },
+  (table) => [
+    check('order_items_quantity_check', sql`${table.quantity} > 0`),
+    check('order_items_unit_price_paise_check', sql`${table.unitPricePaise} > 0`),
+    check('order_items_gst_rate_bp_check', sql`${table.gstRateBp} between 0 and 10000`),
+    check(
+      'order_items_line_subtotal_is_price_times_quantity',
+      sql`${table.lineSubtotalPaise} = ${table.unitPricePaise} * ${table.quantity}`,
+    ),
+    index('order_items_by_order_idx').on(table.orderId),
+  ],
+);

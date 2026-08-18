@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import { AgentService } from '../../agentService';
+import { signOut } from '../../../../lib/sessionStore';
 
 interface AgentWorkspaceShellProps {
   title: string;
@@ -83,7 +84,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
       <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Desktop Sidebar Navigation */}
         <aside className="hidden lg:block lg:col-span-3 space-y-6">
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-1">
+          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-1">
             <span className="text-[10px] font-black uppercase text-slate-400 px-3 block mb-2 tracking-wider">
               AGENT NAVIGATION
             </span>
@@ -92,7 +93,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
               to="/agent/dashboard"
               className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
                 isActive('/agent/dashboard')
-                  ? 'bg-amber-500 text-brand-ink shadow-xs font-black'
+                  ? 'bg-amber-500 text-brand-ink shadow-sm font-black'
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
@@ -103,7 +104,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
               to="/agent/listings"
               className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
                 location.pathname.startsWith('/agent/listings')
-                  ? 'bg-amber-500 text-brand-ink shadow-xs font-black'
+                  ? 'bg-amber-500 text-brand-ink shadow-sm font-black'
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
@@ -114,7 +115,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
               to="/agent/earnings"
               className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
                 isActive('/agent/earnings')
-                  ? 'bg-amber-500 text-brand-ink shadow-xs font-black'
+                  ? 'bg-amber-500 text-brand-ink shadow-sm font-black'
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
@@ -151,7 +152,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
             </div>
           </div>
 
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-1">
+          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-1">
             <span className="text-[10px] font-black uppercase text-slate-400 px-3 block mb-2 tracking-wider">
               ACCOUNT &amp; SUPPORT
             </span>
@@ -170,12 +171,19 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
               <span>📞</span> Help &amp; Support
             </Link>
 
-            <Link
-              to="/agent/login"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-rose-700 hover:bg-rose-50 transition-all"
+            {/*
+              Was a plain <Link>, which navigated and left the session intact —
+              hitting back put you straight back into the account.
+            */}
+            <button
+              type="button"
+              onClick={() => {
+                void signOut().then(() => navigate('/auth'));
+              }}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-rose-700 hover:bg-rose-50 transition-all cursor-pointer bg-transparent border-none text-left"
             >
-              <span>🚪</span> Sign Out
-            </Link>
+              <span aria-hidden="true">🚪</span> Sign Out
+            </button>
           </div>
         </aside>
 

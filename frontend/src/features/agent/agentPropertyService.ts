@@ -30,6 +30,16 @@ export const AgentPropertyService = {
     }
   },
 
+  /**
+   * Drops a local draft once it has been published to the server.
+   *
+   * Without this the agent keeps seeing a stale copy of something already live,
+   * and could edit and re-submit it as a duplicate listing.
+   */
+  deleteDraft(id: string): void {
+    this.saveProperties(this.loadProperties().filter((listing) => listing.id !== id));
+  },
+
   listProperties(filters?: PropertyFilterOptions): AgentPropertyListing[] {
     let list = this.loadProperties();
 

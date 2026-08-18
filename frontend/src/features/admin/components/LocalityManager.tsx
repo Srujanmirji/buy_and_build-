@@ -55,7 +55,7 @@ export function LocalityManager({ localities: initialLocalities }: LocalityManag
 
           <button
             type="button"
-            className="px-4 py-2 bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs rounded-xl transition-colors shadow-xs cursor-pointer border-none flex items-center gap-1.5"
+            className="px-4 py-2 bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs rounded-xl transition-colors shadow-sm cursor-pointer border-none flex items-center gap-1.5"
           >
             <span>+</span>
             <span>New Entry</span>
@@ -144,7 +144,7 @@ export function LocalityManager({ localities: initialLocalities }: LocalityManag
                 onClick={() => setSelectedLocalityFilter('hyderabad')}
                 className={`px-3 py-1 rounded-full cursor-pointer transition-all border ${
                   selectedLocalityFilter === 'hyderabad'
-                    ? 'bg-amber-400 text-brand-ink border-amber-400 shadow-xs'
+                    ? 'bg-amber-400 text-brand-ink border-amber-400 shadow-sm'
                     : 'bg-slate-100 text-slate-600 border-slate-200'
                 }`}
               >
@@ -155,7 +155,7 @@ export function LocalityManager({ localities: initialLocalities }: LocalityManag
                 onClick={() => setSelectedLocalityFilter('bangalore')}
                 className={`px-3 py-1 rounded-full cursor-pointer transition-all border ${
                   selectedLocalityFilter === 'bangalore'
-                    ? 'bg-amber-400 text-brand-ink border-amber-400 shadow-xs'
+                    ? 'bg-amber-400 text-brand-ink border-amber-400 shadow-sm'
                     : 'bg-slate-100 text-slate-600 border-slate-200'
                 }`}
               >
@@ -166,7 +166,7 @@ export function LocalityManager({ localities: initialLocalities }: LocalityManag
                 onClick={() => setSelectedLocalityFilter('chennai')}
                 className={`px-3 py-1 rounded-full cursor-pointer transition-all border ${
                   selectedLocalityFilter === 'chennai'
-                    ? 'bg-amber-400 text-brand-ink border-amber-400 shadow-xs'
+                    ? 'bg-amber-400 text-brand-ink border-amber-400 shadow-sm'
                     : 'bg-slate-100 text-slate-600 border-slate-200'
                 }`}
               >

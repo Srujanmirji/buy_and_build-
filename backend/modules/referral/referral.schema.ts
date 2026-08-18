@@ -21,6 +21,11 @@ export const ledgerEntryType = referralSchema.enum('ledger_entry_type', [
   'earn',
   'reversal',
   'withdrawal',
+  // A rejected withdrawal returns the points. It cannot reuse 'earn' — that
+  // type means "a listing was approved", so it is held to the configured award
+  // amount and must name the listing that earned it. It cannot be a negative
+  // 'withdrawal' either. Without its own type there is no way to say this.
+  'refund',
 ]);
 
 export const withdrawalStatus = referralSchema.enum('withdrawal_status', [
@@ -141,10 +146,20 @@ export const ledgerEntries = referralSchema.table(
       'reverses_only_on_reversal',
       sql`${table.entryType} = 'reversal' or ${table.reversesEntryId} is null`,
     ),
+    check('refund_is_positive', sql`${table.entryType} <> 'refund' or ${table.points} > 0`),
+    check(
+      'refund_names_its_request',
+      sql`${table.entryType} <> 'refund' or ${table.withdrawalId} is not null`,
+    ),
     check(
       'withdrawal_id_only_on_withdrawal',
-      sql`${table.entryType} = 'withdrawal' or ${table.withdrawalId} is null`,
+      sql`${table.entryType} in ('withdrawal', 'refund') or ${table.withdrawalId} is null`,
     ),
+    // At most one refund per request, so a rejected withdrawal cannot be
+    // refunded twice.
+    uniqueIndex('ledger_one_refund_per_withdrawal_idx')
+      .on(table.withdrawalId)
+      .where(sql`${table.entryType} = 'refund'`),
     uniqueIndex('ledger_one_reversal_per_award_idx')
       .on(table.reversesEntryId)
       .where(sql`${table.reversesEntryId} is not null`),

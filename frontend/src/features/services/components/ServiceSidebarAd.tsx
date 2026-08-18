@@ -14,7 +14,7 @@ export function ServiceSidebarAd({ campaign, className = '' }: ServiceSidebarAdP
     <aside
       role="region"
       aria-label={`Advertisement: ${campaign.advertiserName}`}
-      className={`bg-white rounded-3xl border border-slate-200/90 p-5 shadow-xs space-y-4 ${className}`}
+      className={`bg-white rounded-3xl border border-slate-200/90 p-5 shadow-sm space-y-4 ${className}`}
       data-testid="service-sidebar-ad"
     >
       <div className="flex items-center justify-between border-b border-slate-100 pb-3">

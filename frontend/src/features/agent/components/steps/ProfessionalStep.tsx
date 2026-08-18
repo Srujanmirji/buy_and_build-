@@ -205,7 +205,7 @@ export const ProfessionalStep: React.FC<ProfessionalStepProps> = ({
                 onClick={() => toggleSpecialization(spec)}
                 className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   isSelected
-                    ? 'bg-amber-500 text-brand-ink shadow-xs border border-amber-600 font-black'
+                    ? 'bg-amber-500 text-brand-ink shadow-sm border border-amber-600 font-black'
                     : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'
                 }`}
               >

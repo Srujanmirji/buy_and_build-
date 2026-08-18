@@ -1,6 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { AgentWorkspaceGuard } from '../features/agent/components/layout/AgentWorkspaceGuard';
 import { AgentDashboardPage } from '../features/agent/pages/AgentDashboardPage';
 import { AgentListingsPage } from '../features/agent/pages/AgentListingsPage';
@@ -8,6 +8,30 @@ import { AgentPropertyFormPage } from '../features/agent/pages/AgentPropertyForm
 import { AgentPropertyPreviewPage } from '../features/agent/pages/AgentPropertyPreviewPage';
 import { AgentService } from '../features/agent/agentService';
 import { AgentPropertyService } from '../features/agent/agentPropertyService';
+
+// The listings page reads from the API now; in jsdom nothing answers it.
+vi.mock('../features/listings/listings.client', () => ({
+  fetchMyListings: vi.fn(),
+  submitListing: vi.fn(),
+}));
+
+const SERVER_LISTING = {
+  id: 'listing-1',
+  listingCode: 'PROP-2026-000001',
+  title: 'Luxury 3 BHK Apartment in Banjara Hills',
+  purpose: 'sale' as const,
+  propertyType: 'apartment',
+  status: 'published',
+  localityPublic: 'Banjara Hills',
+  city: 'Hyderabad',
+  state: 'Telangana',
+  pincode: '500034',
+  salePricePaise: 16500000000,
+  monthlyRentPaise: null,
+  referralCode: null,
+  reviewerFeedback: null,
+  createdAt: '2026-08-17T12:00:00.000Z',
+};
 
 describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => {
   beforeEach(() => {
@@ -80,7 +104,10 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
     expect(screen.getByText(/Welcome to Your Agent Workspace!/i)).toBeInTheDocument();
   });
 
-  it('renders property portfolio table and filters by purpose/status', () => {
+  it('shows the listings the server actually has', async () => {
+    const { fetchMyListings } = await import('../features/listings/listings.client');
+    vi.mocked(fetchMyListings).mockResolvedValue([SERVER_LISTING]);
+
     render(
       <MemoryRouter initialEntries={['/agent/listings']}>
         <Routes>
@@ -96,11 +123,25 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/Property Listing Portfolio/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/Luxury 3 BHK Apartment in Banjara Hills/i)[0]).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Luxury 3 BHK Apartment in Banjara Hills/i),
+    ).toBeInTheDocument();
+    // Posted listings are live straight away, not queued for approval.
+    expect(screen.getByText('Live')).toBeInTheDocument();
   });
 
-  it('executes pause listing action with confirmation modal', async () => {
+  it('tells a seller why their listing was taken down', async () => {
+    // Without the reviewer's note the listing simply vanishes and the seller
+    // has no idea what to fix.
+    const { fetchMyListings } = await import('../features/listings/listings.client');
+    vi.mocked(fetchMyListings).mockResolvedValue([
+      {
+        ...SERVER_LISTING,
+        status: 'rejected',
+        reviewerFeedback: 'Photos do not match the address',
+      },
+    ]);
+
     render(
       <MemoryRouter initialEntries={['/agent/listings']}>
         <Routes>
@@ -116,16 +157,30 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
       </MemoryRouter>,
     );
 
-    const pauseBtns = screen.getAllByRole('button', { name: 'Pause' });
-    fireEvent.click(pauseBtns[0]);
+    expect(await screen.findByText(/Taken down: Photos do not match the address/i)).toBeInTheDocument();
+  });
 
-    expect(screen.getByText(/Confirm Action: pause Listing/i)).toBeInTheDocument();
-    const confirmBtn = screen.getByRole('button', { name: /Confirm & Execute/i });
-    fireEvent.click(confirmBtn);
+  it('surfaces a load failure instead of showing an empty portfolio', async () => {
+    const { fetchMyListings } = await import('../features/listings/listings.client');
+    vi.mocked(fetchMyListings).mockRejectedValue(new Error('Your session has expired'));
 
-    await AgentPropertyService.pauseListing('prop-101');
-    const updated = AgentPropertyService.getPropertyById('prop-101');
-    expect(updated?.status).toBe('paused');
+    render(
+      <MemoryRouter initialEntries={['/agent/listings']}>
+        <Routes>
+          <Route
+            path="/agent/listings"
+            element={
+              <AgentWorkspaceGuard>
+                <AgentListingsPage />
+              </AgentWorkspaceGuard>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByTestId('listings-error')).toBeInTheDocument();
+    expect(screen.queryByText(/You have not posted anything yet/i)).not.toBeInTheDocument();
   });
 
   it('renders Add Property Wizard (10 Steps) and auto-saves draft', () => {

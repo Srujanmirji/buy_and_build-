@@ -15,6 +15,89 @@ export const zVerifyMsg91AccessTokenRequest = z.object({
     }).optional().default(true)
 });
 
+export const zCompleteOnboardingRequest = z.object({
+    buyerRole: z.enum([
+        'home_builder',
+        'contractor_pro',
+        'property_investor',
+        'service_seeker'
+    ]),
+    city: z.string().min(1).max(120),
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/),
+    deliverySpeed: z.enum([
+        'standard',
+        'express',
+        'scheduled'
+    ]).optional().default('standard'),
+    interestedCategories: z.array(z.string().min(1).max(60)).max(24).optional().default([]),
+    fullName: z.string().min(1).max(120),
+    email: z.email().max(254).optional(),
+    gstin: z.string().regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/).optional(),
+    whatsappNotifications: z.boolean().optional().default(true)
+});
+
+/**
+ * The signed-in user's own record. Only ever returned to that user — it carries their phone number and contact details.
+ */
+export const zUserProfile = z.object({
+    id: z.uuid(),
+    phone: z.string().register(z.globalRegistry, {
+        description: 'Verified at sign-in and not editable from the profile.'
+    }),
+    fullName: z.string().nullish(),
+    email: z.string().nullish(),
+    role: z.enum([
+        'buyer',
+        'agent',
+        'admin'
+    ]),
+    buyerRole: z.enum([
+        'home_builder',
+        'contractor_pro',
+        'property_investor',
+        'service_seeker'
+    ]).nullish(),
+    city: z.string().nullish(),
+    pincode: z.string().nullish(),
+    gstin: z.string().nullish(),
+    deliverySpeed: z.enum([
+        'standard',
+        'express',
+        'scheduled'
+    ]),
+    interestedCategories: z.array(z.string()),
+    whatsappNotifications: z.boolean(),
+    isOnboarded: z.boolean()
+}).register(z.globalRegistry, {
+    description: 'The signed-in user\'s own record. Only ever returned to that user — it carries their phone number and contact details.'
+});
+
+/**
+ * Only the fields sent are changed. Phone, role and onboarding status are absent by design — see the endpoint description.
+ */
+export const zUpdateProfileRequest = z.object({
+    fullName: z.string().min(1).max(120).optional(),
+    email: z.email().max(200).optional(),
+    buyerRole: z.enum([
+        'home_builder',
+        'contractor_pro',
+        'property_investor',
+        'service_seeker'
+    ]).optional(),
+    city: z.string().min(1).max(80).optional(),
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
+    gstin: z.string().regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/).optional(),
+    deliverySpeed: z.enum([
+        'standard',
+        'express',
+        'scheduled'
+    ]).optional(),
+    interestedCategories: z.array(z.string().max(40)).max(20).optional(),
+    whatsappNotifications: z.boolean().optional()
+}).register(z.globalRegistry, {
+    description: 'Only the fields sent are changed. Phone, role and onboarding status are absent by design — see the endpoint description.'
+});
+
 export const zSessionUser = z.object({
     id: z.uuid(),
     phone: z.string().regex(/^\+[1-9][0-9]{7,14}$/).register(z.globalRegistry, {
@@ -31,7 +114,7 @@ export const zSessionUser = z.object({
         'contractor_pro',
         'property_investor',
         'service_seeker'
-    ]).optional(),
+    ]).nullish(),
     isOnboarded: z.boolean()
 });
 
@@ -40,6 +123,187 @@ export const zSessionResponse = z.object({
     onboardingRequired: z.boolean().register(z.globalRegistry, {
         description: 'Whether the user must complete the buyer onboarding flow.'
     })
+});
+
+export const zReferralLedgerEntry = z.object({
+    id: z.uuid(),
+    entryType: z.enum([
+        'earn',
+        'reversal',
+        'withdrawal',
+        'refund'
+    ]),
+    points: z.int().register(z.globalRegistry, {
+        description: 'Signed. Positive credits the agent, negative debits them.'
+    }),
+    note: z.string(),
+    createdAt: z.iso.datetime()
+});
+
+export const zWithdrawalRequest = z.object({
+    id: z.uuid(),
+    points: z.int(),
+    status: z.enum([
+        'requested',
+        'paid',
+        'rejected'
+    ]),
+    note: z.string().nullish(),
+    requestedAt: z.iso.datetime(),
+    settledAt: z.iso.datetime().nullish()
+});
+
+export const zReferralSummary = z.object({
+    agentCode: z.string(),
+    agentName: z.string(),
+    balancePoints: z.int().register(z.globalRegistry, {
+        description: 'Sum of the append-only ledger. 1 point = 1 rupee.'
+    }),
+    lifetimeEarnedPoints: z.int(),
+    approvedListings: z.int(),
+    withdrawalThresholdPoints: z.int(),
+    canWithdraw: z.boolean(),
+    withdrawalBlockedReason: z.enum([
+        'agent_removed',
+        'redemption_blocked',
+        'redemption_paused',
+        'below_threshold'
+    ]).optional(),
+    ledger: z.array(zReferralLedgerEntry),
+    withdrawals: z.array(zWithdrawalRequest)
+});
+
+export const zReferralSettings = z.object({
+    withdrawalThresholdPoints: z.int().gte(0),
+    isRedemptionPausedGlobally: z.boolean(),
+    pointsPerApprovedListing: z.int().gte(1)
+});
+
+export const zUpdateReferralSettingsRequest = z.object({
+    withdrawalThresholdPoints: z.int().gte(0).lte(1000000).optional(),
+    isRedemptionPausedGlobally: z.boolean().optional()
+});
+
+export const zUpdateReferralAgentRequest = z.object({
+    isRedemptionBlocked: z.boolean().optional(),
+    isRemoved: z.boolean().optional()
+});
+
+export const zSettleWithdrawalRequest = z.object({
+    status: z.enum(['paid', 'rejected']),
+    note: z.string().max(500).optional()
+});
+
+export const zReferralAdminAgent = z.object({
+    code: z.string(),
+    agentName: z.string(),
+    balancePoints: z.int(),
+    lifetimeEarnedPoints: z.int(),
+    approvedListings: z.int(),
+    isApproved: z.boolean(),
+    isRemoved: z.boolean(),
+    isRedemptionBlocked: z.boolean()
+});
+
+export const zReferralCodeCheck = z.object({
+    isUsable: z.boolean(),
+    agentName: z.string().nullish(),
+    reason: z.enum([
+        'unknown_code',
+        'not_approved',
+        'removed'
+    ]).nullish()
+});
+
+export const zAdminWithdrawalRequest = zWithdrawalRequest.and(z.object({
+    agentCode: z.string()
+}));
+
+export const zReferralAdminOverview = z.object({
+    settings: zReferralSettings,
+    agents: z.array(zReferralAdminAgent),
+    pendingWithdrawals: z.array(zAdminWithdrawalRequest)
+});
+
+export const zSubmitListingRequest = z.object({
+    relationship: z.enum([
+        'owner',
+        'authorized_agent',
+        'exclusive_agent',
+        'developer_rep'
+    ]).register(z.globalRegistry, {
+        description: 'How the poster is entitled to list this property. Required, and deliberately not defaulted — who is authorised to sell a property is a legal question, not a form convenience.'
+    }),
+    title: z.string().min(3).max(200),
+    description: z.string().max(5000).optional(),
+    purpose: z.enum(['sale', 'rent']),
+    propertyType: z.enum([
+        'apartment',
+        'villa',
+        'plot',
+        'commercial_office',
+        'commercial_shop',
+        'warehouse',
+        'industrial',
+        'agricultural'
+    ]),
+    localityPublic: z.string().min(1).max(160),
+    city: z.string().min(1).max(120),
+    state: z.string().min(1).max(120),
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
+    salePricePaise: z.int().gte(0).optional(),
+    monthlyRentPaise: z.int().gte(0).optional(),
+    referralCode: z.string().regex(/^[A-Z0-9]{4,16}$/).register(z.globalRegistry, {
+        description: 'The agent code quoted while posting. Paid only on approval.'
+    }).optional()
+});
+
+export const zListing = z.object({
+    id: z.uuid(),
+    listingCode: z.string(),
+    title: z.string(),
+    purpose: z.enum(['sale', 'rent']),
+    propertyType: z.string(),
+    status: z.string(),
+    localityPublic: z.string(),
+    city: z.string(),
+    state: z.string(),
+    pincode: z.string().nullish(),
+    salePricePaise: z.int().nullish(),
+    monthlyRentPaise: z.int().nullish(),
+    referralCode: z.string().nullish(),
+    reviewerFeedback: z.string().nullish(),
+    createdAt: z.iso.datetime()
+});
+
+export const zModerateListingRequest = z.object({
+    decision: z.enum(['approve', 'reject']).register(z.globalRegistry, {
+        description: '`approve` keeps the live listing and pays the referring agent. `reject` takes it down.'
+    }),
+    reviewerFeedback: z.string().max(1000).register(z.globalRegistry, {
+        description: 'Customer-safe explanation. Required when taking a listing down.'
+    }).optional()
+});
+
+export const zReferralAwardOutcome = z.object({
+    paid: z.boolean(),
+    points: z.int().nullish(),
+    agentCode: z.string().nullish(),
+    reason: z.enum([
+        'no_referral_code',
+        'unknown_code',
+        'agent_not_approved',
+        'agent_removed',
+        'self_referral',
+        'already_awarded'
+    ]).register(z.globalRegistry, {
+        description: 'Why nothing was paid, when paid is false.'
+    }).optional()
+});
+
+export const zModerationResult = z.object({
+    listing: zListing,
+    award: zReferralAwardOutcome
 });
 
 export const zProblem = z.object({
@@ -51,6 +315,225 @@ export const zProblem = z.object({
     }),
     detail: z.string().optional(),
     requestId: z.string().optional()
+});
+
+/**
+ * A listing as shown to the public. Deliberately smaller than Listing — it carries no poster id, no exact address and no contact details.
+ */
+export const zPublicListing = z.object({
+    id: z.uuid(),
+    listingCode: z.string(),
+    title: z.string(),
+    description: z.string().optional(),
+    purpose: z.enum(['sale', 'rent']),
+    propertyType: z.enum([
+        'apartment',
+        'villa',
+        'plot',
+        'commercial_office',
+        'commercial_shop',
+        'warehouse',
+        'industrial',
+        'agricultural'
+    ]),
+    localityPublic: z.string(),
+    city: z.string(),
+    state: z.string(),
+    pincode: z.string().nullish(),
+    bedrooms: z.int().nullish(),
+    bathrooms: z.int().nullish(),
+    builtUpAreaSqft: z.int().nullish(),
+    salePricePaise: z.int().nullish(),
+    monthlyRentPaise: z.int().nullish(),
+    isVerified: z.boolean(),
+    coverImageUrl: z.string().nullish(),
+    publishedAt: z.iso.datetime().nullable()
+}).register(z.globalRegistry, {
+    description: 'A listing as shown to the public. Deliberately smaller than Listing — it carries no poster id, no exact address and no contact details.'
+});
+
+export const zListingSearchResult = z.object({
+    items: z.array(zPublicListing),
+    total: z.int().register(z.globalRegistry, {
+        description: 'How many published listings match, ignoring the limit.'
+    })
+});
+
+/**
+ * Carries no rating, no verification flag and no listing code — those are the server's to decide. A business that could set its own rating would.
+ */
+export const zListProviderRequest = z.object({
+    businessName: z.string().min(2).max(120),
+    category: z.enum([
+        'architects',
+        'plumbers',
+        'electricians',
+        'contractors'
+    ]),
+    about: z.string().max(2000).optional(),
+    locality: z.string().min(2).max(80),
+    city: z.string().min(2).max(80),
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
+    experienceYears: z.int().gte(0).lte(80).optional(),
+    projectsCompleted: z.int().gte(0).lte(100000).optional()
+}).register(z.globalRegistry, {
+    description: 'Carries no rating, no verification flag and no listing code — those are the server\'s to decide. A business that could set its own rating would.'
+});
+
+/**
+ * A trade provider as shown to the public. Carries no owner identity and no contact details.
+ */
+export const zPublicProvider = z.object({
+    id: z.uuid(),
+    listingCode: z.string(),
+    businessName: z.string(),
+    category: z.enum([
+        'architects',
+        'plumbers',
+        'electricians',
+        'contractors'
+    ]),
+    about: z.string().optional(),
+    locality: z.string(),
+    city: z.string(),
+    pincode: z.string().nullish(),
+    experienceYears: z.int(),
+    projectsCompleted: z.int(),
+    ratingCount: z.int(),
+    averageRating: z.number().nullish(),
+    isVerified: z.boolean(),
+    publishedAt: z.iso.datetime().nullish()
+}).register(z.globalRegistry, {
+    description: 'A trade provider as shown to the public. Carries no owner identity and no contact details.'
+});
+
+export const zProviderSearchResult = z.object({
+    items: z.array(zPublicProvider),
+    total: z.int()
+});
+
+/**
+ * No user id, no query string and no form values. A stack trace is quite enough of someone's session to be handling carefully.
+ */
+export const zClientErrorReport = z.object({
+    message: z.string().max(500),
+    stack: z.string().max(4000).optional(),
+    path: z.string().max(200).register(z.globalRegistry, {
+        description: 'Route path only — query strings can carry what the user typed.'
+    }).optional(),
+    componentStack: z.string().max(4000).optional()
+}).register(z.globalRegistry, {
+    description: 'No user id, no query string and no form values. A stack trace is quite enough of someone\'s session to be handling carefully.'
+});
+
+export const zPlace = z.object({
+    pincode: z.string(),
+    district: z.string(),
+    state: z.string(),
+    latitude: z.number().nullish(),
+    longitude: z.number().nullish(),
+    isDeliverable: z.boolean()
+});
+
+export const zPlaceSuggestion = zPlace.and(z.object({
+    label: z.string().register(z.globalRegistry, {
+        description: 'Ready to show in a dropdown.'
+    })
+}));
+
+export const zSku = z.object({
+    id: z.uuid(),
+    skuCode: z.string(),
+    name: z.string(),
+    category: z.enum([
+        'cement',
+        'steel',
+        'plywood',
+        'paints',
+        'electrical',
+        'plumbing',
+        'hardware',
+        'kitchen_bath'
+    ]),
+    brand: z.string(),
+    specification: z.string(),
+    pricePaise: z.int().register(z.globalRegistry, {
+        description: 'Integer paise. What the server will charge.'
+    }),
+    mrpPaise: z.int().nullish(),
+    unit: z.string(),
+    gstRateBp: z.int().register(z.globalRegistry, {
+        description: 'GST in basis points — 1800 is 18%. Varies by category.'
+    }),
+    inStock: z.boolean(),
+    minOrderQty: z.int(),
+    imageUrl: z.string().nullish(),
+    badge: z.string().nullish(),
+    deliveryTime: z.string().nullish(),
+    isQrVerified: z.boolean(),
+    ratingCount: z.int(),
+    averageRating: z.number().nullish()
+});
+
+export const zPlaceOrderLine = z.object({
+    skuId: z.uuid(),
+    quantity: z.int().gte(1).lte(10000)
+});
+
+/**
+ * Carries no prices. Amounts are computed server-side from the catalogue.
+ */
+export const zPlaceOrderRequest = z.object({
+    items: z.array(zPlaceOrderLine).min(1).max(50),
+    deliveryName: z.string().min(1).max(120),
+    deliveryPhone: z.string().regex(/^[6-9][0-9]{9}$/),
+    deliveryPincode: z.string().regex(/^[1-9][0-9]{5}$/),
+    deliveryAddress: z.string().min(10).max(500),
+    deliverySlot: z.string().min(1).max(80)
+}).register(z.globalRegistry, {
+    description: 'Carries no prices. Amounts are computed server-side from the catalogue.'
+});
+
+/**
+ * A line as billed. Every field but skuId and quantity is a snapshot taken when the order was placed, so repricing the catalogue never alters it.
+ */
+export const zOrderItem = z.object({
+    skuId: z.uuid(),
+    skuCode: z.string(),
+    name: z.string(),
+    unit: z.string(),
+    unitPricePaise: z.int(),
+    gstRateBp: z.int(),
+    quantity: z.int(),
+    lineSubtotalPaise: z.int(),
+    lineGstPaise: z.int()
+}).register(z.globalRegistry, {
+    description: 'A line as billed. Every field but skuId and quantity is a snapshot taken when the order was placed, so repricing the catalogue never alters it.'
+});
+
+export const zOrder = z.object({
+    id: z.uuid(),
+    orderCode: z.string(),
+    status: z.enum([
+        'placed',
+        'confirmed',
+        'dispatched',
+        'delivered',
+        'cancelled'
+    ]),
+    items: z.array(zOrderItem),
+    deliveryName: z.string(),
+    deliveryPhone: z.string(),
+    deliveryPincode: z.string(),
+    deliveryAddress: z.string(),
+    deliverySlot: z.string(),
+    subtotalPaise: z.int(),
+    gstPaise: z.int(),
+    deliveryPaise: z.int(),
+    totalPaise: z.int().register(z.globalRegistry, {
+        description: 'Always equals subtotal + GST + delivery; enforced in the database.'
+    }),
+    placedAt: z.iso.datetime()
 });
 
 /**
@@ -68,7 +551,21 @@ export const zVerifyMsg91AccessTokenResponse = zSessionResponse;
 /**
  * The current session is valid.
  */
-export const zGetCurrentSessionResponse = zSessionResponse;
+export const zGetCurrentSessionResponse = zUserProfile;
+
+export const zUpdateProfileBody = zUpdateProfileRequest;
+
+/**
+ * The updated profile.
+ */
+export const zUpdateProfileResponse = zUserProfile;
+
+export const zCompleteOnboardingBody = zCompleteOnboardingRequest;
+
+/**
+ * The answers were saved and the account is now onboarded.
+ */
+export const zCompleteOnboardingResponse = zSessionResponse;
 
 /**
  * The session was revoked or was already absent.
@@ -76,3 +573,240 @@ export const zGetCurrentSessionResponse = zSessionResponse;
 export const zLogoutCurrentSessionResponse = z.void().register(z.globalRegistry, {
     description: 'The session was revoked or was already absent.'
 });
+
+/**
+ * The agent's referral summary.
+ */
+export const zGetMyReferralSummaryResponse = zReferralSummary;
+
+/**
+ * The withdrawal request was recorded.
+ */
+export const zRequestWithdrawalResponse = zWithdrawalRequest;
+
+export const zCheckReferralCodePath = z.object({
+    agentCode: z.string().max(32)
+});
+
+/**
+ * What the code resolves to. An unusable code is a 200, not an error.
+ */
+export const zCheckReferralCodeResponse = zReferralCodeCheck;
+
+/**
+ * The referral programme's current state.
+ */
+export const zGetReferralAdminOverviewResponse = zReferralAdminOverview;
+
+export const zUpdateReferralSettingsBody = zUpdateReferralSettingsRequest;
+
+/**
+ * The updated settings.
+ */
+export const zUpdateReferralSettingsResponse = zReferralSettings;
+
+export const zUpdateReferralAgentBody = zUpdateReferralAgentRequest;
+
+export const zUpdateReferralAgentPath = z.object({
+    agentCode: z.string().regex(/^[A-Z0-9]{4,16}$/)
+});
+
+/**
+ * The updated agent.
+ */
+export const zUpdateReferralAgentResponse = zReferralAdminAgent;
+
+export const zSettleWithdrawalBody = zSettleWithdrawalRequest;
+
+export const zSettleWithdrawalPath = z.object({
+    withdrawalId: z.uuid()
+});
+
+/**
+ * The settled withdrawal.
+ */
+export const zSettleWithdrawalResponse = zWithdrawalRequest;
+
+/**
+ * The caller's listings, newest first.
+ */
+export const zListMyListingsResponse = z.array(zListing).register(z.globalRegistry, {
+    description: 'The caller\'s listings, newest first.'
+});
+
+export const zSubmitListingBody = zSubmitListingRequest;
+
+/**
+ * The listing was submitted.
+ */
+export const zSubmitListingResponse = zListing;
+
+/**
+ * Live listings nobody has checked yet, oldest first. Nothing here is hidden from users; this is post-moderation.
+ */
+export const zGetModerationQueueResponse = z.array(zListing).register(z.globalRegistry, {
+    description: 'Live listings nobody has checked yet, oldest first. Nothing here is hidden from users; this is post-moderation.'
+});
+
+export const zModerateListingBody = zModerateListingRequest;
+
+export const zModerateListingPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The moderated listing and what the referral award did.
+ */
+export const zModerateListingResponse = zModerationResult;
+
+export const zSearchListingsQuery = z.object({
+    city: z.string().max(80).optional(),
+    purpose: z.enum(['sale', 'rent']).optional(),
+    propertyType: z.enum([
+        'apartment',
+        'villa',
+        'plot',
+        'commercial_office',
+        'commercial_shop',
+        'warehouse',
+        'industrial',
+        'agricultural'
+    ]).optional(),
+    q: z.string().max(120).register(z.globalRegistry, {
+        description: 'Free text over the title and locality.'
+    }).optional(),
+    sort: z.enum([
+        'recent',
+        'price_low_high',
+        'price_high_low'
+    ]).optional().default('recent'),
+    limit: z.int().gte(1).lte(60).optional().default(24)
+});
+
+/**
+ * Matching published listings.
+ */
+export const zSearchListingsResponse = zListingSearchResult;
+
+export const zGetPublicListingPath = z.object({
+    listingCode: z.string()
+});
+
+/**
+ * The listing.
+ */
+export const zGetPublicListingResponse = zPublicListing;
+
+export const zSearchProvidersQuery = z.object({
+    city: z.string().max(80).optional(),
+    category: z.enum([
+        'architects',
+        'plumbers',
+        'electricians',
+        'contractors'
+    ]).optional(),
+    q: z.string().max(120).optional(),
+    sort: z.enum([
+        'rating',
+        'experience',
+        'recent'
+    ]).optional().default('rating'),
+    limit: z.int().gte(1).lte(60).optional().default(24)
+});
+
+/**
+ * Matching providers.
+ */
+export const zSearchProvidersResponse = zProviderSearchResult;
+
+export const zListProviderBody = zListProviderRequest;
+
+/**
+ * The listed business.
+ */
+export const zListProviderResponse = zPublicProvider;
+
+/**
+ * The user's own listings.
+ */
+export const zListMyProvidersResponse = z.array(zPublicProvider).register(z.globalRegistry, {
+    description: 'The user\'s own listings.'
+});
+
+export const zGetPublicProviderPath = z.object({
+    listingCode: z.string()
+});
+
+/**
+ * The provider.
+ */
+export const zGetPublicProviderResponse = zPublicProvider;
+
+export const zReportClientErrorBody = zClientErrorReport;
+
+/**
+ * Recorded, or quietly discarded. The caller is not told which.
+ */
+export const zReportClientErrorResponse = z.void().register(z.globalRegistry, {
+    description: 'Recorded, or quietly discarded. The caller is not told which.'
+});
+
+export const zSuggestPlacesQuery = z.object({
+    q: z.string().max(80)
+});
+
+/**
+ * Matching places, at most eight.
+ */
+export const zSuggestPlacesResponse = z.array(zPlaceSuggestion).register(z.globalRegistry, {
+    description: 'Matching places, at most eight.'
+});
+
+export const zFindNearestPlaceQuery = z.object({
+    lat: z.number(),
+    lng: z.number()
+});
+
+/**
+ * The nearest place.
+ */
+export const zFindNearestPlaceResponse = zPlace;
+
+export const zLookupPincodePath = z.object({
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/)
+});
+
+/**
+ * The place that pincode belongs to.
+ */
+export const zLookupPincodeResponse = zPlace;
+
+/**
+ * Every active SKU.
+ */
+export const zListSkusResponse = z.array(zSku).register(z.globalRegistry, {
+    description: 'Every active SKU.'
+});
+
+/**
+ * The customer's orders, newest first.
+ */
+export const zListMyOrdersResponse = z.array(zOrder).register(z.globalRegistry, {
+    description: 'The customer\'s orders, newest first.'
+});
+
+export const zPlaceOrderBody = zPlaceOrderRequest;
+
+/**
+ * The order as recorded, priced by the server.
+ */
+export const zPlaceOrderResponse = zOrder;
+
+export const zGetMyOrderPath = z.object({
+    orderCode: z.string()
+});
+
+/**
+ * The order.
+ */
+export const zGetMyOrderResponse = zOrder;
