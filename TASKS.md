@@ -90,6 +90,11 @@ All completed against fixtures and localStorage. Real data came later.
       no amount crosses the wire — so a customer cannot name their own price.
       Catalogue prices seeded for the twelve materials SKUs; GST applied per
       line, because cement is taxed at 28% and steel at 18%.
+- [x] **Tradespeople can list themselves.** A plumber had no way onto a
+      plumbing marketplace — the directory held four seeded demos and nothing
+      could add a fifth. A short form lists a business immediately; being listed
+      is not being verified, and the form says so instead of implying the badge
+      comes with the submission. One business per person per trade.
 - [x] **Materials browse from the catalogue.** The page reads the same rows
       checkout bills from, so a price change is one UPDATE rather than a code
       change, and the shelf can no longer disagree with the invoice. Images,
@@ -133,10 +138,6 @@ Not scheduled, but real, and easier to fix now than after launch.
 - [ ] **GST rates need confirming.** Cement is seeded at 28% and everything
       else at 18%. Those are my reading of the slabs, not the client's — and
       they decide what every customer is charged.
-- [ ] **Nothing can create a trade provider.** The four in the database were
-      seeded from the old fixtures and are seeded unverified on purpose. A
-      tradesperson has no way to list themselves, which is the next thing the
-      directory needs.
 - [ ] **No error reporting.** `ErrorBoundary` has a TODO where Sentry should be.
       Production failures are currently invisible.
 - [ ] **`Footer.tsx` is 892 lines** of hand-written links — a data array and a

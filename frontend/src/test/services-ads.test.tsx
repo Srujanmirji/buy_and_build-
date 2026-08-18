@@ -149,7 +149,7 @@ describe('Services Advertising System', () => {
     expect(screen.getAllByText(activeSidebar.headline).length).toBeGreaterThan(0);
   });
 
-  test('10. "Advertise With Us" and "Free Listing" remain separate actions and trigger info modal', () => {
+  test('10. "Advertise With Us" and "Free Listing" are separate, and both now do something', () => {
     render(
       <MemoryRouter initialEntries={['/services']}>
         <ServicesPage />
@@ -157,10 +157,13 @@ describe('Services Advertising System', () => {
     );
 
     const advertiseBtn = screen.getByRole('button', { name: /Advertise With Us/i });
-    const freeListingBtn = screen.getByRole('button', { name: /Free Provider Listing/i });
+
+    // Free Listing had no handler at all — it was the only route onto the
+    // directory and it did nothing. It is a link to the listing form now.
+    const freeListing = screen.getByRole('link', { name: /List your business free/i });
 
     expect(advertiseBtn).toBeInTheDocument();
-    expect(freeListingBtn).toBeInTheDocument();
+    expect(freeListing).toHaveAttribute('href', '/services/list-your-business');
 
     // Click Advertise With Us opens modal
     fireEvent.click(advertiseBtn);

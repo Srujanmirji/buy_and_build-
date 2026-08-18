@@ -570,6 +570,58 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProviderSearchResult'
 
+  /v1/providers:
+    post:
+      tags:
+        - Trades
+      operationId: listProvider
+      summary: List your trade business
+      description: >-
+        Goes live immediately — a tradesperson does not wait in a queue to be
+        findable. Being listed is not the same as being verified: `isVerified`
+        stays false until somebody checks them.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListProviderRequest'
+      responses:
+        '201':
+          description: The listed business.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicProvider'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/ProviderAlreadyListed'
+
+  /v1/providers/mine:
+    get:
+      tags:
+        - Trades
+      operationId: listMyProviders
+      summary: Businesses the signed-in user has listed
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The user's own listings.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicProvider'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
   /v1/providers/{listingCode}:
     get:
       tags:
@@ -1444,6 +1496,29 @@ components:
           type: integer
           description: How many published listings match, ignoring the limit.
 
+    ListProviderRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - businessName
+        - category
+        - locality
+        - city
+      description: >-
+        Carries no rating, no verification flag and no listing code — those are
+        the server's to decide. A business that could set its own rating would.
+      properties:
+        businessName: { type: string, minLength: 2, maxLength: 120 }
+        category:
+          type: string
+          enum: [architects, plumbers, electricians, contractors]
+        about: { type: string, maxLength: 2000 }
+        locality: { type: string, minLength: 2, maxLength: 80 }
+        city: { type: string, minLength: 2, maxLength: 80 }
+        pincode: { type: string, pattern: '^[1-9][0-9]{5}$' }
+        experienceYears: { type: integer, minimum: 0, maximum: 80 }
+        projectsCompleted: { type: integer, minimum: 0, maximum: 100000 }
+
     PublicProvider:
       type: object
       additionalProperties: false
@@ -1756,6 +1831,13 @@ components:
       description: >-
         The order cannot be placed as sent — an unknown or delisted SKU, one
         that is out of stock, or a quantity below the SKU's minimum.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    ProviderAlreadyListed:
+      description: This account already lists a business in that trade.
       content:
         application/problem+json:
           schema:

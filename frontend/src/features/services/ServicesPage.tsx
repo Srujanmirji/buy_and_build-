@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { useUrlFilter } from '../../lib/useUrlFilter';
 import { ProviderCard } from './components/ProviderCard';
 import { SponsoredProviderCard } from './components/SponsoredProviderCard';
@@ -110,13 +111,14 @@ export function ServicesPage() {
         >
           📢 Advertise With Us
         </button>
-        <button
-          type="button"
-          aria-label="Free Provider Listing"
-          className="bg-brand-ink hover:bg-slate-950 text-white font-black text-xs px-2 py-4 rounded-l-xl tracking-wider uppercase shadow-lg border-none cursor-pointer [writing-mode:vertical-rl]"
+        {/* Had no onClick at all, so the one route onto the directory did nothing. */}
+        <Link
+          to="/services/list-your-business"
+          aria-label="List your business free"
+          className="bg-brand-ink hover:bg-slate-950 text-white font-black text-xs px-2 py-4 rounded-l-xl tracking-wider uppercase shadow-lg cursor-pointer [writing-mode:vertical-rl] no-underline"
         >
           📑 Free Listing
-        </button>
+        </Link>
       </div>
 
       {/* Top Deep Forest Teal Hero Search Section (Buy N Build Unified Theme) */}

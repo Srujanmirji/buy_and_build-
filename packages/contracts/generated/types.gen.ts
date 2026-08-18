@@ -276,6 +276,20 @@ export type ListingSearchResult = {
 };
 
 /**
+ * Carries no rating, no verification flag and no listing code — those are the server's to decide. A business that could set its own rating would.
+ */
+export type ListProviderRequest = {
+    businessName: string;
+    category: 'architects' | 'plumbers' | 'electricians' | 'contractors';
+    about?: string;
+    locality: string;
+    city: string;
+    pincode?: string;
+    experienceYears?: number;
+    projectsCompleted?: number;
+};
+
+/**
  * A trade provider as shown to the public. Carries no owner identity and no contact details.
  */
 export type PublicProvider = {
@@ -959,6 +973,64 @@ export type SearchProvidersResponses = {
 };
 
 export type SearchProvidersResponse = SearchProvidersResponses[keyof SearchProvidersResponses];
+
+export type ListProviderData = {
+    body: ListProviderRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/providers';
+};
+
+export type ListProviderErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * This account already lists a business in that trade.
+     */
+    409: Problem;
+};
+
+export type ListProviderError = ListProviderErrors[keyof ListProviderErrors];
+
+export type ListProviderResponses = {
+    /**
+     * The listed business.
+     */
+    201: PublicProvider;
+};
+
+export type ListProviderResponse = ListProviderResponses[keyof ListProviderResponses];
+
+export type ListMyProvidersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/providers/mine';
+};
+
+export type ListMyProvidersErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ListMyProvidersError = ListMyProvidersErrors[keyof ListMyProvidersErrors];
+
+export type ListMyProvidersResponses = {
+    /**
+     * The user's own listings.
+     */
+    200: Array<PublicProvider>;
+};
+
+export type ListMyProvidersResponse = ListMyProvidersResponses[keyof ListMyProvidersResponses];
 
 export type GetPublicProviderData = {
     body?: never;

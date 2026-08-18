@@ -36,6 +36,18 @@ const SELECT_PUBLIC = {
   publishedAt: providers.publishedAt,
 };
 
+export interface NewProvider {
+  about?: string;
+  businessName: string;
+  category: (typeof providers.category.enumValues)[number];
+  city: string;
+  experienceYears?: number;
+  locality: string;
+  pincode?: string;
+  postedByUserId: string;
+  projectsCompleted?: number;
+}
+
 export class TradesRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
@@ -78,6 +90,61 @@ export class TradesRepository {
     ]);
 
     return { rows, total: totals?.value ?? 0 };
+  }
+
+  /**
+   * Lists a business.
+   *
+   * Live immediately, like property listings: a tradesperson does not wait in a
+   * queue to be findable. `reviewedAt` staying null is what marks it as not yet
+   * checked, and `isVerified` stays false until somebody actually verifies
+   * them — publishing is not the same as vouching for them.
+   */
+  async create(input: NewProvider) {
+    const [row] = await this.database
+      .insert(providers)
+      .values({
+        listingCode: `SRV-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`,
+        postedByUserId: input.postedByUserId,
+        businessName: input.businessName,
+        category: input.category,
+        about: input.about ?? '',
+        locality: input.locality,
+        city: input.city,
+        pincode: input.pincode,
+        experienceYears: input.experienceYears ?? 0,
+        projectsCompleted: input.projectsCompleted ?? 0,
+        status: 'published',
+        publishedAt: new Date(),
+      })
+      .returning(SELECT_PUBLIC);
+
+    if (!row) throw new Error('Provider insert returned no row');
+    return row;
+  }
+
+  /** Everything this user has listed, whatever its status. */
+  async listForUser(userId: string, limit = 50) {
+    return this.database
+      .select(SELECT_PUBLIC)
+      .from(providers)
+      .where(eq(providers.postedByUserId, userId))
+      .orderBy(desc(providers.createdAt))
+      .limit(limit);
+  }
+
+  /** One business per person per trade — the guard against listing spam. */
+  async findByOwnerAndCategory(
+    userId: string,
+    category: (typeof providers.category.enumValues)[number],
+  ) {
+    const [row] = await this.database
+      .select({ listingCode: providers.listingCode })
+      .from(providers)
+      .where(and(eq(providers.postedByUserId, userId), eq(providers.category, category)))
+      .limit(1);
+
+    return row ?? null;
   }
 
   async findPublishedByCode(listingCode: string) {

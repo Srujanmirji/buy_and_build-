@@ -75,7 +75,10 @@ const ordersRouter = createOrdersRouter(
 
 const geoRouter = createGeoRouter(new GeoService(new GeoRepository(database)));
 
-const tradesRouter = createTradesRouter(new TradesService(new TradesRepository(database)));
+const tradesRouter = createTradesRouter(
+  new TradesService(new TradesRepository(database)),
+  identityService,
+);
 
 createApp(
   logger,

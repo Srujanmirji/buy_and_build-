@@ -350,6 +350,27 @@ export const zListingSearchResult = z.object({
 });
 
 /**
+ * Carries no rating, no verification flag and no listing code — those are the server's to decide. A business that could set its own rating would.
+ */
+export const zListProviderRequest = z.object({
+    businessName: z.string().min(2).max(120),
+    category: z.enum([
+        'architects',
+        'plumbers',
+        'electricians',
+        'contractors'
+    ]),
+    about: z.string().max(2000).optional(),
+    locality: z.string().min(2).max(80),
+    city: z.string().min(2).max(80),
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
+    experienceYears: z.int().gte(0).lte(80).optional(),
+    projectsCompleted: z.int().gte(0).lte(100000).optional()
+}).register(z.globalRegistry, {
+    description: 'Carries no rating, no verification flag and no listing code — those are the server\'s to decide. A business that could set its own rating would.'
+});
+
+/**
  * A trade provider as shown to the public. Carries no owner identity and no contact details.
  */
 export const zPublicProvider = z.object({
@@ -664,6 +685,20 @@ export const zSearchProvidersQuery = z.object({
  * Matching providers.
  */
 export const zSearchProvidersResponse = zProviderSearchResult;
+
+export const zListProviderBody = zListProviderRequest;
+
+/**
+ * The listed business.
+ */
+export const zListProviderResponse = zPublicProvider;
+
+/**
+ * The user's own listings.
+ */
+export const zListMyProvidersResponse = z.array(zPublicProvider).register(z.globalRegistry, {
+    description: 'The user\'s own listings.'
+});
 
 export const zGetPublicProviderPath = z.object({
     listingCode: z.string()
