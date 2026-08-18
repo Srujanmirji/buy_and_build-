@@ -83,9 +83,42 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SessionResponse'
+                $ref: '#/components/schemas/UserProfile'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+
+    patch:
+      tags:
+        - Authentication
+      operationId: updateProfile
+      summary: Change the signed-in user's own profile details
+      description: >-
+        Every field is optional; only what is sent is changed. The phone number
+        is deliberately not editable here — it is the verified identity the
+        session was issued against, and changing it would need a fresh OTP.
+        Role and onboarding status are not editable either: a user must not be
+        able to promote themselves.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: The updated profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/EmailTaken'
 
   /v1/auth/onboarding:
     post:
@@ -699,6 +732,70 @@ components:
           type: boolean
           description: Whether the user must complete the buyer onboarding flow.
 
+    UserProfile:
+      type: object
+      additionalProperties: false
+      description: >-
+        The signed-in user's own record. Only ever returned to that user — it
+        carries their phone number and contact details.
+      required:
+        - id
+        - phone
+        - role
+        - isOnboarded
+        - deliverySpeed
+        - interestedCategories
+        - whatsappNotifications
+      properties:
+        id: { type: string, format: uuid }
+        phone:
+          type: string
+          description: Verified at sign-in and not editable from the profile.
+        fullName: { type: string, nullable: true }
+        email: { type: string, nullable: true }
+        role: { type: string, enum: [buyer, agent, admin] }
+        buyerRole:
+          type: string
+          nullable: true
+          # null is listed explicitly: with `nullable: true` alone the code
+          # generator emits an optional enum that rejects the null the API
+          # actually returns for a user who has not answered onboarding.
+          enum: [home_builder, contractor_pro, property_investor, service_seeker, null]
+        city: { type: string, nullable: true }
+        pincode: { type: string, nullable: true }
+        gstin: { type: string, nullable: true }
+        deliverySpeed: { type: string, enum: [standard, express, scheduled] }
+        interestedCategories:
+          type: array
+          items: { type: string }
+        whatsappNotifications: { type: boolean }
+        isOnboarded: { type: boolean }
+
+    UpdateProfileRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: >-
+        Only the fields sent are changed. Phone, role and onboarding status are
+        absent by design — see the endpoint description.
+      properties:
+        fullName: { type: string, minLength: 1, maxLength: 120 }
+        email: { type: string, format: email, maxLength: 200 }
+        buyerRole:
+          type: string
+          enum: [home_builder, contractor_pro, property_investor, service_seeker]
+        city: { type: string, minLength: 1, maxLength: 80 }
+        pincode: { type: string, pattern: '^[1-9][0-9]{5}$' }
+        gstin:
+          type: string
+          pattern: '^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$'
+        deliverySpeed: { type: string, enum: [standard, express, scheduled] }
+        interestedCategories:
+          type: array
+          maxItems: 20
+          items: { type: string, maxLength: 40 }
+        whatsappNotifications: { type: boolean }
+
     SessionUser:
       type: object
       additionalProperties: false
@@ -732,6 +829,7 @@ components:
             - contractor_pro
             - property_investor
             - service_seeker
+            - null
         isOnboarded:
           type: boolean
 
@@ -1435,6 +1533,13 @@ components:
       description: >-
         The order cannot be placed as sent — an unknown or delisted SKU, one
         that is out of stock, or a quantity below the SKU's minimum.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    EmailTaken:
+      description: That email address already belongs to another account.
       content:
         application/problem+json:
           schema:

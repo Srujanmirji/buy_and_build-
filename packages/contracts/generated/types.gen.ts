@@ -39,6 +39,43 @@ export type SessionResponse = {
     onboardingRequired: boolean;
 };
 
+/**
+ * The signed-in user's own record. Only ever returned to that user — it carries their phone number and contact details.
+ */
+export type UserProfile = {
+    id: string;
+    /**
+     * Verified at sign-in and not editable from the profile.
+     */
+    phone: string;
+    fullName?: string | null;
+    email?: string | null;
+    role: 'buyer' | 'agent' | 'admin';
+    buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker' | null;
+    city?: string | null;
+    pincode?: string | null;
+    gstin?: string | null;
+    deliverySpeed: 'standard' | 'express' | 'scheduled';
+    interestedCategories: Array<string>;
+    whatsappNotifications: boolean;
+    isOnboarded: boolean;
+};
+
+/**
+ * Only the fields sent are changed. Phone, role and onboarding status are absent by design — see the endpoint description.
+ */
+export type UpdateProfileRequest = {
+    fullName?: string;
+    email?: string;
+    buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker';
+    city?: string;
+    pincode?: string;
+    gstin?: string;
+    deliverySpeed?: 'standard' | 'express' | 'scheduled';
+    interestedCategories?: Array<string>;
+    whatsappNotifications?: boolean;
+};
+
 export type SessionUser = {
     id: string;
     /**
@@ -47,7 +84,7 @@ export type SessionUser = {
     phone: string;
     fullName?: string | null;
     role: 'buyer' | 'agent' | 'admin';
-    buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker';
+    buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker' | null;
     isOnboarded: boolean;
 };
 
@@ -384,10 +421,43 @@ export type GetCurrentSessionResponses = {
     /**
      * The current session is valid.
      */
-    200: SessionResponse;
+    200: UserProfile;
 };
 
 export type GetCurrentSessionResponse = GetCurrentSessionResponses[keyof GetCurrentSessionResponses];
+
+export type UpdateProfileData = {
+    body: UpdateProfileRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/me';
+};
+
+export type UpdateProfileErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * That email address already belongs to another account.
+     */
+    409: Problem;
+};
+
+export type UpdateProfileError = UpdateProfileErrors[keyof UpdateProfileErrors];
+
+export type UpdateProfileResponses = {
+    /**
+     * The updated profile.
+     */
+    200: UserProfile;
+};
+
+export type UpdateProfileResponse = UpdateProfileResponses[keyof UpdateProfileResponses];
 
 export type CompleteOnboardingData = {
     body: CompleteOnboardingRequest;

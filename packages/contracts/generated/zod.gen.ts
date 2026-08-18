@@ -36,6 +36,68 @@ export const zCompleteOnboardingRequest = z.object({
     whatsappNotifications: z.boolean().optional().default(true)
 });
 
+/**
+ * The signed-in user's own record. Only ever returned to that user — it carries their phone number and contact details.
+ */
+export const zUserProfile = z.object({
+    id: z.uuid(),
+    phone: z.string().register(z.globalRegistry, {
+        description: 'Verified at sign-in and not editable from the profile.'
+    }),
+    fullName: z.string().nullish(),
+    email: z.string().nullish(),
+    role: z.enum([
+        'buyer',
+        'agent',
+        'admin'
+    ]),
+    buyerRole: z.enum([
+        'home_builder',
+        'contractor_pro',
+        'property_investor',
+        'service_seeker'
+    ]).nullish(),
+    city: z.string().nullish(),
+    pincode: z.string().nullish(),
+    gstin: z.string().nullish(),
+    deliverySpeed: z.enum([
+        'standard',
+        'express',
+        'scheduled'
+    ]),
+    interestedCategories: z.array(z.string()),
+    whatsappNotifications: z.boolean(),
+    isOnboarded: z.boolean()
+}).register(z.globalRegistry, {
+    description: 'The signed-in user\'s own record. Only ever returned to that user — it carries their phone number and contact details.'
+});
+
+/**
+ * Only the fields sent are changed. Phone, role and onboarding status are absent by design — see the endpoint description.
+ */
+export const zUpdateProfileRequest = z.object({
+    fullName: z.string().min(1).max(120).optional(),
+    email: z.email().max(200).optional(),
+    buyerRole: z.enum([
+        'home_builder',
+        'contractor_pro',
+        'property_investor',
+        'service_seeker'
+    ]).optional(),
+    city: z.string().min(1).max(80).optional(),
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
+    gstin: z.string().regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/).optional(),
+    deliverySpeed: z.enum([
+        'standard',
+        'express',
+        'scheduled'
+    ]).optional(),
+    interestedCategories: z.array(z.string().max(40)).max(20).optional(),
+    whatsappNotifications: z.boolean().optional()
+}).register(z.globalRegistry, {
+    description: 'Only the fields sent are changed. Phone, role and onboarding status are absent by design — see the endpoint description.'
+});
+
 export const zSessionUser = z.object({
     id: z.uuid(),
     phone: z.string().regex(/^\+[1-9][0-9]{7,14}$/).register(z.globalRegistry, {
@@ -52,7 +114,7 @@ export const zSessionUser = z.object({
         'contractor_pro',
         'property_investor',
         'service_seeker'
-    ]).optional(),
+    ]).nullish(),
     isOnboarded: z.boolean()
 });
 
@@ -391,7 +453,14 @@ export const zVerifyMsg91AccessTokenResponse = zSessionResponse;
 /**
  * The current session is valid.
  */
-export const zGetCurrentSessionResponse = zSessionResponse;
+export const zGetCurrentSessionResponse = zUserProfile;
+
+export const zUpdateProfileBody = zUpdateProfileRequest;
+
+/**
+ * The updated profile.
+ */
+export const zUpdateProfileResponse = zUserProfile;
 
 export const zCompleteOnboardingBody = zCompleteOnboardingRequest;
 

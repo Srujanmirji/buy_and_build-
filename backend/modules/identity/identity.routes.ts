@@ -1,5 +1,6 @@
 import {
   zCompleteOnboardingRequest,
+  zUpdateProfileRequest,
   zVerifyMsg91AccessTokenRequest,
 } from '@buybuild/contracts/schemas';
 import { Router, type CookieOptions } from 'express';
@@ -8,7 +9,10 @@ import { BadRequestError } from '../../src/http/app-error.js';
 import type { IdentityService } from './identity.service.js';
 import { SESSION_COOKIE, readSessionCookie } from './session-cookie.js';
 
-type Service = Pick<IdentityService, 'completeOnboarding' | 'verifyMsg91AndCreateSession'>;
+type Service = Pick<
+  IdentityService,
+  'completeOnboarding' | 'getProfile' | 'updateProfile' | 'verifyMsg91AndCreateSession'
+>;
 
 export function createIdentityRouter(service: Service): Router {
   const router = Router();
@@ -42,6 +46,27 @@ export function createIdentityRouter(service: Service): Router {
     }
 
     response.cookie(SESSION_COOKIE, result.sessionToken, cookie).status(200).json(result.response);
+  });
+
+  router.get('/me', async (request, response) => {
+    response.status(200).json(await service.getProfile(readSessionCookie(request.get('cookie'))));
+  });
+
+  router.patch('/me', async (request, response) => {
+    const parsed = zUpdateProfileRequest.safeParse(request.body);
+
+    if (!parsed.success) {
+      throw new BadRequestError(
+        'INVALID_REQUEST_BODY',
+        'Send at least one valid profile field to change',
+      );
+    }
+
+    response
+      .status(200)
+      .json(
+        await service.updateProfile(readSessionCookie(request.get('cookie')), parsed.data),
+      );
   });
 
   router.post('/onboarding', async (request, response) => {

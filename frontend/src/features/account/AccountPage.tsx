@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Card } from '@buybuild/ui/Card';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
+import { ProfileForm } from './components/ProfileForm';
 
 export function AccountPage() {
   useEffect(() => {
@@ -33,6 +34,8 @@ export function AccountPage() {
         </span>
         <h1 className="font-heading font-extrabold text-3xl text-on-surface">My Account</h1>
       </header>
+
+      <ProfileForm />
 
       {/* Plan Status Card */}
       <Card>

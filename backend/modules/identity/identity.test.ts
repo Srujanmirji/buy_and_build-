@@ -81,6 +81,12 @@ test('identity service stores only a hash of the opaque session token', async ()
     async completeOnboarding() {
       throw new Error('not used in this test');
     },
+    async getProfile() {
+      throw new Error('not used in this test');
+    },
+    async updateProfile() {
+      throw new Error('not used in this test');
+    },
   } as unknown as IdentityRepository;
   const service = new IdentityService(repository, async () => user.phone);
 
@@ -103,6 +109,12 @@ test('identity service stores only a hash of the opaque session token', async ()
 test('verification route sets a secure opaque session cookie', async () => {
   const identityRouter = createIdentityRouter({
     async completeOnboarding() {
+      throw new Error('not used in this test');
+    },
+    async getProfile() {
+      throw new Error('not used in this test');
+    },
+    async updateProfile() {
       throw new Error('not used in this test');
     },
     async verifyMsg91AndCreateSession(input) {
@@ -160,6 +172,12 @@ test('verification route rejects invalid and malformed request bodies', async ()
     async completeOnboarding() {
       throw new Error('service should not be called');
     },
+    async getProfile() {
+      throw new Error('service should not be called');
+    },
+    async updateProfile() {
+      throw new Error('service should not be called');
+    },
     async verifyMsg91AndCreateSession() {
       throw new Error('service should not be called');
     },
@@ -189,4 +207,105 @@ test('verification route rejects invalid and malformed request bodies', async ()
     server.close();
     await once(server, 'close');
   }
+});
+
+/**
+ * Profile editing. The interesting cases are all about what a user may NOT
+ * change about themselves.
+ */
+function buildProfileService(overrides: Record<string, unknown> = {}) {
+  const seen: { patch?: unknown; userId?: string } = {};
+  const stored = {
+    id: 'user-1',
+    phone: '+919845012345',
+    fullName: 'Srujan',
+    email: 'srujan@example.com',
+    role: 'buyer' as const,
+    buyerRole: null,
+    city: 'Hubballi',
+    pincode: '580030',
+    gstin: null,
+    deliverySpeed: 'standard' as const,
+    interestedCategories: [] as string[],
+    whatsappNotifications: true,
+    isOnboarded: true,
+  };
+
+  const repository = {
+    async findUserBySessionToken() {
+      return { id: 'user-1', role: 'buyer', disabledAt: null, isOnboarded: true,
+               phone: '+919845012345', fullName: 'Srujan', buyerRole: null };
+    },
+    async findProfile() {
+      return stored;
+    },
+    async updateProfile(userId: string, patch: Record<string, unknown>) {
+      seen.userId = userId;
+      seen.patch = patch;
+      return { ...stored, ...patch };
+    },
+    ...overrides,
+  } as unknown as IdentityRepository;
+
+  return { service: new IdentityService(repository, async () => '+919845012345'), seen };
+}
+
+test('a user can change their own profile details', async () => {
+  const { service, seen } = buildProfileService();
+
+  const updated = await service.updateProfile('token', { fullName: 'Srujan Mirji', city: 'Hubballi' });
+
+  assert.equal(updated.fullName, 'Srujan Mirji');
+  assert.equal(seen.userId, 'user-1');
+});
+
+test('the user id comes from the session, never from the request', async () => {
+  // The failure this guards: a body naming someone else's id editing their
+  // account.
+  const { service, seen } = buildProfileService();
+
+  await service.updateProfile('token', { fullName: 'Attacker', id: 'someone-else' } as never);
+
+  assert.equal(seen.userId, 'user-1', 'must use the session user, not the body');
+});
+
+test('the profile cannot be used to change phone, role or onboarding status', async () => {
+  // Phone is the verified identity the session was issued against; role decides
+  // who can reach the admin endpoints. Neither belongs in a profile form.
+  const { service, seen } = buildProfileService();
+
+  await service.updateProfile('token', {
+    fullName: 'Srujan',
+    phone: '+919999999999',
+    role: 'admin',
+    isOnboarded: false,
+  } as never);
+
+  const patch = seen.patch as Record<string, unknown>;
+  assert.equal('phone' in patch, false, 'phone must not be writable here');
+  assert.equal('role' in patch, false, 'a user must not be able to promote themselves');
+  assert.equal('isOnboarded' in patch, false);
+});
+
+test('a duplicate email is reported as a conflict, not a crash', async () => {
+  const { service } = buildProfileService({
+    async updateProfile() {
+      throw new Error('duplicate key value violates unique constraint "users_email_key"');
+    },
+  });
+
+  await assert.rejects(
+    () => service.updateProfile('token', { email: 'taken@example.com' }),
+    /already belongs to another account/,
+  );
+});
+
+test('reading a profile requires a session', async () => {
+  const { service } = buildProfileService({
+    async findUserBySessionToken() {
+      return null;
+    },
+  });
+
+  await assert.rejects(() => service.getProfile('bad-token'), /session has expired/i);
 });

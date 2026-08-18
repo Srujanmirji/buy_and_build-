@@ -2,15 +2,20 @@ import { createHash, randomBytes } from 'node:crypto';
 
 import type { SessionResponse } from '@buybuild/contracts/types';
 
-import { ForbiddenError, UnauthorizedError } from '../../src/http/app-error.js';
-import type { IdentityRepository, OnboardingInput } from './identity.repository.js';
+import { ConflictError, ForbiddenError, UnauthorizedError } from '../../src/http/app-error.js';
+import type { IdentityRepository, OnboardingInput, ProfilePatch } from './identity.repository.js';
 
 const PERSISTENT_SESSION_MS = 30 * 24 * 60 * 60 * 1_000;
 const BROWSER_SESSION_MS = 24 * 60 * 60 * 1_000;
 
 type Repository = Pick<
   IdentityRepository,
-  'completeOnboarding' | 'createSession' | 'findOrCreateVerifiedUser' | 'findUserBySessionToken'
+  | 'completeOnboarding'
+  | 'createSession'
+  | 'findOrCreateVerifiedUser'
+  | 'findProfile'
+  | 'findUserBySessionToken'
+  | 'updateProfile'
 >;
 
 interface VerifySessionInput {
@@ -29,6 +34,27 @@ export interface VerifiedSession {
 /** Sessions are stored as a SHA-256 of the token, never the token itself. */
 export function hashSessionToken(sessionToken: string): Buffer {
   return createHash('sha256').update(sessionToken).digest();
+}
+
+/** The only fields a profile update may touch. */
+const EDITABLE_PROFILE_FIELDS = [
+  'buyerRole',
+  'city',
+  'deliverySpeed',
+  'email',
+  'fullName',
+  'gstin',
+  'interestedCategories',
+  'pincode',
+  'whatsappNotifications',
+] as const satisfies readonly (keyof ProfilePatch)[];
+
+function pickProfileFields(patch: ProfilePatch): ProfilePatch {
+  const safe: Record<string, unknown> = {};
+  for (const field of EDITABLE_PROFILE_FIELDS) {
+    if (patch[field] !== undefined) safe[field] = patch[field];
+  }
+  return safe as ProfilePatch;
 }
 
 export class IdentityService {
@@ -126,6 +152,45 @@ export class IdentityService {
    * 403 rather than 404: the caller is who they say they are, they simply are
    * not allowed. Hiding the admin UI in the client is not a control — this is.
    */
+  /** The signed-in user's own profile. */
+  async getProfile(sessionToken: string | undefined) {
+    const user = await this.requireUser(sessionToken);
+    const profile = await this.repository.findProfile(user.id);
+    if (!profile) throw new UnauthorizedError('SESSION_REQUIRED', 'Sign in to continue');
+    return profile;
+  }
+
+  /**
+   * Changes the signed-in user's own profile.
+   *
+   * The user id comes from the session, never from the request body — a body
+   * that named its own user id would let anyone edit anyone.
+   *
+   * The patch is rebuilt from an explicit list rather than forwarded. The
+   * route's schema already rejects unknown fields, but this method is reachable
+   * from anywhere in the process, and the fields being excluded are the ones
+   * that matter: phone is the verified identity the session was issued
+   * against, and role decides who can reach the admin endpoints. Neither may be
+   * changed by the account that would benefit.
+   */
+  async updateProfile(sessionToken: string | undefined, patch: ProfilePatch) {
+    const user = await this.requireUser(sessionToken);
+    const safe = pickProfileFields(patch);
+
+    try {
+      const profile = await this.repository.updateProfile(user.id, safe);
+      if (!profile) throw new UnauthorizedError('SESSION_REQUIRED', 'Sign in to continue');
+      return profile;
+    } catch (error) {
+      // A unique index on email is what actually prevents two accounts sharing
+      // one address; this turns that refusal into something the form can show.
+      if (/users_email_key|duplicate key/i.test(String(error))) {
+        throw new ConflictError('EMAIL_TAKEN', 'That email already belongs to another account');
+      }
+      throw error;
+    }
+  }
+
   async requireAdmin(sessionToken: string | undefined) {
     const user = await this.requireUser(sessionToken);
 
