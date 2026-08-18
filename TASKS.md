@@ -12,30 +12,25 @@ This file is the working order of play.
 In order. Each line says why it is where it is, because the order is the useful
 part — a list without one just becomes a pile.
 
-1. **[ ] Agent property form → API.** The API accepts listings and the admin
-   queue moderates them, but an agent still cannot submit one through the app.
-   Until this lands the ₹400 loop only closes for listings created with curl.
-   _Unblocks: agents actually earning._
-
-2. **[ ] Orders → API.** Checkout takes an address, shows a total and issues a
+1. **[ ] Orders → API.** Checkout takes an address, shows a total and issues a
    reference that reaches nobody. This is the flow most likely to be demoed and
    the most embarrassing to have working only in one browser.
    _Needs: an `orders` schema; none exists yet._
 
-3. **[ ] Filters in the URL, on properties and services.** Both read filters
+2. **[ ] Filters in the URL, on properties and services.** Both read filters
    from React state, so a filtered page cannot be shared or indexed. AGENTS.md
    already requires this, and for a marketplace those URLs are acquisition
    traffic.
 
-4. **[ ] Agent applications (KYC) → API.** The seven-step wizard writes to
+3. **[ ] Agent applications (KYC) → API.** The seven-step wizard writes to
    localStorage. `identity.agent_applications` is ready and waiting.
    _Note: store Aadhaar last-4 only — never the full number._
 
-5. **[ ] Withdrawal payout execution.** The ledger records what is owed and an
+4. **[ ] Withdrawal payout execution.** The ledger records what is owed and an
    admin can mark a request paid, but no money moves. Needs Razorpay payouts,
    so it is gated on the client's KYC below.
 
-6. **[ ] `GET /v1/auth/me` and logout.** Both are specified in `openapi.yaml`
+5. **[ ] `GET /v1/auth/me` and logout.** Both are specified in `openapi.yaml`
    and neither is implemented. Sessions currently have no way to end.
 
 ---
@@ -91,6 +86,10 @@ All completed against fixtures and localStorage. Real data came later.
 - [x] **Admin role gate.** `requireAdmin` on every admin endpoint. There was no
       role check anywhere on the API before this — only a client-side guard
       that hid a button.
+- [x] **Agents post through the app.** The form publishes to the server and the
+      listings page shows what the server actually has, including the reviewer's
+      note when something was taken down. Drafts stay local while being written
+      — that is one person's unfinished work — but submitting is real.
 - [x] **Listings and post-publish review.** Listings go live the moment they are
       submitted — sellers do not wait on a queue. An admin queue still lists
       everything live-but-unreviewed so bad listings can be taken down, and the

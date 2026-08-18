@@ -5,6 +5,7 @@ import { Button } from '@buybuild/ui/Button';
 import { formatINR } from '../../../lib/formatters';
 import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
 import { AgentPropertyService } from '../agentPropertyService';
+import { submitListing } from '../../listings/listings.client';
 import type { AgentPropertyListing, PropertyTypeOption } from '../types';
 import { PrivacyBadge } from '../components/common/PrivacyBadge';
 import { DocumentUploadCard } from '../components/common/DocumentUploadCard';
@@ -107,17 +108,53 @@ export function AgentPropertyFormPage() {
     });
   };
 
+  /**
+   * Publishes the listing.
+   *
+   * The draft lives in localStorage while it is being written — that is fine,
+   * it is one person's unfinished work on one device. Submitting is different:
+   * it puts the listing in front of buyers and can pay a referring agent, so it
+   * goes to the server.
+   *
+   * Only the fields the API models are sent. The wizard collects a great deal
+   * more (floor plans, amenities, contact preferences) and those have nowhere
+   * to live yet; sending them would fail validation rather than store them.
+   */
   const handleSubmitForReview = async () => {
     setError(null);
     setIsSubmitting(true);
     try {
-      await AgentPropertyService.submitListingForReview(listing.id);
+      const published = await submitListing({
+        title: listing.basicDetails.title.trim(),
+        description: listing.basicDetails.description?.trim() || undefined,
+        purpose: listing.purpose,
+        propertyType: listing.specifications.propertyType,
+        localityPublic: listing.location.localityPublic.trim(),
+        city: listing.location.city.trim(),
+        state: listing.location.state.trim(),
+        relationship: listing.authorization.relationship,
+        ...(listing.location.pincode?.trim()
+          ? { pincode: listing.location.pincode.trim() }
+          : {}),
+        ...(listing.purpose === 'sale' && listing.pricing.salePricePaise
+          ? { salePricePaise: listing.pricing.salePricePaise }
+          : {}),
+        ...(listing.purpose === 'rent' && listing.pricing.monthlyRentPaise
+          ? { monthlyRentPaise: listing.pricing.monthlyRentPaise }
+          : {}),
+        ...(listing.referralCode?.trim()
+          ? { referralCode: listing.referralCode.trim().toUpperCase() }
+          : {}),
+      });
+
+      // The draft has served its purpose; leaving it behind would show the
+      // agent a stale copy of something already live.
+      AgentPropertyService.deleteDraft(listing.id);
       setIsSubmitting(false);
-      navigate('/agent/listings');
+      navigate(`/agent/listings?published=${encodeURIComponent(published.listingCode)}`);
     } catch (err: unknown) {
       setIsSubmitting(false);
-      const msg = err instanceof Error ? err.message : 'Submission failed';
-      setError(msg);
+      setError(err instanceof Error ? err.message : 'Could not publish your listing.');
     }
   };
 
