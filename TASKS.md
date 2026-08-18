@@ -54,14 +54,15 @@ All completed against fixtures and localStorage. Real data came later.
 - [x] **TASK 02 — Design Tokens & UI Primitives.** `Button`, `Input`, `Badge`, `Card`, `Tabs`, `Modal`, `Skeleton`, `EmptyState`, `ContactPanel`.
 - [x] **TASK 03 — Application Shell & Navigation.** `AppShell`, desktop and mobile headers, bottom nav, footer, skip link.
 - [x] **TASK 04 — Homepage & Discovery.** Hero, marketplace pillars, featured discovery, how-it-works, premium banner, `formatINR`.
-- [x] **TASK 05 — Feature Routes.** `/materials`, `/properties`, `/services`, `/auth`, `/account`, `/seller`, with contact gating.
+- [x] **TASK 05 — Feature Routes.** `/materials`, `/properties`, `/services`, `/auth`, `/account`, `/seller`. Contact gating as built here is gone from the properties list — the public API sends no phone number at all, so there is nothing to gate; contact moved to the listing's own page.
 - [x] **TASK 06 — Admin Portal & Detail Modals.** `/admin` with KPIs, moderation queue, masked-Aadhaar KYC review, audit logs.
 
 ### Making it real
 
 - [x] **Checkout flow.** Cart survives navigation, delivery details, GST and
-      delivery breakdown, quotable order reference. No payment is taken and the
-      page says so.
+      delivery breakdown. Superseded by **Orders are real** below, which
+      replaced the browser-generated reference with a real order. Still no
+      payment is taken, and the page says so.
 - [x] **Error pages.** 404, 500, server busy, unreachable, maintenance,
       offline, 403, 401 — each addressable at `/error/…`, plus a route error
       boundary. Previously a thrown route error showed React Router's developer
@@ -95,6 +96,15 @@ All completed against fixtures and localStorage. Real data came later.
       no amount crosses the wire — so a customer cannot name their own price.
       Catalogue prices seeded for the twelve materials SKUs; GST applied per
       line, because cement is taxed at 28% and steel at 18%.
+- [x] **Buyers can browse real listings.** `/properties` renders what the
+      database holds, filtered and sorted by the server, with the filters in the
+      URL so a filtered page can be shared and indexed. It previously showed two
+      hand-written cards above the line "Showing 1,245 listings", and every
+      filter on the page was decoration. Needed a public read API —
+      `GET /v1/listings/search` and `/v1/listings/public/{code}` — which was
+      also the missing link that had kept every published listing invisible to
+      buyers. Those endpoints share one column list so they cannot drift into
+      exposing a seller's identity, exact address or phone number.
 - [x] **Agents post through the app.** The form publishes to the server and the
       listings page shows what the server actually has, including the reviewer's
       note when something was taken down. Drafts stay local while being written
@@ -122,6 +132,12 @@ Not scheduled, but real, and easier to fix now than after launch.
 - [ ] **Materials still browse from fixtures.** The catalogue API exists and
       checkout uses it, but `MaterialsPage` still lists the hard-coded twelve.
       Adding a SKU means editing code.
+- [ ] **122 Tailwind classes silently do nothing.** `shadow-xs` (90),
+      `shadow-2xs` (26) and `backdrop-blur-xs` (6) across 33 files are Tailwind
+      v4 names; this project is on v3.4, where they emit no CSS at all —
+      verified against the built stylesheet. Every one is a shadow or blur the
+      designer intended and nobody is seeing. The v3 spellings are `shadow-sm`,
+      `shadow-sm`/none and `backdrop-blur-sm`.
 - [ ] **No error reporting.** `ErrorBoundary` has a TODO where Sentry should be.
       Production failures are currently invisible.
 - [ ] **`Footer.tsx` is 892 lines** of hand-written links — a data array and a
