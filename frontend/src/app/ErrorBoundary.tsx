@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { reportClientError } from '../lib/reportError';
 import { ErrorState } from './ErrorState';
 
 interface ErrorBoundaryProps {
@@ -27,8 +28,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return { hasError: true, error };
   }
 
-  public componentDidCatch(_error: Error, _errorInfo: ErrorInfo): void {
-    // TODO: forward to error reporting once Sentry (or equivalent) is wired.
+  public componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
+    // Without this a production crash was invisible unless a user mentioned it.
+    reportClientError(error, errorInfo.componentStack ?? undefined);
   }
 
   public handleReset = (): void => {

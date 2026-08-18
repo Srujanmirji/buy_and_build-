@@ -8,6 +8,7 @@ import { verifyMsg91AccessToken } from '../modules/identity/msg91.client.js';
 import { EstateRepository } from '../modules/estate/estate.repository.js';
 import { createEstateRouter } from '../modules/estate/estate.routes.js';
 import { createGeoRouter } from '../modules/geo/geo.routes.js';
+import { createObservabilityRouter } from '../modules/observability/observability.routes.js';
 import { createTradesRouter } from '../modules/trades/trades.routes.js';
 import { TradesRepository } from '../modules/trades/trades.repository.js';
 import { TradesService } from '../modules/trades/trades.service.js';
@@ -88,6 +89,7 @@ createApp(
   ordersRouter,
   geoRouter,
   tradesRouter,
+  createObservabilityRouter(logger),
 ).listen(
   port,
   () => {

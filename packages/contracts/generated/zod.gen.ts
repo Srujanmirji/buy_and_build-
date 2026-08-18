@@ -412,6 +412,20 @@ export const zProviderSearchResult = z.object({
     total: z.int()
 });
 
+/**
+ * No user id, no query string and no form values. A stack trace is quite enough of someone's session to be handling carefully.
+ */
+export const zClientErrorReport = z.object({
+    message: z.string().max(500),
+    stack: z.string().max(4000).optional(),
+    path: z.string().max(200).register(z.globalRegistry, {
+        description: 'Route path only — query strings can carry what the user typed.'
+    }).optional(),
+    componentStack: z.string().max(4000).optional()
+}).register(z.globalRegistry, {
+    description: 'No user id, no query string and no form values. A stack trace is quite enough of someone\'s session to be handling carefully.'
+});
+
 export const zPlace = z.object({
     pincode: z.string(),
     district: z.string(),
@@ -727,6 +741,15 @@ export const zGetPublicProviderPath = z.object({
  * The provider.
  */
 export const zGetPublicProviderResponse = zPublicProvider;
+
+export const zReportClientErrorBody = zClientErrorReport;
+
+/**
+ * Recorded, or quietly discarded. The caller is not told which.
+ */
+export const zReportClientErrorResponse = z.void().register(z.globalRegistry, {
+    description: 'Recorded, or quietly discarded. The caller is not told which.'
+});
 
 export const zSuggestPlacesQuery = z.object({
     q: z.string().max(80)

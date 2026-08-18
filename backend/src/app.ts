@@ -18,6 +18,7 @@ export function createApp(
   ordersRouter?: Router,
   geoRouter?: Router,
   tradesRouter?: Router,
+  observabilityRouter?: Router,
 ): Express {
   const app = express();
 
@@ -81,6 +82,10 @@ export function createApp(
 
   if (tradesRouter) {
     app.use('/v1/providers', tradesRouter);
+  }
+
+  if (observabilityRouter) {
+    app.use('/v1', observabilityRouter);
   }
 
   app.use((request, _response, next) => {

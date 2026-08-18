@@ -674,6 +674,28 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/client-errors:
+    post:
+      tags:
+        - Observability
+      operationId: reportClientError
+      summary: Report a crash that happened in someone's browser
+      description: >-
+        Unauthenticated, because a crash is most likely when something is
+        already wrong — including being signed out. The body is deliberately
+        small and the server records it through the same logger as everything
+        else, so a production failure is visible without a third-party service.
+        Responds 204 whatever happens: reporting a crash must never cause one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientErrorReport'
+      responses:
+        '204':
+          description: Recorded, or quietly discarded. The caller is not told which.
+
   /v1/geo/suggest:
     get:
       tags:
@@ -1616,6 +1638,23 @@ components:
           items:
             $ref: '#/components/schemas/PublicProvider'
         total: { type: integer }
+
+    ClientErrorReport:
+      type: object
+      additionalProperties: false
+      required:
+        - message
+      description: >-
+        No user id, no query string and no form values. A stack trace is quite
+        enough of someone's session to be handling carefully.
+      properties:
+        message: { type: string, maxLength: 500 }
+        stack: { type: string, maxLength: 4000 }
+        path:
+          type: string
+          maxLength: 200
+          description: Route path only — query strings can carry what the user typed.
+        componentStack: { type: string, maxLength: 4000 }
 
     Place:
       type: object

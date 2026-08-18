@@ -91,6 +91,11 @@ All completed against fixtures and localStorage. Real data came later.
       no amount crosses the wire — so a customer cannot name their own price.
       Catalogue prices seeded for the twelve materials SKUs; GST applied per
       line, because cement is taxed at 28% and steel at 18%.
+- [x] **Crashes are visible.** `ErrorBoundary` had a TODO where reporting
+      belongs, so a production failure was invisible unless a user mentioned it.
+      Crashes now post to the API and land in the log drain that already exists.
+      No query strings, no form values, no user id — a stack trace is already a
+      lot of someone's session.
 - [x] **Customers can see their orders.** `/account` lists what they placed,
       with the breakdown as it was stored rather than recomputed from today's
       catalogue — an old invoice does not change when a price does.
@@ -153,8 +158,10 @@ Not scheduled, but real, and easier to fix now than after launch.
 - [ ] **GST rates need confirming.** Cement is seeded at 28% and everything
       else at 18%. Those are my reading of the slabs, not the client's — and
       they decide what every customer is charged.
-- [ ] **No error reporting.** `ErrorBoundary` has a TODO where Sentry should be.
-      Production failures are currently invisible.
+- [ ] **Error reporting is first-party only.** A crash now reaches the server
+      log, which is enough to know it happened. It is not enough to group,
+      alert on, or see a release trend — `reportClientError` is the seam Sentry
+      would plug into when the client wants one.
 - [ ] **Five types model one ad** across the four ad subsystems, with different
       field names for the same concept.
 - [ ] **Two sidebar ad components are byte-identical** apart from a border

@@ -326,6 +326,19 @@ export type ProviderSearchResult = {
     total: number;
 };
 
+/**
+ * No user id, no query string and no form values. A stack trace is quite enough of someone's session to be handling carefully.
+ */
+export type ClientErrorReport = {
+    message: string;
+    stack?: string;
+    /**
+     * Route path only — query strings can carry what the user typed.
+     */
+    path?: string;
+    componentStack?: string;
+};
+
 export type Place = {
     pincode: string;
     district: string;
@@ -1094,6 +1107,22 @@ export type GetPublicProviderResponses = {
 };
 
 export type GetPublicProviderResponse = GetPublicProviderResponses[keyof GetPublicProviderResponses];
+
+export type ReportClientErrorData = {
+    body: ClientErrorReport;
+    path?: never;
+    query?: never;
+    url: '/v1/client-errors';
+};
+
+export type ReportClientErrorResponses = {
+    /**
+     * Recorded, or quietly discarded. The caller is not told which.
+     */
+    204: void;
+};
+
+export type ReportClientErrorResponse = ReportClientErrorResponses[keyof ReportClientErrorResponses];
 
 export type SuggestPlacesData = {
     body?: never;
