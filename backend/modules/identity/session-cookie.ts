@@ -35,19 +35,26 @@ export const SESSION_COOKIE_OPTIONS = {
  * the supply-chain surface.
  *
  * Both names are accepted so a browser still holding the old cookie after a
- * deploy is not signed out for it.
+ * deploy is not signed out for it — but the one this server actually sets wins.
+ * Taking whichever appeared first in the header let a stale cookie from the
+ * other environment shadow a freshly issued one: sign-in returned 200 and the
+ * very next request came back SESSION_INVALID, because the browser was sending
+ * both and the dead one was read.
  */
-const ACCEPTED = ['__Host-bnb_session', 'bnb_session'];
+const FALLBACK_COOKIE = SESSION_COOKIE === '__Host-bnb_session' ? 'bnb_session' : '__Host-bnb_session';
 
 export function readSessionCookie(header: string | undefined): string | undefined {
   if (!header) return undefined;
 
+  const found = new Map<string, string>();
   for (const part of header.split(';')) {
     const separator = part.indexOf('=');
     if (separator === -1) continue;
-    if (!ACCEPTED.includes(part.slice(0, separator).trim())) continue;
-    return decodeURIComponent(part.slice(separator + 1).trim());
+    const name = part.slice(0, separator).trim();
+    if (name === SESSION_COOKIE || name === FALLBACK_COOKIE) {
+      found.set(name, decodeURIComponent(part.slice(separator + 1).trim()));
+    }
   }
 
-  return undefined;
+  return found.get(SESSION_COOKIE) ?? found.get(FALLBACK_COOKIE);
 }

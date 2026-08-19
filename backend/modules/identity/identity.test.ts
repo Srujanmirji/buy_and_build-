@@ -381,3 +381,16 @@ test('a cookie set under either name is still read', async () => {
   assert.equal(readSessionCookie('unrelated=abc'), undefined);
   assert.equal(readSessionCookie(undefined), undefined);
 });
+
+test('a stale cookie from the other environment cannot shadow the current one', async () => {
+  // Found live: the browser held both names, the reader took whichever came
+  // first, and a dead __Host- cookie beat a freshly issued one — sign-in
+  // returned 200 and the next request was SESSION_INVALID.
+  const { readSessionCookie } = await import('./session-cookie.js');
+
+  assert.equal(readSessionCookie('__Host-bnb_session=stale; bnb_session=fresh'), 'fresh');
+  assert.equal(readSessionCookie('bnb_session=fresh; __Host-bnb_session=stale'), 'fresh');
+  // With only the other name present it is still honoured, so a deploy does
+  // not sign anyone out.
+  assert.equal(readSessionCookie('__Host-bnb_session=only'), 'only');
+});

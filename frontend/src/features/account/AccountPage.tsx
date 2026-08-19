@@ -33,11 +33,30 @@ export function AccountPage() {
 
   return (
     <div className="py-8 px-4 md:px-8 max-w-container-max mx-auto space-y-8">
-      <header>
-        <span className="text-xs font-bold text-primary-container tracking-widest uppercase mb-1 inline-block">
-          BUYER ACCOUNT &amp; SUBSCRIPTIONS
-        </span>
-        <h1 className="font-heading font-extrabold text-3xl text-on-surface">My Account</h1>
+      {/*
+        Sign out sits in the page header, not at the foot of the page.
+        Convention puts destructive actions last, but here that meant scrolling
+        past a profile form, an order history, a plan card and a reveal log
+        before finding it — on a phone it may as well not have existed.
+      */}
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <span className="text-xs font-bold text-primary-container tracking-widest uppercase mb-1 inline-block">
+            BUYER ACCOUNT &amp; SUBSCRIPTIONS
+          </span>
+          <h1 className="font-heading font-extrabold text-3xl text-on-surface">My Account</h1>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            void signOut().then(() => navigate('/'));
+          }}
+          title="Ends this session everywhere it is used"
+          className="shrink-0 rounded-xl border border-rose-200 px-4 py-2 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-50 cursor-pointer bg-transparent"
+        >
+          Sign out
+        </button>
       </header>
 
       <ProfileForm />
@@ -86,31 +105,6 @@ export function AccountPage() {
           ))}
         </div>
       </div>
-      {/*
-        A buyer previously had no way to sign out anywhere in the app — the
-        only Sign Out was in the agent workspace, and it was a link that did
-        not end the session.
-      */}
-      <Card>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 className="font-heading font-black text-base text-on-surface">Sign out</h2>
-            <p className="text-xs text-on-surface-variant font-semibold mt-0.5">
-              Ends this session everywhere it is used. Worth doing on a shared device.
-            </p>
-          </div>
-          <Button
-            variant="outline"
-            onClick={() => {
-              void signOut().then(() => navigate('/'));
-            }}
-            className="text-rose-700 border-rose-200 hover:bg-rose-50"
-          >
-            Sign out
-          </Button>
-        </div>
-      </Card>
-
     </div>
   );
 }
