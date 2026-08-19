@@ -7,7 +7,7 @@ import { Router, type CookieOptions } from 'express';
 
 import { BadRequestError } from '../../src/http/app-error.js';
 import type { IdentityService } from './identity.service.js';
-import { SESSION_COOKIE, readSessionCookie } from './session-cookie.js';
+import { SESSION_COOKIE, SESSION_COOKIE_OPTIONS, readSessionCookie } from './session-cookie.js';
 
 type Service = Pick<
   IdentityService,
@@ -38,12 +38,7 @@ export function createIdentityRouter(service: Service): Router {
       userAgent: request.get('user-agent'),
     });
 
-    const cookie: CookieOptions = {
-      httpOnly: true,
-      path: '/',
-      sameSite: 'lax',
-      secure: true,
-    };
+    const cookie: CookieOptions = { ...SESSION_COOKIE_OPTIONS };
 
     if (parsed.data.rememberMe) {
       cookie.expires = result.expiresAt;
@@ -59,7 +54,7 @@ export function createIdentityRouter(service: Service): Router {
     // only removed by a Set-Cookie matching its path and security flags, so
     // getting these wrong leaves the browser still holding the old one.
     response
-      .clearCookie(SESSION_COOKIE, { httpOnly: true, path: '/', sameSite: 'lax', secure: true })
+      .clearCookie(SESSION_COOKIE, SESSION_COOKIE_OPTIONS)
       .status(204)
       .end();
   });

@@ -158,9 +158,12 @@ test('verification route sets a secure opaque session cookie', async () => {
     const cookie = response.headers.get('set-cookie') ?? '';
 
     assert.equal(response.status, 200);
-    assert.match(cookie, /^__Host-bnb_session=opaque-session-token;/);
+    // The name and the Secure flag follow the environment — see
+    // session-cookie.ts, and the production contract is asserted separately.
+    // Tests run outside production, so this is the development shape.
+    assert.match(cookie, /^bnb_session=opaque-session-token;/);
     assert.match(cookie, /HttpOnly/);
-    assert.match(cookie, /Secure/);
+    assert.doesNotMatch(cookie, /Secure/);
     assert.match(cookie, /SameSite=Lax/);
     assert.doesNotMatch(cookie, /Expires=|Max-Age=/);
     assert.equal(
@@ -352,4 +355,29 @@ test('logging out without a session is silent rather than an error', async () =>
   await new IdentityService(repository, async () => '+91').logout(undefined);
 
   assert.equal(called, false);
+});
+
+test('the session cookie is Secure and __Host- prefixed in production', async () => {
+  // Not a style preference: the __Host- prefix is a browser-enforced promise
+  // that a subdomain cannot overwrite the session cookie.
+  const original = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  const production = await import(`./session-cookie.js?production=${Date.now()}`);
+  process.env.NODE_ENV = original;
+
+  assert.equal(production.SESSION_COOKIE, '__Host-bnb_session');
+  assert.equal(production.SESSION_COOKIE_OPTIONS.secure, true);
+  assert.equal(production.SESSION_COOKIE_OPTIONS.httpOnly, true);
+});
+
+test('a cookie set under either name is still read', async () => {
+  // A browser holding the old cookie after a deploy must not be signed out for
+  // it, and dev and production use different names.
+  const { readSessionCookie } = await import('./session-cookie.js');
+
+  assert.equal(readSessionCookie('__Host-bnb_session=abc'), 'abc');
+  assert.equal(readSessionCookie('bnb_session=abc'), 'abc');
+  assert.equal(readSessionCookie('other=1; bnb_session=abc; more=2'), 'abc');
+  assert.equal(readSessionCookie('unrelated=abc'), undefined);
+  assert.equal(readSessionCookie(undefined), undefined);
 });
