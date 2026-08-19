@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { placeLabel, useSelectedPlace } from '../lib/locationStore';
 import { LocationPickerModal } from './LocationPickerModal';
 import { BrandLogo } from './BrandLogo';
+import { useSession } from '../lib/sessionStore';
 
 function LocationIcon() {
   return (
@@ -36,6 +37,7 @@ function AccountIcon() {
 export function MobileHeader() {
   const selectedCity = placeLabel(useSelectedPlace());
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
+  const session = useSession();
 
 
   return (
@@ -55,9 +57,14 @@ export function MobileHeader() {
           <span className="max-w-[88px] truncate sm:max-w-[120px]">{selectedCity}</span>
         </button>
 
+        {/*
+          Was hard-coded to /auth, so a signed-in user tapping their own
+          account icon was sent to the OTP screen — while the bottom nav's
+          Account tab took them to the right place. Same icon, two answers.
+        */}
         <Link
-          to="/auth"
-          aria-label="Sign in"
+          to={session ? '/account' : '/auth'}
+          aria-label={session ? 'My account' : 'Sign in'}
           className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-primary sm:h-9 sm:w-9"
         >
           <AccountIcon />
