@@ -1,5 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { useUrlFilter } from '../../lib/useUrlFilter';
+import { placeLabel, useSelectedPlace } from '../../lib/locationStore';
+import { LocationPickerModal } from '../../app/LocationPickerModal';
 import { PropertyCard } from './components/PropertyCard';
 import { SponsoredPropertyListing } from './components/SponsoredPropertyListing';
 import { searchListings } from './listings.search';
@@ -16,7 +18,14 @@ export function PropertiesPage() {
 
   // Filters live in the URL, so a filtered page can be shared, bookmarked and
   // indexed. For a marketplace those links are how people arrive.
-  const [selectedCity, setSelectedCity] = useUrlFilter('city', 'Hyderabad');
+  /**
+   * The city defaults to wherever the user has said they are, not to a fixed
+   * city. It stays in the URL so a filtered page is still shareable — the
+   * default simply is not written there.
+   */
+  const place = useSelectedPlace();
+  const [selectedCity, setSelectedCity] = useUrlFilter('city', placeLabel(place));
+  const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useUrlFilter('q', '');
   const [activePropertyTab, setActivePropertyTab] = useUrlFilter(
     'tab',
@@ -144,20 +153,24 @@ export function PropertiesPage() {
 
             {/* Multi-Input Search Container */}
             <div className="bg-white rounded-2xl p-2.5 shadow-2xl grid grid-cols-1 md:grid-cols-12 gap-2 border border-slate-100 text-slate-800">
-              {/* City Selector Dropdown */}
-              <div className="md:col-span-3 flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="text-emerald-700 text-sm">📍</span>
-                <select
-                  value={selectedCity}
-                  onChange={(e) => setSelectedCity(e.target.value)}
-                  className="w-full bg-transparent text-xs font-extrabold text-slate-800 focus:outline-none cursor-pointer"
-                >
-                  <option value="Hyderabad">Hyderabad</option>
-                  <option value="Mumbai">Mumbai</option>
-                  <option value="Bengaluru">Bengaluru</option>
-                  <option value="Hubballi">Hubballi</option>
-                </select>
-              </div>
+              {/*
+                Opens the same picker the header uses. This was a list of four
+                cities, so a buyer in Belagavi or Mysuru could not search where
+                they actually were — and it disagreed with the header, which had
+                already moved on to the whole country.
+              */}
+              <button
+                type="button"
+                onClick={() => setIsLocationModalOpen(true)}
+                aria-label={`Searching in ${selectedCity}. Change location`}
+                className="md:col-span-3 flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer hover:border-slate-300 transition-colors"
+              >
+                <span className="text-emerald-700 text-sm" aria-hidden="true">📍</span>
+                <span className="w-full truncate text-left text-xs font-extrabold text-slate-800">
+                  {selectedCity}
+                </span>
+                <span className="text-slate-400 text-xs" aria-hidden="true">▾</span>
+              </button>
 
               {/* Keyword / Locality Search Input */}
               <div className="md:col-span-4 flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl border border-slate-200">
@@ -470,6 +483,16 @@ export function PropertiesPage() {
           />
         </aside>
       </div>
+
+      {/*
+        Choosing here updates the shared location as well as this page's filter,
+        so the header and the search agree instead of holding separate opinions.
+      */}
+      <LocationPickerModal
+        isOpen={isLocationModalOpen}
+        onClose={() => setIsLocationModalOpen(false)}
+        onSelectCity={setSelectedCity}
+      />
     </div>
   );
 }

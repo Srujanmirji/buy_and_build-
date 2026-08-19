@@ -54,7 +54,17 @@ export class TradesRepository {
   async searchPublished(filters: ProviderSearch) {
     const where = and(
       eq(providers.status, 'published'),
-      filters.city ? ilike(providers.city, filters.city) : undefined,
+      // Same as listings: the picker gives a district, the provider typed a
+      // city, and a city sits inside a district.
+      filters.city
+        ? or(
+            ilike(providers.city, filters.city),
+            sql`exists (
+              select 1 from geo.pincodes gp
+              where gp.pincode = ${providers.pincode} and gp.district ilike ${filters.city}
+            )`,
+          )
+        : undefined,
       filters.category ? eq(providers.category, filters.category) : undefined,
       filters.q
         ? or(

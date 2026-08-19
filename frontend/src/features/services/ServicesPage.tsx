@@ -1,6 +1,8 @@
 import { Fragment, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useUrlFilter } from '../../lib/useUrlFilter';
+import { placeLabel, useSelectedPlace } from '../../lib/locationStore';
+import { LocationPickerModal } from '../../app/LocationPickerModal';
 import { ProviderCard } from './components/ProviderCard';
 import { SponsoredProviderCard } from './components/SponsoredProviderCard';
 import { searchProviders } from './providers.search';
@@ -17,7 +19,14 @@ import {
 export function ServicesPage() {
 
   // Filters live in the URL — see PropertiesPage for why.
-  const [selectedCity, setSelectedCity] = useUrlFilter('city', 'Hyderabad');
+  /**
+   * The city defaults to wherever the user has said they are, not to a fixed
+   * city. It stays in the URL so a filtered page is still shareable — the
+   * default simply is not written there.
+   */
+  const place = useSelectedPlace();
+  const [selectedCity, setSelectedCity] = useUrlFilter('city', placeLabel(place));
+  const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useUrlFilter('q', '');
   const [activeCategory, setActiveCategory] = useUrlFilter('category', 'All');
   const [activeTab, setActiveTab] = useUrlFilter('tab', 'all', ['all', 'today', 'rated'] as const);
@@ -139,20 +148,19 @@ export function ServicesPage() {
 
           {/* Unified Dual-Search Bar */}
           <div className="bg-white rounded-2xl p-2.5 shadow-2xl flex flex-col md:flex-row items-center gap-2 border border-slate-100 text-slate-800">
-            {/* City Selector */}
-            <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl border border-slate-200 w-full md:w-56 shrink-0">
-              <span className="text-emerald-700 text-sm">📍</span>
-              <select
-                value={selectedCity}
-                onChange={(e) => setSelectedCity(e.target.value)}
-                className="w-full bg-transparent text-xs font-extrabold text-slate-800 focus:outline-none cursor-pointer"
-              >
-                <option value="Hyderabad">Hyderabad</option>
-                <option value="Mumbai">Mumbai</option>
-                <option value="Bengaluru">Bengaluru</option>
-                <option value="Hubballi">Hubballi</option>
-              </select>
-            </div>
+            {/* Opens the shared picker — see PropertiesPage for why. */}
+            <button
+              type="button"
+              onClick={() => setIsLocationModalOpen(true)}
+              aria-label={`Searching in ${selectedCity}. Change location`}
+              className="flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl border border-slate-200 w-full md:w-56 shrink-0 cursor-pointer hover:border-slate-300 transition-colors"
+            >
+              <span className="text-emerald-700 text-sm" aria-hidden="true">📍</span>
+              <span className="w-full truncate text-left text-xs font-extrabold text-slate-800">
+                {selectedCity}
+              </span>
+              <span className="text-slate-400 text-xs" aria-hidden="true">▾</span>
+            </button>
 
             {/* Main Search Input */}
             <div className="flex items-center gap-3 px-3 py-2 w-full flex-1 bg-slate-50 rounded-xl border border-slate-200">
@@ -463,6 +471,16 @@ export function ServicesPage() {
       <ServiceAdvertiseModal
         isOpen={isAdvertiseModalOpen}
         onClose={() => setIsAdvertiseModalOpen(false)}
+      />
+
+      {/*
+        Choosing here updates the shared location as well as this page's filter,
+        so the header and the search agree instead of holding separate opinions.
+      */}
+      <LocationPickerModal
+        isOpen={isLocationModalOpen}
+        onClose={() => setIsLocationModalOpen(false)}
+        onSelectCity={setSelectedCity}
       />
     </div>
   );

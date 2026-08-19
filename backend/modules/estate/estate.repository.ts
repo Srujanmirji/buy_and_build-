@@ -149,7 +149,25 @@ export class EstateRepository {
   async searchPublished(filters: ListingSearch) {
     const where = and(
       eq(listings.status, 'published'),
-      filters.city ? ilike(listings.city, filters.city) : undefined,
+      /**
+       * A place matches on what the seller typed OR on the district its
+       * pincode belongs to.
+       *
+       * The location picker offers districts from the India Post dataset, and
+       * a seller types the city they live in. "Hubballi" is a city inside
+       * "Dharwad" district, so a buyer choosing Dharwad found nothing — eight
+       * live listings, all invisible. Matching both readings is what makes the
+       * picker and the listings agree without forcing either to lie.
+       */
+      filters.city
+        ? or(
+            ilike(listings.city, filters.city),
+            sql`exists (
+              select 1 from geo.pincodes gp
+              where gp.pincode = ${listings.pincode} and gp.district ilike ${filters.city}
+            )`,
+          )
+        : undefined,
       filters.purpose ? eq(listings.purpose, filters.purpose) : undefined,
       filters.propertyType ? eq(listings.propertyType, filters.propertyType) : undefined,
       filters.q
