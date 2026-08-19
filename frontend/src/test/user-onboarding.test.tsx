@@ -18,6 +18,8 @@ vi.mock('../features/auth/onboarding.client', () => ({
 }));
 
 vi.mock('../features/auth/otp-auth.client', () => ({
+  // Sign-in asks the server whether a code may be sent before sending one.
+  checkOtpAllowance: vi.fn().mockResolvedValue(undefined),
   retryPhoneOtp: vi.fn().mockResolvedValue(undefined),
   sendPhoneOtp: vi.fn().mockResolvedValue(undefined),
   verifyPhoneOtp: vi.fn().mockResolvedValue({

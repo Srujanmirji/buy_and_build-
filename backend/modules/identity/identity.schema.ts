@@ -131,6 +131,35 @@ export const otpChallenges = identitySchema.table(
   ],
 );
 
+/**
+ * How often a number has asked for a code, and whether it is locked.
+ *
+ * The OTP itself is sent by MSG91's widget in the browser, so the server never
+ * sees the send — which is exactly why this cannot be counted client-side. A
+ * counter in the page resets on refresh, and a locked-out attacker would simply
+ * reload.
+ *
+ * Keyed by phone rather than by IP or session: the thing being protected is a
+ * person's number, and the cost of abuse lands on them as unwanted SMS and on
+ * the client as spend.
+ */
+export const otpAttempts = identitySchema.table(
+  'otp_attempts',
+  {
+    phone: text('phone').primaryKey(),
+    /** Requests inside the current window. Reset when the window rolls over. */
+    requestCount: smallint('request_count').notNull().default(0),
+    windowStartedAt: timestamp('window_started_at', { withTimezone: true }).notNull().defaultNow(),
+    lockedUntil: timestamp('locked_until', { withTimezone: true }),
+    lastRequestedAt: timestamp('last_requested_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check('otp_attempts_phone_check', sql`${table.phone} ~ '^\\+[1-9][0-9]{7,14}$'`),
+    check('otp_attempts_request_count_check', sql`${table.requestCount} >= 0`),
+    index('otp_attempts_locked_idx').on(table.lockedUntil),
+  ],
+);
+
 export const agentApplications = identitySchema.table(
   'agent_applications',
   {

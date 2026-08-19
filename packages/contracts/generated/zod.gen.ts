@@ -36,6 +36,22 @@ export const zCompleteOnboardingRequest = z.object({
     whatsappNotifications: z.boolean().optional().default(true)
 });
 
+export const zRequestOtpRequest = z.object({
+    phone: z.string().min(10).max(20).register(z.globalRegistry, {
+        description: 'Any common format; folded to E.164 before counting.'
+    })
+});
+
+export const zOtpRequestResult = z.object({
+    allowed: z.boolean(),
+    remaining: z.int().register(z.globalRegistry, {
+        description: 'Codes left before this number is locked.'
+    }),
+    retryAfterSeconds: z.int().register(z.globalRegistry, {
+        description: 'Zero unless locked.'
+    })
+});
+
 /**
  * The signed-in user's own record. Only ever returned to that user — it carries their phone number and contact details.
  */
@@ -547,6 +563,13 @@ export const zVerifyMsg91AccessTokenBody = zVerifyMsg91AccessTokenRequest;
  * The phone was verified and a session was created.
  */
 export const zVerifyMsg91AccessTokenResponse = zSessionResponse;
+
+export const zRequestOtpBody = zRequestOtpRequest;
+
+/**
+ * Whether to send, and how long to wait if not.
+ */
+export const zRequestOtpResponse = zOtpRequestResult;
 
 /**
  * The current session is valid.

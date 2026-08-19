@@ -69,6 +69,36 @@ paths:
         '502':
           $ref: '#/components/responses/OtpProviderUnavailable'
 
+  /v1/auth/otp/request:
+    post:
+      tags:
+        - Authentication
+      operationId: requestOtp
+      summary: Ask whether a code may be sent to this number
+      description: >-
+        Called before the OTP widget sends anything. Three codes per number per
+        hour; the fourth locks the number for an hour. Counted server-side
+        because the widget sends from the browser, so a counter in the page
+        would reset on refresh.
+
+        A locked number is a 200 with `allowed: false`, not an error — the
+        caller asked a question and the answer is no.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestOtpRequest'
+      responses:
+        '200':
+          description: Whether to send, and how long to wait if not.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtpRequestResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
   /v1/auth/me:
     get:
       tags:
@@ -970,6 +1000,34 @@ components:
         onboardingRequired:
           type: boolean
           description: Whether the user must complete the buyer onboarding flow.
+
+    RequestOtpRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - phone
+      properties:
+        phone:
+          type: string
+          minLength: 10
+          maxLength: 20
+          description: Any common format; folded to E.164 before counting.
+
+    OtpRequestResult:
+      type: object
+      additionalProperties: false
+      required:
+        - allowed
+        - remaining
+        - retryAfterSeconds
+      properties:
+        allowed: { type: boolean }
+        remaining:
+          type: integer
+          description: Codes left before this number is locked.
+        retryAfterSeconds:
+          type: integer
+          description: Zero unless locked.
 
     UserProfile:
       type: object

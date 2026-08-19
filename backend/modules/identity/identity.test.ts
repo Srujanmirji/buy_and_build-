@@ -71,6 +71,10 @@ test('identity service stores only a hash of the opaque session token', async ()
     async createSession(input: Parameters<IdentityRepository['createSession']>[0]) {
       storedSession = input;
     },
+    async findOtpLock() {
+      return null;
+    },
+    async clearOtpAttempts() {},
     async findOrCreateVerifiedUser(phone: string) {
       assert.equal(phone, user.phone);
       return user;
@@ -85,6 +89,9 @@ test('identity service stores only a hash of the opaque session token', async ()
       throw new Error('not used in this test');
     },
     async logout() {
+      throw new Error('not used in this test');
+    },
+    async requestOtp() {
       throw new Error('not used in this test');
     },
     async updateProfile() {
@@ -118,6 +125,9 @@ test('verification route sets a secure opaque session cookie', async () => {
       throw new Error('not used in this test');
     },
     async logout() {
+      throw new Error('not used in this test');
+    },
+    async requestOtp() {
       throw new Error('not used in this test');
     },
     async updateProfile() {
@@ -185,6 +195,9 @@ test('verification route rejects invalid and malformed request bodies', async ()
       throw new Error('service should not be called');
     },
     async logout() {
+      throw new Error('service should not be called');
+    },
+    async requestOtp() {
       throw new Error('service should not be called');
     },
     async updateProfile() {

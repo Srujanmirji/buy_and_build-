@@ -1,5 +1,6 @@
 import {
   zCompleteOnboardingRequest,
+  zRequestOtpRequest,
   zUpdateProfileRequest,
   zVerifyMsg91AccessTokenRequest,
 } from '@buybuild/contracts/schemas';
@@ -13,6 +14,7 @@ type Service = Pick<
   IdentityService,
   | 'completeOnboarding'
   | 'getProfile'
+  | 'requestOtp'
   | 'logout'
   | 'updateProfile'
   | 'verifyMsg91AndCreateSession'
@@ -45,6 +47,18 @@ export function createIdentityRouter(service: Service): Router {
     }
 
     response.cookie(SESSION_COOKIE, result.sessionToken, cookie).status(200).json(result.response);
+  });
+
+  router.post('/otp/request', async (request, response) => {
+    const parsed = zRequestOtpRequest.safeParse(request.body);
+
+    if (!parsed.success) {
+      throw new BadRequestError('INVALID_REQUEST_BODY', 'Send a phone number');
+    }
+
+    // A locked number is a 200 with allowed:false. The caller asked whether it
+    // may send a code; "no, for another 47 minutes" is an answer, not a fault.
+    response.status(200).json(await service.requestOtp(parsed.data.phone));
   });
 
   router.post('/logout', async (request, response) => {

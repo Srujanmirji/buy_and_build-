@@ -39,6 +39,25 @@ export type SessionResponse = {
     onboardingRequired: boolean;
 };
 
+export type RequestOtpRequest = {
+    /**
+     * Any common format; folded to E.164 before counting.
+     */
+    phone: string;
+};
+
+export type OtpRequestResult = {
+    allowed: boolean;
+    /**
+     * Codes left before this number is locked.
+     */
+    remaining: number;
+    /**
+     * Zero unless locked.
+     */
+    retryAfterSeconds: number;
+};
+
 /**
  * The signed-in user's own record. Only ever returned to that user — it carries their phone number and contact details.
  */
@@ -489,6 +508,31 @@ export type VerifyMsg91AccessTokenResponses = {
 };
 
 export type VerifyMsg91AccessTokenResponse = VerifyMsg91AccessTokenResponses[keyof VerifyMsg91AccessTokenResponses];
+
+export type RequestOtpData = {
+    body: RequestOtpRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/otp/request';
+};
+
+export type RequestOtpErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+};
+
+export type RequestOtpError = RequestOtpErrors[keyof RequestOtpErrors];
+
+export type RequestOtpResponses = {
+    /**
+     * Whether to send, and how long to wait if not.
+     */
+    200: OtpRequestResult;
+};
+
+export type RequestOtpResponse = RequestOtpResponses[keyof RequestOtpResponses];
 
 export type GetCurrentSessionData = {
     body?: never;
