@@ -726,6 +726,30 @@ paths:
         '204':
           description: Recorded, or quietly discarded. The caller is not told which.
 
+  /v1/admin/overview:
+    get:
+      tags:
+        - Admin
+      operationId: getAdminOverview
+      summary: Platform figures for the admin dashboard
+      description: >-
+        Requires the admin role. Every figure is counted at read time rather
+        than stored — a dashboard maintained separately from the rows it
+        describes drifts, and someone makes a decision on the drifted number.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The current figures.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOverview'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /v1/geo/suggest:
     get:
       tags:
@@ -1713,6 +1737,34 @@ components:
           maxLength: 200
           description: Route path only — query strings can carry what the user typed.
         componentStack: { type: string, maxLength: 4000 }
+
+    AdminOverview:
+      type: object
+      additionalProperties: false
+      required:
+        - userCount
+        - publishedListings
+        - awaitingReview
+        - providerCount
+        - orderCount
+        - revenuePaise
+        - agentCount
+        - outstandingCommissionPoints
+      properties:
+        userCount: { type: integer }
+        publishedListings: { type: integer }
+        awaitingReview:
+          type: integer
+          description: Live but not yet checked — the queue an admin works through.
+        providerCount: { type: integer }
+        orderCount: { type: integer }
+        revenuePaise:
+          type: integer
+          description: Integer paise, summed from what customers were actually billed.
+        agentCount: { type: integer }
+        outstandingCommissionPoints:
+          type: integer
+          description: The ledger balance owed to agents, in points.
 
     Place:
       type: object

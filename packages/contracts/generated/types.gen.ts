@@ -358,6 +358,26 @@ export type ClientErrorReport = {
     componentStack?: string;
 };
 
+export type AdminOverview = {
+    userCount: number;
+    publishedListings: number;
+    /**
+     * Live but not yet checked — the queue an admin works through.
+     */
+    awaitingReview: number;
+    providerCount: number;
+    orderCount: number;
+    /**
+     * Integer paise, summed from what customers were actually billed.
+     */
+    revenuePaise: number;
+    agentCount: number;
+    /**
+     * The ledger balance owed to agents, in points.
+     */
+    outstandingCommissionPoints: number;
+};
+
 export type Place = {
     pincode: string;
     district: string;
@@ -1167,6 +1187,35 @@ export type ReportClientErrorResponses = {
 };
 
 export type ReportClientErrorResponse = ReportClientErrorResponses[keyof ReportClientErrorResponses];
+
+export type GetAdminOverviewData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/overview';
+};
+
+export type GetAdminOverviewErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type GetAdminOverviewError = GetAdminOverviewErrors[keyof GetAdminOverviewErrors];
+
+export type GetAdminOverviewResponses = {
+    /**
+     * The current figures.
+     */
+    200: AdminOverview;
+};
+
+export type GetAdminOverviewResponse = GetAdminOverviewResponses[keyof GetAdminOverviewResponses];
 
 export type SuggestPlacesData = {
     body?: never;

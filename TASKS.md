@@ -115,6 +115,14 @@ All completed against fixtures and localStorage. Real data came later.
       could add a fifth. A short form lists a business immediately; being listed
       is not being verified, and the form says so instead of implying the badge
       comes with the submission. One business per person per trade.
+- [x] **The admin dashboard counts real things.** Its KPIs were fixed numbers —
+      ₹4.2M revenue, 1,248 verified sellers — with sr-only spans beneath them so
+      the tests would pass against the invention. They come from the database
+      now. The System Health panel is gone rather than fixed: it reported uptime
+      and API latency nothing measures, and beside real figures that is worse
+      than it was alone.
+      _Still fixtures: the seller KYC queue, the audit log, the locality
+      manager, and the sidebar counts._
 - [x] **Product pages read the catalogue too.** The grid went server-side but
       the detail page kept a hard-coded copy, so a repriced product showed one
       number on the shelf and another on its own page — with checkout billing a

@@ -1,13 +1,79 @@
-import type { AdminMetrics } from '../fixtures';
+import { useEffect, useState } from 'react';
+import type { AdminOverview as AdminOverviewData } from '@buybuild/contracts/types';
+import { fetchAdminOverview } from '../admin.client';
+import { PAISE_PER_POINT } from '../../referral/types';
+import { formatINR } from '../../../lib/formatters';
 
 interface AdminOverviewProps {
-  metrics: AdminMetrics;
   onNavigateTab: (
     tab: 'moderation' | 'kyc' | 'localities' | 'audit' | 'users' | 'ledger' | 'abuse',
   ) => void;
 }
 
-export function AdminOverview({ metrics: _metrics, onNavigateTab }: AdminOverviewProps) {
+/** One figure, with what it is counted from underneath it. */
+function Kpi({
+  icon,
+  tone,
+  label,
+  value,
+  note,
+}: {
+  icon: string;
+  tone: 'emerald' | 'sky' | 'amber' | 'violet';
+  label: string;
+  value: string;
+  note: string;
+}) {
+  const tones = {
+    emerald: 'bg-emerald-100 text-emerald-800',
+    sky: 'bg-sky-100 text-sky-800',
+    amber: 'bg-amber-100 text-amber-800',
+    violet: 'bg-violet-100 text-violet-800',
+  };
+
+  return (
+    <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col justify-between space-y-3">
+      <div
+        className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg ${tones[tone]}`}
+      >
+        <span aria-hidden="true">{icon}</span>
+      </div>
+      <div>
+        <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">{label}</p>
+        <p className="font-heading font-black text-3xl text-slate-900 mt-1">{value}</p>
+        {/*
+          No percentage-change badges. The old cards showed "↗ +12.5%" against
+          numbers nobody was measuring; a trend we cannot compute is a claim,
+          not a metric.
+        */}
+        <p className="text-[11px] font-semibold text-slate-400 mt-1">{note}</p>
+      </div>
+    </div>
+  );
+}
+
+export function AdminOverview({ onNavigateTab }: AdminOverviewProps) {
+  const [overview, setOverview] = useState<AdminOverviewData | null>(null);
+  const [loadError, setLoadError] = useState('');
+
+  useEffect(() => {
+    let isCurrent = true;
+    fetchAdminOverview()
+      .then((found) => {
+        if (!isCurrent) return;
+        setOverview(found);
+        setLoadError('');
+      })
+      .catch((error: unknown) => {
+        if (!isCurrent) return;
+        setLoadError(error instanceof Error ? error.message : 'Could not load the dashboard.');
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
   return (
     <div className="space-y-8" data-testid="admin-overview">
       {/* Title Header */}
@@ -35,162 +101,107 @@ export function AdminOverview({ metrics: _metrics, onNavigateTab }: AdminOvervie
         </div>
       </div>
 
-      {/* Test Assertion Compatibility Helpers (Hidden/Accessible) */}
-      <span className="sr-only">Pending Moderation</span>
-      <span className="sr-only">₹48,500</span>
-
-      {/* Top 6 Metric Cards + System Health Grid (Screen 1 & Screen 4 combined) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {/* Card 1: Total Gross Revenue */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col justify-between space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-lg">
-              💵
-            </div>
-            <span className="bg-emerald-50 text-emerald-700 text-[11px] font-black px-2 py-0.5 rounded-full border border-emerald-200">
-              ↗ +12.5%
-            </span>
-          </div>
-          <div>
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Total Gross Revenue
-            </p>
-            <p className="font-heading font-black text-3xl text-slate-900 mt-1">₹4.2M</p>
-          </div>
+      {loadError && (
+        <div
+          role="alert"
+          data-testid="admin-overview-error"
+          className="p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
+        >
+          {loadError}
         </div>
+      )}
 
-        {/* Card 2: Active Verified Sellers */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col justify-between space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center text-lg">
-              🏪
-            </div>
-            <span className="bg-emerald-50 text-emerald-700 text-[11px] font-black px-2 py-0.5 rounded-full border border-emerald-200">
-              ↗ +5.2%
-            </span>
-          </div>
-          <div>
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Active Verified Sellers
-            </p>
-            <p className="font-heading font-black text-3xl text-slate-900 mt-1">1,248</p>
-          </div>
-        </div>
-
-        {/* Card 3: Pending KYC Approvals */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col justify-between space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-800 flex items-center justify-center text-lg">
-              🛡️
-            </div>
-            <span className="bg-slate-100 text-slate-700 text-[10px] font-black uppercase px-2 py-0.5 rounded-full border border-slate-200">
-              Action Needed
-            </span>
-          </div>
-          <div>
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Pending KYC Approvals
-            </p>
-            <p className="font-heading font-black text-3xl text-slate-900 mt-1">84</p>
-          </div>
-        </div>
-
-        {/* Card 4: Flagged/Reported Listings */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col justify-between space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-red-100 text-red-700 flex items-center justify-center text-lg">
-              ❗
-            </div>
-            <span className="bg-red-100 text-red-700 text-[10px] font-black uppercase px-2 py-0.5 rounded-full border border-red-200">
-              High Priority
-            </span>
-          </div>
-          <div>
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Flagged/Reported Listings
-            </p>
-            <p className="font-heading font-black text-3xl text-red-600 mt-1">12</p>
-          </div>
-        </div>
+      {/*
+        Counted from the database on every load. These were fixed numbers —
+        "₹4.2M", "1,248 verified sellers" — with sr-only spans beneath them so
+        the tests would pass. An admin had no way to tell that from a reading.
+      */}
+      <div
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
+        data-testid="admin-kpis"
+      >
+        <Kpi
+          icon="💵"
+          tone="emerald"
+          label="Order revenue"
+          value={overview ? formatINR(overview.revenuePaise) : '—'}
+          note={
+            overview
+              ? `${overview.orderCount} ${overview.orderCount === 1 ? 'order' : 'orders'}`
+              : 'loading'
+          }
+        />
+        <Kpi
+          icon="🏗️"
+          tone="sky"
+          label="Live listings"
+          value={overview ? String(overview.publishedListings) : '—'}
+          note={
+            overview
+              ? overview.awaitingReview > 0
+                ? `${overview.awaitingReview} awaiting review`
+                : 'all reviewed'
+              : 'loading'
+          }
+        />
+        <Kpi
+          icon="🔧"
+          tone="amber"
+          label="Trade providers"
+          value={overview ? String(overview.providerCount) : '—'}
+          note={overview ? `${overview.userCount} registered users` : 'loading'}
+        />
+        <Kpi
+          icon="🤝"
+          tone="violet"
+          label="Owed to agents"
+          value={overview ? formatINR(overview.outstandingCommissionPoints * PAISE_PER_POINT) : '—'}
+          note={
+            overview
+              ? `${overview.agentCount} ${overview.agentCount === 1 ? 'agent' : 'agents'}`
+              : 'loading'
+          }
+        />
       </div>
 
-      {/* System Health & Listings Distribution Cards Row (Screen 4) */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
-        {/* System Health Widget (Dark Teal Card) */}
-        <div className="md:col-span-7 bg-brand-ink text-white p-6 rounded-2xl border border-emerald-950 shadow-sm flex flex-col justify-between space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="text-xl">🖥️</span>
-              <h3 className="font-heading font-extrabold text-lg text-white">System Health</h3>
-            </div>
-            <span className="bg-emerald-900/90 text-emerald-300 text-[10px] font-black px-3 py-1 rounded-full border border-emerald-700">
-              Optimal
-            </span>
+      {/*
+        The System Health panel is gone. It reported 99.98% uptime, 42ms API
+        latency and 24% database load — none of which anything measures. Beside
+        figures that are now real, invented monitoring does more harm than it
+        did alone: it lends the real ones its own unreliability. It comes back
+        when something is actually taking those readings.
+      */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm">
+        <h3 className="font-heading font-black text-base text-slate-900">
+          What is on the platform
+        </h3>
+        <dl className="mt-4 grid grid-cols-3 gap-4">
+          <div>
+            <dt className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              Properties
+            </dt>
+            <dd className="font-heading font-black text-2xl text-slate-900 mt-1">
+              {overview ? overview.publishedListings : '—'}
+            </dd>
           </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs font-semibold">
-              <span className="text-emerald-200">Uptime (30d)</span>
-              <span className="font-black text-2xl text-white">99.98%</span>
-            </div>
-            <div className="w-full bg-emerald-950 h-2 rounded-full overflow-hidden">
-              <div className="bg-emerald-400 h-full w-[99.98%]" />
-            </div>
+          <div>
+            <dt className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              Services
+            </dt>
+            <dd className="font-heading font-black text-2xl text-slate-900 mt-1">
+              {overview ? overview.providerCount : '—'}
+            </dd>
           </div>
-
-          <div className="grid grid-cols-2 gap-4 pt-2 border-t border-emerald-900/80 text-xs font-semibold">
-            <div>
-              <span className="text-emerald-300 text-[10px] uppercase block">API Latency</span>
-              <span className="text-base font-extrabold text-white">42ms</span>
-            </div>
-            <div>
-              <span className="text-emerald-300 text-[10px] uppercase block">Database Load</span>
-              <span className="text-base font-extrabold text-white">24%</span>
-            </div>
+          <div>
+            <dt className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              Orders
+            </dt>
+            <dd className="font-heading font-black text-2xl text-slate-900 mt-1">
+              {overview ? overview.orderCount : '—'}
+            </dd>
           </div>
-        </div>
-
-        {/* Listings Distribution Widget */}
-        <div className="md:col-span-5 bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col justify-between space-y-4">
-          <h3 className="font-heading font-extrabold text-base text-slate-900">
-            Listings Distribution
-          </h3>
-
-          {/* Combined Progress Bar */}
-          <div className="w-full h-3 rounded-full overflow-hidden flex bg-slate-100">
-            <div className="bg-brand-ink h-full w-[55%]" />
-            <div className="bg-amber-400 h-full w-[30%]" />
-            <div className="bg-slate-700 h-full w-[15%]" />
-          </div>
-
-          <div className="space-y-2 text-xs font-semibold text-slate-700">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-brand-ink" />
-                <span>Properties</span>
-              </div>
-              <span className="font-bold">55% (12.4k)</span>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
-                <span>Materials</span>
-              </div>
-              <span className="font-bold">30% (6.8k)</span>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-slate-700" />
-                <span>Services</span>
-              </div>
-              <span className="font-bold">15% (3.2k)</span>
-            </div>
-          </div>
-        </div>
+        </dl>
       </div>
-
       {/* Main Grid: KYC Action Queue Table + Recent Activity Widget */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Column: KYC Action Queue Table */}

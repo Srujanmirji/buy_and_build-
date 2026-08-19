@@ -1,0 +1,20 @@
+import { Router } from 'express';
+
+import type { IdentityService } from '../identity/identity.service.js';
+import { readSessionCookie } from '../identity/session-cookie.js';
+import type { AdminRepository } from './admin.repository.js';
+
+type Identity = Pick<IdentityService, 'requireAdmin'>;
+
+/** Admin-gated server-side. Hiding the tab only ever hid the tab. */
+export function createAdminRouter(repository: AdminRepository, identity: Identity): Router {
+  const router = Router();
+
+  router.get('/overview', async (request, response) => {
+    await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+
+    response.status(200).json(await repository.getOverview());
+  });
+
+  return router;
+}

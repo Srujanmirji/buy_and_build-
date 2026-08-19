@@ -21,6 +21,8 @@ const CATALOGUE = [
   sku('mat-104', 'CenturyPly Club Prime BWP Plywood (19mm)', 125000),
 ];
 
+vi.mock('../features/admin/admin.client', () => ({ fetchAdminOverview: vi.fn() }));
+
 vi.mock('../features/services/providers.search', () => ({ searchProviders: vi.fn() }));
 
 const LIVE_PROVIDER = {
@@ -75,17 +77,32 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     signInAsAdmin();
   });
 
-  it('renders /admin overview page with system KPIs and formatted revenue in INR', async () => {
+  it('renders /admin overview from the figures the server counted', async () => {
+    // This used to assert on "₹48,500" — a number the component had hard-coded,
+    // with an sr-only span underneath so this test would find it. It now
+    // asserts that what the server counted is what appears.
+    const { fetchAdminOverview } = await import('../features/admin/admin.client');
+    vi.mocked(fetchAdminOverview).mockResolvedValue({
+      userCount: 9,
+      publishedListings: 8,
+      awaitingReview: 1,
+      providerCount: 4,
+      orderCount: 2,
+      revenuePaise: 1760800,
+      agentCount: 1,
+      outstandingCommissionPoints: 3600,
+    });
+
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/admin'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
+
     expect(await screen.findByTestId('admin-page')).toBeInTheDocument();
-    expect(screen.getByTestId('admin-overview')).toBeInTheDocument();
-    expect(screen.getByText('Pending Moderation')).toBeInTheDocument();
-    // Revenue formatted from 4850000 paise -> ₹48,500
-    expect(screen.getByText('₹48,500')).toBeInTheDocument();
+    expect(await screen.findByTestId('admin-kpis')).toBeInTheDocument();
+    expect(await screen.findByText('₹17,608')).toBeInTheDocument();
+    expect(screen.getByText('1 awaiting review')).toBeInTheDocument();
   });
 
   it('switches tabs on /admin route and moderates a listing through the API', async () => {

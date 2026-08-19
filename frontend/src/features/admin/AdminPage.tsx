@@ -12,7 +12,6 @@ import { AbuseQueueView } from './components/AbuseQueueView';
 import { AdsManagerView } from './components/AdsManagerView';
 import { useAdsStore } from '../../lib/adsStore';
 import {
-  mockAdminMetrics,
   mockKycQueue,
   mockLocalities,
   mockAuditLogs,
@@ -179,7 +178,6 @@ export function AdminPage() {
         <main className="p-6 md:p-8 flex-1">
           {currentTab === 'overview' && (
             <AdminOverview
-              metrics={mockAdminMetrics}
               onNavigateTab={(tab) => handleTabChange(tab as AdminTab)}
             />
           )}

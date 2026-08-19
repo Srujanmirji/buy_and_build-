@@ -442,6 +442,23 @@ export const zClientErrorReport = z.object({
     description: 'No user id, no query string and no form values. A stack trace is quite enough of someone\'s session to be handling carefully.'
 });
 
+export const zAdminOverview = z.object({
+    userCount: z.int(),
+    publishedListings: z.int(),
+    awaitingReview: z.int().register(z.globalRegistry, {
+        description: 'Live but not yet checked — the queue an admin works through.'
+    }),
+    providerCount: z.int(),
+    orderCount: z.int(),
+    revenuePaise: z.int().register(z.globalRegistry, {
+        description: 'Integer paise, summed from what customers were actually billed.'
+    }),
+    agentCount: z.int(),
+    outstandingCommissionPoints: z.int().register(z.globalRegistry, {
+        description: 'The ledger balance owed to agents, in points.'
+    })
+});
+
 export const zPlace = z.object({
     pincode: z.string(),
     district: z.string(),
@@ -773,6 +790,11 @@ export const zReportClientErrorBody = zClientErrorReport;
 export const zReportClientErrorResponse = z.void().register(z.globalRegistry, {
     description: 'Recorded, or quietly discarded. The caller is not told which.'
 });
+
+/**
+ * The current figures.
+ */
+export const zGetAdminOverviewResponse = zAdminOverview;
 
 export const zSuggestPlacesQuery = z.object({
     q: z.string().max(80)
