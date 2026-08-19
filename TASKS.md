@@ -115,6 +115,10 @@ All completed against fixtures and localStorage. Real data came later.
       could add a fifth. A short form lists a business immediately; being listed
       is not being verified, and the form says so instead of implying the badge
       comes with the submission. One business per person per trade.
+- [x] **Product pages read the catalogue too.** The grid went server-side but
+      the detail page kept a hard-coded copy, so a repriced product showed one
+      number on the shelf and another on its own page — with checkout billing a
+      third. A product added by an admin also had no detail page at all.
 - [x] **Materials browse from the catalogue.** The page reads the same rows
       checkout bills from, so a price change is one UPDATE rather than a code
       change, and the shelf can no longer disagree with the invoice. Images,
