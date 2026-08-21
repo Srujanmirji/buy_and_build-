@@ -8,12 +8,25 @@ import { AgentPropertyFormPage } from '../features/agent/pages/AgentPropertyForm
 import { AgentPropertyPreviewPage } from '../features/agent/pages/AgentPropertyPreviewPage';
 import { AgentService } from '../features/agent/agentService';
 import { AgentPropertyService } from '../features/agent/agentPropertyService';
+import { setSession } from '../lib/sessionStore';
 
 // The listings page reads from the API now; in jsdom nothing answers it.
 vi.mock('../features/listings/listings.client', () => ({
   fetchMyListings: vi.fn(),
   submitListing: vi.fn(),
 }));
+
+/**
+ * The workspace guard asks the server whether this account is an approved
+ * agent. It used to read localStorage, which is why these tests set an
+ * application status — that no longer opens anything.
+ */
+vi.mock('../features/agent/agent.client', () => ({ fetchAgentStanding: vi.fn() }));
+
+const APPROVED = {
+  isAgent: true, isApproved: true, isRemoved: false,
+  agentCode: 'BNBLIVE1', agentName: 'Rajesh Kumar',
+};
 
 const SERVER_LISTING = {
   id: 'listing-1',
@@ -34,13 +47,16 @@ const SERVER_LISTING = {
 };
 
 describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     localStorage.clear();
-    // Default to approved application state for workspace access tests
+    // A signed-in account, and a server that says it is an approved agent.
+    setSession({ id: 'user-1', name: 'Rajesh Kumar', isOnboarded: true } as never, 'buyer');
+    const { fetchAgentStanding } = await import('../features/agent/agent.client');
+    vi.mocked(fetchAgentStanding).mockResolvedValue(APPROVED);
     AgentService.forceStatus('approved');
   });
 
-  it('allows access to Agent Workspace for approved application state', () => {
+  it('allows access to Agent Workspace for approved application state', async () => {
     render(
       <MemoryRouter initialEntries={['/agent/dashboard']}>
         <Routes>
@@ -56,12 +72,19 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('heading', { name: /Welcome back,/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Welcome back,/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /\+ Add New Property/i })).toBeInTheDocument();
   });
 
-  it('redirects unapproved application status (e.g. submitted) to application-status', () => {
+  it('sends an account that is not an approved agent somewhere it can act', async () => {
+    // Setting a localStorage status no longer opens anything; the server
+    // decides, and here it says the application is still waiting.
     AgentService.forceStatus('submitted');
+    const { fetchAgentStanding } = await import('../features/agent/agent.client');
+    vi.mocked(fetchAgentStanding).mockResolvedValue({
+      isAgent: true, isApproved: false, isRemoved: false,
+      agentCode: null, agentName: null,
+    });
 
     render(
       <MemoryRouter initialEntries={['/agent/dashboard']}>
@@ -79,10 +102,39 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('STATUS_PAGE_MOCK')).toBeInTheDocument();
+    expect(await screen.findByTestId('agent-access-blocked')).toBeInTheDocument();
+    expect(screen.getByText(/still being reviewed/i)).toBeInTheDocument();
   });
 
-  it('displays New-Agent empty dashboard when property count is 0', () => {
+  it('will not open the workspace for a browser that just claims to be an agent', async () => {
+    // The old guard read localStorage, so one key in DevTools was enough.
+    AgentService.forceStatus('approved');
+    const { fetchAgentStanding } = await import('../features/agent/agent.client');
+    vi.mocked(fetchAgentStanding).mockResolvedValue({
+      isAgent: false, isApproved: false, isRemoved: false,
+      agentCode: null, agentName: null,
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/agent/dashboard']}>
+        <Routes>
+          <Route
+            path="/agent/dashboard"
+            element={
+              <AgentWorkspaceGuard>
+                <AgentDashboardPage />
+              </AgentWorkspaceGuard>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByTestId('agent-access-blocked')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Welcome back,/i })).not.toBeInTheDocument();
+  });
+
+  it('displays New-Agent empty dashboard when property count is 0', async () => {
     AgentPropertyService.saveProperties([]);
 
     render(
@@ -100,7 +152,7 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
       </MemoryRouter>,
     );
 
-    expect(screen.getByTestId('dashboard-new-agent-empty')).toBeInTheDocument();
+    expect(await screen.findByTestId('dashboard-new-agent-empty')).toBeInTheDocument();
     expect(screen.getByText(/Welcome to Your Agent Workspace!/i)).toBeInTheDocument();
   });
 
@@ -183,7 +235,7 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
     expect(screen.queryByText(/You have not posted anything yet/i)).not.toBeInTheDocument();
   });
 
-  it('renders Add Property Wizard (10 Steps) and auto-saves draft', () => {
+  it('renders Add Property Wizard (10 Steps) and auto-saves draft', async () => {
     render(
       <MemoryRouter initialEntries={['/agent/listings/new']}>
         <Routes>
@@ -199,14 +251,14 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/1. Listing Purpose & Property Type/i)).toBeInTheDocument();
+    expect(await screen.findByText(/1. Listing Purpose & Property Type/i)).toBeInTheDocument();
     const nextBtn = screen.getByRole('button', { name: /Next Step →/i });
     fireEvent.click(nextBtn);
 
     expect(screen.getByText(/2. Basic Property Details/i)).toBeInTheDocument();
   });
 
-  it('renders Listing Preview without exposing private documents or booking actions', () => {
+  it('renders Listing Preview without exposing private documents or booking actions', async () => {
     render(
       <MemoryRouter initialEntries={['/agent/listings/prop-101/preview']}>
         <Routes>
@@ -223,7 +275,7 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
     );
 
     expect(
-      screen.getByText(/PREVIEW MODE — This is a preview of your listing/i),
+      await screen.findByText(/PREVIEW MODE — This is a preview of your listing/i),
     ).toBeInTheDocument();
     expect(screen.getByText(/Luxury 3 BHK Apartment in Banjara Hills/i)).toBeInTheDocument();
 

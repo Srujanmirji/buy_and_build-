@@ -1,4 +1,5 @@
 import type {
+  AgentStanding,
   ReferralAdminAgent,
   ReferralAdminOverview,
   ReferralSettings,
@@ -17,6 +18,7 @@ type Repository = Pick<
   ReferralRepository,
   | 'createWithdrawal'
   | 'findAgentByCode'
+  | 'findAgentByUserId'
   | 'findBalanceByUserId'
   | 'findPendingWithdrawal'
   | 'getFullSettings'
@@ -69,6 +71,30 @@ export class ReferralService {
     if (!agent.isApproved) return { isUsable: false, agentName: null, reason: 'not_approved' };
 
     return { isUsable: true, agentName: agent.agentName, reason: null };
+  }
+
+  /**
+   * Whether this account may use the agent workspace.
+   *
+   * Deliberately a 200 with isAgent:false rather than a 404. The caller is
+   * asking a question about itself, and "no" is an answer — the guard needs to
+   * tell "not an agent" apart from "the request failed", because those lead
+   * somewhere different for the person waiting.
+   */
+  async getAgentStanding(userId: string): Promise<AgentStanding> {
+    const agent = await this.repository.findAgentByUserId(userId);
+
+    if (!agent) {
+      return { isAgent: false, isApproved: false, isRemoved: false, agentCode: null, agentName: null };
+    }
+
+    return {
+      isAgent: true,
+      isApproved: agent.isApproved,
+      isRemoved: agent.isRemoved,
+      agentCode: agent.code,
+      agentName: agent.agentName,
+    };
   }
 
   async getSummaryForUser(userId: string): Promise<ReferralSummary> {

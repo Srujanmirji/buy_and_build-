@@ -248,6 +248,28 @@ paths:
         '409':
           $ref: '#/components/responses/WithdrawalNotAllowed'
 
+  /v1/referral/agents/me:
+    get:
+      tags:
+        - Referral
+      operationId: getMyAgentStanding
+      summary: Whether the signed-in account may use the agent workspace
+      description: >-
+        A question, not an assertion — an account that is not an agent is a 200
+        with `isAgent: false`, not a 404. The agent workspace guard asks this
+        instead of trusting the browser's own copy of an application.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: This account's standing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentStanding'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
   /v1/referral/codes/{agentCode}:
     get:
       tags:
@@ -1343,6 +1365,22 @@ components:
           type: boolean
         isRedemptionBlocked:
           type: boolean
+
+    AgentStanding:
+      type: object
+      additionalProperties: false
+      required:
+        - isAgent
+        - isApproved
+        - isRemoved
+      properties:
+        isAgent:
+          type: boolean
+          description: Whether an agent record exists for this account at all.
+        isApproved: { type: boolean }
+        isRemoved: { type: boolean }
+        agentCode: { type: string, nullable: true }
+        agentName: { type: string, nullable: true }
 
     ReferralCodeCheck:
       type: object

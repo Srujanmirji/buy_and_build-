@@ -28,21 +28,20 @@ describe('Real Estate Agent Onboarding Journey', () => {
     expect(screen.getByRole('button', { name: /Become an Agent/i })).toBeInTheDocument();
   });
 
-  it('renders Agent Login Page (/agent/login) with account reuse message', () => {
+  it('sends /agent/login to the ordinary sign-in rather than authenticating on its own', () => {
+    // The page used to take a phone or an email, ignore both, and walk into
+    // agent onboarding — it authenticated nobody. An agent is a person with a
+    // Buy N Build account, not a separate kind of login.
     render(
       <MemoryRouter initialEntries={['/agent/login']}>
         <Routes>
           <Route path="/agent/login" element={<AgentLoginPage />} />
+          <Route path="/auth" element={<div>THE REAL SIGN IN</div>} />
         </Routes>
       </MemoryRouter>,
     );
 
-    expect(
-      screen.getByText(
-        /Your existing Buy & Build account can also be used for your Agent application/i,
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Continue with Mobile/i })).toBeInTheDocument();
+    expect(screen.getByText('THE REAL SIGN IN')).toBeInTheDocument();
   });
 
   it('renders Step 1 (Agent Type) in Onboarding Shell with 6 subtype options', () => {

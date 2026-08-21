@@ -175,6 +175,17 @@ export type ReferralAdminAgent = {
     isRedemptionBlocked: boolean;
 };
 
+export type AgentStanding = {
+    /**
+     * Whether an agent record exists for this account at all.
+     */
+    isAgent: boolean;
+    isApproved: boolean;
+    isRemoved: boolean;
+    agentCode?: string | null;
+    agentName?: string | null;
+};
+
 export type ReferralCodeCheck = {
     isUsable: boolean;
     /**
@@ -718,6 +729,31 @@ export type RequestWithdrawalResponses = {
 };
 
 export type RequestWithdrawalResponse = RequestWithdrawalResponses[keyof RequestWithdrawalResponses];
+
+export type GetMyAgentStandingData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/referral/agents/me';
+};
+
+export type GetMyAgentStandingErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type GetMyAgentStandingError = GetMyAgentStandingErrors[keyof GetMyAgentStandingErrors];
+
+export type GetMyAgentStandingResponses = {
+    /**
+     * This account's standing.
+     */
+    200: AgentStanding;
+};
+
+export type GetMyAgentStandingResponse = GetMyAgentStandingResponses[keyof GetMyAgentStandingResponses];
 
 export type CheckReferralCodeData = {
     body?: never;

@@ -221,6 +221,16 @@ export const zReferralAdminAgent = z.object({
     isRedemptionBlocked: z.boolean()
 });
 
+export const zAgentStanding = z.object({
+    isAgent: z.boolean().register(z.globalRegistry, {
+        description: 'Whether an agent record exists for this account at all.'
+    }),
+    isApproved: z.boolean(),
+    isRemoved: z.boolean(),
+    agentCode: z.string().nullish(),
+    agentName: z.string().nullish()
+});
+
 export const zReferralCodeCheck = z.object({
     isUsable: z.boolean(),
     agentName: z.string().nullish(),
@@ -623,6 +633,11 @@ export const zGetMyReferralSummaryResponse = zReferralSummary;
  * The withdrawal request was recorded.
  */
 export const zRequestWithdrawalResponse = zWithdrawalRequest;
+
+/**
+ * This account's standing.
+ */
+export const zGetMyAgentStandingResponse = zAgentStanding;
 
 export const zCheckReferralCodePath = z.object({
     agentCode: z.string().max(32)

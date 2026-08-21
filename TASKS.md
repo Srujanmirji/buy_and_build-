@@ -115,6 +115,12 @@ All completed against fixtures and localStorage. Real data came later.
       could add a fifth. A short form lists a business immediately; being listed
       is not being verified, and the form says so instead of implying the badge
       comes with the submission. One business per person per trade.
+- [x] **Agents sign in like everybody else.** The agent login authenticated
+      nobody — it took a phone or an email, ignored both, and walked into the
+      workspace; the comment in it said "Integrated mock auth entry". The guard
+      behind it read localStorage, so one key in DevTools opened the dashboard,
+      earnings and listings. It asks the server now, and /agent/login hands over
+      to the ordinary phone OTP sign-in.
 - [x] **The admin dashboard counts real things.** Its KPIs were fixed numbers —
       ₹4.2M revenue, 1,248 verified sellers — with sr-only spans beneath them so
       the tests would pass against the invention. They come from the database
