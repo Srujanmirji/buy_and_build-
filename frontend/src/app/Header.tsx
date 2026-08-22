@@ -142,7 +142,7 @@ export function Header() {
                 size="sm"
                 className="text-sm font-semibold text-on-surface-variant hover:text-primary"
               >
-                {session.user.name.split(' ')[0]}
+                {session.user.name?.split(' ')[0] ?? 'Account'}
               </Button>
             </Link>
           ) : (

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { router } from '../routes/router';
 import { signInAsAdmin } from './sessionTestUtils';
+import { fetchAuditLog } from '../features/admin/admin.client';
 
 // The moderation queue reads from the API now, so this route needs the client
 // stubbed — in jsdom there is no server to answer it.
@@ -21,10 +22,9 @@ const CATALOGUE = [
   sku('mat-104', 'CenturyPly Club Prime BWP Plywood (19mm)', 125000),
 ];
 
-vi.mock('../features/admin/admin.client', () => ({
-  fetchAdminOverview: vi.fn(),
-  fetchKycQueue: vi.fn(),
-}));
+// Auto-mocked: every export becomes a vi.fn(). Listing them by hand meant a
+// new export silently arrived as `undefined` and crashed the component.
+vi.mock('../features/admin/admin.client');
 
 vi.mock('../features/services/providers.search', () => ({ searchProviders: vi.fn() }));
 
@@ -74,6 +74,9 @@ const LIVE_LISTING = {
 
 describe('Task 06 — Admin Portal & Detail Experiences', () => {
   beforeEach(() => {
+    // The overview's activity panel reads the audit log; without this it
+    // would call an unconfigured auto-mock and get undefined back.
+    vi.mocked(fetchAuditLog).mockResolvedValue([]);
     localStorage.clear();
     // /admin is behind RequireAuth role="admin"; without a session the guard
     // correctly redirects and none of these assertions can run.

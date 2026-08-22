@@ -772,6 +772,32 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /v1/admin/audit-log:
+    get:
+      tags:
+        - Admin
+      operationId: getAuditLog
+      summary: What admins have done
+      description: >-
+        Requires the admin role. Append-only in the database — a correction is a
+        new entry, never a rewrite — because a log the people it records can
+        edit is not a log.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Recent entries, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuditEntry'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /v1/admin/kyc-queue:
     get:
       tags:
@@ -1865,6 +1891,31 @@ components:
           maxLength: 200
           description: Route path only — query strings can carry what the user typed.
         componentStack: { type: string, maxLength: 4000 }
+
+    AuditEntry:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - action
+        - subjectType
+        - subjectId
+        - createdAt
+        - actorPhone
+      properties:
+        id: { type: string, format: uuid }
+        action:
+          type: string
+          description: A stable verb, e.g. withdrawal.paid or listing.kept.
+        subjectType: { type: string }
+        subjectId: { type: string }
+        detail:
+          type: object
+          additionalProperties: true
+          description: What mattered for that action — an amount, a decision, a before and after.
+        actorName: { type: string, nullable: true }
+        actorPhone: { type: string }
+        createdAt: { type: string, format: date-time }
 
     KycApplication:
       type: object

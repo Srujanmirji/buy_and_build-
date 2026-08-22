@@ -57,6 +57,13 @@
       "when": 1787371218165,
       "tag": "0007_ambiguous_marten_broadcloak",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1787372298767,
+      "tag": "0008_sweet_mathemanic",
+      "breakpoints": true
     }
   ]
 }

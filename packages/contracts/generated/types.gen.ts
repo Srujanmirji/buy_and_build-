@@ -369,6 +369,25 @@ export type ClientErrorReport = {
     componentStack?: string;
 };
 
+export type AuditEntry = {
+    id: string;
+    /**
+     * A stable verb, e.g. withdrawal.paid or listing.kept.
+     */
+    action: string;
+    subjectType: string;
+    subjectId: string;
+    /**
+     * What mattered for that action — an amount, a decision, a before and after.
+     */
+    detail?: {
+        [key: string]: unknown;
+    };
+    actorName?: string | null;
+    actorPhone: string;
+    createdAt: string;
+};
+
 export type KycApplication = {
     id: string;
     referenceNumber: string;
@@ -1293,6 +1312,35 @@ export type GetAdminOverviewResponses = {
 };
 
 export type GetAdminOverviewResponse = GetAdminOverviewResponses[keyof GetAdminOverviewResponses];
+
+export type GetAuditLogData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/audit-log';
+};
+
+export type GetAuditLogErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type GetAuditLogError = GetAuditLogErrors[keyof GetAuditLogErrors];
+
+export type GetAuditLogResponses = {
+    /**
+     * Recent entries, newest first.
+     */
+    200: Array<AuditEntry>;
+};
+
+export type GetAuditLogResponse = GetAuditLogResponses[keyof GetAuditLogResponses];
 
 export type GetKycQueueData = {
     body?: never;

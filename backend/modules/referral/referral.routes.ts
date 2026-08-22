@@ -82,14 +82,15 @@ export function createReferralRouter(referral: Referral, identity: Identity): Ro
   });
 
   router.patch('/admin/agents/:agentCode', async (request, response) => {
-    await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+    // Who is doing this, not just whether they may — the audit log records it.
+    const admin = await identity.requireAdmin(readSessionCookie(request.get('cookie')));
     const parsed = zUpdateReferralAgentRequest.safeParse(request.body);
 
     if (!parsed.success) {
       throw new BadRequestError('INVALID_REQUEST_BODY', 'Provide isRedemptionBlocked or isRemoved');
     }
 
-    response.status(200).json(await referral.updateAgent(request.params.agentCode, parsed.data));
+    response.status(200).json(await referral.updateAgent(request.params.agentCode, parsed.data, admin.id));
   });
 
   router.patch('/admin/withdrawals/:withdrawalId', async (request, response) => {

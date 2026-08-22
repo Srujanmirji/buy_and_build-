@@ -15,7 +15,6 @@ import { AdsManagerView } from './components/AdsManagerView';
 import { useAdsStore } from '../../lib/adsStore';
 import {
   mockLocalities,
-  mockAuditLogs,
 } from './fixtures';
 
 type AdminTab =
@@ -232,7 +231,7 @@ export function AdminPage() {
 
           {currentTab === 'localities' && <LocalityManager localities={mockLocalities} />}
 
-          {currentTab === 'audit' && <AuditLogView logs={mockAuditLogs} />}
+          {currentTab === 'audit' && <AuditLogView />}
         </main>
       </div>
     </div>

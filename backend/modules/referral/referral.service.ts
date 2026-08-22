@@ -1,3 +1,4 @@
+import type { AuditRepository } from '../admin/audit.repository.js';
 import type {
   AgentStanding,
   ReferralAdminAgent,
@@ -53,7 +54,15 @@ export function withdrawalBlockedReason(
 }
 
 export class ReferralService {
-  constructor(private readonly repository: Repository) {}
+  /**
+   * The audit recorder is optional so every existing test that builds this
+   * service with a bare repository keeps working — and so a missing recorder
+   * can never stop a payout being settled.
+   */
+  constructor(
+    private readonly repository: Repository,
+    private readonly audit?: Pick<AuditRepository, 'record'>,
+  ) {}
 
   /**
    * Whether a referral code can be used, for the input a seller types into.
@@ -187,18 +196,41 @@ export class ReferralService {
     patch: UpdateReferralSettingsRequest,
     adminUserId: string,
   ): Promise<ReferralSettings> {
-    return this.repository.updateSettings(patch, adminUserId);
+    const before = await this.repository.getSettings();
+    const settings = await this.repository.updateSettings(patch, adminUserId);
+
+    // Recorded with what it was as well as what it became: "threshold changed"
+    // answers nothing six weeks later when an agent asks why they could not
+    // withdraw on a particular day.
+    await this.audit?.record({
+      action: 'referral.settings.changed',
+      actorUserId: adminUserId,
+      detail: { before, after: settings },
+      subjectType: 'referral_settings',
+      subjectId: 'global',
+    });
+
+    return settings;
   }
 
   async updateAgent(
     agentCode: string,
     patch: UpdateReferralAgentRequest,
+    adminUserId: string,
   ): Promise<ReferralAdminAgent> {
     const agent = await this.repository.updateAgent(agentCode, patch);
 
     if (!agent) {
       throw new NotFoundError(`No referral agent with code ${agentCode}`, 'AGENT_NOT_FOUND');
     }
+
+    await this.audit?.record({
+      action: 'referral.agent.changed',
+      actorUserId: adminUserId,
+      detail: { ...patch },
+      subjectType: 'agent',
+      subjectId: agentCode,
+    });
 
     return agent;
   }
@@ -231,6 +263,14 @@ export class ReferralService {
       body.note,
       body.status === 'rejected' ? { agentCode: pending.agentCode, points: pending.points } : null,
     );
+
+    await this.audit?.record({
+      action: `withdrawal.${body.status}`,
+      actorUserId: adminUserId,
+      detail: { agentCode: pending.agentCode, points: pending.points, note: body.note },
+      subjectType: 'withdrawal',
+      subjectId: withdrawalId,
+    });
 
     if (!settled) {
       // Another admin settled it between the read above and this write.

@@ -10,6 +10,7 @@ import { createEstateRouter } from '../modules/estate/estate.routes.js';
 import { createGeoRouter } from '../modules/geo/geo.routes.js';
 import { createAdminRouter } from '../modules/admin/admin.routes.js';
 import { AdminRepository } from '../modules/admin/admin.repository.js';
+import { AuditRepository } from '../modules/admin/audit.repository.js';
 import { createObservabilityRouter } from '../modules/observability/observability.routes.js';
 import { createTradesRouter } from '../modules/trades/trades.routes.js';
 import { TradesRepository } from '../modules/trades/trades.repository.js';
@@ -61,13 +62,16 @@ if (useDevAuthBypass) {
 }
 const identityRouter = createIdentityRouter(identityService);
 
+// One recorder, shared: every admin action lands in the same log.
+const auditRepository = new AuditRepository(database);
+
 const referralRouter = createReferralRouter(
-  new ReferralService(new ReferralRepository(database)),
+  new ReferralService(new ReferralRepository(database), auditRepository),
   identityService,
 );
 
 const estateRouter = createEstateRouter(
-  new EstateService(new EstateRepository(database)),
+  new EstateService(new EstateRepository(database), auditRepository),
   identityService,
 );
 
@@ -92,7 +96,7 @@ createApp(
   geoRouter,
   tradesRouter,
   createObservabilityRouter(logger),
-  createAdminRouter(new AdminRepository(database), identityService),
+  createAdminRouter(new AdminRepository(database), identityService, auditRepository),
 ).listen(
   port,
   () => {

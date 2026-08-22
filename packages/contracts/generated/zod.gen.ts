@@ -452,6 +452,21 @@ export const zClientErrorReport = z.object({
     description: 'No user id, no query string and no form values. A stack trace is quite enough of someone\'s session to be handling carefully.'
 });
 
+export const zAuditEntry = z.object({
+    id: z.uuid(),
+    action: z.string().register(z.globalRegistry, {
+        description: 'A stable verb, e.g. withdrawal.paid or listing.kept.'
+    }),
+    subjectType: z.string(),
+    subjectId: z.string(),
+    detail: z.record(z.string(), z.unknown()).register(z.globalRegistry, {
+        description: 'What mattered for that action — an amount, a decision, a before and after.'
+    }).optional(),
+    actorName: z.string().nullish(),
+    actorPhone: z.string(),
+    createdAt: z.iso.datetime()
+});
+
 export const zKycApplication = z.object({
     id: z.uuid(),
     referenceNumber: z.string(),
@@ -854,6 +869,13 @@ export const zReportClientErrorResponse = z.void().register(z.globalRegistry, {
  * The current figures.
  */
 export const zGetAdminOverviewResponse = zAdminOverview;
+
+/**
+ * Recent entries, newest first.
+ */
+export const zGetAuditLogResponse = z.array(zAuditEntry).register(z.globalRegistry, {
+    description: 'Recent entries, newest first.'
+});
 
 /**
  * Applications awaiting review, oldest first.

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { AdminOverview as AdminOverviewData } from '@buybuild/contracts/types';
-import { fetchAdminOverview } from '../admin.client';
+import type {
+  AdminOverview as AdminOverviewData,
+  AuditEntry,
+} from '@buybuild/contracts/types';
+import { fetchAdminOverview, fetchAuditLog } from '../admin.client';
 import { PAISE_PER_POINT } from '../../referral/types';
 import { formatINR } from '../../../lib/formatters';
 
@@ -323,60 +326,79 @@ export function AdminOverview({ onNavigateTab }: AdminOverviewProps) {
           </div>
         </div>
 
-        {/* Right Column: Recent Activity Feed Widget */}
+        {/* Right Column: the real audit log, most recent first */}
         <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-4">
           <h3 className="font-heading font-extrabold text-lg text-slate-900 border-b border-slate-100 pb-3">
             Recent Admin Activity
           </h3>
-
-          <div className="space-y-4 text-xs font-medium text-slate-600">
-            <div className="flex items-start gap-3">
-              <div className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center text-xs shrink-0 mt-0.5">
-                👤
-              </div>
-              <div>
-                <p className="font-bold text-slate-900">
-                  Sarah Jenkins{' '}
-                  <span className="font-medium text-slate-600">
-                    approved KYC for BuildRight Cement Co.
-                  </span>
-                </p>
-                <p className="text-[10px] text-slate-400 font-semibold mt-0.5">10 mins ago</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="w-7 h-7 rounded-full bg-red-100 text-red-700 flex items-center justify-center text-xs shrink-0 mt-0.5">
-                🚩
-              </div>
-              <div>
-                <p className="font-bold text-slate-900">
-                  System Auto-Moderation{' '}
-                  <span className="font-medium text-slate-600">
-                    suspended listing &quot;Bulk Steel TMT Bars - Suspect Pricing&quot;
-                  </span>
-                </p>
-                <p className="text-[10px] text-slate-400 font-semibold mt-0.5">45 mins ago</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="w-7 h-7 rounded-full bg-teal-100 text-teal-800 flex items-center justify-center text-xs shrink-0 mt-0.5">
-                📁
-              </div>
-              <div>
-                <p className="font-bold text-slate-900">
-                  Admin User{' '}
-                  <span className="font-medium text-slate-600">
-                    added new category &quot;Industrial HVAC Systems&quot;
-                  </span>
-                </p>
-                <p className="text-[10px] text-slate-400 font-semibold mt-0.5">2 hours ago</p>
-              </div>
-            </div>
-          </div>
+          <RecentAdminActivity />
         </div>
       </div>
     </div>
   );
 }
+
+/**
+ * The five most recent admin actions.
+ *
+ * This panel used to name a "Sarah Jenkins" who does not exist, approving a
+ * company that does not exist, on a platform that recorded nothing. It now
+ * reads the same append-only log as the Audit Log tab.
+ */
+function RecentAdminActivity() {
+  const [entries, setEntries] = useState<AuditEntry[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let isCurrent = true;
+    fetchAuditLog()
+      .then((found) => isCurrent && setEntries(found.slice(0, 5)))
+      .catch(() => isCurrent && setFailed(true));
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  if (failed) {
+    return <p className="text-xs font-semibold text-slate-500">Could not load recent activity.</p>;
+  }
+
+  if (entries === null) {
+    return (
+      <p role="status" className="text-xs font-semibold text-slate-500">
+        Loading…
+      </p>
+    );
+  }
+
+  if (entries.length === 0) {
+    return <p className="text-xs font-semibold text-slate-500">No admin actions recorded yet.</p>;
+  }
+
+  return (
+    <ul className="space-y-4 text-xs font-medium text-slate-600">
+      {entries.map((entry) => (
+        <li key={entry.id}>
+          <p className="font-bold text-slate-900">
+            {entry.actorName ?? 'An admin'}{' '}
+            <span className="font-medium text-slate-600">
+              {ACTIVITY_VERB[entry.action] ?? entry.action} ({entry.subjectId})
+            </span>
+          </p>
+          <p className="text-[10px] text-slate-400 font-semibold mt-0.5">
+            {new Date(entry.createdAt).toLocaleString('en-IN')}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const ACTIVITY_VERB: Record<string, string> = {
+  'withdrawal.paid': 'paid a withdrawal',
+  'withdrawal.rejected': 'rejected a withdrawal',
+  'listing.kept': 'kept a listing after review',
+  'listing.taken_down': 'took down a listing',
+  'referral.settings.changed': 'changed referral settings',
+  'referral.agent.changed': 'changed an agent',
+};
