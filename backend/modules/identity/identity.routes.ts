@@ -8,7 +8,7 @@ import { Router, type CookieOptions } from 'express';
 
 import { BadRequestError } from '../../src/http/app-error.js';
 import type { IdentityService } from './identity.service.js';
-import { SESSION_COOKIE, SESSION_COOKIE_OPTIONS, readSessionCookie } from './session-cookie.js';
+import { SESSION_COOKIE, SESSION_COOKIE_OPTIONS, readSessionToken } from './session-cookie.js';
 
 type Service = Pick<
   IdentityService,
@@ -40,13 +40,33 @@ export function createIdentityRouter(service: Service): Router {
       userAgent: request.get('user-agent'),
     });
 
+    /**
+     * A browser never sees the token; an app is given nothing else.
+     *
+     * The HttpOnly cookie is what keeps a script that has gained a foothold on
+     * the site from reading the session and using it somewhere else. A native
+     * app has no such protection to lose and no reliable cookie jar across
+     * restarts, so it receives the token and stores it in the Keychain.
+     *
+     * The two are exclusive on purpose. Setting a cookie *and* returning the
+     * token would hand every browser a readable copy of the thing the cookie
+     * exists to hide.
+     */
+    if (parsed.data.client === 'native') {
+      response.status(200).json({ ...result.response, sessionToken: result.sessionToken });
+      return;
+    }
+
     const cookie: CookieOptions = { ...SESSION_COOKIE_OPTIONS };
 
     if (parsed.data.rememberMe) {
       cookie.expires = result.expiresAt;
     }
 
-    response.cookie(SESSION_COOKIE, result.sessionToken, cookie).status(200).json(result.response);
+    response
+      .cookie(SESSION_COOKIE, result.sessionToken, cookie)
+      .status(200)
+      .json({ ...result.response, sessionToken: null });
   });
 
   router.post('/otp/request', async (request, response) => {
@@ -62,7 +82,7 @@ export function createIdentityRouter(service: Service): Router {
   });
 
   router.post('/logout', async (request, response) => {
-    await service.logout(readSessionCookie(request.get('cookie')));
+    await service.logout(readSessionToken(request));
 
     // Cleared with the same attributes it was set with — a __Host- cookie is
     // only removed by a Set-Cookie matching its path and security flags, so
@@ -74,7 +94,7 @@ export function createIdentityRouter(service: Service): Router {
   });
 
   router.get('/me', async (request, response) => {
-    response.status(200).json(await service.getProfile(readSessionCookie(request.get('cookie'))));
+    response.status(200).json(await service.getProfile(readSessionToken(request)));
   });
 
   router.patch('/me', async (request, response) => {
@@ -90,7 +110,7 @@ export function createIdentityRouter(service: Service): Router {
     response
       .status(200)
       .json(
-        await service.updateProfile(readSessionCookie(request.get('cookie')), parsed.data),
+        await service.updateProfile(readSessionToken(request), parsed.data),
       );
   });
 
@@ -105,7 +125,7 @@ export function createIdentityRouter(service: Service): Router {
     }
 
     const result = await service.completeOnboarding(
-      readSessionCookie(request.get('cookie')),
+      readSessionToken(request),
       {
         buyerRole: parsed.data.buyerRole,
         city: parsed.data.city,

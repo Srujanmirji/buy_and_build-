@@ -12,7 +12,10 @@ export const zVerifyMsg91AccessTokenRequest = z.object({
     }),
     rememberMe: z.boolean().register(z.globalRegistry, {
         description: 'Whether the session should persist after the browser closes.'
-    }).optional().default(true)
+    }).optional().default(true),
+    client: z.enum(['browser', 'native']).register(z.globalRegistry, {
+        description: 'A browser gets the session as an HttpOnly cookie and never sees the token. A native app cannot rely on cookie persistence, so it gets the token in the body and no cookie is set. Only ask for `native` from a real app: the token must go straight into the Keychain (expo-secure-store), never into AsyncStorage or JS the page can read.'
+    }).optional().default('browser')
 });
 
 export const zCompleteOnboardingRequest = z.object({
@@ -138,7 +141,8 @@ export const zSessionResponse = z.object({
     user: zSessionUser,
     onboardingRequired: z.boolean().register(z.globalRegistry, {
         description: 'Whether the user must complete the buyer onboarding flow.'
-    })
+    }),
+    sessionToken: z.string().nullish()
 });
 
 export const zReferralLedgerEntry = z.object({

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 
 import type { IdentityService } from '../identity/identity.service.js';
-import { readSessionCookie } from '../identity/session-cookie.js';
+import { readSessionToken } from '../identity/session-cookie.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../src/http/app-error.js';
 import { startOfMonth } from '../../src/time/month.js';
 import type { GeoRepository } from '../geo/geo.repository.js';
@@ -59,25 +59,25 @@ export function createAdminRouter(
   const router = Router();
 
   router.get('/overview', async (request, response) => {
-    await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+    await identity.requireAdmin(readSessionToken(request));
 
     response.status(200).json(await repository.getOverview());
   });
 
   router.get('/kyc-queue', async (request, response) => {
-    await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+    await identity.requireAdmin(readSessionToken(request));
 
     response.status(200).json(await repository.listPendingKyc());
   });
 
   router.get('/audit-log', async (request, response) => {
-    await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+    await identity.requireAdmin(readSessionToken(request));
 
     response.status(200).json(await audit.list());
   });
 
   router.get('/delivery-areas', async (request, response) => {
-    await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+    await identity.requireAdmin(readSessionToken(request));
 
     const rows = await geo.listDeliveryRates();
 
@@ -95,7 +95,7 @@ export function createAdminRouter(
   });
 
   router.put('/delivery-areas/:pincode', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+    const admin = await identity.requireAdmin(readSessionToken(request));
     const { pincode } = request.params;
 
     // The pincode has to be one India Post knows, or the row would name a place
@@ -128,7 +128,7 @@ export function createAdminRouter(
   });
 
   router.delete('/delivery-areas/:pincode', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+    const admin = await identity.requireAdmin(readSessionToken(request));
     const { pincode } = request.params;
 
     const removed = await geo.deleteDeliveryRate(pincode);
@@ -148,13 +148,13 @@ export function createAdminRouter(
   });
 
   router.get('/seller-applications', async (request, response) => {
-    await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+    await identity.requireAdmin(readSessionToken(request));
 
     response.status(200).json(await seller.listForReview());
   });
 
   router.post('/seller-applications/:id/review', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+    const admin = await identity.requireAdmin(readSessionToken(request));
     const body = (request.body ?? {}) as Record<string, unknown>;
 
     const reviewed = await seller.review({
@@ -184,7 +184,7 @@ export function createAdminRouter(
   });
 
   router.get('/users', async (request, response) => {
-    await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+    await identity.requireAdmin(readSessionToken(request));
 
     const rows = await repository.listUsers({
       query: typeof request.query.q === 'string' ? request.query.q : undefined,
@@ -214,7 +214,7 @@ export function createAdminRouter(
    * a disabled account keeps working until its cookie expires.
    */
   router.post('/users/:userId/disabled', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+    const admin = await identity.requireAdmin(readSessionToken(request));
     const { userId } = request.params;
     const body = (request.body ?? {}) as Record<string, unknown>;
 
@@ -249,7 +249,7 @@ export function createAdminRouter(
   });
 
   router.get('/ledger', async (request, response) => {
-    await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+    await identity.requireAdmin(readSessionToken(request));
 
     response.status(200).json({
       ...(await repository.getLedger(startOfMonth(new Date()))),
@@ -263,13 +263,13 @@ export function createAdminRouter(
   });
 
   router.get('/premium', async (request, response) => {
-    await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+    await identity.requireAdmin(readSessionToken(request));
 
     response.status(200).json(await premium.getForAdmin());
   });
 
   router.put('/premium', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+    const admin = await identity.requireAdmin(readSessionToken(request));
 
     const before = await premium.getForAdmin();
     const after = await premium.save(request.body, admin.id);

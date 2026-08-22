@@ -58,3 +58,29 @@ export function readSessionCookie(header: string | undefined): string | undefine
 
   return found.get(SESSION_COOKIE) ?? found.get(FALLBACK_COOKIE);
 }
+
+/**
+ * The session token for this request, from wherever it came.
+ *
+ * Browsers send it as an HttpOnly cookie, which is what keeps a script that
+ * has gained a foothold from reading it and using it elsewhere. A native app
+ * cannot rely on that: cookie persistence across app restarts is inconsistent,
+ * and the `__Host-` prefix is a browser rule, so apps send the same token as a
+ * bearer credential and keep it in the Keychain.
+ *
+ * An explicit Authorization header wins over a cookie. A request that carries
+ * both is asking with the header; the cookie is what the browser attached on
+ * its own.
+ */
+export function readSessionToken(request: {
+  get(name: string): string | undefined;
+}): string | undefined {
+  const authorization = request.get('authorization');
+
+  if (authorization !== undefined) {
+    const [scheme, token] = authorization.split(' ');
+    if (scheme?.toLowerCase() === 'bearer' && token) return token;
+  }
+
+  return readSessionCookie(request.get('cookie'));
+}

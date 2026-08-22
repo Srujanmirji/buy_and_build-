@@ -1,7 +1,7 @@
 import { Router } from 'express';
 
 import type { IdentityService } from '../identity/identity.service.js';
-import { readSessionCookie } from '../identity/session-cookie.js';
+import { readSessionToken } from '../identity/session-cookie.js';
 import type { RevealsService } from './reveals.service.js';
 
 type Identity = Pick<IdentityService, 'requireUser'>;
@@ -16,7 +16,7 @@ export function createRevealsRouter(service: RevealsService, identity: Identity)
   const router = Router();
 
   router.get('/', async (request, response) => {
-    const user = await identity.requireUser(readSessionCookie(request.get('cookie')));
+    const user = await identity.requireUser(readSessionToken(request));
 
     response.status(200).json({
       ...(await service.allowance(user.id)),
@@ -25,7 +25,7 @@ export function createRevealsRouter(service: RevealsService, identity: Identity)
   });
 
   router.post('/', async (request, response) => {
-    const user = await identity.requireUser(readSessionCookie(request.get('cookie')));
+    const user = await identity.requireUser(readSessionToken(request));
     const body = (request.body ?? {}) as Record<string, unknown>;
 
     response.status(200).json(

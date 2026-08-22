@@ -17,6 +17,10 @@ export type VerifyMsg91AccessTokenRequest = {
      * Whether the session should persist after the browser closes.
      */
     rememberMe?: boolean;
+    /**
+     * A browser gets the session as an HttpOnly cookie and never sees the token. A native app cannot rely on cookie persistence, so it gets the token in the body and no cookie is set. Only ask for `native` from a real app: the token must go straight into the Keychain (expo-secure-store), never into AsyncStorage or JS the page can read.
+     */
+    client?: 'browser' | 'native';
 };
 
 export type CompleteOnboardingRequest = {
@@ -37,6 +41,10 @@ export type SessionResponse = {
      * Whether the user must complete the buyer onboarding flow.
      */
     onboardingRequired: boolean;
+    /**
+     * Present only when the caller asked as `native`. Sent as `Authorization: Bearer <token>` on later requests. Browser callers get null here and an HttpOnly cookie instead, which is what stops a script that has gained a foothold from reading the session.
+     */
+    sessionToken?: string | null;
 };
 
 export type RequestOtpRequest = {

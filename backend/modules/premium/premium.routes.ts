@@ -1,7 +1,7 @@
 import { Router } from 'express';
 
 import type { IdentityService } from '../identity/identity.service.js';
-import { readSessionCookie } from '../identity/session-cookie.js';
+import { readSessionToken } from '../identity/session-cookie.js';
 import type { PremiumService } from './premium.service.js';
 
 type Identity = Pick<IdentityService, 'requireUser'>;
@@ -27,13 +27,13 @@ export function createPremiumRouter(service: PremiumService, identity: Identity)
   const router = Router();
 
   router.get('/', async (request, response) => {
-    const userId = await whoever(identity, readSessionCookie(request.get('cookie')));
+    const userId = await whoever(identity, readSessionToken(request));
 
     response.status(200).json(await service.getPublic(userId));
   });
 
   router.post('/notice/ack', async (request, response) => {
-    const user = await identity.requireUser(readSessionCookie(request.get('cookie')));
+    const user = await identity.requireUser(readSessionToken(request));
 
     await service.acknowledgeNotice(user.id);
     response.status(204).end();

@@ -3,7 +3,7 @@ import { Router } from 'express';
 
 import { BadRequestError } from '../../src/http/app-error.js';
 import type { IdentityService } from '../identity/identity.service.js';
-import { readSessionCookie } from '../identity/session-cookie.js';
+import { readSessionToken } from '../identity/session-cookie.js';
 import type { OrdersService } from './orders.service.js';
 
 type Orders = Pick<
@@ -21,7 +21,7 @@ export function createOrdersRouter(orders: Orders, identity: Identity): Router {
   });
 
   router.post('/orders', async (request, response) => {
-    const user = await identity.requireUser(readSessionCookie(request.get('cookie')));
+    const user = await identity.requireUser(readSessionToken(request));
     const parsed = zPlaceOrderRequest.safeParse(request.body);
 
     if (!parsed.success) {
@@ -35,20 +35,20 @@ export function createOrdersRouter(orders: Orders, identity: Identity): Router {
   });
 
   router.get('/orders', async (request, response) => {
-    const user = await identity.requireUser(readSessionCookie(request.get('cookie')));
+    const user = await identity.requireUser(readSessionToken(request));
 
     response.status(200).json(await orders.listMine(user.id));
   });
 
   router.post('/orders/:orderCode/payment', async (request, response) => {
-    const user = await identity.requireUser(readSessionCookie(request.get('cookie')));
+    const user = await identity.requireUser(readSessionToken(request));
 
     response.status(200).json(await orders.startPayment(request.params.orderCode, user.id));
   });
 
   // Before /orders/:orderCode, or "payment" is read as an order code.
   router.post('/orders/payment/confirm', async (request, response) => {
-    const user = await identity.requireUser(readSessionCookie(request.get('cookie')));
+    const user = await identity.requireUser(readSessionToken(request));
     const parsed = zConfirmPaymentRequest.safeParse(request.body);
 
     if (!parsed.success) {
@@ -62,7 +62,7 @@ export function createOrdersRouter(orders: Orders, identity: Identity): Router {
   });
 
   router.get('/orders/:orderCode', async (request, response) => {
-    const user = await identity.requireUser(readSessionCookie(request.get('cookie')));
+    const user = await identity.requireUser(readSessionToken(request));
 
     response.status(200).json(await orders.findMine(request.params.orderCode, user.id));
   });

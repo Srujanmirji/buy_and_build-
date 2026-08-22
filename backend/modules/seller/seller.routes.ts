@@ -1,7 +1,7 @@
 import { Router } from 'express';
 
 import type { IdentityService } from '../identity/identity.service.js';
-import { readSessionCookie } from '../identity/session-cookie.js';
+import { readSessionToken } from '../identity/session-cookie.js';
 import type { SellerService } from './seller.service.js';
 
 type Identity = Pick<IdentityService, 'requireUser'>;
@@ -16,13 +16,13 @@ export function createSellerRouter(service: SellerService, identity: Identity): 
   const router = Router();
 
   router.get('/applications/mine', async (request, response) => {
-    const user = await identity.requireUser(readSessionCookie(request.get('cookie')));
+    const user = await identity.requireUser(readSessionToken(request));
 
     response.status(200).json(await service.mine(user.id));
   });
 
   router.post('/applications', async (request, response) => {
-    const user = await identity.requireUser(readSessionCookie(request.get('cookie')));
+    const user = await identity.requireUser(readSessionToken(request));
 
     // Signed in, so the application belongs to whoever is signed in. Taking the
     // account from the body would let anyone apply on someone else's behalf.
