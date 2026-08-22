@@ -31,14 +31,12 @@ file can ship without them.
 
 ## 1. Scaffold
 
-- [ ] **1.1** Expo app in `app/`, TypeScript strict, Expo Router. Wire
-      `@buybuild/contracts` as a workspace dependency and prove the import
-      compiles.
-- [ ] **1.2** `src/lib/api.ts` — base URL from config, bearer token attached,
-      problem documents parsed. Port the reasoning from the website's
-      `src/lib/problem.ts` rather than reinventing it.
-- [ ] **1.3** `src/lib/session.ts` — token in `expo-secure-store`, signed-in
-      user exposed to the tree, 401 clears and redirects.
+- [x] **1.1** Expo SDK 57, TypeScript strict, Expo Router.
+      `@buybuild/contracts` imports and compiles; the Android bundle builds.
+- [x] **1.2** `src/lib/api.ts` — base URL from config, bearer token attached,
+      problem documents parsed, 401 clears the session.
+- [x] **1.3** `src/lib/session.ts` — token in `expo-secure-store`. Signing in
+      and exposing the user to the tree is task 2.1.
 - [ ] **1.4** Runs on a physical Android device against the local backend.
       This is the checkpoint: a device on the LAN cannot reach `localhost`.
 
