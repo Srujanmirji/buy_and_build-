@@ -1,12 +1,14 @@
 import {
   zAdminOverview,
   zAuditEntry,
+  zAdminPremium,
   zDeliveryArea,
   zKycApplication,
   zProblem,
 } from '@buybuild/contracts/schemas';
 import type {
   AdminOverview,
+  AdminPremium,
   AuditEntry,
   DeliveryArea,
   KycApplication,
@@ -126,4 +128,31 @@ export async function clearDeliveryArea(pincode: string): Promise<void> {
     credentials: 'include',
   });
   if (!response.ok) throw await problemFrom(response, 'Could not remove this delivery area.');
+}
+
+export async function fetchAdminPremium(): Promise<AdminPremium> {
+  const response = await fetch('/v1/admin/premium', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load membership settings.');
+
+  const parsed = zAdminPremium.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export async function saveAdminPremium(input: {
+  isEnabled: boolean;
+  pricePaise: number;
+  freeTrialMonths: number;
+}): Promise<AdminPremium> {
+  const response = await fetch('/v1/admin/premium', {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not save membership settings.');
+
+  const parsed = zAdminPremium.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
 }

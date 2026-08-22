@@ -369,6 +369,28 @@ export type ClientErrorReport = {
     componentStack?: string;
 };
 
+export type PremiumPriceNotice = {
+    previousPricePaise: number;
+    pricePaise: number;
+    changedAt: string;
+};
+
+export type Premium = {
+    isEnabled: boolean;
+    pricePaise: number | null;
+    freeTrialMonths: number | null;
+    priceNotice: PremiumPriceNotice | null;
+};
+
+export type AdminPremium = {
+    isEnabled: boolean;
+    pricePaise: number;
+    freeTrialMonths: number;
+    previousPricePaise: number | null;
+    priceChangedAt: string | null;
+    updatedAt: string;
+};
+
 export type DeliveryArea = {
     pincode: string;
     district: string;
@@ -1352,6 +1374,105 @@ export type GetAuditLogResponses = {
 
 export type GetAuditLogResponse = GetAuditLogResponses[keyof GetAuditLogResponses];
 
+export type GetPremiumData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/premium';
+};
+
+export type GetPremiumResponses = {
+    /**
+     * What this visitor may see about membership
+     */
+    200: Premium;
+};
+
+export type GetPremiumResponse = GetPremiumResponses[keyof GetPremiumResponses];
+
+export type AcknowledgePremiumNoticeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/premium/notice/ack';
+};
+
+export type AcknowledgePremiumNoticeErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type AcknowledgePremiumNoticeError = AcknowledgePremiumNoticeErrors[keyof AcknowledgePremiumNoticeErrors];
+
+export type AcknowledgePremiumNoticeResponses = {
+    /**
+     * Acknowledged
+     */
+    204: void;
+};
+
+export type AcknowledgePremiumNoticeResponse = AcknowledgePremiumNoticeResponses[keyof AcknowledgePremiumNoticeResponses];
+
+export type GetAdminPremiumData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/premium';
+};
+
+export type GetAdminPremiumErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type GetAdminPremiumError = GetAdminPremiumErrors[keyof GetAdminPremiumErrors];
+
+export type GetAdminPremiumResponses = {
+    /**
+     * Membership settings
+     */
+    200: AdminPremium;
+};
+
+export type GetAdminPremiumResponse = GetAdminPremiumResponses[keyof GetAdminPremiumResponses];
+
+export type SetAdminPremiumData = {
+    body: {
+        isEnabled: boolean;
+        pricePaise: number;
+        freeTrialMonths?: number;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/premium';
+};
+
+export type SetAdminPremiumErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SetAdminPremiumError = SetAdminPremiumErrors[keyof SetAdminPremiumErrors];
+
+export type SetAdminPremiumResponses = {
+    /**
+     * The saved settings
+     */
+    200: AdminPremium;
+};
+
+export type SetAdminPremiumResponse = SetAdminPremiumResponses[keyof SetAdminPremiumResponses];
+
 export type ListDeliveryAreasData = {
     body?: never;
     path?: never;
@@ -1360,8 +1481,13 @@ export type ListDeliveryAreasData = {
 };
 
 export type ListDeliveryAreasErrors = {
-    403: unknown;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
 };
+
+export type ListDeliveryAreasError = ListDeliveryAreasErrors[keyof ListDeliveryAreasErrors];
 
 export type ListDeliveryAreasResponses = {
     /**
@@ -1382,8 +1508,13 @@ export type ClearDeliveryAreaData = {
 };
 
 export type ClearDeliveryAreaErrors = {
-    404: unknown;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
 };
+
+export type ClearDeliveryAreaError = ClearDeliveryAreaErrors[keyof ClearDeliveryAreaErrors];
 
 export type ClearDeliveryAreaResponses = {
     /**
@@ -1408,9 +1539,17 @@ export type SetDeliveryAreaData = {
 };
 
 export type SetDeliveryAreaErrors = {
-    400: unknown;
-    404: unknown;
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
 };
+
+export type SetDeliveryAreaError = SetDeliveryAreaErrors[keyof SetDeliveryAreaErrors];
 
 export type SetDeliveryAreaResponses = {
     /**

@@ -15,6 +15,7 @@ import {
   HOMEPAGE_ENTRY_POPUP_ADS,
 } from '../features/home/ads/homepageAdFixtures';
 import type { HomepageAdCampaign } from '../features/home/ads/types';
+import { requestedHosts } from './premiumTestUtils';
 
 describe('Homepage Advertising System & Entry Pop-up', () => {
   beforeEach(() => {
@@ -191,7 +192,9 @@ describe('Homepage Advertising System & Entry Pop-up', () => {
       </MemoryRouter>,
     );
 
-    expect(fetchSpy).not.toHaveBeenCalled();
+    // Was "no fetch at all". The shell now asks our own API whether premium is
+    // on sale; the point of this test is that nothing third-party is called.
+    expect(requestedHosts(fetchSpy).filter((host) => host !== 'same-origin')).toEqual([]);
     fetchSpy.mockRestore();
   });
 

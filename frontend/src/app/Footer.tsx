@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router';
 import { placeLabel, useSelectedPlace } from '../lib/locationStore';
 import { openCookieSettings } from './StorageNotice';
 import { FOOTER_COLUMNS, type FooterColumn } from './footerLinks';
+import { usePremium } from '../lib/premium.client';
 
 const GRID = 'max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8';
 const HEADING = 'font-bold text-slate-900 text-sm tracking-tight border-b border-slate-200 pb-2';
@@ -25,7 +26,17 @@ function LinkColumn({ column, city }: { column: FooterColumn; city: string }) {
   );
 }
 
+/**
+ * The membership link is dropped when membership is switched off, rather than
+ * left pointing at an offer that is no longer being made.
+ */
+function withoutMembership(column: FooterColumn): FooterColumn {
+  const links = column.links.filter((link) => link.label !== 'Premium Membership');
+  return links.length === column.links.length ? column : { ...column, links };
+}
+
 export function Footer() {
+  const isPremiumOn = usePremium()?.isEnabled === true;
   const location = useLocation();
   const city = placeLabel(useSelectedPlace());
   const pathname = location.pathname;
@@ -66,7 +77,11 @@ export function Footer() {
       )}
 
       {(FOOTER_COLUMNS[routeKey] ?? FOOTER_COLUMNS.default).map((column) => (
-        <LinkColumn key={column.title} column={column} city={city} />
+        <LinkColumn
+          key={column.title}
+          column={isPremiumOn ? column : withoutMembership(column)}
+          city={city}
+        />
       ))}
 
       {/*

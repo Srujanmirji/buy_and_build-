@@ -452,6 +452,28 @@ export const zClientErrorReport = z.object({
     description: 'No user id, no query string and no form values. A stack trace is quite enough of someone\'s session to be handling carefully.'
 });
 
+export const zPremiumPriceNotice = z.object({
+    previousPricePaise: z.int(),
+    pricePaise: z.int(),
+    changedAt: z.iso.datetime()
+});
+
+export const zPremium = z.object({
+    isEnabled: z.boolean(),
+    pricePaise: z.int().nullable(),
+    freeTrialMonths: z.int().nullable(),
+    priceNotice: zPremiumPriceNotice.nullable()
+});
+
+export const zAdminPremium = z.object({
+    isEnabled: z.boolean(),
+    pricePaise: z.int(),
+    freeTrialMonths: z.int(),
+    previousPricePaise: z.int().nullable(),
+    priceChangedAt: z.iso.datetime().nullable(),
+    updatedAt: z.iso.datetime()
+});
+
 export const zDeliveryArea = z.object({
     pincode: z.string(),
     district: z.string(),
@@ -886,6 +908,34 @@ export const zGetAdminOverviewResponse = zAdminOverview;
 export const zGetAuditLogResponse = z.array(zAuditEntry).register(z.globalRegistry, {
     description: 'Recent entries, newest first.'
 });
+
+/**
+ * What this visitor may see about membership
+ */
+export const zGetPremiumResponse = zPremium;
+
+/**
+ * Acknowledged
+ */
+export const zAcknowledgePremiumNoticeResponse = z.void().register(z.globalRegistry, {
+    description: 'Acknowledged'
+});
+
+/**
+ * Membership settings
+ */
+export const zGetAdminPremiumResponse = zAdminPremium;
+
+export const zSetAdminPremiumBody = z.object({
+    isEnabled: z.boolean(),
+    pricePaise: z.int(),
+    freeTrialMonths: z.int().optional()
+});
+
+/**
+ * The saved settings
+ */
+export const zSetAdminPremiumResponse = zAdminPremium;
 
 /**
  * Delivery areas, by state then district

@@ -6,8 +6,11 @@ import { useNavigate } from 'react-router';
 import { ProfileForm } from './components/ProfileForm';
 import { OrderHistory } from './components/OrderHistory';
 import { signOut } from '../../lib/sessionStore';
+import { usePremium } from '../../lib/premium.client';
+import { formatINR } from '../../lib/formatters';
 
 export function AccountPage() {
+  const premium = usePremium();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -75,7 +78,11 @@ export function AccountPage() {
               3 Reveals Remaining This Month
             </h2>
           </div>
-          <Button variant="secondary">Upgrade to Premium (₹499/mo)</Button>
+          {premium?.isEnabled && premium.pricePaise !== null && (
+            <Button variant="secondary">
+              Upgrade to Premium ({formatINR(premium.pricePaise)}/mo)
+            </Button>
+          )}
         </div>
       </Card>
 

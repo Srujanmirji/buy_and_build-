@@ -798,6 +798,71 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /v1/premium:
+    get:
+      operationId: getPremium
+      summary: Membership price, or that it is not on sale
+      tags: [premium]
+      responses:
+        '200':
+          description: What this visitor may see about membership
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Premium'
+  /v1/premium/notice/ack:
+    post:
+      operationId: acknowledgePremiumNotice
+      summary: Mark the current price-change notice as read
+      tags: [premium]
+      responses:
+        '204':
+          description: Acknowledged
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/admin/premium:
+    get:
+      operationId: getAdminPremium
+      summary: Membership settings, including a price that is switched off
+      tags: [admin]
+      responses:
+        '200':
+          description: Membership settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPremium'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      operationId: setAdminPremium
+      summary: Set the membership price and whether it is on sale
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [isEnabled, pricePaise]
+              properties:
+                isEnabled:
+                  type: boolean
+                pricePaise:
+                  type: integer
+                freeTrialMonths:
+                  type: integer
+      responses:
+        '200':
+          description: The saved settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPremium'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/admin/delivery-areas:
     get:
       operationId: listDeliveryAreas
@@ -813,7 +878,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/DeliveryArea'
         '403':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/Forbidden'
   /v1/admin/delivery-areas/{pincode}:
     put:
       operationId: setDeliveryArea
@@ -848,9 +913,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/DeliveryArea'
         '400':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/BadRequest'
         '404':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/NotFound'
     delete:
       operationId: clearDeliveryArea
       summary: Remove an override, returning the pincode to the default rate
@@ -865,7 +930,7 @@ paths:
         '204':
           description: Removed
         '404':
-          $ref: '#/components/responses/Problem'
+          $ref: '#/components/responses/NotFound'
   /v1/admin/kyc-queue:
     get:
       tags:
@@ -1960,6 +2025,54 @@ components:
           description: Route path only — query strings can carry what the user typed.
         componentStack: { type: string, maxLength: 4000 }
 
+    PremiumPriceNotice:
+      type: object
+      required: [previousPricePaise, pricePaise, changedAt]
+      properties:
+        previousPricePaise:
+          type: integer
+        pricePaise:
+          type: integer
+        changedAt:
+          type: string
+          format: date-time
+    Premium:
+      type: object
+      required: [isEnabled, pricePaise, freeTrialMonths, priceNotice]
+      properties:
+        isEnabled:
+          type: boolean
+        pricePaise:
+          type: integer
+          nullable: true
+        freeTrialMonths:
+          type: integer
+          nullable: true
+        priceNotice:
+          allOf:
+            - $ref: '#/components/schemas/PremiumPriceNotice'
+          nullable: true
+    AdminPremium:
+      type: object
+      required:
+        [isEnabled, pricePaise, freeTrialMonths, previousPricePaise, priceChangedAt, updatedAt]
+      properties:
+        isEnabled:
+          type: boolean
+        pricePaise:
+          type: integer
+        freeTrialMonths:
+          type: integer
+        previousPricePaise:
+          type: integer
+          nullable: true
+        priceChangedAt:
+          type: string
+          format: date-time
+          nullable: true
+        updatedAt:
+          type: string
+          format: date-time
     DeliveryArea:
       type: object
       required: [pincode, district, state, baseFeePaise, freeAbovePaise, isServiceable, updatedAt]

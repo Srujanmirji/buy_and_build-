@@ -1,7 +1,18 @@
 import { Link } from 'react-router';
 import { Button } from '@buybuild/ui/Button';
+import { usePremium } from '../../../lib/premium.client';
+import { formatINR } from '../../../lib/formatters';
 
 export function PremiumBanner() {
+  const premium = usePremium();
+
+  // Renders nothing at all while loading, on failure, or when membership is
+  // switched off — the whole section, not a section with the price removed.
+  if (premium === null || !premium.isEnabled || premium.pricePaise === null) return null;
+
+  const priceLabel = `${formatINR(premium.pricePaise)}/month`;
+  const hasFreeMonths = (premium.freeTrialMonths ?? 0) > 0;
+
   return (
     <section className="py-20 px-4 sm:px-6 lg:px-8 bg-brand-ink text-white overflow-hidden">
       <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
@@ -23,6 +34,12 @@ export function PremiumBanner() {
             access to the best deals on the platform.
           </p>
 
+          {hasFreeMonths && (
+            <p className="text-amber-400 text-sm font-bold">
+              Free for your first {premium.freeTrialMonths} months, then {priceLabel}.
+            </p>
+          )}
+
           <div className="flex flex-wrap items-center gap-4 pt-2">
             <Link to="/account">
               <Button
@@ -30,7 +47,7 @@ export function PremiumBanner() {
                 size="lg"
                 className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black border-none px-8 py-3.5 shadow-lg"
               >
-                Get Premium — ₹499/month
+                {hasFreeMonths ? `Get Premium — free for ${premium.freeTrialMonths} months` : `Get Premium — ${priceLabel}`}
               </Button>
             </Link>
 

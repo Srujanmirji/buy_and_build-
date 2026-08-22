@@ -3,6 +3,7 @@ import { Outlet, ScrollRestoration } from 'react-router';
 import { SkipLink } from './SkipLink';
 import { Header } from './Header';
 import { MobileHeader } from './MobileHeader';
+import { PremiumPriceNotice } from './PremiumPriceNotice';
 import { BottomNav } from './BottomNav';
 import { Footer } from './Footer';
 import { LoadingFallback } from './LoadingFallback';
@@ -25,6 +26,7 @@ export function AppShell() {
         <SkipLink />
         <Header />
         <MobileHeader />
+        <PremiumPriceNotice />
         <main id="main-content" tabIndex={-1} className="flex-1 w-full focus:outline-none">
           <Suspense fallback={<LoadingFallback />}>
             <Outlet />

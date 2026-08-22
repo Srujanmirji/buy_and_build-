@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { App } from '../app/App';
+import { requestedHosts, stubPremium } from './premiumTestUtils';
 
 describe('Task 04 — Homepage & Discovery Hub', () => {
   it('renders homepage hero section with main headline and search tabs', () => {
@@ -29,12 +30,27 @@ describe('Task 04 — Homepage & Discovery Hub', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders integer paise money values formatted in INR', () => {
+  it('renders integer paise money values formatted in INR', async () => {
+    // The membership price came from a hard-coded "₹499/month" in the banner.
+    // It now comes from the server, so the test has to say what the server says.
+    stubPremium({ pricePaise: 49_900 });
     render(<App />);
+
     // 38000 paise -> ₹380
     expect(screen.getAllByText('₹380')[0]).toBeInTheDocument();
-    // 49900 paise -> ₹499
-    expect(screen.getByText(/₹499\/month/)).toBeInTheDocument();
+    expect(await screen.findByText(/₹499\/month/)).toBeInTheDocument();
+  });
+
+  it('shows nothing about membership when it is switched off', async () => {
+    stubPremium({ isEnabled: false, pricePaise: null, freeTrialMonths: null });
+    render(<App />);
+
+    // The banner is a whole section, and the header button goes with it.
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Go Premium' })).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByText(/BUY & BUILD PREMIUM/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/₹499/)).not.toBeInTheDocument();
   });
 
   it('strictly enforces contact gating: locked contact card renders zero phone number digits in DOM', () => {
@@ -59,10 +75,11 @@ describe('Task 04 — Homepage & Discovery Hub', () => {
     expect(document.title).toBe("Buy N Build — India's 3-in-1 Marketplace");
   });
 
-  it('executes zero fetch calls during homepage rendering', () => {
-    const fetchSpy = vi.spyOn(window, 'fetch');
+  it('contacts no third-party host while rendering the homepage', () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
     render(<App />);
-    expect(fetchSpy).not.toHaveBeenCalled();
+
+    expect(requestedHosts(fetchSpy).filter((host) => host !== 'same-origin')).toEqual([]);
     fetchSpy.mockRestore();
   });
 });

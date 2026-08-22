@@ -20,6 +20,7 @@ export function createApp(
   tradesRouter?: Router,
   observabilityRouter?: Router,
   adminRouter?: Router,
+  premiumRouter?: Router,
 ): Express {
   const app = express();
 
@@ -91,6 +92,10 @@ export function createApp(
 
   if (adminRouter) {
     app.use('/v1/admin', adminRouter);
+  }
+
+  if (premiumRouter) {
+    app.use('/v1/premium', premiumRouter);
   }
 
   app.use((request, _response, next) => {

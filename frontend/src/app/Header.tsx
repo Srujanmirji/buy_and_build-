@@ -6,6 +6,7 @@ import { BrandLogo } from './BrandLogo';
 import { useSession } from '../lib/sessionStore';
 import { LocationPickerModal } from './LocationPickerModal';
 import { PropertiesMegaMenu } from './PropertiesMegaMenu';
+import { usePremium } from '../lib/premium.client';
 
 function LocationIcon() {
   return (
@@ -37,6 +38,7 @@ function ChevronIcon() {
 }
 
 export function Header() {
+  const premium = usePremium();
   const session = useSession();
   const selectedCity = placeLabel(useSelectedPlace());
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
@@ -157,6 +159,7 @@ export function Header() {
             </Link>
           )}
 
+          {premium?.isEnabled && (
           <Link to="/account">
             <button
               type="button"
@@ -166,6 +169,7 @@ export function Header() {
               Get Premium
             </button>
           </Link>
+          )}
         </div>
       </div>
 

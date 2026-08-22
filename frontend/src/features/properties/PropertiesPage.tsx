@@ -13,8 +13,10 @@ import {
   PROPERTY_SPONSORED_LISTINGS,
   PROPERTY_SIDEBAR_ADS,
 } from './ads/propertyAdFixtures';
+import { usePremium } from '../../lib/premium.client';
 
 export function PropertiesPage() {
+  const premium = usePremium();
 
   // Filters live in the URL, so a filtered page can be shared, bookmarked and
   // indexed. For a marketplace those links are how people arrive.
@@ -385,6 +387,7 @@ export function PropertiesPage() {
             ))}
 
           {/* Property Card 3: Unlock Premium Owner Listings */}
+          {premium?.isEnabled && (
           <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 flex flex-col md:flex-row items-center justify-between gap-6 hover:shadow-md transition-shadow">
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center text-2xl shrink-0 shadow-sm">
@@ -407,6 +410,7 @@ export function PropertiesPage() {
               👑 Get Premium Access
             </button>
           </div>
+          )}
 
           {/* Mobile Sidebar Ad Placement (Shown below results on mobile screens) */}
           <PropertySidebarAd

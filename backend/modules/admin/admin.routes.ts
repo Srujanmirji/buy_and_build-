@@ -4,6 +4,7 @@ import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionCookie } from '../identity/session-cookie.js';
 import { BadRequestError, NotFoundError } from '../../src/http/app-error.js';
 import type { GeoRepository } from '../geo/geo.repository.js';
+import type { PremiumService } from '../premium/premium.service.js';
 import type { AdminRepository } from './admin.repository.js';
 import type { AuditRepository } from './audit.repository.js';
 
@@ -50,6 +51,7 @@ export function createAdminRouter(
   identity: Identity,
   audit: Pick<AuditRepository, 'list' | 'record'>,
   geo: Geo,
+  premium: Pick<PremiumService, 'getForAdmin' | 'save'>,
 ): Router {
   const router = Router();
 
@@ -140,6 +142,29 @@ export function createAdminRouter(
     });
 
     response.status(204).end();
+  });
+
+  router.get('/premium', async (request, response) => {
+    await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+
+    response.status(200).json(await premium.getForAdmin());
+  });
+
+  router.put('/premium', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+
+    const before = await premium.getForAdmin();
+    const after = await premium.save(request.body, admin.id);
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'premium.settings.changed',
+      subjectType: 'premium_settings',
+      subjectId: 'global',
+      detail: { before, after },
+    });
+
+    response.status(200).json(after);
   });
 
   return router;

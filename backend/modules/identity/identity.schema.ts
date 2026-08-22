@@ -77,6 +77,14 @@ export const users = identitySchema.table(
       .default(sql`'{}'::text[]`),
     gstin: text('gstin'),
     whatsappNotifications: boolean('whatsapp_notifications').notNull().default(true),
+    /**
+     * When this person last acknowledged a premium price change.
+     *
+     * On the account rather than in the browser so the notice follows the
+     * person: dismissing it on a phone should not mean seeing it again on a
+     * laptop. Null means they have never dismissed one.
+     */
+    premiumNoticeSeenAt: timestamp('premium_notice_seen_at', { withTimezone: true }),
     isOnboarded: boolean('is_onboarded').notNull().default(false),
     disabledAt: timestamp('disabled_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

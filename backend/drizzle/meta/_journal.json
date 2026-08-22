@@ -64,6 +64,13 @@
       "when": 1787372298767,
       "tag": "0008_sweet_mathemanic",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1787374970114,
+      "tag": "0009_premium_settings",
+      "breakpoints": true
     }
   ]
 }
