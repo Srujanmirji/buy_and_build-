@@ -1,8 +1,9 @@
+import { problemMessage } from '../../lib/problem';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import type { PublicProvider } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
-import { zProblem, zPublicProvider } from '@buybuild/contracts/schemas';
+import { zPublicProvider } from '@buybuild/contracts/schemas';
 import { RevealContactCard } from '../shared/RevealContactCard';
 
 /**
@@ -18,10 +19,7 @@ async function fetchProvider(listingCode: string): Promise<PublicProvider | null
 
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const problem = zProblem.safeParse(json);
-    throw new Error(
-      problem.success ? (problem.data.detail ?? problem.data.title) : 'Could not load the provider.',
-    );
+    throw new Error(problemMessage(json, 'Could not load the provider.'));
   }
 
   const parsed = zPublicProvider.safeParse(json);

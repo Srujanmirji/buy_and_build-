@@ -1,19 +1,7 @@
-import { zProblem, zSellerApplicationStatus } from '@buybuild/contracts/schemas';
+import { problemFrom } from '../../lib/problem';
+import { zSellerApplicationStatus } from '@buybuild/contracts/schemas';
 import type { SellerApplicationStatus } from '@buybuild/contracts/types';
 import type { SellerApplication } from './types';
-
-/**
- * Sending a seller application somewhere it survives.
- *
- * "Submit for review" used to set a React state field to `under_review` and
- * show a screen saying the application was being reviewed. Nothing was sent
- * anywhere and a refresh lost it, so everyone who filled the form in was told
- * they were in a queue that did not exist.
- */
-async function problemFrom(response: Response, fallback: string): Promise<Error> {
-  const parsed = zProblem.safeParse(await response.json().catch(() => null));
-  return new Error(parsed.success ? (parsed.data.detail ?? parsed.data.title) : fallback);
-}
 
 /**
  * What actually leaves the browser.

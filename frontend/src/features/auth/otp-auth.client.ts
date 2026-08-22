@@ -1,4 +1,5 @@
-import { zProblem, zSessionResponse } from '@buybuild/contracts/schemas';
+import { problemMessage } from '../../lib/problem';
+import { zSessionResponse } from '@buybuild/contracts/schemas';
 import type { SessionResponse, VerifyMsg91AccessTokenRequest } from '@buybuild/contracts/types';
 
 const MSG91_SCRIPT_URL = 'https://verify.msg91.com/otp-provider.js';
@@ -161,12 +162,7 @@ async function exchangeAccessToken(
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const problem = zProblem.safeParse(json);
-    throw new Error(
-      problem.success
-        ? (problem.data.detail ?? problem.data.title)
-        : 'Could not create your session. Please try again.',
-    );
+    throw new Error(problemMessage(json, 'Could not create your session. Please try again.'));
   }
 
   const session = zSessionResponse.safeParse(json);

@@ -1,17 +1,6 @@
-import { zContactRevealSummary, zProblem, zRevealedContact } from '@buybuild/contracts/schemas';
+import { problemFrom } from './problem';
+import { zContactRevealSummary, zRevealedContact } from '@buybuild/contracts/schemas';
 import type { ContactRevealSummary, RevealedContact } from '@buybuild/contracts/types';
-
-/**
- * Contact reveal, which every listing and provider card has offered since the
- * beginning with nothing behind it.
- *
- * The homepage answered by inventing "+91 98450 99887" and showing it as a
- * verified owner's number; everywhere else the button did nothing.
- */
-async function problemFrom(response: Response, fallback: string): Promise<Error> {
-  const parsed = zProblem.safeParse(await response.json().catch(() => null));
-  return new Error(parsed.success ? (parsed.data.detail ?? parsed.data.title) : fallback);
-}
 
 export async function revealContact(
   subjectType: 'listing' | 'provider',

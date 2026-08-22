@@ -1,4 +1,5 @@
-import { zAgentStanding, zProblem } from '@buybuild/contracts/schemas';
+import { problemMessage } from '../../lib/problem';
+import { zAgentStanding } from '@buybuild/contracts/schemas';
 import type { AgentStanding } from '@buybuild/contracts/types';
 
 /**
@@ -15,10 +16,7 @@ export async function fetchAgentStanding(): Promise<AgentStanding> {
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const problem = zProblem.safeParse(json);
-    throw new Error(
-      problem.success ? (problem.data.detail ?? problem.data.title) : 'Could not check your access.',
-    );
+    throw new Error(problemMessage(json, 'Could not check your access.'));
   }
 
   const parsed = zAgentStanding.safeParse(json);

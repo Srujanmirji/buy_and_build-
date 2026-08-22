@@ -1,3 +1,5 @@
+import { problemMessage } from '../../lib/problem';
+import { problemFrom } from '../../lib/problem';
 import {
   zAdminOverview,
   zAuditEntry,
@@ -7,7 +9,6 @@ import {
   zAdminPremium,
   zDeliveryArea,
   zKycApplication,
-  zProblem,
 } from '@buybuild/contracts/schemas';
 import type {
   AdminLedger,
@@ -32,10 +33,7 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const problem = zProblem.safeParse(json);
-    throw new Error(
-      problem.success ? (problem.data.detail ?? problem.data.title) : 'Could not load the dashboard.',
-    );
+    throw new Error(problemMessage(json, 'Could not load the dashboard.'));
   }
 
   const parsed = zAdminOverview.safeParse(json);
@@ -50,10 +48,7 @@ export async function fetchKycQueue(): Promise<KycApplication[]> {
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const problem = zProblem.safeParse(json);
-    throw new Error(
-      problem.success ? (problem.data.detail ?? problem.data.title) : 'Could not load the queue.',
-    );
+    throw new Error(problemMessage(json, 'Could not load the queue.'));
   }
 
   if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');
@@ -74,10 +69,7 @@ export async function fetchAuditLog(): Promise<AuditEntry[]> {
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const problem = zProblem.safeParse(json);
-    throw new Error(
-      problem.success ? (problem.data.detail ?? problem.data.title) : 'Could not load the audit log.',
-    );
+    throw new Error(problemMessage(json, 'Could not load the audit log.'));
   }
 
   if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');
@@ -89,12 +81,6 @@ export async function fetchAuditLog(): Promise<AuditEntry[]> {
     entries.push(parsed.data);
   }
   return entries;
-}
-
-/** Turns a failed response into the server's own words. */
-async function problemFrom(response: Response, fallback: string): Promise<Error> {
-  const parsed = zProblem.safeParse(await response.json().catch(() => null));
-  return new Error(parsed.success ? (parsed.data.detail ?? parsed.data.title) : fallback);
 }
 
 export async function fetchDeliveryAreas(): Promise<DeliveryArea[]> {

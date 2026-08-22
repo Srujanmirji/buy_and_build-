@@ -1,4 +1,5 @@
-import { zProblem, zSessionResponse } from '@buybuild/contracts/schemas';
+import { problemMessage } from '../../lib/problem';
+import { zSessionResponse } from '@buybuild/contracts/schemas';
 import type { CompleteOnboardingRequest, SessionResponse } from '@buybuild/contracts/types';
 
 /**
@@ -24,12 +25,7 @@ export async function completeOnboarding(
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const problem = zProblem.safeParse(json);
-    throw new Error(
-      problem.success
-        ? (problem.data.detail ?? problem.data.title)
-        : 'Could not save your details. Please try again.',
-    );
+    throw new Error(problemMessage(json, 'Could not save your details. Please try again.'));
   }
 
   const session = zSessionResponse.safeParse(json);
