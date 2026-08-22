@@ -461,6 +461,13 @@ export const zSellerApplicationStatus = z.object({
     reviewerFeedback: z.string().nullable()
 });
 
+export const zSellerApplicationDecision = z.object({
+    id: z.uuid(),
+    referenceNumber: z.string(),
+    status: z.string(),
+    reviewerFeedback: z.string().nullable()
+});
+
 export const zSellerApplicationReview = z.object({
     id: z.uuid(),
     referenceNumber: z.string(),
@@ -1053,6 +1060,24 @@ export const zGetMySellerApplicationResponse = z.union([
 export const zListSellerApplicationsResponse = z.array(zSellerApplicationReview).register(z.globalRegistry, {
     description: 'Applications, newest first'
 });
+
+export const zReviewSellerApplicationBody = z.object({
+    decision: z.enum([
+        'approved',
+        'rejected',
+        'more_info_required'
+    ]),
+    feedback: z.string().optional()
+});
+
+export const zReviewSellerApplicationPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * The decided application
+ */
+export const zReviewSellerApplicationResponse = zSellerApplicationDecision;
 
 export const zListAdminUsersQuery = z.object({
     q: z.string().optional(),

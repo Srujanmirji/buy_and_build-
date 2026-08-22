@@ -18,12 +18,27 @@ const FULL_APPLICATION = {
   declarations: { accurateInfo: true },
 };
 
-function buildService() {
+function buildService(existing: { status: string } | null = { status: 'submitted' }) {
   let stored: NewSellerApplication | undefined;
+  let reviewed: Record<string, unknown> | undefined;
 
   const repository = {
     async findForUser() {
       return null;
+    },
+    async findById() {
+      return existing === null
+        ? null
+        : { id: 'app-1', userId: 'user-1', referenceNumber: 'BNB-SELLER-1', businessName: 'X', ...existing };
+    },
+    async review(input: Record<string, unknown>) {
+      reviewed = input;
+      return {
+        id: 'app-1',
+        referenceNumber: 'BNB-SELLER-1',
+        status: input.status,
+        reviewerFeedback: input.reviewerFeedback,
+      };
     },
     async listForReview() {
       return [];
@@ -34,7 +49,11 @@ function buildService() {
     },
   };
 
-  return { service: new SellerService(repository as never), stored: () => stored };
+  return {
+    service: new SellerService(repository as never),
+    stored: () => stored,
+    reviewed: () => reviewed,
+  };
 }
 
 test('stores only the last four digits of an Aadhaar number', async () => {
@@ -157,4 +176,75 @@ test('drops a masked PAN instead of storing the mask', async () => {
   );
 
   assert.equal(stored()?.panNumber, null);
+});
+
+test('approving records the decision against the reviewing admin', async () => {
+  const { service, reviewed } = buildService();
+
+  const result = await service.review({
+    id: 'app-1',
+    decision: 'approved',
+    feedback: '',
+    adminUserId: 'admin-1',
+  });
+
+  assert.equal(result.status, 'approved');
+  assert.equal(reviewed()?.reviewedBy, 'admin-1');
+  assert.equal(reviewed()?.reviewerFeedback, null, 'an approval needs no explanation');
+});
+
+test('rejecting without a reason is refused', async () => {
+  // A status with no reason leaves the applicant unable to act on it.
+  const { service, reviewed } = buildService();
+
+  await assert.rejects(
+    () => service.review({ id: 'app-1', decision: 'rejected', feedback: '  ', adminUserId: 'admin-1' }),
+    /say what is wrong/i,
+  );
+  assert.equal(reviewed(), undefined, 'nothing may be written when it is refused');
+});
+
+test('asking for more information also needs a reason', async () => {
+  const { service } = buildService();
+
+  await assert.rejects(
+    () =>
+      service.review({
+        id: 'app-1',
+        decision: 'more_info_required',
+        feedback: '',
+        adminUserId: 'admin-1',
+      }),
+    /say what is wrong/i,
+  );
+});
+
+test('refuses a decision it does not recognise', async () => {
+  // 'suspended' and 'deleted' are not review outcomes, and neither is anything
+  // else a caller invents.
+  const { service } = buildService();
+
+  await assert.rejects(
+    () =>
+      service.review({ id: 'app-1', decision: 'suspended', feedback: 'x', adminUserId: 'admin-1' }),
+    /approve, reject/i,
+  );
+});
+
+test('will not decide an application nobody has submitted', async () => {
+  const { service } = buildService({ status: 'draft' });
+
+  await assert.rejects(
+    () => service.review({ id: 'app-1', decision: 'approved', feedback: '', adminUserId: 'admin-1' }),
+    /not been submitted/i,
+  );
+});
+
+test('an unknown application is a 404, not a silent no-op', async () => {
+  const { service } = buildService(null);
+
+  await assert.rejects(
+    () => service.review({ id: 'nope', decision: 'approved', feedback: '', adminUserId: 'admin-1' }),
+    /no such application/i,
+  );
 });

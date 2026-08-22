@@ -378,6 +378,13 @@ export type SellerApplicationStatus = {
     reviewerFeedback: string | null;
 };
 
+export type SellerApplicationDecision = {
+    id: string;
+    referenceNumber: string;
+    status: string;
+    reviewerFeedback: string | null;
+};
+
 export type SellerApplicationReview = {
     id: string;
     referenceNumber: string;
@@ -1648,6 +1655,48 @@ export type ListSellerApplicationsResponses = {
 };
 
 export type ListSellerApplicationsResponse = ListSellerApplicationsResponses[keyof ListSellerApplicationsResponses];
+
+export type ReviewSellerApplicationData = {
+    body: {
+        decision: 'approved' | 'rejected' | 'more_info_required';
+        feedback?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/seller-applications/{id}/review';
+};
+
+export type ReviewSellerApplicationErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The agent is not currently eligible to withdraw — removed, blocked, globally paused, or below the minimum threshold.
+     */
+    409: Problem;
+};
+
+export type ReviewSellerApplicationError = ReviewSellerApplicationErrors[keyof ReviewSellerApplicationErrors];
+
+export type ReviewSellerApplicationResponses = {
+    /**
+     * The decided application
+     */
+    200: SellerApplicationDecision;
+};
+
+export type ReviewSellerApplicationResponse = ReviewSellerApplicationResponses[keyof ReviewSellerApplicationResponses];
 
 export type ListAdminUsersData = {
     body?: never;

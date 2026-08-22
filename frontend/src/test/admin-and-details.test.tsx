@@ -6,6 +6,7 @@ import { signInAsAdmin } from './sessionTestUtils';
 import {
   fetchAuditLog,
   fetchDeliveryAreas,
+  fetchSellerApplications,
   setDeliveryArea,
 } from '../features/admin/admin.client';
 
@@ -84,6 +85,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     // The overview's activity panel reads the audit log; without this it
     // would call an unconfigured auto-mock and get undefined back.
     vi.mocked(fetchAuditLog).mockResolvedValue([]);
+    vi.mocked(fetchSellerApplications).mockResolvedValue([]);
     localStorage.clear();
     // /admin is behind RequireAuth role="admin"; without a session the guard
     // correctly redirects and none of these assertions can run.

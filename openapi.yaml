@@ -921,6 +921,46 @@ paths:
                   $ref: '#/components/schemas/SellerApplicationReview'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/admin/seller-applications/{id}/review:
+    post:
+      operationId: reviewSellerApplication
+      summary: Approve, reject, or ask a seller applicant for more
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [approved, rejected, more_info_required]
+                feedback:
+                  type: string
+      responses:
+        '200':
+          description: The decided application
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerApplicationDecision'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/WithdrawalNotAllowed'
   /v1/admin/users:
     get:
       operationId: listAdminUsers
@@ -2231,6 +2271,20 @@ components:
           type: string
           format: date-time
           nullable: true
+        reviewerFeedback:
+          type: string
+          nullable: true
+    SellerApplicationDecision:
+      type: object
+      required: [id, referenceNumber, status, reviewerFeedback]
+      properties:
+        id:
+          type: string
+          format: uuid
+        referenceNumber:
+          type: string
+        status:
+          type: string
         reviewerFeedback:
           type: string
           nullable: true

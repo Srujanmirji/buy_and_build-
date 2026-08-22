@@ -1,7 +1,10 @@
-import { BadRequestError } from '../../src/http/app-error.js';
+import { BadRequestError, ConflictError, NotFoundError } from '../../src/http/app-error.js';
 import type { NewSellerApplication, SellerRepository } from './seller.repository.js';
 
-type Repository = Pick<SellerRepository, 'findForUser' | 'listForReview' | 'submit'>;
+type Repository = Pick<
+  SellerRepository,
+  'findById' | 'findForUser' | 'listForReview' | 'review' | 'submit'
+>;
 
 const SELLER_TYPES = new Set(['materials', 'properties', 'services']);
 
@@ -170,6 +173,66 @@ export class SellerService {
       businessName: saved.businessName,
       submittedAt: saved.submittedAt?.toISOString() ?? null,
       reviewerFeedback: saved.reviewerFeedback,
+    };
+  }
+
+  /**
+   * An admin's decision on one application.
+   *
+   * Rejecting or asking for more without saying why leaves the applicant with
+   * a status and no way to act on it, so a reason is required for both. An
+   * approval needs none.
+   */
+  async review(input: {
+    id: string;
+    decision: unknown;
+    feedback: unknown;
+    adminUserId: string;
+  }) {
+    const decision = String(input.decision);
+    if (!['approved', 'rejected', 'more_info_required'].includes(decision)) {
+      throw new BadRequestError(
+        'INVALID_DECISION',
+        'Approve, reject, or ask for more information.',
+      );
+    }
+
+    const feedback = typeof input.feedback === 'string' ? input.feedback.trim() : '';
+    if (decision !== 'approved' && feedback === '') {
+      throw new BadRequestError(
+        'FEEDBACK_REQUIRED',
+        'Say what is wrong, so the applicant can fix it.',
+      );
+    }
+
+    const existing = await this.repository.findById(input.id);
+    if (existing === null) {
+      throw new NotFoundError('APPLICATION_NOT_FOUND', 'No such application.');
+    }
+
+    // A draft is something the applicant has not sent yet.
+    if (existing.status === 'draft') {
+      throw new ConflictError('NOT_SUBMITTED', 'That application has not been submitted yet.');
+    }
+
+    const saved = await this.repository.review({
+      id: input.id,
+      status: decision as 'approved' | 'rejected' | 'more_info_required',
+      reviewerFeedback: feedback === '' ? null : feedback,
+      reviewedBy: input.adminUserId,
+    });
+
+    if (saved === null) {
+      throw new NotFoundError('APPLICATION_NOT_FOUND', 'No such application.');
+    }
+
+    return {
+      id: saved.id,
+      referenceNumber: saved.referenceNumber,
+      status: saved.status,
+      reviewerFeedback: saved.reviewerFeedback,
+      applicantUserId: existing.userId,
+      businessName: existing.businessName,
     };
   }
 }

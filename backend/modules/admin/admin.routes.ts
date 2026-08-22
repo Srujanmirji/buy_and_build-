@@ -54,7 +54,7 @@ export function createAdminRouter(
   audit: Pick<AuditRepository, 'list' | 'record'>,
   geo: Geo,
   premium: Pick<PremiumService, 'getForAdmin' | 'save'>,
-  seller: Pick<SellerService, 'listForReview'>,
+  seller: Pick<SellerService, 'listForReview' | 'review'>,
 ): Router {
   const router = Router();
 
@@ -151,6 +151,36 @@ export function createAdminRouter(
     await identity.requireAdmin(readSessionCookie(request.get('cookie')));
 
     response.status(200).json(await seller.listForReview());
+  });
+
+  router.post('/seller-applications/:id/review', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+    const body = (request.body ?? {}) as Record<string, unknown>;
+
+    const reviewed = await seller.review({
+      id: request.params.id,
+      decision: body.decision,
+      feedback: body.feedback,
+      adminUserId: admin.id,
+    });
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: `seller_application.${reviewed.status}`,
+      subjectType: 'seller_application',
+      subjectId: reviewed.referenceNumber,
+      detail: {
+        businessName: reviewed.businessName,
+        feedback: reviewed.reviewerFeedback,
+      },
+    });
+
+    response.status(200).json({
+      id: reviewed.id,
+      referenceNumber: reviewed.referenceNumber,
+      status: reviewed.status,
+      reviewerFeedback: reviewed.reviewerFeedback,
+    });
   });
 
   router.get('/users', async (request, response) => {

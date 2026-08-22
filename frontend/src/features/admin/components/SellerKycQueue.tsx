@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { KycApplication } from '@buybuild/contracts/types';
-import { fetchKycQueue } from '../admin.client';
+import type { KycApplication, SellerApplicationReview } from '@buybuild/contracts/types';
+import { fetchKycQueue, fetchSellerApplications, reviewSellerApplication } from '../admin.client';
+import { SellerApplicationCard } from './SellerApplicationCard';
 
 /**
  * Agent applications waiting on a decision.
@@ -17,10 +18,42 @@ import { fetchKycQueue } from '../admin.client';
  * The elaborate document-review interface that used to sit here is not
  * reproduced. It reviewed nothing, and the real one should be designed against
  * real applications and a decided review flow.
+ *
+ * Seller applications sit alongside them and can be decided, because those do
+ * reach the server. What approving one grants is deliberately nothing yet —
+ * anyone signed in can already list, so there is no gate for it to open. That
+ * is a product decision, not something to invent here.
  */
 export function SellerKycQueue() {
   const [applications, setApplications] = useState<KycApplication[] | null>(null);
+  const [sellers, setSellers] = useState<SellerApplicationReview[] | null>(null);
   const [error, setError] = useState('');
+
+  const loadSellers = () =>
+    fetchSellerApplications()
+      .then(setSellers)
+      .catch((cause: unknown) =>
+        setError(cause instanceof Error ? cause.message : 'Could not load seller applications.'),
+      );
+
+  const decide = async (
+    id: string,
+    decision: 'approved' | 'rejected' | 'more_info_required',
+    feedback: string,
+  ) => {
+    setError('');
+    try {
+      await reviewSellerApplication(id, decision, feedback);
+      await loadSellers();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not record that decision.');
+    }
+  };
+
+  useEffect(() => {
+    void loadSellers();
+    // Loads once; loadSellers is called again by hand after each decision.
+  }, []);
 
   useEffect(() => {
     let isCurrent = true;
@@ -47,9 +80,44 @@ export function SellerKycQueue() {
           Verification queue
         </h2>
         <p className="text-xs text-slate-500 font-medium mt-1">
-          Agent applications waiting on a decision, oldest first.
+          Seller and agent applications waiting on a decision.
         </p>
       </div>
+
+      <section aria-labelledby="seller-applications-heading" data-testid="seller-applications">
+        <h3
+          id="seller-applications-heading"
+          className="font-heading font-extrabold text-lg text-slate-900 mb-3"
+        >
+          Seller applications
+        </h3>
+
+        {sellers === null && (
+          <p role="status" className="text-sm font-bold text-slate-500 py-6">
+            Loading…
+          </p>
+        )}
+
+        {sellers?.length === 0 && (
+          <p className="text-sm font-semibold text-slate-500 py-6" data-testid="sellers-empty">
+            No seller applications yet.
+          </p>
+        )}
+
+        <ul className="space-y-3">
+          {sellers?.map((application) => (
+            <SellerApplicationCard
+              key={application.id}
+              application={application}
+              onDecide={decide}
+            />
+          ))}
+        </ul>
+      </section>
+
+      <h3 className="font-heading font-extrabold text-lg text-slate-900 pt-2">
+        Agent applications
+      </h3>
 
       {error && (
         <div

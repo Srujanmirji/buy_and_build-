@@ -3,6 +3,7 @@ import {
   zAuditEntry,
   zAdminLedger,
   zAdminUser,
+  zSellerApplicationReview,
   zAdminPremium,
   zDeliveryArea,
   zKycApplication,
@@ -11,6 +12,7 @@ import {
 import type {
   AdminLedger,
   AdminUser,
+  SellerApplicationReview,
   AdminOverview,
   AdminPremium,
   AuditEntry,
@@ -201,4 +203,33 @@ export async function setUserDisabled(userId: string, isDisabled: boolean): Prom
   });
 
   if (!response.ok) throw await problemFrom(response, 'Could not change this account.');
+}
+
+export async function fetchSellerApplications(): Promise<SellerApplicationReview[]> {
+  const response = await fetch('/v1/admin/seller-applications', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load seller applications.');
+
+  const json: unknown = await response.json();
+  if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');
+
+  return json.map((row) => {
+    const parsed = zSellerApplicationReview.safeParse(row);
+    if (!parsed.success) throw new Error('The server returned an unexpected response.');
+    return parsed.data;
+  });
+}
+
+export async function reviewSellerApplication(
+  id: string,
+  decision: 'approved' | 'rejected' | 'more_info_required',
+  feedback: string,
+): Promise<void> {
+  const response = await fetch(`/v1/admin/seller-applications/${id}/review`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ decision, feedback }),
+  });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not record that decision.');
 }

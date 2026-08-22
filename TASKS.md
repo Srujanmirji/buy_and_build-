@@ -22,8 +22,13 @@ part — a list without one just becomes a pile.
    application cannot actually be verified. Needs a storage decision (S3,
    Cloudflare R2) before it is worth building.
 
-3. **[ ] Seller approval.** An admin can see applications; nothing approves or
-   rejects one, and approval does not yet grant anything.
+3. **[ ] Decide what seller approval grants.** An admin can now approve,
+   reject or ask for more, and the applicant sees the outcome and the reason.
+   Approval currently grants nothing, because there is nothing to grant: any
+   signed-in account can already post a listing or a business, and listings are
+   moderated one by one. Either selling becomes gated on an approved
+   application, or approval becomes a verification badge. That is a product
+   decision for the client, not one to invent in code.
 
 4. **[ ] Premium actually being sold.** The price and the on/off switch are
    admin-controlled, the offer renders from the database, and contact reveal —
@@ -70,6 +75,11 @@ are first on this page for that reason.
 ## Done
 
 ### Admin console on real data
+
+- [x] **Seller application review.** Approve, reject or ask for more, with a
+      reason required for the last two. Resubmitting clears the previous
+      decision. Every outcome is recorded in the audit log and shown to the
+      applicant.
 
 - [x] **Seller applications.** `identity.seller_applications`, one per account,
       replaced on resubmission. Aadhaar and bank account are stored as their

@@ -72,6 +72,48 @@ export class SellerRepository {
     return row;
   }
 
+  async findById(id: string) {
+    const [row] = await this.database
+      .select({
+        id: sellerApplications.id,
+        userId: sellerApplications.userId,
+        referenceNumber: sellerApplications.referenceNumber,
+        status: sellerApplications.status,
+        businessName: sellerApplications.businessName,
+      })
+      .from(sellerApplications)
+      .where(eq(sellerApplications.id, id))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  async review(input: {
+    id: string;
+    status: 'approved' | 'rejected' | 'more_info_required';
+    reviewerFeedback: string | null;
+    reviewedBy: string;
+  }) {
+    const [row] = await this.database
+      .update(sellerApplications)
+      .set({
+        status: input.status,
+        reviewerFeedback: input.reviewerFeedback,
+        reviewedBy: input.reviewedBy,
+        reviewedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(sellerApplications.id, input.id))
+      .returning({
+        id: sellerApplications.id,
+        referenceNumber: sellerApplications.referenceNumber,
+        status: sellerApplications.status,
+        reviewerFeedback: sellerApplications.reviewerFeedback,
+      });
+
+    return row ?? null;
+  }
+
   /** For the admin queue. PAN is never sent out in full. */
   async listForReview(limit = 50) {
     return this.database
