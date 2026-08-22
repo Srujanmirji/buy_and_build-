@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Input } from '@buybuild/ui/Input';
 import { Button } from '@buybuild/ui/Button';
-import type { SellerBusinessForm, DocumentUpload } from '../../types';
+import type { SellerBusinessForm } from '../../types';
+import { DocumentsNotAccepted } from '../DocumentsNotAccepted';
 
 interface BusinessStepProps {
   initialData?: SellerBusinessForm;
@@ -10,39 +11,30 @@ interface BusinessStepProps {
   onSaveDraft: (data: SellerBusinessForm) => void;
 }
 
-const DEFAULT_BUSINESS: SellerBusinessForm = {
-  businessName: 'Sterling Building Materials LLP',
-  businessType: 'Limited Liability Partnership',
-  businessEmail: 'contact@sterlingmaterials.in',
-  businessMobile: '+91 98860 11223',
-  registeredAddress: 'Plot 12A, Industrial Growth Centre, Tarihal, Hubballi 580026',
-  warehouseAddress: 'Warehouse B, Hubballi Goods Shed Road, Dharwad 580001',
-  gstStatus: 'registered',
-  gstin: '29AAAAA0000A1Z5',
-  businessPan: 'AAAAA9999B',
-  registrationNumber: 'LLP-IN-987654',
-  yearsInBusiness: '12',
-  materialCategories: ['Cement & Concrete', 'TMT Steel & Rebars', 'Hardware & Tools'],
-  brandsSupplied: ['UltraTech', 'Tata Tiscon', 'Jindal Panther'],
-  deliveryAreas: ['Hubballi', 'Dharwad', 'Belagavi'],
-  deliveryRadiusKm: '50',
-  dispatchTimeDays: '1-2 Days',
-  minOrderValueRupees: '15000',
-  documents: {
-    gstCertificate: {
-      id: 'doc-gst-01',
-      name: 'GSTIN_Registration_Certificate.pdf',
-      type: 'application/pdf',
-      sizeBytes: 1850000,
-      status: 'completed',
-      progressPercent: 100,
-      uploadedAt: new Date().toISOString(),
-    },
-  },
+/**
+ * A step opened without saved data starts empty, never pre-filled with the
+ * mock business this used to carry.
+ */
+const EMPTY_BUSINESS: SellerBusinessForm = {
+  businessName: '',
+  businessType: '',
+  businessEmail: '',
+  businessMobile: '',
+  registeredAddress: '',
+  warehouseAddress: '',
+  gstStatus: 'unregistered',
+  yearsInBusiness: '',
+  materialCategories: [],
+  brandsSupplied: [],
+  deliveryAreas: [],
+  deliveryRadiusKm: '',
+  dispatchTimeDays: '',
+  minOrderValueRupees: '',
+  documents: {},
 };
 
 export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: BusinessStepProps) {
-  const [formData, setFormData] = useState<SellerBusinessForm>(initialData || DEFAULT_BUSINESS);
+  const [formData, setFormData] = useState<SellerBusinessForm>(initialData ?? EMPTY_BUSINESS);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const validate = (): boolean => {
@@ -54,40 +46,8 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
     if (formData.gstStatus === 'registered' && (!formData.gstin || formData.gstin.length < 15)) {
       errs.gstin = 'Valid 15-digit GSTIN is required for registered businesses';
     }
-    if (!formData.documents.gstCertificate) {
-      errs.gstCertificate = 'GST certificate upload is required for materials verification';
-    }
     setErrors(errs);
     return Object.keys(errs).length === 0;
-  };
-
-  const handleSimulateUpload = (
-    fieldKey: 'gstCertificate' | 'businessRegistrationProof',
-    file: File,
-  ) => {
-    const mockDoc: DocumentUpload = {
-      id: `doc-${Date.now()}`,
-      name: file.name,
-      type: file.type,
-      sizeBytes: file.size,
-      status: 'completed',
-      progressPercent: 100,
-      uploadedAt: new Date().toISOString(),
-    };
-
-    setFormData((prev) => ({
-      ...prev,
-      documents: { ...prev.documents, [fieldKey]: mockDoc },
-    }));
-    setErrors((prev) => ({ ...prev, [fieldKey]: '' }));
-  };
-
-  const handleRemoveDoc = (fieldKey: 'gstCertificate' | 'businessRegistrationProof') => {
-    setFormData((prev) => {
-      const updatedDocs = { ...prev.documents };
-      delete updatedDocs[fieldKey];
-      return { ...prev, documents: updatedDocs };
-    });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -256,67 +216,7 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
           </div>
         </div>
 
-        {/* Right Column: Document Upload Box */}
-        <div className="space-y-4">
-          <div className="p-5 bg-white rounded-xl border border-slate-200 space-y-4">
-            <h3 className="font-heading font-bold text-sm text-slate-900 border-b border-slate-100 pb-2">
-              Document Upload
-            </h3>
-            <p className="text-[11px] text-slate-500 font-medium">
-              Supported formats: PDF, JPG, PNG (Max 5MB each)
-            </p>
-
-            {/* GST Certificate Upload */}
-            <div className="space-y-2">
-              <label className="block text-xs font-bold text-slate-800">GST Certificate *</label>
-              {formData.documents.gstCertificate ? (
-                <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-lg">📄</span>
-                    <div>
-                      <p className="text-xs font-bold text-slate-900">
-                        {formData.documents.gstCertificate.name}
-                      </p>
-                      <span className="text-[10px] text-emerald-700 font-semibold">✓ Verified</span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveDoc('gstCertificate')}
-                    className="text-xs font-bold text-rose-600 hover:text-rose-800"
-                  >
-                    🗑️
-                  </button>
-                </div>
-              ) : (
-                <div className="p-6 border-2 border-dashed border-slate-300 rounded-xl text-center hover:border-amber-400 bg-slate-50/50">
-                  <p className="text-xs font-semibold text-slate-600 mb-2">
-                    Drag &amp; drop or click to upload
-                  </p>
-                  <input
-                    type="file"
-                    id="upload-gst"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    onChange={(e) => {
-                      if (e.target.files?.[0])
-                        handleSimulateUpload('gstCertificate', e.target.files[0]);
-                    }}
-                    className="hidden"
-                  />
-                  <label
-                    htmlFor="upload-gst"
-                    className="inline-block bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-lg cursor-pointer hover:bg-slate-800"
-                  >
-                    Upload GST Proof
-                  </label>
-                </div>
-              )}
-              {errors.gstCertificate && (
-                <p className="text-xs text-rose-600 font-semibold">{errors.gstCertificate}</p>
-              )}
-            </div>
-          </div>
-        </div>
+        <DocumentsNotAccepted documents={['GST registration certificate', 'Business registration proof']} />
       </div>
 
       <div className="flex items-center justify-between pt-6 border-t border-slate-200">

@@ -10,6 +10,14 @@ interface ReviewStepProps {
   onBack: () => void;
 }
 
+/**
+ * What is about to be submitted.
+ *
+ * Three fields fell back to invented values when left blank — a masked
+ * Aadhaar, a real-looking GSTIN and an account number — on the one screen
+ * whose job is to show the applicant exactly what they are sending. Somebody
+ * could confirm a GSTIN they had never entered. Blank now reads as blank.
+ */
 export function ReviewStep({
   application,
   onEditStep,
@@ -82,7 +90,7 @@ export function ReviewStep({
               <div>
                 <span className="text-slate-400 font-medium block">National ID (Masked)</span>
                 <span className="font-bold text-slate-900">
-                  {application.identity.aadhaarNumber || 'XXXX-XXXX-4921'}
+                  {application.identity.aadhaarNumber || 'Not provided'}
                 </span>
               </div>
             </div>
@@ -115,7 +123,7 @@ export function ReviewStep({
                 <div>
                   <span className="text-slate-400 font-medium block">GSTIN / Registration No</span>
                   <span className="font-bold text-slate-900">
-                    {application.business.gstin || '29AAAAA0000A1Z5'}
+                    {application.business.gstin || 'Not provided'}
                   </span>
                 </div>
                 <div className="sm:col-span-2">
@@ -159,7 +167,7 @@ export function ReviewStep({
                 <div>
                   <span className="text-slate-400 font-medium block">Account Number (Masked)</span>
                   <span className="font-bold text-slate-900">
-                    {application.bank.accountNumber || '•••• •••• 8890'}
+                    {application.bank.accountNumber || 'Not provided'}
                   </span>
                 </div>
                 <div>
