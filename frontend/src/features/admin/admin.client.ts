@@ -2,6 +2,7 @@ import {
   zAdminOverview,
   zAuditEntry,
   zAdminLedger,
+  zAdminUser,
   zAdminPremium,
   zDeliveryArea,
   zKycApplication,
@@ -9,6 +10,7 @@ import {
 } from '@buybuild/contracts/schemas';
 import type {
   AdminLedger,
+  AdminUser,
   AdminOverview,
   AdminPremium,
   AuditEntry,
@@ -166,4 +168,37 @@ export async function fetchAdminLedger(): Promise<AdminLedger> {
   const parsed = zAdminLedger.safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
+}
+
+export async function fetchAdminUsers(filters: {
+  q?: string;
+  role?: string;
+} = {}): Promise<AdminUser[]> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== '') params.set(key, value);
+  }
+
+  const response = await fetch(`/v1/admin/users?${params}`, { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load accounts.');
+
+  const json: unknown = await response.json();
+  if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');
+
+  return json.map((row) => {
+    const parsed = zAdminUser.safeParse(row);
+    if (!parsed.success) throw new Error('The server returned an unexpected response.');
+    return parsed.data;
+  });
+}
+
+export async function setUserDisabled(userId: string, isDisabled: boolean): Promise<void> {
+  const response = await fetch(`/v1/admin/users/${userId}/disabled`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ isDisabled }),
+  });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not change this account.');
 }

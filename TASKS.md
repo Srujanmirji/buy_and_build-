@@ -23,10 +23,12 @@ part — a list without one just becomes a pile.
    subscription flow, and nothing that raises a member's allowance above the
    free one. Gated on the client's Razorpay KYC below.
 
-3. **[ ] Three admin tabs are still invented.** Not fixtures — hard-coded
-   markup with no props and no fetch: Users & Sellers (`USR-9982` and three
-   others), Abuse queue (one invented report) and Ads manager (invented
-   campaigns). The Ledger was the fourth and is now real.
+3. **[ ] Abuse queue and Ads manager are unbuilt products, not wiring.**
+   Both are hard-coded markup, but neither has anything behind it to connect:
+   there is no report button, table or route anywhere for abuse, and
+   advertising is four fixture files with no backend. Decide whether either
+   ships before launch — the honest interim is to remove the tabs rather than
+   leave screens that look operational.
 
 4. **[ ] Agent workspace on localStorage.** Eleven files. Nine pages of KYC,
    listings and earnings that vanish when a browser clears storage.
@@ -59,6 +61,12 @@ are first on this page for that reason.
 ## Done
 
 ### Admin console on real data
+
+- [x] **Accounts.** Real users with what each has actually posted and ordered,
+      searchable and filterable by role. Disabling works and takes effect at
+      once — `users.disabled_at` was already enforced at sign-in and on every
+      authenticated request; nothing could set it. Disabling your own account
+      is refused.
 
 - [x] **Contact reveal.** `reveals.contact_reveals`, five a month, counted per
       calendar month. Re-revealing something is free, enforced by a unique

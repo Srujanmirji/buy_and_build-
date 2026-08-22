@@ -167,4 +167,79 @@ export class AdminRepository {
       })),
     };
   }
+
+  /**
+   * Who is on the platform, and what they have actually done.
+   *
+   * The screen this feeds invented four users — USR-9982 and three siblings —
+   * with invented transaction volumes. The counts here are subqueries rather
+   * than joins because a user with three listings and two orders would
+   * otherwise be six rows and every total would be multiplied out.
+   *
+   * The correlation is written out in full — `identity.users.id`, not an
+   * interpolated column. Interpolating emitted a bare `"id"`, which inside
+   * `estate.listings` binds to the listing's own id rather than the outer
+   * user's, so every count came back zero instead of failing.
+   */
+  async listUsers(input: { query?: string; role?: string; limit?: number }) {
+    const filters = [];
+
+    if (input.query) {
+      const like = `%${input.query.toLowerCase()}%`;
+      filters.push(
+        sql`(lower(coalesce(${users.fullName}, '')) like ${like} or ${users.phone} like ${like})`,
+      );
+    }
+
+    // buyer | agent | admin. The screen this feeds offered a "sellers" filter,
+    // which is not a role this platform has.
+    if (input.role === 'admin' || input.role === 'buyer' || input.role === 'agent') {
+      filters.push(eq(users.role, input.role));
+    }
+
+    return this.database
+      .select({
+        id: users.id,
+        phone: users.phone,
+        fullName: users.fullName,
+        role: users.role,
+        city: users.city,
+        isOnboarded: users.isOnboarded,
+        disabledAt: users.disabledAt,
+        createdAt: users.createdAt,
+        listingCount: sql<number>`(select count(*) from estate.listings l where l.posted_by_user_id = identity.users.id)::int`,
+        providerCount: sql<number>`(select count(*) from trades.providers p where p.posted_by_user_id = identity.users.id)::int`,
+        orderCount: sql<number>`(select count(*) from orders.orders o where o.user_id = identity.users.id)::int`,
+      })
+      .from(users)
+      .where(filters.length > 0 ? and(...filters) : undefined)
+      .orderBy(desc(users.createdAt))
+      .limit(input.limit ?? 100);
+  }
+
+  async findUser(userId: string) {
+    const [row] = await this.database
+      .select({
+        id: users.id,
+        phone: users.phone,
+        fullName: users.fullName,
+        role: users.role,
+        disabledAt: users.disabledAt,
+      })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  async setUserDisabled(userId: string, disabledAt: Date | null) {
+    const [row] = await this.database
+      .update(users)
+      .set({ disabledAt, updatedAt: new Date() })
+      .where(eq(users.id, userId))
+      .returning({ id: users.id, disabledAt: users.disabledAt });
+
+    return row ?? null;
+  }
 }

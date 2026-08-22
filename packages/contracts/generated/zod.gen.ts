@@ -452,6 +452,24 @@ export const zClientErrorReport = z.object({
     description: 'No user id, no query string and no form values. A stack trace is quite enough of someone\'s session to be handling carefully.'
 });
 
+export const zAdminUser = z.object({
+    id: z.uuid(),
+    phone: z.string(),
+    fullName: z.string().nullable(),
+    role: z.enum([
+        'buyer',
+        'agent',
+        'admin'
+    ]),
+    city: z.string().nullable(),
+    isOnboarded: z.boolean(),
+    disabledAt: z.iso.datetime().nullable(),
+    createdAt: z.iso.datetime(),
+    listingCount: z.int(),
+    providerCount: z.int(),
+    orderCount: z.int()
+});
+
 export const zLedgerOrder = z.object({
     id: z.uuid(),
     orderCode: z.string(),
@@ -987,6 +1005,40 @@ export const zGetPremiumResponse = zPremium;
  */
 export const zAcknowledgePremiumNoticeResponse = z.void().register(z.globalRegistry, {
     description: 'Acknowledged'
+});
+
+export const zListAdminUsersQuery = z.object({
+    q: z.string().optional(),
+    role: z.enum([
+        'buyer',
+        'agent',
+        'admin'
+    ]).optional()
+});
+
+/**
+ * Accounts, newest first
+ */
+export const zListAdminUsersResponse = z.array(zAdminUser).register(z.globalRegistry, {
+    description: 'Accounts, newest first'
+});
+
+export const zSetUserDisabledBody = z.object({
+    isDisabled: z.boolean()
+});
+
+export const zSetUserDisabledPath = z.object({
+    userId: z.uuid()
+});
+
+/**
+ * The account's new state
+ */
+export const zSetUserDisabledResponse = z.object({
+    id: z.uuid(),
+    disabledAt: z.iso.datetime().nullable()
+}).register(z.globalRegistry, {
+    description: 'The account\'s new state'
 });
 
 /**

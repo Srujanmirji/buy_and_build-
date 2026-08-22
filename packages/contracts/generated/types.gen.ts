@@ -369,6 +369,20 @@ export type ClientErrorReport = {
     componentStack?: string;
 };
 
+export type AdminUser = {
+    id: string;
+    phone: string;
+    fullName: string | null;
+    role: 'buyer' | 'agent' | 'admin';
+    city: string | null;
+    isOnboarded: boolean;
+    disabledAt: string | null;
+    createdAt: string;
+    listingCount: number;
+    providerCount: number;
+    orderCount: number;
+};
+
 export type LedgerOrder = {
     id: string;
     orderCode: string;
@@ -1526,6 +1540,78 @@ export type AcknowledgePremiumNoticeResponses = {
 };
 
 export type AcknowledgePremiumNoticeResponse = AcknowledgePremiumNoticeResponses[keyof AcknowledgePremiumNoticeResponses];
+
+export type ListAdminUsersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        q?: string;
+        role?: 'buyer' | 'agent' | 'admin';
+    };
+    url: '/v1/admin/users';
+};
+
+export type ListAdminUsersErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListAdminUsersError = ListAdminUsersErrors[keyof ListAdminUsersErrors];
+
+export type ListAdminUsersResponses = {
+    /**
+     * Accounts, newest first
+     */
+    200: Array<AdminUser>;
+};
+
+export type ListAdminUsersResponse = ListAdminUsersResponses[keyof ListAdminUsersResponses];
+
+export type SetUserDisabledData = {
+    body: {
+        isDisabled: boolean;
+    };
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/v1/admin/users/{userId}/disabled';
+};
+
+export type SetUserDisabledErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The agent is not currently eligible to withdraw — removed, blocked, globally paused, or below the minimum threshold.
+     */
+    409: Problem;
+};
+
+export type SetUserDisabledError = SetUserDisabledErrors[keyof SetUserDisabledErrors];
+
+export type SetUserDisabledResponses = {
+    /**
+     * The account's new state
+     */
+    200: {
+        id: string;
+        disabledAt: string | null;
+    };
+};
+
+export type SetUserDisabledResponse = SetUserDisabledResponses[keyof SetUserDisabledResponses];
 
 export type GetAdminLedgerData = {
     body?: never;

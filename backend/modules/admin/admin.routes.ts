@@ -2,7 +2,7 @@ import { Router } from 'express';
 
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionCookie } from '../identity/session-cookie.js';
-import { BadRequestError, NotFoundError } from '../../src/http/app-error.js';
+import { BadRequestError, ConflictError, NotFoundError } from '../../src/http/app-error.js';
 import { startOfMonth } from '../../src/time/month.js';
 import type { GeoRepository } from '../geo/geo.repository.js';
 import type { PremiumService } from '../premium/premium.service.js';
@@ -143,6 +143,71 @@ export function createAdminRouter(
     });
 
     response.status(204).end();
+  });
+
+  router.get('/users', async (request, response) => {
+    await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+
+    const rows = await repository.listUsers({
+      query: typeof request.query.q === 'string' ? request.query.q : undefined,
+      role: typeof request.query.role === 'string' ? request.query.role : undefined,
+    });
+
+    response.status(200).json(
+      rows.map((row) => ({
+        id: row.id,
+        phone: row.phone,
+        fullName: row.fullName,
+        role: row.role,
+        city: row.city,
+        isOnboarded: row.isOnboarded,
+        disabledAt: row.disabledAt?.toISOString() ?? null,
+        createdAt: row.createdAt.toISOString(),
+        listingCount: row.listingCount,
+        providerCount: row.providerCount,
+        orderCount: row.orderCount,
+      })),
+    );
+  });
+
+  /**
+   * Disabling an account ends it immediately: sign-in refuses it and every
+   * request on an existing session refuses it too, so there is no window where
+   * a disabled account keeps working until its cookie expires.
+   */
+  router.post('/users/:userId/disabled', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+    const { userId } = request.params;
+    const body = (request.body ?? {}) as Record<string, unknown>;
+
+    if (typeof body.isDisabled !== 'boolean') {
+      throw new BadRequestError('INVALID_STATE', 'Say whether the account should be disabled.');
+    }
+
+    const target = await repository.findUser(userId);
+    if (target === null) throw new NotFoundError('USER_NOT_FOUND', 'No such account.');
+
+    // Locking yourself out of the console you are standing in.
+    //
+    // This is the whole guard. A "last active admin" check would never fire:
+    // reaching this route means the caller is an active admin, and disabling
+    // yourself is refused here, so any other admin target leaves at least two.
+    if (body.isDisabled && target.id === admin.id) {
+      throw new ConflictError('CANNOT_DISABLE_SELF', 'You cannot disable your own account.');
+    }
+
+    const saved = await repository.setUserDisabled(userId, body.isDisabled ? new Date() : null);
+    if (saved === null) throw new NotFoundError('USER_NOT_FOUND', 'No such account.');
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: body.isDisabled ? 'user.disabled' : 'user.restored',
+      subjectType: 'user',
+      subjectId: userId,
+      detail: { phone: target.phone, role: target.role },
+    });
+
+    response.status(200).json({ id: saved.id, disabledAt: saved.disabledAt?.toISOString() ?? null });
   });
 
   router.get('/ledger', async (request, response) => {
