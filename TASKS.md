@@ -21,6 +21,22 @@ part — a list without one just becomes a pile.
    admin can mark a request paid, but no money moves. Needs Razorpay payouts,
    so it is gated on the client's KYC below.
 
+3. **[ ] Contact reveal.** Every listing and provider card shows a locked
+   contact with a "Reveal Contact Number" button, and there is no endpoint
+   behind it. `estate.listings.phone_reveal_count` exists and is never
+   incremented. Until this is built the button correctly sends people to sign
+   in. This is what premium membership is meant to sell, so it also blocks
+   charging for membership.
+
+4. **[ ] Premium actually being sold.** The price and the on/off switch are
+   admin-controlled and the offer renders from the database, but nothing gates
+   on membership and no money is taken — there is no subscription table and no
+   Razorpay subscription flow. "On" currently means "show the offer".
+
+5. **[ ] Property detail page → API.** `PropertyDetailPage` still reads
+   `detail-fixtures.ts`, so only the two demo properties it was built around
+   have a working detail page. Real listings have `PublicListingDetail`.
+
 ---
 
 ## Waiting on the client, not on code
@@ -41,6 +57,26 @@ are first on this page for that reason.
 ---
 
 ## Done
+
+### Admin console on real data
+
+- [x] **Audit log.** `audit.entries`, append-only via a BEFORE UPDATE OR DELETE
+      trigger — verified from a direct database connection, not just the API.
+      Replaced two invented activity feeds.
+- [x] **Delivery areas.** Per-pincode fee, free-above threshold and
+      serviceability over `geo.delivery_rates`, which existed empty and unread
+      while every order in India was a flat ₹250. Checkout enforces it; a
+      pincode with no row keeps the default.
+- [x] **Premium membership settings.** Admin sets the price and the free-month
+      count, or switches membership off — which removes it from all five places
+      it appears. Price changes notify signed-in members once, tracked on the
+      account rather than in localStorage.
+- [x] **Homepage featured sections.** Materials, properties and services now
+      come from the catalogue, the listing search and the provider directory.
+      They were three invented properties, three invented materials and three
+      invented services, with a Reveal button that handed out a hard-coded
+      phone number.
+
 
 ### Frontend foundation (TASK 01–06)
 

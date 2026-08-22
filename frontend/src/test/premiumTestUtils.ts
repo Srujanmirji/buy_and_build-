@@ -8,7 +8,7 @@ import type { Premium } from '@buybuild/contracts/types';
  * stays null, and every premium-shaped thing correctly renders nothing — which
  * looks exactly like a component that has broken.
  */
-export function stubPremium(premium: Partial<Premium> = {}): void {
+export function stubPremium(premium: Partial<Premium> = {}, routes: Record<string, unknown> = {}): void {
   const body: Premium = {
     isEnabled: true,
     pricePaise: 49_900,
@@ -22,6 +22,12 @@ export function stubPremium(premium: Partial<Premium> = {}): void {
 
     if (url.includes('/v1/premium')) {
       return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+    }
+
+    for (const [path, payload] of Object.entries(routes)) {
+      if (url.includes(path)) {
+        return Promise.resolve(new Response(JSON.stringify(payload), { status: 200 }));
+      }
     }
 
     return Promise.reject(new Error(`Unstubbed request in test: ${url}`));

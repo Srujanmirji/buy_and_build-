@@ -47,4 +47,6 @@ afterEach(() => {
   // The premium store is module-level and would otherwise carry one test's
   // answer into the next.
   resetPremiumCache();
+  // A test that navigates leaves jsdom on that URL.
+  window.history.replaceState({}, '', '/');
 });
