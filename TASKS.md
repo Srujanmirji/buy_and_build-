@@ -116,6 +116,12 @@ All completed against fixtures and localStorage. Real data came later.
       could add a fifth. A short form lists a business immediately; being listed
       is not being verified, and the form says so instead of implying the badge
       comes with the submission. One business per person per trade.
+- [x] **The KYC queue is real, and empty.** It showed one fabricated applicant
+      with a masked Aadhaar, sr-only spans included so the tests passed. It
+      reads `identity.agent_applications` now — which is empty, because the
+      wizard still saves to the applicant's browser. An empty queue is the true
+      answer and a more useful one than an invented backlog. PAN is returned as
+      its last four digits only; the full number never leaves the server.
 - [x] **Payments, built against Razorpay test mode.** The whole flow — open a
       payment, collect it, verify it, mark the order paid — works without
       merchant KYC, because test keys are issued immediately. Going live is
@@ -135,8 +141,11 @@ All completed against fixtures and localStorage. Real data came later.
       now. The System Health panel is gone rather than fixed: it reported uptime
       and API latency nothing measures, and beside real figures that is worse
       than it was alone.
-      _Still fixtures: the seller KYC queue, the audit log, the locality
-      manager, and the sidebar counts._
+      The sidebar badges count real queues too — they read a permanent "84",
+      "45" and "12" against queues that were empty, and three badges that never
+      clear teach an admin to ignore the one that matters. A zero now shows no
+      badge at all.
+      _Still fixtures: the audit log and the locality manager._
 - [x] **Product pages read the catalogue too.** The grid went server-side but
       the detail page kept a hard-coded copy, so a repriced product showed one
       number on the shelf and another on its own page — with checkout billing a

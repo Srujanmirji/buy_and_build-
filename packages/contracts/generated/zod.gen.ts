@@ -452,6 +452,18 @@ export const zClientErrorReport = z.object({
     description: 'No user id, no query string and no form values. A stack trace is quite enough of someone\'s session to be handling carefully.'
 });
 
+export const zKycApplication = z.object({
+    id: z.uuid(),
+    referenceNumber: z.string(),
+    agentType: z.string().nullish(),
+    status: z.string(),
+    primaryCity: z.string().nullish(),
+    panLast4: z.string().nullish(),
+    applicantName: z.string().nullable(),
+    applicantPhone: z.string(),
+    submittedAt: z.iso.datetime().nullish()
+});
+
 export const zAdminOverview = z.object({
     userCount: z.int(),
     publishedListings: z.int(),
@@ -466,6 +478,9 @@ export const zAdminOverview = z.object({
     agentCount: z.int(),
     outstandingCommissionPoints: z.int().register(z.globalRegistry, {
         description: 'The ledger balance owed to agents, in points.'
+    }),
+    pendingKycCount: z.int().register(z.globalRegistry, {
+        description: 'Agent applications waiting on a decision.'
     })
 });
 
@@ -839,6 +854,13 @@ export const zReportClientErrorResponse = z.void().register(z.globalRegistry, {
  * The current figures.
  */
 export const zGetAdminOverviewResponse = zAdminOverview;
+
+/**
+ * Applications awaiting review, oldest first.
+ */
+export const zGetKycQueueResponse = z.array(zKycApplication).register(z.globalRegistry, {
+    description: 'Applications awaiting review, oldest first.'
+});
 
 export const zSuggestPlacesQuery = z.object({
     q: z.string().max(80)

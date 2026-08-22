@@ -21,7 +21,10 @@ const CATALOGUE = [
   sku('mat-104', 'CenturyPly Club Prime BWP Plywood (19mm)', 125000),
 ];
 
-vi.mock('../features/admin/admin.client', () => ({ fetchAdminOverview: vi.fn() }));
+vi.mock('../features/admin/admin.client', () => ({
+  fetchAdminOverview: vi.fn(),
+  fetchKycQueue: vi.fn(),
+}));
 
 vi.mock('../features/services/providers.search', () => ({ searchProviders: vi.fn() }));
 
@@ -91,6 +94,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
       revenuePaise: 1760800,
       agentCount: 1,
       outstandingCommissionPoints: 3600,
+      pendingKycCount: 0,
     });
 
     const memoryRouter = createMemoryRouter(router.routes, {
@@ -103,6 +107,9 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     expect(await screen.findByTestId('admin-kpis')).toBeInTheDocument();
     expect(await screen.findByText('₹17,608')).toBeInTheDocument();
     expect(screen.getByText('1 awaiting review')).toBeInTheDocument();
+    // One listing waiting shows a badge; nothing waiting shows none, rather
+    // than the permanent "84" and "12" these used to display.
+    expect(screen.getByTestId('admin-page').textContent).not.toMatch(/\b84\b|\b12\b/);
   });
 
   it('switches tabs on /admin route and moderates a listing through the API', async () => {
@@ -135,16 +142,49 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     });
   });
 
-  it('renders /admin KYC queue with masked Aadhaar tokens', async () => {
+  it('renders the KYC queue from the server, showing PAN masked', async () => {
+    // This asserted on "Siddharth Deshpande" and "XXXX-XXXX-4829" — a
+    // fabricated applicant the component had hard-coded, with sr-only spans so
+    // the test would find them.
+    const { fetchKycQueue } = await import('../features/admin/admin.client');
+    vi.mocked(fetchKycQueue).mockResolvedValue([
+      {
+        id: 'app-1',
+        referenceNumber: 'AGT-2026-000001',
+        agentType: 'individual',
+        status: 'identity_review',
+        primaryCity: 'Hubballi',
+        panLast4: '4829',
+        applicantName: 'Siddharth Deshpande',
+        applicantPhone: '+919845012345',
+        submittedAt: '2026-08-18T10:00:00.000Z',
+      },
+    ]);
+
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/admin?tab=kyc'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
+
     expect(await screen.findByTestId('seller-kyc-queue')).toBeInTheDocument();
-    expect(screen.getByText('Siddharth Deshpande')).toBeInTheDocument();
-    // Verification token displayed (Masked last 4: 4829)
-    expect(screen.getByText('XXXX-XXXX-4829')).toBeInTheDocument();
+    expect(await screen.findByText('Siddharth Deshpande')).toBeInTheDocument();
+    // Only the last four. The full number never leaves the server.
+    expect(screen.getByText(/PAN ending 4829/)).toBeInTheDocument();
+    expect(screen.queryByText(/[A-Z]{5}[0-9]{4}[A-Z]/)).not.toBeInTheDocument();
+  });
+
+  it('says the queue is empty rather than inventing a backlog', async () => {
+    const { fetchKycQueue } = await import('../features/admin/admin.client');
+    vi.mocked(fetchKycQueue).mockResolvedValue([]);
+
+    const memoryRouter = createMemoryRouter(router.routes, {
+      initialEntries: ['/admin?tab=kyc'],
+    });
+
+    render(<RouterProvider router={memoryRouter} />);
+
+    expect(await screen.findByTestId('kyc-queue-empty')).toBeInTheDocument();
   });
 
   it('renders locality manager and permits adding new Hubballi locality', async () => {

@@ -16,5 +16,11 @@ export function createAdminRouter(repository: AdminRepository, identity: Identit
     response.status(200).json(await repository.getOverview());
   });
 
+  router.get('/kyc-queue', async (request, response) => {
+    await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+
+    response.status(200).json(await repository.listPendingKyc());
+  });
+
   return router;
 }

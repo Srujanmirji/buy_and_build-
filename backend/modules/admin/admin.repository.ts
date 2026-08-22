@@ -1,8 +1,8 @@
-import { and, count, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, eq, isNull, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { listings } from '../estate/estate.schema.js';
-import { users } from '../identity/identity.schema.js';
+import { agentApplications, users } from '../identity/identity.schema.js';
 import { orders } from '../orders/orders.schema.js';
 import { agents, ledgerEntries } from '../referral/referral.schema.js';
 import { providers } from '../trades/trades.schema.js';
@@ -17,6 +17,33 @@ import { providers } from '../trades/trades.schema.js';
 export class AdminRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
+  /**
+   * Agent applications waiting on a decision.
+   *
+   * PAN is masked here rather than at the edge. A reviewer needs to see that a
+   * number was given and check its last digits against a document; nobody
+   * needs the whole thing in a browser, a log, or a screenshot of one.
+   */
+  async listPendingKyc(limit = 50) {
+    return this.database
+      .select({
+        id: agentApplications.id,
+        referenceNumber: agentApplications.referenceNumber,
+        agentType: agentApplications.agentType,
+        status: agentApplications.status,
+        primaryCity: agentApplications.primaryCity,
+        panLast4: sql<string | null>`right(${agentApplications.panNumber}, 4)`,
+        submittedAt: agentApplications.submittedAt,
+        applicantName: users.fullName,
+        applicantPhone: users.phone,
+      })
+      .from(agentApplications)
+      .innerJoin(users, eq(agentApplications.userId, users.id))
+      .where(sql`${agentApplications.status} not in ('approved', 'rejected')`)
+      .orderBy(asc(agentApplications.submittedAt))
+      .limit(limit);
+  }
+
   async getOverview() {
     const [
       [userCount],
@@ -26,6 +53,7 @@ export class AdminRepository {
       [orderTotals],
       [agentCount],
       [outstanding],
+      [pendingKyc],
     ] = await Promise.all([
       this.database.select({ value: count() }).from(users),
       this.database
@@ -52,6 +80,12 @@ export class AdminRepository {
       this.database
         .select({ points: sql<string>`coalesce(sum(${ledgerEntries.points}), 0)` })
         .from(ledgerEntries),
+      // Anything not yet decided. Approved and rejected are finished; every
+      // other status is something waiting on a person.
+      this.database
+        .select({ value: count() })
+        .from(agentApplications)
+        .where(sql`${agentApplications.status} not in ('approved', 'rejected')`),
     ]);
 
     return {
@@ -59,6 +93,7 @@ export class AdminRepository {
       awaitingReview: awaitingReview?.value ?? 0,
       orderCount: orderTotals?.orderCount ?? 0,
       outstandingCommissionPoints: Number(outstanding?.points ?? 0),
+      pendingKycCount: pendingKyc?.value ?? 0,
       providerCount: providerCount?.value ?? 0,
       publishedListings: publishedListings?.value ?? 0,
       revenuePaise: Number(orderTotals?.revenuePaise ?? 0),

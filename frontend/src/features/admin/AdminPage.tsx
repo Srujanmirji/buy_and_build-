@@ -1,5 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
+import type { AdminOverview as AdminOverviewData } from '@buybuild/contracts/types';
+import { fetchAdminOverview } from './admin.client';
 import { AdminOverview } from './components/AdminOverview';
 import { ListingModerationQueue } from './components/ListingModerationQueue';
 import { SellerKycQueue } from './components/SellerKycQueue';
@@ -12,7 +14,6 @@ import { AbuseQueueView } from './components/AbuseQueueView';
 import { AdsManagerView } from './components/AdsManagerView';
 import { useAdsStore } from '../../lib/adsStore';
 import {
-  mockKycQueue,
   mockLocalities,
   mockAuditLogs,
 } from './fixtures';
@@ -52,15 +53,48 @@ export function AdminPage() {
 
   const activeAdsCount = ads.filter((a) => a.isActive).length;
 
+  // The same figures the dashboard shows, so a badge and the card behind it can
+  // never disagree.
+  const [overview, setOverview] = useState<AdminOverviewData | null>(null);
+
+  useEffect(() => {
+    let isCurrent = true;
+    fetchAdminOverview()
+      .then((found) => {
+        if (isCurrent) setOverview(found);
+      })
+      .catch(() => {
+        // The dashboard reports the failure; a sidebar badge is not the place
+        // to raise it, and no badge is the honest fallback.
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  /**
+   * Counts, not decoration.
+   *
+   * These read "84", "45" and "12" — fixed strings against queues that were
+   * empty. A badge is a claim that something needs attention; three permanent
+   * ones train an admin to ignore all of them, including the real one.
+   *
+   * A zero shows no badge at all rather than a "0": nothing waiting is not news.
+   * Abuse Queue has no badge because nothing counts abuse reports yet, and a
+   * number would be invented again.
+   */
+  const badge = (n: number | undefined) => (n && n > 0 ? String(n) : undefined);
+
   const navMenuItems = [
     { id: 'overview' as AdminTab, label: 'Dashboard', icon: '🎛️' },
-    { id: 'ads' as AdminTab, label: 'Ads & Banners', icon: '📢', badge: String(activeAdsCount) },
-    { id: 'kyc' as AdminTab, label: 'Seller KYC', icon: '🛡️', badge: '84' },
-    { id: 'moderation' as AdminTab, label: 'Listings', icon: '📑', badge: '45' },
+    { id: 'ads' as AdminTab, label: 'Ads & Banners', icon: '📢', badge: badge(activeAdsCount) },
+    { id: 'kyc' as AdminTab, label: 'Seller KYC', icon: '🛡️', badge: badge(overview?.pendingKycCount) },
+    { id: 'moderation' as AdminTab, label: 'Listings', icon: '📑', badge: badge(overview?.awaitingReview) },
     { id: 'users' as AdminTab, label: 'Users', icon: '👥' },
     { id: 'ledger' as AdminTab, label: 'Ledger', icon: '💳' },
     { id: 'referrals' as AdminTab, label: 'Referrals', icon: '💰' },
-    { id: 'abuse' as AdminTab, label: 'Abuse Queue', icon: '⚠️', badge: '12' },
+    { id: 'abuse' as AdminTab, label: 'Abuse Queue', icon: '⚠️' },
     { id: 'localities' as AdminTab, label: 'Management', icon: '📁' },
     { id: 'audit' as AdminTab, label: 'Audit Log', icon: '📜' },
   ];
@@ -184,7 +218,7 @@ export function AdminPage() {
 
           {currentTab === 'ads' && <AdsManagerView />}
 
-          {currentTab === 'kyc' && <SellerKycQueue submissions={mockKycQueue} />}
+          {currentTab === 'kyc' && <SellerKycQueue />}
 
           {currentTab === 'moderation' && <ListingModerationQueue />}
 

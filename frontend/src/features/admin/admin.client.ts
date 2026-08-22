@@ -1,5 +1,5 @@
-import { zAdminOverview, zProblem } from '@buybuild/contracts/schemas';
-import type { AdminOverview } from '@buybuild/contracts/types';
+import { zAdminOverview, zKycApplication, zProblem } from '@buybuild/contracts/schemas';
+import type { AdminOverview, KycApplication } from '@buybuild/contracts/types';
 
 /**
  * The dashboard's figures, from the database.
@@ -22,4 +22,28 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
   const parsed = zAdminOverview.safeParse(json);
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
+}
+
+
+/** Applications waiting on a decision. PAN arrives already masked. */
+export async function fetchKycQueue(): Promise<KycApplication[]> {
+  const response = await fetch('/v1/admin/kyc-queue', { credentials: 'include' });
+  const json: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const problem = zProblem.safeParse(json);
+    throw new Error(
+      problem.success ? (problem.data.detail ?? problem.data.title) : 'Could not load the queue.',
+    );
+  }
+
+  if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');
+
+  const applications: KycApplication[] = [];
+  for (const entry of json) {
+    const parsed = zKycApplication.safeParse(entry);
+    if (!parsed.success) throw new Error('The server returned an unexpected response.');
+    applications.push(parsed.data);
+  }
+  return applications;
 }

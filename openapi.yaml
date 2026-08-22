@@ -772,6 +772,32 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /v1/admin/kyc-queue:
+    get:
+      tags:
+        - Admin
+      operationId: getKycQueue
+      summary: Agent applications waiting on a decision
+      description: >-
+        Requires the admin role. PAN is returned as its last four digits only —
+        enough for a reviewer to check against a document, and not enough to be
+        worth stealing from a log or a screenshot.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Applications awaiting review, oldest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/KycApplication'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /v1/geo/suggest:
     get:
       tags:
@@ -1840,6 +1866,29 @@ components:
           description: Route path only — query strings can carry what the user typed.
         componentStack: { type: string, maxLength: 4000 }
 
+    KycApplication:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - referenceNumber
+        - status
+        - applicantName
+        - applicantPhone
+      properties:
+        id: { type: string, format: uuid }
+        referenceNumber: { type: string }
+        agentType: { type: string, nullable: true }
+        status: { type: string }
+        primaryCity: { type: string, nullable: true }
+        panLast4:
+          type: string
+          nullable: true
+          description: The last four digits only; the full number never leaves the server.
+        applicantName: { type: string, nullable: true }
+        applicantPhone: { type: string }
+        submittedAt: { type: string, format: date-time, nullable: true }
+
     AdminOverview:
       type: object
       additionalProperties: false
@@ -1852,6 +1901,7 @@ components:
         - revenuePaise
         - agentCount
         - outstandingCommissionPoints
+        - pendingKycCount
       properties:
         userCount: { type: integer }
         publishedListings: { type: integer }
@@ -1867,6 +1917,9 @@ components:
         outstandingCommissionPoints:
           type: integer
           description: The ledger balance owed to agents, in points.
+        pendingKycCount:
+          type: integer
+          description: Agent applications waiting on a decision.
 
     Place:
       type: object

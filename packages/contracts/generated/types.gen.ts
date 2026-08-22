@@ -369,6 +369,21 @@ export type ClientErrorReport = {
     componentStack?: string;
 };
 
+export type KycApplication = {
+    id: string;
+    referenceNumber: string;
+    agentType?: string | null;
+    status: string;
+    primaryCity?: string | null;
+    /**
+     * The last four digits only; the full number never leaves the server.
+     */
+    panLast4?: string | null;
+    applicantName: string | null;
+    applicantPhone: string;
+    submittedAt?: string | null;
+};
+
 export type AdminOverview = {
     userCount: number;
     publishedListings: number;
@@ -387,6 +402,10 @@ export type AdminOverview = {
      * The ledger balance owed to agents, in points.
      */
     outstandingCommissionPoints: number;
+    /**
+     * Agent applications waiting on a decision.
+     */
+    pendingKycCount: number;
 };
 
 export type Place = {
@@ -1274,6 +1293,35 @@ export type GetAdminOverviewResponses = {
 };
 
 export type GetAdminOverviewResponse = GetAdminOverviewResponses[keyof GetAdminOverviewResponses];
+
+export type GetKycQueueData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/kyc-queue';
+};
+
+export type GetKycQueueErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type GetKycQueueError = GetKycQueueErrors[keyof GetKycQueueErrors];
+
+export type GetKycQueueResponses = {
+    /**
+     * Applications awaiting review, oldest first.
+     */
+    200: Array<KycApplication>;
+};
+
+export type GetKycQueueResponse = GetKycQueueResponses[keyof GetKycQueueResponses];
 
 export type SuggestPlacesData = {
     body?: never;
