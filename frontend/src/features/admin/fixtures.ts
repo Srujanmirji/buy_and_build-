@@ -39,18 +39,6 @@ export interface KycSubmission {
   businessType: string;
 }
 
-export interface LocalityItem {
-  id: string;
-  name: string;
-  zone?: string;
-  pincode: string;
-  city?: string;
-  activeProperties?: number;
-  activeServices?: number;
-  activeDepots?: number;
-  activeListingsCount?: number;
-}
-
 export interface AuditLogEntry {
   id: string;
   timestamp: string;
@@ -152,63 +140,6 @@ export const mockKycQueue: KycSubmission[] = [
     status: 'pending',
     submittedAt: '2026-08-05T07:10:00Z',
     businessType: 'Licensed Plumbing Trade Partner',
-  },
-];
-
-export const mockLocalities: LocalityItem[] = [
-  {
-    id: 'loc-01',
-    name: 'Vidyanagar',
-    zone: 'Hubballi North',
-    pincode: '580021',
-    activeProperties: 84,
-    activeServices: 42,
-    activeDepots: 12,
-  },
-  {
-    id: 'loc-02',
-    name: 'Gokul Road',
-    zone: 'Hubballi West',
-    pincode: '580030',
-    activeProperties: 62,
-    activeServices: 35,
-    activeDepots: 18,
-  },
-  {
-    id: 'loc-03',
-    name: 'Keshwapur',
-    zone: 'Hubballi East',
-    pincode: '580023',
-    activeProperties: 51,
-    activeServices: 29,
-    activeDepots: 8,
-  },
-  {
-    id: 'loc-04',
-    name: 'Shirur Park',
-    zone: 'Hubballi Central',
-    pincode: '580031',
-    activeProperties: 48,
-    activeServices: 19,
-    activeDepots: 5,
-  },
-  {
-    id: 'loc-05',
-    name: 'Hosur',
-    zone: 'Hubballi South',
-    pincode: '580029',
-    activeProperties: 39,
-    activeServices: 22,
-    activeDepots: 7,
-  },
-  {
-    id: 'loc-06',
-    name: 'Rayapur',
-    zone: 'Dharwad Industrial Belt',
-    pincode: '580009',
-    activeProperties: 25,
-    activeServices: 16,
-    activeDepots: 14,
   },
 ];
 

@@ -75,12 +75,14 @@ const estateRouter = createEstateRouter(
   identityService,
 );
 
+const geoRepository = new GeoRepository(database);
+
 const ordersRouter = createOrdersRouter(
-  new OrdersService(new OrdersRepository(database)),
+  new OrdersService(new OrdersRepository(database), geoRepository),
   identityService,
 );
 
-const geoRouter = createGeoRouter(new GeoService(new GeoRepository(database)));
+const geoRouter = createGeoRouter(new GeoService(geoRepository));
 
 const tradesRouter = createTradesRouter(
   new TradesService(new TradesRepository(database)),
@@ -96,7 +98,7 @@ createApp(
   geoRouter,
   tradesRouter,
   createObservabilityRouter(logger),
-  createAdminRouter(new AdminRepository(database), identityService, auditRepository),
+  createAdminRouter(new AdminRepository(database), identityService, auditRepository, geoRepository),
 ).listen(
   port,
   () => {

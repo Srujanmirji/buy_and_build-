@@ -5,7 +5,7 @@ import { fetchAdminOverview } from './admin.client';
 import { AdminOverview } from './components/AdminOverview';
 import { ListingModerationQueue } from './components/ListingModerationQueue';
 import { SellerKycQueue } from './components/SellerKycQueue';
-import { LocalityManager } from './components/LocalityManager';
+import { DeliveryAreasView } from './components/DeliveryAreasView';
 import { AuditLogView } from './components/AuditLogView';
 import { UsersManager } from './components/UsersManager';
 import { LedgerView } from './components/LedgerView';
@@ -14,7 +14,6 @@ import { AbuseQueueView } from './components/AbuseQueueView';
 import { AdsManagerView } from './components/AdsManagerView';
 import { useAdsStore } from '../../lib/adsStore';
 import {
-  mockLocalities,
 } from './fixtures';
 
 type AdminTab =
@@ -94,7 +93,7 @@ export function AdminPage() {
     { id: 'ledger' as AdminTab, label: 'Ledger', icon: '💳' },
     { id: 'referrals' as AdminTab, label: 'Referrals', icon: '💰' },
     { id: 'abuse' as AdminTab, label: 'Abuse Queue', icon: '⚠️' },
-    { id: 'localities' as AdminTab, label: 'Management', icon: '📁' },
+    { id: 'localities' as AdminTab, label: 'Delivery areas', icon: '🚚' },
     { id: 'audit' as AdminTab, label: 'Audit Log', icon: '📜' },
   ];
 
@@ -229,7 +228,7 @@ export function AdminPage() {
 
           {currentTab === 'abuse' && <AbuseQueueView />}
 
-          {currentTab === 'localities' && <LocalityManager localities={mockLocalities} />}
+          {currentTab === 'localities' && <DeliveryAreasView />}
 
           {currentTab === 'audit' && <AuditLogView />}
         </main>

@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { router } from '../routes/router';
 import { signInAsAdmin } from './sessionTestUtils';
-import { fetchAuditLog } from '../features/admin/admin.client';
+import {
+  fetchAuditLog,
+  fetchDeliveryAreas,
+  setDeliveryArea,
+} from '../features/admin/admin.client';
 
 // The moderation queue reads from the API now, so this route needs the client
 // stubbed — in jsdom there is no server to answer it.
@@ -74,6 +78,9 @@ const LIVE_LISTING = {
 
 describe('Task 06 — Admin Portal & Detail Experiences', () => {
   beforeEach(() => {
+    // Call counts leak between tests otherwise, so an assertion about what
+    // was called can pass on a neighbour's call.
+    vi.clearAllMocks();
     // The overview's activity panel reads the audit log; without this it
     // would call an unconfigured auto-mock and get undefined back.
     vi.mocked(fetchAuditLog).mockResolvedValue([]);
@@ -190,24 +197,59 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     expect(await screen.findByTestId('kyc-queue-empty')).toBeInTheDocument();
   });
 
-  it('renders locality manager and permits adding new Hubballi locality', async () => {
+  it('saves a delivery area through the API rather than into local state', async () => {
+    // The screen this replaced added rows to React state, so a refresh lost
+    // them, and its list was three Hyderabad neighbourhoods hard-coded into a
+    // Hubballi business.
+    vi.mocked(fetchDeliveryAreas).mockResolvedValue([]);
+    vi.mocked(setDeliveryArea).mockResolvedValue({
+      pincode: '580026',
+      district: 'Dharwad',
+      state: 'KARNATAKA',
+      baseFeePaise: 9900,
+      freeAbovePaise: null,
+      isServiceable: true,
+      updatedAt: '2026-08-22T05:00:00.000Z',
+    });
+
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/admin?tab=localities'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
-    expect(await screen.findByTestId('locality-manager')).toBeInTheDocument();
-    expect(screen.getByText('Vidyanagar')).toBeInTheDocument();
+    expect(await screen.findByTestId('delivery-areas-view')).toBeInTheDocument();
+    expect(await screen.findByTestId('delivery-areas-empty')).toBeInTheDocument();
 
-    const localityInput = screen.getByLabelText('Locality Name');
-    const pincodeInput = screen.getByLabelText('Pincode');
-    const submitBtn = screen.getByRole('button', { name: '+ Add Locality' });
+    fireEvent.change(screen.getByLabelText('Pincode'), { target: { value: '580026' } });
+    fireEvent.change(screen.getByLabelText('Delivery fee (₹)'), { target: { value: '99' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save area' }));
 
-    fireEvent.change(localityInput, { target: { value: 'Tarihal' } });
-    fireEvent.change(pincodeInput, { target: { value: '580026' } });
-    fireEvent.click(submitBtn);
+    // Rupees in the field, paise on the wire — the server stores integer paise.
+    await waitFor(() =>
+      expect(vi.mocked(setDeliveryArea)).toHaveBeenCalledWith('580026', {
+        baseFeePaise: 9900,
+        freeAbovePaise: null,
+        isServiceable: true,
+      }),
+    );
+  });
 
-    expect(screen.getByText('Tarihal')).toBeInTheDocument();
+  it('refuses a pincode that is not six digits before calling the server', async () => {
+    vi.mocked(fetchDeliveryAreas).mockResolvedValue([]);
+
+    const memoryRouter = createMemoryRouter(router.routes, {
+      initialEntries: ['/admin?tab=localities'],
+    });
+
+    render(<RouterProvider router={memoryRouter} />);
+    await screen.findByTestId('delivery-areas-view');
+
+    fireEvent.change(screen.getByLabelText('Pincode'), { target: { value: '58' } });
+    fireEvent.change(screen.getByLabelText('Delivery fee (₹)'), { target: { value: '99' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save area' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('six-digit pincode');
+    expect(vi.mocked(setDeliveryArea)).not.toHaveBeenCalled();
   });
 
   it('navigates from a material card to the product detail page', async () => {

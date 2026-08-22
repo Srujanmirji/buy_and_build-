@@ -369,6 +369,16 @@ export type ClientErrorReport = {
     componentStack?: string;
 };
 
+export type DeliveryArea = {
+    pincode: string;
+    district: string;
+    state: string;
+    baseFeePaise: number;
+    freeAbovePaise: number | null;
+    isServiceable: boolean;
+    updatedAt: string;
+};
+
 export type AuditEntry = {
     id: string;
     /**
@@ -1341,6 +1351,75 @@ export type GetAuditLogResponses = {
 };
 
 export type GetAuditLogResponse = GetAuditLogResponses[keyof GetAuditLogResponses];
+
+export type ListDeliveryAreasData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/delivery-areas';
+};
+
+export type ListDeliveryAreasErrors = {
+    403: unknown;
+};
+
+export type ListDeliveryAreasResponses = {
+    /**
+     * Delivery areas, by state then district
+     */
+    200: Array<DeliveryArea>;
+};
+
+export type ListDeliveryAreasResponse = ListDeliveryAreasResponses[keyof ListDeliveryAreasResponses];
+
+export type ClearDeliveryAreaData = {
+    body?: never;
+    path: {
+        pincode: string;
+    };
+    query?: never;
+    url: '/v1/admin/delivery-areas/{pincode}';
+};
+
+export type ClearDeliveryAreaErrors = {
+    404: unknown;
+};
+
+export type ClearDeliveryAreaResponses = {
+    /**
+     * Removed
+     */
+    204: void;
+};
+
+export type ClearDeliveryAreaResponse = ClearDeliveryAreaResponses[keyof ClearDeliveryAreaResponses];
+
+export type SetDeliveryAreaData = {
+    body: {
+        baseFeePaise: number;
+        freeAbovePaise?: number | null;
+        isServiceable: boolean;
+    };
+    path: {
+        pincode: string;
+    };
+    query?: never;
+    url: '/v1/admin/delivery-areas/{pincode}';
+};
+
+export type SetDeliveryAreaErrors = {
+    400: unknown;
+    404: unknown;
+};
+
+export type SetDeliveryAreaResponses = {
+    /**
+     * The saved delivery area
+     */
+    200: DeliveryArea;
+};
+
+export type SetDeliveryAreaResponse = SetDeliveryAreaResponses[keyof SetDeliveryAreaResponses];
 
 export type GetKycQueueData = {
     body?: never;

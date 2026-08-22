@@ -24,10 +24,11 @@ export class UnauthorizedError extends AppError {
 }
 
 export class NotFoundError extends AppError {
-  // `code` is second so the existing single-argument callers keep working while
-  // newer resource-specific cases can still give clients something stable to
-  // branch on.
-  constructor(detail?: string, code = 'ROUTE_NOT_FOUND') {
+  // `code` first, like every sibling above. It used to be second so one
+  // single-argument caller could stay short, and eight of the fourteen call
+  // sites then passed the arguments in sibling order — sending users the
+  // machine code as their message and clients the prose as their code.
+  constructor(code: string, detail?: string) {
     super(404, code, 'Not Found', detail);
   }
 }

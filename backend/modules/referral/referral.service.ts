@@ -110,7 +110,7 @@ export class ReferralService {
     const agent = await this.repository.findBalanceByUserId(userId);
 
     if (!agent) {
-      throw new NotFoundError('This account is not a referral agent', 'NOT_A_REFERRAL_AGENT');
+      throw new NotFoundError('NOT_A_REFERRAL_AGENT', 'This account is not a referral agent');
     }
 
     const config = await this.repository.getSettings();
@@ -156,7 +156,7 @@ export class ReferralService {
     const agent = await this.repository.findBalanceByUserId(userId);
 
     if (!agent) {
-      throw new NotFoundError('This account is not a referral agent', 'NOT_A_REFERRAL_AGENT');
+      throw new NotFoundError('NOT_A_REFERRAL_AGENT', 'This account is not a referral agent');
     }
 
     const config = await this.repository.getSettings();
@@ -221,7 +221,7 @@ export class ReferralService {
     const agent = await this.repository.updateAgent(agentCode, patch);
 
     if (!agent) {
-      throw new NotFoundError(`No referral agent with code ${agentCode}`, 'AGENT_NOT_FOUND');
+      throw new NotFoundError('AGENT_NOT_FOUND', `No referral agent with code ${agentCode}`);
     }
 
     await this.audit?.record({
@@ -251,8 +251,8 @@ export class ReferralService {
 
     if (!pending) {
       throw new NotFoundError(
-        'No pending withdrawal with that id — it may already be settled',
         'WITHDRAWAL_NOT_PENDING',
+        'No pending withdrawal with that id — it may already be settled',
       );
     }
 

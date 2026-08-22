@@ -94,7 +94,9 @@ export function createApp(
   }
 
   app.use((request, _response, next) => {
-    next(new NotFoundError(`No route matches ${request.method} ${request.path}`));
+    next(
+      new NotFoundError('ROUTE_NOT_FOUND', `No route matches ${request.method} ${request.path}`),
+    );
   });
 
   app.use(createErrorHandler(logger));

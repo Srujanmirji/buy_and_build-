@@ -141,8 +141,8 @@ export class EstateService {
 
     if (!pending) {
       throw new NotFoundError(
-        'No listing awaiting review with that id',
         'LISTING_NOT_PENDING',
+        'No listing awaiting review with that id',
       );
     }
 
@@ -154,7 +154,7 @@ export class EstateService {
     );
 
     if (!updated) {
-      throw new NotFoundError('That listing was already reviewed', 'LISTING_NOT_PENDING');
+      throw new NotFoundError('LISTING_NOT_PENDING', 'That listing was already reviewed');
     }
 
     const award =

@@ -17,7 +17,10 @@ import {
   isValidPaymentSignature,
   readRazorpayConfig,
 } from '../payments/razorpay.js';
+import type { DeliveryRateRow, GeoRepository } from '../geo/geo.repository.js';
 import type { NewOrderLine, OrdersRepository } from './orders.repository.js';
+
+type DeliveryRate = DeliveryRateRow;
 
 type Repository = Pick<
   OrdersRepository,
@@ -43,6 +46,29 @@ type OrderRow = Awaited<ReturnType<OrdersRepository['listForUser']>>[number];
  */
 export const FREE_DELIVERY_THRESHOLD_PAISE = 199_900;
 export const FLAT_DELIVERY_PAISE = 25_000;
+
+/**
+ * What delivery costs to one pincode.
+ *
+ * Before this, every pincode in India was ₹250 and every pincode in India was
+ * serviceable, so an order to Srinagar from a Hubballi warehouse was accepted
+ * at the same price as one across town. An admin can now set a real fee, or
+ * mark a pincode as one we do not deliver to at all.
+ *
+ * No row means the flat default, deliberately: the rates table shipped empty,
+ * and treating "no rate set" as "we do not deliver" would have closed the whole
+ * country.
+ */
+function quoteDelivery(rate: DeliveryRate | null, subtotalPaise: number): number {
+  const freeAbovePaise =
+    rate?.freeAbovePaise === undefined || rate.freeAbovePaise === null
+      ? FREE_DELIVERY_THRESHOLD_PAISE
+      : Number(rate.freeAbovePaise);
+  const baseFeePaise =
+    rate === null ? FLAT_DELIVERY_PAISE : Number(rate.baseFeePaise);
+
+  return subtotalPaise >= freeAbovePaise ? 0 : baseFeePaise;
+}
 
 const BASIS_POINTS = 10_000;
 
@@ -106,7 +132,11 @@ function toOrder(row: OrderRow): Order {
 }
 
 export class OrdersService {
-  constructor(private readonly repository: Repository) {}
+  constructor(
+    private readonly repository: Repository,
+    /** Optional so existing tests construct the service unchanged. */
+    private readonly geo?: Pick<GeoRepository, 'findDeliveryRate'>,
+  ) {}
 
   async catalogue(): Promise<Sku[]> {
     return (await this.repository.listActiveSkus()).map(toSku);
@@ -172,8 +202,17 @@ export class OrdersService {
 
     const subtotalPaise = items.reduce((sum, item) => sum + item.lineSubtotalPaise, 0);
     const gstPaise = items.reduce((sum, item) => sum + item.lineGstPaise, 0);
-    const deliveryPaise =
-      subtotalPaise >= FREE_DELIVERY_THRESHOLD_PAISE ? 0 : FLAT_DELIVERY_PAISE;
+    const deliveryPincode = input.deliveryPincode.trim();
+    const rate = (await this.geo?.findDeliveryRate(deliveryPincode)) ?? null;
+
+    if (rate !== null && !rate.isServiceable) {
+      throw new ConflictError(
+        'PINCODE_NOT_SERVICEABLE',
+        `We do not deliver to ${deliveryPincode} yet. Try another address.`,
+      );
+    }
+
+    const deliveryPaise = quoteDelivery(rate, subtotalPaise);
 
     return toOrder(
       await this.repository.create({
@@ -181,7 +220,7 @@ export class OrdersService {
         items,
         deliveryName: input.deliveryName.trim(),
         deliveryPhone: input.deliveryPhone.trim(),
-        deliveryPincode: input.deliveryPincode.trim(),
+        deliveryPincode,
         deliveryAddress: input.deliveryAddress.trim(),
         deliverySlot: input.deliverySlot.trim(),
         subtotalPaise,

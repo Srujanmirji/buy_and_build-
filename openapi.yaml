@@ -798,6 +798,74 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /v1/admin/delivery-areas:
+    get:
+      operationId: listDeliveryAreas
+      summary: Pincodes with a delivery rate set
+      tags: [admin]
+      responses:
+        '200':
+          description: Delivery areas, by state then district
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeliveryArea'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/admin/delivery-areas/{pincode}:
+    put:
+      operationId: setDeliveryArea
+      summary: Set the delivery fee and serviceability for one pincode
+      tags: [admin]
+      parameters:
+        - name: pincode
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [baseFeePaise, isServiceable]
+              properties:
+                baseFeePaise:
+                  type: integer
+                freeAbovePaise:
+                  type: integer
+                  nullable: true
+                isServiceable:
+                  type: boolean
+      responses:
+        '200':
+          description: The saved delivery area
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryArea'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: clearDeliveryArea
+      summary: Remove an override, returning the pincode to the default rate
+      tags: [admin]
+      parameters:
+        - name: pincode
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Removed
+        '404':
+          $ref: '#/components/responses/Problem'
   /v1/admin/kyc-queue:
     get:
       tags:
@@ -1892,6 +1960,26 @@ components:
           description: Route path only — query strings can carry what the user typed.
         componentStack: { type: string, maxLength: 4000 }
 
+    DeliveryArea:
+      type: object
+      required: [pincode, district, state, baseFeePaise, freeAbovePaise, isServiceable, updatedAt]
+      properties:
+        pincode:
+          type: string
+        district:
+          type: string
+        state:
+          type: string
+        baseFeePaise:
+          type: integer
+        freeAbovePaise:
+          type: integer
+          nullable: true
+        isServiceable:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
     AuditEntry:
       type: object
       additionalProperties: false

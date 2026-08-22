@@ -452,6 +452,16 @@ export const zClientErrorReport = z.object({
     description: 'No user id, no query string and no form values. A stack trace is quite enough of someone\'s session to be handling carefully.'
 });
 
+export const zDeliveryArea = z.object({
+    pincode: z.string(),
+    district: z.string(),
+    state: z.string(),
+    baseFeePaise: z.int(),
+    freeAbovePaise: z.int().nullable(),
+    isServiceable: z.boolean(),
+    updatedAt: z.iso.datetime()
+});
+
 export const zAuditEntry = z.object({
     id: z.uuid(),
     action: z.string().register(z.globalRegistry, {
@@ -876,6 +886,39 @@ export const zGetAdminOverviewResponse = zAdminOverview;
 export const zGetAuditLogResponse = z.array(zAuditEntry).register(z.globalRegistry, {
     description: 'Recent entries, newest first.'
 });
+
+/**
+ * Delivery areas, by state then district
+ */
+export const zListDeliveryAreasResponse = z.array(zDeliveryArea).register(z.globalRegistry, {
+    description: 'Delivery areas, by state then district'
+});
+
+export const zClearDeliveryAreaPath = z.object({
+    pincode: z.string()
+});
+
+/**
+ * Removed
+ */
+export const zClearDeliveryAreaResponse = z.void().register(z.globalRegistry, {
+    description: 'Removed'
+});
+
+export const zSetDeliveryAreaBody = z.object({
+    baseFeePaise: z.int(),
+    freeAbovePaise: z.int().nullish(),
+    isServiceable: z.boolean()
+});
+
+export const zSetDeliveryAreaPath = z.object({
+    pincode: z.string()
+});
+
+/**
+ * The saved delivery area
+ */
+export const zSetDeliveryAreaResponse = zDeliveryArea;
 
 /**
  * Applications awaiting review, oldest first.

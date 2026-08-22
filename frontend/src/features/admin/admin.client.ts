@@ -1,10 +1,16 @@
 import {
   zAdminOverview,
   zAuditEntry,
+  zDeliveryArea,
   zKycApplication,
   zProblem,
 } from '@buybuild/contracts/schemas';
-import type { AdminOverview, AuditEntry, KycApplication } from '@buybuild/contracts/types';
+import type {
+  AdminOverview,
+  AuditEntry,
+  DeliveryArea,
+  KycApplication,
+} from '@buybuild/contracts/types';
 
 /**
  * The dashboard's figures, from the database.
@@ -75,4 +81,49 @@ export async function fetchAuditLog(): Promise<AuditEntry[]> {
     entries.push(parsed.data);
   }
   return entries;
+}
+
+/** Turns a failed response into the server's own words. */
+async function problemFrom(response: Response, fallback: string): Promise<Error> {
+  const parsed = zProblem.safeParse(await response.json().catch(() => null));
+  return new Error(parsed.success ? (parsed.data.detail ?? parsed.data.title) : fallback);
+}
+
+export async function fetchDeliveryAreas(): Promise<DeliveryArea[]> {
+  const response = await fetch('/v1/admin/delivery-areas', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load delivery areas.');
+
+  const json: unknown = await response.json();
+  if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');
+
+  return json.map((area) => {
+    const parsed = zDeliveryArea.safeParse(area);
+    if (!parsed.success) throw new Error('The server returned an unexpected response.');
+    return parsed.data;
+  });
+}
+
+export async function setDeliveryArea(
+  pincode: string,
+  input: { baseFeePaise: number; freeAbovePaise: number | null; isServiceable: boolean },
+): Promise<DeliveryArea> {
+  const response = await fetch(`/v1/admin/delivery-areas/${pincode}`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not save this delivery area.');
+
+  const parsed = zDeliveryArea.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export async function clearDeliveryArea(pincode: string): Promise<void> {
+  const response = await fetch(`/v1/admin/delivery-areas/${pincode}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not remove this delivery area.');
 }

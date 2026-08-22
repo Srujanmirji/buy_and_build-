@@ -34,7 +34,14 @@ const ADDRESS = {
 };
 
 /** Captures what the service asked the database to store. */
-function buildService(skus = [CEMENT, STEEL]) {
+function buildService(
+  skus = [CEMENT, STEEL],
+  rate: {
+    baseFeePaise: bigint;
+    freeAbovePaise: bigint | null;
+    isServiceable: boolean;
+  } | null = null,
+) {
   let written: NewOrder | undefined;
   const repository = {
     async findSkusForPricing(ids: string[]) {
@@ -71,7 +78,13 @@ function buildService(skus = [CEMENT, STEEL]) {
     },
   } as unknown as OrdersRepository;
 
-  return { service: new OrdersService(repository), written: () => written };
+  const geo = {
+    async findDeliveryRate() {
+      return rate === null ? null : { pincode: ADDRESS.deliveryPincode, ...rate };
+    },
+  };
+
+  return { service: new OrdersService(repository, geo), written: () => written };
 }
 
 test('prices from the catalogue, ignoring anything the client might send', async () => {
@@ -285,4 +298,64 @@ test('a payment that settles nothing is reported, not invented', async () => {
 
   delete process.env.RAZORPAY_KEY_ID;
   delete process.env.RAZORPAY_KEY_SECRET;
+});
+
+test('refuses an order to a pincode we have marked unserviceable', async () => {
+  // Every pincode in India used to be deliverable at a flat fee, so a Hubballi
+  // warehouse would happily accept a Srinagar address for ₹250.
+  const { service, written } = buildService([CEMENT, STEEL], {
+    baseFeePaise: 25_000n,
+    freeAbovePaise: null,
+    isServiceable: false,
+  });
+
+  await assert.rejects(
+    () => service.place({ items: [{ skuId: 'sku-cement', quantity: 5 }], ...ADDRESS } as never, 'user-1'),
+    /do not deliver/i,
+  );
+  assert.equal(written(), undefined, 'must not store an order it refused');
+});
+
+test('charges the fee an admin set for that pincode, not the flat default', async () => {
+  const { service } = buildService([CEMENT, STEEL], {
+    baseFeePaise: 9_900n,
+    freeAbovePaise: null,
+    isServiceable: true,
+  });
+
+  const order = await service.place(
+    { items: [{ skuId: 'sku-cement', quantity: 5 }], ...ADDRESS } as never,
+    'user-1',
+  );
+
+  assert.equal(order.deliveryPaise, 9_900);
+  assert.equal(order.totalPaise, order.subtotalPaise + order.gstPaise + order.deliveryPaise);
+});
+
+test('honours a per-pincode free-delivery threshold', async () => {
+  const { service } = buildService([CEMENT, STEEL], {
+    baseFeePaise: 9_900n,
+    freeAbovePaise: 190_000n,
+    isServiceable: true,
+  });
+
+  // Five bags is ₹1,900, which clears this pincode's ₹1,900 threshold but not
+  // the ₹1,999 default — so the default would have charged for delivery here.
+  const order = await service.place(
+    { items: [{ skuId: 'sku-cement', quantity: 5 }], ...ADDRESS } as never,
+    'user-1',
+  );
+
+  assert.equal(order.deliveryPaise, 0);
+});
+
+test('falls back to the flat rate when no admin has set one', async () => {
+  const { service } = buildService();
+
+  const order = await service.place(
+    { items: [{ skuId: 'sku-cement', quantity: 5 }], ...ADDRESS } as never,
+    'user-1',
+  );
+
+  assert.equal(order.deliveryPaise, 25_000, 'an empty rates table must not close the country');
 });
