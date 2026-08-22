@@ -49,9 +49,6 @@ part — a list without one just becomes a pile.
    `identity.agent_applications` is built and waiting. _Parked by the client._
    _Note: store Aadhaar last-4 only — never the full number._
 
-7. **[ ] Property detail page → API.** `PropertyDetailPage` still reads
-   `detail-fixtures.ts`, so only the two demo properties it was built around
-   have a working detail page. Real listings use `PublicListingDetail`.
 
 ---
 
@@ -75,6 +72,12 @@ are first on this page for that reason.
 ## Done
 
 ### Admin console on real data
+
+- [x] **Property detail page.** One source now. The rich half rendered gallery,
+      amenities, nearby landmarks and floor configurations from a fixture —
+      fields no listing has — so it could only ever show the two invented
+      properties it shipped with, both reachable by URL and indistinguishable
+      from real ones.
 
 - [x] **Seller application review.** Approve, reject or ask for more, with a
       reason required for the last two. Resubmitting clears the previous
