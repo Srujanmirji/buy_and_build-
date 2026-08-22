@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
 import { formatArea, formatPropertyPrice } from '../../../lib/formatters';
+import { RevealContactCard } from '../../shared/RevealContactCard';
 
 /**
  * The detail page for a listing that came from the database.
@@ -91,19 +92,12 @@ export function PublicListingDetail({ listing }: PublicListingDetailProps) {
           </Card>
         )}
 
-        <Card padding="none" className="p-5 mt-6" id="contact">
-          <h2 className="font-heading font-black text-base text-on-surface">Contact the seller</h2>
-          <p className="text-sm text-on-surface-variant mt-1 leading-relaxed">
-            Contact details are shown to signed-in buyers, and each reveal is counted against your
-            monthly allowance.
-          </p>
-          <Link
-            to={`/auth?redirect=${encodeURIComponent(`/properties/${listing.listingCode}#contact`)}`}
-            className="inline-block mt-3 px-5 py-2.5 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors no-underline"
-          >
-            Sign in to see contact details
-          </Link>
-        </Card>
+        <RevealContactCard
+          subjectType="listing"
+          subjectCode={listing.listingCode}
+          redirectTo={`/properties/${listing.listingCode}#contact`}
+          heading="Contact the seller"
+        />
       </div>
     </div>
   );

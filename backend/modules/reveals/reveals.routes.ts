@@ -1,0 +1,41 @@
+import { Router } from 'express';
+
+import type { IdentityService } from '../identity/identity.service.js';
+import { readSessionCookie } from '../identity/session-cookie.js';
+import type { RevealsService } from './reveals.service.js';
+
+type Identity = Pick<IdentityService, 'requireUser'>;
+
+/**
+ * Contact reveal, which is the whole point of an account here.
+ *
+ * Signed in only, and enforced server-side — the button being hidden from a
+ * signed-out visitor is a courtesy, not a control.
+ */
+export function createRevealsRouter(service: RevealsService, identity: Identity): Router {
+  const router = Router();
+
+  router.get('/', async (request, response) => {
+    const user = await identity.requireUser(readSessionCookie(request.get('cookie')));
+
+    response.status(200).json({
+      ...(await service.allowance(user.id)),
+      items: await service.history(user.id),
+    });
+  });
+
+  router.post('/', async (request, response) => {
+    const user = await identity.requireUser(readSessionCookie(request.get('cookie')));
+    const body = (request.body ?? {}) as Record<string, unknown>;
+
+    response.status(200).json(
+      await service.reveal({
+        userId: user.id,
+        subjectType: String(body.subjectType ?? ''),
+        subjectCode: String(body.subjectCode ?? ''),
+      }),
+    );
+  });
+
+  return router;
+}

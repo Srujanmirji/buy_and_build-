@@ -21,6 +21,7 @@ export function createApp(
   observabilityRouter?: Router,
   adminRouter?: Router,
   premiumRouter?: Router,
+  revealsRouter?: Router,
 ): Express {
   const app = express();
 
@@ -96,6 +97,10 @@ export function createApp(
 
   if (premiumRouter) {
     app.use('/v1/premium', premiumRouter);
+  }
+
+  if (revealsRouter) {
+    app.use('/v1/contact-reveals', revealsRouter);
   }
 
   app.use((request, _response, next) => {

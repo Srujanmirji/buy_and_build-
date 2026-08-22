@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Card } from '@buybuild/ui/Card';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
@@ -8,6 +8,8 @@ import { OrderHistory } from './components/OrderHistory';
 import { signOut } from '../../lib/sessionStore';
 import { usePremium } from '../../lib/premium.client';
 import { formatINR } from '../../lib/formatters';
+import { fetchContactReveals } from '../../lib/reveals.client';
+import type { ContactRevealSummary } from '@buybuild/contracts/types';
 
 export function AccountPage() {
   const premium = usePremium();
@@ -17,22 +19,19 @@ export function AccountPage() {
     document.title = 'My Account — Buy N Build';
   }, []);
 
-  const revealLedger = [
-    {
-      id: 'rev-1',
-      type: 'Property Contact',
-      name: 'Prime Commercial Office Space',
-      contact: '+91 98450 12345',
-      date: '2026-08-04',
-    },
-    {
-      id: 'rev-2',
-      type: 'Service Contact',
-      name: 'Karnataka Civil Contractors',
-      contact: '+91 98860 33445',
-      date: '2026-08-03',
-    },
-  ];
+  // Was two invented reveals of two invented listings, with invented phone
+  // numbers, above a card claiming "3 Reveals Remaining" that counted nothing.
+  const [reveals, setReveals] = useState<ContactRevealSummary | null>(null);
+
+  useEffect(() => {
+    let isCurrent = true;
+    fetchContactReveals()
+      .then((found) => isCurrent && setReveals(found))
+      .catch(() => undefined);
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
 
   return (
     <div className="py-8 px-4 md:px-8 max-w-container-max mx-auto space-y-8">
@@ -72,10 +71,16 @@ export function AccountPage() {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <Badge variant="secondary">Free Buyer Plan</Badge>
-              <span className="text-xs text-on-surface-variant">5 Contact Reveals / Month</span>
+              <span className="text-xs text-on-surface-variant">
+                {reveals === null
+                  ? 'Contact reveals'
+                  : `${reveals.monthlyQuota} Contact Reveals / Month`}
+              </span>
             </div>
             <h2 className="font-heading font-bold text-xl text-on-surface">
-              3 Reveals Remaining This Month
+              {reveals === null
+                ? 'Loading your reveals…'
+                : `${reveals.revealsRemaining} of ${reveals.monthlyQuota} Reveals Remaining This Month`}
             </h2>
           </div>
           {premium?.isEnabled && premium.pricePaise !== null && (
@@ -93,20 +98,33 @@ export function AccountPage() {
         </h2>
 
         <div className="space-y-3">
-          {revealLedger.map((item) => (
+          {reveals?.items.length === 0 && (
+            <Card>
+              <p className="text-sm font-bold text-on-surface">
+                You have not revealed any contacts yet.
+              </p>
+              <p className="text-xs text-on-surface-variant mt-1">
+                Numbers you unlock on a listing or a professional appear here.
+              </p>
+            </Card>
+          )}
+
+          {reveals?.items.map((item) => (
             <Card key={item.id} className="flex items-center justify-between">
               <div>
                 <Badge variant="neutral" className="mb-1">
-                  {item.type}
+                  {item.subjectType === 'listing' ? 'Property Contact' : 'Service Contact'}
                 </Badge>
-                <h3 className="font-heading font-bold text-sm text-on-surface">{item.name}</h3>
-                <p className="text-xs text-on-surface-variant">Revealed on {item.date}</p>
+                <h3 className="font-heading font-bold text-sm text-on-surface">
+                  {item.subjectName === '' ? item.subjectCode : item.subjectName}
+                </h3>
+                <p className="text-xs text-on-surface-variant">
+                  Revealed on {new Date(item.revealedAt).toLocaleDateString('en-IN')}
+                </p>
               </div>
 
               <div className="text-right">
-                <span className="font-bold text-sm text-primary-container block">
-                  {item.contact}
-                </span>
+                <span className="font-bold text-sm text-primary-container block">{item.phone}</span>
               </div>
             </Card>
           ))}

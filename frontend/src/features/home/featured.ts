@@ -30,7 +30,7 @@ export function toFeaturedMaterial(sku: Sku): FeaturedMaterial {
 
 export function toFeaturedProperty(listing: PublicListing): FeaturedProperty {
   return {
-    id: listing.id,
+    id: listing.listingCode,
     title: listing.title,
     locality: listing.localityPublic,
     city: listing.city,
@@ -41,9 +41,9 @@ export function toFeaturedProperty(listing: PublicListing): FeaturedProperty {
     areaSqft: listing.builtUpAreaSqft ?? null,
     propertyType: listing.purpose === 'rent' ? 'Rent' : 'Buy',
     isVerified: listing.isVerified,
-    // Locked for everyone. There is no contact-reveal endpoint yet, so the only
-    // honest state is locked — the homepage used to hand out a hard-coded
-    // "+91 98450 99887" to anyone who clicked Reveal.
+    // Locked until the person asks and the server agrees to spend one of their
+    // monthly reveals. `id` is the listing code because that is what the reveal
+    // endpoint is addressed by.
     contactState: { status: 'locked' },
     ownerName: 'Verified lister',
     imageUrl: listing.coverImageUrl ?? undefined,
@@ -60,7 +60,7 @@ const CATEGORY_LABEL: Record<PublicProvider['category'], string> = {
 
 export function toFeaturedService(provider: PublicProvider): FeaturedService {
   return {
-    id: provider.id,
+    id: provider.listingCode,
     name: provider.businessName,
     category: CATEGORY_LABEL[provider.category],
     locality: provider.locality,

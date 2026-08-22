@@ -4,6 +4,8 @@ import { Card } from '@buybuild/ui/Card';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import { ContactPanel } from '@buybuild/ui/ContactPanel';
+import type { ContactState } from '@buybuild/ui/ContactPanel';
+import { revealContact } from '../../../lib/reveals.client';
 import { fetchCatalogue } from '../../orders/orders.client';
 import { searchListings } from '../../properties/listings.search';
 import { searchProviders } from '../../services/providers.search';
@@ -26,6 +28,7 @@ export function FeaturedDiscovery() {
   const [materials, setMaterials] = useState<FeaturedMaterial[]>([]);
   const [propertiesState, setPropertiesState] = useState<FeaturedProperty[]>([]);
   const [servicesState, setServicesState] = useState<FeaturedService[]>([]);
+  const [revealError, setRevealError] = useState('');
 
   useEffect(() => {
     let isCurrent = true;
@@ -58,14 +61,59 @@ export function FeaturedDiscovery() {
   }, []);
 
   /**
-   * Contact reveal is not built — there is no endpoint behind it. This used to
-   * respond by inventing a phone number, which is worse than refusing. Sending
-   * people to sign in is what the property detail page already does.
+   * Asks the server for a contact number, spending one of the month's reveals.
+   *
+   * This used to answer by inventing "+91 98450 99887" and showing it as a
+   * verified owner's number. A signed-out visitor is sent to sign in, because
+   * an allowance has to belong to an account.
    */
-  const signInForContact = () => navigate('/auth?redirect=%2F');
+  const reveal = async (
+    subjectType: 'listing' | 'provider',
+    subjectCode: string,
+    apply: (contactState: ContactState) => void,
+  ) => {
+    setRevealError('');
+    try {
+      const revealed = await revealContact(subjectType, subjectCode);
+      apply({
+        status: 'unlocked',
+        phone: revealed.phone,
+        revealQuotaRemaining: revealed.revealsRemaining,
+      });
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'Could not reveal this contact.';
+      if (/sign in/i.test(message)) {
+        navigate('/auth?redirect=%2F');
+        return;
+      }
+      setRevealError(message);
+    }
+  };
+
+  const revealProperty = (subjectCode: string) =>
+    void reveal('listing', subjectCode, (contactState) =>
+      setPropertiesState((prev) =>
+        prev.map((item) => (item.id === subjectCode ? { ...item, contactState } : item)),
+      ),
+    );
+
+  const revealService = (subjectCode: string) =>
+    void reveal('provider', subjectCode, (contactState) =>
+      setServicesState((prev) =>
+        prev.map((item) => (item.id === subjectCode ? { ...item, contactState } : item)),
+      ),
+    );
 
   return (
     <section className="py-16 px-4 sm:px-6 lg:px-8 bg-white border-t border-b border-slate-200 space-y-16">
+      {revealError && (
+        <div
+          role="alert"
+          className="max-w-7xl mx-auto p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
+        >
+          {revealError}
+        </div>
+      )}
       <div className="max-w-7xl mx-auto space-y-8">
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -280,7 +328,7 @@ export function FeaturedDiscovery() {
                   contactState={prop.contactState}
                   ownerName={prop.ownerName}
                   ownerRole="Property Lister"
-                  onReveal={signInForContact}
+                  onReveal={() => revealProperty(prop.id)}
                 />
               </div>
             ))}
@@ -457,7 +505,7 @@ export function FeaturedDiscovery() {
                     contactState={srv.contactState}
                     ownerName={srv.ownerName}
                     ownerRole="Service Provider"
-                    onReveal={signInForContact}
+                    onReveal={() => revealService(srv.id)}
                   />
                 </div>
               );

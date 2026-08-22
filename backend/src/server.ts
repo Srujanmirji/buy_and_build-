@@ -17,6 +17,9 @@ import { TradesRepository } from '../modules/trades/trades.repository.js';
 import { TradesService } from '../modules/trades/trades.service.js';
 import { GeoRepository } from '../modules/geo/geo.repository.js';
 import { PremiumRepository } from '../modules/premium/premium.repository.js';
+import { RevealsRepository } from '../modules/reveals/reveals.repository.js';
+import { createRevealsRouter } from '../modules/reveals/reveals.routes.js';
+import { RevealsService } from '../modules/reveals/reveals.service.js';
 import { createPremiumRouter } from '../modules/premium/premium.routes.js';
 import { PremiumService } from '../modules/premium/premium.service.js';
 import { GeoService } from '../modules/geo/geo.service.js';
@@ -110,6 +113,7 @@ createApp(
     premiumService,
   ),
   createPremiumRouter(premiumService, identityService),
+  createRevealsRouter(new RevealsService(new RevealsRepository(database)), identityService),
 ).listen(
   port,
   () => {

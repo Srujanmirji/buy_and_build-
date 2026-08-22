@@ -452,6 +452,30 @@ export const zClientErrorReport = z.object({
     description: 'No user id, no query string and no form values. A stack trace is quite enough of someone\'s session to be handling carefully.'
 });
 
+export const zRevealedContact = z.object({
+    subjectType: z.enum(['listing', 'provider']),
+    subjectCode: z.string(),
+    name: z.string(),
+    phone: z.string(),
+    revealsRemaining: z.int(),
+    wasAlreadyRevealed: z.boolean()
+});
+
+export const zContactRevealEntry = z.object({
+    id: z.uuid(),
+    subjectType: z.enum(['listing', 'provider']),
+    subjectCode: z.string(),
+    subjectName: z.string(),
+    phone: z.string(),
+    revealedAt: z.iso.datetime()
+});
+
+export const zContactRevealSummary = z.object({
+    monthlyQuota: z.int(),
+    revealsRemaining: z.int(),
+    items: z.array(zContactRevealEntry)
+});
+
 export const zPremiumPriceNotice = z.object({
     previousPricePaise: z.int(),
     pricePaise: z.int(),
@@ -908,6 +932,21 @@ export const zGetAdminOverviewResponse = zAdminOverview;
 export const zGetAuditLogResponse = z.array(zAuditEntry).register(z.globalRegistry, {
     description: 'Recent entries, newest first.'
 });
+
+/**
+ * Allowance and history
+ */
+export const zGetContactRevealsResponse = zContactRevealSummary;
+
+export const zRevealContactBody = z.object({
+    subjectType: z.enum(['listing', 'provider']),
+    subjectCode: z.string()
+});
+
+/**
+ * The contact number
+ */
+export const zRevealContactResponse = zRevealedContact;
 
 /**
  * What this visitor may see about membership

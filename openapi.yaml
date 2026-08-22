@@ -798,6 +798,52 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /v1/contact-reveals:
+    get:
+      operationId: getContactReveals
+      summary: This month's allowance and what has been revealed
+      tags: [reveals]
+      responses:
+        '200':
+          description: Allowance and history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactRevealSummary'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    post:
+      operationId: revealContact
+      summary: Reveal one listing or provider's phone number
+      tags: [reveals]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subjectType, subjectCode]
+              properties:
+                subjectType:
+                  type: string
+                  enum: [listing, provider]
+                subjectCode:
+                  type: string
+      responses:
+        '200':
+          description: The contact number
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RevealedContact'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/WithdrawalNotAllowed'
   /v1/premium:
     get:
       operationId: getPremium
@@ -2025,6 +2071,54 @@ components:
           description: Route path only — query strings can carry what the user typed.
         componentStack: { type: string, maxLength: 4000 }
 
+    RevealedContact:
+      type: object
+      required: [subjectType, subjectCode, name, phone, revealsRemaining, wasAlreadyRevealed]
+      properties:
+        subjectType:
+          type: string
+          enum: [listing, provider]
+        subjectCode:
+          type: string
+        name:
+          type: string
+        phone:
+          type: string
+        revealsRemaining:
+          type: integer
+        wasAlreadyRevealed:
+          type: boolean
+    ContactRevealEntry:
+      type: object
+      required: [id, subjectType, subjectCode, subjectName, phone, revealedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        subjectType:
+          type: string
+          enum: [listing, provider]
+        subjectCode:
+          type: string
+        subjectName:
+          type: string
+        phone:
+          type: string
+        revealedAt:
+          type: string
+          format: date-time
+    ContactRevealSummary:
+      type: object
+      required: [monthlyQuota, revealsRemaining, items]
+      properties:
+        monthlyQuota:
+          type: integer
+        revealsRemaining:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContactRevealEntry'
     PremiumPriceNotice:
       type: object
       required: [previousPricePaise, pricePaise, changedAt]

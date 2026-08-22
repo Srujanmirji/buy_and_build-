@@ -369,6 +369,30 @@ export type ClientErrorReport = {
     componentStack?: string;
 };
 
+export type RevealedContact = {
+    subjectType: 'listing' | 'provider';
+    subjectCode: string;
+    name: string;
+    phone: string;
+    revealsRemaining: number;
+    wasAlreadyRevealed: boolean;
+};
+
+export type ContactRevealEntry = {
+    id: string;
+    subjectType: 'listing' | 'provider';
+    subjectCode: string;
+    subjectName: string;
+    phone: string;
+    revealedAt: string;
+};
+
+export type ContactRevealSummary = {
+    monthlyQuota: number;
+    revealsRemaining: number;
+    items: Array<ContactRevealEntry>;
+};
+
 export type PremiumPriceNotice = {
     previousPricePaise: number;
     pricePaise: number;
@@ -1373,6 +1397,71 @@ export type GetAuditLogResponses = {
 };
 
 export type GetAuditLogResponse = GetAuditLogResponses[keyof GetAuditLogResponses];
+
+export type GetContactRevealsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/contact-reveals';
+};
+
+export type GetContactRevealsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type GetContactRevealsError = GetContactRevealsErrors[keyof GetContactRevealsErrors];
+
+export type GetContactRevealsResponses = {
+    /**
+     * Allowance and history
+     */
+    200: ContactRevealSummary;
+};
+
+export type GetContactRevealsResponse = GetContactRevealsResponses[keyof GetContactRevealsResponses];
+
+export type RevealContactData = {
+    body: {
+        subjectType: 'listing' | 'provider';
+        subjectCode: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/contact-reveals';
+};
+
+export type RevealContactErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The agent is not currently eligible to withdraw — removed, blocked, globally paused, or below the minimum threshold.
+     */
+    409: Problem;
+};
+
+export type RevealContactError = RevealContactErrors[keyof RevealContactErrors];
+
+export type RevealContactResponses = {
+    /**
+     * The contact number
+     */
+    200: RevealedContact;
+};
+
+export type RevealContactResponse = RevealContactResponses[keyof RevealContactResponses];
 
 export type GetPremiumData = {
     body?: never;
