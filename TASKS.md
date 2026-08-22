@@ -12,30 +12,30 @@ This file is the working order of play.
 In order. Each line says why it is where it is, because the order is the useful
 part — a list without one just becomes a pile.
 
-1. **[ ] Agent applications (KYC) → API.** _Parked by the client._ The
-   seven-step wizard writes to localStorage; `identity.agent_applications` is
-   ready and waiting.
-   _Note: store Aadhaar last-4 only — never the full number._
-
-2. **[ ] Withdrawal payout execution.** The ledger records what is owed and an
+1. **[ ] Withdrawal payout execution.** The ledger records what is owed and an
    admin can mark a request paid, but no money moves. Needs Razorpay payouts,
    so it is gated on the client's KYC below.
 
-3. **[ ] Contact reveal.** Every listing and provider card shows a locked
-   contact with a "Reveal Contact Number" button, and there is no endpoint
-   behind it. `estate.listings.phone_reveal_count` exists and is never
-   incremented. Until this is built the button correctly sends people to sign
-   in. This is what premium membership is meant to sell, so it also blocks
-   charging for membership.
+2. **[ ] Premium actually being sold.** The price and the on/off switch are
+   admin-controlled, the offer renders from the database, and contact reveal —
+   the thing membership is meant to sell — now works on a free allowance of 5 a
+   month. What is missing is the selling: no subscription table, no Razorpay
+   subscription flow, and nothing that raises a member's allowance above the
+   free one. Gated on the client's Razorpay KYC below.
 
-4. **[ ] Premium actually being sold.** The price and the on/off switch are
-   admin-controlled and the offer renders from the database, but nothing gates
-   on membership and no money is taken — there is no subscription table and no
-   Razorpay subscription flow. "On" currently means "show the offer".
+3. **[ ] Three admin tabs are still invented.** Not fixtures — hard-coded
+   markup with no props and no fetch: Users & Sellers (`USR-9982` and three
+   others), Abuse queue (one invented report) and Ads manager (invented
+   campaigns). The Ledger was the fourth and is now real.
+
+4. **[ ] Agent workspace on localStorage.** Eleven files. Nine pages of KYC,
+   listings and earnings that vanish when a browser clears storage.
+   `identity.agent_applications` is built and waiting. _Parked by the client._
+   _Note: store Aadhaar last-4 only — never the full number._
 
 5. **[ ] Property detail page → API.** `PropertyDetailPage` still reads
    `detail-fixtures.ts`, so only the two demo properties it was built around
-   have a working detail page. Real listings have `PublicListingDetail`.
+   have a working detail page. Real listings use `PublicListingDetail`.
 
 ---
 
@@ -59,6 +59,15 @@ are first on this page for that reason.
 ## Done
 
 ### Admin console on real data
+
+- [x] **Contact reveal.** `reveals.contact_reveals`, five a month, counted per
+      calendar month. Re-revealing something is free, enforced by a unique
+      constraint. The allowance cannot be raced — the user row is locked for
+      the count and the insert; six concurrent requests against a quota of five
+      granted exactly five.
+- [x] **Financial ledger.** Collected and awaiting payment kept apart. Fixed the
+      dashboard revenue tile, which summed unpaid orders and reported ₹22,722
+      collected when nothing had been paid.
 
 - [x] **Audit log.** `audit.entries`, append-only via a BEFORE UPDATE OR DELETE
       trigger — verified from a direct database connection, not just the API.
