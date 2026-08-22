@@ -178,6 +178,11 @@ export function ServicesPage() {
             {/* Search Action Button */}
             <button
               type="button"
+              onClick={() =>
+                document
+                  .getElementById('provider-results')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }
               className="w-full md:w-auto px-6 py-3 bg-amber-400 hover:bg-amber-500 text-brand-ink font-black text-xs rounded-xl transition-colors shadow-md cursor-pointer border-none flex items-center justify-center gap-2 shrink-0"
             >
               <span>Find Specialists</span>
@@ -376,7 +381,7 @@ export function ServicesPage() {
         </div>
 
         {/* Main 2-Column Section: Service Providers + Directory Sidebar */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div id="provider-results" className="grid grid-cols-1 lg:grid-cols-12 gap-8 scroll-mt-24">
           {/* Directory Provider List */}
           <main className="lg:col-span-8 space-y-6">
             {/* Providers, from the database. Previously three fixed cards. */}

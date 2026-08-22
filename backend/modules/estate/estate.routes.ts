@@ -21,6 +21,12 @@ export function createEstateRouter(estate: Estate, identity: Identity): Router {
    */
   router.get('/search', async (request, response) => {
     const query = request.query as Record<string, string | undefined>;
+    /** A budget bound only counts if it is a whole, non-negative number. */
+    const asPaise = (value: string | undefined) => {
+      const paise = Number(value);
+      return value !== undefined && Number.isInteger(paise) && paise >= 0 ? paise : undefined;
+    };
+
     const asEnum = <T extends string>(value: string | undefined, allowed: readonly T[]) =>
       value !== undefined && (allowed as readonly string[]).includes(value)
         ? (value as T)
@@ -36,6 +42,8 @@ export function createEstateRouter(estate: Estate, identity: Identity): Router {
           'commercial_shop', 'warehouse', 'industrial', 'agricultural',
         ] as const),
         sort: asEnum(query.sort, ['recent', 'price_low_high', 'price_high_low'] as const),
+        minPricePaise: asPaise(query.minPricePaise),
+        maxPricePaise: asPaise(query.maxPricePaise),
         limit: Number.isFinite(Number(query.limit)) ? Number(query.limit) : undefined,
       }),
     );

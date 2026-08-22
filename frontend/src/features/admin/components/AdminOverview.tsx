@@ -95,12 +95,6 @@ export function AdminOverview({ onNavigateTab }: AdminOverviewProps) {
             <span>📅</span>
             <span>Last 30 Days</span>
           </div>
-          <button
-            type="button"
-            className="px-4 py-2 bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs rounded-xl transition-colors shadow-sm cursor-pointer border-none"
-          >
-            Export Report
-          </button>
         </div>
       </div>
 

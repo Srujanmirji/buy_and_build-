@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import { useUrlFilter } from '../../lib/useUrlFilter';
+import { budgetsFor, findBand } from './budgetBands';
 import { placeLabel, useSelectedPlace } from '../../lib/locationStore';
 import { LocationPickerModal } from '../../app/LocationPickerModal';
 import { PropertyCard } from './components/PropertyCard';
@@ -43,14 +44,21 @@ export function PropertiesPage() {
   const [results, setResults] = useState<ListingSearchResult>({ items: [], total: 0 });
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [budgetId, setBudgetId] = useUrlFilter('budget', 'all');
 
   /**
    * The tabs are a shopper's language; the API speaks its own. Commercial and
    * plots are property types rather than purposes, so they map across rather
    * than one-to-one.
    */
+  const isRenting = activePropertyTab === 'rent';
+  const budgets = budgetsFor(isRenting);
+  const budget = findBand(budgets, budgetId);
+
   const query = {
     city: selectedCity,
+    minPricePaise: budget.minPricePaise,
+    maxPricePaise: budget.maxPricePaise,
     q: searchQuery || undefined,
     purpose: activePropertyTab === 'rent' ? 'rent' : 'sale',
     propertyType:
@@ -189,11 +197,17 @@ export function PropertiesPage() {
               {/* Budget Range Selector */}
               <div className="md:col-span-3 flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="text-slate-400 text-xs font-bold">₹</span>
-                <select className="w-full bg-transparent text-xs font-extrabold text-slate-800 focus:outline-none cursor-pointer">
-                  <option value="all">Budget: All</option>
-                  <option value="50l-1cr">₹50 Lac - ₹1 Cr</option>
-                  <option value="1cr-2.5cr">₹1 Cr - ₹2.5 Cr</option>
-                  <option value="2.5cr+">₹2.5 Cr &amp; Above</option>
+                <select
+                  aria-label="Budget"
+                  value={budget.id}
+                  onChange={(event) => setBudgetId(event.target.value)}
+                  className="w-full bg-transparent text-xs font-extrabold text-slate-800 focus:outline-none cursor-pointer"
+                >
+                  {budgets.map((band) => (
+                    <option key={band.id} value={band.id}>
+                      {band.label}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -201,6 +215,11 @@ export function PropertiesPage() {
               <div className="md:col-span-2">
                 <button
                   type="button"
+                  onClick={() =>
+                    document
+                      .getElementById('property-results')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }
                   className="w-full h-full py-3 bg-amber-400 hover:bg-amber-500 text-brand-ink font-black text-xs rounded-xl transition-colors shadow-md cursor-pointer border-none flex items-center justify-center gap-2"
                 >
                   <span>Search</span>
@@ -284,10 +303,14 @@ export function PropertiesPage() {
         {/* Left Column: Real Estate Listings Cards */}
         <main className="lg:col-span-8 space-y-6">
           {/* Results Header Control Strip */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm">
+          <div
+            id="property-results"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm scroll-mt-24"
+          >
             <div>
               <h3 className="font-heading font-extrabold text-lg text-slate-900">
-                Properties for Sale in {selectedCity}
+                {/* The heading said "for Sale" on the rent tab too. */}
+                Properties {isRenting ? 'to Rent' : 'for Sale'} in {selectedCity}
               </h3>
               <p className="text-xs text-slate-500 font-semibold mt-0.5">
                 {isLoading

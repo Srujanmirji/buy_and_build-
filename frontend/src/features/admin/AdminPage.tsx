@@ -153,10 +153,11 @@ export function AdminPage() {
           </nav>
         </div>
 
-        {/* Support Ticket Bottom Button */}
+        {/* Opens the support queue, which now has tickets in it. */}
         <div className="p-4 border-t border-slate-100">
           <button
             type="button"
+            onClick={() => handleTabChange('support')}
             className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-brand-ink font-extrabold text-xs rounded-xl transition-colors cursor-pointer border border-slate-200 flex items-center justify-center gap-2"
           >
             <span>🎧</span>
@@ -172,42 +173,10 @@ export function AdminPage() {
           <div className="flex items-center gap-4 flex-1">
             <span className="font-heading font-extrabold text-base text-brand-ink">Ops Portal</span>
 
-            {/* Global Admin Search Bar */}
-            <div className="relative max-w-md w-full">
-              <span className="absolute left-3 top-2.5 text-slate-400 text-xs">🔍</span>
-              <input
-                type="text"
-                placeholder="Search listing ID, user, or report..."
-                className="w-full pl-8 pr-4 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-brand-ink"
-              />
-            </div>
+            
           </div>
 
-          {/* Quick Action Notification Icons & User Avatar */}
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              className="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center text-sm cursor-pointer relative"
-            >
-              🔔
-              <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full" />
-            </button>
-            <button
-              type="button"
-              className="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center text-sm cursor-pointer"
-            >
-              ⚙️
-            </button>
-            <button
-              type="button"
-              className="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center text-sm cursor-pointer"
-            >
-              ❓
-            </button>
-            <div className="w-8 h-8 rounded-full bg-brand-ink text-white flex items-center justify-center font-bold text-xs shadow-sm">
-              AD
-            </div>
-          </div>
+          
         </header>
 
         {/* Main Content Workspace Panes */}

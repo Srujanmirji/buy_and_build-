@@ -5,6 +5,8 @@ import type { ListingSearchResult, PublicListing } from '@buybuild/contracts/typ
 export interface ListingFilters {
   city?: string;
   limit?: number;
+  maxPricePaise?: number;
+  minPricePaise?: number;
   propertyType?: string;
   purpose?: string;
   q?: string;

@@ -37,20 +37,14 @@ part — a list without one just becomes a pile.
    subscription flow, and nothing that raises a member's allowance above the
    free one. Gated on the client's Razorpay KYC below.
 
-5. **[ ] Two dead controls.** The Budget filter on Properties is a `select`
-   with no `onChange`, and the admin search box ignores typing. Both look like
-   filters and silently do nothing. Roughly a dozen inert buttons besides —
-   `Export Report`, `Export CSV`, and the App Store / Google Play badges for an
-   app that does not exist yet.
-
-6. **[ ] Abuse queue and Ads manager are unbuilt products, not wiring.**
+5. **[ ] Abuse queue and Ads manager are unbuilt products, not wiring.**
    Both are hard-coded markup, but neither has anything behind it to connect:
    there is no report button, table or route anywhere for abuse, and
    advertising is four fixture files with no backend. Decide whether either
    ships before launch — the honest interim is to remove the tabs rather than
    leave screens that look operational.
 
-7. **[ ] Agent workspace on localStorage.** Also still shows invented identity
+6. **[ ] Agent workspace on localStorage.** Also still shows invented identity
    numbers: its own IdentityStep falls back to `•••• •••• 4821` and
    `•••••4821•` when the fields are empty. Left alone deliberately — the whole
    workspace is due to be replaced, and patching it piecemeal is churn on code
@@ -82,6 +76,12 @@ are first on this page for that reason.
 ## Done
 
 ### Admin console on real data
+
+- [x] **Dead controls.** The Budget filter now filters — the server takes a
+      price range, matched against whichever column the listing prices in.
+      Inert buttons are gone or given a job: the global admin search that
+      searched nothing, the bell over no notifications, `Export Report`, and
+      the App Store badges for an app that does not exist.
 
 - [x] **Seller documents are honest.** The wizard no longer claims uploads
       succeeded. It says documents are collected separately and lists what to
