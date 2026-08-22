@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { normaliseCode } from '../referralService';
+import { normaliseCode } from '../../../lib/formatters';
 import { checkReferralCode } from '../referral.client';
 
 interface ReferralCodeInputProps {

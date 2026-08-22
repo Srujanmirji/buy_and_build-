@@ -49,3 +49,8 @@ export function formatPropertyPrice(paise: number): string {
 function trimZero(value: number): string {
   return value.toFixed(2).replace(/\.?0+$/, '');
 }
+
+/** Referral codes are typed by hand, so case and stray spaces must not matter. */
+export function normaliseCode(code: string): string {
+  return code.trim().toUpperCase();
+}
