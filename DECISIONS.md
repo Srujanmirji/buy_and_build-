@@ -6,6 +6,65 @@ Write an entry when you make a choice someone (including the AI, including futur
 
 ---
 
+## 2026-08-22 — One React Native codebase, Android first
+
+**Decision:** The mobile app is React Native via Expo — **one** codebase in
+`app/src/`, shipped to both platforms. Android goes to the Play Store first;
+iOS follows once it is live.
+
+`app/android/` and `app/ios/` exist, but they are native build output that
+`expo prebuild` generates from `app.json`, plus per-platform store notes. **No
+screen, component or API call goes in either.** Native configuration is changed
+in `app.json` or through an Expo config plugin — an edit made directly to a
+generated file is silently lost the next time anyone prebuilds.
+
+**Why Expo:** the API is contract-first, so the app imports the same
+`@buybuild/contracts` types the website uses and stops compiling when an
+endpoint changes shape. That is what makes a second client affordable. A
+separate Swift app would need Swift types generated from `openapi.yaml` and
+would not get Android at all.
+
+**Why Android first:** the client asked for it. It is also cheaper ($25 once
+versus $99 a year), reviewed in hours rather than days, and it defers Apple's
+requirement to implement Sign in with Apple, which applies to any app offering
+phone sign-in and does not exist on the Play Store.
+
+**Rejected:** two hand-written apps, one per platform. It is the structure the
+request implied and it would throw away the reason for choosing React Native —
+every screen written, tested, fixed and reviewed twice, forever.
+
+**Revisit if:** the app needs native capability Expo cannot reach even through
+a config plugin, or iOS becomes the priority before Android ships.
+
+---
+
+## 2026-08-22 — Sessions travel as a cookie on web, a bearer token in the app
+
+**Decision:** `POST /v1/auth/msg91/verify` takes `client: browser | native`. A
+browser gets an HttpOnly cookie and `sessionToken: null`. A native app gets the
+token in the response body and **no cookie**. Every endpoint reads either, with
+an explicit `Authorization` header winning over a cookie.
+
+**Why:** the HttpOnly cookie is what stops a script that has gained a foothold
+on the website from reading the session and using it elsewhere. A native app
+has no such protection to lose, and no dependable cookie jar across app
+restarts — the `__Host-` prefix is a browser rule. So the app holds the token
+itself, in the Keychain via `expo-secure-store`.
+
+The two are exclusive on purpose. Setting a cookie **and** returning the token
+would hand every browser a readable copy of the exact thing the cookie exists
+to hide.
+
+**Rejected:** returning the token to everyone and letting each client decide.
+That silently weakens the website to make the app slightly simpler, and the
+weakening is invisible until someone finds an XSS.
+
+**Revisit if:** the app ever needs refresh tokens with short-lived access
+tokens. The session table already stores a SHA-256 hash rather than the token,
+so that change is contained.
+
+---
+
 ## 2026-08-12 — Hybrid marketplace: sellers price their own goods, BNB prices its own
 
 **Decision:** BNB operates as a marketplace _and_ as a first-party seller. Sellers set the price and delivery charge on their own listings. BNB sets both on its own products, and may vary them by state or district. BNB is modelled as a seller row with `is_first_party = true`, not as a separate concept.
