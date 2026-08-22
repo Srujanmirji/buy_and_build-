@@ -452,6 +452,35 @@ export const zClientErrorReport = z.object({
     description: 'No user id, no query string and no form values. A stack trace is quite enough of someone\'s session to be handling carefully.'
 });
 
+export const zLedgerOrder = z.object({
+    id: z.uuid(),
+    orderCode: z.string(),
+    totalPaise: z.int(),
+    paymentStatus: z.enum([
+        'unpaid',
+        'pending',
+        'paid',
+        'failed',
+        'refunded'
+    ]),
+    razorpayPaymentId: z.string().nullable(),
+    placedAt: z.iso.datetime(),
+    paidAt: z.iso.datetime().nullable()
+});
+
+export const zAdminLedger = z.object({
+    collectedPaise: z.int(),
+    collectedThisMonthPaise: z.int(),
+    awaitingPaymentPaise: z.int(),
+    paidOrderCount: z.int(),
+    unpaidOrderCount: z.int(),
+    contactRevealsThisMonth: z.int(),
+    contactRevealsAllTime: z.int(),
+    membershipRevenuePaise: z.int(),
+    isMembershipOnSale: z.boolean(),
+    recentOrders: z.array(zLedgerOrder)
+});
+
 export const zRevealedContact = z.object({
     subjectType: z.enum(['listing', 'provider']),
     subjectCode: z.string(),
@@ -959,6 +988,11 @@ export const zGetPremiumResponse = zPremium;
 export const zAcknowledgePremiumNoticeResponse = z.void().register(z.globalRegistry, {
     description: 'Acknowledged'
 });
+
+/**
+ * The financial ledger
+ */
+export const zGetAdminLedgerResponse = zAdminLedger;
 
 /**
  * Membership settings

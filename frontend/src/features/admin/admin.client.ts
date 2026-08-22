@@ -1,12 +1,14 @@
 import {
   zAdminOverview,
   zAuditEntry,
+  zAdminLedger,
   zAdminPremium,
   zDeliveryArea,
   zKycApplication,
   zProblem,
 } from '@buybuild/contracts/schemas';
 import type {
+  AdminLedger,
   AdminOverview,
   AdminPremium,
   AuditEntry,
@@ -153,6 +155,15 @@ export async function saveAdminPremium(input: {
   if (!response.ok) throw await problemFrom(response, 'Could not save membership settings.');
 
   const parsed = zAdminPremium.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export async function fetchAdminLedger(): Promise<AdminLedger> {
+  const response = await fetch('/v1/admin/ledger', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load the ledger.');
+
+  const parsed = zAdminLedger.safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
 }

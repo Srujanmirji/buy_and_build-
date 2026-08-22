@@ -3,6 +3,7 @@ import { Router } from 'express';
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionCookie } from '../identity/session-cookie.js';
 import { BadRequestError, NotFoundError } from '../../src/http/app-error.js';
+import { startOfMonth } from '../../src/time/month.js';
 import type { GeoRepository } from '../geo/geo.repository.js';
 import type { PremiumService } from '../premium/premium.service.js';
 import type { AdminRepository } from './admin.repository.js';
@@ -142,6 +143,20 @@ export function createAdminRouter(
     });
 
     response.status(204).end();
+  });
+
+  router.get('/ledger', async (request, response) => {
+    await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+
+    response.status(200).json({
+      ...(await repository.getLedger(startOfMonth(new Date()))),
+      // Membership is not something anyone can buy yet — there is no
+      // subscription table and no payment flow behind it. Reporting it as an
+      // explicit zero is the difference between "nothing sold" and "we forgot
+      // to count it".
+      membershipRevenuePaise: 0,
+      isMembershipOnSale: (await premium.getForAdmin()).isEnabled,
+    });
   });
 
   router.get('/premium', async (request, response) => {

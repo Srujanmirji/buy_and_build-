@@ -866,6 +866,20 @@ paths:
           description: Acknowledged
         '401':
           $ref: '#/components/responses/Unauthenticated'
+  /v1/admin/ledger:
+    get:
+      operationId: getAdminLedger
+      summary: What has actually been collected, and what has not
+      tags: [admin]
+      responses:
+        '200':
+          description: The financial ledger
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLedger'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/admin/premium:
     get:
       operationId: getAdminPremium
@@ -2071,6 +2085,59 @@ components:
           description: Route path only — query strings can carry what the user typed.
         componentStack: { type: string, maxLength: 4000 }
 
+    LedgerOrder:
+      type: object
+      required: [id, orderCode, totalPaise, paymentStatus, razorpayPaymentId, placedAt, paidAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderCode:
+          type: string
+        totalPaise:
+          type: integer
+        paymentStatus:
+          type: string
+          enum: [unpaid, pending, paid, failed, refunded]
+        razorpayPaymentId:
+          type: string
+          nullable: true
+        placedAt:
+          type: string
+          format: date-time
+        paidAt:
+          type: string
+          format: date-time
+          nullable: true
+    AdminLedger:
+      type: object
+      required:
+        [collectedPaise, collectedThisMonthPaise, awaitingPaymentPaise, paidOrderCount,
+         unpaidOrderCount, contactRevealsThisMonth, contactRevealsAllTime,
+         membershipRevenuePaise, isMembershipOnSale, recentOrders]
+      properties:
+        collectedPaise:
+          type: integer
+        collectedThisMonthPaise:
+          type: integer
+        awaitingPaymentPaise:
+          type: integer
+        paidOrderCount:
+          type: integer
+        unpaidOrderCount:
+          type: integer
+        contactRevealsThisMonth:
+          type: integer
+        contactRevealsAllTime:
+          type: integer
+        membershipRevenuePaise:
+          type: integer
+        isMembershipOnSale:
+          type: boolean
+        recentOrders:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerOrder'
     RevealedContact:
       type: object
       required: [subjectType, subjectCode, name, phone, revealsRemaining, wasAlreadyRevealed]

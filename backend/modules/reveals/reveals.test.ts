@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { FREE_MONTHLY_REVEALS, RevealsService } from './reveals.service.js';
-import { startOfMonth } from './reveals.repository.js';
+import { startOfMonth } from '../../src/time/month.js';
 
 const LISTING = { code: 'prp-900', name: '3 BHK near Gokul Road', phone: '+919845012345' };
 

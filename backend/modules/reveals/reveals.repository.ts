@@ -4,6 +4,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { listings } from '../estate/estate.schema.js';
 import { users } from '../identity/identity.schema.js';
 import { providers } from '../trades/trades.schema.js';
+import { startOfMonth } from '../../src/time/month.js';
 import { contactReveals } from './reveals.schema.js';
 
 export type SubjectType = 'listing' | 'provider';
@@ -12,11 +13,6 @@ export interface RevealSubject {
   code: string;
   name: string;
   phone: string;
-}
-
-/** The first moment of the current calendar month, in UTC. */
-export function startOfMonth(now: Date): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 }
 
 export class RevealsRepository {

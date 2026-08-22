@@ -369,6 +369,29 @@ export type ClientErrorReport = {
     componentStack?: string;
 };
 
+export type LedgerOrder = {
+    id: string;
+    orderCode: string;
+    totalPaise: number;
+    paymentStatus: 'unpaid' | 'pending' | 'paid' | 'failed' | 'refunded';
+    razorpayPaymentId: string | null;
+    placedAt: string;
+    paidAt: string | null;
+};
+
+export type AdminLedger = {
+    collectedPaise: number;
+    collectedThisMonthPaise: number;
+    awaitingPaymentPaise: number;
+    paidOrderCount: number;
+    unpaidOrderCount: number;
+    contactRevealsThisMonth: number;
+    contactRevealsAllTime: number;
+    membershipRevenuePaise: number;
+    isMembershipOnSale: boolean;
+    recentOrders: Array<LedgerOrder>;
+};
+
 export type RevealedContact = {
     subjectType: 'listing' | 'provider';
     subjectCode: string;
@@ -1503,6 +1526,31 @@ export type AcknowledgePremiumNoticeResponses = {
 };
 
 export type AcknowledgePremiumNoticeResponse = AcknowledgePremiumNoticeResponses[keyof AcknowledgePremiumNoticeResponses];
+
+export type GetAdminLedgerData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/ledger';
+};
+
+export type GetAdminLedgerErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type GetAdminLedgerError = GetAdminLedgerErrors[keyof GetAdminLedgerErrors];
+
+export type GetAdminLedgerResponses = {
+    /**
+     * The financial ledger
+     */
+    200: AdminLedger;
+};
+
+export type GetAdminLedgerResponse = GetAdminLedgerResponses[keyof GetAdminLedgerResponses];
 
 export type GetAdminPremiumData = {
     body?: never;
