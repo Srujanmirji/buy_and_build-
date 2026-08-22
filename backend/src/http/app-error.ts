@@ -44,6 +44,19 @@ export class ConflictError extends AppError {
   }
 }
 
+/**
+ * The payment did not check out.
+ *
+ * 402 rather than 400: the request was well formed, and the thing that failed
+ * was the money, not the syntax. It reads correctly in a log when someone is
+ * working out whether a customer was charged.
+ */
+export class PaymentRequiredError extends AppError {
+  constructor(code: string, detail?: string) {
+    super(402, code, 'Payment Required', detail);
+  }
+}
+
 export class TooManyRequestsError extends AppError {
   constructor(
     code: string,

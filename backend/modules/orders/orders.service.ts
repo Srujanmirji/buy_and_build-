@@ -1,11 +1,33 @@
-import type { Order, PlaceOrderRequest, Sku } from '@buybuild/contracts/types';
+import type {
+  ConfirmPaymentRequest,
+  Order,
+  PaymentIntent,
+  PlaceOrderRequest,
+  Sku,
+} from '@buybuild/contracts/types';
 
-import { ConflictError, NotFoundError } from '../../src/http/app-error.js';
+import {
+  ConflictError,
+  NotFoundError,
+  PaymentRequiredError,
+} from '../../src/http/app-error.js';
+import {
+  createRazorpayOrder,
+  isTestKey,
+  isValidPaymentSignature,
+  readRazorpayConfig,
+} from '../payments/razorpay.js';
 import type { NewOrderLine, OrdersRepository } from './orders.repository.js';
 
 type Repository = Pick<
   OrdersRepository,
-  'create' | 'findForUser' | 'findSkusForPricing' | 'listActiveSkus' | 'listForUser'
+  | 'attachRazorpayOrder'
+  | 'create'
+  | 'findForUser'
+  | 'findSkusForPricing'
+  | 'listActiveSkus'
+  | 'listForUser'
+  | 'markPaid'
 >;
 
 type SkuRow = Awaited<ReturnType<OrdersRepository['listActiveSkus']>>[number];
@@ -75,6 +97,10 @@ function toOrder(row: OrderRow): Order {
     gstPaise: Number(row.gstPaise),
     deliveryPaise: Number(row.deliveryPaise),
     totalPaise: Number(row.totalPaise),
+    // Both null and absent mean the same thing here — not paid — so this reads
+    // falsy rather than comparing against null and tripping over undefined.
+    paymentStatus: row.paymentStatus ?? 'unpaid',
+    paidAt: row.paidAt ? row.paidAt.toISOString() : null,
     placedAt: row.placedAt.toISOString(),
   };
 }
@@ -164,6 +190,90 @@ export class OrdersService {
         totalPaise: subtotalPaise + gstPaise + deliveryPaise,
       }),
     );
+  }
+
+  /**
+   * Opens a payment for an order the customer already placed.
+   *
+   * The amount is read from the stored order. Taking it from the request would
+   * let a customer pay one rupee for a lakh of cement — the same rule that
+   * keeps checkout honest, applied at the till.
+   */
+  async startPayment(orderCode: string, userId: string): Promise<PaymentIntent> {
+    const config = readRazorpayConfig();
+    if (!config) {
+      throw new ConflictError(
+        'PAYMENT_NOT_CONFIGURED',
+        'Online payment is not switched on yet. We will collect payment on delivery.',
+      );
+    }
+
+    const order = await this.repository.findForUser(orderCode, userId);
+    if (!order) throw new NotFoundError('ORDER_NOT_FOUND', 'No such order');
+
+    if (order.paymentStatus === 'paid') {
+      throw new ConflictError('ALREADY_PAID', 'This order has already been paid for');
+    }
+
+    const razorpayOrder = await createRazorpayOrder(config, {
+      amountPaise: Number(order.totalPaise),
+      receipt: order.orderCode,
+    });
+
+    await this.repository.attachRazorpayOrder(order.id, userId, razorpayOrder.id);
+
+    return {
+      amountPaise: Number(order.totalPaise),
+      isTestMode: isTestKey(config),
+      orderCode: order.orderCode,
+      razorpayKeyId: config.keyId,
+      razorpayOrderId: razorpayOrder.id,
+    };
+  }
+
+  /**
+   * Believes a payment only once Razorpay's signature checks out.
+   *
+   * The browser reports success and the browser is not a source of truth about
+   * money. Without this check, marking an order paid is a POST anybody can
+   * write by hand.
+   */
+  async confirmPayment(input: ConfirmPaymentRequest, userId: string): Promise<Order> {
+    const config = readRazorpayConfig();
+    if (!config) {
+      throw new ConflictError('PAYMENT_NOT_CONFIGURED', 'Online payment is not switched on yet.');
+    }
+
+    const isValid = isValidPaymentSignature(config, {
+      orderId: input.razorpayOrderId,
+      paymentId: input.razorpayPaymentId,
+      signature: input.razorpaySignature,
+    });
+
+    if (!isValid) {
+      throw new PaymentRequiredError(
+        'PAYMENT_NOT_VERIFIED',
+        'We could not verify that payment. Nothing has been charged to your order.',
+      );
+    }
+
+    const paid = await this.repository.markPaid(input.razorpayOrderId, input.razorpayPaymentId);
+
+    // Nothing moved from pending to paid: either this callback already landed,
+    // or the Razorpay order belongs to somebody else's order. Reading it back
+    // tells the two apart without inventing a state.
+    if (!paid) {
+      const existing = await this.repository.findForUser(input.razorpayOrderId, userId);
+      throw new ConflictError(
+        'PAYMENT_NOT_APPLIED',
+        existing?.paymentStatus === 'paid'
+          ? 'This payment has already been recorded'
+          : 'That payment does not match an order awaiting payment',
+      );
+    }
+
+    const withItems = await this.repository.findForUser(paid.orderCode, userId);
+    return toOrder(withItems ?? { ...paid, items: [] });
   }
 
   async listMine(userId: string): Promise<Order[]> {

@@ -1,4 +1,4 @@
-import { zPlaceOrderRequest } from '@buybuild/contracts/schemas';
+import { zConfirmPaymentRequest, zPlaceOrderRequest } from '@buybuild/contracts/schemas';
 import { Router } from 'express';
 
 import { BadRequestError } from '../../src/http/app-error.js';
@@ -6,7 +6,10 @@ import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionCookie } from '../identity/session-cookie.js';
 import type { OrdersService } from './orders.service.js';
 
-type Orders = Pick<OrdersService, 'catalogue' | 'findMine' | 'listMine' | 'place'>;
+type Orders = Pick<
+  OrdersService,
+  'catalogue' | 'confirmPayment' | 'findMine' | 'listMine' | 'place' | 'startPayment'
+>;
 type Identity = Pick<IdentityService, 'requireUser'>;
 
 export function createOrdersRouter(orders: Orders, identity: Identity): Router {
@@ -35,6 +38,27 @@ export function createOrdersRouter(orders: Orders, identity: Identity): Router {
     const user = await identity.requireUser(readSessionCookie(request.get('cookie')));
 
     response.status(200).json(await orders.listMine(user.id));
+  });
+
+  router.post('/orders/:orderCode/payment', async (request, response) => {
+    const user = await identity.requireUser(readSessionCookie(request.get('cookie')));
+
+    response.status(200).json(await orders.startPayment(request.params.orderCode, user.id));
+  });
+
+  // Before /orders/:orderCode, or "payment" is read as an order code.
+  router.post('/orders/payment/confirm', async (request, response) => {
+    const user = await identity.requireUser(readSessionCookie(request.get('cookie')));
+    const parsed = zConfirmPaymentRequest.safeParse(request.body);
+
+    if (!parsed.success) {
+      throw new BadRequestError(
+        'INVALID_REQUEST_BODY',
+        'A confirmation needs the Razorpay order id, payment id and signature',
+      );
+    }
+
+    response.status(200).json(await orders.confirmPayment(parsed.data, user.id));
   });
 
   router.get('/orders/:orderCode', async (request, response) => {

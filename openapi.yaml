@@ -920,6 +920,70 @@ paths:
         '409':
           $ref: '#/components/responses/OrderNotAllowed'
 
+  /v1/orders/{orderCode}/payment:
+    post:
+      tags:
+        - Orders
+      operationId: startOrderPayment
+      summary: Open a payment for an order
+      description: >-
+        Creates the Razorpay order the checkout widget collects against. The
+        amount comes from the stored order, never from the caller. Returns 409
+        when payments are not configured yet, so the app can fall back to
+        pay-on-delivery while merchant KYC is pending.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: orderCode
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: What the checkout widget needs to open.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentIntent'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PaymentNotAvailable'
+
+  /v1/orders/payment/confirm:
+    post:
+      tags:
+        - Orders
+      operationId: confirmOrderPayment
+      summary: Confirm a payment Razorpay says succeeded
+      description: >-
+        The browser reports the success; the server verifies Razorpay's
+        signature before believing it. An unsigned or mis-signed claim is
+        refused — the browser is not a source of truth about money.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmPaymentRequest'
+      responses:
+        '200':
+          description: The order, now paid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '402':
+          $ref: '#/components/responses/PaymentNotVerified'
+
   /v1/orders/{orderCode}:
     get:
       tags:
@@ -1941,6 +2005,38 @@ components:
           minLength: 1
           maxLength: 80
 
+    PaymentIntent:
+      type: object
+      additionalProperties: false
+      required:
+        - razorpayOrderId
+        - razorpayKeyId
+        - amountPaise
+        - orderCode
+      description: >-
+        Carries the publishable key only. The key secret signs payments and
+        never leaves the server.
+      properties:
+        razorpayOrderId: { type: string }
+        razorpayKeyId: { type: string }
+        amountPaise: { type: integer }
+        orderCode: { type: string }
+        isTestMode:
+          type: boolean
+          description: True while running on Razorpay test keys, so the UI can say so.
+
+    ConfirmPaymentRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - razorpayOrderId
+        - razorpayPaymentId
+        - razorpaySignature
+      properties:
+        razorpayOrderId: { type: string, maxLength: 120 }
+        razorpayPaymentId: { type: string, maxLength: 120 }
+        razorpaySignature: { type: string, maxLength: 256 }
+
     OrderItem:
       type: object
       additionalProperties: false
@@ -1995,6 +2091,7 @@ components:
         - gstPaise
         - deliveryPaise
         - totalPaise
+        - paymentStatus
         - placedAt
       properties:
         id:
@@ -2028,6 +2125,10 @@ components:
         totalPaise:
           type: integer
           description: Always equals subtotal + GST + delivery; enforced in the database.
+        paymentStatus:
+          type: string
+          enum: [unpaid, pending, paid, failed, refunded]
+        paidAt: { type: string, format: date-time, nullable: true }
         placedAt:
           type: string
           format: date-time
@@ -2056,6 +2157,20 @@ components:
 
     NotFound:
       description: The requested resource does not exist for this user.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    PaymentNotAvailable:
+      description: Online payment is not configured yet; collect on delivery instead.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    PaymentNotVerified:
+      description: Razorpay's signature did not check out, so nothing was marked paid.
       content:
         application/problem+json:
           schema:

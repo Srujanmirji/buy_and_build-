@@ -46,6 +46,10 @@ function buildService(skus = [CEMENT, STEEL]) {
         id: 'order-1',
         orderCode: 'BNB-2026-000001',
         status: 'placed' as const,
+        paymentStatus: 'unpaid' as const,
+        razorpayOrderId: null,
+        razorpayPaymentId: null,
+        paidAt: null,
         deliveryName: input.deliveryName,
         deliveryPhone: input.deliveryPhone,
         deliveryPincode: input.deliveryPincode,
@@ -177,4 +181,108 @@ test('refuses an out-of-stock item', async () => {
     () => service.place({ items: [{ skuId: 'sku-cement', quantity: 5 }], ...ADDRESS }, 'user-1'),
     /out of stock/,
   );
+});
+
+/**
+ * Payment. The interesting cases are all about not believing the browser.
+ */
+function buildPaymentService(overrides: Record<string, unknown> = {}) {
+  const seen: { attached?: string; paidWith?: string } = {};
+  const ORDER = {
+    id: 'order-1',
+    orderCode: 'BNB-2026-000001',
+    status: 'placed' as const,
+    paymentStatus: 'unpaid' as const,
+    razorpayOrderId: null,
+    razorpayPaymentId: null,
+    paidAt: null,
+    deliveryName: 'X', deliveryPhone: '9876543210', deliveryPincode: '580030',
+    deliveryAddress: 'addr', deliverySlot: 'slot',
+    subtotalPaise: 190000n, gstPaise: 53200n, deliveryPaise: 25000n, totalPaise: 268200n,
+    placedAt: new Date('2026-08-18T10:00:00Z'),
+    items: [],
+  };
+
+  const repository = {
+    async findForUser() {
+      return ORDER;
+    },
+    async attachRazorpayOrder(_id: string, _userId: string, razorpayOrderId: string) {
+      seen.attached = razorpayOrderId;
+      return ORDER;
+    },
+    async markPaid(_razorpayOrderId: string, razorpayPaymentId: string) {
+      seen.paidWith = razorpayPaymentId;
+      return { ...ORDER, paymentStatus: 'paid' as const, razorpayPaymentId, paidAt: new Date() };
+    },
+    ...overrides,
+  } as unknown as OrdersRepository;
+
+  return { service: new OrdersService(repository), seen };
+}
+
+test('payment is refused politely while Razorpay is not configured', async () => {
+  // Merchant KYC is pending. Checkout falls back to collecting on delivery
+  // rather than failing in a way that looks like a bug.
+  delete process.env.RAZORPAY_KEY_ID;
+  delete process.env.RAZORPAY_KEY_SECRET;
+  const { service } = buildPaymentService();
+
+  await assert.rejects(
+    () => service.startPayment('BNB-2026-000001', 'user-1'),
+    /not switched on yet/,
+  );
+});
+
+test('a payment the browser claims without a valid signature is refused', async () => {
+  // The failure this guards: marking an order paid with a POST anyone can write.
+  process.env.RAZORPAY_KEY_ID = 'rzp_test_x';
+  process.env.RAZORPAY_KEY_SECRET = 'the-real-secret';
+  const { service, seen } = buildPaymentService();
+
+  await assert.rejects(
+    () =>
+      service.confirmPayment(
+        {
+          razorpayOrderId: 'order_x',
+          razorpayPaymentId: 'pay_y',
+          razorpaySignature: 'deadbeef',
+        },
+        'user-1',
+      ),
+    /could not verify that payment/,
+  );
+  assert.equal(seen.paidWith, undefined, 'nothing may be marked paid on a bad signature');
+
+  delete process.env.RAZORPAY_KEY_ID;
+  delete process.env.RAZORPAY_KEY_SECRET;
+});
+
+test('a payment that settles nothing is reported, not invented', async () => {
+  // markPaid returning nothing means the callback already landed, or the
+  // Razorpay order belongs elsewhere. Neither is a paid order.
+  process.env.RAZORPAY_KEY_ID = 'rzp_test_x';
+  process.env.RAZORPAY_KEY_SECRET = 'the-real-secret';
+  const { createHmac } = await import('node:crypto');
+  const signature = createHmac('sha256', 'the-real-secret')
+    .update('order_x|pay_y')
+    .digest('hex');
+
+  const { service } = buildPaymentService({
+    async markPaid() {
+      return null;
+    },
+  });
+
+  await assert.rejects(
+    () =>
+      service.confirmPayment(
+        { razorpayOrderId: 'order_x', razorpayPaymentId: 'pay_y', razorpaySignature: signature },
+        'user-1',
+      ),
+    /already been recorded|does not match an order/,
+  );
+
+  delete process.env.RAZORPAY_KEY_ID;
+  delete process.env.RAZORPAY_KEY_SECRET;
 });

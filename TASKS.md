@@ -28,8 +28,9 @@ part — a list without one just becomes a pile.
 These have long lead times and block work that cannot start without them. They
 are first on this page for that reason.
 
-- [ ] **Razorpay merchant KYC** — days to weeks. Needs business PAN, GST
-      certificate, bank proof. Blocks payments and referral payouts.
+- [ ] **Razorpay merchant KYC** — the client estimates 10 days. Needs business
+      PAN, GST certificate, bank proof. The integration is built and tested
+      against test keys, so this blocks _taking real money_, not the work.
 - [ ] **DLT sender registration** — days to weeks. Blocks live OTP SMS.
 - [ ] **Registered business address** — legally required, currently a
       placeholder visible on the live site.
@@ -115,6 +116,13 @@ All completed against fixtures and localStorage. Real data came later.
       could add a fifth. A short form lists a business immediately; being listed
       is not being verified, and the form says so instead of implying the badge
       comes with the submission. One business per person per trade.
+- [x] **Payments, built against Razorpay test mode.** The whole flow — open a
+      payment, collect it, verify it, mark the order paid — works without
+      merchant KYC, because test keys are issued immediately. Going live is
+      swapping `rzp_test_` keys for `rzp_live_` ones, not a project. With no
+      keys set, checkout falls back to collecting on delivery and says so.
+      _Not done: refunds, and a webhook so a payment still lands if the customer
+      closes the tab mid-redirect._
 - [x] **Agents sign in like everybody else.** The agent login authenticated
       nobody — it took a phone or an email, ignored both, and walked into the
       workspace; the comment in it said "Integrated mock auth entry". The guard

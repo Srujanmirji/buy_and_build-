@@ -538,6 +538,27 @@ export const zPlaceOrderRequest = z.object({
 });
 
 /**
+ * Carries the publishable key only. The key secret signs payments and never leaves the server.
+ */
+export const zPaymentIntent = z.object({
+    razorpayOrderId: z.string(),
+    razorpayKeyId: z.string(),
+    amountPaise: z.int(),
+    orderCode: z.string(),
+    isTestMode: z.boolean().register(z.globalRegistry, {
+        description: 'True while running on Razorpay test keys, so the UI can say so.'
+    }).optional()
+}).register(z.globalRegistry, {
+    description: 'Carries the publishable key only. The key secret signs payments and never leaves the server.'
+});
+
+export const zConfirmPaymentRequest = z.object({
+    razorpayOrderId: z.string().max(120),
+    razorpayPaymentId: z.string().max(120),
+    razorpaySignature: z.string().max(256)
+});
+
+/**
  * A line as billed. Every field but skuId and quantity is a snapshot taken when the order was placed, so repricing the catalogue never alters it.
  */
 export const zOrderItem = z.object({
@@ -576,6 +597,14 @@ export const zOrder = z.object({
     totalPaise: z.int().register(z.globalRegistry, {
         description: 'Always equals subtotal + GST + delivery; enforced in the database.'
     }),
+    paymentStatus: z.enum([
+        'unpaid',
+        'pending',
+        'paid',
+        'failed',
+        'refunded'
+    ]),
+    paidAt: z.iso.datetime().nullish(),
     placedAt: z.iso.datetime()
 });
 
@@ -861,6 +890,22 @@ export const zPlaceOrderBody = zPlaceOrderRequest;
  * The order as recorded, priced by the server.
  */
 export const zPlaceOrderResponse = zOrder;
+
+export const zStartOrderPaymentPath = z.object({
+    orderCode: z.string()
+});
+
+/**
+ * What the checkout widget needs to open.
+ */
+export const zStartOrderPaymentResponse = zPaymentIntent;
+
+export const zConfirmOrderPaymentBody = zConfirmPaymentRequest;
+
+/**
+ * The order, now paid.
+ */
+export const zConfirmOrderPaymentResponse = zOrder;
 
 export const zGetMyOrderPath = z.object({
     orderCode: z.string()

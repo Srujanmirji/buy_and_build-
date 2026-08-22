@@ -1,5 +1,11 @@
-import { zOrder, zProblem, zSku } from '@buybuild/contracts/schemas';
-import type { Order, PlaceOrderRequest, Sku } from '@buybuild/contracts/types';
+import { zOrder, zPaymentIntent, zProblem, zSku } from '@buybuild/contracts/schemas';
+import type {
+  ConfirmPaymentRequest,
+  Order,
+  PaymentIntent,
+  PlaceOrderRequest,
+  Sku,
+} from '@buybuild/contracts/types';
 
 /**
  * Materials catalogue and orders, from the server.
@@ -70,4 +76,37 @@ export function placeOrder(order: PlaceOrderRequest): Promise<Order> {
 
 export function fetchMyOrders(): Promise<Order[]> {
   return request('/v1/orders', {}, arrayOf(zOrder), 'Could not load your orders.');
+}
+
+/**
+ * Opens a payment for an order that has already been placed.
+ *
+ * Throws when payments are not switched on — merchant KYC is still in
+ * progress — so checkout can fall back to collecting on delivery rather than
+ * showing a broken pay button.
+ */
+export function startOrderPayment(orderCode: string): Promise<PaymentIntent> {
+  return request(
+    `/v1/orders/${encodeURIComponent(orderCode)}/payment`,
+    { method: 'POST' },
+    zPaymentIntent,
+    'Could not start the payment.',
+  );
+}
+
+/**
+ * Hands Razorpay's answer to the server, which verifies the signature before
+ * believing any of it. Nothing here decides that a payment happened.
+ */
+export function confirmOrderPayment(input: ConfirmPaymentRequest): Promise<Order> {
+  return request(
+    '/v1/orders/payment/confirm',
+    {
+      body: JSON.stringify(input),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+    },
+    zOrder,
+    'Could not confirm the payment.',
+  );
 }

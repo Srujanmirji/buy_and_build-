@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   bigint,
   check,
+  uniqueIndex,
   index,
   integer,
   pgSchema,
@@ -16,6 +17,21 @@ import { pincodes } from '../geo/geo.schema.js';
 import { users } from '../identity/identity.schema.js';
 
 export const ordersSchema = pgSchema('orders');
+
+/**
+ * Where an order's money is.
+ *
+ * Separate from order_status, which is about fulfilment. An order can be paid
+ * and undelivered, or delivered and unpaid (cash on site) — collapsing the two
+ * into one column is how a delivered order gets treated as a settled one.
+ */
+export const paymentStatus = ordersSchema.enum('payment_status', [
+  'unpaid',
+  'pending',
+  'paid',
+  'failed',
+  'refunded',
+]);
 
 export const orderStatus = ordersSchema.enum('order_status', [
   'placed',
@@ -61,6 +77,16 @@ export const orders = ordersSchema.table(
     deliveryPaise: bigint('delivery_paise', { mode: 'bigint' }).notNull(),
     totalPaise: bigint('total_paise', { mode: 'bigint' }).notNull(),
 
+    paymentStatus: paymentStatus('payment_status').notNull().default('unpaid'),
+    /**
+     * Razorpay's own identifiers, kept so a payment can be traced back to a
+     * dashboard entry when a customer disputes one. The order id is created
+     * before the customer pays; the payment id only exists afterwards.
+     */
+    razorpayOrderId: text('razorpay_order_id'),
+    razorpayPaymentId: text('razorpay_payment_id'),
+    paidAt: timestamp('paid_at', { withTimezone: true }),
+
     placedAt: timestamp('placed_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -80,6 +106,16 @@ export const orders = ordersSchema.table(
     ),
     check('orders_delivery_phone_check', sql`${table.deliveryPhone} ~ '^[6-9][0-9]{9}$'`),
     index('orders_by_user_idx').on(table.userId, table.placedAt.desc()),
+    // One Razorpay payment settles one order. Without this a replayed callback
+    // could mark a second order paid with the same payment.
+    uniqueIndex('orders_one_order_per_payment_idx')
+      .on(table.razorpayPaymentId)
+      .where(sql`${table.razorpayPaymentId} is not null`),
+    check(
+      'orders_paid_needs_evidence',
+      sql`${table.paymentStatus} <> 'paid'
+        or (${table.razorpayPaymentId} is not null and ${table.paidAt} is not null)`,
+    ),
   ],
 );
 

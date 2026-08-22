@@ -50,6 +50,13 @@
       "when": 1787118212797,
       "tag": "0006_panoramic_polaris",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1787371218165,
+      "tag": "0007_ambiguous_marten_broadcloak",
+      "breakpoints": true
     }
   ]
 }

@@ -32,6 +32,10 @@ export interface NewOrder {
 
 const SELECT_ORDER = {
   id: orders.id,
+  paymentStatus: orders.paymentStatus,
+  razorpayOrderId: orders.razorpayOrderId,
+  razorpayPaymentId: orders.razorpayPaymentId,
+  paidAt: orders.paidAt,
   orderCode: orders.orderCode,
   status: orders.status,
   deliveryName: orders.deliveryName,
@@ -134,6 +138,53 @@ export class OrdersRepository {
 
       return { ...order, items };
     });
+  }
+
+  /** Records the Razorpay order this one will be collected against. */
+  async attachRazorpayOrder(orderId: string, userId: string, razorpayOrderId: string) {
+    const [row] = await this.database
+      .update(orders)
+      .set({ razorpayOrderId, paymentStatus: 'pending', updatedAt: new Date() })
+      .where(and(eq(orders.id, orderId), eq(orders.userId, userId)))
+      .returning(SELECT_ORDER);
+
+    return row ?? null;
+  }
+
+  /**
+   * Marks an order paid.
+   *
+   * Scoped to the order that actually opened this Razorpay order, and refuses
+   * one already settled. Razorpay can deliver the same success more than once —
+   * a retried callback, a webhook arriving beside it — and an order that can be
+   * paid twice is an order that can be refunded twice.
+   */
+  async markPaid(razorpayOrderId: string, razorpayPaymentId: string) {
+    const [row] = await this.database
+      .update(orders)
+      .set({
+        paymentStatus: 'paid',
+        razorpayPaymentId,
+        paidAt: new Date(),
+        status: 'confirmed',
+        updatedAt: new Date(),
+      })
+      .where(
+        and(eq(orders.razorpayOrderId, razorpayOrderId), eq(orders.paymentStatus, 'pending')),
+      )
+      .returning(SELECT_ORDER);
+
+    return row ?? null;
+  }
+
+  async findByIdForUser(orderId: string, userId: string) {
+    const [row] = await this.database
+      .select(SELECT_ORDER)
+      .from(orders)
+      .where(and(eq(orders.id, orderId), eq(orders.userId, userId)))
+      .limit(1);
+
+    return row ?? null;
   }
 
   async listForUser(userId: string, limit = 50) {

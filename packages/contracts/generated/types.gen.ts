@@ -453,6 +453,26 @@ export type PlaceOrderRequest = {
 };
 
 /**
+ * Carries the publishable key only. The key secret signs payments and never leaves the server.
+ */
+export type PaymentIntent = {
+    razorpayOrderId: string;
+    razorpayKeyId: string;
+    amountPaise: number;
+    orderCode: string;
+    /**
+     * True while running on Razorpay test keys, so the UI can say so.
+     */
+    isTestMode?: boolean;
+};
+
+export type ConfirmPaymentRequest = {
+    razorpayOrderId: string;
+    razorpayPaymentId: string;
+    razorpaySignature: string;
+};
+
+/**
  * A line as billed. Every field but skuId and quantity is a snapshot taken when the order was placed, so repricing the catalogue never alters it.
  */
 export type OrderItem = {
@@ -484,6 +504,8 @@ export type Order = {
      * Always equals subtotal + GST + delivery; enforced in the database.
      */
     totalPaise: number;
+    paymentStatus: 'unpaid' | 'pending' | 'paid' | 'failed' | 'refunded';
+    paidAt?: string | null;
     placedAt: string;
 };
 
@@ -1407,6 +1429,74 @@ export type PlaceOrderResponses = {
 };
 
 export type PlaceOrderResponse = PlaceOrderResponses[keyof PlaceOrderResponses];
+
+export type StartOrderPaymentData = {
+    body?: never;
+    path: {
+        orderCode: string;
+    };
+    query?: never;
+    url: '/v1/orders/{orderCode}/payment';
+};
+
+export type StartOrderPaymentErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * Online payment is not configured yet; collect on delivery instead.
+     */
+    409: Problem;
+};
+
+export type StartOrderPaymentError = StartOrderPaymentErrors[keyof StartOrderPaymentErrors];
+
+export type StartOrderPaymentResponses = {
+    /**
+     * What the checkout widget needs to open.
+     */
+    200: PaymentIntent;
+};
+
+export type StartOrderPaymentResponse = StartOrderPaymentResponses[keyof StartOrderPaymentResponses];
+
+export type ConfirmOrderPaymentData = {
+    body: ConfirmPaymentRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/orders/payment/confirm';
+};
+
+export type ConfirmOrderPaymentErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * Razorpay's signature did not check out, so nothing was marked paid.
+     */
+    402: Problem;
+};
+
+export type ConfirmOrderPaymentError = ConfirmOrderPaymentErrors[keyof ConfirmOrderPaymentErrors];
+
+export type ConfirmOrderPaymentResponses = {
+    /**
+     * The order, now paid.
+     */
+    200: Order;
+};
+
+export type ConfirmOrderPaymentResponse = ConfirmOrderPaymentResponses[keyof ConfirmOrderPaymentResponses];
 
 export type GetMyOrderData = {
     body?: never;
