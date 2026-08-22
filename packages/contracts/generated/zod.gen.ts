@@ -452,6 +452,31 @@ export const zClientErrorReport = z.object({
     description: 'No user id, no query string and no form values. A stack trace is quite enough of someone\'s session to be handling carefully.'
 });
 
+export const zSellerApplicationStatus = z.object({
+    referenceNumber: z.string(),
+    status: z.string(),
+    sellerTypes: z.array(z.string()),
+    businessName: z.string().nullable(),
+    submittedAt: z.iso.datetime().nullable(),
+    reviewerFeedback: z.string().nullable()
+});
+
+export const zSellerApplicationReview = z.object({
+    id: z.uuid(),
+    referenceNumber: z.string(),
+    status: z.string(),
+    sellerTypes: z.array(z.string()),
+    businessName: z.string().nullable(),
+    businessType: z.string().nullable(),
+    gstin: z.string().nullable(),
+    primaryCity: z.string().nullable(),
+    aadhaarLast4: z.string().nullable(),
+    bankAccountLast4: z.string().nullable(),
+    applicantName: z.string().nullable(),
+    applicantPhone: z.string(),
+    submittedAt: z.iso.datetime().nullable()
+});
+
 export const zAdminUser = z.object({
     id: z.uuid(),
     phone: z.string(),
@@ -1005,6 +1030,28 @@ export const zGetPremiumResponse = zPremium;
  */
 export const zAcknowledgePremiumNoticeResponse = z.void().register(z.globalRegistry, {
     description: 'Acknowledged'
+});
+
+export const zSubmitSellerApplicationBody = z.record(z.string(), z.unknown());
+
+/**
+ * The stored application
+ */
+export const zSubmitSellerApplicationResponse = zSellerApplicationStatus;
+
+/**
+ * The application, or null
+ */
+export const zGetMySellerApplicationResponse = z.union([
+    zSellerApplicationStatus,
+    z.record(z.string(), z.unknown())
+]).nullable();
+
+/**
+ * Applications, newest first
+ */
+export const zListSellerApplicationsResponse = z.array(zSellerApplicationReview).register(z.globalRegistry, {
+    description: 'Applications, newest first'
 });
 
 export const zListAdminUsersQuery = z.object({

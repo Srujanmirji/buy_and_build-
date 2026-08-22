@@ -9,7 +9,8 @@ import { BusinessStep } from './components/steps/BusinessStep';
 import { BankStep } from './components/steps/BankStep';
 import { ReviewStep } from './components/steps/ReviewStep';
 import { StatusStep } from './components/steps/StatusStep';
-import { DEFAULT_MOCK_SELLER_APPLICATION } from './sellerFixtures';
+import { EMPTY_SELLER_APPLICATION } from './emptyApplication';
+import { fetchMySellerApplication, submitSellerApplication } from './seller.client';
 import type {
   SellerApplication,
   SellingType,
@@ -22,10 +23,31 @@ import type {
 
 export function SellerPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [application, setApplication] = useState<SellerApplication>(
-    DEFAULT_MOCK_SELLER_APPLICATION,
-  );
+  const [application, setApplication] = useState<SellerApplication>(EMPTY_SELLER_APPLICATION);
   const [isSavedNoticeOpen, setIsSavedNoticeOpen] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+
+  // An application already sent should be shown as sent, not offered as a
+  // blank form the applicant fills in a second time.
+  useEffect(() => {
+    let isCurrent = true;
+
+    void fetchMySellerApplication().then((existing) => {
+      if (!isCurrent || existing === null) return;
+
+      setApplication((prev) => ({
+        ...prev,
+        referenceId: existing.referenceNumber,
+        status: existing.status as SellerApplication['status'],
+        submittedAt: existing.submittedAt ?? undefined,
+        reviewNotes: existing.reviewerFeedback ?? undefined,
+      }));
+    });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
 
   useEffect(() => {
     document.title = 'Seller & Provider Hub — Buy N Build';
@@ -197,17 +219,39 @@ export function SellerPage() {
       )}
 
       {/* Step 6: Review Application */}
+      {submitError && (
+        <div
+          role="alert"
+          className="mb-4 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
+        >
+          {submitError}
+        </div>
+      )}
+
       {activeStep === 6 && (
         <ReviewStep
           application={application}
           onEditStep={(st) => navigateToStep(st)}
           onSubmitForReview={() => {
-            setApplication((prev) => ({
-              ...prev,
-              status: 'under_review',
-              submittedAt: new Date().toISOString(),
-            }));
-            navigateToStep(7);
+            setSubmitError('');
+            void submitSellerApplication(application)
+              .then((saved) => {
+                setApplication((prev) => ({
+                  ...prev,
+                  referenceId: saved.referenceNumber,
+                  status: saved.status as SellerApplication['status'],
+                  submittedAt: saved.submittedAt ?? undefined,
+                }));
+                navigateToStep(7);
+              })
+              .catch((cause: unknown) => {
+                // Staying on the review step, because telling someone their
+                // application is under review when it was refused is the bug
+                // this replaced.
+                setSubmitError(
+                  cause instanceof Error ? cause.message : 'Could not submit your application.',
+                );
+              });
           }}
           onBack={() => navigateToStep(getPrevStep(6))}
         />

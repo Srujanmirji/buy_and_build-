@@ -16,26 +16,35 @@ part — a list without one just becomes a pile.
    admin can mark a request paid, but no money moves. Needs Razorpay payouts,
    so it is gated on the client's KYC below.
 
-2. **[ ] Premium actually being sold.** The price and the on/off switch are
+2. **[ ] Seller document uploads.** Applications now arrive and can be
+   reviewed, but the wizard's Aadhaar, PAN, GST and cancelled-cheque uploads go
+   nowhere: there is no object storage anywhere in the project. Without them an
+   application cannot actually be verified. Needs a storage decision (S3,
+   Cloudflare R2) before it is worth building.
+
+3. **[ ] Seller approval.** An admin can see applications; nothing approves or
+   rejects one, and approval does not yet grant anything.
+
+4. **[ ] Premium actually being sold.** The price and the on/off switch are
    admin-controlled, the offer renders from the database, and contact reveal —
    the thing membership is meant to sell — now works on a free allowance of 5 a
    month. What is missing is the selling: no subscription table, no Razorpay
    subscription flow, and nothing that raises a member's allowance above the
    free one. Gated on the client's Razorpay KYC below.
 
-3. **[ ] Abuse queue and Ads manager are unbuilt products, not wiring.**
+5. **[ ] Abuse queue and Ads manager are unbuilt products, not wiring.**
    Both are hard-coded markup, but neither has anything behind it to connect:
    there is no report button, table or route anywhere for abuse, and
    advertising is four fixture files with no backend. Decide whether either
    ships before launch — the honest interim is to remove the tabs rather than
    leave screens that look operational.
 
-4. **[ ] Agent workspace on localStorage.** Eleven files. Nine pages of KYC,
+6. **[ ] Agent workspace on localStorage.** Eleven files. Nine pages of KYC,
    listings and earnings that vanish when a browser clears storage.
    `identity.agent_applications` is built and waiting. _Parked by the client._
    _Note: store Aadhaar last-4 only — never the full number._
 
-5. **[ ] Property detail page → API.** `PropertyDetailPage` still reads
+7. **[ ] Property detail page → API.** `PropertyDetailPage` still reads
    `detail-fixtures.ts`, so only the two demo properties it was built around
    have a working detail page. Real listings use `PublicListingDetail`.
 
@@ -61,6 +70,12 @@ are first on this page for that reason.
 ## Done
 
 ### Admin console on real data
+
+- [x] **Seller applications.** `identity.seller_applications`, one per account,
+      replaced on resubmission. Aadhaar and bank account are stored as their
+      last four digits only; PAN is format-checked and never sent out.
+      Documents are not stored — there is no file storage — so applications
+      arrive without them.
 
 - [x] **Accounts.** Real users with what each has actually posted and ordered,
       searchable and filterable by role. Disabling works and takes effect at

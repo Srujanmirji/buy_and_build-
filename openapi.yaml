@@ -866,6 +866,61 @@ paths:
           description: Acknowledged
         '401':
           $ref: '#/components/responses/Unauthenticated'
+  /v1/seller/applications:
+    post:
+      operationId: submitSellerApplication
+      summary: Submit an application to sell on the platform
+      tags: [seller]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '201':
+          description: The stored application
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerApplicationStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/seller/applications/mine:
+    get:
+      operationId: getMySellerApplication
+      summary: The signed-in account's application, if there is one
+      tags: [seller]
+      responses:
+        '200':
+          description: The application, or null
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/SellerApplicationStatus'
+                  - type: object
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/admin/seller-applications:
+    get:
+      operationId: listSellerApplications
+      summary: Seller applications awaiting review
+      tags: [admin]
+      responses:
+        '200':
+          description: Applications, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SellerApplicationReview'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/admin/users:
     get:
       operationId: listAdminUsers
@@ -2157,6 +2212,72 @@ components:
           description: Route path only — query strings can carry what the user typed.
         componentStack: { type: string, maxLength: 4000 }
 
+    SellerApplicationStatus:
+      type: object
+      required: [referenceNumber, status, sellerTypes, businessName, submittedAt, reviewerFeedback]
+      properties:
+        referenceNumber:
+          type: string
+        status:
+          type: string
+        sellerTypes:
+          type: array
+          items:
+            type: string
+        businessName:
+          type: string
+          nullable: true
+        submittedAt:
+          type: string
+          format: date-time
+          nullable: true
+        reviewerFeedback:
+          type: string
+          nullable: true
+    SellerApplicationReview:
+      type: object
+      required:
+        [id, referenceNumber, status, sellerTypes, businessName, businessType, gstin,
+         primaryCity, aadhaarLast4, bankAccountLast4, applicantName, applicantPhone, submittedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        referenceNumber:
+          type: string
+        status:
+          type: string
+        sellerTypes:
+          type: array
+          items:
+            type: string
+        businessName:
+          type: string
+          nullable: true
+        businessType:
+          type: string
+          nullable: true
+        gstin:
+          type: string
+          nullable: true
+        primaryCity:
+          type: string
+          nullable: true
+        aadhaarLast4:
+          type: string
+          nullable: true
+        bankAccountLast4:
+          type: string
+          nullable: true
+        applicantName:
+          type: string
+          nullable: true
+        applicantPhone:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+          nullable: true
     AdminUser:
       type: object
       required:

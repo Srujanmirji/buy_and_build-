@@ -369,6 +369,31 @@ export type ClientErrorReport = {
     componentStack?: string;
 };
 
+export type SellerApplicationStatus = {
+    referenceNumber: string;
+    status: string;
+    sellerTypes: Array<string>;
+    businessName: string | null;
+    submittedAt: string | null;
+    reviewerFeedback: string | null;
+};
+
+export type SellerApplicationReview = {
+    id: string;
+    referenceNumber: string;
+    status: string;
+    sellerTypes: Array<string>;
+    businessName: string | null;
+    businessType: string | null;
+    gstin: string | null;
+    primaryCity: string | null;
+    aadhaarLast4: string | null;
+    bankAccountLast4: string | null;
+    applicantName: string | null;
+    applicantPhone: string;
+    submittedAt: string | null;
+};
+
 export type AdminUser = {
     id: string;
     phone: string;
@@ -1540,6 +1565,89 @@ export type AcknowledgePremiumNoticeResponses = {
 };
 
 export type AcknowledgePremiumNoticeResponse = AcknowledgePremiumNoticeResponses[keyof AcknowledgePremiumNoticeResponses];
+
+export type SubmitSellerApplicationData = {
+    body: {
+        [key: string]: unknown;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/seller/applications';
+};
+
+export type SubmitSellerApplicationErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type SubmitSellerApplicationError = SubmitSellerApplicationErrors[keyof SubmitSellerApplicationErrors];
+
+export type SubmitSellerApplicationResponses = {
+    /**
+     * The stored application
+     */
+    201: SellerApplicationStatus;
+};
+
+export type SubmitSellerApplicationResponse = SubmitSellerApplicationResponses[keyof SubmitSellerApplicationResponses];
+
+export type GetMySellerApplicationData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/seller/applications/mine';
+};
+
+export type GetMySellerApplicationErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type GetMySellerApplicationError = GetMySellerApplicationErrors[keyof GetMySellerApplicationErrors];
+
+export type GetMySellerApplicationResponses = {
+    /**
+     * The application, or null
+     */
+    200: SellerApplicationStatus | {
+        [key: string]: unknown;
+    } | null;
+};
+
+export type GetMySellerApplicationResponse = GetMySellerApplicationResponses[keyof GetMySellerApplicationResponses];
+
+export type ListSellerApplicationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/seller-applications';
+};
+
+export type ListSellerApplicationsErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListSellerApplicationsError = ListSellerApplicationsErrors[keyof ListSellerApplicationsErrors];
+
+export type ListSellerApplicationsResponses = {
+    /**
+     * Applications, newest first
+     */
+    200: Array<SellerApplicationReview>;
+};
+
+export type ListSellerApplicationsResponse = ListSellerApplicationsResponses[keyof ListSellerApplicationsResponses];
 
 export type ListAdminUsersData = {
     body?: never;

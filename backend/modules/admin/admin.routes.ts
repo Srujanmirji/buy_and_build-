@@ -6,6 +6,7 @@ import { BadRequestError, ConflictError, NotFoundError } from '../../src/http/ap
 import { startOfMonth } from '../../src/time/month.js';
 import type { GeoRepository } from '../geo/geo.repository.js';
 import type { PremiumService } from '../premium/premium.service.js';
+import type { SellerService } from '../seller/seller.service.js';
 import type { AdminRepository } from './admin.repository.js';
 import type { AuditRepository } from './audit.repository.js';
 
@@ -53,6 +54,7 @@ export function createAdminRouter(
   audit: Pick<AuditRepository, 'list' | 'record'>,
   geo: Geo,
   premium: Pick<PremiumService, 'getForAdmin' | 'save'>,
+  seller: Pick<SellerService, 'listForReview'>,
 ): Router {
   const router = Router();
 
@@ -143,6 +145,12 @@ export function createAdminRouter(
     });
 
     response.status(204).end();
+  });
+
+  router.get('/seller-applications', async (request, response) => {
+    await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+
+    response.status(200).json(await seller.listForReview());
   });
 
   router.get('/users', async (request, response) => {

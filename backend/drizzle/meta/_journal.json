@@ -85,6 +85,13 @@
       "when": 1787378723356,
       "tag": "0011_reveal_subject_name",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1787391082578,
+      "tag": "0012_seller_applications",
+      "breakpoints": true
     }
   ]
 }

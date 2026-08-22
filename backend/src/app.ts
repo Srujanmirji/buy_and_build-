@@ -22,6 +22,7 @@ export function createApp(
   adminRouter?: Router,
   premiumRouter?: Router,
   revealsRouter?: Router,
+  sellerRouter?: Router,
 ): Express {
   const app = express();
 
@@ -101,6 +102,10 @@ export function createApp(
 
   if (revealsRouter) {
     app.use('/v1/contact-reveals', revealsRouter);
+  }
+
+  if (sellerRouter) {
+    app.use('/v1/seller', sellerRouter);
   }
 
   app.use((request, _response, next) => {

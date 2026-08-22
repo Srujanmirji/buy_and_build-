@@ -18,6 +18,9 @@ import { TradesService } from '../modules/trades/trades.service.js';
 import { GeoRepository } from '../modules/geo/geo.repository.js';
 import { PremiumRepository } from '../modules/premium/premium.repository.js';
 import { RevealsRepository } from '../modules/reveals/reveals.repository.js';
+import { SellerRepository } from '../modules/seller/seller.repository.js';
+import { createSellerRouter } from '../modules/seller/seller.routes.js';
+import { SellerService } from '../modules/seller/seller.service.js';
 import { createRevealsRouter } from '../modules/reveals/reveals.routes.js';
 import { RevealsService } from '../modules/reveals/reveals.service.js';
 import { createPremiumRouter } from '../modules/premium/premium.routes.js';
@@ -82,6 +85,7 @@ const estateRouter = createEstateRouter(
 );
 
 const geoRepository = new GeoRepository(database);
+const sellerService = new SellerService(new SellerRepository(database));
 const premiumService = new PremiumService(new PremiumRepository(database));
 
 const ordersRouter = createOrdersRouter(
@@ -111,9 +115,11 @@ createApp(
     auditRepository,
     geoRepository,
     premiumService,
+    sellerService,
   ),
   createPremiumRouter(premiumService, identityService),
   createRevealsRouter(new RevealsService(new RevealsRepository(database)), identityService),
+  createSellerRouter(sellerService, identityService),
 ).listen(
   port,
   () => {
