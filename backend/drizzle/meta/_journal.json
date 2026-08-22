@@ -92,6 +92,13 @@
       "when": 1787391082578,
       "tag": "0012_seller_applications",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1787394963828,
+      "tag": "0013_support_tickets",
+      "breakpoints": true
     }
   ]
 }

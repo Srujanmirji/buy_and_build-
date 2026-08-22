@@ -377,6 +377,35 @@ export type ClientErrorReport = {
     componentStack?: string;
 };
 
+export type SupportTicketReceipt = {
+    ticketCode: string;
+    status: string;
+    createdAt: string;
+};
+
+export type SupportTicketDecision = {
+    id: string;
+    ticketCode: string;
+    status: string;
+    responseNote: string | null;
+};
+
+export type SupportTicket = {
+    id: string;
+    ticketCode: string;
+    name: string;
+    email: string;
+    phone: string | null;
+    accountPhone: string | null;
+    category: string;
+    priority: string;
+    message: string;
+    status: string;
+    responseNote: string | null;
+    respondedAt: string | null;
+    createdAt: string;
+};
+
 export type SellerApplicationStatus = {
     referenceNumber: string;
     status: string;
@@ -1638,6 +1667,105 @@ export type GetMySellerApplicationResponses = {
 };
 
 export type GetMySellerApplicationResponse = GetMySellerApplicationResponses[keyof GetMySellerApplicationResponses];
+
+export type OpenSupportTicketData = {
+    body: {
+        name: string;
+        email: string;
+        phone?: string;
+        category?: string;
+        priority?: 'standard' | 'urgent';
+        message: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/support/tickets';
+};
+
+export type OpenSupportTicketErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * Too many authentication attempts were made.
+     */
+    409: Problem;
+};
+
+export type OpenSupportTicketError = OpenSupportTicketErrors[keyof OpenSupportTicketErrors];
+
+export type OpenSupportTicketResponses = {
+    /**
+     * The ticket, with the reference to quote
+     */
+    201: SupportTicketReceipt;
+};
+
+export type OpenSupportTicketResponse = OpenSupportTicketResponses[keyof OpenSupportTicketResponses];
+
+export type ListSupportTicketsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/support-tickets';
+};
+
+export type ListSupportTicketsErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListSupportTicketsError = ListSupportTicketsErrors[keyof ListSupportTicketsErrors];
+
+export type ListSupportTicketsResponses = {
+    /**
+     * Tickets
+     */
+    200: Array<SupportTicket>;
+};
+
+export type ListSupportTicketsResponse = ListSupportTicketsResponses[keyof ListSupportTicketsResponses];
+
+export type RespondToSupportTicketData = {
+    body: {
+        status: 'answered' | 'closed';
+        note?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/support-tickets/{id}/respond';
+};
+
+export type RespondToSupportTicketErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type RespondToSupportTicketError = RespondToSupportTicketErrors[keyof RespondToSupportTicketErrors];
+
+export type RespondToSupportTicketResponses = {
+    /**
+     * The updated ticket
+     */
+    200: SupportTicketDecision;
+};
+
+export type RespondToSupportTicketResponse = RespondToSupportTicketResponses[keyof RespondToSupportTicketResponses];
 
 export type ListSellerApplicationsData = {
     body?: never;

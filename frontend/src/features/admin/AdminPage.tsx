@@ -7,6 +7,7 @@ import { ListingModerationQueue } from './components/ListingModerationQueue';
 import { SellerKycQueue } from './components/SellerKycQueue';
 import { DeliveryAreasView } from './components/DeliveryAreasView';
 import { PremiumSettingsView } from './components/PremiumSettingsView';
+import { SupportQueueView } from './components/SupportQueueView';
 import { AuditLogView } from './components/AuditLogView';
 import { UsersManager } from './components/UsersManager';
 import { LedgerView } from './components/LedgerView';
@@ -25,6 +26,7 @@ type AdminTab =
   | 'management'
   | 'audit'
   | 'premium'
+  | 'support'
   | 'localities'
   | 'ads'
   | 'referrals';
@@ -94,6 +96,7 @@ export function AdminPage() {
     { id: 'referrals' as AdminTab, label: 'Referrals', icon: '💰' },
     { id: 'abuse' as AdminTab, label: 'Abuse Queue', icon: '⚠️' },
     { id: 'localities' as AdminTab, label: 'Delivery areas', icon: '🚚' },
+    { id: 'support' as AdminTab, label: 'Support', icon: '🎧' },
     { id: 'premium' as AdminTab, label: 'Premium', icon: '👑' },
     { id: 'audit' as AdminTab, label: 'Audit Log', icon: '📜' },
   ];
@@ -231,6 +234,7 @@ export function AdminPage() {
 
           {currentTab === 'localities' && <DeliveryAreasView />}
 
+          {currentTab === 'support' && <SupportQueueView />}
           {currentTab === 'premium' && <PremiumSettingsView />}
           {currentTab === 'audit' && <AuditLogView />}
         </main>

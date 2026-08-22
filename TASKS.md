@@ -37,14 +37,25 @@ part — a list without one just becomes a pile.
    subscription flow, and nothing that raises a member's allowance above the
    free one. Gated on the client's Razorpay KYC below.
 
-5. **[ ] Abuse queue and Ads manager are unbuilt products, not wiring.**
+5. **[ ] Seller document uploads still lie.** `IdentityStep` builds a
+   `DocumentUpload` with `status: 'completed'` and 100% progress without the
+   file leaving the browser. The honest interim is to say uploads are not
+   accepted yet; the real fix needs the storage decision in item 2.
+
+6. **[ ] Two dead controls.** The Budget filter on Properties is a `select`
+   with no `onChange`, and the admin search box ignores typing. Both look like
+   filters and silently do nothing. Roughly a dozen inert buttons besides —
+   `Export Report`, `Export CSV`, and the App Store / Google Play badges for an
+   app that does not exist yet.
+
+7. **[ ] Abuse queue and Ads manager are unbuilt products, not wiring.**
    Both are hard-coded markup, but neither has anything behind it to connect:
    there is no report button, table or route anywhere for abuse, and
    advertising is four fixture files with no backend. Decide whether either
    ships before launch — the honest interim is to remove the tabs rather than
    leave screens that look operational.
 
-6. **[ ] Agent workspace on localStorage.** Eleven files. Nine pages of KYC,
+8. **[ ] Agent workspace on localStorage.** Eleven files. Nine pages of KYC,
    listings and earnings that vanish when a browser clears storage.
    `identity.agent_applications` is built and waiting. _Parked by the client._
    _Note: store Aadhaar last-4 only — never the full number._
@@ -72,6 +83,11 @@ are first on this page for that reason.
 ## Done
 
 ### Admin console on real data
+
+- [x] **Support tickets.** The form waited 600ms, invented a reference and
+      threw the message away. Tickets are now stored, reachable signed-out,
+      rate-limited to five an hour per address, and answered from the console —
+      and cannot be marked answered without recording what was said.
 
 - [x] **Property detail page.** One source now. The rich half rendered gallery,
       amenities, nearby landmarks and floor configurations from a fixture —

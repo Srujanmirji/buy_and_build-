@@ -456,6 +456,35 @@ export const zClientErrorReport = z.object({
     description: 'No user id, no query string and no form values. A stack trace is quite enough of someone\'s session to be handling carefully.'
 });
 
+export const zSupportTicketReceipt = z.object({
+    ticketCode: z.string(),
+    status: z.string(),
+    createdAt: z.iso.datetime()
+});
+
+export const zSupportTicketDecision = z.object({
+    id: z.uuid(),
+    ticketCode: z.string(),
+    status: z.string(),
+    responseNote: z.string().nullable()
+});
+
+export const zSupportTicket = z.object({
+    id: z.uuid(),
+    ticketCode: z.string(),
+    name: z.string(),
+    email: z.string(),
+    phone: z.string().nullable(),
+    accountPhone: z.string().nullable(),
+    category: z.string(),
+    priority: z.string(),
+    message: z.string(),
+    status: z.string(),
+    responseNote: z.string().nullable(),
+    respondedAt: z.iso.datetime().nullable(),
+    createdAt: z.iso.datetime()
+});
+
 export const zSellerApplicationStatus = z.object({
     referenceNumber: z.string(),
     status: z.string(),
@@ -1057,6 +1086,41 @@ export const zGetMySellerApplicationResponse = z.union([
     zSellerApplicationStatus,
     z.record(z.string(), z.unknown())
 ]).nullable();
+
+export const zOpenSupportTicketBody = z.object({
+    name: z.string(),
+    email: z.string(),
+    phone: z.string().optional(),
+    category: z.string().optional(),
+    priority: z.enum(['standard', 'urgent']).optional(),
+    message: z.string()
+});
+
+/**
+ * The ticket, with the reference to quote
+ */
+export const zOpenSupportTicketResponse = zSupportTicketReceipt;
+
+/**
+ * Tickets
+ */
+export const zListSupportTicketsResponse = z.array(zSupportTicket).register(z.globalRegistry, {
+    description: 'Tickets'
+});
+
+export const zRespondToSupportTicketBody = z.object({
+    status: z.enum(['answered', 'closed']),
+    note: z.string().optional()
+});
+
+export const zRespondToSupportTicketPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * The updated ticket
+ */
+export const zRespondToSupportTicketResponse = zSupportTicketDecision;
 
 /**
  * Applications, newest first

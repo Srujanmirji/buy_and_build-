@@ -7,6 +7,7 @@ import { startOfMonth } from '../../src/time/month.js';
 import type { GeoRepository } from '../geo/geo.repository.js';
 import type { PremiumService } from '../premium/premium.service.js';
 import type { SellerService } from '../seller/seller.service.js';
+import type { SupportService } from '../support/support.service.js';
 import type { AdminRepository } from './admin.repository.js';
 import type { AuditRepository } from './audit.repository.js';
 
@@ -55,6 +56,7 @@ export function createAdminRouter(
   geo: Geo,
   premium: Pick<PremiumService, 'getForAdmin' | 'save'>,
   seller: Pick<SellerService, 'listForReview' | 'review'>,
+  support: Pick<SupportService, 'listForReview' | 'respond'>,
 ): Router {
   const router = Router();
 
@@ -145,6 +147,34 @@ export function createAdminRouter(
     });
 
     response.status(204).end();
+  });
+
+  router.get('/support-tickets', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await support.listForReview());
+  });
+
+  router.post('/support-tickets/:id/respond', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const body = (request.body ?? {}) as Record<string, unknown>;
+
+    const saved = await support.respond({
+      id: request.params.id,
+      status: body.status,
+      note: body.note,
+      adminUserId: admin.id,
+    });
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: `support_ticket.${saved.status}`,
+      subjectType: 'support_ticket',
+      subjectId: saved.ticketCode,
+      detail: { note: saved.responseNote },
+    });
+
+    response.status(200).json(saved);
   });
 
   router.get('/seller-applications', async (request, response) => {

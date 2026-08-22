@@ -23,6 +23,7 @@ export function createApp(
   premiumRouter?: Router,
   revealsRouter?: Router,
   sellerRouter?: Router,
+  supportRouter?: Router,
 ): Express {
   const app = express();
 
@@ -106,6 +107,10 @@ export function createApp(
 
   if (sellerRouter) {
     app.use('/v1/seller', sellerRouter);
+  }
+
+  if (supportRouter) {
+    app.use('/v1/support', supportRouter);
   }
 
   app.use((request, _response, next) => {

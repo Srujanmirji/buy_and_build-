@@ -6,6 +6,7 @@ import {
   zAdminLedger,
   zAdminUser,
   zSellerApplicationReview,
+  zSupportTicket,
   zAdminPremium,
   zDeliveryArea,
   zKycApplication,
@@ -14,6 +15,7 @@ import type {
   AdminLedger,
   AdminUser,
   SellerApplicationReview,
+  SupportTicket,
   AdminOverview,
   AdminPremium,
   AuditEntry,
@@ -218,4 +220,33 @@ export async function reviewSellerApplication(
   });
 
   if (!response.ok) throw await problemFrom(response, 'Could not record that decision.');
+}
+
+export async function fetchSupportTickets(): Promise<SupportTicket[]> {
+  const response = await fetch('/v1/admin/support-tickets', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load support tickets.');
+
+  const json: unknown = await response.json();
+  if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');
+
+  return json.map((row) => {
+    const parsed = zSupportTicket.safeParse(row);
+    if (!parsed.success) throw new Error('The server returned an unexpected response.');
+    return parsed.data;
+  });
+}
+
+export async function respondToTicket(
+  id: string,
+  status: 'answered' | 'closed',
+  note: string,
+): Promise<void> {
+  const response = await fetch(`/v1/admin/support-tickets/${id}/respond`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status, note }),
+  });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not record that response.');
 }

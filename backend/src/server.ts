@@ -19,6 +19,9 @@ import { GeoRepository } from '../modules/geo/geo.repository.js';
 import { PremiumRepository } from '../modules/premium/premium.repository.js';
 import { RevealsRepository } from '../modules/reveals/reveals.repository.js';
 import { SellerRepository } from '../modules/seller/seller.repository.js';
+import { SupportRepository } from '../modules/support/support.repository.js';
+import { createSupportRouter } from '../modules/support/support.routes.js';
+import { SupportService } from '../modules/support/support.service.js';
 import { createSellerRouter } from '../modules/seller/seller.routes.js';
 import { SellerService } from '../modules/seller/seller.service.js';
 import { createRevealsRouter } from '../modules/reveals/reveals.routes.js';
@@ -86,6 +89,7 @@ const estateRouter = createEstateRouter(
 
 const geoRepository = new GeoRepository(database);
 const sellerService = new SellerService(new SellerRepository(database));
+const supportService = new SupportService(new SupportRepository(database));
 const premiumService = new PremiumService(new PremiumRepository(database));
 
 const ordersRouter = createOrdersRouter(
@@ -116,10 +120,12 @@ createApp(
     geoRepository,
     premiumService,
     sellerService,
+    supportService,
   ),
   createPremiumRouter(premiumService, identityService),
   createRevealsRouter(new RevealsService(new RevealsRepository(database)), identityService),
   createSellerRouter(sellerService, identityService),
+  createSupportRouter(supportService, identityService),
 ).listen(
   port,
   () => {

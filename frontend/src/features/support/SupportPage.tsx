@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@buybuild/ui/Button';
 import { Card } from '@buybuild/ui/Card';
 import { Badge } from '@buybuild/ui/Badge';
+import { openSupportTicket } from './support.client';
 
 interface FAQArticle {
   id: string;
@@ -87,6 +88,7 @@ export function SupportPage() {
   const [category, setCategory] = useState('General Query');
   const [priority, setPriority] = useState<'Standard' | 'Urgent'>('Standard');
   const [message, setMessage] = useState('');
+  const [ticketError, setTicketError] = useState('');
   const [ticketSuccess, setTicketSuccess] = useState<{
     id: string;
     submittedAt: string;
@@ -125,26 +127,50 @@ export function SupportPage() {
     return matchesCategory && matchesSearch;
   });
 
+  /**
+   * Sends the message, then shows the reference the server gave back.
+   *
+   * This used to wait 600ms, invent "#TICKET-483920" and throw the message
+   * away — so someone with a payment problem was handed a number and left
+   * waiting for a reply nobody could send. The reference now exists because a
+   * row does.
+   */
   const handleSubmitTicket = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !email || !message) return;
 
     setIsSubmitting(true);
-    setTimeout(() => {
-      const ticketId = `#TICKET-${Math.floor(100000 + Math.random() * 900000)}`;
-      setTicketSuccess({
-        id: ticketId,
-        submittedAt: new Date().toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-      });
-      setIsSubmitting(false);
-      setName('');
-      setEmail('');
-      setPhone('');
-      setMessage('');
-    }, 600);
+    setTicketError('');
+
+    void openSupportTicket({
+      name,
+      email,
+      phone,
+      category,
+      priority: priority === 'Urgent' ? 'urgent' : 'standard',
+      message,
+    })
+      .then((receipt) => {
+        setTicketSuccess({
+          id: receipt.ticketCode,
+          submittedAt: new Date(receipt.createdAt).toLocaleTimeString([], {
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
+        });
+        setName('');
+        setEmail('');
+        setPhone('');
+        setMessage('');
+      })
+      .catch((cause: unknown) => {
+        // Staying on the form with what they wrote still in it. Clearing the
+        // message and claiming success is the bug this replaced.
+        setTicketError(
+          cause instanceof Error ? cause.message : 'Could not send your message. Please try again.',
+        );
+      })
+      .finally(() => setIsSubmitting(false));
   };
 
   const handleCopyTicket = (id: string) => {
@@ -572,6 +598,15 @@ export function SupportPage() {
             </div>
           ) : (
             <form onSubmit={handleSubmitTicket} className="space-y-6">
+              {ticketError && (
+                <div
+                  role="alert"
+                  className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
+                >
+                  {ticketError}
+                </div>
+              )}
+
               {/* Priority Toggle Pill Selector */}
               <div className="flex items-center gap-3">
                 <span className="text-xs font-bold text-slate-700">Ticket Priority:</span>
