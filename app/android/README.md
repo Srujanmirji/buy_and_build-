@@ -37,10 +37,29 @@ cosmetic:
 | Closed test before public release | **12 testers, 14 continuous days** | not required |
 | D-U-N-S number needed | no | **yes** |
 
-The D-U-N-S number is free but takes days to issue, so apply for it early —
-alongside the GST registration, not after the app is built. The 14-day testing
-requirement on individual accounts is the one that quietly costs two weeks at
-the worst possible moment.
+The 14-day testing requirement on individual accounts is the one that quietly
+costs two weeks at the worst possible moment.
+
+#### What a D-U-N-S number is
+
+A nine-digit identifier for a business, issued by Dun & Bradstreet — a private
+company that maintains a global business registry. Apple and Google use it to
+confirm a company is a real legal entity without having to verify registration
+documents country by country. It is what makes the store listing say
+"Buy & Build" rather than a person's name.
+
+- **Free.** Anyone charging for one is selling something you do not need.
+- **Days to issue** — commonly about five business days, sometimes longer.
+- **Apply through Apple's D-U-N-S lookup form** even though Android ships
+  first. It checks whether the business already has one and requests it if
+  not, and Google accepts the same number.
+- The business **may already have one** without anyone knowing. Check first.
+
+Applications stall on mismatched details. The legal business name, registered
+address and phone number must match official records exactly — the registered
+entity name, not the trading name. D&B is registering a legal entity, so that
+entity has to exist; GST is a separate tax registration and does not stand in
+for it.
 
 _These rules change. Check the current requirements on the Play Console signup
 page rather than trusting this table._
