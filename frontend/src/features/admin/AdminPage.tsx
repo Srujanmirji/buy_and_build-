@@ -14,8 +14,6 @@ import { ReferralAdminView } from './components/ReferralAdminView';
 import { AbuseQueueView } from './components/AbuseQueueView';
 import { AdsManagerView } from './components/AdsManagerView';
 import { useAdsStore } from '../../lib/adsStore';
-import {
-} from './fixtures';
 
 type AdminTab =
   | 'overview'
