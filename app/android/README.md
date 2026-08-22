@@ -25,6 +25,25 @@ is native build output that Expo generates from `../app.json` — see
 
 ## Before anything can ship
 
+### Whose account
+
+**The client's. Not the developer's, and not the developer's "for now".**
+
+The account holder is the publisher. The store listing carries their name, they
+accept the developer agreement, they answer for policy violations and consumer
+complaints, and anything sold inside the app is paid to their bank against
+their PAN. An app published from a contractor's personal account puts a
+business's revenue and liability in the wrong place, and leaves whoever holds
+the account holding the app if the engagement ends.
+
+The client creates the account and **adds the developer as a user** with
+release permissions. All the work happens without owning the liability.
+
+Do not publish from a personal account intending to transfer later. App
+transfers between accounts are a formal process with conditions attached, and
+they would happen at launch under time pressure. Starting in the right account
+costs nothing.
+
 ### Play Console account
 
 One-time $25, no annual fee.

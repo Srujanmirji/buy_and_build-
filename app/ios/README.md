@@ -13,6 +13,17 @@ on both platforms. This folder is native build output Expo generates from
 
 ---
 
+## Whose account
+
+**The client's**, for the same reasons as Android — see
+[android/README.md](../android/README.md#whose-account). It matters more here,
+not less: Apple's In-App Purchase rules mean any membership sold inside the iOS
+app is collected by Apple and paid to the account holder. That must be the
+business.
+
+The client enrols; the developer is added in App Store Connect as Admin or App
+Manager.
+
 ## What it costs to start
 
 | | |
