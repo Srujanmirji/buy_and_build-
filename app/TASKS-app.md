@@ -44,7 +44,7 @@ file can ship without them.
 
 Everything depends on this, and it proves the bearer-token work end to end.
 
-- [ ] **2.1** Phone entry → OTP → session. Posts `client: "native"`, stores the
+- [x] **2.1** Phone entry → OTP → session. Posts `client: "native"`, stores the
       returned token securely.
 - [ ] **2.2** Session survives an app restart, and a 401 signs the user out
       cleanly.
