@@ -69,6 +69,31 @@ paths:
         '502':
           $ref: '#/components/responses/OtpProviderUnavailable'
 
+  /v1/auth/otp/send:
+    post:
+      operationId: sendOtp
+      summary: Text a code to this number
+      description: >-
+        For the mobile app, which cannot run MSG91's browser widget. The server
+        asks MSG91 to send the code, so the code never reaches this server and
+        the client never holds anything proving it verified. Rate limited by
+        the same gate as /otp/request — a locked number costs no SMS.
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestOtpRequest'
+      responses:
+        '200':
+          description: Whether a code was sent, or how long the number is locked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestOtpResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
   /v1/auth/otp/request:
     post:
       tags:
@@ -1535,14 +1560,25 @@ components:
     VerifyMsg91AccessTokenRequest:
       type: object
       additionalProperties: false
-      required:
-        - accessToken
+      description: >-
+        Two ways in. The website sends `accessToken`, obtained by MSG91's
+        browser widget. The mobile app cannot run that widget, so it sends
+        `phone` and the `code` that was texted to it and the server checks it
+        with MSG91. Send one pair or the other.
       properties:
         accessToken:
           type: string
           minLength: 1
           maxLength: 8192
           description: Short-lived access token returned after MSG91 verifies the OTP.
+        phone:
+          type: string
+          description: E.164, with the app's `code`.
+        code:
+          type: string
+          minLength: 4
+          maxLength: 8
+          description: The texted code, with `phone`.
         rememberMe:
           type: boolean
           default: true

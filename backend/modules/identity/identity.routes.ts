@@ -15,6 +15,7 @@ type Service = Pick<
   | 'completeOnboarding'
   | 'getProfile'
   | 'requestOtp'
+  | 'sendOtp'
   | 'logout'
   | 'updateProfile'
   | 'verifyMsg91AndCreateSession'
@@ -33,8 +34,20 @@ export function createIdentityRouter(service: Service): Router {
       );
     }
 
+    // One pair or the other: the website's widget token, or the app's number
+    // and texted code. Neither is not a request anyone can act on.
+    const hasCode = Boolean(parsed.data.phone && parsed.data.code);
+    if (!parsed.data.accessToken && !hasCode) {
+      throw new BadRequestError(
+        'INVALID_REQUEST_BODY',
+        'Send an access token, or a phone number and the code that was texted to it',
+      );
+    }
+
     const result = await service.verifyMsg91AndCreateSession({
       accessToken: parsed.data.accessToken,
+      phone: parsed.data.phone,
+      code: parsed.data.code,
       ipAddress: request.ip,
       rememberMe: parsed.data.rememberMe,
       userAgent: request.get('user-agent'),
@@ -67,6 +80,22 @@ export function createIdentityRouter(service: Service): Router {
       .cookie(SESSION_COOKIE, result.sessionToken, cookie)
       .status(200)
       .json({ ...result.response, sessionToken: null });
+  });
+
+  /**
+   * Texts a code. For the app, which cannot run the browser widget.
+   *
+   * Same rate limit as /otp/request, checked before the send, so a locked
+   * number costs nothing in SMS.
+   */
+  router.post('/otp/send', async (request, response) => {
+    const parsed = zRequestOtpRequest.safeParse(request.body);
+
+    if (!parsed.success) {
+      throw new BadRequestError('INVALID_REQUEST_BODY', 'Send a phone number');
+    }
+
+    response.status(200).json(await service.sendOtp(parsed.data.phone));
   });
 
   router.post('/otp/request', async (request, response) => {

@@ -8,11 +8,22 @@ export type HealthResponse = {
     status: 'ok';
 };
 
+/**
+ * Two ways in. The website sends `accessToken`, obtained by MSG91's browser widget. The mobile app cannot run that widget, so it sends `phone` and the `code` that was texted to it and the server checks it with MSG91. Send one pair or the other.
+ */
 export type VerifyMsg91AccessTokenRequest = {
     /**
      * Short-lived access token returned after MSG91 verifies the OTP.
      */
-    accessToken: string;
+    accessToken?: string;
+    /**
+     * E.164, with the app's `code`.
+     */
+    phone?: string;
+    /**
+     * The texted code, with `phone`.
+     */
+    code?: string;
     /**
      * Whether the session should persist after the browser closes.
      */
@@ -761,6 +772,29 @@ export type VerifyMsg91AccessTokenResponses = {
 };
 
 export type VerifyMsg91AccessTokenResponse = VerifyMsg91AccessTokenResponses[keyof VerifyMsg91AccessTokenResponses];
+
+export type SendOtpData = {
+    body: RequestOtpRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/otp/send';
+};
+
+export type SendOtpErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+};
+
+export type SendOtpError = SendOtpErrors[keyof SendOtpErrors];
+
+export type SendOtpResponses = {
+    /**
+     * Whether a code was sent, or how long the number is locked
+     */
+    200: unknown;
+};
 
 export type RequestOtpData = {
     body: RequestOtpRequest;

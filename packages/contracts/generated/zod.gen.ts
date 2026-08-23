@@ -6,16 +6,27 @@ export const zHealthResponse = z.object({
     status: z.enum(['ok'])
 });
 
+/**
+ * Two ways in. The website sends `accessToken`, obtained by MSG91's browser widget. The mobile app cannot run that widget, so it sends `phone` and the `code` that was texted to it and the server checks it with MSG91. Send one pair or the other.
+ */
 export const zVerifyMsg91AccessTokenRequest = z.object({
     accessToken: z.string().min(1).max(8192).register(z.globalRegistry, {
         description: 'Short-lived access token returned after MSG91 verifies the OTP.'
-    }),
+    }).optional(),
+    phone: z.string().register(z.globalRegistry, {
+        description: 'E.164, with the app\'s `code`.'
+    }).optional(),
+    code: z.string().min(4).max(8).register(z.globalRegistry, {
+        description: 'The texted code, with `phone`.'
+    }).optional(),
     rememberMe: z.boolean().register(z.globalRegistry, {
         description: 'Whether the session should persist after the browser closes.'
     }).optional().default(true),
     client: z.enum(['browser', 'native']).register(z.globalRegistry, {
         description: 'A browser gets the session as an HttpOnly cookie and never sees the token. A native app cannot rely on cookie persistence, so it gets the token in the body and no cookie is set. Only ask for `native` from a real app: the token must go straight into the Keychain (expo-secure-store), never into AsyncStorage or JS the page can read.'
     }).optional().default('browser')
+}).register(z.globalRegistry, {
+    description: 'Two ways in. The website sends `accessToken`, obtained by MSG91\'s browser widget. The mobile app cannot run that widget, so it sends `phone` and the `code` that was texted to it and the server checks it with MSG91. Send one pair or the other.'
 });
 
 export const zCompleteOnboardingRequest = z.object({
@@ -817,6 +828,8 @@ export const zVerifyMsg91AccessTokenBody = zVerifyMsg91AccessTokenRequest;
  * The phone was verified and a session was created.
  */
 export const zVerifyMsg91AccessTokenResponse = zSessionResponse;
+
+export const zSendOtpBody = zRequestOtpRequest;
 
 export const zRequestOtpBody = zRequestOtpRequest;
 

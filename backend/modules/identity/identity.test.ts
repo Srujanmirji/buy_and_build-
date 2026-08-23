@@ -94,6 +94,9 @@ test('identity service stores only a hash of the opaque session token', async ()
     async requestOtp() {
       throw new Error('not used in this test');
     },
+    async sendOtp(): Promise<never> {
+      throw new Error('not used in this test');
+    },
     async updateProfile() {
       throw new Error('not used in this test');
     },
@@ -128,6 +131,9 @@ test('verification route sets a secure opaque session cookie', async () => {
       throw new Error('not used in this test');
     },
     async requestOtp() {
+      throw new Error('not used in this test');
+    },
+    async sendOtp(): Promise<never> {
       throw new Error('not used in this test');
     },
     async updateProfile() {
@@ -199,6 +205,9 @@ test('verification route rejects invalid and malformed request bodies', async ()
     },
     async requestOtp() {
       throw new Error('service should not be called');
+    },
+    async sendOtp(): Promise<never> {
+      throw new Error('not used in this test');
     },
     async updateProfile() {
       throw new Error('service should not be called');

@@ -4,7 +4,11 @@ import { IdentityRepository } from '../modules/identity/identity.repository.js';
 import { createIdentityRouter } from '../modules/identity/identity.routes.js';
 import { IdentityService } from '../modules/identity/identity.service.js';
 import { verifyDevAccessToken } from '../modules/identity/dev-verifier.js';
-import { verifyMsg91AccessToken } from '../modules/identity/msg91.client.js';
+import {
+  sendMsg91Otp,
+  verifyMsg91AccessToken,
+  verifyMsg91Otp,
+} from '../modules/identity/msg91.client.js';
 import { EstateRepository } from '../modules/estate/estate.repository.js';
 import { createEstateRouter } from '../modules/estate/estate.routes.js';
 import { createGeoRouter } from '../modules/geo/geo.routes.js';
@@ -61,12 +65,27 @@ if (useDevAuthBypass && process.env.NODE_ENV === 'production') {
   throw new Error('AUTH_DEV_BYPASS must never be set in production — it disables OTP verification');
 }
 
+// Sending a code server-side needs a DLT-approved template registered with
+// MSG91. Absent until the client's DLT registration completes.
+const msg91TemplateId = process.env.MSG91_OTP_TEMPLATE_ID?.trim();
+
 const identityRepository = new IdentityRepository(database);
 const identityService = new IdentityService(
   identityRepository,
   useDevAuthBypass
     ? verifyDevAccessToken
     : (accessToken) => verifyMsg91AccessToken(accessToken, msg91AuthKey),
+  /**
+   * The app's path. Needs a template id as well as the auth key, because the
+   * server is doing the sending now rather than the browser widget — so it is
+   * absent until both are configured rather than half-working.
+   */
+  msg91TemplateId
+    ? {
+        send: (phone) => sendMsg91Otp(phone, msg91AuthKey, msg91TemplateId),
+        verify: (phone, code) => verifyMsg91Otp(phone, code, msg91AuthKey),
+      }
+    : undefined,
 );
 
 if (useDevAuthBypass) {

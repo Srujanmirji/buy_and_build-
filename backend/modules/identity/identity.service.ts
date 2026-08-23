@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 
 import type { OtpRequestResult, SessionResponse } from '@buybuild/contracts/types';
 
-import {
+import { UpstreamServiceError,
   ConflictError,
   ForbiddenError,
   TooManyRequestsError,
@@ -28,7 +28,11 @@ type Repository = Pick<
 >;
 
 interface VerifySessionInput {
-  accessToken: string;
+  /** The website's path: a token its MSG91 widget obtained. */
+  accessToken?: string;
+  /** The app's path: the number, and the code that was texted to it. */
+  phone?: string;
+  code?: string;
   ipAddress?: string;
   rememberMe: boolean;
   userAgent?: string;
@@ -95,10 +99,54 @@ export class IdentityService {
   constructor(
     private readonly repository: Repository,
     private readonly verifyAccessToken: (accessToken: string) => Promise<string>,
+    /**
+     * The server-sent path, for the mobile app.
+     *
+     * The browser widget cannot run in React Native, so the app cannot get an
+     * access token the way the website does. Optional so every existing test
+     * constructs the service unchanged, and absent means the app path is not
+     * configured rather than silently broken.
+     */
+    private readonly otpSender?: {
+      send: (phone: string) => Promise<void>;
+      verify: (phone: string, code: string) => Promise<string>;
+    },
   ) {}
 
+  /**
+   * Texts a code, if this number is allowed one.
+   *
+   * The same gate the widget path asks first, and for the same reason: it
+   * counts requests and refuses a locked number. Here it also stops the send,
+   * so a locked number costs nothing in SMS.
+   */
+  async sendOtp(phone: string): Promise<OtpRequestResult> {
+    if (!this.otpSender) {
+      throw new UpstreamServiceError(
+        'OTP_SENDER_UNCONFIGURED',
+        'Sending codes is not available right now.',
+      );
+    }
+
+    const allowance = await this.requestOtp(phone);
+    if (!allowance.allowed) return allowance;
+
+    await this.otpSender.send(normalisePhone(phone));
+    return allowance;
+  }
+
   async verifyMsg91AndCreateSession(input: VerifySessionInput): Promise<VerifiedSession> {
-    const phone = await this.verifyAccessToken(input.accessToken);
+    /**
+     * Two ways in, one outcome.
+     *
+     * The website sends an access token its widget obtained; the app sends the
+     * number and the code it received. Both resolve to a verified phone, and
+     * everything below — the lock, the account, the session — is identical.
+     */
+    const phone =
+      input.code !== undefined && input.phone !== undefined
+        ? await this.verifyCodeOrRefuse(input.phone, input.code)
+        : await this.verifyAccessToken(input.accessToken ?? '');
 
     /**
      * The lock is enforced here, not only at the request gate.
@@ -259,6 +307,17 @@ export class IdentityService {
   async logout(sessionToken: string | undefined): Promise<void> {
     if (!sessionToken) return;
     await this.repository.revokeSession(hashSessionToken(sessionToken));
+  }
+
+  private async verifyCodeOrRefuse(phone: string, code: string): Promise<string> {
+    if (!this.otpSender) {
+      throw new UpstreamServiceError(
+        'OTP_SENDER_UNCONFIGURED',
+        'Sending codes is not available right now.',
+      );
+    }
+
+    return this.otpSender.verify(normalisePhone(phone), code);
   }
 
   /**
