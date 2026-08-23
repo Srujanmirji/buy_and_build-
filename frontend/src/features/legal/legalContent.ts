@@ -26,10 +26,16 @@ export interface LegalDocument {
   sections: LegalSection[];
 }
 
-export const SUPPORT_EMAIL = 'support@buybuild.in';
-export const GRIEVANCE_EMAIL = 'grievance@buybuild.in';
-export const SUPPORT_PHONE = '+91 1800 123 4567';
-export const REGISTERED_ADDRESS = '[REGISTERED ADDRESS — to be completed before launch]';
+// The values live in one place with everything else the site shows a
+// customer; re-exported here so the legal pages' imports still work.
+import {
+  GRIEVANCE_EMAIL,
+  REGISTERED_ADDRESS,
+  SUPPORT_EMAIL,
+  SUPPORT_PHONE,
+} from '../../lib/contactDetails';
+
+export { GRIEVANCE_EMAIL, REGISTERED_ADDRESS, SUPPORT_EMAIL, SUPPORT_PHONE };
 
 export const PRIVACY_POLICY: LegalDocument = {
   title: 'Privacy Policy',

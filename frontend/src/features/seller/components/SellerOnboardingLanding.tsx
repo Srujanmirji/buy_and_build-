@@ -4,6 +4,7 @@ import { Card } from '@buybuild/ui/Card';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import type { SellingType } from '../types';
+import { SELLER_SUPPORT_EMAIL, SUPPORT_PHONE } from '../../../lib/contactDetails';
 
 interface SellerOnboardingLandingProps {
   onStartSelling: (selectedTypes: SellingType[]) => void;
@@ -538,7 +539,7 @@ export function SellerOnboardingLanding({
               className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-5 py-2.5 shrink-0 border-none"
               onClick={() =>
                 alert(
-                  'Seller Support Helpline: +91 1800 123 4567\nEmail: seller-support@buybuild.in',
+                  `Seller Support Helpline: ${SUPPORT_PHONE}\nEmail: ${SELLER_SUPPORT_EMAIL}`,
                 )
               }
             >

@@ -3,6 +3,7 @@ import { Button } from '@buybuild/ui/Button';
 import { Card } from '@buybuild/ui/Card';
 import { Badge } from '@buybuild/ui/Badge';
 import { openSupportTicket } from './support.client';
+import { SUPPORT_EMAIL, SUPPORT_PHONE } from '../../lib/contactDetails';
 
 interface FAQArticle {
   id: string;
@@ -260,7 +261,7 @@ export function SupportPage() {
               <span className="text-[10px] font-black uppercase text-amber-700 tracking-wider">
                 TOLL FREE HELPLINE
               </span>
-              <h3 className="font-bold text-slate-900 text-base font-heading">+91 1800 123 4567</h3>
+              <h3 className="font-bold text-slate-900 text-base font-heading">{SUPPORT_PHONE}</h3>
               <p className="text-xs text-slate-500 font-medium">
                 Available 24/7 across all Indian cities
               </p>
@@ -276,7 +277,7 @@ export function SupportPage() {
                 EMAIL ASSISTANCE
               </span>
               <h3 className="font-bold text-slate-900 text-base font-heading">
-                support@buybuild.in
+                {SUPPORT_EMAIL}
               </h3>
               <p className="text-xs text-slate-500 font-medium">
                 Guaranteed response within 2 hours

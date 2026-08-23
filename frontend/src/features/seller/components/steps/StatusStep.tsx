@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import type { SellerApplication, ApplicationStatus } from '../../types';
+import { SELLER_SUPPORT_EMAIL, SUPPORT_PHONE } from '../../../../lib/contactDetails';
 
 interface StatusStepProps {
   application: SellerApplication;
@@ -288,7 +289,7 @@ export function StatusStep({ application, onUpdateInfo, onCompleteBusiness }: St
             variant="outline"
             size="sm"
             onClick={() =>
-              alert('Support Helpline: +91 1800 123 4567\nEmail: seller-support@buybuild.in')
+              alert(`Support Helpline: ${SUPPORT_PHONE}\nEmail: ${SELLER_SUPPORT_EMAIL}`)
             }
             className="text-xs font-bold"
           >

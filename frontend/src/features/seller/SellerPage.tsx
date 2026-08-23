@@ -10,6 +10,7 @@ import { BankStep } from './components/steps/BankStep';
 import { ReviewStep } from './components/steps/ReviewStep';
 import { StatusStep } from './components/steps/StatusStep';
 import { EMPTY_SELLER_APPLICATION } from './emptyApplication';
+import { useSession } from '../../lib/sessionStore';
 import { fetchMySellerApplication, submitSellerApplication } from './seller.client';
 import type {
   SellerApplication,
@@ -22,6 +23,7 @@ import type {
 } from './types';
 
 export function SellerPage() {
+  const session = useSession();
   const [searchParams, setSearchParams] = useSearchParams();
   const [application, setApplication] = useState<SellerApplication>(EMPTY_SELLER_APPLICATION);
   const [isSavedNoticeOpen, setIsSavedNoticeOpen] = useState(false);
@@ -30,6 +32,10 @@ export function SellerPage() {
   // An application already sent should be shown as sent, not offered as a
   // blank form the applicant fills in a second time.
   useEffect(() => {
+    // Nobody signed in has no application to fetch, and asking anyway answers
+    // 401 and logs a console error for every visitor who lands on this page.
+    if (!session) return;
+
     let isCurrent = true;
 
     void fetchMySellerApplication().then((existing) => {
@@ -47,7 +53,7 @@ export function SellerPage() {
     return () => {
       isCurrent = false;
     };
-  }, []);
+  }, [session]);
 
   useEffect(() => {
     document.title = 'Seller & Provider Hub — Buy N Build';

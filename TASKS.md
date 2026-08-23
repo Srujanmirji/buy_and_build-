@@ -68,6 +68,17 @@ are first on this page for that reason.
 - [ ] **Registered business address** — legally required, currently a
       placeholder visible on the live site.
 - [ ] **Grievance officer name** — same, and Razorpay's review reads these pages.
+- [ ] **A working support phone number.** The site shows `+91 1800 123 4567`
+      in the footer of every page. It is invented, and unlike the address
+      placeholder it *reads* as a real number, so nobody reviewing the site
+      catches it — customers ring it and get nothing.
+- [ ] **Which domain is real.** Every support address on the site is
+      `@buybuild.in`, while the app is `in.buynbuild.app` and the brand is
+      written "Buy N Build". If the domain is wrong then support@, grievance@
+      and seller-support@ all go nowhere. All four now live in
+      `frontend/src/lib/contactDetails.ts` — one edit once the answer is known.
+- [ ] **One brand name.** "Buy N Build" appears 95 times and "Buy & Build" 19.
+      Pick one.
 - [ ] **Subscription pricing** — needed to check the referral economics stand up
       at ₹400 per approved listing.
 
