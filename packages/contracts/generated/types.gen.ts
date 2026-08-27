@@ -122,7 +122,11 @@ export type SessionUser = {
     phone: string;
     fullName?: string | null;
     role: 'buyer' | 'agent' | 'admin';
-    buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker' | null;
+    buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker';
+    /**
+     * Where this account said it is, from onboarding. What a buyer sees in the materials catalogue depends on it, so it travels with the session rather than being asked for again on every device. - null
+     */
+    pincode?: string | null;
     isOnboarded: boolean;
 };
 
@@ -617,7 +621,22 @@ export type PlaceSuggestion = Place & {
 };
 
 export type Sku = {
+    /**
+     * The product. Several sellers may offer the same one.
+     */
     id: string;
+    /**
+     * One seller's terms for this product. This is what an order names, because the product alone does not say whose price was agreed to.
+     */
+    offerId: string;
+    /**
+     * Null for the platform's own stock.
+     */
+    sellerId?: string | null;
+    /**
+     * Who is selling it. Null for the platform's own stock.
+     */
+    sellerName?: string | null;
     skuCode: string;
     name: string;
     category: 'cement' | 'steel' | 'plywood' | 'paints' | 'electrical' | 'plumbing' | 'hardware' | 'kitchen_bath';
@@ -646,8 +665,106 @@ export type Sku = {
     averageRating?: number | null;
 };
 
-export type PlaceOrderLine = {
+export type AdminSeller = {
+    id: string;
+    businessName: string;
+    gstin?: string | null;
+    status: 'active' | 'suspended';
+    /**
+     * Null until an admin sets it. Nothing sells until then.
+     */
+    commissionBp?: number | null;
+    pincodeCount: number;
+    offerCount: number;
+    /**
+     * Active, with a commission rate and somewhere to deliver. Decided on the server so the console and the seller's own screen cannot disagree about whether he is trading.
+     */
+    canSell: boolean;
+    createdAt: string;
+};
+
+/**
+ * What a thing is, without a price. The price is an offer.
+ */
+export type CatalogueProduct = {
+    id: string;
+    skuCode: string;
+    name: string;
+    category: 'cement' | 'steel' | 'plywood' | 'paints' | 'electrical' | 'plumbing' | 'hardware' | 'kitchen_bath';
+    brand: string;
+    specification?: string;
+    unit: string;
+    /**
+     * Follows the goods, not the seller.
+     */
+    gstRateBp: number;
+};
+
+export type SellerWorkspace = {
+    id: string;
+    businessName: string;
+    status: 'active' | 'suspended';
+    /**
+     * What the platform keeps, in basis points. Null until an admin sets it, and nothing can be sold until then.
+     */
+    commissionBp?: number | null;
+    /**
+     * This seller's own delivery charge. Null means the platform's rates apply; zero means he delivers free, which is a different answer.
+     */
+    deliveryFeePaise?: number | null;
+    freeAbovePaise?: number | null;
+    /**
+     * Whether anything he lists can actually be bought — a rate is set and he has registered at least one pincode. Said plainly, because otherwise an empty shop looks like a broken site rather than a missing setting.
+     */
+    canSell: boolean;
+    pincodes: Array<string>;
+    offers: Array<SellerOffer>;
+};
+
+export type SellerOffer = {
+    offerId: string;
     skuId: string;
+    skuCode: string;
+    name: string;
+    brand: string;
+    unit: string;
+    /**
+     * The product's, not the seller's. Tax follows the goods.
+     */
+    gstRateBp: number;
+    pricePaise: number;
+    mrpPaise?: number | null;
+    inStock: boolean;
+    minOrderQty: number;
+    isActive: boolean;
+};
+
+export type SaveOfferRequest = {
+    /**
+     * A product the platform already lists.
+     */
+    skuId: string;
+    /**
+     * Whole paise. What this seller charges, before GST.
+     */
+    pricePaise: number;
+    /**
+     * The struck-through number. Never below the price — that would read as a discount and render as a markup.
+     */
+    mrpPaise?: number | null;
+    inStock?: boolean;
+    minOrderQty?: number;
+    isActive?: boolean;
+};
+
+/**
+ * Names the offer, not the product. Once more than one seller stocks the same bag of cement, the product alone cannot say whose price was agreed to — and a server that guessed would bill one seller's price for another's goods.
+ */
+export type PlaceOrderLine = {
+    /**
+     * From the catalogue, which returns one per seller.
+     */
+    offerId: string;
     quantity: number;
 };
 
@@ -684,10 +801,11 @@ export type ConfirmPaymentRequest = {
 };
 
 /**
- * A line as billed. Every field but skuId and quantity is a snapshot taken when the order was placed, so repricing the catalogue never alters it.
+ * A line as billed. Every field but skuId and quantity is a snapshot taken when the order was placed, so repricing the catalogue never alters it — the seller's commission rate included.
  */
 export type OrderItem = {
     skuId: string;
+    offerId: string;
     skuCode: string;
     name: string;
     unit: string;
@@ -702,6 +820,10 @@ export type Order = {
     id: string;
     orderCode: string;
     status: 'placed' | 'confirmed' | 'dispatched' | 'delivered' | 'cancelled';
+    /**
+     * Who sold it. One seller per order, because delivery is priced per seller. Null for the platform's own stock.
+     */
+    sellerName?: string | null;
     items: Array<OrderItem>;
     deliveryName: string;
     deliveryPhone: string;
@@ -1702,6 +1824,243 @@ export type GetMySellerApplicationResponses = {
 
 export type GetMySellerApplicationResponse = GetMySellerApplicationResponses[keyof GetMySellerApplicationResponses];
 
+export type GetSellerWorkspaceData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/seller/me';
+};
+
+export type GetSellerWorkspaceErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type GetSellerWorkspaceError = GetSellerWorkspaceErrors[keyof GetSellerWorkspaceErrors];
+
+export type GetSellerWorkspaceResponses = {
+    /**
+     * The seller, his pincodes and his offers.
+     */
+    200: SellerWorkspace;
+};
+
+export type GetSellerWorkspaceResponse = GetSellerWorkspaceResponses[keyof GetSellerWorkspaceResponses];
+
+export type ListProductsForSellerData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/seller/products';
+};
+
+export type ListProductsForSellerErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListProductsForSellerError = ListProductsForSellerErrors[keyof ListProductsForSellerErrors];
+
+export type ListProductsForSellerResponses = {
+    /**
+     * Every active product.
+     */
+    200: Array<CatalogueProduct>;
+};
+
+export type ListProductsForSellerResponse = ListProductsForSellerResponses[keyof ListProductsForSellerResponses];
+
+export type ReplaceSellerPincodesData = {
+    body: {
+        pincodes: Array<string>;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/seller/pincodes';
+};
+
+export type ReplaceSellerPincodesErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ReplaceSellerPincodesError = ReplaceSellerPincodesErrors[keyof ReplaceSellerPincodesErrors];
+
+export type ReplaceSellerPincodesResponses = {
+    /**
+     * The pincodes now on file, duplicates folded.
+     */
+    200: {
+        pincodes: Array<string>;
+    };
+};
+
+export type ReplaceSellerPincodesResponse = ReplaceSellerPincodesResponses[keyof ReplaceSellerPincodesResponses];
+
+export type SetSellerDeliveryTermsData = {
+    body: {
+        /**
+         * Whole paise. Zero is free delivery; null is ours.
+         */
+        deliveryFeePaise?: number | null;
+        /**
+         * Order value above which this seller delivers free.
+         */
+        freeAbovePaise?: number | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/seller/delivery';
+};
+
+export type SetSellerDeliveryTermsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SetSellerDeliveryTermsError = SetSellerDeliveryTermsErrors[keyof SetSellerDeliveryTermsErrors];
+
+export type SetSellerDeliveryTermsResponses = {
+    /**
+     * The terms now on file.
+     */
+    200: {
+        deliveryFeePaise?: number | null;
+        freeAbovePaise?: number | null;
+    };
+};
+
+export type SetSellerDeliveryTermsResponse = SetSellerDeliveryTermsResponses[keyof SetSellerDeliveryTermsResponses];
+
+export type SaveSellerOfferData = {
+    body: SaveOfferRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/seller/offers';
+};
+
+export type SaveSellerOfferErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * No such product in the catalogue.
+     */
+    404: Problem;
+};
+
+export type SaveSellerOfferError = SaveSellerOfferErrors[keyof SaveSellerOfferErrors];
+
+export type SaveSellerOfferResponses = {
+    /**
+     * The offer, added or changed.
+     */
+    201: {
+        id: string;
+        skuId: string;
+    };
+};
+
+export type SaveSellerOfferResponse = SaveSellerOfferResponses[keyof SaveSellerOfferResponses];
+
+export type ListSellersForAdminData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/sellers';
+};
+
+export type ListSellersForAdminErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListSellersForAdminError = ListSellersForAdminErrors[keyof ListSellersForAdminErrors];
+
+export type ListSellersForAdminResponses = {
+    /**
+     * Every seller, newest first.
+     */
+    200: Array<AdminSeller>;
+};
+
+export type ListSellersForAdminResponse = ListSellersForAdminResponses[keyof ListSellersForAdminResponses];
+
+export type SetSellerCommissionData = {
+    body: {
+        /**
+         * Basis points. 250 is 2.5%; 0 is a rate too.
+         */
+        commissionBp: number;
+    };
+    path: {
+        sellerId: string;
+    };
+    query?: never;
+    url: '/v1/admin/sellers/{sellerId}/commission';
+};
+
+export type SetSellerCommissionErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SetSellerCommissionError = SetSellerCommissionErrors[keyof SetSellerCommissionErrors];
+
+export type SetSellerCommissionResponses = {
+    /**
+     * The seller, with the rate now on file.
+     */
+    200: {
+        id: string;
+        businessName: string;
+        commissionBp?: number | null;
+    };
+};
+
+export type SetSellerCommissionResponse = SetSellerCommissionResponses[keyof SetSellerCommissionResponses];
+
 export type OpenSupportTicketData = {
     body: {
         name: string;
@@ -2223,13 +2582,27 @@ export type LookupPincodeResponse = LookupPincodeResponses[keyof LookupPincodeRe
 export type ListSkusData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * The buyer's delivery pincode.
+         */
+        pincode?: string;
+    };
     url: '/v1/catalogue/skus';
 };
 
+export type ListSkusErrors = {
+    /**
+     * The pincode is not a pincode.
+     */
+    400: Problem;
+};
+
+export type ListSkusError = ListSkusErrors[keyof ListSkusErrors];
+
 export type ListSkusResponses = {
     /**
-     * Every active SKU.
+     * Every offer that can reach this pincode.
      */
     200: Array<Sku>;
 };

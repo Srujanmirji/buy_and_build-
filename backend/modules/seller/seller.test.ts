@@ -18,9 +18,29 @@ const FULL_APPLICATION = {
   declarations: { accurateInfo: true },
 };
 
-function buildService(existing: { status: string } | null = { status: 'submitted' }) {
+function buildService(
+  existing: { status: string } | null = { status: 'submitted' },
+  seller: {
+    id: string;
+    businessName: string;
+    status: string;
+    commissionBp: number | null;
+    deliveryFeePaise: bigint | null;
+    freeAbovePaise: bigint | null;
+  } | null = {
+    id: 'seller-1',
+    businessName: 'Dharwad Traders',
+    status: 'active',
+    commissionBp: 250,
+    deliveryFeePaise: null,
+    freeAbovePaise: null,
+  },
+) {
   let stored: NewSellerApplication | undefined;
   let reviewed: Record<string, unknown> | undefined;
+  let savedOffer: Record<string, unknown> | undefined;
+  let savedDelivery: Record<string, unknown> | undefined;
+  let pincodes: string[] = [];
 
   const repository = {
     async findForUser() {
@@ -47,12 +67,49 @@ function buildService(existing: { status: string } | null = { status: 'submitted
       stored = input;
       return { ...input, status: 'submitted', reviewerFeedback: null } as never;
     },
+    async findSellerForUser() {
+      return seller;
+    },
+    async listPincodes() {
+      return pincodes;
+    },
+    async listOffers() {
+      return [];
+    },
+    async replacePincodes(_sellerId: string, next: string[]) {
+      pincodes = next;
+      return next;
+    },
+    async findProducts(ids: string[]) {
+      return ids.includes('sku-cement')
+        ? [{ id: 'sku-cement', name: 'OPC 53 Cement', unit: 'bag' }]
+        : [];
+    },
+    async saveOffer(input: Record<string, unknown>) {
+      savedOffer = input;
+      return { id: 'offer-1', skuId: String(input.skuId) };
+    },
+    async setCommission(sellerId: string, commissionBp: number) {
+      return { id: sellerId, businessName: 'Dharwad Traders', commissionBp };
+    },
+    async setDeliveryTerms(
+      _sellerId: string,
+      input: { deliveryFeePaise: number | null; freeAbovePaise: number | null },
+    ) {
+      savedDelivery = input;
+      return {
+        deliveryFeePaise: input.deliveryFeePaise === null ? null : BigInt(input.deliveryFeePaise),
+        freeAbovePaise: input.freeAbovePaise === null ? null : BigInt(input.freeAbovePaise),
+      };
+    },
   };
 
   return {
     service: new SellerService(repository as never),
     stored: () => stored,
     reviewed: () => reviewed,
+    savedOffer: () => savedOffer,
+    savedDelivery: () => savedDelivery,
   };
 }
 
@@ -246,5 +303,178 @@ test('an unknown application is a 404, not a silent no-op', async () => {
   await assert.rejects(
     () => service.review({ id: 'nope', decision: 'approved', feedback: '', adminUserId: 'admin-1' }),
     /no such application/i,
+  );
+});
+
+test('being signed in is not being a seller', async () => {
+  // Approval grants the seller row, and that row is the only door to pricing
+  // goods or naming delivery areas.
+  const { service } = buildService({ status: 'submitted' }, null);
+
+  await assert.rejects(() => service.workspace('user-1'), /has not been approved/);
+  await assert.rejects(() => service.saveOffer('user-1', { skuId: 'sku-cement' }), /has not been approved/);
+});
+
+test('a suspended seller cannot change his prices', async () => {
+  const { service } = buildService({ status: 'approved' }, {
+    id: 'seller-1', businessName: 'Dharwad Traders', status: 'suspended',
+    commissionBp: 250, deliveryFeePaise: null, freeAbovePaise: null,
+  });
+
+  await assert.rejects(
+    () => service.saveOffer('user-1', { skuId: 'sku-cement', pricePaise: 36_500 }),
+    /suspended/,
+  );
+});
+
+test('a seller with no commission rate is told he cannot sell yet', async () => {
+  // Rather than leaving him to work it out from an empty shop: he can list
+  // goods that nobody can buy, which looks like a broken site.
+  const { service } = buildService({ status: 'approved' }, {
+    id: 'seller-1', businessName: 'Dharwad Traders', status: 'active',
+    commissionBp: null, deliveryFeePaise: null, freeAbovePaise: null,
+  });
+
+  const workspace = await service.workspace('user-1');
+  assert.equal(workspace.canSell, false);
+});
+
+test('a seller with a rate but nowhere to deliver cannot sell either', async () => {
+  const { service } = buildService();
+
+  // No pincodes registered, so nobody's buyer can see him.
+  assert.equal((await service.workspace('user-1')).canSell, false);
+
+  await service.replacePincodes('user-1', { pincodes: ['580020', '580029'] });
+  assert.equal((await service.workspace('user-1')).canSell, true);
+});
+
+test('the same pincode sent twice is a slip, not an error', async () => {
+  const { service } = buildService();
+
+  const saved = await service.replacePincodes('user-1', { pincodes: ['580020', '580020'] });
+  assert.deepEqual(saved, ['580020']);
+});
+
+test('a pincode that is not a pincode is refused', async () => {
+  const { service } = buildService();
+
+  await assert.rejects(
+    () => service.replacePincodes('user-1', { pincodes: ['012345'] }),
+    /is not a pincode/,
+  );
+});
+
+test('a seller prices a product, he does not invent one', async () => {
+  // Letting sellers create products is how the same bag of cement ends up in
+  // the catalogue forty times with forty spellings.
+  const { service } = buildService();
+
+  await assert.rejects(
+    () => service.saveOffer('user-1', { skuId: 'sku-invented', pricePaise: 100 }),
+    /No such product/,
+  );
+});
+
+test('an MRP below the price is refused', async () => {
+  // It would render as a struck-through number smaller than what is charged —
+  // a discount claim that reads as a markup.
+  const { service } = buildService();
+
+  await assert.rejects(
+    () => service.saveOffer('user-1', { skuId: 'sku-cement', pricePaise: 36_500, mrpPaise: 30_000 }),
+    /cannot be lower than the price/,
+  );
+});
+
+test("a seller's offer is stored against his own seller id, not one he sends", async () => {
+  const { service, savedOffer } = buildService();
+
+  await service.saveOffer('user-1', {
+    skuId: 'sku-cement',
+    pricePaise: 36_500,
+    sellerId: 'somebody-else',
+  });
+
+  assert.equal(savedOffer()?.sellerId, 'seller-1');
+});
+
+test('a commission over 100% is refused', async () => {
+  const { service } = buildService();
+
+  await assert.rejects(
+    () => service.setCommission('seller-1', { commissionBp: 10_001 }),
+    /between 0 and 10000/,
+  );
+  await assert.rejects(
+    () => service.setCommission('seller-1', { commissionBp: 2.5 }),
+    /between 0 and 10000/,
+  );
+});
+
+test('free is a commission rate', async () => {
+  const { service } = buildService();
+
+  assert.equal((await service.setCommission('seller-1', { commissionBp: 0 })).commissionBp, 0);
+});
+
+test('free delivery is nought, not nothing', async () => {
+  // Nothing means "use the platform's ₹250". A seller who promises free
+  // delivery and is read as having said nothing bills his customers ₹250.
+  const { service, savedDelivery } = buildService();
+
+  await service.setDeliveryTerms('user-1', { deliveryFeePaise: 0 });
+
+  assert.equal(savedDelivery()?.deliveryFeePaise, 0);
+});
+
+test("saying nothing keeps the platform's rates", async () => {
+  const { service, savedDelivery } = buildService();
+
+  await service.setDeliveryTerms('user-1', {});
+
+  assert.equal(savedDelivery()?.deliveryFeePaise, null);
+  assert.equal(savedDelivery()?.freeAbovePaise, null);
+});
+
+test('a threshold with no charge behind it is refused', async () => {
+  // Delivery would fall back to the platform's rates and the number he typed
+  // would quietly do nothing at all.
+  const { service, savedDelivery } = buildService();
+
+  await assert.rejects(
+    () => service.setDeliveryTerms('user-1', { freeAbovePaise: 300_000 }),
+    /Set your own delivery charge first/,
+  );
+  assert.equal(savedDelivery(), undefined);
+});
+
+test('free delivery above nothing is refused as the contradiction it is', async () => {
+  const { service } = buildService();
+
+  await assert.rejects(
+    () => service.setDeliveryTerms('user-1', { deliveryFeePaise: 15_000, freeAbovePaise: 0 }),
+    /set the charge to zero instead/,
+  );
+});
+
+test('a delivery charge in rupees rather than paise is refused', async () => {
+  const { service } = buildService();
+
+  await assert.rejects(
+    () => service.setDeliveryTerms('user-1', { deliveryFeePaise: 150.5 }),
+    /whole number of paise/,
+  );
+});
+
+test('a suspended seller cannot change what he charges to deliver', async () => {
+  const { service } = buildService({ status: 'approved' }, {
+    id: 'seller-1', businessName: 'Dharwad Traders', status: 'suspended',
+    commissionBp: 250, deliveryFeePaise: null, freeAbovePaise: null,
+  });
+
+  await assert.rejects(
+    () => service.setDeliveryTerms('user-1', { deliveryFeePaise: 0 }),
+    /suspended/,
   );
 });

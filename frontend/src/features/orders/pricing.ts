@@ -26,6 +26,14 @@ export interface PricedLine {
   skuCode: string;
   quantity: number;
   skuId: string;
+  /**
+   * The offer, which is what an order names.
+   *
+   * A product no longer has one price: several sellers may stock the same bag
+   * of cement, so naming the product alone would leave the server guessing
+   * whose price was agreed to.
+   */
+  offerId: string;
   subtotalPaise: number;
   unit: string;
   unitPricePaise: number;
@@ -63,6 +71,7 @@ export function priceCart(items: CartItem[], catalogue: Sku[]): PricedCart {
     const subtotalPaise = sku.pricePaise * item.quantity;
     lines.push({
       skuId: sku.id,
+      offerId: sku.offerId,
       skuCode: sku.skuCode,
       name: sku.name,
       unit: sku.unit,

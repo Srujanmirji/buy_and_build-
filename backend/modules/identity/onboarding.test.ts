@@ -11,6 +11,7 @@ const USER = {
   fullName: null,
   id: '11111111-1111-4111-8111-111111111111',
   isOnboarded: false,
+  pincode: null,
   phone: '+919845012345',
   role: 'buyer',
 } as const;

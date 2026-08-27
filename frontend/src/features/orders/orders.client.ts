@@ -57,8 +57,22 @@ function arrayOf<T>(item: { safeParse: (value: unknown) => { success: boolean; d
   };
 }
 
-export function fetchCatalogue(): Promise<Sku[]> {
-  return request('/v1/catalogue/skus', {}, arrayOf(zSku), 'Could not load the materials catalogue.');
+/**
+ * The catalogue as it looks from one pincode.
+ *
+ * Sellers register the areas they deliver to, so what is on sale depends on
+ * where the buyer is. Without a pincode the server sends only the platform's
+ * own stock — which is honest, and less than the buyer could actually order.
+ */
+export function fetchCatalogue(pincode?: string): Promise<Sku[]> {
+  const query = pincode ? `?pincode=${encodeURIComponent(pincode)}` : '';
+
+  return request(
+    `/v1/catalogue/skus${query}`,
+    {},
+    arrayOf(zSku),
+    'Could not load the materials catalogue.',
+  );
 }
 
 export function placeOrder(order: PlaceOrderRequest): Promise<Order> {

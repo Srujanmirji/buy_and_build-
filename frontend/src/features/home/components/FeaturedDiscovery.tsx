@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSelectedPlace } from '../../../lib/locationStore';
 import { Link, useNavigate } from 'react-router';
 import { Card } from '@buybuild/ui/Card';
 import { Badge } from '@buybuild/ui/Badge';
@@ -30,12 +31,14 @@ export function FeaturedDiscovery() {
   const [servicesState, setServicesState] = useState<FeaturedService[]>([]);
   const [revealError, setRevealError] = useState('');
 
+  const place = useSelectedPlace();
+
   useEffect(() => {
     let isCurrent = true;
 
     // Three independent sections. One failing must not blank the other two, so
     // each settles on its own and an empty list simply renders no cards.
-    void fetchCatalogue()
+    void fetchCatalogue(place.pincode)
       .then((skus) => isCurrent && setMaterials(skus.slice(0, FEATURED_COUNT).map(toFeaturedMaterial)))
       .catch(() => undefined);
 
@@ -58,7 +61,9 @@ export function FeaturedDiscovery() {
     return () => {
       isCurrent = false;
     };
-  }, []);
+    // Refetched when the buyer moves, so the homepage does not keep showing
+    // materials from the place they just left.
+  }, [place.pincode]);
 
   /**
    * Asks the server for a contact number, spending one of the month's reveals.

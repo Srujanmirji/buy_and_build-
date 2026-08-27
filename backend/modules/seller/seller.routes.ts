@@ -32,5 +32,44 @@ export function createSellerRouter(service: SellerService, identity: Identity): 
     response.status(201).json(await service.submit(request.body, user.id, reference));
   });
 
+  /**
+   * Everything a seller can do lives behind an approved application.
+   *
+   * `requireSeller` inside the service is the guard, not a check here: the
+   * service is reachable from anywhere in the process, and a rule that only
+   * exists in a route handler is a rule that the next caller skips.
+   */
+  router.get('/me', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response.status(200).json(await service.workspace(user.id));
+  });
+
+  router.get('/products', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response.status(200).json(await service.products(user.id));
+  });
+
+  router.put('/pincodes', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response
+      .status(200)
+      .json({ pincodes: await service.replacePincodes(user.id, request.body) });
+  });
+
+  router.put('/delivery', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response.status(200).json(await service.setDeliveryTerms(user.id, request.body));
+  });
+
+  router.post('/offers', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response.status(201).json(await service.saveOffer(user.id, request.body));
+  });
+
   return router;
 }

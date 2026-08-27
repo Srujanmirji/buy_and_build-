@@ -22,6 +22,24 @@ export async function saveSessionToken(token: string): Promise<void> {
   await SecureStore.setItemAsync(SESSION_KEY, token);
 }
 
+/**
+ * Told when the token is thrown away.
+ *
+ * `clearSessionToken` is called from inside `apiRequest` when the server
+ * answers 401, which happens far from React. Without a way back, the Keychain
+ * empties while the app still shows a signed-in user — every screen looks
+ * fine and every request fails, which is the confusing half of the bug.
+ *
+ * One listener, because there is one: the session provider. A Set if that
+ * ever stops being true.
+ */
+let notifyCleared: (() => void) | null = null;
+
+export function onSessionCleared(listener: (() => void) | null): void {
+  notifyCleared = listener;
+}
+
 export async function clearSessionToken(): Promise<void> {
   await SecureStore.deleteItemAsync(SESSION_KEY);
+  notifyCleared?.();
 }

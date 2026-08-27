@@ -144,7 +144,8 @@ export const zSessionUser = z.object({
         'contractor_pro',
         'property_investor',
         'service_seeker'
-    ]).nullish(),
+    ]).optional(),
+    pincode: z.string().nullish(),
     isOnboarded: z.boolean()
 });
 
@@ -694,7 +695,14 @@ export const zPlaceSuggestion = zPlace.and(z.object({
 }));
 
 export const zSku = z.object({
-    id: z.uuid(),
+    id: z.uuid().register(z.globalRegistry, {
+        description: 'The product. Several sellers may offer the same one.'
+    }),
+    offerId: z.uuid().register(z.globalRegistry, {
+        description: 'One seller\'s terms for this product. This is what an order names, because the product alone does not say whose price was agreed to.'
+    }),
+    sellerId: z.uuid().nullish(),
+    sellerName: z.string().nullish(),
     skuCode: z.string(),
     name: z.string(),
     category: z.enum([
@@ -727,9 +735,101 @@ export const zSku = z.object({
     averageRating: z.number().nullish()
 });
 
-export const zPlaceOrderLine = z.object({
+export const zAdminSeller = z.object({
+    id: z.uuid(),
+    businessName: z.string(),
+    gstin: z.string().nullish(),
+    status: z.enum(['active', 'suspended']),
+    commissionBp: z.int().nullish(),
+    pincodeCount: z.int(),
+    offerCount: z.int(),
+    canSell: z.boolean().register(z.globalRegistry, {
+        description: 'Active, with a commission rate and somewhere to deliver. Decided on the server so the console and the seller\'s own screen cannot disagree about whether he is trading.'
+    }),
+    createdAt: z.iso.datetime()
+});
+
+/**
+ * What a thing is, without a price. The price is an offer.
+ */
+export const zCatalogueProduct = z.object({
+    id: z.uuid(),
+    skuCode: z.string(),
+    name: z.string(),
+    category: z.enum([
+        'cement',
+        'steel',
+        'plywood',
+        'paints',
+        'electrical',
+        'plumbing',
+        'hardware',
+        'kitchen_bath'
+    ]),
+    brand: z.string(),
+    specification: z.string().optional(),
+    unit: z.string(),
+    gstRateBp: z.int().register(z.globalRegistry, {
+        description: 'Follows the goods, not the seller.'
+    })
+}).register(z.globalRegistry, {
+    description: 'What a thing is, without a price. The price is an offer.'
+});
+
+export const zSellerOffer = z.object({
+    offerId: z.uuid(),
     skuId: z.uuid(),
+    skuCode: z.string(),
+    name: z.string(),
+    brand: z.string(),
+    unit: z.string(),
+    gstRateBp: z.int().register(z.globalRegistry, {
+        description: 'The product\'s, not the seller\'s. Tax follows the goods.'
+    }),
+    pricePaise: z.int(),
+    mrpPaise: z.int().nullish(),
+    inStock: z.boolean(),
+    minOrderQty: z.int(),
+    isActive: z.boolean()
+});
+
+export const zSellerWorkspace = z.object({
+    id: z.uuid(),
+    businessName: z.string(),
+    status: z.enum(['active', 'suspended']),
+    commissionBp: z.int().nullish(),
+    deliveryFeePaise: z.int().nullish(),
+    freeAbovePaise: z.int().nullish(),
+    canSell: z.boolean().register(z.globalRegistry, {
+        description: 'Whether anything he lists can actually be bought — a rate is set and he has registered at least one pincode. Said plainly, because otherwise an empty shop looks like a broken site rather than a missing setting.'
+    }),
+    pincodes: z.array(z.string()),
+    offers: z.array(zSellerOffer)
+});
+
+export const zSaveOfferRequest = z.object({
+    skuId: z.uuid().register(z.globalRegistry, {
+        description: 'A product the platform already lists.'
+    }),
+    pricePaise: z.int().gte(1).register(z.globalRegistry, {
+        description: 'Whole paise. What this seller charges, before GST.'
+    }),
+    mrpPaise: z.int().nullish(),
+    inStock: z.boolean().optional().default(true),
+    minOrderQty: z.int().gte(1).optional().default(1),
+    isActive: z.boolean().optional().default(true)
+});
+
+/**
+ * Names the offer, not the product. Once more than one seller stocks the same bag of cement, the product alone cannot say whose price was agreed to — and a server that guessed would bill one seller's price for another's goods.
+ */
+export const zPlaceOrderLine = z.object({
+    offerId: z.uuid().register(z.globalRegistry, {
+        description: 'From the catalogue, which returns one per seller.'
+    }),
     quantity: z.int().gte(1).lte(10000)
+}).register(z.globalRegistry, {
+    description: 'Names the offer, not the product. Once more than one seller stocks the same bag of cement, the product alone cannot say whose price was agreed to — and a server that guessed would bill one seller\'s price for another\'s goods.'
 });
 
 /**
@@ -768,10 +868,11 @@ export const zConfirmPaymentRequest = z.object({
 });
 
 /**
- * A line as billed. Every field but skuId and quantity is a snapshot taken when the order was placed, so repricing the catalogue never alters it.
+ * A line as billed. Every field but skuId and quantity is a snapshot taken when the order was placed, so repricing the catalogue never alters it — the seller's commission rate included.
  */
 export const zOrderItem = z.object({
     skuId: z.uuid(),
+    offerId: z.uuid(),
     skuCode: z.string(),
     name: z.string(),
     unit: z.string(),
@@ -781,7 +882,7 @@ export const zOrderItem = z.object({
     lineSubtotalPaise: z.int(),
     lineGstPaise: z.int()
 }).register(z.globalRegistry, {
-    description: 'A line as billed. Every field but skuId and quantity is a snapshot taken when the order was placed, so repricing the catalogue never alters it.'
+    description: 'A line as billed. Every field but skuId and quantity is a snapshot taken when the order was placed, so repricing the catalogue never alters it — the seller\'s commission rate included.'
 });
 
 export const zOrder = z.object({
@@ -794,6 +895,7 @@ export const zOrder = z.object({
         'delivered',
         'cancelled'
     ]),
+    sellerName: z.string().nullish(),
     items: z.array(zOrderItem),
     deliveryName: z.string(),
     deliveryPhone: z.string(),
@@ -1100,6 +1202,86 @@ export const zGetMySellerApplicationResponse = z.union([
     z.record(z.string(), z.unknown())
 ]).nullable();
 
+/**
+ * The seller, his pincodes and his offers.
+ */
+export const zGetSellerWorkspaceResponse = zSellerWorkspace;
+
+/**
+ * Every active product.
+ */
+export const zListProductsForSellerResponse = z.array(zCatalogueProduct).register(z.globalRegistry, {
+    description: 'Every active product.'
+});
+
+export const zReplaceSellerPincodesBody = z.object({
+    pincodes: z.array(z.string().regex(/^[1-9][0-9]{5}$/)).max(500)
+});
+
+/**
+ * The pincodes now on file, duplicates folded.
+ */
+export const zReplaceSellerPincodesResponse = z.object({
+    pincodes: z.array(z.string())
+}).register(z.globalRegistry, {
+    description: 'The pincodes now on file, duplicates folded.'
+});
+
+export const zSetSellerDeliveryTermsBody = z.object({
+    deliveryFeePaise: z.int().gte(0).nullish(),
+    freeAbovePaise: z.int().gte(1).nullish()
+});
+
+/**
+ * The terms now on file.
+ */
+export const zSetSellerDeliveryTermsResponse = z.object({
+    deliveryFeePaise: z.int().nullish(),
+    freeAbovePaise: z.int().nullish()
+}).register(z.globalRegistry, {
+    description: 'The terms now on file.'
+});
+
+export const zSaveSellerOfferBody = zSaveOfferRequest;
+
+/**
+ * The offer, added or changed.
+ */
+export const zSaveSellerOfferResponse = z.object({
+    id: z.uuid(),
+    skuId: z.uuid()
+}).register(z.globalRegistry, {
+    description: 'The offer, added or changed.'
+});
+
+/**
+ * Every seller, newest first.
+ */
+export const zListSellersForAdminResponse = z.array(zAdminSeller).register(z.globalRegistry, {
+    description: 'Every seller, newest first.'
+});
+
+export const zSetSellerCommissionBody = z.object({
+    commissionBp: z.int().gte(0).lte(10000).register(z.globalRegistry, {
+        description: 'Basis points. 250 is 2.5%; 0 is a rate too.'
+    })
+});
+
+export const zSetSellerCommissionPath = z.object({
+    sellerId: z.uuid()
+});
+
+/**
+ * The seller, with the rate now on file.
+ */
+export const zSetSellerCommissionResponse = z.object({
+    id: z.uuid(),
+    businessName: z.string(),
+    commissionBp: z.int().nullish()
+}).register(z.globalRegistry, {
+    description: 'The seller, with the rate now on file.'
+});
+
 export const zOpenSupportTicketBody = z.object({
     name: z.string(),
     email: z.string(),
@@ -1285,11 +1467,17 @@ export const zLookupPincodePath = z.object({
  */
 export const zLookupPincodeResponse = zPlace;
 
+export const zListSkusQuery = z.object({
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/).register(z.globalRegistry, {
+        description: 'The buyer\'s delivery pincode.'
+    }).optional()
+});
+
 /**
- * Every active SKU.
+ * Every offer that can reach this pincode.
  */
 export const zListSkusResponse = z.array(zSku).register(z.globalRegistry, {
-    description: 'Every active SKU.'
+    description: 'Every offer that can reach this pincode.'
 });
 
 /**

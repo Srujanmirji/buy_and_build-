@@ -10,8 +10,10 @@ import {
   zAdminPremium,
   zDeliveryArea,
   zKycApplication,
+  zAdminSeller,
 } from '@buybuild/contracts/schemas';
 import type {
+  AdminSeller,
   AdminLedger,
   AdminUser,
   SellerApplicationReview,
@@ -249,4 +251,36 @@ export async function respondToTicket(
   });
 
   if (!response.ok) throw await problemFrom(response, 'Could not record that response.');
+}
+
+export async function fetchSellers(): Promise<AdminSeller[]> {
+  const response = await fetch('/v1/admin/sellers', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load sellers.');
+
+  const parsed = zAdminSeller.array().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/**
+ * What the platform keeps from one seller.
+ *
+ * Nothing this seller lists can be bought until it is set — the order service
+ * refuses rather than defaulting to a rate nobody agreed to.
+ */
+export async function setSellerCommission(
+  sellerId: string,
+  commissionBp: number,
+): Promise<AdminSeller> {
+  const response = await fetch(`/v1/admin/sellers/${sellerId}/commission`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ commissionBp }),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not save the commission rate.');
+
+  const parsed = zAdminSeller.partial().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data as AdminSeller;
 }

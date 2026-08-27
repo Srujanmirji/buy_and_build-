@@ -7,6 +7,7 @@ import type {
 } from '@buybuild/contracts/types';
 
 import {
+  BadRequestError,
   ConflictError,
   NotFoundError,
   PaymentRequiredError,
@@ -27,7 +28,8 @@ type Repository = Pick<
   | 'attachRazorpayOrder'
   | 'create'
   | 'findForUser'
-  | 'findSkusForPricing'
+  | 'findOffersForPricing'
+  | 'findSellerTerms'
   | 'listActiveSkus'
   | 'listForUser'
   | 'markPaid'
@@ -59,13 +61,44 @@ export const FLAT_DELIVERY_PAISE = 25_000;
  * and treating "no rate set" as "we do not deliver" would have closed the whole
  * country.
  */
-function quoteDelivery(rate: DeliveryRate | null, subtotalPaise: number): number {
+interface SellerTerms {
+  deliveryFeePaise: bigint | null;
+  freeAbovePaise: bigint | null;
+}
+
+/**
+ * The seller's own terms come first, where there is a seller.
+ *
+ * Two sellers serving one pincode may charge differently to reach the same
+ * street, which is the whole reason a platform-wide table cannot be the only
+ * answer any more. The platform's own stock has always used that table, and a
+ * seller who has set no terms at all falls back to it.
+ *
+ * A seller's terms are taken as a set, not merged field by field. Mixing them
+ * would apply the platform's free-above threshold to a seller's own fee — his
+ * ₹150 delivery quietly becoming free above ₹2,000 because of a number he
+ * never agreed to, which is the platform giving away somebody else's money.
+ * So a seller who names a fee and no threshold means "always this fee".
+ *
+ * Free delivery is zero and no terms is null. Different answers, so every
+ * check is on null rather than on falsiness — a seller who delivers free must
+ * not be read as having said nothing and billed the platform's ₹250.
+ */
+function quoteDelivery(
+  rate: DeliveryRate | null,
+  subtotalPaise: number,
+  seller: SellerTerms | null = null,
+): number {
+  if (seller?.deliveryFeePaise != null) {
+    const freeAbovePaise =
+      seller.freeAbovePaise === null ? Infinity : Number(seller.freeAbovePaise);
+
+    return subtotalPaise >= freeAbovePaise ? 0 : Number(seller.deliveryFeePaise);
+  }
+
   const freeAbovePaise =
-    rate?.freeAbovePaise === undefined || rate.freeAbovePaise === null
-      ? FREE_DELIVERY_THRESHOLD_PAISE
-      : Number(rate.freeAbovePaise);
-  const baseFeePaise =
-    rate === null ? FLAT_DELIVERY_PAISE : Number(rate.baseFeePaise);
+    rate?.freeAbovePaise == null ? FREE_DELIVERY_THRESHOLD_PAISE : Number(rate.freeAbovePaise);
+  const baseFeePaise = rate === null ? FLAT_DELIVERY_PAISE : Number(rate.baseFeePaise);
 
   return subtotalPaise >= freeAbovePaise ? 0 : baseFeePaise;
 }
@@ -75,6 +108,11 @@ const BASIS_POINTS = 10_000;
 function toSku(row: SkuRow): Sku {
   return {
     id: row.id,
+    // What an order names. The product alone cannot say whose price was agreed
+    // to once more than one seller stocks it.
+    offerId: row.offerId,
+    sellerId: row.sellerId,
+    sellerName: row.sellerName ?? null,
     skuCode: row.skuCode,
     name: row.name,
     category: row.category,
@@ -98,13 +136,22 @@ function toSku(row: SkuRow): Sku {
   };
 }
 
-function toOrder(row: OrderRow): Order {
+/**
+ * `sellerName` is optional because an insert cannot join.
+ *
+ * A write path knows the seller from what it just priced and passes the name
+ * in; a read path joins for it. Neither has to remember which it is.
+ */
+function toOrder(row: OrderRow & { sellerName?: string | null }): Order {
   return {
     id: row.id,
     orderCode: row.orderCode,
     status: row.status,
+    // Who sold it. Null is the platform's own stock, not a missing answer.
+    sellerName: row.sellerName ?? null,
     items: row.items.map((item) => ({
       skuId: item.skuId,
+      offerId: item.offerId,
       skuCode: item.skuCode,
       name: item.name,
       unit: item.unit,
@@ -138,67 +185,129 @@ export class OrdersService {
     private readonly geo?: Pick<GeoRepository, 'findDeliveryRate'>,
   ) {}
 
-  async catalogue(): Promise<Sku[]> {
-    return (await this.repository.listActiveSkus()).map(toSku);
+  /**
+   * The catalogue as it looks from one pincode.
+   *
+   * A malformed pincode is refused rather than quietly treated as no pincode:
+   * silently falling back would show a Dharwad buyer the platform's stock and
+   * none of the sellers who can actually reach them, and nothing on the page
+   * would say why.
+   */
+  async catalogue(pincode?: unknown): Promise<Sku[]> {
+    const wanted = typeof pincode === 'string' ? pincode.trim() : '';
+
+    if (wanted !== '' && !/^[1-9][0-9]{5}$/.test(wanted)) {
+      throw new BadRequestError('INVALID_PINCODE', 'A pincode is six digits.');
+    }
+
+    return (await this.repository.listActiveSkus(wanted === '' ? null : wanted)).map(toSku);
   }
 
   /**
    * Prices and records an order.
    *
-   * The request carries SKU ids and quantities and nothing else — no amounts
-   * cross the wire in that direction. Every figure below comes from the
-   * catalogue row the server just read, which is the whole point: a client that
-   * could send prices could name its own.
+   * The request carries offer ids and quantities and nothing else — no amounts
+   * cross the wire in that direction. Every figure below comes from the row the
+   * server just read, which is the whole point: a client that could send prices
+   * could name its own.
+   *
+   * It names offers rather than products because a product no longer has one
+   * price. Two sellers stocking the same bag of cement is the ordinary case,
+   * and a server that picked between them would bill one seller's price for
+   * another's goods.
    */
   async place(input: PlaceOrderRequest, userId: string): Promise<Order> {
-    // Two lines naming the same SKU would each price correctly and together
+    // Two lines naming the same offer would each price correctly and together
     // slip past a per-line minimum-quantity check, so fold them first.
     const wanted = new Map<string, number>();
     for (const line of input.items) {
-      wanted.set(line.skuId, (wanted.get(line.skuId) ?? 0) + line.quantity);
+      wanted.set(line.offerId, (wanted.get(line.offerId) ?? 0) + line.quantity);
     }
 
-    const rows = await this.repository.findSkusForPricing([...wanted.keys()]);
-    const bySkuId = new Map(rows.map((row) => [row.id, row]));
+    const rows = await this.repository.findOffersForPricing([...wanted.keys()]);
+    const byOfferId = new Map(rows.map((row) => [row.offerId, row]));
 
     const items: NewOrderLine[] = [];
-    for (const [skuId, quantity] of wanted) {
-      const sku = bySkuId.get(skuId);
+    for (const [offerId, quantity] of wanted) {
+      const offer = byOfferId.get(offerId);
 
-      // Missing means unknown or delisted — both are refusals rather than a
-      // silently dropped line, because a customer who ordered five things and
-      // is billed for four has not been told.
-      if (!sku) {
+      // Missing means unknown, withdrawn, or from a seller who has been
+      // suspended — all refusals rather than a silently dropped line, because
+      // a customer who ordered five things and is billed for four has not been
+      // told.
+      if (!offer) {
         throw new ConflictError('SKU_UNAVAILABLE', 'One of these items is no longer available');
       }
-      if (!sku.inStock) {
-        throw new ConflictError('SKU_OUT_OF_STOCK', `${sku.name} is out of stock`);
+      if (!offer.inStock) {
+        throw new ConflictError('SKU_OUT_OF_STOCK', `${offer.name} is out of stock`);
       }
-      if (quantity < sku.minOrderQty) {
+      if (quantity < offer.minOrderQty) {
         throw new ConflictError(
           'BELOW_MINIMUM_QUANTITY',
-          `${sku.name} has a minimum order of ${sku.minOrderQty} ${sku.unit}`,
+          `${offer.name} has a minimum order of ${offer.minOrderQty} ${offer.unit}`,
         );
       }
 
-      const unitPricePaise = Number(sku.pricePaise);
+      /**
+       * A seller with no rate cannot sell.
+       *
+       * There would be no answer to what the platform kept, and inventing one
+       * — nought, or some default — is how a seller finds out months later
+       * that he was charged a number nobody agreed. An admin sets the rate;
+       * until then the offer can exist and simply cannot be bought.
+       *
+       * The platform's own stock has no seller and no commission: there is no
+       * cut to take on selling to yourself.
+       */
+      if (offer.sellerId !== null && offer.commissionBp === null) {
+        throw new ConflictError(
+          'SELLER_NOT_READY',
+          `${offer.sellerName ?? 'This seller'} is not set up to take orders yet.`,
+        );
+      }
+
+      const commissionBp = offer.sellerId === null ? 0 : (offer.commissionBp ?? 0);
+      const unitPricePaise = Number(offer.pricePaise);
       const lineSubtotalPaise = unitPricePaise * quantity;
 
       items.push({
-        skuId: sku.id,
-        skuCode: sku.skuCode,
-        name: sku.name,
-        unit: sku.unit,
+        skuId: offer.id,
+        offerId: offer.offerId,
+        sellerId: offer.sellerId,
+        skuCode: offer.skuCode,
+        name: offer.name,
+        unit: offer.unit,
         unitPricePaise,
-        gstRateBp: sku.gstRateBp,
+        gstRateBp: offer.gstRateBp,
         quantity,
         lineSubtotalPaise,
         // Rounded per line, because the rate differs per line — cement is taxed
         // at 28% and steel at 18%, so a single rate applied to the basket would
         // be wrong for both.
-        lineGstPaise: Math.round((lineSubtotalPaise * sku.gstRateBp) / BASIS_POINTS),
+        lineGstPaise: Math.round((lineSubtotalPaise * offer.gstRateBp) / BASIS_POINTS),
+        commissionBp,
+        // On the goods, not on the GST or the delivery: the tax is the
+        // government's and the delivery charge is the seller's own cost.
+        commissionPaise: Math.round((lineSubtotalPaise * commissionBp) / BASIS_POINTS),
       });
     }
+
+    /**
+     * One seller per order.
+     *
+     * Delivery is priced per seller, so a single order carrying two sellers'
+     * delivery charges is a lie the invoice cannot tell. The app keeps one
+     * seller in the cart; this is the same rule where it cannot be edited out,
+     * because the app is not the only thing that can post here.
+     */
+    const sellerIds = new Set(items.map((item) => item.sellerId));
+    if (sellerIds.size > 1) {
+      throw new ConflictError(
+        'MIXED_SELLERS',
+        'These items come from different sellers. Order from one at a time.',
+      );
+    }
+    const sellerId = items[0]?.sellerId ?? null;
 
     const subtotalPaise = items.reduce((sum, item) => sum + item.lineSubtotalPaise, 0);
     const gstPaise = items.reduce((sum, item) => sum + item.lineGstPaise, 0);
@@ -212,11 +321,39 @@ export class OrdersService {
       );
     }
 
-    const deliveryPaise = quoteDelivery(rate, subtotalPaise);
+    /**
+     * The seller has to reach the address, not the pincode they browsed from.
+     *
+     * The catalogue is filtered by a pincode the buyer gives while shopping;
+     * the address they type at checkout is a separate answer and can be a
+     * different city entirely. Without this, browsing from Dharwad and then
+     * entering a Bangalore address places an order the seller cannot deliver
+     * — and he only finds out when it lands.
+     */
+    const seller = sellerId === null ? null : await this.repository.findSellerTerms(sellerId, deliveryPincode);
 
-    return toOrder(
-      await this.repository.create({
+    if (sellerId !== null) {
+      if (seller === null) {
+        throw new ConflictError('SELLER_UNAVAILABLE', 'That seller is no longer taking orders.');
+      }
+      if (!seller.servesPincode) {
+        throw new ConflictError(
+          'SELLER_DOES_NOT_SERVE',
+          `${seller.businessName} does not deliver to ${deliveryPincode}.`,
+        );
+      }
+    }
+
+    const deliveryPaise = quoteDelivery(rate, subtotalPaise, seller);
+
+    return toOrder({
+      // The name comes from the offers just priced rather than a second query:
+      // an insert cannot join, and this code already knows whose goods these
+      // are — it refused the basket a moment ago if they were not all his.
+      sellerName: seller?.businessName ?? null,
+      ...(await this.repository.create({
         userId,
+        sellerId,
         items,
         deliveryName: input.deliveryName.trim(),
         deliveryPhone: input.deliveryPhone.trim(),
@@ -227,8 +364,8 @@ export class OrdersService {
         gstPaise,
         deliveryPaise,
         totalPaise: subtotalPaise + gstPaise + deliveryPaise,
-      }),
-    );
+      })),
+    });
   }
 
   /**
@@ -312,7 +449,7 @@ export class OrdersService {
     }
 
     const withItems = await this.repository.findForUser(paid.orderCode, userId);
-    return toOrder(withItems ?? { ...paid, items: [] });
+    return toOrder(withItems ?? { sellerName: null, ...paid, items: [] });
   }
 
   async listMine(userId: string): Promise<Order[]> {

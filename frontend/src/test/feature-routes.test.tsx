@@ -29,7 +29,8 @@ vi.mock('../features/orders/orders.client', () => ({
 }));
 
 const sku = (skuCode: string, name: string, pricePaise: number) => ({
-  id: `uuid-${skuCode}`, skuCode, name, category: 'cement' as const, brand: 'UltraTech',
+  id: `uuid-${skuCode}`, offerId: `offer-${skuCode}`, skuCode, name,
+  category: 'cement' as const, brand: 'UltraTech',
   specification: '50kg bag', pricePaise, mrpPaise: pricePaise + 4000, unit: 'bag',
   gstRateBp: 2800, inStock: true, minOrderQty: 5, imageUrl: null, badge: null,
   deliveryTime: null, isQrVerified: true, ratingCount: 10, averageRating: 4.8,

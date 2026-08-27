@@ -10,6 +10,8 @@ export interface IdentityUser {
   id: string;
   isOnboarded: boolean;
   phone: string;
+  /** Where they said they are. The materials catalogue is filtered by it. */
+  pincode: string | null;
   role: 'buyer' | 'agent' | 'admin';
 }
 
@@ -83,6 +85,7 @@ export class IdentityRepository {
       })
       .returning({
         buyerRole: users.buyerRole,
+        pincode: users.pincode,
         disabledAt: users.disabledAt,
         fullName: users.fullName,
         id: users.id,
@@ -109,6 +112,7 @@ export class IdentityRepository {
     const [row] = await this.database
       .select({
         buyerRole: users.buyerRole,
+        pincode: users.pincode,
         disabledAt: users.disabledAt,
         fullName: users.fullName,
         id: users.id,
@@ -269,6 +273,7 @@ export class IdentityRepository {
       .where(eq(users.id, userId))
       .returning({
         buyerRole: users.buyerRole,
+        pincode: users.pincode,
         disabledAt: users.disabledAt,
         fullName: users.fullName,
         id: users.id,

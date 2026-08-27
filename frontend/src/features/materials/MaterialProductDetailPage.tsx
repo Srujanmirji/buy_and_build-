@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSelectedPlace } from '../../lib/locationStore';
 import { Link, Navigate, useParams } from 'react-router';
 import { formatINR } from '../../lib/formatters';
 import { fetchCatalogue } from '../orders/orders.client';
@@ -101,12 +102,13 @@ export function MaterialProductDetailPage() {
    * SKU, with checkout billing a third number. A product added by an admin had
    * no detail page at all.
    */
+  const place = useSelectedPlace();
   const [catalogue, setCatalogue] = useState<MaterialSKU[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     let isCurrent = true;
-    fetchCatalogue()
+    fetchCatalogue(place.pincode)
       .then((skus) => {
         if (isCurrent) setCatalogue(skus.map(toMaterialSKU));
       })
@@ -117,7 +119,9 @@ export function MaterialProductDetailPage() {
     return () => {
       isCurrent = false;
     };
-  }, []);
+  // Refetched when the buyer moves: a shelf left over from the last
+    // place shows the wrong sellers at the wrong prices.
+  }, [place.pincode]);
 
   const product = catalogue?.find((item) => item.id === productId);
   const [quantity, setQuantity] = useState(1);

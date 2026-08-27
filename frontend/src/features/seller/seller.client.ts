@@ -1,6 +1,15 @@
 import { problemFrom } from '../../lib/problem';
-import { zSellerApplicationStatus } from '@buybuild/contracts/schemas';
-import type { SellerApplicationStatus } from '@buybuild/contracts/types';
+import {
+  zCatalogueProduct,
+  zSellerApplicationStatus,
+  zSellerWorkspace,
+} from '@buybuild/contracts/schemas';
+import type {
+  CatalogueProduct,
+  SaveOfferRequest,
+  SellerApplicationStatus,
+  SellerWorkspace,
+} from '@buybuild/contracts/types';
 import type { SellerApplication } from './types';
 
 /**
@@ -51,4 +60,84 @@ export async function fetchMySellerApplication(): Promise<SellerApplicationStatu
 
   const parsed = zSellerApplicationStatus.safeParse(json);
   return parsed.success ? parsed.data : null;
+}
+
+/**
+ * The seller behind this account: what he sells, and where he delivers.
+ *
+ * Refuses with 403 when the account has no approved application, which is the
+ * ordinary case for most visitors rather than an error worth shouting about.
+ */
+export async function fetchSellerWorkspace(): Promise<SellerWorkspace> {
+  const response = await fetch('/v1/seller/me', { credentials: 'include' });
+
+  if (!response.ok) {
+    throw await problemFrom(response, 'Could not load your seller account.');
+  }
+
+  const parsed = zSellerWorkspace.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export async function fetchSellableProducts(): Promise<CatalogueProduct[]> {
+  const response = await fetch('/v1/seller/products', { credentials: 'include' });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not load the product list.');
+
+  const parsed = zCatalogueProduct.array().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/**
+ * Replaces the whole set of pincodes this seller delivers to.
+ *
+ * The whole set, not a difference: the seller is answering one question, and a
+ * partial answer lets the two sides drift.
+ */
+export async function saveSellerPincodes(pincodes: string[]): Promise<string[]> {
+  const response = await fetch('/v1/seller/pincodes', {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pincodes }),
+  });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not save your delivery areas.');
+
+  const json = (await response.json()) as { pincodes?: unknown };
+  return Array.isArray(json.pincodes) ? json.pincodes.map(String) : [];
+}
+
+/** This seller's price for one product. Sending it again updates it. */
+export async function saveSellerOffer(offer: SaveOfferRequest): Promise<void> {
+  const response = await fetch('/v1/seller/offers', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(offer),
+  });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not save your price.');
+}
+
+/**
+ * What this seller charges to deliver.
+ *
+ * Null keeps the platform's rates; zero means he delivers free. The two are
+ * different answers, so both are sent explicitly rather than by omission.
+ */
+export async function saveSellerDelivery(terms: {
+  deliveryFeePaise: number | null;
+  freeAbovePaise: number | null;
+}): Promise<void> {
+  const response = await fetch('/v1/seller/delivery', {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(terms),
+  });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not save your delivery charge.');
 }

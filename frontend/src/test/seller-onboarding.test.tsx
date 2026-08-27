@@ -1,8 +1,10 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { SellerPage } from '../features/seller/SellerPage';
 import { Header } from '../app/Header';
+import { setSession } from '../lib/sessionStore';
+import * as sellerClient from '../features/seller/seller.client';
 
 describe('Seller Onboarding UI/UX & Compliance System', () => {
   beforeEach(() => {
@@ -148,7 +150,11 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
     expect(screen.getByText(/Submit Application for Review?/i)).toBeInTheDocument();
   });
 
-  test('13, 14 & 15. Status variants render correctly with personal approval locking materials', () => {
+  test('13, 14 & 15. The status screen shows what the server says, and nothing else', () => {
+    // This used to drive a "Dev Status Preview Simulator" that shipped to real
+    // applicants and let them change their own displayed status. The states it
+    // switched between — personal_approved, full_approved — were words the API
+    // has never sent.
     render(
       <MemoryRouter initialEntries={['/seller?view=wizard&step=status']}>
         <SellerPage />
@@ -156,15 +162,9 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
     );
 
     expect(screen.getByTestId('step-status')).toBeInTheDocument();
-    expect(screen.getByText(/Application Under Review/i)).toBeInTheDocument();
-
-    // Click dev status simulator: Personal Approved
-    const personalApprBtn = screen.getByRole('button', { name: /PERSONAL APPROVED/i });
-    fireEvent.click(personalApprBtn);
-
-    expect(screen.getByText(/Personal Verification Approved!/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /List a Property/i })).toBeInTheDocument();
-    expect(screen.getByText(/Materials Selling \(Locked/i)).toBeInTheDocument();
+    expect(screen.getByText(/under review/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Dev Status Preview/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /PERSONAL APPROVED/i })).not.toBeInTheDocument();
   });
 
   test('17. Properties and Services remain contact-only throughout seller onboarding', () => {
@@ -196,5 +196,44 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
     });
     expect(hosts.filter((host) => host !== 'same-origin')).toEqual([]);
     fetchSpy.mockRestore();
+  });
+});
+
+describe('Checking for an existing application', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  test('an unreachable server is not "you have never applied"', async () => {
+    // Before this, the rejection went unhandled and the page quietly showed a
+    // blank form — so somebody who had already applied was invited to send a
+    // second application, which is the exact thing that fetch exists to stop.
+    setSession({ id: 'u1', name: 'Srujan', isOnboarded: true } as never, 'buyer');
+    vi.spyOn(sellerClient, 'fetchMySellerApplication').mockRejectedValue(new Error('offline'));
+
+    render(
+      <MemoryRouter initialEntries={['/seller']}>
+        <SellerPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(/could not check/i),
+    );
+  });
+
+  test('says nothing when the check succeeds', async () => {
+    setSession({ id: 'u1', name: 'Srujan', isOnboarded: true } as never, 'buyer');
+    vi.spyOn(sellerClient, 'fetchMySellerApplication').mockResolvedValue(null);
+
+    render(
+      <MemoryRouter initialEntries={['/seller']}>
+        <SellerPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('seller-landing')).toBeInTheDocument());
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });

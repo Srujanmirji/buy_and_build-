@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSelectedPlace } from '../../lib/locationStore';
 import { Link } from 'react-router';
 import { Button } from '@buybuild/ui/Button';
 import { Card } from '@buybuild/ui/Card';
@@ -54,12 +55,14 @@ export function CheckoutPage() {
   const [paymentState, setPaymentState] = useState<'paid' | 'unpaid'>('unpaid');
   const [isPaying, setIsPaying] = useState(false);
 
+  const place = useSelectedPlace();
+
   useEffect(() => {
     document.title = 'Checkout — Buy N Build';
   }, []);
 
   useEffect(() => {
-    fetchCatalogue()
+    fetchCatalogue(place.pincode)
       .then((skus) => {
         setCatalogue(skus);
         setLoadError('');
@@ -67,7 +70,9 @@ export function CheckoutPage() {
       .catch((error: unknown) => {
         setLoadError(error instanceof Error ? error.message : 'Could not load current prices.');
       });
-  }, []);
+  // Refetched when the buyer moves: a shelf left over from the last
+    // place shows the wrong sellers at the wrong prices.
+  }, [place.pincode]);
 
   const validate = (): FormErrors => {
     const next: FormErrors = {};
@@ -90,9 +95,10 @@ export function CheckoutPage() {
     setLoadError('');
     try {
       // Ids and quantities only. Every amount is the server's to decide, and it
-      // will refuse anything it cannot price from its own catalogue.
+      // will refuse anything it cannot price from its own catalogue. The id is
+      // the offer's, because a product no longer has one price.
       const order = await placeOrder({
-        items: totals.lines.map((line) => ({ skuId: line.skuId, quantity: line.quantity })),
+        items: totals.lines.map((line) => ({ offerId: line.offerId, quantity: line.quantity })),
         deliveryName: fullName.trim(),
         deliveryPhone: phone.trim().replace(/[-\s]/g, '').replace(/^\+91/, ''),
         deliveryPincode: pincode.trim(),

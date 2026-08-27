@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSelectedPlace } from '../../lib/locationStore';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Skeleton } from '@buybuild/ui/Skeleton';
 import { EmptyState } from '@buybuild/ui/EmptyState';
@@ -35,13 +36,16 @@ export function MaterialsPage() {
    * and is billed Rs400 — checkout still guards against that, but the real fix
    * is for both to read the same rows.
    */
+  // What is on sale depends on where the buyer is: sellers register the
+  // pincodes they deliver to, and only theirs reach this buyer.
+  const place = useSelectedPlace();
   const [catalogue, setCatalogue] = useState<MaterialSKU[]>([]);
   const [isCatalogueLoading, setIsCatalogueLoading] = useState(true);
   const [catalogueError, setCatalogueError] = useState('');
 
   useEffect(() => {
     let isCurrent = true;
-    fetchCatalogue()
+    fetchCatalogue(place.pincode)
       .then((skus) => {
         if (!isCurrent) return;
         setCatalogue(skus.map(toMaterialSKU));
@@ -60,7 +64,9 @@ export function MaterialsPage() {
     return () => {
       isCurrent = false;
     };
-  }, []);
+  // Refetched when the buyer moves: a shelf left over from the last
+    // place shows the wrong sellers at the wrong prices.
+  }, [place.pincode]);
 
   const [currentAdIndex, setCurrentAdIndex] = useState(0);
   const cart = useCart();

@@ -16,8 +16,8 @@ export function createOrdersRouter(orders: Orders, identity: Identity): Router {
   const router = Router();
 
   // Public: the catalogue is what the materials page browses, signed in or not.
-  router.get('/catalogue/skus', async (_request, response) => {
-    response.status(200).json(await orders.catalogue());
+  router.get('/catalogue/skus', async (request, response) => {
+    response.status(200).json(await orders.catalogue(request.query.pincode));
   });
 
   router.post('/orders', async (request, response) => {

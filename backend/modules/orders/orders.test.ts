@@ -6,6 +6,10 @@ import type { NewOrder, OrdersRepository } from './orders.repository.js';
 
 const CEMENT = {
   id: 'sku-cement',
+  offerId: 'offer-cement',
+  sellerId: null as string | null,
+  sellerName: null as string | null,
+  commissionBp: null as number | null,
   skuCode: 'mat-101',
   name: 'UltraTech Super Cement',
   category: 'cement' as const,
@@ -22,8 +26,9 @@ const CEMENT = {
   updatedAt: new Date(),
 };
 
-const STEEL = { ...CEMENT, id: 'sku-steel', skuCode: 'mat-108', name: 'Jindal TMT',
-  category: 'steel' as const, pricePaise: 5400n, unit: 'kg', gstRateBp: 1800, minOrderQty: 1 };
+const STEEL = { ...CEMENT, id: 'sku-steel', offerId: 'offer-steel', skuCode: 'mat-108',
+  name: 'Jindal TMT', category: 'steel' as const, pricePaise: 5400n, unit: 'kg',
+  gstRateBp: 1800, minOrderQty: 1 };
 
 const ADDRESS = {
   deliveryName: 'Rajesh Kumar',
@@ -41,11 +46,21 @@ function buildService(
     freeAbovePaise: bigint | null;
     isServiceable: boolean;
   } | null = null,
+  /** The seller's own delivery terms, and whether he reaches this address. */
+  sellerTerms: {
+    businessName: string;
+    deliveryFeePaise: bigint | null;
+    freeAbovePaise: bigint | null;
+    servesPincode: boolean;
+  } | null = { businessName: 'Dharwad Traders', deliveryFeePaise: null, freeAbovePaise: null, servesPincode: true },
 ) {
   let written: NewOrder | undefined;
   const repository = {
-    async findSkusForPricing(ids: string[]) {
-      return skus.filter((sku) => ids.includes(sku.id));
+    async findOffersForPricing(offerIds: string[]) {
+      return skus.filter((sku) => offerIds.includes(sku.offerId));
+    },
+    async findSellerTerms() {
+      return sellerTerms;
     },
     async create(input: NewOrder) {
       written = input;
@@ -93,7 +108,7 @@ test('prices from the catalogue, ignoring anything the client might send', async
   // The extra fields are what an attacker would add by hand. The contract
   // strips them; this asserts the service would not honour them anyway.
   const order = await service.place(
-    { items: [{ skuId: 'sku-cement', quantity: 5, pricePaise: 1 }], ...ADDRESS } as never,
+    { items: [{ offerId: 'offer-cement', quantity: 5, pricePaise: 1 }], ...ADDRESS } as never,
     'user-1',
   );
 
@@ -109,8 +124,8 @@ test('taxes each line at its own GST rate', async () => {
 
   const order = await service.place(
     { items: [
-        { skuId: 'sku-cement', quantity: 5 },
-        { skuId: 'sku-steel', quantity: 100 },
+        { offerId: 'offer-cement', quantity: 5 },
+        { offerId: 'offer-steel', quantity: 100 },
       ], ...ADDRESS },
     'user-1',
   );
@@ -127,7 +142,7 @@ test('the total always equals the sum of its parts', async () => {
   const { service } = buildService();
 
   const order = await service.place(
-    { items: [{ skuId: 'sku-cement', quantity: 5 }], ...ADDRESS },
+    { items: [{ offerId: 'offer-cement', quantity: 5 }], ...ADDRESS },
     'user-1',
   );
 
@@ -142,9 +157,9 @@ test('charges delivery below the free threshold and not above it', async () => {
   const { service } = buildService();
 
   const small = await service.place(
-    { items: [{ skuId: 'sku-cement', quantity: 5 }], ...ADDRESS }, 'user-1');
+    { items: [{ offerId: 'offer-cement', quantity: 5 }], ...ADDRESS }, 'user-1');
   const large = await service.place(
-    { items: [{ skuId: 'sku-cement', quantity: 100 }], ...ADDRESS }, 'user-1');
+    { items: [{ offerId: 'offer-cement', quantity: 100 }], ...ADDRESS }, 'user-1');
 
   assert.equal(small.deliveryPaise, 25000, '₹1,900 is under ₹1,999');
   assert.equal(large.deliveryPaise, 0, '₹38,000 clears the threshold');
@@ -155,7 +170,7 @@ test('folds repeated lines so a split order cannot dodge the minimum quantity', 
   const { service } = buildService();
 
   const order = await service.place(
-    { items: Array.from({ length: 5 }, () => ({ skuId: 'sku-cement', quantity: 1 })), ...ADDRESS },
+    { items: Array.from({ length: 5 }, () => ({ offerId: 'offer-cement', quantity: 1 })), ...ADDRESS },
     'user-1',
   );
 
@@ -167,7 +182,7 @@ test('refuses a quantity below the minimum rather than quietly raising it', asyn
   const { service } = buildService();
 
   await assert.rejects(
-    () => service.place({ items: [{ skuId: 'sku-cement', quantity: 2 }], ...ADDRESS }, 'user-1'),
+    () => service.place({ items: [{ offerId: 'offer-cement', quantity: 2 }], ...ADDRESS }, 'user-1'),
     /minimum order of 5/,
   );
 });
@@ -179,7 +194,7 @@ test('refuses the whole order when an item is unknown or delisted', async () => 
 
   await assert.rejects(
     () => service.place(
-      { items: [{ skuId: 'sku-cement', quantity: 5 }, { skuId: 'sku-gone', quantity: 1 }], ...ADDRESS },
+      { items: [{ offerId: 'offer-cement', quantity: 5 }, { offerId: 'offer-gone', quantity: 1 }], ...ADDRESS },
       'user-1',
     ),
     /no longer available/,
@@ -191,7 +206,7 @@ test('refuses an out-of-stock item', async () => {
   const { service } = buildService([{ ...CEMENT, inStock: false }]);
 
   await assert.rejects(
-    () => service.place({ items: [{ skuId: 'sku-cement', quantity: 5 }], ...ADDRESS }, 'user-1'),
+    () => service.place({ items: [{ offerId: 'offer-cement', quantity: 5 }], ...ADDRESS }, 'user-1'),
     /out of stock/,
   );
 });
@@ -310,7 +325,7 @@ test('refuses an order to a pincode we have marked unserviceable', async () => {
   });
 
   await assert.rejects(
-    () => service.place({ items: [{ skuId: 'sku-cement', quantity: 5 }], ...ADDRESS } as never, 'user-1'),
+    () => service.place({ items: [{ offerId: 'offer-cement', quantity: 5 }], ...ADDRESS } as never, 'user-1'),
     /do not deliver/i,
   );
   assert.equal(written(), undefined, 'must not store an order it refused');
@@ -324,7 +339,7 @@ test('charges the fee an admin set for that pincode, not the flat default', asyn
   });
 
   const order = await service.place(
-    { items: [{ skuId: 'sku-cement', quantity: 5 }], ...ADDRESS } as never,
+    { items: [{ offerId: 'offer-cement', quantity: 5 }], ...ADDRESS } as never,
     'user-1',
   );
 
@@ -342,7 +357,7 @@ test('honours a per-pincode free-delivery threshold', async () => {
   // Five bags is ₹1,900, which clears this pincode's ₹1,900 threshold but not
   // the ₹1,999 default — so the default would have charged for delivery here.
   const order = await service.place(
-    { items: [{ skuId: 'sku-cement', quantity: 5 }], ...ADDRESS } as never,
+    { items: [{ offerId: 'offer-cement', quantity: 5 }], ...ADDRESS } as never,
     'user-1',
   );
 
@@ -353,9 +368,253 @@ test('falls back to the flat rate when no admin has set one', async () => {
   const { service } = buildService();
 
   const order = await service.place(
-    { items: [{ skuId: 'sku-cement', quantity: 5 }], ...ADDRESS } as never,
+    { items: [{ offerId: 'offer-cement', quantity: 5 }], ...ADDRESS } as never,
     'user-1',
   );
 
   assert.equal(order.deliveryPaise, 25_000, 'an empty rates table must not close the country');
+});
+
+/** One seller's cement, at his own price and his own rate. */
+const SELLER_CEMENT = {
+  ...CEMENT,
+  offerId: 'offer-seller-cement',
+  sellerId: 'seller-1',
+  sellerName: 'Dharwad Traders',
+  commissionBp: 250,
+  pricePaise: 36_500n,
+};
+
+const OTHER_SELLER_STEEL = {
+  ...STEEL,
+  offerId: 'offer-other-steel',
+  sellerId: 'seller-2',
+  sellerName: 'Bangalore Traders',
+  commissionBp: 300,
+};
+
+test('the commission is worked out per line and written down with the order', async () => {
+  const { service, written } = buildService([SELLER_CEMENT]);
+
+  await service.place({ items: [{ offerId: 'offer-seller-cement', quantity: 10 }], ...ADDRESS }, 'user-1');
+
+  const line = written()?.items[0];
+  // 36,500 paise x 10 = 365,000. 2.5% of that is 9,125.
+  assert.equal(line?.lineSubtotalPaise, 365_000);
+  assert.equal(line?.commissionBp, 250);
+  assert.equal(line?.commissionPaise, 9_125);
+  assert.equal(written()?.sellerId, 'seller-1', 'the order records whose it is');
+});
+
+test('the platform takes no commission on its own stock', async () => {
+  const { service, written } = buildService([CEMENT]);
+
+  await service.place({ items: [{ offerId: 'offer-cement', quantity: 5 }], ...ADDRESS }, 'user-1');
+
+  assert.equal(written()?.items[0]?.commissionPaise, 0);
+  assert.equal(written()?.items[0]?.commissionBp, 0);
+  assert.equal(written()?.sellerId, null);
+});
+
+test('the commission is taken on the goods, not on the tax', async () => {
+  const { service, written } = buildService([SELLER_CEMENT]);
+
+  await service.place({ items: [{ offerId: 'offer-seller-cement', quantity: 10 }], ...ADDRESS }, 'user-1');
+
+  const line = written()?.items[0];
+  // GST at 28% is 102,200, and none of it is the platform's to keep — it is
+  // the government's. A cut of subtotal-plus-GST would be 11,681.
+  assert.equal(line?.lineGstPaise, 102_200);
+  assert.notEqual(line?.commissionPaise, 11_681);
+  assert.equal(line?.commissionPaise, 9_125);
+});
+
+test('a seller with no rate set cannot be bought from', async () => {
+  // Approval creates the seller; an admin sets the rate afterwards. Between
+  // the two there is no answer to what the platform kept, and inventing one
+  // is how a seller learns months later that he was charged a number nobody
+  // agreed to.
+  const { service, written } = buildService([{ ...SELLER_CEMENT, commissionBp: null }]);
+
+  await assert.rejects(
+    () => service.place({ items: [{ offerId: 'offer-seller-cement', quantity: 10 }], ...ADDRESS }, 'user-1'),
+    /not set up to take orders/,
+  );
+  assert.equal(written(), undefined);
+});
+
+test('one order cannot carry two sellers', async () => {
+  // Delivery is priced per seller, so a single order with two of them is a
+  // lie the invoice cannot tell. The app keeps one seller per cart; this is
+  // the same rule where it cannot be edited out.
+  const { service, written } = buildService([SELLER_CEMENT, OTHER_SELLER_STEEL]);
+
+  await assert.rejects(
+    () =>
+      service.place(
+        {
+          items: [
+            { offerId: 'offer-seller-cement', quantity: 10 },
+            { offerId: 'offer-other-steel', quantity: 4 },
+          ],
+          ...ADDRESS,
+        },
+        'user-1',
+      ),
+    /different sellers/,
+  );
+  assert.equal(written(), undefined, 'nothing may be written when the basket is refused');
+});
+
+test('a seller and the platform are still two sellers', async () => {
+  const { service } = buildService([SELLER_CEMENT, STEEL]);
+
+  await assert.rejects(
+    () =>
+      service.place(
+        {
+          items: [
+            { offerId: 'offer-seller-cement', quantity: 10 },
+            { offerId: 'offer-steel', quantity: 4 },
+          ],
+          ...ADDRESS,
+        },
+        'user-1',
+      ),
+    /different sellers/,
+  );
+});
+
+test("the seller's own delivery charge is used, not the platform's", async () => {
+  const { service, written } = buildService(
+    [SELLER_CEMENT],
+    null,
+    { businessName: 'Dharwad Traders', deliveryFeePaise: 15_000n, freeAbovePaise: null, servesPincode: true },
+  );
+
+  await service.place({ items: [{ offerId: 'offer-seller-cement', quantity: 10 }], ...ADDRESS }, 'user-1');
+
+  // ₹150, not the platform's flat ₹250.
+  assert.equal(written()?.deliveryPaise, 15_000);
+});
+
+test('a seller who delivers free is not quietly charged the platform fee', async () => {
+  // Zero and "no terms set" are different answers. Reading them as the same
+  // thing bills ₹250 to a customer the seller promised free delivery.
+  const { service, written } = buildService(
+    [SELLER_CEMENT],
+    null,
+    { businessName: 'Dharwad Traders', deliveryFeePaise: 0n, freeAbovePaise: null, servesPincode: true },
+  );
+
+  await service.place({ items: [{ offerId: 'offer-seller-cement', quantity: 10 }], ...ADDRESS }, 'user-1');
+
+  assert.equal(written()?.deliveryPaise, 0);
+});
+
+test("a seller with no terms falls back to the platform's", async () => {
+  // The platform's own free-above threshold is set high here so the fee is
+  // what is being asserted, rather than the threshold accidentally waiving it.
+  const { service, written } = buildService(
+    [SELLER_CEMENT],
+    { baseFeePaise: 30_000n, freeAbovePaise: 1_000_000n, isServiceable: true },
+    { businessName: 'Dharwad Traders', deliveryFeePaise: null, freeAbovePaise: null, servesPincode: true },
+  );
+
+  await service.place({ items: [{ offerId: 'offer-seller-cement', quantity: 10 }], ...ADDRESS }, 'user-1');
+
+  assert.equal(written()?.deliveryPaise, 30_000);
+});
+
+test('an order to an address the seller does not reach is refused', async () => {
+  // The catalogue is filtered by the pincode a buyer browses from; the address
+  // they type at checkout is a separate answer and can be another city. Without
+  // this, browsing from Dharwad and delivering to Bangalore places an order the
+  // seller only discovers he cannot fulfil when it lands.
+  const { service, written } = buildService(
+    [SELLER_CEMENT],
+    null,
+    { businessName: 'Dharwad Traders', deliveryFeePaise: null, freeAbovePaise: null, servesPincode: false },
+  );
+
+  await assert.rejects(
+    () => service.place({ items: [{ offerId: 'offer-seller-cement', quantity: 10 }], ...ADDRESS }, 'user-1'),
+    /does not deliver to 580030/,
+  );
+  assert.equal(written(), undefined);
+});
+
+test('a seller suspended between browsing and paying cannot be ordered from', async () => {
+  const { service, written } = buildService([SELLER_CEMENT], null, null);
+
+  await assert.rejects(
+    () => service.place({ items: [{ offerId: 'offer-seller-cement', quantity: 10 }], ...ADDRESS }, 'user-1'),
+    /no longer taking orders/,
+  );
+  assert.equal(written(), undefined);
+});
+
+test("the platform's own stock still uses the platform's rates", async () => {
+  const { service, written } = buildService(
+    [CEMENT],
+    { baseFeePaise: 30_000n, freeAbovePaise: null, isServiceable: true },
+  );
+
+  await service.place({ items: [{ offerId: 'offer-cement', quantity: 5 }], ...ADDRESS }, 'user-1');
+
+  assert.equal(written()?.deliveryPaise, 30_000);
+});
+
+test("a seller's fee with no threshold means always, not free above the platform's", async () => {
+  // Merging the two sets of terms field by field would hand the platform's
+  // ₹1,999 threshold to a seller who never agreed to it — his ₹150 delivery
+  // silently becoming free on a ₹3,650 order. That is the platform giving
+  // away somebody else's money.
+  const { service, written } = buildService(
+    [SELLER_CEMENT],
+    { baseFeePaise: 30_000n, freeAbovePaise: null, isServiceable: true },
+    { businessName: 'Dharwad Traders', deliveryFeePaise: 15_000n, freeAbovePaise: null, servesPincode: true },
+  );
+
+  await service.place({ items: [{ offerId: 'offer-seller-cement', quantity: 10 }], ...ADDRESS }, 'user-1');
+
+  assert.equal(written()?.deliveryPaise, 15_000);
+});
+
+test("a seller's own free-above threshold is honoured", async () => {
+  const { service, written } = buildService(
+    [SELLER_CEMENT],
+    null,
+    { businessName: 'Dharwad Traders', deliveryFeePaise: 15_000n, freeAbovePaise: 300_000n, servesPincode: true },
+  );
+
+  // ₹3,650 is over his own ₹3,000 threshold, so delivery is free by his rule.
+  await service.place({ items: [{ offerId: 'offer-seller-cement', quantity: 10 }], ...ADDRESS }, 'user-1');
+
+  assert.equal(written()?.deliveryPaise, 0);
+});
+
+test('an order says who sold it', async () => {
+  // The field was in the contract and in the query and simply never mapped,
+  // so every order in every history read "the platform" — including one from
+  // a seller whose name was sitting in the row beside it.
+  const { service } = buildService([SELLER_CEMENT]);
+
+  const order = await service.place(
+    { items: [{ offerId: 'offer-seller-cement', quantity: 10 }], ...ADDRESS },
+    'user-1',
+  );
+
+  assert.equal(order.sellerName, 'Dharwad Traders');
+});
+
+test("the platform's own stock says nobody, not an empty name", async () => {
+  const { service } = buildService([CEMENT]);
+
+  const order = await service.place(
+    { items: [{ offerId: 'offer-cement', quantity: 5 }], ...ADDRESS },
+    'user-1',
+  );
+
+  assert.equal(order.sellerName, null);
 });

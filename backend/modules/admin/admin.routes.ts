@@ -55,7 +55,7 @@ export function createAdminRouter(
   audit: Pick<AuditRepository, 'list' | 'record'>,
   geo: Geo,
   premium: Pick<PremiumService, 'getForAdmin' | 'save'>,
-  seller: Pick<SellerService, 'listForReview' | 'review'>,
+  seller: Pick<SellerService, 'listForReview' | 'listSellers' | 'review' | 'setCommission'>,
   support: Pick<SupportService, 'listForReview' | 'respond'>,
 ): Router {
   const router = Router();
@@ -181,6 +181,35 @@ export function createAdminRouter(
     await identity.requireAdmin(readSessionToken(request));
 
     response.status(200).json(await seller.listForReview());
+  });
+
+  router.get('/sellers', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await seller.listSellers());
+  });
+
+  /**
+   * What the platform keeps from one seller.
+   *
+   * Approval creates the seller and this names the rate afterwards, so nothing
+   * is sold at a number nobody agreed to — the order service refuses a seller
+   * whose rate is unset rather than defaulting to one. Recorded in the audit
+   * log because it decides money.
+   */
+  router.patch('/sellers/:sellerId/commission', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const saved = await seller.setCommission(request.params.sellerId, request.body);
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'seller.commission_set',
+      subjectType: 'seller',
+      subjectId: saved.id,
+      detail: { businessName: saved.businessName, commissionBp: saved.commissionBp },
+    });
+
+    response.status(200).json(saved);
   });
 
   router.post('/seller-applications/:id/review', async (request, response) => {

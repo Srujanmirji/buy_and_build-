@@ -1,15 +1,22 @@
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, exists, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { skus } from '../catalogue/catalogue.schema.js';
+import { offers, skus } from '../catalogue/catalogue.schema.js';
+import { sellerPincodes, sellers } from '../identity/identity.schema.js';
+import { ledgerEntries } from '../payouts/payouts.schema.js';
 import { orderItems, orders } from './orders.schema.js';
 
 export interface NewOrderLine {
+  /** The platform's cut, snapshotted so a rate change cannot rewrite it. */
+  commissionBp: number;
+  commissionPaise: number;
   gstRateBp: number;
   lineGstPaise: number;
   lineSubtotalPaise: number;
   name: string;
+  offerId: string;
   quantity: number;
+  sellerId: string | null;
   skuCode: string;
   skuId: string;
   unit: string;
@@ -17,6 +24,8 @@ export interface NewOrderLine {
 }
 
 export interface NewOrder {
+  /** One seller per order. Null is the platform's own stock. */
+  sellerId: string | null;
   deliveryAddress: string;
   deliveryName: string;
   deliveryPaise: number;
@@ -30,7 +39,7 @@ export interface NewOrder {
   userId: string;
 }
 
-const SELECT_ORDER = {
+const RETURN_ORDER = {
   id: orders.id,
   paymentStatus: orders.paymentStatus,
   razorpayOrderId: orders.razorpayOrderId,
@@ -43,6 +52,7 @@ const SELECT_ORDER = {
   deliveryPincode: orders.deliveryPincode,
   deliveryAddress: orders.deliveryAddress,
   deliverySlot: orders.deliverySlot,
+  sellerId: orders.sellerId,
   subtotalPaise: orders.subtotalPaise,
   gstPaise: orders.gstPaise,
   deliveryPaise: orders.deliveryPaise,
@@ -53,6 +63,8 @@ const SELECT_ORDER = {
 const SELECT_ITEM = {
   orderId: orderItems.orderId,
   skuId: orderItems.skuId,
+  offerId: orderItems.offerId,
+  sellerId: orderItems.sellerId,
   skuCode: orderItems.skuCode,
   name: orderItems.name,
   unit: orderItems.unit,
@@ -63,30 +75,160 @@ const SELECT_ITEM = {
   lineGstPaise: orderItems.lineGstPaise,
 };
 
+/**
+ * A product and the terms it is sold on, as one row.
+ *
+ * Named once because both the browse and the pricing query must see the same
+ * columns: a shelf that reads one list and an invoice that reads another is the
+ * bug this whole table split exists to prevent.
+ */
+const SKU_WITH_OFFER = {
+  id: skus.id,
+  skuCode: skus.skuCode,
+  name: skus.name,
+  category: skus.category,
+  brand: skus.brand,
+  specification: skus.specification,
+  unit: skus.unit,
+  gstRateBp: skus.gstRateBp,
+  imageUrl: skus.imageUrl,
+  badge: skus.badge,
+  deliveryTime: skus.deliveryTime,
+  isQrVerified: skus.isQrVerified,
+  ratingSum: skus.ratingSum,
+  ratingCount: skus.ratingCount,
+  offerId: offers.id,
+  sellerId: offers.sellerId,
+  sellerName: sellers.businessName,
+  pricePaise: offers.pricePaise,
+  mrpPaise: offers.mrpPaise,
+  inStock: offers.inStock,
+  minOrderQty: offers.minOrderQty,
+};
+
+/**
+ * The same columns plus the seller's name, for reads.
+ *
+ * `returning` cannot join, so a write path gets `RETURN_ORDER` and supplies
+ * the name from what it already knows. Both shapes are built from one list so
+ * they cannot drift into disagreeing about an order.
+ */
+const SELECT_ORDER = { ...RETURN_ORDER, sellerName: sellers.businessName };
+
 export class OrdersRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
-  /** Active SKUs, for the public catalogue. */
-  async listActiveSkus() {
+  /**
+   * The catalogue as it looks from one pincode.
+   *
+   * A product with no live offer does not appear: nobody is selling it, so a
+   * card for it would be a shelf label in front of an empty shelf.
+   *
+   * An offer with no seller is the platform's own stock and reaches everywhere.
+   * A seller's offer reaches only the pincodes he registered, and only while he
+   * is active — a suspended seller disappears from every shelf at once, which
+   * is the point of suspending him.
+   *
+   * With no pincode, only the platform's stock comes back. There is no honest
+   * alternative: with no location there is no way to say which sellers can
+   * reach the buyer, and showing them all would advertise cement that cannot
+   * be delivered.
+   */
+  async listActiveSkus(pincode: string | null) {
+    // A left join, not an inner one: platform stock has no seller row to join
+    // to, and an inner join would silently hide every one of those offers.
+    const servesThisBuyer = pincode === null
+      ? isNull(offers.sellerId)
+      : or(
+          isNull(offers.sellerId),
+          and(
+            eq(sellers.status, 'active'),
+            /**
+             * A seller with no commission rate cannot be ordered from — the
+             * order service refuses rather than inventing a rate — so showing
+             * his price is showing a shelf label for something checkout will
+             * refuse. Found by seeding a real seller and being told
+             * `SELLER_NOT_READY` after adding his cement to a basket.
+             */
+            isNotNull(sellers.commissionBp),
+            exists(
+              this.database
+                .select({ one: sql`1` })
+                .from(sellerPincodes)
+                .where(
+                  and(
+                    eq(sellerPincodes.sellerId, offers.sellerId),
+                    eq(sellerPincodes.pincode, pincode),
+                  ),
+                ),
+            ),
+          ),
+        );
+
     return this.database
-      .select()
+      .select(SKU_WITH_OFFER)
       .from(skus)
-      .where(eq(skus.isActive, true))
+      .innerJoin(offers, eq(offers.skuId, skus.id))
+      .leftJoin(sellers, eq(sellers.id, offers.sellerId))
+      .where(and(eq(skus.isActive, true), eq(offers.isActive, true), servesThisBuyer))
       .orderBy(skus.category, skus.skuCode);
   }
 
   /**
-   * The rows an order will be priced from.
+   * The rows an order will be priced from, addressed by offer.
    *
-   * Only active SKUs are returned, so a delisted id simply goes missing and the
-   * service refuses the order rather than billing for something withdrawn.
+   * Only live offers on live products from sellers who are not suspended, so a
+   * withdrawn id simply goes missing and the service refuses the order rather
+   * than billing for something nobody is selling any more.
+   *
+   * `commissionBp` comes back with them because it has to be snapshotted onto
+   * the line at the moment of sale — reading it later would let a rate change
+   * rewrite what a seller earned last month.
    */
-  async findSkusForPricing(ids: string[]) {
-    if (ids.length === 0) return [];
+  async findOffersForPricing(offerIds: string[]) {
+    if (offerIds.length === 0) return [];
     return this.database
-      .select()
+      .select({ ...SKU_WITH_OFFER, commissionBp: sellers.commissionBp })
       .from(skus)
-      .where(and(inArray(skus.id, ids), eq(skus.isActive, true)));
+      .innerJoin(offers, eq(offers.skuId, skus.id))
+      .leftJoin(sellers, eq(sellers.id, offers.sellerId))
+      .where(
+        and(
+          inArray(offers.id, offerIds),
+          eq(skus.isActive, true),
+          eq(offers.isActive, true),
+          // Platform stock has no seller to be suspended.
+          or(isNull(offers.sellerId), eq(sellers.status, 'active')),
+        ),
+      );
+  }
+
+  /**
+   * A seller's delivery terms, and whether he reaches this address.
+   *
+   * Both in one query because they are one question at checkout: what does
+   * delivery cost, and can he even get there. Asking separately invites a
+   * caller to check one and forget the other.
+   */
+  async findSellerTerms(sellerId: string, pincode: string) {
+    const [row] = await this.database
+      .select({
+        businessName: sellers.businessName,
+        deliveryFeePaise: sellers.deliveryFeePaise,
+        freeAbovePaise: sellers.freeAbovePaise,
+        servesPincode: exists(
+          this.database
+            .select({ one: sql`1` })
+            .from(sellerPincodes)
+            .where(
+              and(eq(sellerPincodes.sellerId, sellerId), eq(sellerPincodes.pincode, pincode)),
+            ),
+        ),
+      })
+      .from(sellers)
+      .where(and(eq(sellers.id, sellerId), eq(sellers.status, 'active')));
+
+    return row ?? null;
   }
 
   /**
@@ -109,12 +251,13 @@ export class OrdersRepository {
           deliveryPincode: input.deliveryPincode,
           deliveryAddress: input.deliveryAddress,
           deliverySlot: input.deliverySlot,
+          sellerId: input.sellerId,
           subtotalPaise: BigInt(input.subtotalPaise),
           gstPaise: BigInt(input.gstPaise),
           deliveryPaise: BigInt(input.deliveryPaise),
           totalPaise: BigInt(input.totalPaise),
         })
-        .returning(SELECT_ORDER);
+        .returning(RETURN_ORDER);
 
       if (!order) throw new Error('Order insert returned no row');
 
@@ -124,6 +267,8 @@ export class OrdersRepository {
           input.items.map((item) => ({
             orderId: order.id,
             skuId: item.skuId,
+            offerId: item.offerId,
+            sellerId: item.sellerId,
             skuCode: item.skuCode,
             name: item.name,
             unit: item.unit,
@@ -132,6 +277,8 @@ export class OrdersRepository {
             quantity: item.quantity,
             lineSubtotalPaise: BigInt(item.lineSubtotalPaise),
             lineGstPaise: BigInt(item.lineGstPaise),
+            commissionBp: item.commissionBp,
+            commissionPaise: BigInt(item.commissionPaise),
           })),
         )
         .returning(SELECT_ITEM);
@@ -146,7 +293,7 @@ export class OrdersRepository {
       .update(orders)
       .set({ razorpayOrderId, paymentStatus: 'pending', updatedAt: new Date() })
       .where(and(eq(orders.id, orderId), eq(orders.userId, userId)))
-      .returning(SELECT_ORDER);
+      .returning(RETURN_ORDER);
 
     return row ?? null;
   }
@@ -159,28 +306,71 @@ export class OrdersRepository {
    * a retried callback, a webhook arriving beside it — and an order that can be
    * paid twice is an order that can be refunded twice.
    */
+  /**
+   * Marks the order paid, and records what the seller is owed for it.
+   *
+   * Both in one transaction. A payment that settled without a ledger entry is
+   * a seller who was never told he earned anything, and nothing afterwards can
+   * tell that apart from an order that genuinely owed nobody.
+   *
+   * Written on payment rather than on placement: a seller shown money for an
+   * order nobody has paid for will ask for it, and being told the figure was
+   * provisional is worse than never showing it.
+   *
+   * The platform's own stock writes nothing — there is nobody to owe. So does
+   * a second call for the same order: the `where` only matches a pending
+   * payment, and a unique index refuses a second sale entry even if it did.
+   */
   async markPaid(razorpayOrderId: string, razorpayPaymentId: string) {
-    const [row] = await this.database
-      .update(orders)
-      .set({
-        paymentStatus: 'paid',
-        razorpayPaymentId,
-        paidAt: new Date(),
-        status: 'confirmed',
-        updatedAt: new Date(),
-      })
-      .where(
-        and(eq(orders.razorpayOrderId, razorpayOrderId), eq(orders.paymentStatus, 'pending')),
-      )
-      .returning(SELECT_ORDER);
+    return this.database.transaction(async (tx) => {
+      const [row] = await tx
+        .update(orders)
+        .set({
+          paymentStatus: 'paid',
+          razorpayPaymentId,
+          paidAt: new Date(),
+          status: 'confirmed',
+          updatedAt: new Date(),
+        })
+        .where(
+          and(eq(orders.razorpayOrderId, razorpayOrderId), eq(orders.paymentStatus, 'pending')),
+        )
+        .returning(RETURN_ORDER);
 
-    return row ?? null;
+      if (row === undefined || row.sellerId === null) return row ?? null;
+
+      const [kept] = await tx
+        .select({
+          commissionPaise: sql<string>`coalesce(sum(${orderItems.commissionPaise}), 0)`,
+        })
+        .from(orderItems)
+        .where(eq(orderItems.orderId, row.id));
+
+      const grossPaise = BigInt(row.totalPaise);
+      const commissionPaise = BigInt(kept?.commissionPaise ?? 0);
+
+      await tx.insert(ledgerEntries).values({
+        sellerId: row.sellerId,
+        entryType: 'sale',
+        // Everything the customer paid, less the platform's cut. The delivery
+        // charge is in there because it is the seller's own charge, and the
+        // GST because the seller is the supplier who remits it.
+        amountPaise: grossPaise - commissionPaise,
+        grossPaise,
+        commissionPaise,
+        orderId: row.id,
+        note: `Order ${row.orderCode}`,
+      });
+
+      return row;
+    });
   }
 
   async findByIdForUser(orderId: string, userId: string) {
     const [row] = await this.database
       .select(SELECT_ORDER)
       .from(orders)
+      .leftJoin(sellers, eq(sellers.id, orders.sellerId))
       .where(and(eq(orders.id, orderId), eq(orders.userId, userId)))
       .limit(1);
 
@@ -191,6 +381,7 @@ export class OrdersRepository {
     const rows = await this.database
       .select(SELECT_ORDER)
       .from(orders)
+      .leftJoin(sellers, eq(sellers.id, orders.sellerId))
       .where(eq(orders.userId, userId))
       .orderBy(desc(orders.placedAt))
       .limit(limit);
@@ -208,6 +399,7 @@ export class OrdersRepository {
     const [order] = await this.database
       .select(SELECT_ORDER)
       .from(orders)
+      .leftJoin(sellers, eq(sellers.id, orders.sellerId))
       .where(and(eq(orders.orderCode, orderCode), eq(orders.userId, userId)))
       .limit(1);
 

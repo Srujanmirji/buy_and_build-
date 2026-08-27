@@ -1,9 +1,28 @@
-import { BadRequestError, ConflictError, NotFoundError } from '../../src/http/app-error.js';
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from '../../src/http/app-error.js';
 import type { NewSellerApplication, SellerRepository } from './seller.repository.js';
 
 type Repository = Pick<
   SellerRepository,
-  'findById' | 'findForUser' | 'listForReview' | 'review' | 'submit'
+  | 'findById'
+  | 'findForUser'
+  | 'findProducts'
+  | 'findSellerForUser'
+  | 'listForReview'
+  | 'listOffers'
+  | 'listSellers'
+  | 'listProducts'
+  | 'listPincodes'
+  | 'replacePincodes'
+  | 'review'
+  | 'saveOffer'
+  | 'setCommission'
+  | 'setDeliveryTerms'
+  | 'submit'
 >;
 
 const SELLER_TYPES = new Set(['materials', 'properties', 'services']);
@@ -235,4 +254,264 @@ export class SellerService {
       businessName: existing.businessName,
     };
   }
+
+  /**
+   * The seller behind this account, or a refusal.
+   *
+   * Being signed in is not being a seller. Approval grants the seller row, and
+   * this is the only door to everything a seller can do — pricing goods and
+   * naming the places he delivers to.
+   */
+  async requireSeller(userId: string) {
+    const seller = await this.repository.findSellerForUser(userId);
+
+    if (seller === null) {
+      throw new ForbiddenError(
+        'NOT_A_SELLER',
+        'Your seller application has not been approved yet.',
+      );
+    }
+    if (seller.status !== 'active') {
+      throw new ForbiddenError('SELLER_SUSPENDED', 'This seller account is suspended.');
+    }
+
+    return seller;
+  }
+
+  /** Everything a seller needs to see about himself in one read. */
+  async workspace(userId: string) {
+    const seller = await this.requireSeller(userId);
+
+    const [pincodes, offers] = await Promise.all([
+      this.repository.listPincodes(seller.id),
+      this.repository.listOffers(seller.id),
+    ]);
+
+    return {
+      id: seller.id,
+      businessName: seller.businessName,
+      status: seller.status,
+      commissionBp: seller.commissionBp,
+      deliveryFeePaise:
+        seller.deliveryFeePaise === null ? null : Number(seller.deliveryFeePaise),
+      freeAbovePaise: seller.freeAbovePaise === null ? null : Number(seller.freeAbovePaise),
+      /**
+       * Said plainly rather than left for the seller to work out from a null
+       * commission: he can list goods and nobody can buy them, which looks
+       * like a broken shop rather than a missing setting.
+       */
+      canSell: seller.commissionBp !== null && pincodes.length > 0,
+      pincodes,
+      offers: offers.map((offer) => ({
+        ...offer,
+        pricePaise: Number(offer.pricePaise),
+        mrpPaise: offer.mrpPaise === null ? null : Number(offer.mrpPaise),
+      })),
+    };
+  }
+
+  /** Everything a seller may put a price against. */
+  async products(userId: string) {
+    await this.requireSeller(userId);
+
+    return this.repository.listProducts();
+  }
+
+  /**
+   * Where this seller can deliver.
+   *
+   * The whole set every time, because the seller is answering one question and
+   * a partial answer leaves the two sides to drift. Duplicates are folded
+   * rather than refused — sending 580020 twice is a slip, not a request that
+   * needs an error.
+   */
+  async replacePincodes(userId: string, input: unknown) {
+    const seller = await this.requireSeller(userId);
+    const raw = (input as { pincodes?: unknown })?.pincodes;
+
+    if (!Array.isArray(raw)) {
+      throw new BadRequestError('INVALID_REQUEST_BODY', 'Send the pincodes you deliver to.');
+    }
+
+    const pincodes = [...new Set(raw.map((value) => String(value).trim()))];
+
+    for (const pincode of pincodes) {
+      if (!/^[1-9][0-9]{5}$/.test(pincode)) {
+        throw new BadRequestError('INVALID_PINCODE', `${pincode} is not a pincode.`);
+      }
+    }
+
+    // A cap, because this arrives as one request and India has 19,586 of them.
+    if (pincodes.length > 500) {
+      throw new BadRequestError(
+        'TOO_MANY_PINCODES',
+        'That is more than 500 pincodes. Tell us the areas you actually deliver to.',
+      );
+    }
+
+    return this.repository.replacePincodes(seller.id, pincodes);
+  }
+
+  /**
+   * What this seller charges to deliver.
+   *
+   * Null means the platform's rates apply; zero means he delivers free. The
+   * two are different answers and the order service reads them as a set — a
+   * seller who names a fee and no threshold means "always this fee", rather
+   * than inheriting a free-above number he never agreed to.
+   */
+  async setDeliveryTerms(userId: string, input: unknown) {
+    const seller = await this.requireSeller(userId);
+    const body = (input ?? {}) as Record<string, unknown>;
+
+    const deliveryFeePaise = optionalPaise(body.deliveryFeePaise);
+    if (deliveryFeePaise === INVALID || (deliveryFeePaise !== null && deliveryFeePaise < 0)) {
+      throw new BadRequestError(
+        'INVALID_DELIVERY_FEE',
+        'A delivery charge is a whole number of paise, or nothing at all to use ours.',
+      );
+    }
+
+    const freeAbovePaise = optionalPaise(body.freeAbovePaise);
+    if (freeAbovePaise === INVALID || (freeAbovePaise !== null && freeAbovePaise <= 0)) {
+      throw new BadRequestError(
+        'INVALID_FREE_ABOVE',
+        'Free delivery above nil would be free delivery always — set the charge to zero instead.',
+      );
+    }
+
+    /**
+     * A threshold with no charge behind it decides nothing: delivery would
+     * fall back to the platform's rates, and the number the seller typed
+     * would quietly do nothing at all.
+     */
+    if (deliveryFeePaise === null && freeAbovePaise !== null) {
+      throw new BadRequestError(
+        'FREE_ABOVE_WITHOUT_FEE',
+        'Set your own delivery charge first, or that threshold changes nothing.',
+      );
+    }
+
+    const saved = await this.repository.setDeliveryTerms(seller.id, {
+      deliveryFeePaise,
+      freeAbovePaise,
+    });
+    if (saved === null) throw new NotFoundError('SELLER_NOT_FOUND', 'No such seller.');
+
+    return {
+      deliveryFeePaise: saved.deliveryFeePaise === null ? null : Number(saved.deliveryFeePaise),
+      freeAbovePaise: saved.freeAbovePaise === null ? null : Number(saved.freeAbovePaise),
+    };
+  }
+
+  /**
+   * A seller's terms for one product.
+   *
+   * He prices a product the platform already lists; he does not invent one.
+   * Letting sellers create products is how the same bag of cement ends up in
+   * the catalogue forty times with forty spellings, and nothing can be
+   * compared.
+   */
+  async saveOffer(userId: string, input: unknown) {
+    const seller = await this.requireSeller(userId);
+    const body = (input ?? {}) as Record<string, unknown>;
+
+    const skuId = typeof body.skuId === 'string' ? body.skuId : '';
+    const [product] = await this.repository.findProducts(skuId === '' ? [] : [skuId]);
+
+    if (!product) {
+      throw new NotFoundError('SKU_NOT_FOUND', 'No such product in the catalogue.');
+    }
+
+    const pricePaise = wholePaise(body.pricePaise);
+    if (pricePaise === null || pricePaise <= 0) {
+      throw new BadRequestError('INVALID_PRICE', 'A price is a whole number of paise above nil.');
+    }
+
+    const mrpPaise = body.mrpPaise === undefined || body.mrpPaise === null
+      ? null
+      : wholePaise(body.mrpPaise);
+    if (body.mrpPaise !== undefined && body.mrpPaise !== null && mrpPaise === null) {
+      throw new BadRequestError('INVALID_MRP', 'An MRP is a whole number of paise.');
+    }
+
+    /**
+     * An MRP below the price would render as a struck-through number smaller
+     * than what is being charged — a discount claim that reads as a markup.
+     */
+    if (mrpPaise !== null && mrpPaise < pricePaise) {
+      throw new BadRequestError(
+        'MRP_BELOW_PRICE',
+        'The MRP cannot be lower than the price you are charging.',
+      );
+    }
+
+    const minOrderQty = wholePaise(body.minOrderQty) ?? 1;
+    if (minOrderQty < 1) {
+      throw new BadRequestError('INVALID_MINIMUM', 'A minimum order is at least one.');
+    }
+
+    return this.repository.saveOffer({
+      sellerId: seller.id,
+      skuId: product.id,
+      pricePaise,
+      mrpPaise,
+      inStock: body.inStock !== false,
+      minOrderQty,
+      isActive: body.isActive !== false,
+    });
+  }
+
+  /** Every seller, for the console. */
+  async listSellers() {
+    const rows = await this.repository.listSellers();
+
+    return rows.map((row) => ({
+      ...row,
+      createdAt: row.createdAt.toISOString(),
+      /**
+       * Said here rather than worked out in the browser, so the console and
+       * the seller's own screen cannot disagree about whether he is trading.
+       */
+      canSell: row.status === 'active' && row.commissionBp !== null && row.pincodeCount > 0,
+    }));
+  }
+
+  /**
+   * What the platform keeps from this seller. An admin's decision, not his.
+   *
+   * Nothing can be sold until this is set — see the order service, which
+   * refuses rather than defaulting to a rate nobody agreed to.
+   */
+  async setCommission(sellerId: string, input: unknown) {
+    const commissionBp = wholePaise((input as { commissionBp?: unknown })?.commissionBp);
+
+    if (commissionBp === null || commissionBp < 0 || commissionBp > 10_000) {
+      throw new BadRequestError(
+        'INVALID_COMMISSION',
+        'A commission is between 0 and 10000 basis points — 250 is 2.5%.',
+      );
+    }
+
+    const saved = await this.repository.setCommission(sellerId, commissionBp);
+    if (saved === null) throw new NotFoundError('SELLER_NOT_FOUND', 'No such seller.');
+
+    return saved;
+  }
+}
+
+/** Money and counts are whole numbers here, never a string or a fraction. */
+function wholePaise(value: unknown): number | null {
+  return typeof value === 'number' && Number.isInteger(value) ? value : null;
+}
+
+/**
+ * Told apart from a missing one: absent means "use the platform's", and a
+ * malformed value is a mistake worth refusing rather than reading as absent.
+ */
+const INVALID = Symbol('invalid');
+
+function optionalPaise(value: unknown): number | null | typeof INVALID {
+  if (value === undefined || value === null) return null;
+  return typeof value === 'number' && Number.isInteger(value) ? value : INVALID;
 }

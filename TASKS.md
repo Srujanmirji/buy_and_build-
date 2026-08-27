@@ -22,13 +22,11 @@ part — a list without one just becomes a pile.
    application cannot actually be verified. Needs a storage decision (S3,
    Cloudflare R2) before it is worth building.
 
-3. **[ ] Decide what seller approval grants.** An admin can now approve,
-   reject or ask for more, and the applicant sees the outcome and the reason.
-   Approval currently grants nothing, because there is nothing to grant: any
-   signed-in account can already post a listing or a business, and listings are
-   moderated one by one. Either selling becomes gated on an approved
-   application, or approval becomes a verification badge. That is a product
-   decision for the client, not one to invent in code.
+3. **[x] Decide what seller approval grants.** _Answered by the materials
+   marketplace below:_ an approved application creates a seller, and a seller
+   is the only thing that can register pincodes and post material offers.
+   Nobody else can. Posting a property or a business stays open to any signed-in
+   account, and is still moderated after the fact.
 
 4. **[ ] Premium actually being sold.** The price and the on/off switch are
    admin-controlled, the offer renders from the database, and contact reveal —
@@ -55,6 +53,34 @@ part — a list without one just becomes a pile.
 
 
 ---
+
+## Materials become a marketplace
+
+The client's model, given 2026-08-27: sellers register the pincodes they can
+serve, the **buyer's** location decides which sellers they see, and each seller
+sets his own price and delivery charge against a different commission. Several
+sellers may serve one pincode — it is not exclusive.
+
+That replaces how materials work rather than adding to them. Today the whole of
+materials is twelve rows in `catalogue.skus` at one national price, and no
+order has ever carried a commission.
+
+Decided: **one product list** with sellers attaching offers to it; **one seller
+per cart** for now; and the seller is **paid directly** with only the commission
+reaching the platform.
+
+The numbered work is [backend/TASKS-backend.md § 11](backend/TASKS-backend.md).
+What is needed from the client before any of it shows a buyer anything:
+
+- [ ] **The first sellers** — names, GSTINs, and the pincodes each one serves.
+      Until one exists, a buyer in every pincode sees an empty shop.
+- [ ] **The commission rate**, per seller or as a default. Nothing can be billed
+      until somebody says what the cut is.
+- [ ] **Who owns the existing twelve materials.** They become the first
+      products; either a seller owns them or they stay the platform's.
+- [ ] **Razorpay linked accounts.** Paying sellers directly needs the merchant
+      KYC below *and* each seller's own KYC with Razorpay. Two lead times, and
+      the second one repeats per seller.
 
 ## Waiting on the client, not on code
 
@@ -304,6 +330,34 @@ Not scheduled, but real, and easier to fix now than after launch.
 - [ ] **GST rates need confirming.** Cement is seeded at 28% and everything
       else at 18%. Those are my reading of the slabs, not the client's — and
       they decide what every customer is charged.
+- [x] **The test suite tells the truth again.** `pnpm test` at the root exited
+      1 while reporting 300 passes, which teaches everybody to ignore it. The
+      cause was a real defect rather than a test problem: `SellerPage` fetched
+      the existing application with `.then()` and no `.catch`, so an unreachable
+      server became an unhandled rejection **and the page quietly showed a
+      blank form** — inviting a second application from somebody who had
+      already sent one, which is the exact thing that fetch exists to prevent.
+      It now says it could not check, on the landing as well as in the wizard,
+      because the landing is where the button is.
+
+- [x] **The seller status screen told applicants nothing, or told them a
+      fiction.** It switched on `under_review`, `personal_approved` and
+      `full_approved` — words the API has never sent. Its vocabulary is
+      `submitted`, `identity_review`, `professional_review`, `approved` and so
+      on; only two overlapped, and a cast in SellerPage hid the drift. So an
+      **approved applicant saw an empty card**: no icon, no heading, no
+      explanation, every branch false.
+      Three inventions went with it. Anybody asked for more information was
+      told their GST certificate was blurry — hard-coded, whatever the reviewer
+      had actually written, which sent people to fix a document that was never
+      the problem while the real note sat unread in the payload. A missing
+      reference number rendered as `BNB-SELLER-2026-8891` and a missing date as
+      `Oct 24, 2026`. And a **"Dev Status Preview Simulator"** shipped to real
+      applicants, letting them change their own displayed application status.
+      One mapping from the server's words now, tested against every status the
+      API can send, with an unknown one reading as "under review" rather than
+      as a blank screen. The local union was corrected rather than cast over.
+
 - [ ] **Error reporting is first-party only.** A crash now reaches the server
       log, which is enough to know it happened. It is not enough to group,
       alert on, or see a release trend — `reportClientError` is the seam Sentry

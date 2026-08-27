@@ -99,6 +99,41 @@
       "when": 1787394963828,
       "tag": "0013_support_tickets",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1787806031453,
+      "tag": "0014_sellers",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1787806779829,
+      "tag": "0015_catalogue_offers",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1787807559122,
+      "tag": "0016_order_commission",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1787808460448,
+      "tag": "0017_seller_delivery_terms",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1787809255473,
+      "tag": "0018_payout_ledger",
+      "breakpoints": true
     }
   ]
 }

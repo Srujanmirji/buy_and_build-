@@ -12,9 +12,9 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-import { skus } from '../catalogue/catalogue.schema.js';
+import { offers, skus } from '../catalogue/catalogue.schema.js';
 import { pincodes } from '../geo/geo.schema.js';
-import { users } from '../identity/identity.schema.js';
+import { sellers, users } from '../identity/identity.schema.js';
 
 export const ordersSchema = pgSchema('orders');
 
@@ -71,6 +71,16 @@ export const orders = ordersSchema.table(
       .references(() => pincodes.pincode),
     deliveryAddress: text('delivery_address').notNull(),
     deliverySlot: text('delivery_slot').notNull(),
+
+    /**
+     * Whose order this is, because a cart holds one seller at a time.
+     *
+     * Kept on the order as well as on every line: every payout question starts
+     * with "which orders were mine", and answering it by joining through the
+     * lines and hoping they agree is how a seller gets paid for somebody
+     * else's cement. Null is the platform's own stock.
+     */
+    sellerId: uuid('seller_id').references(() => sellers.id),
 
     subtotalPaise: bigint('subtotal_paise', { mode: 'bigint' }).notNull(),
     gstPaise: bigint('gst_paise', { mode: 'bigint' }).notNull(),
@@ -137,6 +147,18 @@ export const orderItems = ordersSchema.table(
     skuId: uuid('sku_id')
       .notNull()
       .references(() => skus.id),
+    /**
+     * Whose terms were bought, not just what.
+     *
+     * The product alone cannot say which price was agreed to once more than
+     * one seller stocks it, so the request names the offer and this records
+     * which one billed.
+     */
+    offerId: uuid('offer_id')
+      .notNull()
+      .references(() => offers.id),
+    /** Null for the platform's own stock, which owes nobody. */
+    sellerId: uuid('seller_id').references(() => sellers.id),
 
     skuCode: text('sku_code').notNull(),
     name: text('name').notNull(),
@@ -146,6 +168,21 @@ export const orderItems = ordersSchema.table(
     quantity: integer('quantity').notNull(),
     lineSubtotalPaise: bigint('line_subtotal_paise', { mode: 'bigint' }).notNull(),
     lineGstPaise: bigint('line_gst_paise', { mode: 'bigint' }).notNull(),
+    /**
+     * The platform's cut, snapshotted exactly as the GST rate is.
+     *
+     * A seller's rate will change. When it does it must apply to the next
+     * order and never rewrite one already placed — a seller who is told he
+     * earned one figure last month and a different one today has no reason to
+     * believe either.
+     *
+     * Zero on the platform's own stock: there is no commission on selling to
+     * yourself.
+     */
+    commissionBp: smallint('commission_bp').notNull().default(0),
+    commissionPaise: bigint('commission_paise', { mode: 'bigint' })
+      .notNull()
+      .default(sql`0`),
   },
   (table) => [
     check('order_items_quantity_check', sql`${table.quantity} > 0`),
@@ -155,6 +192,17 @@ export const orderItems = ordersSchema.table(
       'order_items_line_subtotal_is_price_times_quantity',
       sql`${table.lineSubtotalPaise} = ${table.unitPricePaise} * ${table.quantity}`,
     ),
+    check('order_items_commission_bp_check', sql`${table.commissionBp} between 0 and 10000`),
+    /**
+     * The platform cannot keep more than the goods were sold for. Not the
+     * exact arithmetic — that is rounded per line in the service — but it is
+     * the bound that catches a rate applied to the wrong number.
+     */
+    check(
+      'order_items_commission_within_line',
+      sql`${table.commissionPaise} between 0 and ${table.lineSubtotalPaise}`,
+    ),
+    index('order_items_by_seller_idx').on(table.sellerId),
     index('order_items_by_order_idx').on(table.orderId),
   ],
 );

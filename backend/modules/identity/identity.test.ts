@@ -20,6 +20,7 @@ const user: IdentityUser = {
   fullName: null,
   id: '11111111-1111-1111-1111-111111111111',
   isOnboarded: false,
+  pincode: null,
   phone: '+919845012345',
   role: 'buyer',
 };
@@ -153,6 +154,7 @@ test('verification route sets a secure opaque session cookie', async () => {
             fullName: null,
             role: 'buyer',
             isOnboarded: false,
+            pincode: null,
           },
         },
         sessionToken: 'opaque-session-token',
@@ -268,7 +270,8 @@ function buildProfileService(overrides: Record<string, unknown> = {}) {
   const repository = {
     async findUserBySessionToken() {
       return { id: 'user-1', role: 'buyer', disabledAt: null, isOnboarded: true,
-               phone: '+919845012345', fullName: 'Srujan', buyerRole: null };
+               phone: '+919845012345', fullName: 'Srujan', buyerRole: null,
+               pincode: '580030' };
     },
     async findProfile() {
       return stored;
@@ -313,6 +316,7 @@ test('the profile cannot be used to change phone, role or onboarding status', as
     phone: '+919999999999',
     role: 'admin',
     isOnboarded: false,
+    pincode: null,
   } as never);
 
   const patch = seen.patch as Record<string, unknown>;

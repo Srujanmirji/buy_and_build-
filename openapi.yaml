@@ -930,6 +930,269 @@ paths:
                     nullable: true
         '401':
           $ref: '#/components/responses/Unauthenticated'
+  /v1/seller/me:
+    get:
+      operationId: getSellerWorkspace
+      summary: The signed-in seller, what he sells and where he delivers
+      description: >-
+        Being signed in is not being a seller. Approval of an application is
+        what creates the seller, and only a seller can price goods or name
+        delivery areas.
+      tags: [seller]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The seller, his pincodes and his offers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerWorkspace'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/seller/products:
+    get:
+      operationId: listProductsForSeller
+      summary: Everything a seller may put a price against
+      description: >-
+        Not the public catalogue, which returns one row per offer and hides any
+        product nobody stocks yet — precisely the product a new seller most
+        wants to be first to sell.
+      tags: [seller]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Every active product.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatalogueProduct'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/seller/pincodes:
+    put:
+      operationId: replaceSellerPincodes
+      summary: Where this seller can deliver
+      description: >-
+        The whole set every time. The seller is answering one question, and a
+        partial answer lets the two sides drift. A buyer sees a seller's goods
+        only if the seller has registered the buyer's pincode.
+      tags: [seller]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [pincodes]
+              properties:
+                pincodes:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: string
+                    pattern: '^[1-9][0-9]{5}$'
+      responses:
+        '200':
+          description: The pincodes now on file, duplicates folded.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pincodes]
+                properties:
+                  pincodes:
+                    type: array
+                    items: { type: string }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/seller/delivery:
+    put:
+      operationId: setSellerDeliveryTerms
+      summary: What this seller charges to deliver
+      description: >-
+        Sending nothing keeps the platform's own rates. Sending zero means this
+        seller delivers free — a different answer, and one that must not be
+        read as having said nothing, or his customers are billed the platform's
+        charge.
+
+
+        A free-above threshold needs a charge behind it. On its own it decides
+        nothing, because delivery would fall back to the platform's rates and
+        the number would quietly do nothing at all.
+      tags: [seller]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                deliveryFeePaise:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                  description: Whole paise. Zero is free delivery; null is ours.
+                freeAbovePaise:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                  description: Order value above which this seller delivers free.
+      responses:
+        '200':
+          description: The terms now on file.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deliveryFeePaise: { type: integer, nullable: true }
+                  freeAbovePaise: { type: integer, nullable: true }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/seller/offers:
+    post:
+      operationId: saveSellerOffer
+      summary: This seller's price for a product the platform lists
+      description: >-
+        A seller prices an existing product; he does not create one. Letting
+        sellers create products is how the same bag of cement ends up in the
+        catalogue many times over with many spellings, comparable to nothing.
+
+
+        Sending the same product twice updates the existing offer rather than
+        adding a second — one seller cannot hold two prices for one product.
+      tags: [seller]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveOfferRequest'
+      responses:
+        '201':
+          description: The offer, added or changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, skuId]
+                properties:
+                  id: { type: string, format: uuid }
+                  skuId: { type: string, format: uuid }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          description: No such product in the catalogue.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /v1/admin/sellers:
+    get:
+      operationId: listSellersForAdmin
+      summary: Every seller, and whether each is actually trading
+      description: >-
+        Carries the two counts that decide whether anything a seller lists can
+        be bought — where he delivers, and how much he has priced — so a quiet
+        seller can be diagnosed without opening him up.
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Every seller, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminSeller'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/admin/sellers/{sellerId}/commission:
+    patch:
+      operationId: setSellerCommission
+      summary: What the platform keeps from this seller
+      description: >-
+        An admin's decision, not the seller's. Approval creates the seller and
+        this names the rate afterwards; nothing can be sold until it is set,
+        because there would be no answer to what the platform kept.
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      parameters:
+        - name: sellerId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [commissionBp]
+              properties:
+                commissionBp:
+                  type: integer
+                  minimum: 0
+                  maximum: 10000
+                  description: Basis points. 250 is 2.5%; 0 is a rate too.
+      responses:
+        '200':
+          description: The seller, with the rate now on file.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, businessName]
+                properties:
+                  id: { type: string, format: uuid }
+                  businessName: { type: string }
+                  commissionBp: { type: integer, nullable: true }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /v1/support/tickets:
     post:
       operationId: openSupportTicket
@@ -1384,13 +1647,38 @@ paths:
       tags:
         - Orders
       operationId: listSkus
-      summary: The materials catalogue, with the prices the server will bill
+      summary: The materials catalogue, as it looks from one pincode
       description: >-
         Public. These are the only prices an order can be placed at — checkout
-        sends SKU ids and quantities, never amounts.
+        sends ids and quantities, never amounts.
+
+
+        What is on sale depends on where the buyer is. Sellers register the
+        pincodes they can deliver to, and only their offers appear to a buyer
+        in one of them; several sellers may serve the same pincode. Offers with
+        no seller are the platform's own stock and appear everywhere.
+
+
+        Without a pincode only the platform's own stock is returned, because
+        with no location there is no way to say which sellers can reach you. A
+        pincode nobody serves returns an empty list, which is the true answer.
+      parameters:
+        - name: pincode
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[1-9][0-9]{5}$'
+          description: The buyer's delivery pincode.
       responses:
+        '400':
+          description: The pincode is not a pincode.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '200':
-          description: Every active SKU.
+          description: Every offer that can reach this pincode.
           content:
             application/json:
               schema:
@@ -1793,6 +2081,13 @@ components:
             - contractor_pro
             - property_investor
             - service_seeker
+        pincode:
+          type: string
+          nullable: true
+          description: >-
+            Where this account said it is, from onboarding. What a buyer sees
+            in the materials catalogue depends on it, so it travels with the
+            session rather than being asked for again on every device.
             - null
         isOnboarded:
           type: boolean
@@ -2857,6 +3152,7 @@ components:
       additionalProperties: false
       required:
         - id
+        - offerId
         - skuCode
         - name
         - category
@@ -2873,6 +3169,22 @@ components:
         id:
           type: string
           format: uuid
+          description: The product. Several sellers may offer the same one.
+        offerId:
+          type: string
+          format: uuid
+          description: >-
+            One seller's terms for this product. This is what an order names,
+            because the product alone does not say whose price was agreed to.
+        sellerId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Null for the platform's own stock.
+        sellerName:
+          type: string
+          nullable: true
+          description: Who is selling it. Null for the platform's own stock.
         skuCode:
           type: string
         name:
@@ -2909,16 +3221,167 @@ components:
           nullable: true
           description: Null until somebody has rated it; never shown as zero stars.
 
-    PlaceOrderLine:
+    AdminSeller:
       type: object
       additionalProperties: false
       required:
+        - id
+        - businessName
+        - status
+        - pincodeCount
+        - offerCount
+        - canSell
+        - createdAt
+      properties:
+        id: { type: string, format: uuid }
+        businessName: { type: string }
+        gstin: { type: string, nullable: true }
+        status:
+          type: string
+          enum: [active, suspended]
+        commissionBp:
+          type: integer
+          nullable: true
+          description: Null until an admin sets it. Nothing sells until then.
+        pincodeCount: { type: integer }
+        offerCount: { type: integer }
+        canSell:
+          type: boolean
+          description: >-
+            Active, with a commission rate and somewhere to deliver. Decided on
+            the server so the console and the seller's own screen cannot
+            disagree about whether he is trading.
+        createdAt: { type: string, format: date-time }
+
+    CatalogueProduct:
+      type: object
+      additionalProperties: false
+      description: What a thing is, without a price. The price is an offer.
+      required: [id, skuCode, name, category, brand, unit, gstRateBp]
+      properties:
+        id: { type: string, format: uuid }
+        skuCode: { type: string }
+        name: { type: string }
+        category:
+          type: string
+          enum: [cement, steel, plywood, paints, electrical, plumbing, hardware, kitchen_bath]
+        brand: { type: string }
+        specification: { type: string }
+        unit: { type: string }
+        gstRateBp:
+          type: integer
+          description: Follows the goods, not the seller.
+
+    SellerWorkspace:
+      type: object
+      additionalProperties: false
+      required: [id, businessName, status, canSell, pincodes, offers]
+      properties:
+        id: { type: string, format: uuid }
+        businessName: { type: string }
+        status:
+          type: string
+          enum: [active, suspended]
+        commissionBp:
+          type: integer
+          nullable: true
+          description: >-
+            What the platform keeps, in basis points. Null until an admin sets
+            it, and nothing can be sold until then.
+        deliveryFeePaise:
+          type: integer
+          nullable: true
+          description: >-
+            This seller's own delivery charge. Null means the platform's rates
+            apply; zero means he delivers free, which is a different answer.
+        freeAbovePaise:
+          type: integer
+          nullable: true
+        canSell:
+          type: boolean
+          description: >-
+            Whether anything he lists can actually be bought — a rate is set
+            and he has registered at least one pincode. Said plainly, because
+            otherwise an empty shop looks like a broken site rather than a
+            missing setting.
+        pincodes:
+          type: array
+          items: { type: string }
+        offers:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerOffer'
+
+    SellerOffer:
+      type: object
+      additionalProperties: false
+      required:
+        - offerId
         - skuId
-        - quantity
+        - skuCode
+        - name
+        - brand
+        - unit
+        - gstRateBp
+        - pricePaise
+        - inStock
+        - minOrderQty
+        - isActive
+      properties:
+        offerId: { type: string, format: uuid }
+        skuId: { type: string, format: uuid }
+        skuCode: { type: string }
+        name: { type: string }
+        brand: { type: string }
+        unit: { type: string }
+        gstRateBp:
+          type: integer
+          description: The product's, not the seller's. Tax follows the goods.
+        pricePaise: { type: integer }
+        mrpPaise: { type: integer, nullable: true }
+        inStock: { type: boolean }
+        minOrderQty: { type: integer }
+        isActive: { type: boolean }
+
+    SaveOfferRequest:
+      type: object
+      additionalProperties: false
+      required: [skuId, pricePaise]
       properties:
         skuId:
           type: string
           format: uuid
+          description: A product the platform already lists.
+        pricePaise:
+          type: integer
+          minimum: 1
+          description: Whole paise. What this seller charges, before GST.
+        mrpPaise:
+          type: integer
+          nullable: true
+          description: >-
+            The struck-through number. Never below the price — that would read
+            as a discount and render as a markup.
+        inStock: { type: boolean, default: true }
+        minOrderQty: { type: integer, minimum: 1, default: 1 }
+        isActive: { type: boolean, default: true }
+
+    PlaceOrderLine:
+      type: object
+      additionalProperties: false
+      description: >-
+        Names the offer, not the product. Once more than one seller stocks the
+        same bag of cement, the product alone cannot say whose price was agreed
+        to — and a server that guessed would bill one seller's price for
+        another's goods.
+      required:
+        - offerId
+        - quantity
+      properties:
+        offerId:
+          type: string
+          format: uuid
+          description: From the catalogue, which returns one per seller.
         quantity:
           type: integer
           minimum: 1
@@ -2999,6 +3462,7 @@ components:
       additionalProperties: false
       required:
         - skuId
+        - offerId
         - skuCode
         - name
         - unit
@@ -3009,9 +3473,13 @@ components:
         - lineGstPaise
       description: >-
         A line as billed. Every field but skuId and quantity is a snapshot taken
-        when the order was placed, so repricing the catalogue never alters it.
+        when the order was placed, so repricing the catalogue never alters it —
+        the seller's commission rate included.
       properties:
         skuId:
+          type: string
+          format: uuid
+        offerId:
           type: string
           format: uuid
         skuCode:
@@ -3059,6 +3527,12 @@ components:
         status:
           type: string
           enum: [placed, confirmed, dispatched, delivered, cancelled]
+        sellerName:
+          type: string
+          nullable: true
+          description: >-
+            Who sold it. One seller per order, because delivery is priced per
+            seller. Null for the platform's own stock.
         items:
           type: array
           items:

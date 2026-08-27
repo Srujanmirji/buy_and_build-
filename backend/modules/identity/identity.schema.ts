@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   check,
   customType,
@@ -7,6 +8,7 @@ import {
   inet,
   jsonb,
   pgSchema,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -42,6 +44,13 @@ export const applicationStatus = identitySchema.enum('application_status', [
   'temporarily_suspended',
   'reverification_required',
 ]);
+
+/**
+ * A seller is active or it is not. There is no draft: a seller row only exists
+ * because an application was approved, and the application carries its own
+ * history of how it got there.
+ */
+export const sellerStatus = identitySchema.enum('seller_status', ['active', 'suspended']);
 
 export const agentType = identitySchema.enum('agent_type', [
   'independent_agent',
@@ -279,5 +288,105 @@ export const sellerApplications = identitySchema.table(
       table.status,
       table.submittedAt.desc().nullsFirst(),
     ),
+  ],
+);
+
+/**
+ * A seller, as opposed to an application to become one.
+ *
+ * This is what approval grants. Before it existed, approving an application
+ * changed a status and nothing else — any signed-in account could already post
+ * a property or a business, so there was nothing for approval to give. A seller
+ * row is the thing that may register the pincodes it serves and put materials
+ * up for sale; nobody without one can.
+ *
+ * One per account. A person selling cement and renting flats is one seller with
+ * one commission rate, not two accounts.
+ */
+export const sellers = identitySchema.table(
+  'sellers',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .unique()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    /**
+     * The application this came from, kept so a seller can always be traced
+     * back to the documents and the admin who approved them.
+     */
+    applicationId: uuid('application_id')
+      .notNull()
+      .references(() => sellerApplications.id, { onDelete: 'restrict' }),
+    businessName: text('business_name').notNull(),
+    gstin: text('gstin'),
+    status: sellerStatus('status').notNull().default('active'),
+    /**
+     * The platform's cut, in basis points — 250 is 2.5%.
+     *
+     * Null until an admin sets it, and deliberately not defaulted: a rate
+     * invented in a schema file is a number that quietly bills real people. A
+     * seller with no rate may exist and may register pincodes, but cannot sell,
+     * because there would be no answer to what the platform kept.
+     */
+    commissionBp: smallint('commission_bp'),
+    /**
+     * What this seller charges to deliver, and what he delivers free above.
+     *
+     * On the seller rather than on each offer, because an order carries one
+     * seller and must therefore have one delivery charge. Terms per product
+     * would let a basket of two of his own products disagree with itself, and
+     * something would have to pick — which is the kind of silent choice that
+     * ends up on somebody's invoice.
+     *
+     * Null means the platform's own `geo.delivery_rates` still applies. Free
+     * delivery is zero, which is a different answer from having no terms.
+     */
+    deliveryFeePaise: bigint('delivery_fee_paise', { mode: 'bigint' }),
+    freeAbovePaise: bigint('free_above_paise', { mode: 'bigint' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      'sellers_delivery_fee_check',
+      sql`${table.deliveryFeePaise} is null or ${table.deliveryFeePaise} >= 0`,
+    ),
+    check(
+      'sellers_free_above_check',
+      sql`${table.freeAbovePaise} is null or ${table.freeAbovePaise} > 0`,
+    ),
+    // A rate over 100% would pay the platform more than the customer paid.
+    check(
+      'sellers_commission_bp_check',
+      sql`${table.commissionBp} is null or ${table.commissionBp} between 0 and 10000`,
+    ),
+    check('sellers_gstin_check', sql`${table.gstin} is null or length(${table.gstin}) = 15`),
+    index('sellers_status_idx').on(table.status),
+  ],
+);
+
+/**
+ * Where a seller can deliver.
+ *
+ * The buyer's location decides what they see, and this is the other half of
+ * that: a seller registers the pincodes he can serve, and a materials search
+ * from a pincode returns only sellers listed against it. Several sellers may
+ * serve the same pincode — it is not exclusive.
+ */
+export const sellerPincodes = identitySchema.table(
+  'seller_pincodes',
+  {
+    sellerId: uuid('seller_id')
+      .notNull()
+      .references(() => sellers.id, { onDelete: 'cascade' }),
+    pincode: text('pincode').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.sellerId, table.pincode] }),
+    check('seller_pincodes_pincode_check', sql`${table.pincode} ~ '^[1-9][0-9]{5}$'`),
+    // Every materials browse starts here: which sellers serve this pincode.
+    index('seller_pincodes_pincode_idx').on(table.pincode),
   ],
 );

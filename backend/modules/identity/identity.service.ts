@@ -200,6 +200,7 @@ export class IdentityService {
           fullName: user.fullName,
           role: user.role,
           ...(user.buyerRole ? { buyerRole: user.buyerRole } : {}),
+          pincode: user.pincode,
           isOnboarded: user.isOnboarded,
         },
       },
@@ -246,6 +247,7 @@ export class IdentityService {
         fullName: user.fullName,
         role: user.role,
         ...(user.buyerRole ? { buyerRole: user.buyerRole } : {}),
+        pincode: user.pincode,
         isOnboarded: user.isOnboarded,
       },
     };

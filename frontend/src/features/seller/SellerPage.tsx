@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { SellerOnboardingLanding } from './components/SellerOnboardingLanding';
 import { SellerWizardLayout } from './components/SellerWizardLayout';
 import { AccountStep } from './components/steps/AccountStep';
@@ -28,6 +28,16 @@ export function SellerPage() {
   const [application, setApplication] = useState<SellerApplication>(EMPTY_SELLER_APPLICATION);
   const [isSavedNoticeOpen, setIsSavedNoticeOpen] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [couldNotCheck, setCouldNotCheck] = useState(false);
+  /**
+   * Read from the server's own answer rather than from `application.status`.
+   *
+   * That field is cast into this feature's local union, which still says
+   * `full_approved` where the API says `approved` — so a comparison against it
+   * is a comparison the types insist can never be true. Worth reconciling; not
+   * worth building a link on top of in the meantime.
+   */
+  const [isApprovedSeller, setIsApprovedSeller] = useState(false);
 
   // An application already sent should be shown as sent, not offered as a
   // blank form the applicant fills in a second time.
@@ -38,17 +48,33 @@ export function SellerPage() {
 
     let isCurrent = true;
 
-    void fetchMySellerApplication().then((existing) => {
-      if (!isCurrent || existing === null) return;
+    void fetchMySellerApplication()
+      .then((existing) => {
+        if (!isCurrent) return;
+        setCouldNotCheck(false);
+        if (existing === null) return;
 
-      setApplication((prev) => ({
-        ...prev,
-        referenceId: existing.referenceNumber,
-        status: existing.status as SellerApplication['status'],
-        submittedAt: existing.submittedAt ?? undefined,
-        reviewNotes: existing.reviewerFeedback ?? undefined,
-      }));
-    });
+        setIsApprovedSeller(existing.status === 'approved');
+
+        setApplication((prev) => ({
+          ...prev,
+          referenceId: existing.referenceNumber,
+          status: existing.status as SellerApplication['status'],
+          submittedAt: existing.submittedAt ?? undefined,
+          reviewNotes: existing.reviewerFeedback ?? undefined,
+        }));
+      })
+      /**
+       * An unreachable server is not "you have never applied".
+       *
+       * Without this the rejection went unhandled and the page quietly showed
+       * a blank form — which is the very thing the comment above says this
+       * fetch exists to prevent. Saying so beats letting somebody fill in an
+       * application they have already sent.
+       */
+      .catch(() => {
+        if (isCurrent) setCouldNotCheck(true);
+      });
 
     return () => {
       isCurrent = false;
@@ -125,12 +151,49 @@ export function SellerPage() {
     return Math.max(1, current - 1);
   };
 
+  /**
+   * Shown on the landing as well as in the wizard.
+   *
+   * The landing is where somebody presses "Start seller application" — which
+   * is precisely where being unable to tell whether they already have one
+   * matters.
+   */
+  const couldNotCheckNotice = couldNotCheck ? (
+    <div
+      role="status"
+      className="mb-4 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-sm font-bold"
+    >
+      We could not check whether you have already applied. If you have, please do not send a second
+      application — refresh and try again.
+    </div>
+  ) : null;
+
+  /**
+   * Shown only once an application has actually been approved.
+   *
+   * Offering it to everybody would be a link most visitors follow to be told
+   * they are not a seller — a dead control dressed as a next step.
+   */
+  const approvedSellerLink =
+    isApprovedSeller ? (
+      <div className="mb-4 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-sm">
+        <p className="font-bold text-emerald-900">You are approved to sell.</p>
+        <Link to="/seller/materials" className="font-bold text-emerald-800 underline">
+          Set your prices and delivery areas →
+        </Link>
+      </div>
+    ) : null;
+
   if (!isWizardActive) {
     return (
-      <SellerOnboardingLanding
-        onStartSelling={handleStartSelling}
-        onContinueApplication={handleContinueApplication}
-      />
+      <>
+        {couldNotCheckNotice}
+        {approvedSellerLink}
+        <SellerOnboardingLanding
+          onStartSelling={handleStartSelling}
+          onContinueApplication={handleContinueApplication}
+        />
+      </>
     );
   }
 
@@ -223,6 +286,9 @@ export function SellerPage() {
           onSaveDraft={handleSaveDraft}
         />
       )}
+
+      {couldNotCheckNotice}
+      {approvedSellerLink}
 
       {/* Step 6: Review Application */}
       {submitError && (

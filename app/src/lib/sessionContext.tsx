@@ -3,7 +3,12 @@ import type { ReactNode } from 'react';
 import { zSessionUser } from '@buybuild/contracts/schemas';
 import type { SessionUser } from '@buybuild/contracts/types';
 import { apiRequest, parsedWith } from './api';
-import { clearSessionToken, readSessionToken, saveSessionToken } from './session';
+import {
+  clearSessionToken,
+  onSessionCleared,
+  readSessionToken,
+  saveSessionToken,
+} from './session';
 
 /**
  * Who is signed in, for the whole app.
@@ -21,6 +26,11 @@ interface SessionValue {
   user: SessionUser | null;
   isRestoring: boolean;
   signIn: (token: string, user: SessionUser) => Promise<void>;
+  /**
+   * The same person, newly changed — finishing onboarding, editing a profile.
+   * Separate from `signIn` because no token changes hands.
+   */
+  setUser: (user: SessionUser) => void;
   signOut: () => Promise<void>;
 }
 
@@ -29,6 +39,19 @@ const SessionContext = createContext<SessionValue | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [isRestoring, setIsRestoring] = useState(true);
+
+  /**
+   * A 401 anywhere signs the user out here too.
+   *
+   * `apiRequest` deletes the token the moment the server refuses it, and
+   * before this the person on screen stayed signed in against a token that no
+   * longer existed — an account page rendering their name over requests that
+   * all failed. Signing out is now one event, wherever it starts.
+   */
+  useEffect(() => {
+    onSessionCleared(() => setUser(null));
+    return () => onSessionCleared(null);
+  }, []);
 
   useEffect(() => {
     let isCurrent = true;
@@ -69,13 +92,28 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setUser(signedIn);
   }, []);
 
+  /**
+   * Revoked on the server, not just forgotten on the phone.
+   *
+   * Deleting the token locally leaves it working for anyone who has a copy of
+   * it — which is exactly the bug the website shipped with, where signing out
+   * navigated away and pressing back put you straight back in. If the request
+   * cannot be made the token still goes: a phone with no signal must be able
+   * to sign out, and the session expires on its own.
+   */
   const signOut = useCallback(async () => {
+    try {
+      await apiRequest('/v1/auth/logout', () => null, { method: 'POST' });
+    } catch {
+      // Already refused, or unreachable. Either way, stop holding it.
+    }
+
     await clearSessionToken();
     setUser(null);
   }, []);
 
   const value = useMemo(
-    () => ({ user, isRestoring, signIn, signOut }),
+    () => ({ user, isRestoring, signIn, setUser, signOut }),
     [user, isRestoring, signIn, signOut],
   );
 
