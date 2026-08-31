@@ -20,3 +20,6 @@ app/android/*
 !app/android/README.md
 app/ios/*
 !app/ios/README.md
+
+# graphify knowledge graph — rebuildable from the repo with /graphify .
+graphify-out/
