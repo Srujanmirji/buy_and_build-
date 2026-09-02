@@ -23,3 +23,6 @@ app/ios/*
 
 # graphify knowledge graph — rebuildable from the repo with /graphify .
 graphify-out/
+
+# Competitor research workbooks — desk research, not source. See docs/research/README.md
+docs/research/*.xlsx

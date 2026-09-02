@@ -329,7 +329,19 @@ Not scheduled, but real, and easier to fix now than after launch.
       a feature.
 - [ ] **GST rates need confirming.** Cement is seeded at 28% and everything
       else at 18%. Those are my reading of the slabs, not the client's — and
-      they decide what every customer is charged.
+      they decide what every customer is charged. The competitor research in
+      `docs/research/` carries no GST or HSN data, so it does not help here.
+
+- [ ] **Competitor pricing exists, and must not be used to price anything.**
+      Two research workbooks in `docs/research/` cover ~21 Indian platforms.
+      They are AI desk research, not a crawl: the two files give the same JSW
+      rebar two different prices on the same day, both marked OBSERVED, and the
+      page they cite shows no price publicly at all. One of them says so about
+      itself and leaves prices blank where they were not visible; the other
+      fills every one in.
+      Useful for the category taxonomy and as a sanity check on our own numbers
+      — our cement at ₹380/bag sits inside their observed ₹375–₹395. Nothing in
+      them may reach `catalogue.skus`. See `docs/research/README.md`.
 - [x] **The test suite tells the truth again.** `pnpm test` at the root exited
       1 while reporting 300 passes, which teaches everybody to ignore it. The
       cause was a real defect rather than a test problem: `SellerPage` fetched
