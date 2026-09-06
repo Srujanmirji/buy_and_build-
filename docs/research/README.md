@@ -59,9 +59,14 @@ edit. Not for prices, not for categories, and not as a direct import.
 
 ## What these are good for
 
-- **The category taxonomy.** `CATEGORY_MASTER` (49 rows in A, 33 in B) and
-  `MATERIAL_TAXONOMY` are a usable tree of Indian construction materials. This is the
-  reusable part, and the reason to keep the files at all.
+- **Product names, brands and specifications** — from C, which is the only workbook
+  with enough of them to matter. See above.
+
+  `CATEGORY_MASTER` is **not** a taxonomy, despite its name and despite an earlier
+  version of this note saying so. Its 49 rows in A are seven competitors by seven
+  depth levels: one single path traced per competitor from their homepage down to one
+  leaf. It shows how each of them nests their menus. It is not a category tree and
+  cannot be adopted as one.
 - **A sanity check on our own prices.** Our seeded cement is ₹380/bag against their
   observed ₹375–₹395; our steel ₹54/kg against ₹48–₹53. Ours look sane. That is worth
   knowing and is all this is worth.
