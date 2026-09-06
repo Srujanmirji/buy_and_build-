@@ -4,6 +4,7 @@ import { Router } from 'express';
 import { BadRequestError } from '../../src/http/app-error.js';
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
+import type { CatalogueService } from '../catalogue/catalogue.service.js';
 import type { OrdersService } from './orders.service.js';
 
 type Orders = Pick<
@@ -11,13 +12,24 @@ type Orders = Pick<
   'catalogue' | 'confirmPayment' | 'findMine' | 'listMine' | 'place' | 'startPayment'
 >;
 type Identity = Pick<IdentityService, 'requireUser'>;
+type Catalogue = Pick<CatalogueService, 'categories'>;
 
-export function createOrdersRouter(orders: Orders, identity: Identity): Router {
+export function createOrdersRouter(
+  orders: Orders,
+  identity: Identity,
+  catalogue: Catalogue,
+): Router {
   const router = Router();
 
   // Public: the catalogue is what the materials page browses, signed in or not.
   router.get('/catalogue/skus', async (request, response) => {
     response.status(200).json(await orders.catalogue(request.query.pincode));
+  });
+
+  // Public for the same reason, and no longer a fixed list — the admin
+  // maintains it, so a client renders what it is given.
+  router.get('/catalogue/categories', async (_request, response) => {
+    response.status(200).json(await catalogue.categories());
   });
 
   router.post('/orders', async (request, response) => {

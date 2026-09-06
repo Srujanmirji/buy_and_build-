@@ -11,6 +11,7 @@ const sku = (over: Partial<Sku> = {}): Sku => ({
   skuCode: 'CEM-001',
   name: 'OPC 53 Grade Cement',
   category: 'cement',
+  categoryName: 'Cement & binders',
   brand: 'UltraTech',
   specification: '50 kg bag',
   pricePaise: 38_000,

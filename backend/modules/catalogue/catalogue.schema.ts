@@ -17,16 +17,39 @@ import { sellers } from '../identity/identity.schema.js';
 
 export const catalogueSchema = pgSchema('catalogue');
 
-export const skuCategory = catalogueSchema.enum('sku_category', [
-  'cement',
-  'steel',
-  'plywood',
-  'paints',
-  'electrical',
-  'plumbing',
-  'hardware',
-  'kitchen_bath',
-]);
+/**
+ * What the catalogue is organised by, as rows rather than an enum.
+ *
+ * This was a Postgres enum of eight values, which made every new category a
+ * migration and a deploy. The client maintains this list himself — he is the
+ * one entering the products — so a category he cannot add without an engineer
+ * is a category he does not get.
+ *
+ * The slug is the key because it is what already sits in `skus.category` and
+ * what the API has always sent. Keeping it means the eight existing values
+ * migrate as themselves and no client has to change how it reads a product.
+ */
+export const categories = catalogueSchema.table(
+  'categories',
+  {
+    slug: text('slug').primaryKey(),
+    name: text('name').notNull(),
+    /** The client's own order for the menu, not alphabetical. */
+    sortOrder: integer('sort_order').notNull().default(0),
+    /**
+     * Retired rather than deleted. Products reference a category, so deleting
+     * one would either orphan them or take them down with it.
+     */
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check('categories_slug_check', sql`${table.slug} ~ '^[a-z0-9_]{2,40}$'`),
+    check('categories_name_check', sql`length(btrim(${table.name})) between 2 and 60`),
+    index('categories_browse_idx').on(table.isActive, table.sortOrder),
+  ],
+);
 
 /**
  * What a material *is*. Not what it costs.
@@ -47,7 +70,9 @@ export const skus = catalogueSchema.table(
     id: uuid('id').defaultRandom().primaryKey(),
     skuCode: text('sku_code').notNull().unique(),
     name: text('name').notNull(),
-    category: skuCategory('category').notNull(),
+    category: text('category')
+      .notNull()
+      .references(() => categories.slug),
     brand: text('brand').notNull(),
     specification: text('specification').notNull().default(''),
     unit: text('unit').notNull(),

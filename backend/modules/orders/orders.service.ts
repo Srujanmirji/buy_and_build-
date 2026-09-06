@@ -116,6 +116,10 @@ function toSku(row: SkuRow): Sku {
     skuCode: row.skuCode,
     name: row.name,
     category: row.category,
+    // Sent with the product so a client renders what it is given, rather than
+    // keeping its own map of slugs to names that goes stale the moment the
+    // admin adds a category.
+    categoryName: row.categoryName,
     brand: row.brand,
     specification: row.specification,
     pricePaise: Number(row.pricePaise),

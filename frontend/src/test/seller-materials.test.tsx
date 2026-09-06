@@ -10,6 +10,7 @@ const CEMENT = {
   skuCode: 'mat-101',
   name: 'UltraTech Super Cement',
   category: 'cement' as const,
+  categoryName: 'Cement & binders',
   brand: 'UltraTech',
   specification: '50kg bag',
   unit: 'bag',

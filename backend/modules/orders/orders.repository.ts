@@ -1,7 +1,7 @@
 import { and, desc, eq, exists, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { offers, skus } from '../catalogue/catalogue.schema.js';
+import { categories, offers, skus } from '../catalogue/catalogue.schema.js';
 import { sellerPincodes, sellers } from '../identity/identity.schema.js';
 import { ledgerEntries } from '../payouts/payouts.schema.js';
 import { orderItems, orders } from './orders.schema.js';
@@ -87,6 +87,7 @@ const SKU_WITH_OFFER = {
   skuCode: skus.skuCode,
   name: skus.name,
   category: skus.category,
+  categoryName: categories.name,
   brand: skus.brand,
   specification: skus.specification,
   unit: skus.unit,
@@ -169,6 +170,7 @@ export class OrdersRepository {
       .select(SKU_WITH_OFFER)
       .from(skus)
       .innerJoin(offers, eq(offers.skuId, skus.id))
+      .innerJoin(categories, eq(categories.slug, skus.category))
       .leftJoin(sellers, eq(sellers.id, offers.sellerId))
       .where(and(eq(skus.isActive, true), eq(offers.isActive, true), servesThisBuyer))
       .orderBy(skus.category, skus.skuCode);
@@ -191,6 +193,7 @@ export class OrdersRepository {
       .select({ ...SKU_WITH_OFFER, commissionBp: sellers.commissionBp })
       .from(skus)
       .innerJoin(offers, eq(offers.skuId, skus.id))
+      .innerJoin(categories, eq(categories.slug, skus.category))
       .leftJoin(sellers, eq(sellers.id, offers.sellerId))
       .where(
         and(

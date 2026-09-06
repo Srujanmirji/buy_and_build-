@@ -11,8 +11,13 @@ import {
   zDeliveryArea,
   zKycApplication,
   zAdminSeller,
+  zAdminProduct,
+  zCategory,
 } from '@buybuild/contracts/schemas';
 import type {
+  AdminProduct,
+  Category,
+  SaveProductRequest,
   AdminSeller,
   AdminLedger,
   AdminUser,
@@ -283,4 +288,57 @@ export async function setSellerCommission(
   const parsed = zAdminSeller.partial().safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data as AdminSeller;
+}
+
+export async function fetchAdminCategories(): Promise<Category[]> {
+  const response = await fetch('/v1/admin/categories', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load categories.');
+
+  const parsed = zCategory.array().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** Sending a slug that already exists renames or reorders it rather than failing. */
+export async function saveCategory(input: {
+  slug: string;
+  name: string;
+  sortOrder?: number;
+  isActive?: boolean;
+}): Promise<Category> {
+  const response = await fetch('/v1/admin/categories', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not save the category.');
+
+  const parsed = zCategory.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export async function fetchAdminProducts(): Promise<AdminProduct[]> {
+  const response = await fetch('/v1/admin/products', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load products.');
+
+  const parsed = zAdminProduct.array().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** Omit `id` to create a product; send it to change one. */
+export async function saveProduct(input: SaveProductRequest): Promise<AdminProduct> {
+  const response = await fetch('/v1/admin/products', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not save the product.');
+
+  const parsed = zAdminProduct.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
 }

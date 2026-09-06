@@ -134,6 +134,13 @@
       "when": 1787809255473,
       "tag": "0018_payout_ledger",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1788723337427,
+      "tag": "0019_catalogue_categories",
+      "breakpoints": true
     }
   ]
 }

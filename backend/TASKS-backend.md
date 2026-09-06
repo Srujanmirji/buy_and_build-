@@ -502,12 +502,37 @@ missing and one of them decides whether money can move at all.
 
 ## 13. What the client will fill in himself
 
-- [ ] 13.1 Categories as a table rather than the eight-value Postgres enum, so
-      the client adds one without a migration. Blocks 13.2.
-- [ ] 13.2 An admin product screen: create, edit, remove. **Nothing writes to
-      `catalogue.skus` today** — no endpoint, no service, no repository; the
-      module is a single schema file and the twelve materials were inserted by
-      hand. This is the one thing standing between the client and his catalogue.
+- [x] 13.1 Categories are a table, not the eight-value Postgres enum. The
+      client adds one without a migration, which is the point — a category he
+      cannot add without an engineer is a category he does not get.
+      The slug stayed the key because `skus.category` already held it and the
+      API always sent it, so the eight migrate as themselves and no client
+      changes how it reads a product. Migration `0019` seeds them **before**
+      the foreign key is added — drizzle-kit wrote the conversion and the key
+      and nothing between, which would have made every existing product violate
+      it on the spot — and then seeds anything else already in use, so a value
+      the enum outgrew cannot fail the migration either.
+      _Products now carry `categoryName`, so the app's hard-coded slug-to-title
+      map is gone. It went stale the moment the admin could add a category: a
+      product in a new one rendered under `undefined`._
+- [x] 13.2 An admin product screen: create, edit, retire. **Nothing wrote to
+      `catalogue.skus` before this** — no endpoint, no service, no repository;
+      the module was a single schema file and the twelve materials were
+      inserted by hand.
+      Retired, never deleted: orders reference a product and an invoice from
+      March has to go on naming what was bought. The screen shows how many
+      sellers are pricing each one **before** the decision, because retiring a
+      product takes every live offer on it off sale.
+      GST is typed as a percentage and sent as basis points. `2800` in a box
+      labelled GST invites `28`, which the API would accept as 0.28% — a real
+      rate, and not the one meant. Same reason the commission field works this
+      way; the API cannot tell those two apart, so the screen has to.
+      Refused and tested: a category that does not exist, a SKU code another
+      product already holds, and a site-relative image address — the seeded
+      twelve store paths like `/ultratech.jpg` that resolve on the website and
+      are simply missing in the app, and a new product may not add another.
+      _Verified against the live database: 8 categories seeded, 12 products, no
+      orphans; a real product added and removed again._
 - [ ] 13.3 Brands as a list he picks from, if he agrees. Buyers browse
       category → brand → seller, and `brand` is free text, so one brand can
       exist under three spellings and split its own page in three.

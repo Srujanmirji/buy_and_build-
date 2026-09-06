@@ -9,7 +9,6 @@ import {
   View,
 } from 'react-native';
 import { useCart } from '@/features/cart/cartStore';
-import { CATEGORY_LABELS } from '@/features/catalogue/catalogue.client';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { useCatalogue } from '@/features/catalogue/useCatalogue';
@@ -67,7 +66,7 @@ export default function MaterialDetail() {
 
       {uri ? <Image source={{ uri }} style={styles.image} resizeMode="cover" /> : null}
 
-      <Text style={styles.category}>{CATEGORY_LABELS[sku.category]}</Text>
+      <Text style={styles.category}>{sku.categoryName}</Text>
       <Text style={styles.name}>{sku.name}</Text>
       <Text style={styles.brand}>{sku.brand}</Text>
 

@@ -16,7 +16,7 @@ vi.mock('../features/orders/orders.client', () => ({
 
 const CEMENT = {
   id: 'uuid-cement', offerId: 'offer-cement', skuCode: 'mat-101',
-  name: 'UltraTech Cement', category: 'cement',
+  name: 'UltraTech Cement', category: 'cement', categoryName: 'Cement & binders',
   brand: 'UltraTech', specification: '50kg', pricePaise: 38000, mrpPaise: 42000,
   unit: 'bag', gstRateBp: 2800, inStock: true, minOrderQty: 5,
 };

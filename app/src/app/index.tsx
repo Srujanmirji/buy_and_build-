@@ -12,7 +12,6 @@ import {
 } from 'react-native';
 import type { Sku } from '@buybuild/contracts/types';
 import { useCart } from '@/features/cart/cartStore';
-import { CATEGORY_LABELS } from '@/features/catalogue/catalogue.client';
 import { useCatalogue } from '@/features/catalogue/useCatalogue';
 import { useLocation } from '@/features/location/locationStore';
 import { ASSET_BASE_URL } from '@/lib/config';
@@ -165,16 +164,19 @@ export default function Materials() {
   const sections = useMemo(() => {
     if (!data) return [];
 
-    const byCategory = new Map<Sku['category'], Sku[]>();
+    // Keyed by slug, titled by the name the server sent — so a category the
+    // admin adds tomorrow gets a heading without this app being rebuilt.
+    const byCategory = new Map<string, { title: string; skus: Sku[] }>();
     for (const sku of data) {
-      byCategory.set(sku.category, [...(byCategory.get(sku.category) ?? []), sku]);
+      const group = byCategory.get(sku.category) ?? { title: sku.categoryName, skus: [] };
+      byCategory.set(sku.category, { ...group, skus: [...group.skus, sku] });
     }
 
     // In stock first: an out-of-stock row at the top of a section reads as if
     // the whole category is unavailable.
-    return [...byCategory.entries()].map(([category, skus]) => ({
-      title: CATEGORY_LABELS[category],
-      data: [...skus].sort((a, b) => Number(b.inStock) - Number(a.inStock)),
+    return [...byCategory.values()].map((group) => ({
+      title: group.title,
+      data: [...group.skus].sort((a, b) => Number(b.inStock) - Number(a.inStock)),
     }));
   }, [data]);
 

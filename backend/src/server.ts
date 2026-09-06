@@ -13,6 +13,8 @@ import { EstateRepository } from '../modules/estate/estate.repository.js';
 import { createEstateRouter } from '../modules/estate/estate.routes.js';
 import { createGeoRouter } from '../modules/geo/geo.routes.js';
 import { createAdminRouter } from '../modules/admin/admin.routes.js';
+import { CatalogueRepository } from '../modules/catalogue/catalogue.repository.js';
+import { CatalogueService } from '../modules/catalogue/catalogue.service.js';
 import { AdminRepository } from '../modules/admin/admin.repository.js';
 import { AuditRepository } from '../modules/admin/audit.repository.js';
 import { createObservabilityRouter } from '../modules/observability/observability.routes.js';
@@ -111,9 +113,12 @@ const sellerService = new SellerService(new SellerRepository(database));
 const supportService = new SupportService(new SupportRepository(database));
 const premiumService = new PremiumService(new PremiumRepository(database));
 
+const catalogueService = new CatalogueService(new CatalogueRepository(database));
+
 const ordersRouter = createOrdersRouter(
   new OrdersService(new OrdersRepository(database), geoRepository),
   identityService,
+  catalogueService,
 );
 
 const geoRouter = createGeoRouter(new GeoService(geoRepository));
@@ -140,6 +145,7 @@ createApp(
     premiumService,
     sellerService,
     supportService,
+    catalogueService,
   ),
   createPremiumRouter(premiumService, identityService),
   createRevealsRouter(new RevealsService(new RevealsRepository(database)), identityService),

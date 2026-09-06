@@ -4,7 +4,7 @@ import type { CartItem, MaterialSKU } from '../materials/types';
 import { priceCart } from './pricing';
 
 const CEMENT_SKU: Sku = {
-  id: 'uuid-cement', offerId: 'offer-cement', skuCode: 'mat-101', name: 'UltraTech Cement', category: 'cement',
+  id: 'uuid-cement', offerId: 'offer-cement', skuCode: 'mat-101', name: 'UltraTech Cement', category: 'cement', categoryName: 'Cement & binders',
   brand: 'UltraTech', specification: '50kg', pricePaise: 38000, mrpPaise: 42000,
   unit: 'bag', gstRateBp: 2800, inStock: true, minOrderQty: 5,
   imageUrl: null, badge: null, deliveryTime: null, isQrVerified: true,

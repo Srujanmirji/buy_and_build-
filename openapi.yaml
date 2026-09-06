@@ -1121,6 +1121,139 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
 
+  /v1/catalogue/categories:
+    get:
+      operationId: listCategories
+      summary: The categories the catalogue is organised by
+      description: >-
+        Public, and not a fixed set — the admin maintains this list, so a client
+        must render what it is given rather than switching on known values.
+      tags: [Orders]
+      responses:
+        '200':
+          description: Active categories, in the order the admin chose.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+
+  /v1/admin/categories:
+    get:
+      operationId: listCategoriesForAdmin
+      summary: Every category, retired ones included
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Every category.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: saveCategory
+      summary: Add a category, or change one that exists
+      description: >-
+        Sending a slug that already exists updates that category rather than
+        failing. A category is retired with `isActive`, never deleted — products
+        reference it, and deleting one would take them down with it.
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [slug, name]
+              properties:
+                slug:
+                  type: string
+                  pattern: '^[a-z0-9_]{2,40}$'
+                  description: Permanent. Products are stored against it.
+                name: { type: string }
+                sortOrder: { type: integer }
+                isActive: { type: boolean }
+      responses:
+        '200':
+          description: The category as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/admin/products:
+    get:
+      operationId: listProductsForAdmin
+      summary: Every product, retired ones included
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Every product.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminProduct'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: saveProduct
+      summary: Add a product, or change one that exists
+      description: >-
+        The platform owns the product list; sellers only attach a price to it.
+        Sending an `id` updates that product; omitting it creates one.
+
+
+        A product is retired with `isActive`, never deleted — orders reference
+        it, and an old invoice must keep naming what was actually bought.
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveProductRequest'
+      responses:
+        '200':
+          description: The product as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminProduct'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: That SKU code already belongs to another product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
   /v1/admin/sellers:
     get:
       operationId: listSellersForAdmin
@@ -3156,6 +3289,7 @@ components:
         - skuCode
         - name
         - category
+        - categoryName
         - brand
         - specification
         - pricePaise
@@ -3191,7 +3325,12 @@ components:
           type: string
         category:
           type: string
-          enum: [cement, steel, plywood, paints, electrical, plumbing, hardware, kitchen_bath]
+          description: >-
+            The category's slug. Not a fixed set — the admin maintains the
+            category list, so a client must not switch on these values.
+        categoryName:
+          type: string
+          description: What to show a person, e.g. "Cement & binders".
         brand:
           type: string
         specification:
@@ -3253,18 +3392,106 @@ components:
             disagree about whether he is trading.
         createdAt: { type: string, format: date-time }
 
+    Category:
+      type: object
+      additionalProperties: false
+      required: [slug, name, sortOrder, isActive]
+      properties:
+        slug:
+          type: string
+          description: Permanent once products are stored against it.
+        name: { type: string }
+        sortOrder: { type: integer }
+        isActive: { type: boolean }
+
+    AdminProduct:
+      type: object
+      additionalProperties: false
+      description: A product as the admin sees it, retired ones included.
+      required:
+        - id
+        - skuCode
+        - name
+        - category
+        - categoryName
+        - brand
+        - unit
+        - gstRateBp
+        - isActive
+        - offerCount
+      properties:
+        id: { type: string, format: uuid }
+        skuCode: { type: string }
+        name: { type: string }
+        category: { type: string }
+        categoryName: { type: string }
+        brand: { type: string }
+        specification: { type: string }
+        unit: { type: string }
+        gstRateBp:
+          type: integer
+          description: >-
+            GST in basis points — 2800 is 28%. A property of the goods, so it
+            follows the product and no seller can change it.
+        imageUrl: { type: string, nullable: true }
+        badge: { type: string, nullable: true }
+        deliveryTime: { type: string, nullable: true }
+        isQrVerified: { type: boolean }
+        isActive: { type: boolean }
+        offerCount:
+          type: integer
+          description: >-
+            How many sellers are currently pricing it. Retiring a product with
+            live offers takes them off sale, so the count is shown before the
+            decision rather than after.
+
+    SaveProductRequest:
+      type: object
+      additionalProperties: false
+      required: [skuCode, name, category, brand, unit, gstRateBp]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Omit to create; send to update.
+        skuCode:
+          type: string
+          description: Unique. What the catalogue calls this product.
+        name: { type: string }
+        category: { type: string, description: A category slug that exists. }
+        brand: { type: string }
+        specification: { type: string }
+        unit:
+          type: string
+          description: How it is sold — bag, kg, sheet, m³.
+        gstRateBp:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        imageUrl:
+          type: string
+          nullable: true
+          description: >-
+            An absolute URL. The catalogue's seeded images are site-relative
+            paths, which resolve on the website and nowhere else.
+        badge: { type: string, nullable: true }
+        deliveryTime: { type: string, nullable: true }
+        isQrVerified: { type: boolean }
+        isActive: { type: boolean }
+
     CatalogueProduct:
       type: object
       additionalProperties: false
       description: What a thing is, without a price. The price is an offer.
-      required: [id, skuCode, name, category, brand, unit, gstRateBp]
+      required: [id, skuCode, name, category, categoryName, brand, unit, gstRateBp]
       properties:
         id: { type: string, format: uuid }
         skuCode: { type: string }
         name: { type: string }
         category:
           type: string
-          enum: [cement, steel, plywood, paints, electrical, plumbing, hardware, kitchen_bath]
+          description: The category's slug. Not a fixed set.
+        categoryName: { type: string }
         brand: { type: string }
         specification: { type: string }
         unit: { type: string }

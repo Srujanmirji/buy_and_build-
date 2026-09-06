@@ -705,16 +705,12 @@ export const zSku = z.object({
     sellerName: z.string().nullish(),
     skuCode: z.string(),
     name: z.string(),
-    category: z.enum([
-        'cement',
-        'steel',
-        'plywood',
-        'paints',
-        'electrical',
-        'plumbing',
-        'hardware',
-        'kitchen_bath'
-    ]),
+    category: z.string().register(z.globalRegistry, {
+        description: 'The category\'s slug. Not a fixed set — the admin maintains the category list, so a client must not switch on these values.'
+    }),
+    categoryName: z.string().register(z.globalRegistry, {
+        description: 'What to show a person, e.g. "Cement & binders".'
+    }),
     brand: z.string(),
     specification: z.string(),
     pricePaise: z.int().register(z.globalRegistry, {
@@ -749,6 +745,66 @@ export const zAdminSeller = z.object({
     createdAt: z.iso.datetime()
 });
 
+export const zCategory = z.object({
+    slug: z.string().register(z.globalRegistry, {
+        description: 'Permanent once products are stored against it.'
+    }),
+    name: z.string(),
+    sortOrder: z.int(),
+    isActive: z.boolean()
+});
+
+/**
+ * A product as the admin sees it, retired ones included.
+ */
+export const zAdminProduct = z.object({
+    id: z.uuid(),
+    skuCode: z.string(),
+    name: z.string(),
+    category: z.string(),
+    categoryName: z.string(),
+    brand: z.string(),
+    specification: z.string().optional(),
+    unit: z.string(),
+    gstRateBp: z.int().register(z.globalRegistry, {
+        description: 'GST in basis points — 2800 is 28%. A property of the goods, so it follows the product and no seller can change it.'
+    }),
+    imageUrl: z.string().nullish(),
+    badge: z.string().nullish(),
+    deliveryTime: z.string().nullish(),
+    isQrVerified: z.boolean().optional(),
+    isActive: z.boolean(),
+    offerCount: z.int().register(z.globalRegistry, {
+        description: 'How many sellers are currently pricing it. Retiring a product with live offers takes them off sale, so the count is shown before the decision rather than after.'
+    })
+}).register(z.globalRegistry, {
+    description: 'A product as the admin sees it, retired ones included.'
+});
+
+export const zSaveProductRequest = z.object({
+    id: z.uuid().register(z.globalRegistry, {
+        description: 'Omit to create; send to update.'
+    }).optional(),
+    skuCode: z.string().register(z.globalRegistry, {
+        description: 'Unique. What the catalogue calls this product.'
+    }),
+    name: z.string(),
+    category: z.string().register(z.globalRegistry, {
+        description: 'A category slug that exists.'
+    }),
+    brand: z.string(),
+    specification: z.string().optional(),
+    unit: z.string().register(z.globalRegistry, {
+        description: 'How it is sold — bag, kg, sheet, m³.'
+    }),
+    gstRateBp: z.int().gte(0).lte(10000),
+    imageUrl: z.string().nullish(),
+    badge: z.string().nullish(),
+    deliveryTime: z.string().nullish(),
+    isQrVerified: z.boolean().optional(),
+    isActive: z.boolean().optional()
+});
+
 /**
  * What a thing is, without a price. The price is an offer.
  */
@@ -756,16 +812,10 @@ export const zCatalogueProduct = z.object({
     id: z.uuid(),
     skuCode: z.string(),
     name: z.string(),
-    category: z.enum([
-        'cement',
-        'steel',
-        'plywood',
-        'paints',
-        'electrical',
-        'plumbing',
-        'hardware',
-        'kitchen_bath'
-    ]),
+    category: z.string().register(z.globalRegistry, {
+        description: 'The category\'s slug. Not a fixed set.'
+    }),
+    categoryName: z.string(),
     brand: z.string(),
     specification: z.string().optional(),
     unit: z.string(),
@@ -1253,6 +1303,48 @@ export const zSaveSellerOfferResponse = z.object({
 }).register(z.globalRegistry, {
     description: 'The offer, added or changed.'
 });
+
+/**
+ * Active categories, in the order the admin chose.
+ */
+export const zListCategoriesResponse = z.array(zCategory).register(z.globalRegistry, {
+    description: 'Active categories, in the order the admin chose.'
+});
+
+/**
+ * Every category.
+ */
+export const zListCategoriesForAdminResponse = z.array(zCategory).register(z.globalRegistry, {
+    description: 'Every category.'
+});
+
+export const zSaveCategoryBody = z.object({
+    slug: z.string().regex(/^[a-z0-9_]{2,40}$/).register(z.globalRegistry, {
+        description: 'Permanent. Products are stored against it.'
+    }),
+    name: z.string(),
+    sortOrder: z.int().optional(),
+    isActive: z.boolean().optional()
+});
+
+/**
+ * The category as stored.
+ */
+export const zSaveCategoryResponse = zCategory;
+
+/**
+ * Every product.
+ */
+export const zListProductsForAdminResponse = z.array(zAdminProduct).register(z.globalRegistry, {
+    description: 'Every product.'
+});
+
+export const zSaveProductBody = zSaveProductRequest;
+
+/**
+ * The product as stored.
+ */
+export const zSaveProductResponse = zAdminProduct;
 
 /**
  * Every seller, newest first.

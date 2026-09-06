@@ -7,6 +7,7 @@ import { ListingModerationQueue } from './components/ListingModerationQueue';
 import { SellerKycQueue } from './components/SellerKycQueue';
 import { DeliveryAreasView } from './components/DeliveryAreasView';
 import { SellersView } from './components/SellersView';
+import { ProductsView } from './components/ProductsView';
 import { PremiumSettingsView } from './components/PremiumSettingsView';
 import { SupportQueueView } from './components/SupportQueueView';
 import { AuditLogView } from './components/AuditLogView';
@@ -22,6 +23,7 @@ type AdminTab =
   | 'kyc'
   | 'moderation'
   | 'sellers'
+  | 'products'
   | 'users'
   | 'ledger'
   | 'abuse'
@@ -93,6 +95,7 @@ export function AdminPage() {
     { id: 'ads' as AdminTab, label: 'Ads & Banners', icon: '📢', badge: badge(activeAdsCount) },
     { id: 'kyc' as AdminTab, label: 'Seller KYC', icon: '🛡️', badge: badge(overview?.pendingKycCount) },
     { id: 'moderation' as AdminTab, label: 'Listings', icon: '📑', badge: badge(overview?.awaitingReview) },
+    { id: 'products' as AdminTab, label: 'Products', icon: '📦' },
     { id: 'sellers' as AdminTab, label: 'Sellers', icon: '🏪' },
     { id: 'users' as AdminTab, label: 'Users', icon: '👥' },
     { id: 'ledger' as AdminTab, label: 'Ledger', icon: '💳' },
@@ -195,6 +198,8 @@ export function AdminPage() {
           {currentTab === 'kyc' && <SellerKycQueue />}
 
           {currentTab === 'moderation' && <ListingModerationQueue />}
+
+          {currentTab === 'products' && <ProductsView />}
 
           {currentTab === 'sellers' && <SellersView />}
 

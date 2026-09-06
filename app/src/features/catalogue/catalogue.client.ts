@@ -31,14 +31,11 @@ export function listSkus(pincode: string | null): Promise<Sku[]> {
   );
 }
 
-/** The catalogue's own categories, tidied for a heading. */
-export const CATEGORY_LABELS: Record<Sku['category'], string> = {
-  cement: 'Cement & concrete',
-  steel: 'TMT steel',
-  plywood: 'Plywood & boards',
-  paints: 'Paints & coatings',
-  electrical: 'Electrical',
-  plumbing: 'Plumbing & sanitaryware',
-  hardware: 'Hardware',
-  kitchen_bath: 'Kitchen & bath',
-};
+/*
+ * There was a hard-coded map of category slugs to headings here.
+ *
+ * It went stale the moment the admin could add a category: a product in a new
+ * one rendered under `undefined`. The server sends `categoryName` with every
+ * product now, so the screen shows what it is given instead of keeping its own
+ * list of what categories exist.
+ */

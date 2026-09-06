@@ -639,7 +639,14 @@ export type Sku = {
     sellerName?: string | null;
     skuCode: string;
     name: string;
-    category: 'cement' | 'steel' | 'plywood' | 'paints' | 'electrical' | 'plumbing' | 'hardware' | 'kitchen_bath';
+    /**
+     * The category's slug. Not a fixed set — the admin maintains the category list, so a client must not switch on these values.
+     */
+    category: string;
+    /**
+     * What to show a person, e.g. "Cement & binders".
+     */
+    categoryName: string;
     brand: string;
     specification: string;
     /**
@@ -683,6 +690,74 @@ export type AdminSeller = {
     createdAt: string;
 };
 
+export type Category = {
+    /**
+     * Permanent once products are stored against it.
+     */
+    slug: string;
+    name: string;
+    sortOrder: number;
+    isActive: boolean;
+};
+
+/**
+ * A product as the admin sees it, retired ones included.
+ */
+export type AdminProduct = {
+    id: string;
+    skuCode: string;
+    name: string;
+    category: string;
+    categoryName: string;
+    brand: string;
+    specification?: string;
+    unit: string;
+    /**
+     * GST in basis points — 2800 is 28%. A property of the goods, so it follows the product and no seller can change it.
+     */
+    gstRateBp: number;
+    imageUrl?: string | null;
+    badge?: string | null;
+    deliveryTime?: string | null;
+    isQrVerified?: boolean;
+    isActive: boolean;
+    /**
+     * How many sellers are currently pricing it. Retiring a product with live offers takes them off sale, so the count is shown before the decision rather than after.
+     */
+    offerCount: number;
+};
+
+export type SaveProductRequest = {
+    /**
+     * Omit to create; send to update.
+     */
+    id?: string;
+    /**
+     * Unique. What the catalogue calls this product.
+     */
+    skuCode: string;
+    name: string;
+    /**
+     * A category slug that exists.
+     */
+    category: string;
+    brand: string;
+    specification?: string;
+    /**
+     * How it is sold — bag, kg, sheet, m³.
+     */
+    unit: string;
+    gstRateBp: number;
+    /**
+     * An absolute URL. The catalogue's seeded images are site-relative paths, which resolve on the website and nowhere else.
+     */
+    imageUrl?: string | null;
+    badge?: string | null;
+    deliveryTime?: string | null;
+    isQrVerified?: boolean;
+    isActive?: boolean;
+};
+
 /**
  * What a thing is, without a price. The price is an offer.
  */
@@ -690,7 +765,11 @@ export type CatalogueProduct = {
     id: string;
     skuCode: string;
     name: string;
-    category: 'cement' | 'steel' | 'plywood' | 'paints' | 'electrical' | 'plumbing' | 'hardware' | 'kitchen_bath';
+    /**
+     * The category's slug. Not a fixed set.
+     */
+    category: string;
+    categoryName: string;
     brand: string;
     specification?: string;
     unit: string;
@@ -1995,6 +2074,142 @@ export type SaveSellerOfferResponses = {
 };
 
 export type SaveSellerOfferResponse = SaveSellerOfferResponses[keyof SaveSellerOfferResponses];
+
+export type ListCategoriesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/catalogue/categories';
+};
+
+export type ListCategoriesResponses = {
+    /**
+     * Active categories, in the order the admin chose.
+     */
+    200: Array<Category>;
+};
+
+export type ListCategoriesResponse = ListCategoriesResponses[keyof ListCategoriesResponses];
+
+export type ListCategoriesForAdminData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/categories';
+};
+
+export type ListCategoriesForAdminErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListCategoriesForAdminError = ListCategoriesForAdminErrors[keyof ListCategoriesForAdminErrors];
+
+export type ListCategoriesForAdminResponses = {
+    /**
+     * Every category.
+     */
+    200: Array<Category>;
+};
+
+export type ListCategoriesForAdminResponse = ListCategoriesForAdminResponses[keyof ListCategoriesForAdminResponses];
+
+export type SaveCategoryData = {
+    body: {
+        /**
+         * Permanent. Products are stored against it.
+         */
+        slug: string;
+        name: string;
+        sortOrder?: number;
+        isActive?: boolean;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/categories';
+};
+
+export type SaveCategoryErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SaveCategoryError = SaveCategoryErrors[keyof SaveCategoryErrors];
+
+export type SaveCategoryResponses = {
+    /**
+     * The category as stored.
+     */
+    200: Category;
+};
+
+export type SaveCategoryResponse = SaveCategoryResponses[keyof SaveCategoryResponses];
+
+export type ListProductsForAdminData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/products';
+};
+
+export type ListProductsForAdminErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListProductsForAdminError = ListProductsForAdminErrors[keyof ListProductsForAdminErrors];
+
+export type ListProductsForAdminResponses = {
+    /**
+     * Every product.
+     */
+    200: Array<AdminProduct>;
+};
+
+export type ListProductsForAdminResponse = ListProductsForAdminResponses[keyof ListProductsForAdminResponses];
+
+export type SaveProductData = {
+    body: SaveProductRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/products';
+};
+
+export type SaveProductErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * That SKU code already belongs to another product.
+     */
+    409: Problem;
+};
+
+export type SaveProductError = SaveProductErrors[keyof SaveProductErrors];
+
+export type SaveProductResponses = {
+    /**
+     * The product as stored.
+     */
+    200: AdminProduct;
+};
+
+export type SaveProductResponse = SaveProductResponses[keyof SaveProductResponses];
 
 export type ListSellersForAdminData = {
     body?: never;

@@ -6,10 +6,16 @@ import { BadRequestError, ConflictError, NotFoundError } from '../../src/http/ap
 import { startOfMonth } from '../../src/time/month.js';
 import type { GeoRepository } from '../geo/geo.repository.js';
 import type { PremiumService } from '../premium/premium.service.js';
+import type { CatalogueService } from '../catalogue/catalogue.service.js';
 import type { SellerService } from '../seller/seller.service.js';
 import type { SupportService } from '../support/support.service.js';
 import type { AdminRepository } from './admin.repository.js';
 import type { AuditRepository } from './audit.repository.js';
+
+type Catalogue = Pick<
+  CatalogueService,
+  'allCategories' | 'products' | 'saveCategory' | 'saveProduct'
+>;
 
 type Geo = Pick<
   GeoRepository,
@@ -57,6 +63,7 @@ export function createAdminRouter(
   premium: Pick<PremiumService, 'getForAdmin' | 'save'>,
   seller: Pick<SellerService, 'listForReview' | 'listSellers' | 'review' | 'setCommission'>,
   support: Pick<SupportService, 'listForReview' | 'respond'>,
+  catalogue: Catalogue,
 ): Router {
   const router = Router();
 
@@ -181,6 +188,56 @@ export function createAdminRouter(
     await identity.requireAdmin(readSessionToken(request));
 
     response.status(200).json(await seller.listForReview());
+  });
+
+  /**
+   * The product list, which the platform owns.
+   *
+   * Every write is audit-logged: these rows decide what every seller can sell
+   * and what tax every customer is charged.
+   */
+  router.get('/categories', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await catalogue.allCategories());
+  });
+
+  router.post('/categories', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const saved = await catalogue.saveCategory(request.body);
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'catalogue.category_saved',
+      subjectType: 'category',
+      subjectId: saved.slug,
+      detail: { name: saved.name, isActive: saved.isActive },
+    });
+
+    response.status(200).json(saved);
+  });
+
+  router.get('/products', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await catalogue.products());
+  });
+
+  router.post('/products', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const saved = await catalogue.saveProduct(request.body);
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'catalogue.product_saved',
+      subjectType: 'product',
+      subjectId: saved.skuCode,
+      // The GST rate is here because it decides what every customer is
+      // charged, and a change to it should be answerable for later.
+      detail: { name: saved.name, gstRateBp: saved.gstRateBp, isActive: saved.isActive },
+    });
+
+    response.status(200).json(saved);
   });
 
   router.get('/sellers', async (request, response) => {

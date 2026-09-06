@@ -19,6 +19,8 @@ import { OrdersRepository } from './orders.repository.js';
 const client = new PGlite();
 const database = drizzle(client);
 await migrate(database, { migrationsFolder: './drizzle' });
+// `cement` is seeded by the migration itself, so the fixture only has to point
+// at it — which is the same guarantee production gets.
 
 await client.exec(`
   INSERT INTO identity.users (id, phone, full_name) VALUES
