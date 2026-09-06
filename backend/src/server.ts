@@ -13,6 +13,9 @@ import { EstateRepository } from '../modules/estate/estate.repository.js';
 import { createEstateRouter } from '../modules/estate/estate.routes.js';
 import { createGeoRouter } from '../modules/geo/geo.routes.js';
 import { createAdminRouter } from '../modules/admin/admin.routes.js';
+import { DeliveryRepository } from '../modules/delivery/delivery.repository.js';
+import { DeliveryService } from '../modules/delivery/delivery.service.js';
+import { createDeliveryRouter } from '../modules/delivery/delivery.routes.js';
 import { CatalogueRepository } from '../modules/catalogue/catalogue.repository.js';
 import { CatalogueService } from '../modules/catalogue/catalogue.service.js';
 import { AdminRepository } from '../modules/admin/admin.repository.js';
@@ -151,6 +154,10 @@ createApp(
   createRevealsRouter(new RevealsService(new RevealsRepository(database)), identityService),
   createSellerRouter(sellerService, identityService),
   createSupportRouter(supportService, identityService),
+  createDeliveryRouter(
+    new DeliveryService(new DeliveryRepository(database)),
+    identityService,
+  ),
 ).listen(
   port,
   () => {

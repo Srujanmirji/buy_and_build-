@@ -121,7 +121,10 @@ export type SessionUser = {
      */
     phone: string;
     fullName?: string | null;
-    role: 'buyer' | 'agent' | 'admin';
+    /**
+     * `agent` is a referral agent, not a delivery one — that word was already spent when delivery staff arrived, so they are `driver`.
+     */
+    role: 'buyer' | 'agent' | 'admin' | 'driver';
     buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker';
     /**
      * Where this account said it is, from onboarding. What a buyer sees in the materials catalogue depends on it, so it travels with the session rather than being asked for again on every device. - null
@@ -690,6 +693,27 @@ export type AdminSeller = {
     createdAt: string;
 };
 
+/**
+ * One order as the driver carrying it sees it.
+ */
+export type DeliveryJob = {
+    orderCode: string;
+    status: string;
+    /**
+     * Where to collect. Null is the platform's own stock.
+     */
+    sellerName?: string | null;
+    deliveryName: string;
+    deliveryPhone: string;
+    deliveryAddress: string;
+    deliveryPincode: string;
+    deliverySlot?: string;
+    totalPaise?: number;
+    driverId?: string | null;
+    dispatchedAt?: string | null;
+    deliveredAt?: string | null;
+};
+
 export type Category = {
     /**
      * Permanent once products are stored against it.
@@ -903,6 +927,11 @@ export type Order = {
      * Who sold it. One seller per order, because delivery is priced per seller. Null for the platform's own stock.
      */
     sellerName?: string | null;
+    /**
+     * Six digits to read out to the driver on arrival. Appears once the goods are on their way and only on the buyer's own order, which is already scoped to them. Shown in the app rather than sent by SMS — an SMS template needs DLT approval, which has not happened.
+     */
+    deliveryCode?: string | null;
+    deliveredAt?: string | null;
     items: Array<OrderItem>;
     deliveryName: string;
     deliveryPhone: string;
@@ -1902,6 +1931,120 @@ export type GetMySellerApplicationResponses = {
 };
 
 export type GetMySellerApplicationResponse = GetMySellerApplicationResponses[keyof GetMySellerApplicationResponses];
+
+export type ListDeliveryWorkData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/delivery/orders';
+};
+
+export type ListDeliveryWorkErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListDeliveryWorkError = ListDeliveryWorkErrors[keyof ListDeliveryWorkErrors];
+
+export type ListDeliveryWorkResponses = {
+    /**
+     * Work available to this driver.
+     */
+    200: Array<DeliveryJob>;
+};
+
+export type ListDeliveryWorkResponse = ListDeliveryWorkResponses[keyof ListDeliveryWorkResponses];
+
+export type DispatchOrderData = {
+    body?: never;
+    path: {
+        orderCode: string;
+    };
+    query?: never;
+    url: '/v1/delivery/orders/{orderCode}/dispatch';
+};
+
+export type DispatchOrderErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * Already taken, already dispatched, or not paid for.
+     */
+    409: Problem;
+};
+
+export type DispatchOrderError = DispatchOrderErrors[keyof DispatchOrderErrors];
+
+export type DispatchOrderResponses = {
+    /**
+     * The job, now this driver's.
+     */
+    200: {
+        orderCode?: string;
+        /**
+         * What the customer will read out. Six digits.
+         */
+        deliveryCode?: string;
+    };
+};
+
+export type DispatchOrderResponse = DispatchOrderResponses[keyof DispatchOrderResponses];
+
+export type DeliverOrderData = {
+    body: {
+        /**
+         * The six digits the customer gave.
+         */
+        deliveryCode?: string;
+        /**
+         * They were not there. Delivered per their instructions, with the photograph as proof. Must be said explicitly, so a driver cannot quietly downgrade every delivery to the weaker kind of evidence.
+         */
+        customerAbsent?: boolean;
+    };
+    path: {
+        orderCode: string;
+    };
+    query?: never;
+    url: '/v1/delivery/orders/{orderCode}/deliver';
+};
+
+export type DeliverOrderErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * Not collected yet, already delivered, or another driver's.
+     */
+    409: Problem;
+};
+
+export type DeliverOrderError = DeliverOrderErrors[keyof DeliverOrderErrors];
+
+export type DeliverOrderResponses = {
+    /**
+     * Delivered.
+     */
+    200: {
+        orderCode?: string;
+        deliveredAt?: string;
+        deliveryConfirmation?: 'otp' | 'photo';
+    };
+};
+
+export type DeliverOrderResponse = DeliverOrderResponses[keyof DeliverOrderResponses];
 
 export type GetSellerWorkspaceData = {
     body?: never;

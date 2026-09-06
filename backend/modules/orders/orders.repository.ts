@@ -41,6 +41,8 @@ export interface NewOrder {
 
 const RETURN_ORDER = {
   id: orders.id,
+  deliveryCode: orders.deliveryCode,
+  deliveredAt: orders.deliveredAt,
   paymentStatus: orders.paymentStatus,
   razorpayOrderId: orders.razorpayOrderId,
   razorpayPaymentId: orders.razorpayPaymentId,

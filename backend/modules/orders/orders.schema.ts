@@ -33,6 +33,11 @@ export const paymentStatus = ordersSchema.enum('payment_status', [
   'refunded',
 ]);
 
+export const deliveryConfirmation = ordersSchema.enum('delivery_confirmation', [
+  'otp',
+  'photo',
+]);
+
 export const orderStatus = ordersSchema.enum('order_status', [
   'placed',
   'confirmed',
@@ -96,6 +101,38 @@ export const orders = ordersSchema.table(
     razorpayOrderId: text('razorpay_order_id'),
     razorpayPaymentId: text('razorpay_payment_id'),
     paidAt: timestamp('paid_at', { withTimezone: true }),
+
+    /**
+     * Who is carrying it, and how far it has got.
+     *
+     * Before this the status enum held `dispatched`, `delivered` and
+     * `cancelled` and nothing in the codebase ever wrote any of them — only
+     * `confirmed`, set by the payment. An order could be paid for and then
+     * never move again, which is also why no seller could ever be paid: the
+     * hold cannot start until something records that the goods arrived.
+     */
+    driverId: uuid('driver_id').references(() => users.id),
+    dispatchedAt: timestamp('dispatched_at', { withTimezone: true }),
+    deliveredAt: timestamp('delivered_at', { withTimezone: true }),
+
+    /**
+     * The code the customer reads off their order and gives to the driver.
+     *
+     * Generated at dispatch rather than at payment, so it does not sit around
+     * being guessable for days before it means anything. Stored as it is
+     * because the customer has to be shown it — it is proof of handover, not a
+     * credential, and the order it belongs to is already owner-scoped.
+     */
+    deliveryCode: text('delivery_code'),
+
+    /**
+     * How delivery was proven. These are not equally strong and the difference
+     * decides damage claims: `otp` means the customer was there and
+     * acknowledged receipt; `photo` means the goods were left per their
+     * instructions and nobody acknowledged anything, so a later claim rests
+     * entirely on one photograph taken by our own driver.
+     */
+    deliveryConfirmation: deliveryConfirmation('delivery_confirmation'),
 
     placedAt: timestamp('placed_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

@@ -17,7 +17,21 @@ import {
 
 export const identitySchema = pgSchema('identity');
 
-export const userRole = identitySchema.enum('user_role', ['buyer', 'agent', 'admin']);
+/**
+ * `driver`, not `agent`.
+ *
+ * The client calls his delivery staff "delivery agents", but `agent` is already
+ * spent here on *referral agents* — the people earning ₹400 per approved
+ * property listing, with codes like BNBLIVE1. Reusing the word would make every
+ * later sentence about agents ambiguous, including the ones about paying them.
+ * `driver` is also the more accurate word for somebody moving a tonne of steel.
+ */
+export const userRole = identitySchema.enum('user_role', [
+  'buyer',
+  'agent',
+  'admin',
+  'driver',
+]);
 
 export const buyerRole = identitySchema.enum('buyer_role', [
   'home_builder',

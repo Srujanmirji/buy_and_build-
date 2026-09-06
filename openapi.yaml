@@ -930,6 +930,138 @@ paths:
                     nullable: true
         '401':
           $ref: '#/components/responses/Unauthenticated'
+  /v1/delivery/orders:
+    get:
+      operationId: listDeliveryWork
+      summary: Paid orders a driver can collect, plus the ones he is carrying
+      description: >-
+        Unpaid orders are not jobs — driving to a seller for goods nobody has
+        bought is a wasted morning.
+      tags: [delivery]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Work available to this driver.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeliveryJob'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/delivery/orders/{orderCode}/dispatch:
+    post:
+      operationId: dispatchOrder
+      summary: Take the job and mark the goods collected from the seller
+      description: >-
+        Taking and collecting are one step. A second driver reaching for the
+        same order is refused, because two drivers at one seller is a wasted
+        journey that checking-then-writing cannot prevent.
+
+
+        The delivery code is generated here rather than at payment, so it does
+        not sit around being guessable for days before it means anything.
+      tags: [delivery]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      parameters:
+        - name: orderCode
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The job, now this driver's.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orderCode: { type: string }
+                  deliveryCode:
+                    type: string
+                    description: What the customer will read out. Six digits.
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Already taken, already dispatched, or not paid for.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /v1/delivery/orders/{orderCode}/deliver:
+    post:
+      operationId: deliverOrder
+      summary: Record the handover, and how it was proven
+      description: >-
+        The customer reads a code off their order and gives it to the driver.
+        When they are not there, the goods are left per their instructions and
+        the photograph stands as proof instead — so delivery is still recorded
+        and an absent customer never leaves a seller unpaid.
+
+
+        Which of the two happened is stored, because they are not equally
+        strong: a damage claim against a photograph-only delivery rests
+        entirely on one picture taken by our own driver.
+      tags: [delivery]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      parameters:
+        - name: orderCode
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                deliveryCode:
+                  type: string
+                  description: The six digits the customer gave.
+                customerAbsent:
+                  type: boolean
+                  description: >-
+                    They were not there. Delivered per their instructions, with
+                    the photograph as proof. Must be said explicitly, so a
+                    driver cannot quietly downgrade every delivery to the weaker
+                    kind of evidence.
+      responses:
+        '200':
+          description: Delivered.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orderCode: { type: string }
+                  deliveredAt: { type: string, format: date-time }
+                  deliveryConfirmation:
+                    type: string
+                    enum: [otp, photo]
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Not collected yet, already delivered, or another driver's.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
   /v1/seller/me:
     get:
       operationId: getSellerWorkspace
@@ -2202,10 +2334,14 @@ components:
           nullable: true
         role:
           type: string
+          description: >-
+            `agent` is a referral agent, not a delivery one — that word was
+            already spent when delivery staff arrived, so they are `driver`.
           enum:
             - buyer
             - agent
             - admin
+            - driver
         buyerRole:
           type: string
           nullable: true
@@ -3392,6 +3528,28 @@ components:
             disagree about whether he is trading.
         createdAt: { type: string, format: date-time }
 
+    DeliveryJob:
+      type: object
+      additionalProperties: false
+      description: One order as the driver carrying it sees it.
+      required: [orderCode, status, deliveryName, deliveryPhone, deliveryAddress, deliveryPincode]
+      properties:
+        orderCode: { type: string }
+        status: { type: string }
+        sellerName:
+          type: string
+          nullable: true
+          description: Where to collect. Null is the platform's own stock.
+        deliveryName: { type: string }
+        deliveryPhone: { type: string }
+        deliveryAddress: { type: string }
+        deliveryPincode: { type: string }
+        deliverySlot: { type: string }
+        totalPaise: { type: integer }
+        driverId: { type: string, nullable: true }
+        dispatchedAt: { type: string, format: date-time, nullable: true }
+        deliveredAt: { type: string, format: date-time, nullable: true }
+
     Category:
       type: object
       additionalProperties: false
@@ -3760,6 +3918,15 @@ components:
           description: >-
             Who sold it. One seller per order, because delivery is priced per
             seller. Null for the platform's own stock.
+        deliveryCode:
+          type: string
+          nullable: true
+          description: >-
+            Six digits to read out to the driver on arrival. Appears once the
+            goods are on their way and only on the buyer's own order, which is
+            already scoped to them. Shown in the app rather than sent by SMS —
+            an SMS template needs DLT approval, which has not happened.
+        deliveredAt: { type: string, format: date-time, nullable: true }
         items:
           type: array
           items:

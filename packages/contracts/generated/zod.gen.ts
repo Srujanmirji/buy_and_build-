@@ -137,8 +137,11 @@ export const zSessionUser = z.object({
     role: z.enum([
         'buyer',
         'agent',
-        'admin'
-    ]),
+        'admin',
+        'driver'
+    ]).register(z.globalRegistry, {
+        description: '`agent` is a referral agent, not a delivery one — that word was already spent when delivery staff arrived, so they are `driver`.'
+    }),
     buyerRole: z.enum([
         'home_builder',
         'contractor_pro',
@@ -745,6 +748,26 @@ export const zAdminSeller = z.object({
     createdAt: z.iso.datetime()
 });
 
+/**
+ * One order as the driver carrying it sees it.
+ */
+export const zDeliveryJob = z.object({
+    orderCode: z.string(),
+    status: z.string(),
+    sellerName: z.string().nullish(),
+    deliveryName: z.string(),
+    deliveryPhone: z.string(),
+    deliveryAddress: z.string(),
+    deliveryPincode: z.string(),
+    deliverySlot: z.string().optional(),
+    totalPaise: z.int().optional(),
+    driverId: z.string().nullish(),
+    dispatchedAt: z.iso.datetime().nullish(),
+    deliveredAt: z.iso.datetime().nullish()
+}).register(z.globalRegistry, {
+    description: 'One order as the driver carrying it sees it.'
+});
+
 export const zCategory = z.object({
     slug: z.string().register(z.globalRegistry, {
         description: 'Permanent once products are stored against it.'
@@ -946,6 +969,8 @@ export const zOrder = z.object({
         'cancelled'
     ]),
     sellerName: z.string().nullish(),
+    deliveryCode: z.string().nullish(),
+    deliveredAt: z.iso.datetime().nullish(),
     items: z.array(zOrderItem),
     deliveryName: z.string(),
     deliveryPhone: z.string(),
@@ -1251,6 +1276,53 @@ export const zGetMySellerApplicationResponse = z.union([
     zSellerApplicationStatus,
     z.record(z.string(), z.unknown())
 ]).nullable();
+
+/**
+ * Work available to this driver.
+ */
+export const zListDeliveryWorkResponse = z.array(zDeliveryJob).register(z.globalRegistry, {
+    description: 'Work available to this driver.'
+});
+
+export const zDispatchOrderPath = z.object({
+    orderCode: z.string()
+});
+
+/**
+ * The job, now this driver's.
+ */
+export const zDispatchOrderResponse = z.object({
+    orderCode: z.string().optional(),
+    deliveryCode: z.string().register(z.globalRegistry, {
+        description: 'What the customer will read out. Six digits.'
+    }).optional()
+}).register(z.globalRegistry, {
+    description: 'The job, now this driver\'s.'
+});
+
+export const zDeliverOrderBody = z.object({
+    deliveryCode: z.string().register(z.globalRegistry, {
+        description: 'The six digits the customer gave.'
+    }).optional(),
+    customerAbsent: z.boolean().register(z.globalRegistry, {
+        description: 'They were not there. Delivered per their instructions, with the photograph as proof. Must be said explicitly, so a driver cannot quietly downgrade every delivery to the weaker kind of evidence.'
+    }).optional()
+});
+
+export const zDeliverOrderPath = z.object({
+    orderCode: z.string()
+});
+
+/**
+ * Delivered.
+ */
+export const zDeliverOrderResponse = z.object({
+    orderCode: z.string().optional(),
+    deliveredAt: z.iso.datetime().optional(),
+    deliveryConfirmation: z.enum(['otp', 'photo']).optional()
+}).register(z.globalRegistry, {
+    description: 'Delivered.'
+});
 
 /**
  * The seller, his pincodes and his offers.

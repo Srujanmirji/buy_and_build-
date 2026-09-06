@@ -432,7 +432,7 @@ Agreed 2026-09-06 over WhatsApp; see [DECISIONS.md](../DECISIONS.md) for the
 model and the reasoning. **None of this is started.** Two answers are still
 missing and one of them decides whether money can move at all.
 
-- [ ] 12.1 Delivery people exist. There is no delivery side to this system —
+- [x] 12.1 Delivery people exist. There is no delivery side to this system —
       no role, no assignment, no screen, no record. They are **the platform's
       own staff**, confirmed 2026-09-06, not an outside contractor, so they need
       accounts here rather than an integration.
@@ -441,12 +441,23 @@ missing and one of them decides whether money can move at all.
       approved listing. A delivery role is therefore a migration plus a word
       that is not "agent": rider, driver, delivery partner. Choosing "agent"
       makes every later sentence about agents ambiguous, including the ones
-      about money.
-- [ ] 12.2 An order can actually move. `orders.status` carries `dispatched`,
+      about money. **`driver` it is** — also the more accurate word for
+      somebody moving a tonne of steel.
+- [x] 12.2 An order can actually move. `orders.status` carries `dispatched`,
       `delivered` and `cancelled` and **nothing writes any of them** — only
       `confirmed`, set by the payment. Until an order can be marked delivered
       the hold cannot start and no seller can ever be paid.
-- [ ] 12.3 Delivery confirmed by OTP. The customer gives a code to the agent.
+      Now: `confirmed → dispatched → delivered`, with `driver_id`,
+      `dispatched_at`, `delivered_at` and how delivery was proven. Taking a job
+      and collecting are **one statement**, guarded by the `where` rather than
+      by a check the caller made first — a second driver reaching for the same
+      order matches nothing, because two drivers at one seller is a wasted
+      journey that checking-then-writing cannot prevent. Delivering is scoped
+      to the driver holding it and to `dispatched`, so an order cannot be
+      delivered twice and the hold clock cannot start twice.
+      _Only paid orders appear as jobs. Driving to a seller for goods nobody
+      has bought is a wasted morning._
+- [x] 12.3 Delivery confirmed by OTP. The customer gives a code to the agent.
       **Show it on the customer's order screen rather than sending an SMS** —
       sign-in OTP is already blocked on DLT registration and a second template
       would need the same approval, so an SMS code cannot be sent yet anyway.

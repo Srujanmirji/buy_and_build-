@@ -12,7 +12,7 @@ export interface IdentityUser {
   phone: string;
   /** Where they said they are. The materials catalogue is filtered by it. */
   pincode: string | null;
-  role: 'buyer' | 'agent' | 'admin';
+  role: 'buyer' | 'agent' | 'admin' | 'driver';
 }
 
 /**

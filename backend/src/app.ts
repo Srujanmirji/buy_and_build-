@@ -24,6 +24,7 @@ export function createApp(
   revealsRouter?: Router,
   sellerRouter?: Router,
   supportRouter?: Router,
+  deliveryRouter?: Router,
 ): Express {
   const app = express();
 
@@ -103,6 +104,10 @@ export function createApp(
 
   if (revealsRouter) {
     app.use('/v1/contact-reveals', revealsRouter);
+  }
+
+  if (deliveryRouter) {
+    app.use('/v1/delivery', deliveryRouter);
   }
 
   if (sellerRouter) {

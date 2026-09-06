@@ -153,6 +153,11 @@ function toOrder(row: OrderRow & { sellerName?: string | null }): Order {
     status: row.status,
     // Who sold it. Null is the platform's own stock, not a missing answer.
     sellerName: row.sellerName ?? null,
+    // The customer reads this out to the driver on arrival. It exists only
+    // once the goods are on their way, and this order is already scoped to
+    // its owner.
+    deliveryCode: row.deliveryCode ?? null,
+    deliveredAt: row.deliveredAt?.toISOString() ?? null,
     items: row.items.map((item) => ({
       skuId: item.skuId,
       offerId: item.offerId,
