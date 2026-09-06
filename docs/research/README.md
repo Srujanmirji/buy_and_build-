@@ -1,14 +1,15 @@
 # Competitor research
 
-Two workbooks live in this directory. They are gitignored — desk research is an input,
-not source, and a 100KB binary is not something anyone can review in a diff.
+Three workbooks live in this directory. They are gitignored — desk research is an
+input, not source, and a 100KB binary is not something anyone can review in a diff.
 
 - `BUY N BUILD — Master Competitor Catalog & Market Intelligence Database.xlsx` ("A")
 - `BuyNBuild_Master_Competitor_Database.xlsx` ("B")
+- `Competitor Products & Price Range Master Database.xlsx` ("C", added 2026-09-05)
 
-Both are AI-generated research over roughly 21 Indian construction platforms, dated
-2026-09-01, with the same 29 sheet names. They are two attempts at one document rather
-than two documents.
+All three are AI-generated research over roughly 21 Indian construction platforms. A
+and B are dated 2026-09-01 and share the same 29 sheet names — two attempts at one
+document rather than two documents. C is later, larger, and differently shaped.
 
 ## Which to trust
 
@@ -35,6 +36,26 @@ checked either.
 
 A's README opens with an "Absolute Data Integrity Rule — NEVER fabricate or hallucinate".
 Its price column does not keep that promise.
+
+## The third workbook
+
+C is the only one with any breadth: **801 distinct product names** across 1,106 rows,
+against 38 in A and B combined. If the client wants a running start on his catalogue
+rather than a blank page, this is the sheet to start from.
+
+It is not clean, and it should not be imported as it stands:
+
+- **Not every row is a product.** "Modular Kitchen Hardware" appears 47 times and
+  "Natural Stone & Pavers" 40 — those are categories. The `Source Record` column
+  agrees: about 130 rows are tagged `arch_crawl_Categories` or
+  `arch_crawl_Navigation` rather than a product crawl.
+- **215 distinct values in the Category column** for 801 products, roughly one per
+  four. That is free text, not a taxonomy.
+- **The same unverified prices.** The JSW rebar sits there at ₹54,900 — the figure
+  contradicted by workbook B and absent from the page both cite.
+
+So: useful for **names, brands and specifications** as a starting point for a human to
+edit. Not for prices, not for categories, and not as a direct import.
 
 ## What these are good for
 
