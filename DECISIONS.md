@@ -6,6 +6,171 @@ Write an entry when you make a choice someone (including the AI, including futur
 
 ---
 
+## 2026-09-06 — The platform delivers, holds the money, and releases it after 24 hours
+
+**Decision:** Buy & Build runs delivery itself with its own agents. It collects
+the customer's payment, holds all of it, and releases the seller's share **and**
+its own commission together once the damage window has closed.
+
+The sequence, as the client described it:
+
+1. Customer pays. The whole amount is held — nothing goes anywhere.
+2. A delivery agent collects from the seller and delivers to the customer.
+3. Delivery is confirmed by an **OTP the customer gives the agent**.
+4. The customer has **24 hours from delivery** to report damage.
+5. Damage is verified against photographs and the goods are **replaced**.
+   There are no returns and no refunds.
+6. When the window closes — 2 or 3 days from delivery, not yet fixed — the
+   seller is paid and the platform takes its commission.
+
+**Why the clock starts at delivery, not payment:** on a five-day delivery, a
+three-day hold measured from payment would release the seller's money before the
+customer had the goods. The window would expire before a claim was possible, and
+the hold would protect nobody.
+
+**Why commission is released with the seller's share rather than taken up front:**
+the client's first version took commission immediately. Releasing both together
+means a damage claim during the window is one clean reversal — nothing has left,
+so nothing has to be clawed back, including the platform's own commission from
+its own account.
+
+**Why photographs at both ends:** the seller photographs the goods after loading;
+the delivery agent photographs them after unloading at the customer's. If one
+party is unavailable the other uploads, and both sets are kept until the window
+closes. **Loading is the seller's responsibility and unloading is the
+platform's** — so the two sets of photographs decide *who pays* for damage, not
+merely whether damage occurred. Damage visible at loading comes out of the
+seller's held money; damage that appears only after unloading is the platform's
+own cost.
+
+**Consequences worth naming:**
+
+- Money passes through the platform's account and is held there. It is a
+  liability owed to sellers, never revenue — only the commission is income.
+  This rules out splitting the payment at settlement, which cannot be combined
+  with holding it.
+- Nothing currently marks an order delivered. `orders.status` has `dispatched`,
+  `delivered` and `cancelled` as values and **nothing in the codebase writes any
+  of them**; only `confirmed` is ever set, by the payment. The hold cannot start
+  until that is built.
+- Orders cannot be cancelled once placed, so **stock should come down when
+  payment succeeds rather than when an order is placed**. An abandoned checkout
+  then never touches stock, and no cancellation flow is needed to release it.
+- There is no delivery side to this system at all — no delivery role, no
+  assignment, no agent screen, no proof-of-delivery record. Note that `agent`
+  already means *referral agent* in `users.role`; a delivery person needs a
+  different word or the two become impossible to talk about.
+
+**Superseded:** per-seller delivery charges, built 2026-09-04 and shipped in
+`identity.sellers.delivery_fee_paise` / `free_above_paise` with a three-state
+control on the seller's screen. The platform now sets delivery, so
+`geo.delivery_rates` — per pincode, currently empty — becomes the right home for
+it again. The seller columns are left in place until the client explains the new
+delivery pricing, rather than being torn out on a half-understood model.
+
+**When the customer cannot give the OTP** (answered 2026-09-06): the agent
+delivers according to the customer's instructions and uploads the delivery
+photograph, and that photograph is the proof instead. Delivery is still recorded,
+so a seller's money is never stranded by an absent customer. After that the
+client's position is that watching the goods is the customer's responsibility.
+
+That means **two kinds of delivery confirmation with different evidential
+weight**, and the order should record which one happened:
+
+- *OTP given* — the customer was present and acknowledged receipt.
+- *Photograph only* — the goods were left per instructions and nobody
+  acknowledged anything.
+
+A damage claim against the second rests entirely on one photograph taken by the
+platform's own agent. Storing which kind of confirmation it was costs one column
+and decides those disputes later; not storing it makes them unarguable.
+
+**When the seller is not there to load** (answered 2026-09-06): the platform
+charges him for the redelivery, as his negligence. Another deduction against his
+held money, alongside damage — the payout ledger's adjustment entry already has
+to state a reason, which is what makes a charge like this defensible.
+
+**The OTP is confidential** and is the marker that delivery happened.
+
+**Damage is settled first and blamed afterwards** (answered 2026-09-06): the
+replacement is processed immediately so the customer's order is completed, and
+who was at fault is worked out later with the party that carried the goods.
+
+That is the right way round for the customer, and it has three consequences for
+the money:
+
+- A damage claim must **not** deduct from the seller's held balance at the
+  moment it is made. Fault has not been established yet, and money taken from a
+  seller who turns out to be blameless is far harder to give back than to never
+  take.
+- The platform therefore **carries the cost of every replacement up front**,
+  including ones it later recovers. That is a working-capital line, not a
+  pass-through.
+- Recovery is a separate, later, human process, and it has only two possible
+  endings. The delivery agents are **the platform's own staff** (confirmed
+  2026-09-06 — "the mediator" was loose wording for the delivery person, not an
+  outside contractor). So a settled claim resolves either into a deduction from
+  the seller, if the loading photographs put it on him, or into a cost the
+  platform simply absorbs when its own agent dropped it. There is no third party
+  to bill, and the ledger needs those two outcomes plus the pending state in
+  between, not three.
+
+The hold's purpose narrows accordingly. It is not what pays for replacements —
+those are paid immediately regardless. It is the window in which fault can still
+be attributed **before the seller's money leaves**.
+
+**Delivery agents are staff, not a contractor** (confirmed 2026-09-06). They
+need accounts in this system, which is where the naming collision bites: `agent`
+in `users.role` already means *referral agent* — the people earning ₹400 per
+approved property listing. `users.role` is a Postgres enum of
+`buyer | agent | admin`, so a delivery role is a migration and a word that is
+not "agent". *Rider*, *driver* or *delivery partner*; anything but the one
+already spent.
+
+**Still open:** the exact number of days, 2 or 3.
+
+---
+
+## 2026-09-06 — The platform owns the product list; sellers only price it
+
+**Decision:** The client — as admin — creates, edits and removes products. A
+seller cannot create a product. He picks one that already exists, says how much
+stock he holds, and sets his own price.
+
+Buyers browse **category → brand → the sellers in their pincode**. The client's
+own example: `CEMENT > Brands > UltraTech > Sellers 1 2 3 4 in the pincode`.
+
+**Why:** a row per seller per product would put the same bag of cement in the
+catalogue once per seller, spelled differently each time, and nothing could be
+compared. This is already how the code behaves — a seller sending an unknown
+product is refused — but it was a design inference before it was a client
+instruction, and it is now the latter.
+
+**Consequences:**
+
+- `brand` is free text on the product row today, so nothing stops *UltraTech*,
+  *Ultratech* and *ULTRA TECH* existing as three brands. If brand is a level
+  buyers navigate, it has to become a list the client picks from, as categories
+  are. **Not yet agreed with the client.**
+- `catalogue.skus.category` is a Postgres enum of eight values. A category tree
+  wide enough for this catalogue makes every new category a migration, which is
+  the wrong shape for a list the client maintains himself.
+- **Nothing writes to `catalogue.skus`.** There is no endpoint, no service and
+  no repository — the `catalogue` module is a single schema file. The twelve
+  seeded materials were inserted by hand. Until an admin screen exists the
+  client cannot add a thirteenth.
+- Outside a seller's pincodes his goods are shown as **not deliverable with an
+  enquiry option**, rather than hidden. The enquiry is meant to reach a call
+  centre — and the support number in the site footer is invented, so an enquiry
+  has nowhere to land until a real one exists. The support-ticket system that
+  already exists is the honest interim.
+
+**Rejected:** hiding a seller's goods entirely outside his area, which is what
+the code does today. The client's version captures demand in pincodes with no
+seller yet, which is the information needed to recruit one.
+
+---
+
 ## 2026-08-22 — One React Native codebase, Android first
 
 **Decision:** The mobile app is React Native via Expo — **one** codebase in

@@ -65,9 +65,16 @@ That replaces how materials work rather than adding to them. Today the whole of
 materials is twelve rows in `catalogue.skus` at one national price, and no
 order has ever carried a commission.
 
-Decided: **one product list** with sellers attaching offers to it; **one seller
-per cart** for now; and the seller is **paid directly** with only the commission
-reaching the platform.
+Decided: **one product list** with sellers attaching offers to it, and **one
+seller per cart** for now.
+
+**Superseded 2026-09-06:** the seller is no longer paid directly. The platform
+collects the whole payment, holds it, delivers with its own agents, and releases
+the seller's share and its own commission together once the damage window
+closes. It also owns the product list outright — the client creates and edits
+products, a seller only picks one, states his stock and sets his price. See
+[DECISIONS.md](DECISIONS.md), both 2026-09-06 entries, for the full model and
+what it supersedes.
 
 The numbered work is [backend/TASKS-backend.md § 11](backend/TASKS-backend.md).
 What is needed from the client before any of it shows a buyer anything:
@@ -78,9 +85,23 @@ What is needed from the client before any of it shows a buyer anything:
       until somebody says what the cut is.
 - [ ] **Who owns the existing twelve materials.** They become the first
       products; either a seller owns them or they stay the platform's.
-- [ ] **Razorpay linked accounts.** Paying sellers directly needs the merchant
-      KYC below *and* each seller's own KYC with Razorpay. Two lead times, and
-      the second one repeats per seller.
+- [ ] **The product categories.** Twelve proposed; the client is entering the
+      products, so they should match how he thinks about his stock. Blocks the
+      product screen, which blocks everything he wants to do.
+- [ ] **Whether brands become a list too.** Buyers browse category → brand →
+      seller, and `brand` is free text today, so one brand can exist under three
+      spellings and split its own page.
+- [ ] **The hold period** — 2 days or 3, from delivery. Not fixed.
+- [ ] **Who pays for damage that happens in transit.** Loading is the seller's
+      responsibility and unloading is the platform's, so damage appearing only
+      after unloading is the platform's own cost, not a deduction from the
+      seller. Asked, not yet confirmed.
+- [ ] **How the delivery charge is worked out** now that the platform delivers.
+      Quantity matters — five bags and five hundred cannot cost the same — and
+      it is now the platform's cost line rather than the seller's.
+- [ ] **A real support phone number.** Goods outside a seller's area show an
+      enquiry option meant to reach a call centre. The number in the footer of
+      every page is invented, so the feature has nowhere to land.
 
 ## Waiting on the client, not on code
 

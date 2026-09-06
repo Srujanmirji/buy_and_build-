@@ -251,7 +251,14 @@ Three decisions, made 2026-08-27:
       _Both frontends moved with it: the app's cart is keyed by offer, and the
       website's checkout sends `offerId`. 165 backend, 27 app and 300 website
       tests pass._
-- [x] 11.7 Delivery comes from the **seller**, not from the offer — 11.3 put
+- [~] 11.7 **Superseded 2026-09-06 — the platform delivers now.** The client
+      will run delivery with his own agents, so the charge is the platform's and
+      `geo.delivery_rates` (per pincode, still empty) becomes the right home for
+      it again. The seller columns and the quoting logic are left in place until
+      he explains the new pricing — quantity has to matter, since five bags and
+      five hundred cannot cost the same, and it is now a platform cost line
+      rather than a seller's. Do not tear this out on a half-understood model.
+      _What was built:_ delivery comes from the **seller**, not from the offer — 11.3 put
       the terms in the wrong place. An order carries one seller and must
       therefore have one delivery charge; terms per product would let a basket
       of two of his own products disagree with itself, and something would have
@@ -395,7 +402,8 @@ platform's ₹380. Two bugs came out of it that 184 passing tests had not.
       identically-named line in `toSku` instead. The field is emitted now, and
       two tests hold it there.
 
-- [x] 11.16 A seller can set his own delivery charge. The client asked for
+- [~] 11.16 **Superseded 2026-09-06 with 11.7** — the platform sets delivery.
+      _What was built:_ a seller can set his own delivery charge. The client asked for
       three things a seller controls — his price, his delivery charge, his
       commission — and only two were reachable: 11.7 built the columns and the
       quoting, and then nothing let anybody fill them in. Every seller silently
@@ -417,6 +425,100 @@ platform's ₹380. Two bugs came out of it that 184 passing tests had not.
       field: the frontend's local union still says `full_approved` where the
       API says `approved`, and a cast hides the drift. Worth reconciling; the
       link should not be built on top of it in the meantime._
+
+## 12. The order lifecycle the client described
+
+Agreed 2026-09-06 over WhatsApp; see [DECISIONS.md](../DECISIONS.md) for the
+model and the reasoning. **None of this is started.** Two answers are still
+missing and one of them decides whether money can move at all.
+
+- [ ] 12.1 Delivery people exist. There is no delivery side to this system —
+      no role, no assignment, no screen, no record. They are **the platform's
+      own staff**, confirmed 2026-09-06, not an outside contractor, so they need
+      accounts here rather than an integration.
+      `users.role` is a Postgres enum of `buyer | agent | admin`, and `agent`
+      is already spent on *referral agent* — the people earning ₹400 per
+      approved listing. A delivery role is therefore a migration plus a word
+      that is not "agent": rider, driver, delivery partner. Choosing "agent"
+      makes every later sentence about agents ambiguous, including the ones
+      about money.
+- [ ] 12.2 An order can actually move. `orders.status` carries `dispatched`,
+      `delivered` and `cancelled` and **nothing writes any of them** — only
+      `confirmed`, set by the payment. Until an order can be marked delivered
+      the hold cannot start and no seller can ever be paid.
+- [ ] 12.3 Delivery confirmed by OTP. The customer gives a code to the agent.
+      **Show it on the customer's order screen rather than sending an SMS** —
+      sign-in OTP is already blocked on DLT registration and a second template
+      would need the same approval, so an SMS code cannot be sent yet anyway.
+      **When the customer cannot give the code** (answered 2026-09-06): the
+      agent delivers per the customer's instructions and uploads the delivery
+      photograph, and that stands as the proof. Delivery is still recorded, so
+      an absent customer never strands a seller's money.
+      _Record which kind of confirmation it was._ OTP given means the customer
+      acknowledged receipt; photograph only means goods were left and nobody
+      acknowledged anything. A later damage claim against the second rests
+      entirely on one photograph taken by our own agent. One column, and it is
+      what makes those disputes arguable at all.
+- [ ] 12.4 Photographs at both ends, into object storage. The seller
+      photographs after loading, the agent after unloading; if one is
+      unavailable the other uploads; both sets are kept. **This is what makes
+      file storage genuinely unavoidable** — a driver at a gate cannot paste a
+      URL, unlike the product catalogue, which can. Deleted when the window
+      closes, and that deletion has to be built or "until the window closes"
+      quietly becomes "forever".
+- [ ] 12.5 Damage, reported within **24 hours** of delivery, verified against
+      those photographs, and **replaced** — there are no returns and no refunds.
+      The photographs decide who pays: damage visible at loading is the
+      seller's, damage appearing only after unloading is not.
+      **Settle first, apportion blame later** (client, 2026-09-06): the
+      replacement is processed immediately so the customer's order completes,
+      and fault is worked out afterwards with whoever carried the goods. So a
+      claim must **not** deduct from the seller's balance when it is made —
+      money taken from a seller who turns out to be blameless is much harder to
+      return than to never take. The platform carries every replacement up
+      front and recovers later, which makes this a working-capital line rather
+      than a pass-through.
+      The agents are **our own staff**, so a settled claim has only two
+      endings: a deduction from the seller when the loading photographs put it
+      on him, or a cost the platform absorbs when its own agent dropped it.
+      There is nobody else to bill. The ledger needs those two plus the pending
+      state in between.
+- [ ] 12.6 Charges against a seller. Two so far, both deductions from his held
+      money: damage he is responsible for, and **redelivery when he is not
+      there to load** — the client's words, "his negligence". The ledger's
+      adjustment entry already demands a reason, which is what makes a charge
+      like this defensible to the seller afterwards.
+- [ ] 12.7 Hold and release. The whole payment is held from the moment it is
+      taken. When the window closes — 2 or 3 days from **delivery**, not from
+      payment, and not yet fixed — the seller's share and the platform's
+      commission are released together. `payouts.ledger_entries` records what is
+      owed but has no notion of when it may leave; it needs a release date and a
+      state.
+- [ ] 12.8 Stock comes down **when payment succeeds**, not when the order is
+      placed. Orders cannot be cancelled, so a checkout abandoned before payment
+      would otherwise hold stock forever with nothing able to release it. Taking
+      it at payment means an abandoned basket never touches stock and no
+      cancellation flow is needed for it.
+
+## 13. What the client will fill in himself
+
+- [ ] 13.1 Categories as a table rather than the eight-value Postgres enum, so
+      the client adds one without a migration. Blocks 13.2.
+- [ ] 13.2 An admin product screen: create, edit, remove. **Nothing writes to
+      `catalogue.skus` today** — no endpoint, no service, no repository; the
+      module is a single schema file and the twelve materials were inserted by
+      hand. This is the one thing standing between the client and his catalogue.
+- [ ] 13.3 Brands as a list he picks from, if he agrees. Buyers browse
+      category → brand → seller, and `brand` is free text, so one brand can
+      exist under three spellings and split its own page in three.
+- [ ] 13.4 Product images. The column takes a URL, so the screen can accept one
+      and the storage decision can wait — unlike 12.4, which cannot.
+- [ ] 13.5 Browse as category → brand → sellers in the buyer's pincode. The
+      catalogue is flat rows today, one per offer.
+- [ ] 13.6 Outside a seller's area, show his goods as **not deliverable with an
+      enquiry**, rather than hiding them as the code does now. The enquiry is
+      meant to reach a call centre; the footer number is invented, so route it
+      to the support-ticket system that already exists until a real number is.
 
 ### Known gaps worth naming now
 
