@@ -6,6 +6,93 @@ Write an entry when you make a choice someone (including the AI, including futur
 
 ---
 
+## 2026-09-07 — Driver tooling is a PWA on the website, not a screen in the Android app
+
+**Decision:** Delivery staff get a web app at `/driver` on the existing website,
+installed to the home screen. The buyer app stays in Expo and does not gain a
+driver mode.
+
+**Why:** distribution, not technology. Drivers are the platform's own staff.
+Putting a staff app on their phones through the Play Store means review for
+every update, or an internal testing track, or sideloading APKs and talking
+somebody through "allow unknown sources". A PWA is a link: send it once, and
+every fix reaches every driver on next open.
+
+The two things that made it sound app-shaped are both native to the browser —
+the camera through `<input capture>`, and calling through `tel:` links.
+
+It also inherits what the website already has and the Expo app does not:
+phone-OTP sign-in, a role-gated route pattern, response validation against the
+generated contracts, and a deployment.
+
+**What would reverse this:** drivers needing background location or true offline
+operation. Both are native-only, and neither is needed for recording a delivery.
+
+**Not decided here:** the buyer app. Indian consumers look for a marketplace on
+the Play Store, and the Expo app already works. This decision is about staff
+tooling alone.
+
+---
+
+## 2026-09-07 — No GPS tracking of drivers. The customer's code is the proof
+
+**Decision:** The platform does not track driver location — not continuously, and
+not as a stamp at dispatch and delivery. Proof that a delivery happened is the
+six-digit code the customer reads to the driver, plus the photograph when the
+customer is absent.
+
+**Why the code is better evidence than a coordinate:** GPS proves a phone was at
+a place. A driver could stand outside a gate and tap *delivered*. The delivery
+code proves the customer was in front of the driver, because the customer is the
+only person who has it — they read it off their own order screen.
+
+**What the client actually asked for**, on being asked directly: to see whether a
+driver collected and delivered. That is already recorded — `driver_id`,
+`dispatched_at`, `delivered_at`, `delivery_confirmation`. The gap was that
+nothing displayed it, which is a screen, not a satellite.
+
+**The exposure avoided:** staff location is personal data under the DPDP Act, and
+continuous tracking captures where somebody goes after their shift ends. Not
+collecting it is simpler than collecting it lawfully.
+
+**What would reverse this:** a specific, named problem — deliveries being marked
+complete that did not happen. Revisit it then, with a reason, and stamp location
+at the two taps rather than tracking continuously. Note that a PWA cannot track
+in the background at all; that would be a native app.
+
+---
+
+## 2026-09-07 — Delivery photographs go on a Railway volume, not object storage
+
+**Decision:** Photographs are written to a persistent volume on the existing
+Railway service, behind a three-function module (`save`, `read`, `remove`) in
+`backend/modules/storage/`. Not S3, not R2, not Supabase, and not a `bytea`
+column.
+
+**Why:** no new vendor, no new account, no card, and no decision needed from the
+client — who is already holding up the hold period, delivery pricing, the
+category list, brands, the commission rate and the first sellers. Photographs
+live about a week and are then deleted, so the volume stays a couple of GB and
+never grows. And because the session is already on the request, serving a file
+through an authenticated Express route is simpler than minting signed URLs.
+
+**The ceilings, accepted knowingly:** one volume attaches to one service, so the
+backend cannot run two replicas; deploys stop and start rather than overlapping;
+and it is a single disk, so losing it loses the photographs — which are the whole
+evidence in a damage claim. The exposure is one week wide.
+
+**What would reverse this:** needing replicas, a CDN, or photographs that outlive
+their window. Cloudflare R2 first — around 10GB free and no egress charge, which
+matters because the reads are an admin opening photographs during a dispute.
+Because the storage module is the only place that knows where bytes live, that
+swap is one file and some environment variables.
+
+**Not negotiable:** the deletion job ships with the upload. Without it, "until the
+window closes" becomes "forever" — a volume that fills, and photographs of
+customers' homes kept longer than anyone was told.
+
+---
+
 ## 2026-09-06 — The platform delivers, holds the money, and releases it after 24 hours
 
 **Decision:** Buy & Build runs delivery itself with its own agents. It collects

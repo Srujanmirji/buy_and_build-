@@ -7,6 +7,19 @@ customer, and records the delivery.
 It is a route on the existing website — not a new project, and not a screen in the
 Expo buyer app. Read [ARCHITECTURE.md](ARCHITECTURE.md) for why and where.
 
+There is a second surface in this folder: [OPERATIONS.md](OPERATIONS.md), the admin
+page where the client watches what the drivers did. Both are needed for the feature to
+mean anything — without the second one, a driver can record a perfect delivery and
+nobody will ever see it.
+
+| Read in this order | |
+|---|---|
+| [README.md](README.md) | this file — the brief, the blockers, the phases |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | where code goes, session and role, PWA setup, storage |
+| [API.md](API.md) | every endpoint, every error code, what the UI does with each |
+| [SCREENS.md](SCREENS.md) | the two driver screens, states, copy |
+| [OPERATIONS.md](OPERATIONS.md) | the admin Deliveries page |
+
 ---
 
 ## Why a PWA and not the Android app
@@ -52,7 +65,7 @@ Everything on the server. Do not rebuild any of it.
 |---|---|
 | Every driver screen | **You** |
 | PWA manifest + service worker | **You** |
-| Photo capture and upload | **You** — see [API.md](API.md#photos-not-built-yet) |
+| Photo capture and upload | **You** — see [API.md](API.md#photos--not-built-yet) |
 | File storage on the server | **You** — decision made, see [ARCHITECTURE.md](ARCHITECTURE.md#photo-storage) |
 
 ---
@@ -78,6 +91,52 @@ strangely. Full detail in [ARCHITECTURE.md](ARCHITECTURE.md#session-and-role).
    admin console, and there is no filter to find them.
 
 Fix 1 and 2 before writing a single screen. 3 can ride along.
+
+---
+
+## The order of work
+
+Five phases. Each one ships on its own — do not do this as one giant pull request.
+
+| | | Roughly |
+|---|---|---|
+| **0** | **The three session fixes above.** Nothing works until these land. Ship as its own PR: it touches auth for *every* user, not just drivers | half a day |
+| **1** | **The two driver screens, code path only.** No PWA config, no photos. At the end a driver can complete a real delivery in a browser | 2–3 days |
+| **1.5** | **The admin Deliveries page** ([OPERATIONS.md](OPERATIONS.md)). No dependency on Phase 1, different files — a second person can take it in parallel | 1 day |
+| **2** | **Make it installable.** Manifest, service worker, `start_url: '/driver'` | half a day |
+| **3** | **Storage and photos.** The storage module, upload endpoint, the deletion job, then the confirmation panel's second pass. The only phase touching the backend | 2–3 days |
+
+Phase 3 needs the client to have confirmed the claim window, since that is what the
+deletion job counts down from. Everything before it is unblocked.
+
+---
+
+## Already decided — do not reopen these
+
+Reasoning for all three is in the root `DECISIONS.md`, entries dated 2026-09-07.
+
+- **No GPS, no location capture.** The client's question — *did the driver collect and
+  deliver?* — is already answered by `dispatched_at`, `delivered_at` and
+  `delivery_confirmation`. And the customer's code is stronger evidence than a
+  coordinate: GPS proves a phone was somewhere, the code proves the customer was
+  standing in front of the driver. See [OPERATIONS.md](OPERATIONS.md#no-gps-read-this-before-anyone-suggests-it).
+- **PWA, not the Expo app.** Distribution, not technology.
+- **Railway volume, not S3.** No new vendor, and the module boundary keeps it
+  reversible.
+
+---
+
+## Scope — what not to do
+
+- **Do not touch the backend before Phase 3.** It is built and verified against
+  production data. If it looks like it needs changing, raise it first.
+- **No new palette.** Use `DESIGN_SYSTEM.md`. A driver app that looks like a different
+  product becomes a support problem.
+- **No offline write queueing.** A queued delivery confirmation gets the wrong
+  `delivered_at`, and that timestamp starts the seller's payment hold. That is a money
+  bug, not a UX nicety.
+- **No provider SDK outside the storage module.** That is what keeps R2 a config change
+  later instead of a rewrite.
 
 ---
 
