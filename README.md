@@ -18,6 +18,7 @@ Read these before writing any code. They exist so agents stop asking what the da
 | **AGENTS.md**       | Stack, commands, conventions, hard rules                    | ✅         |
 | **DECISIONS.md**    | Why things are the way they are. Stops "helpful" undoing    | ✅         |
 | **TASKS.md**        | Current work, broken down                                   | ⬜ ongoing |
+| **app/README.md**   | The Android and iOS app — stack, structure, what is blocked | ⬜ not started |
 | **.env.example**    | Required environment variables                              | ⬜         |
 
 `CLAUDE.md` is a symlink to `AGENTS.md` — Claude Code and Codex read different filenames, same rules.

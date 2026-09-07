@@ -1,0 +1,405 @@
+import { Router } from 'express';
+
+import type { IdentityService } from '../identity/identity.service.js';
+import { readSessionToken } from '../identity/session-cookie.js';
+import { BadRequestError, ConflictError, NotFoundError } from '../../src/http/app-error.js';
+import { startOfMonth } from '../../src/time/month.js';
+import type { GeoRepository } from '../geo/geo.repository.js';
+import type { PremiumService } from '../premium/premium.service.js';
+import type { CatalogueService } from '../catalogue/catalogue.service.js';
+import type { SellerService } from '../seller/seller.service.js';
+import type { SupportService } from '../support/support.service.js';
+import type { AdminRepository } from './admin.repository.js';
+import type { AuditRepository } from './audit.repository.js';
+
+type Catalogue = Pick<
+  CatalogueService,
+  'allCategories' | 'products' | 'saveCategory' | 'saveProduct'
+>;
+
+type Geo = Pick<
+  GeoRepository,
+  'deleteDeliveryRate' | 'findByPincode' | 'listDeliveryRates' | 'upsertDeliveryRate'
+>;
+
+/** Money in, money out — validated here rather than trusted from the console. */
+function readRateBody(body: unknown): {
+  baseFeePaise: number;
+  freeAbovePaise: number | null;
+  isServiceable: boolean;
+} {
+  const source = (body ?? {}) as Record<string, unknown>;
+
+  const baseFeePaise = Number(source.baseFeePaise);
+  if (!Number.isInteger(baseFeePaise) || baseFeePaise < 0) {
+    throw new BadRequestError('INVALID_FEE', 'The delivery fee must be a whole number of paise.');
+  }
+
+  const rawFreeAbove = source.freeAbovePaise;
+  const freeAbovePaise =
+    rawFreeAbove === null || rawFreeAbove === undefined ? null : Number(rawFreeAbove);
+  if (freeAbovePaise !== null && (!Number.isInteger(freeAbovePaise) || freeAbovePaise < 0)) {
+    throw new BadRequestError(
+      'INVALID_FREE_ABOVE',
+      'The free-delivery threshold must be a whole number of paise.',
+    );
+  }
+
+  if (typeof source.isServiceable !== 'boolean') {
+    throw new BadRequestError('INVALID_SERVICEABLE', 'Serviceability must be true or false.');
+  }
+
+  return { baseFeePaise, freeAbovePaise, isServiceable: source.isServiceable };
+}
+
+type Identity = Pick<IdentityService, 'requireAdmin'>;
+
+/** Admin-gated server-side. Hiding the tab only ever hid the tab. */
+export function createAdminRouter(
+  repository: AdminRepository,
+  identity: Identity,
+  audit: Pick<AuditRepository, 'list' | 'record'>,
+  geo: Geo,
+  premium: Pick<PremiumService, 'getForAdmin' | 'save'>,
+  seller: Pick<SellerService, 'listForReview' | 'listSellers' | 'review' | 'setCommission'>,
+  support: Pick<SupportService, 'listForReview' | 'respond'>,
+  catalogue: Catalogue,
+): Router {
+  const router = Router();
+
+  router.get('/overview', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await repository.getOverview());
+  });
+
+  router.get('/kyc-queue', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await repository.listPendingKyc());
+  });
+
+  router.get('/audit-log', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await audit.list());
+  });
+
+  router.get('/delivery-areas', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    const rows = await geo.listDeliveryRates();
+
+    response.status(200).json(
+      rows.map((row) => ({
+        pincode: row.pincode,
+        district: row.district,
+        state: row.state,
+        baseFeePaise: Number(row.baseFeePaise),
+        freeAbovePaise: row.freeAbovePaise === null ? null : Number(row.freeAbovePaise),
+        isServiceable: row.isServiceable,
+        updatedAt: row.updatedAt.toISOString(),
+      })),
+    );
+  });
+
+  router.put('/delivery-areas/:pincode', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const { pincode } = request.params;
+
+    // The pincode has to be one India Post knows, or the row would name a place
+    // that does not exist and the foreign key would fail with a 500 instead.
+    const place = await geo.findByPincode(pincode);
+    if (place === null) {
+      throw new NotFoundError('UNKNOWN_PINCODE', `${pincode} is not an Indian pincode.`);
+    }
+
+    const body = readRateBody(request.body);
+    const saved = await geo.upsertDeliveryRate({ pincode, ...body });
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'delivery_area.changed',
+      subjectType: 'pincode',
+      subjectId: pincode,
+      detail: { district: place.district, state: place.state, ...body },
+    });
+
+    response.status(200).json({
+      pincode: saved.pincode,
+      district: place.district,
+      state: place.state,
+      baseFeePaise: Number(saved.baseFeePaise),
+      freeAbovePaise: saved.freeAbovePaise === null ? null : Number(saved.freeAbovePaise),
+      isServiceable: saved.isServiceable,
+      updatedAt: saved.updatedAt.toISOString(),
+    });
+  });
+
+  router.delete('/delivery-areas/:pincode', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const { pincode } = request.params;
+
+    const removed = await geo.deleteDeliveryRate(pincode);
+    if (removed === null) {
+      throw new NotFoundError('NO_SUCH_RATE', `No delivery rate is set for ${pincode}.`);
+    }
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'delivery_area.removed',
+      subjectType: 'pincode',
+      subjectId: pincode,
+      detail: {},
+    });
+
+    response.status(204).end();
+  });
+
+  router.get('/support-tickets', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await support.listForReview());
+  });
+
+  router.post('/support-tickets/:id/respond', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const body = (request.body ?? {}) as Record<string, unknown>;
+
+    const saved = await support.respond({
+      id: request.params.id,
+      status: body.status,
+      note: body.note,
+      adminUserId: admin.id,
+    });
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: `support_ticket.${saved.status}`,
+      subjectType: 'support_ticket',
+      subjectId: saved.ticketCode,
+      detail: { note: saved.responseNote },
+    });
+
+    response.status(200).json(saved);
+  });
+
+  router.get('/seller-applications', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await seller.listForReview());
+  });
+
+  /**
+   * The product list, which the platform owns.
+   *
+   * Every write is audit-logged: these rows decide what every seller can sell
+   * and what tax every customer is charged.
+   */
+  router.get('/categories', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await catalogue.allCategories());
+  });
+
+  router.post('/categories', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const saved = await catalogue.saveCategory(request.body);
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'catalogue.category_saved',
+      subjectType: 'category',
+      subjectId: saved.slug,
+      detail: { name: saved.name, isActive: saved.isActive },
+    });
+
+    response.status(200).json(saved);
+  });
+
+  router.get('/products', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await catalogue.products());
+  });
+
+  router.post('/products', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const saved = await catalogue.saveProduct(request.body);
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'catalogue.product_saved',
+      subjectType: 'product',
+      subjectId: saved.skuCode,
+      // The GST rate is here because it decides what every customer is
+      // charged, and a change to it should be answerable for later.
+      detail: { name: saved.name, gstRateBp: saved.gstRateBp, isActive: saved.isActive },
+    });
+
+    response.status(200).json(saved);
+  });
+
+  router.get('/sellers', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await seller.listSellers());
+  });
+
+  /**
+   * What the platform keeps from one seller.
+   *
+   * Approval creates the seller and this names the rate afterwards, so nothing
+   * is sold at a number nobody agreed to — the order service refuses a seller
+   * whose rate is unset rather than defaulting to one. Recorded in the audit
+   * log because it decides money.
+   */
+  router.patch('/sellers/:sellerId/commission', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const saved = await seller.setCommission(request.params.sellerId, request.body);
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'seller.commission_set',
+      subjectType: 'seller',
+      subjectId: saved.id,
+      detail: { businessName: saved.businessName, commissionBp: saved.commissionBp },
+    });
+
+    response.status(200).json(saved);
+  });
+
+  router.post('/seller-applications/:id/review', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const body = (request.body ?? {}) as Record<string, unknown>;
+
+    const reviewed = await seller.review({
+      id: request.params.id,
+      decision: body.decision,
+      feedback: body.feedback,
+      adminUserId: admin.id,
+    });
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: `seller_application.${reviewed.status}`,
+      subjectType: 'seller_application',
+      subjectId: reviewed.referenceNumber,
+      detail: {
+        businessName: reviewed.businessName,
+        feedback: reviewed.reviewerFeedback,
+      },
+    });
+
+    response.status(200).json({
+      id: reviewed.id,
+      referenceNumber: reviewed.referenceNumber,
+      status: reviewed.status,
+      reviewerFeedback: reviewed.reviewerFeedback,
+    });
+  });
+
+  router.get('/users', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    const rows = await repository.listUsers({
+      query: typeof request.query.q === 'string' ? request.query.q : undefined,
+      role: typeof request.query.role === 'string' ? request.query.role : undefined,
+    });
+
+    response.status(200).json(
+      rows.map((row) => ({
+        id: row.id,
+        phone: row.phone,
+        fullName: row.fullName,
+        role: row.role,
+        city: row.city,
+        isOnboarded: row.isOnboarded,
+        disabledAt: row.disabledAt?.toISOString() ?? null,
+        createdAt: row.createdAt.toISOString(),
+        listingCount: row.listingCount,
+        providerCount: row.providerCount,
+        orderCount: row.orderCount,
+      })),
+    );
+  });
+
+  /**
+   * Disabling an account ends it immediately: sign-in refuses it and every
+   * request on an existing session refuses it too, so there is no window where
+   * a disabled account keeps working until its cookie expires.
+   */
+  router.post('/users/:userId/disabled', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const { userId } = request.params;
+    const body = (request.body ?? {}) as Record<string, unknown>;
+
+    if (typeof body.isDisabled !== 'boolean') {
+      throw new BadRequestError('INVALID_STATE', 'Say whether the account should be disabled.');
+    }
+
+    const target = await repository.findUser(userId);
+    if (target === null) throw new NotFoundError('USER_NOT_FOUND', 'No such account.');
+
+    // Locking yourself out of the console you are standing in.
+    //
+    // This is the whole guard. A "last active admin" check would never fire:
+    // reaching this route means the caller is an active admin, and disabling
+    // yourself is refused here, so any other admin target leaves at least two.
+    if (body.isDisabled && target.id === admin.id) {
+      throw new ConflictError('CANNOT_DISABLE_SELF', 'You cannot disable your own account.');
+    }
+
+    const saved = await repository.setUserDisabled(userId, body.isDisabled ? new Date() : null);
+    if (saved === null) throw new NotFoundError('USER_NOT_FOUND', 'No such account.');
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: body.isDisabled ? 'user.disabled' : 'user.restored',
+      subjectType: 'user',
+      subjectId: userId,
+      detail: { phone: target.phone, role: target.role },
+    });
+
+    response.status(200).json({ id: saved.id, disabledAt: saved.disabledAt?.toISOString() ?? null });
+  });
+
+  router.get('/ledger', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json({
+      ...(await repository.getLedger(startOfMonth(new Date()))),
+      // Membership is not something anyone can buy yet — there is no
+      // subscription table and no payment flow behind it. Reporting it as an
+      // explicit zero is the difference between "nothing sold" and "we forgot
+      // to count it".
+      membershipRevenuePaise: 0,
+      isMembershipOnSale: (await premium.getForAdmin()).isEnabled,
+    });
+  });
+
+  router.get('/premium', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await premium.getForAdmin());
+  });
+
+  router.put('/premium', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+
+    const before = await premium.getForAdmin();
+    const after = await premium.save(request.body, admin.id);
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'premium.settings.changed',
+      subjectType: 'premium_settings',
+      subjectId: 'global',
+      detail: { before, after },
+    });
+
+    response.status(200).json(after);
+  });
+
+  return router;
+}

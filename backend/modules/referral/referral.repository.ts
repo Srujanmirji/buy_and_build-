@@ -28,6 +28,28 @@ export class ReferralRepository {
    * read instead — a number that can drift from its own history is the classic
    * way ledgers start lying.
    */
+  /**
+   * This user's standing as an agent, if they have one.
+   *
+   * Separate from findBalanceByUserId because the workspace guard asks a
+   * different question — may this account be here — and does not need a ledger
+   * read to answer it.
+   */
+  async findAgentByUserId(userId: string) {
+    const [row] = await this.database
+      .select({
+        code: agents.code,
+        agentName: agents.agentName,
+        isApproved: agents.isApproved,
+        isRemoved: agents.isRemoved,
+      })
+      .from(agents)
+      .where(eq(agents.userId, userId))
+      .limit(1);
+
+    return row ?? null;
+  }
+
   /** One agent, by code, for checking whether a referral code can be used. */
   async findAgentByCode(agentCode: string) {
     const [row] = await this.database

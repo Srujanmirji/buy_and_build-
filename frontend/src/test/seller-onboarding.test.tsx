@@ -1,9 +1,10 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { SellerPage } from '../features/seller/SellerPage';
 import { Header } from '../app/Header';
-import { DEFAULT_MOCK_SELLER_APPLICATION } from '../features/seller/sellerFixtures';
+import { setSession } from '../lib/sessionStore';
+import * as sellerClient from '../features/seller/seller.client';
 
 describe('Seller Onboarding UI/UX & Compliance System', () => {
   beforeEach(() => {
@@ -56,8 +57,13 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
       </MemoryRouter>,
     );
 
-    const nextBtn = screen.getByRole('button', { name: /Continue →/i });
-    fireEvent.click(nextBtn);
+    // The wizard used to arrive with all three types pre-selected, so this
+    // reached the next step without ever selecting Materials.
+    fireEvent.click(screen.getByRole('button', { name: /Continue →/i }));
+    expect(screen.queryByTestId('step-identity')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText(/materials/i));
+    fireEvent.click(screen.getByRole('button', { name: /Continue →/i }));
 
     // Moves to Step 3: Identity
     expect(screen.getByTestId('step-identity')).toBeInTheDocument();
@@ -79,18 +85,19 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
     expect(screen.getByText('Full legal name is required')).toBeInTheDocument();
   });
 
-  test('9. Aadhaar, PAN, and Bank Account numbers are properly masked', () => {
+  test('9. The identity step starts empty, not holding someone else', () => {
+    // This asserted the inputs equalled the mock's own masked strings, which
+    // was circular — and what it really required was that the wizard arrive
+    // pre-filled with a stranger's Aadhaar, PAN, GSTIN and bank account.
     render(
       <MemoryRouter initialEntries={['/seller?view=wizard&step=identity']}>
         <SellerPage />
       </MemoryRouter>,
     );
 
-    const aadhaarInput = screen.getByLabelText(/Aadhaar Number/i);
-    const panInput = screen.getByLabelText(/PAN Number/i);
-
-    expect(aadhaarInput).toHaveValue(DEFAULT_MOCK_SELLER_APPLICATION.identity.aadhaarNumber);
-    expect(panInput).toHaveValue(DEFAULT_MOCK_SELLER_APPLICATION.identity.panNumber);
+    expect(screen.getByLabelText(/Aadhaar Number/i)).toHaveValue('');
+    expect(screen.getByLabelText(/PAN Number/i)).toHaveValue('');
+    expect(screen.queryByDisplayValue(/Robert Sterling/)).not.toBeInTheDocument();
   });
 
   test('10. Sensitive values are never written to browser storage or URLs', () => {
@@ -130,13 +137,24 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
       </MemoryRouter>,
     );
 
+    // The declarations arrived already agreed to, on the applicant's behalf,
+    // because the mock application set them true. They now start unchecked, so
+    // submitting without them is refused first.
     const submitBtn = screen.getByRole('button', { name: /Submit for Review →/i });
+    fireEvent.click(submitBtn);
+    expect(screen.queryByText(/Submit Application for Review?/i)).not.toBeInTheDocument();
+
+    for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box);
     fireEvent.click(submitBtn);
 
     expect(screen.getByText(/Submit Application for Review?/i)).toBeInTheDocument();
   });
 
-  test('13, 14 & 15. Status variants render correctly with personal approval locking materials', () => {
+  test('13, 14 & 15. The status screen shows what the server says, and nothing else', () => {
+    // This used to drive a "Dev Status Preview Simulator" that shipped to real
+    // applicants and let them change their own displayed status. The states it
+    // switched between — personal_approved, full_approved — were words the API
+    // has never sent.
     render(
       <MemoryRouter initialEntries={['/seller?view=wizard&step=status']}>
         <SellerPage />
@@ -144,15 +162,9 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
     );
 
     expect(screen.getByTestId('step-status')).toBeInTheDocument();
-    expect(screen.getByText(/Application Under Review/i)).toBeInTheDocument();
-
-    // Click dev status simulator: Personal Approved
-    const personalApprBtn = screen.getByRole('button', { name: /PERSONAL APPROVED/i });
-    fireEvent.click(personalApprBtn);
-
-    expect(screen.getByText(/Personal Verification Approved!/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /List a Property/i })).toBeInTheDocument();
-    expect(screen.getByText(/Materials Selling \(Locked/i)).toBeInTheDocument();
+    expect(screen.getByText(/under review/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Dev Status Preview/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /PERSONAL APPROVED/i })).not.toBeInTheDocument();
   });
 
   test('17. Properties and Services remain contact-only throughout seller onboarding', () => {
@@ -174,7 +186,54 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
       </MemoryRouter>,
     );
 
-    expect(fetchSpy).not.toHaveBeenCalled();
+    // Was "no fetch at all", which held only while the wizard sent nothing
+    // anywhere. It now asks our own API whether this account has already
+    // applied, and submits to it. What this guards is that nothing
+    // third-party is contacted.
+    const hosts = fetchSpy.mock.calls.map(([input]) => {
+      const url = String(input instanceof Request ? input.url : input);
+      return url.startsWith('http') ? new URL(url).host : 'same-origin';
+    });
+    expect(hosts.filter((host) => host !== 'same-origin')).toEqual([]);
     fetchSpy.mockRestore();
+  });
+});
+
+describe('Checking for an existing application', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  test('an unreachable server is not "you have never applied"', async () => {
+    // Before this, the rejection went unhandled and the page quietly showed a
+    // blank form — so somebody who had already applied was invited to send a
+    // second application, which is the exact thing that fetch exists to stop.
+    setSession({ id: 'u1', name: 'Srujan', isOnboarded: true } as never, 'buyer');
+    vi.spyOn(sellerClient, 'fetchMySellerApplication').mockRejectedValue(new Error('offline'));
+
+    render(
+      <MemoryRouter initialEntries={['/seller']}>
+        <SellerPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(/could not check/i),
+    );
+  });
+
+  test('says nothing when the check succeeds', async () => {
+    setSession({ id: 'u1', name: 'Srujan', isOnboarded: true } as never, 'buyer');
+    vi.spyOn(sellerClient, 'fetchMySellerApplication').mockResolvedValue(null);
+
+    render(
+      <MemoryRouter initialEntries={['/seller']}>
+        <SellerPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('seller-landing')).toBeInTheDocument());
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });

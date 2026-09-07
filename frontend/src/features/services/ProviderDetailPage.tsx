@@ -1,8 +1,10 @@
+import { problemMessage } from '../../lib/problem';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import type { PublicProvider } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
-import { zProblem, zPublicProvider } from '@buybuild/contracts/schemas';
+import { zPublicProvider } from '@buybuild/contracts/schemas';
+import { RevealContactCard } from '../shared/RevealContactCard';
 
 /**
  * One provider's page.
@@ -17,10 +19,7 @@ async function fetchProvider(listingCode: string): Promise<PublicProvider | null
 
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const problem = zProblem.safeParse(json);
-    throw new Error(
-      problem.success ? (problem.data.detail ?? problem.data.title) : 'Could not load the provider.',
-    );
+    throw new Error(problemMessage(json, 'Could not load the provider.'));
   }
 
   const parsed = zPublicProvider.safeParse(json);
@@ -126,21 +125,12 @@ export function ProviderDetailPage() {
           </Card>
         )}
 
-        <Card padding="none" className="p-5 mt-6" id="contact">
-          <h2 className="font-heading font-black text-base text-on-surface">
-            Contact this provider
-          </h2>
-          <p className="text-sm text-on-surface-variant mt-1 leading-relaxed">
-            Contact details are shown to signed-in buyers, and each reveal counts against your
-            monthly allowance.
-          </p>
-          <Link
-            to={`/auth?redirect=${encodeURIComponent(`/services/${provider.listingCode}#contact`)}`}
-            className="inline-block mt-3 px-5 py-2.5 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors no-underline"
-          >
-            Sign in to see contact details
-          </Link>
-        </Card>
+        <RevealContactCard
+          subjectType="provider"
+          subjectCode={provider.listingCode}
+          redirectTo={`/services/${provider.listingCode}#contact`}
+          heading="Contact this provider"
+        />
       </div>
     </div>
   );

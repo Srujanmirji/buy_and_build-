@@ -1,9 +1,15 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
+import type { AdminOverview as AdminOverviewData } from '@buybuild/contracts/types';
+import { fetchAdminOverview } from './admin.client';
 import { AdminOverview } from './components/AdminOverview';
 import { ListingModerationQueue } from './components/ListingModerationQueue';
 import { SellerKycQueue } from './components/SellerKycQueue';
-import { LocalityManager } from './components/LocalityManager';
+import { DeliveryAreasView } from './components/DeliveryAreasView';
+import { SellersView } from './components/SellersView';
+import { ProductsView } from './components/ProductsView';
+import { PremiumSettingsView } from './components/PremiumSettingsView';
+import { SupportQueueView } from './components/SupportQueueView';
 import { AuditLogView } from './components/AuditLogView';
 import { UsersManager } from './components/UsersManager';
 import { LedgerView } from './components/LedgerView';
@@ -11,22 +17,20 @@ import { ReferralAdminView } from './components/ReferralAdminView';
 import { AbuseQueueView } from './components/AbuseQueueView';
 import { AdsManagerView } from './components/AdsManagerView';
 import { useAdsStore } from '../../lib/adsStore';
-import {
-  mockAdminMetrics,
-  mockKycQueue,
-  mockLocalities,
-  mockAuditLogs,
-} from './fixtures';
 
 type AdminTab =
   | 'overview'
   | 'kyc'
   | 'moderation'
+  | 'sellers'
+  | 'products'
   | 'users'
   | 'ledger'
   | 'abuse'
   | 'management'
   | 'audit'
+  | 'premium'
+  | 'support'
   | 'localities'
   | 'ads'
   | 'referrals';
@@ -53,16 +57,53 @@ export function AdminPage() {
 
   const activeAdsCount = ads.filter((a) => a.isActive).length;
 
+  // The same figures the dashboard shows, so a badge and the card behind it can
+  // never disagree.
+  const [overview, setOverview] = useState<AdminOverviewData | null>(null);
+
+  useEffect(() => {
+    let isCurrent = true;
+    fetchAdminOverview()
+      .then((found) => {
+        if (isCurrent) setOverview(found);
+      })
+      .catch(() => {
+        // The dashboard reports the failure; a sidebar badge is not the place
+        // to raise it, and no badge is the honest fallback.
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  /**
+   * Counts, not decoration.
+   *
+   * These read "84", "45" and "12" — fixed strings against queues that were
+   * empty. A badge is a claim that something needs attention; three permanent
+   * ones train an admin to ignore all of them, including the real one.
+   *
+   * A zero shows no badge at all rather than a "0": nothing waiting is not news.
+   * Abuse Queue has no badge because nothing counts abuse reports yet, and a
+   * number would be invented again.
+   */
+  const badge = (n: number | undefined) => (n && n > 0 ? String(n) : undefined);
+
   const navMenuItems = [
     { id: 'overview' as AdminTab, label: 'Dashboard', icon: '🎛️' },
-    { id: 'ads' as AdminTab, label: 'Ads & Banners', icon: '📢', badge: String(activeAdsCount) },
-    { id: 'kyc' as AdminTab, label: 'Seller KYC', icon: '🛡️', badge: '84' },
-    { id: 'moderation' as AdminTab, label: 'Listings', icon: '📑', badge: '45' },
+    { id: 'ads' as AdminTab, label: 'Ads & Banners', icon: '📢', badge: badge(activeAdsCount) },
+    { id: 'kyc' as AdminTab, label: 'Seller KYC', icon: '🛡️', badge: badge(overview?.pendingKycCount) },
+    { id: 'moderation' as AdminTab, label: 'Listings', icon: '📑', badge: badge(overview?.awaitingReview) },
+    { id: 'products' as AdminTab, label: 'Products', icon: '📦' },
+    { id: 'sellers' as AdminTab, label: 'Sellers', icon: '🏪' },
     { id: 'users' as AdminTab, label: 'Users', icon: '👥' },
     { id: 'ledger' as AdminTab, label: 'Ledger', icon: '💳' },
     { id: 'referrals' as AdminTab, label: 'Referrals', icon: '💰' },
-    { id: 'abuse' as AdminTab, label: 'Abuse Queue', icon: '⚠️', badge: '12' },
-    { id: 'localities' as AdminTab, label: 'Management', icon: '📁' },
+    { id: 'abuse' as AdminTab, label: 'Abuse Queue', icon: '⚠️' },
+    { id: 'localities' as AdminTab, label: 'Delivery areas', icon: '🚚' },
+    { id: 'support' as AdminTab, label: 'Support', icon: '🎧' },
+    { id: 'premium' as AdminTab, label: 'Premium', icon: '👑' },
     { id: 'audit' as AdminTab, label: 'Audit Log', icon: '📜' },
   ];
 
@@ -118,10 +159,11 @@ export function AdminPage() {
           </nav>
         </div>
 
-        {/* Support Ticket Bottom Button */}
+        {/* Opens the support queue, which now has tickets in it. */}
         <div className="p-4 border-t border-slate-100">
           <button
             type="button"
+            onClick={() => handleTabChange('support')}
             className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-brand-ink font-extrabold text-xs rounded-xl transition-colors cursor-pointer border border-slate-200 flex items-center justify-center gap-2"
           >
             <span>🎧</span>
@@ -137,58 +179,29 @@ export function AdminPage() {
           <div className="flex items-center gap-4 flex-1">
             <span className="font-heading font-extrabold text-base text-brand-ink">Ops Portal</span>
 
-            {/* Global Admin Search Bar */}
-            <div className="relative max-w-md w-full">
-              <span className="absolute left-3 top-2.5 text-slate-400 text-xs">🔍</span>
-              <input
-                type="text"
-                placeholder="Search listing ID, user, or report..."
-                className="w-full pl-8 pr-4 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-brand-ink"
-              />
-            </div>
+            
           </div>
 
-          {/* Quick Action Notification Icons & User Avatar */}
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              className="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center text-sm cursor-pointer relative"
-            >
-              🔔
-              <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full" />
-            </button>
-            <button
-              type="button"
-              className="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center text-sm cursor-pointer"
-            >
-              ⚙️
-            </button>
-            <button
-              type="button"
-              className="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center text-sm cursor-pointer"
-            >
-              ❓
-            </button>
-            <div className="w-8 h-8 rounded-full bg-brand-ink text-white flex items-center justify-center font-bold text-xs shadow-sm">
-              AD
-            </div>
-          </div>
+          
         </header>
 
         {/* Main Content Workspace Panes */}
         <main className="p-6 md:p-8 flex-1">
           {currentTab === 'overview' && (
             <AdminOverview
-              metrics={mockAdminMetrics}
               onNavigateTab={(tab) => handleTabChange(tab as AdminTab)}
             />
           )}
 
           {currentTab === 'ads' && <AdsManagerView />}
 
-          {currentTab === 'kyc' && <SellerKycQueue submissions={mockKycQueue} />}
+          {currentTab === 'kyc' && <SellerKycQueue />}
 
           {currentTab === 'moderation' && <ListingModerationQueue />}
+
+          {currentTab === 'products' && <ProductsView />}
+
+          {currentTab === 'sellers' && <SellersView />}
 
           {currentTab === 'users' && <UsersManager />}
 
@@ -198,9 +211,11 @@ export function AdminPage() {
 
           {currentTab === 'abuse' && <AbuseQueueView />}
 
-          {currentTab === 'localities' && <LocalityManager localities={mockLocalities} />}
+          {currentTab === 'localities' && <DeliveryAreasView />}
 
-          {currentTab === 'audit' && <AuditLogView logs={mockAuditLogs} />}
+          {currentTab === 'support' && <SupportQueueView />}
+          {currentTab === 'premium' && <PremiumSettingsView />}
+          {currentTab === 'audit' && <AuditLogView />}
         </main>
       </div>
     </div>

@@ -6,13 +6,27 @@ export const zHealthResponse = z.object({
     status: z.enum(['ok'])
 });
 
+/**
+ * Two ways in. The website sends `accessToken`, obtained by MSG91's browser widget. The mobile app cannot run that widget, so it sends `phone` and the `code` that was texted to it and the server checks it with MSG91. Send one pair or the other.
+ */
 export const zVerifyMsg91AccessTokenRequest = z.object({
     accessToken: z.string().min(1).max(8192).register(z.globalRegistry, {
         description: 'Short-lived access token returned after MSG91 verifies the OTP.'
-    }),
+    }).optional(),
+    phone: z.string().register(z.globalRegistry, {
+        description: 'E.164, with the app\'s `code`.'
+    }).optional(),
+    code: z.string().min(4).max(8).register(z.globalRegistry, {
+        description: 'The texted code, with `phone`.'
+    }).optional(),
     rememberMe: z.boolean().register(z.globalRegistry, {
         description: 'Whether the session should persist after the browser closes.'
-    }).optional().default(true)
+    }).optional().default(true),
+    client: z.enum(['browser', 'native']).register(z.globalRegistry, {
+        description: 'A browser gets the session as an HttpOnly cookie and never sees the token. A native app cannot rely on cookie persistence, so it gets the token in the body and no cookie is set. Only ask for `native` from a real app: the token must go straight into the Keychain (expo-secure-store), never into AsyncStorage or JS the page can read.'
+    }).optional().default('browser')
+}).register(z.globalRegistry, {
+    description: 'Two ways in. The website sends `accessToken`, obtained by MSG91\'s browser widget. The mobile app cannot run that widget, so it sends `phone` and the `code` that was texted to it and the server checks it with MSG91. Send one pair or the other.'
 });
 
 export const zCompleteOnboardingRequest = z.object({
@@ -34,6 +48,22 @@ export const zCompleteOnboardingRequest = z.object({
     email: z.email().max(254).optional(),
     gstin: z.string().regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/).optional(),
     whatsappNotifications: z.boolean().optional().default(true)
+});
+
+export const zRequestOtpRequest = z.object({
+    phone: z.string().min(10).max(20).register(z.globalRegistry, {
+        description: 'Any common format; folded to E.164 before counting.'
+    })
+});
+
+export const zOtpRequestResult = z.object({
+    allowed: z.boolean(),
+    remaining: z.int().register(z.globalRegistry, {
+        description: 'Codes left before this number is locked.'
+    }),
+    retryAfterSeconds: z.int().register(z.globalRegistry, {
+        description: 'Zero unless locked.'
+    })
 });
 
 /**
@@ -107,14 +137,18 @@ export const zSessionUser = z.object({
     role: z.enum([
         'buyer',
         'agent',
-        'admin'
-    ]),
+        'admin',
+        'driver'
+    ]).register(z.globalRegistry, {
+        description: '`agent` is a referral agent, not a delivery one — that word was already spent when delivery staff arrived, so they are `driver`.'
+    }),
     buyerRole: z.enum([
         'home_builder',
         'contractor_pro',
         'property_investor',
         'service_seeker'
-    ]).nullish(),
+    ]).optional(),
+    pincode: z.string().nullish(),
     isOnboarded: z.boolean()
 });
 
@@ -122,7 +156,8 @@ export const zSessionResponse = z.object({
     user: zSessionUser,
     onboardingRequired: z.boolean().register(z.globalRegistry, {
         description: 'Whether the user must complete the buyer onboarding flow.'
-    })
+    }),
+    sessionToken: z.string().nullish()
 });
 
 export const zReferralLedgerEntry = z.object({
@@ -203,6 +238,16 @@ export const zReferralAdminAgent = z.object({
     isApproved: z.boolean(),
     isRemoved: z.boolean(),
     isRedemptionBlocked: z.boolean()
+});
+
+export const zAgentStanding = z.object({
+    isAgent: z.boolean().register(z.globalRegistry, {
+        description: 'Whether an agent record exists for this account at all.'
+    }),
+    isApproved: z.boolean(),
+    isRemoved: z.boolean(),
+    agentCode: z.string().nullish(),
+    agentName: z.string().nullish()
 });
 
 export const zReferralCodeCheck = z.object({
@@ -426,6 +471,217 @@ export const zClientErrorReport = z.object({
     description: 'No user id, no query string and no form values. A stack trace is quite enough of someone\'s session to be handling carefully.'
 });
 
+export const zSupportTicketReceipt = z.object({
+    ticketCode: z.string(),
+    status: z.string(),
+    createdAt: z.iso.datetime()
+});
+
+export const zSupportTicketDecision = z.object({
+    id: z.uuid(),
+    ticketCode: z.string(),
+    status: z.string(),
+    responseNote: z.string().nullable()
+});
+
+export const zSupportTicket = z.object({
+    id: z.uuid(),
+    ticketCode: z.string(),
+    name: z.string(),
+    email: z.string(),
+    phone: z.string().nullable(),
+    accountPhone: z.string().nullable(),
+    category: z.string(),
+    priority: z.string(),
+    message: z.string(),
+    status: z.string(),
+    responseNote: z.string().nullable(),
+    respondedAt: z.iso.datetime().nullable(),
+    createdAt: z.iso.datetime()
+});
+
+export const zSellerApplicationStatus = z.object({
+    referenceNumber: z.string(),
+    status: z.string(),
+    sellerTypes: z.array(z.string()),
+    businessName: z.string().nullable(),
+    submittedAt: z.iso.datetime().nullable(),
+    reviewerFeedback: z.string().nullable()
+});
+
+export const zSellerApplicationDecision = z.object({
+    id: z.uuid(),
+    referenceNumber: z.string(),
+    status: z.string(),
+    reviewerFeedback: z.string().nullable()
+});
+
+export const zSellerApplicationReview = z.object({
+    id: z.uuid(),
+    referenceNumber: z.string(),
+    status: z.string(),
+    sellerTypes: z.array(z.string()),
+    businessName: z.string().nullable(),
+    businessType: z.string().nullable(),
+    gstin: z.string().nullable(),
+    primaryCity: z.string().nullable(),
+    aadhaarLast4: z.string().nullable(),
+    bankAccountLast4: z.string().nullable(),
+    applicantName: z.string().nullable(),
+    applicantPhone: z.string(),
+    submittedAt: z.iso.datetime().nullable()
+});
+
+export const zAdminUser = z.object({
+    id: z.uuid(),
+    phone: z.string(),
+    fullName: z.string().nullable(),
+    role: z.enum([
+        'buyer',
+        'agent',
+        'admin'
+    ]),
+    city: z.string().nullable(),
+    isOnboarded: z.boolean(),
+    disabledAt: z.iso.datetime().nullable(),
+    createdAt: z.iso.datetime(),
+    listingCount: z.int(),
+    providerCount: z.int(),
+    orderCount: z.int()
+});
+
+export const zLedgerOrder = z.object({
+    id: z.uuid(),
+    orderCode: z.string(),
+    totalPaise: z.int(),
+    paymentStatus: z.enum([
+        'unpaid',
+        'pending',
+        'paid',
+        'failed',
+        'refunded'
+    ]),
+    razorpayPaymentId: z.string().nullable(),
+    placedAt: z.iso.datetime(),
+    paidAt: z.iso.datetime().nullable()
+});
+
+export const zAdminLedger = z.object({
+    collectedPaise: z.int(),
+    collectedThisMonthPaise: z.int(),
+    awaitingPaymentPaise: z.int(),
+    paidOrderCount: z.int(),
+    unpaidOrderCount: z.int(),
+    contactRevealsThisMonth: z.int(),
+    contactRevealsAllTime: z.int(),
+    membershipRevenuePaise: z.int(),
+    isMembershipOnSale: z.boolean(),
+    recentOrders: z.array(zLedgerOrder)
+});
+
+export const zRevealedContact = z.object({
+    subjectType: z.enum(['listing', 'provider']),
+    subjectCode: z.string(),
+    name: z.string(),
+    phone: z.string(),
+    revealsRemaining: z.int(),
+    wasAlreadyRevealed: z.boolean()
+});
+
+export const zContactRevealEntry = z.object({
+    id: z.uuid(),
+    subjectType: z.enum(['listing', 'provider']),
+    subjectCode: z.string(),
+    subjectName: z.string(),
+    phone: z.string(),
+    revealedAt: z.iso.datetime()
+});
+
+export const zContactRevealSummary = z.object({
+    monthlyQuota: z.int(),
+    revealsRemaining: z.int(),
+    items: z.array(zContactRevealEntry)
+});
+
+export const zPremiumPriceNotice = z.object({
+    previousPricePaise: z.int(),
+    pricePaise: z.int(),
+    changedAt: z.iso.datetime()
+});
+
+export const zPremium = z.object({
+    isEnabled: z.boolean(),
+    pricePaise: z.int().nullable(),
+    freeTrialMonths: z.int().nullable(),
+    priceNotice: zPremiumPriceNotice.nullable()
+});
+
+export const zAdminPremium = z.object({
+    isEnabled: z.boolean(),
+    pricePaise: z.int(),
+    freeTrialMonths: z.int(),
+    previousPricePaise: z.int().nullable(),
+    priceChangedAt: z.iso.datetime().nullable(),
+    updatedAt: z.iso.datetime()
+});
+
+export const zDeliveryArea = z.object({
+    pincode: z.string(),
+    district: z.string(),
+    state: z.string(),
+    baseFeePaise: z.int(),
+    freeAbovePaise: z.int().nullable(),
+    isServiceable: z.boolean(),
+    updatedAt: z.iso.datetime()
+});
+
+export const zAuditEntry = z.object({
+    id: z.uuid(),
+    action: z.string().register(z.globalRegistry, {
+        description: 'A stable verb, e.g. withdrawal.paid or listing.kept.'
+    }),
+    subjectType: z.string(),
+    subjectId: z.string(),
+    detail: z.record(z.string(), z.unknown()).register(z.globalRegistry, {
+        description: 'What mattered for that action — an amount, a decision, a before and after.'
+    }).optional(),
+    actorName: z.string().nullish(),
+    actorPhone: z.string(),
+    createdAt: z.iso.datetime()
+});
+
+export const zKycApplication = z.object({
+    id: z.uuid(),
+    referenceNumber: z.string(),
+    agentType: z.string().nullish(),
+    status: z.string(),
+    primaryCity: z.string().nullish(),
+    panLast4: z.string().nullish(),
+    applicantName: z.string().nullable(),
+    applicantPhone: z.string(),
+    submittedAt: z.iso.datetime().nullish()
+});
+
+export const zAdminOverview = z.object({
+    userCount: z.int(),
+    publishedListings: z.int(),
+    awaitingReview: z.int().register(z.globalRegistry, {
+        description: 'Live but not yet checked — the queue an admin works through.'
+    }),
+    providerCount: z.int(),
+    orderCount: z.int(),
+    revenuePaise: z.int().register(z.globalRegistry, {
+        description: 'Integer paise, summed from what customers were actually billed.'
+    }),
+    agentCount: z.int(),
+    outstandingCommissionPoints: z.int().register(z.globalRegistry, {
+        description: 'The ledger balance owed to agents, in points.'
+    }),
+    pendingKycCount: z.int().register(z.globalRegistry, {
+        description: 'Agent applications waiting on a decision.'
+    })
+});
+
 export const zPlace = z.object({
     pincode: z.string(),
     district: z.string(),
@@ -442,19 +698,22 @@ export const zPlaceSuggestion = zPlace.and(z.object({
 }));
 
 export const zSku = z.object({
-    id: z.uuid(),
+    id: z.uuid().register(z.globalRegistry, {
+        description: 'The product. Several sellers may offer the same one.'
+    }),
+    offerId: z.uuid().register(z.globalRegistry, {
+        description: 'One seller\'s terms for this product. This is what an order names, because the product alone does not say whose price was agreed to.'
+    }),
+    sellerId: z.uuid().nullish(),
+    sellerName: z.string().nullish(),
     skuCode: z.string(),
     name: z.string(),
-    category: z.enum([
-        'cement',
-        'steel',
-        'plywood',
-        'paints',
-        'electrical',
-        'plumbing',
-        'hardware',
-        'kitchen_bath'
-    ]),
+    category: z.string().register(z.globalRegistry, {
+        description: 'The category\'s slug. Not a fixed set — the admin maintains the category list, so a client must not switch on these values.'
+    }),
+    categoryName: z.string().register(z.globalRegistry, {
+        description: 'What to show a person, e.g. "Cement & binders".'
+    }),
     brand: z.string(),
     specification: z.string(),
     pricePaise: z.int().register(z.globalRegistry, {
@@ -475,9 +734,175 @@ export const zSku = z.object({
     averageRating: z.number().nullish()
 });
 
-export const zPlaceOrderLine = z.object({
+export const zAdminSeller = z.object({
+    id: z.uuid(),
+    businessName: z.string(),
+    gstin: z.string().nullish(),
+    status: z.enum(['active', 'suspended']),
+    commissionBp: z.int().nullish(),
+    pincodeCount: z.int(),
+    offerCount: z.int(),
+    canSell: z.boolean().register(z.globalRegistry, {
+        description: 'Active, with a commission rate and somewhere to deliver. Decided on the server so the console and the seller\'s own screen cannot disagree about whether he is trading.'
+    }),
+    createdAt: z.iso.datetime()
+});
+
+/**
+ * One order as the driver carrying it sees it.
+ */
+export const zDeliveryJob = z.object({
+    orderCode: z.string(),
+    status: z.string(),
+    sellerName: z.string().nullish(),
+    deliveryName: z.string(),
+    deliveryPhone: z.string(),
+    deliveryAddress: z.string(),
+    deliveryPincode: z.string(),
+    deliverySlot: z.string().optional(),
+    totalPaise: z.int().optional(),
+    driverId: z.string().nullish(),
+    dispatchedAt: z.iso.datetime().nullish(),
+    deliveredAt: z.iso.datetime().nullish()
+}).register(z.globalRegistry, {
+    description: 'One order as the driver carrying it sees it.'
+});
+
+export const zCategory = z.object({
+    slug: z.string().register(z.globalRegistry, {
+        description: 'Permanent once products are stored against it.'
+    }),
+    name: z.string(),
+    sortOrder: z.int(),
+    isActive: z.boolean()
+});
+
+/**
+ * A product as the admin sees it, retired ones included.
+ */
+export const zAdminProduct = z.object({
+    id: z.uuid(),
+    skuCode: z.string(),
+    name: z.string(),
+    category: z.string(),
+    categoryName: z.string(),
+    brand: z.string(),
+    specification: z.string().optional(),
+    unit: z.string(),
+    gstRateBp: z.int().register(z.globalRegistry, {
+        description: 'GST in basis points — 2800 is 28%. A property of the goods, so it follows the product and no seller can change it.'
+    }),
+    imageUrl: z.string().nullish(),
+    badge: z.string().nullish(),
+    deliveryTime: z.string().nullish(),
+    isQrVerified: z.boolean().optional(),
+    isActive: z.boolean(),
+    offerCount: z.int().register(z.globalRegistry, {
+        description: 'How many sellers are currently pricing it. Retiring a product with live offers takes them off sale, so the count is shown before the decision rather than after.'
+    })
+}).register(z.globalRegistry, {
+    description: 'A product as the admin sees it, retired ones included.'
+});
+
+export const zSaveProductRequest = z.object({
+    id: z.uuid().register(z.globalRegistry, {
+        description: 'Omit to create; send to update.'
+    }).optional(),
+    skuCode: z.string().register(z.globalRegistry, {
+        description: 'Unique. What the catalogue calls this product.'
+    }),
+    name: z.string(),
+    category: z.string().register(z.globalRegistry, {
+        description: 'A category slug that exists.'
+    }),
+    brand: z.string(),
+    specification: z.string().optional(),
+    unit: z.string().register(z.globalRegistry, {
+        description: 'How it is sold — bag, kg, sheet, m³.'
+    }),
+    gstRateBp: z.int().gte(0).lte(10000),
+    imageUrl: z.string().nullish(),
+    badge: z.string().nullish(),
+    deliveryTime: z.string().nullish(),
+    isQrVerified: z.boolean().optional(),
+    isActive: z.boolean().optional()
+});
+
+/**
+ * What a thing is, without a price. The price is an offer.
+ */
+export const zCatalogueProduct = z.object({
+    id: z.uuid(),
+    skuCode: z.string(),
+    name: z.string(),
+    category: z.string().register(z.globalRegistry, {
+        description: 'The category\'s slug. Not a fixed set.'
+    }),
+    categoryName: z.string(),
+    brand: z.string(),
+    specification: z.string().optional(),
+    unit: z.string(),
+    gstRateBp: z.int().register(z.globalRegistry, {
+        description: 'Follows the goods, not the seller.'
+    })
+}).register(z.globalRegistry, {
+    description: 'What a thing is, without a price. The price is an offer.'
+});
+
+export const zSellerOffer = z.object({
+    offerId: z.uuid(),
     skuId: z.uuid(),
+    skuCode: z.string(),
+    name: z.string(),
+    brand: z.string(),
+    unit: z.string(),
+    gstRateBp: z.int().register(z.globalRegistry, {
+        description: 'The product\'s, not the seller\'s. Tax follows the goods.'
+    }),
+    pricePaise: z.int(),
+    mrpPaise: z.int().nullish(),
+    inStock: z.boolean(),
+    minOrderQty: z.int(),
+    isActive: z.boolean()
+});
+
+export const zSellerWorkspace = z.object({
+    id: z.uuid(),
+    businessName: z.string(),
+    status: z.enum(['active', 'suspended']),
+    commissionBp: z.int().nullish(),
+    deliveryFeePaise: z.int().nullish(),
+    freeAbovePaise: z.int().nullish(),
+    canSell: z.boolean().register(z.globalRegistry, {
+        description: 'Whether anything he lists can actually be bought — a rate is set and he has registered at least one pincode. Said plainly, because otherwise an empty shop looks like a broken site rather than a missing setting.'
+    }),
+    pincodes: z.array(z.string()),
+    offers: z.array(zSellerOffer)
+});
+
+export const zSaveOfferRequest = z.object({
+    skuId: z.uuid().register(z.globalRegistry, {
+        description: 'A product the platform already lists.'
+    }),
+    pricePaise: z.int().gte(1).register(z.globalRegistry, {
+        description: 'Whole paise. What this seller charges, before GST.'
+    }),
+    mrpPaise: z.int().nullish(),
+    inStock: z.boolean().optional().default(true),
+    minOrderQty: z.int().gte(1).optional().default(1),
+    isActive: z.boolean().optional().default(true)
+});
+
+/**
+ * Names the offer, not the product. Once more than one seller stocks the same bag of cement, the product alone cannot say whose price was agreed to — and a server that guessed would bill one seller's price for another's goods.
+ */
+export const zPlaceOrderLine = z.object({
+    offerId: z.uuid().register(z.globalRegistry, {
+        description: 'From the catalogue, which returns one per seller.'
+    }),
     quantity: z.int().gte(1).lte(10000)
+}).register(z.globalRegistry, {
+    description: 'Names the offer, not the product. Once more than one seller stocks the same bag of cement, the product alone cannot say whose price was agreed to — and a server that guessed would bill one seller\'s price for another\'s goods.'
 });
 
 /**
@@ -495,10 +920,32 @@ export const zPlaceOrderRequest = z.object({
 });
 
 /**
- * A line as billed. Every field but skuId and quantity is a snapshot taken when the order was placed, so repricing the catalogue never alters it.
+ * Carries the publishable key only. The key secret signs payments and never leaves the server.
+ */
+export const zPaymentIntent = z.object({
+    razorpayOrderId: z.string(),
+    razorpayKeyId: z.string(),
+    amountPaise: z.int(),
+    orderCode: z.string(),
+    isTestMode: z.boolean().register(z.globalRegistry, {
+        description: 'True while running on Razorpay test keys, so the UI can say so.'
+    }).optional()
+}).register(z.globalRegistry, {
+    description: 'Carries the publishable key only. The key secret signs payments and never leaves the server.'
+});
+
+export const zConfirmPaymentRequest = z.object({
+    razorpayOrderId: z.string().max(120),
+    razorpayPaymentId: z.string().max(120),
+    razorpaySignature: z.string().max(256)
+});
+
+/**
+ * A line as billed. Every field but skuId and quantity is a snapshot taken when the order was placed, so repricing the catalogue never alters it — the seller's commission rate included.
  */
 export const zOrderItem = z.object({
     skuId: z.uuid(),
+    offerId: z.uuid(),
     skuCode: z.string(),
     name: z.string(),
     unit: z.string(),
@@ -508,7 +955,7 @@ export const zOrderItem = z.object({
     lineSubtotalPaise: z.int(),
     lineGstPaise: z.int()
 }).register(z.globalRegistry, {
-    description: 'A line as billed. Every field but skuId and quantity is a snapshot taken when the order was placed, so repricing the catalogue never alters it.'
+    description: 'A line as billed. Every field but skuId and quantity is a snapshot taken when the order was placed, so repricing the catalogue never alters it — the seller\'s commission rate included.'
 });
 
 export const zOrder = z.object({
@@ -521,6 +968,9 @@ export const zOrder = z.object({
         'delivered',
         'cancelled'
     ]),
+    sellerName: z.string().nullish(),
+    deliveryCode: z.string().nullish(),
+    deliveredAt: z.iso.datetime().nullish(),
     items: z.array(zOrderItem),
     deliveryName: z.string(),
     deliveryPhone: z.string(),
@@ -533,6 +983,14 @@ export const zOrder = z.object({
     totalPaise: z.int().register(z.globalRegistry, {
         description: 'Always equals subtotal + GST + delivery; enforced in the database.'
     }),
+    paymentStatus: z.enum([
+        'unpaid',
+        'pending',
+        'paid',
+        'failed',
+        'refunded'
+    ]),
+    paidAt: z.iso.datetime().nullish(),
     placedAt: z.iso.datetime()
 });
 
@@ -547,6 +1005,15 @@ export const zVerifyMsg91AccessTokenBody = zVerifyMsg91AccessTokenRequest;
  * The phone was verified and a session was created.
  */
 export const zVerifyMsg91AccessTokenResponse = zSessionResponse;
+
+export const zSendOtpBody = zRequestOtpRequest;
+
+export const zRequestOtpBody = zRequestOtpRequest;
+
+/**
+ * Whether to send, and how long to wait if not.
+ */
+export const zRequestOtpResponse = zOtpRequestResult;
 
 /**
  * The current session is valid.
@@ -583,6 +1050,11 @@ export const zGetMyReferralSummaryResponse = zReferralSummary;
  * The withdrawal request was recorded.
  */
 export const zRequestWithdrawalResponse = zWithdrawalRequest;
+
+/**
+ * This account's standing.
+ */
+export const zGetMyAgentStandingResponse = zAgentStanding;
 
 export const zCheckReferralCodePath = z.object({
     agentCode: z.string().max(32)
@@ -751,6 +1223,384 @@ export const zReportClientErrorResponse = z.void().register(z.globalRegistry, {
     description: 'Recorded, or quietly discarded. The caller is not told which.'
 });
 
+/**
+ * The current figures.
+ */
+export const zGetAdminOverviewResponse = zAdminOverview;
+
+/**
+ * Recent entries, newest first.
+ */
+export const zGetAuditLogResponse = z.array(zAuditEntry).register(z.globalRegistry, {
+    description: 'Recent entries, newest first.'
+});
+
+/**
+ * Allowance and history
+ */
+export const zGetContactRevealsResponse = zContactRevealSummary;
+
+export const zRevealContactBody = z.object({
+    subjectType: z.enum(['listing', 'provider']),
+    subjectCode: z.string()
+});
+
+/**
+ * The contact number
+ */
+export const zRevealContactResponse = zRevealedContact;
+
+/**
+ * What this visitor may see about membership
+ */
+export const zGetPremiumResponse = zPremium;
+
+/**
+ * Acknowledged
+ */
+export const zAcknowledgePremiumNoticeResponse = z.void().register(z.globalRegistry, {
+    description: 'Acknowledged'
+});
+
+export const zSubmitSellerApplicationBody = z.record(z.string(), z.unknown());
+
+/**
+ * The stored application
+ */
+export const zSubmitSellerApplicationResponse = zSellerApplicationStatus;
+
+/**
+ * The application, or null
+ */
+export const zGetMySellerApplicationResponse = z.union([
+    zSellerApplicationStatus,
+    z.record(z.string(), z.unknown())
+]).nullable();
+
+/**
+ * Work available to this driver.
+ */
+export const zListDeliveryWorkResponse = z.array(zDeliveryJob).register(z.globalRegistry, {
+    description: 'Work available to this driver.'
+});
+
+export const zDispatchOrderPath = z.object({
+    orderCode: z.string()
+});
+
+/**
+ * The job, now this driver's.
+ */
+export const zDispatchOrderResponse = z.object({
+    orderCode: z.string().optional(),
+    deliveryCode: z.string().register(z.globalRegistry, {
+        description: 'What the customer will read out. Six digits.'
+    }).optional()
+}).register(z.globalRegistry, {
+    description: 'The job, now this driver\'s.'
+});
+
+export const zDeliverOrderBody = z.object({
+    deliveryCode: z.string().register(z.globalRegistry, {
+        description: 'The six digits the customer gave.'
+    }).optional(),
+    customerAbsent: z.boolean().register(z.globalRegistry, {
+        description: 'They were not there. Delivered per their instructions, with the photograph as proof. Must be said explicitly, so a driver cannot quietly downgrade every delivery to the weaker kind of evidence.'
+    }).optional()
+});
+
+export const zDeliverOrderPath = z.object({
+    orderCode: z.string()
+});
+
+/**
+ * Delivered.
+ */
+export const zDeliverOrderResponse = z.object({
+    orderCode: z.string().optional(),
+    deliveredAt: z.iso.datetime().optional(),
+    deliveryConfirmation: z.enum(['otp', 'photo']).optional()
+}).register(z.globalRegistry, {
+    description: 'Delivered.'
+});
+
+/**
+ * The seller, his pincodes and his offers.
+ */
+export const zGetSellerWorkspaceResponse = zSellerWorkspace;
+
+/**
+ * Every active product.
+ */
+export const zListProductsForSellerResponse = z.array(zCatalogueProduct).register(z.globalRegistry, {
+    description: 'Every active product.'
+});
+
+export const zReplaceSellerPincodesBody = z.object({
+    pincodes: z.array(z.string().regex(/^[1-9][0-9]{5}$/)).max(500)
+});
+
+/**
+ * The pincodes now on file, duplicates folded.
+ */
+export const zReplaceSellerPincodesResponse = z.object({
+    pincodes: z.array(z.string())
+}).register(z.globalRegistry, {
+    description: 'The pincodes now on file, duplicates folded.'
+});
+
+export const zSetSellerDeliveryTermsBody = z.object({
+    deliveryFeePaise: z.int().gte(0).nullish(),
+    freeAbovePaise: z.int().gte(1).nullish()
+});
+
+/**
+ * The terms now on file.
+ */
+export const zSetSellerDeliveryTermsResponse = z.object({
+    deliveryFeePaise: z.int().nullish(),
+    freeAbovePaise: z.int().nullish()
+}).register(z.globalRegistry, {
+    description: 'The terms now on file.'
+});
+
+export const zSaveSellerOfferBody = zSaveOfferRequest;
+
+/**
+ * The offer, added or changed.
+ */
+export const zSaveSellerOfferResponse = z.object({
+    id: z.uuid(),
+    skuId: z.uuid()
+}).register(z.globalRegistry, {
+    description: 'The offer, added or changed.'
+});
+
+/**
+ * Active categories, in the order the admin chose.
+ */
+export const zListCategoriesResponse = z.array(zCategory).register(z.globalRegistry, {
+    description: 'Active categories, in the order the admin chose.'
+});
+
+/**
+ * Every category.
+ */
+export const zListCategoriesForAdminResponse = z.array(zCategory).register(z.globalRegistry, {
+    description: 'Every category.'
+});
+
+export const zSaveCategoryBody = z.object({
+    slug: z.string().regex(/^[a-z0-9_]{2,40}$/).register(z.globalRegistry, {
+        description: 'Permanent. Products are stored against it.'
+    }),
+    name: z.string(),
+    sortOrder: z.int().optional(),
+    isActive: z.boolean().optional()
+});
+
+/**
+ * The category as stored.
+ */
+export const zSaveCategoryResponse = zCategory;
+
+/**
+ * Every product.
+ */
+export const zListProductsForAdminResponse = z.array(zAdminProduct).register(z.globalRegistry, {
+    description: 'Every product.'
+});
+
+export const zSaveProductBody = zSaveProductRequest;
+
+/**
+ * The product as stored.
+ */
+export const zSaveProductResponse = zAdminProduct;
+
+/**
+ * Every seller, newest first.
+ */
+export const zListSellersForAdminResponse = z.array(zAdminSeller).register(z.globalRegistry, {
+    description: 'Every seller, newest first.'
+});
+
+export const zSetSellerCommissionBody = z.object({
+    commissionBp: z.int().gte(0).lte(10000).register(z.globalRegistry, {
+        description: 'Basis points. 250 is 2.5%; 0 is a rate too.'
+    })
+});
+
+export const zSetSellerCommissionPath = z.object({
+    sellerId: z.uuid()
+});
+
+/**
+ * The seller, with the rate now on file.
+ */
+export const zSetSellerCommissionResponse = z.object({
+    id: z.uuid(),
+    businessName: z.string(),
+    commissionBp: z.int().nullish()
+}).register(z.globalRegistry, {
+    description: 'The seller, with the rate now on file.'
+});
+
+export const zOpenSupportTicketBody = z.object({
+    name: z.string(),
+    email: z.string(),
+    phone: z.string().optional(),
+    category: z.string().optional(),
+    priority: z.enum(['standard', 'urgent']).optional(),
+    message: z.string()
+});
+
+/**
+ * The ticket, with the reference to quote
+ */
+export const zOpenSupportTicketResponse = zSupportTicketReceipt;
+
+/**
+ * Tickets
+ */
+export const zListSupportTicketsResponse = z.array(zSupportTicket).register(z.globalRegistry, {
+    description: 'Tickets'
+});
+
+export const zRespondToSupportTicketBody = z.object({
+    status: z.enum(['answered', 'closed']),
+    note: z.string().optional()
+});
+
+export const zRespondToSupportTicketPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * The updated ticket
+ */
+export const zRespondToSupportTicketResponse = zSupportTicketDecision;
+
+/**
+ * Applications, newest first
+ */
+export const zListSellerApplicationsResponse = z.array(zSellerApplicationReview).register(z.globalRegistry, {
+    description: 'Applications, newest first'
+});
+
+export const zReviewSellerApplicationBody = z.object({
+    decision: z.enum([
+        'approved',
+        'rejected',
+        'more_info_required'
+    ]),
+    feedback: z.string().optional()
+});
+
+export const zReviewSellerApplicationPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * The decided application
+ */
+export const zReviewSellerApplicationResponse = zSellerApplicationDecision;
+
+export const zListAdminUsersQuery = z.object({
+    q: z.string().optional(),
+    role: z.enum([
+        'buyer',
+        'agent',
+        'admin'
+    ]).optional()
+});
+
+/**
+ * Accounts, newest first
+ */
+export const zListAdminUsersResponse = z.array(zAdminUser).register(z.globalRegistry, {
+    description: 'Accounts, newest first'
+});
+
+export const zSetUserDisabledBody = z.object({
+    isDisabled: z.boolean()
+});
+
+export const zSetUserDisabledPath = z.object({
+    userId: z.uuid()
+});
+
+/**
+ * The account's new state
+ */
+export const zSetUserDisabledResponse = z.object({
+    id: z.uuid(),
+    disabledAt: z.iso.datetime().nullable()
+}).register(z.globalRegistry, {
+    description: 'The account\'s new state'
+});
+
+/**
+ * The financial ledger
+ */
+export const zGetAdminLedgerResponse = zAdminLedger;
+
+/**
+ * Membership settings
+ */
+export const zGetAdminPremiumResponse = zAdminPremium;
+
+export const zSetAdminPremiumBody = z.object({
+    isEnabled: z.boolean(),
+    pricePaise: z.int(),
+    freeTrialMonths: z.int().optional()
+});
+
+/**
+ * The saved settings
+ */
+export const zSetAdminPremiumResponse = zAdminPremium;
+
+/**
+ * Delivery areas, by state then district
+ */
+export const zListDeliveryAreasResponse = z.array(zDeliveryArea).register(z.globalRegistry, {
+    description: 'Delivery areas, by state then district'
+});
+
+export const zClearDeliveryAreaPath = z.object({
+    pincode: z.string()
+});
+
+/**
+ * Removed
+ */
+export const zClearDeliveryAreaResponse = z.void().register(z.globalRegistry, {
+    description: 'Removed'
+});
+
+export const zSetDeliveryAreaBody = z.object({
+    baseFeePaise: z.int(),
+    freeAbovePaise: z.int().nullish(),
+    isServiceable: z.boolean()
+});
+
+export const zSetDeliveryAreaPath = z.object({
+    pincode: z.string()
+});
+
+/**
+ * The saved delivery area
+ */
+export const zSetDeliveryAreaResponse = zDeliveryArea;
+
+/**
+ * Applications awaiting review, oldest first.
+ */
+export const zGetKycQueueResponse = z.array(zKycApplication).register(z.globalRegistry, {
+    description: 'Applications awaiting review, oldest first.'
+});
+
 export const zSuggestPlacesQuery = z.object({
     q: z.string().max(80)
 });
@@ -781,11 +1631,17 @@ export const zLookupPincodePath = z.object({
  */
 export const zLookupPincodeResponse = zPlace;
 
+export const zListSkusQuery = z.object({
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/).register(z.globalRegistry, {
+        description: 'The buyer\'s delivery pincode.'
+    }).optional()
+});
+
 /**
- * Every active SKU.
+ * Every offer that can reach this pincode.
  */
 export const zListSkusResponse = z.array(zSku).register(z.globalRegistry, {
-    description: 'Every active SKU.'
+    description: 'Every offer that can reach this pincode.'
 });
 
 /**
@@ -801,6 +1657,22 @@ export const zPlaceOrderBody = zPlaceOrderRequest;
  * The order as recorded, priced by the server.
  */
 export const zPlaceOrderResponse = zOrder;
+
+export const zStartOrderPaymentPath = z.object({
+    orderCode: z.string()
+});
+
+/**
+ * What the checkout widget needs to open.
+ */
+export const zStartOrderPaymentResponse = zPaymentIntent;
+
+export const zConfirmOrderPaymentBody = zConfirmPaymentRequest;
+
+/**
+ * The order, now paid.
+ */
+export const zConfirmOrderPaymentResponse = zOrder;
 
 export const zGetMyOrderPath = z.object({
     orderCode: z.string()

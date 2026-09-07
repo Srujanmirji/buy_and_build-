@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { SellerOnboardingLanding } from './components/SellerOnboardingLanding';
 import { SellerWizardLayout } from './components/SellerWizardLayout';
 import { AccountStep } from './components/steps/AccountStep';
@@ -9,7 +9,9 @@ import { BusinessStep } from './components/steps/BusinessStep';
 import { BankStep } from './components/steps/BankStep';
 import { ReviewStep } from './components/steps/ReviewStep';
 import { StatusStep } from './components/steps/StatusStep';
-import { DEFAULT_MOCK_SELLER_APPLICATION } from './sellerFixtures';
+import { EMPTY_SELLER_APPLICATION } from './emptyApplication';
+import { useSession } from '../../lib/sessionStore';
+import { fetchMySellerApplication, submitSellerApplication } from './seller.client';
 import type {
   SellerApplication,
   SellingType,
@@ -21,11 +23,63 @@ import type {
 } from './types';
 
 export function SellerPage() {
+  const session = useSession();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [application, setApplication] = useState<SellerApplication>(
-    DEFAULT_MOCK_SELLER_APPLICATION,
-  );
+  const [application, setApplication] = useState<SellerApplication>(EMPTY_SELLER_APPLICATION);
   const [isSavedNoticeOpen, setIsSavedNoticeOpen] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [couldNotCheck, setCouldNotCheck] = useState(false);
+  /**
+   * Read from the server's own answer rather than from `application.status`.
+   *
+   * That field is cast into this feature's local union, which still says
+   * `full_approved` where the API says `approved` — so a comparison against it
+   * is a comparison the types insist can never be true. Worth reconciling; not
+   * worth building a link on top of in the meantime.
+   */
+  const [isApprovedSeller, setIsApprovedSeller] = useState(false);
+
+  // An application already sent should be shown as sent, not offered as a
+  // blank form the applicant fills in a second time.
+  useEffect(() => {
+    // Nobody signed in has no application to fetch, and asking anyway answers
+    // 401 and logs a console error for every visitor who lands on this page.
+    if (!session) return;
+
+    let isCurrent = true;
+
+    void fetchMySellerApplication()
+      .then((existing) => {
+        if (!isCurrent) return;
+        setCouldNotCheck(false);
+        if (existing === null) return;
+
+        setIsApprovedSeller(existing.status === 'approved');
+
+        setApplication((prev) => ({
+          ...prev,
+          referenceId: existing.referenceNumber,
+          status: existing.status as SellerApplication['status'],
+          submittedAt: existing.submittedAt ?? undefined,
+          reviewNotes: existing.reviewerFeedback ?? undefined,
+        }));
+      })
+      /**
+       * An unreachable server is not "you have never applied".
+       *
+       * Without this the rejection went unhandled and the page quietly showed
+       * a blank form — which is the very thing the comment above says this
+       * fetch exists to prevent. Saying so beats letting somebody fill in an
+       * application they have already sent.
+       */
+      .catch(() => {
+        if (isCurrent) setCouldNotCheck(true);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [session]);
 
   useEffect(() => {
     document.title = 'Seller & Provider Hub — Buy N Build';
@@ -97,12 +151,49 @@ export function SellerPage() {
     return Math.max(1, current - 1);
   };
 
+  /**
+   * Shown on the landing as well as in the wizard.
+   *
+   * The landing is where somebody presses "Start seller application" — which
+   * is precisely where being unable to tell whether they already have one
+   * matters.
+   */
+  const couldNotCheckNotice = couldNotCheck ? (
+    <div
+      role="status"
+      className="mb-4 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-sm font-bold"
+    >
+      We could not check whether you have already applied. If you have, please do not send a second
+      application — refresh and try again.
+    </div>
+  ) : null;
+
+  /**
+   * Shown only once an application has actually been approved.
+   *
+   * Offering it to everybody would be a link most visitors follow to be told
+   * they are not a seller — a dead control dressed as a next step.
+   */
+  const approvedSellerLink =
+    isApprovedSeller ? (
+      <div className="mb-4 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-sm">
+        <p className="font-bold text-emerald-900">You are approved to sell.</p>
+        <Link to="/seller/materials" className="font-bold text-emerald-800 underline">
+          Set your prices and delivery areas →
+        </Link>
+      </div>
+    ) : null;
+
   if (!isWizardActive) {
     return (
-      <SellerOnboardingLanding
-        onStartSelling={handleStartSelling}
-        onContinueApplication={handleContinueApplication}
-      />
+      <>
+        {couldNotCheckNotice}
+        {approvedSellerLink}
+        <SellerOnboardingLanding
+          onStartSelling={handleStartSelling}
+          onContinueApplication={handleContinueApplication}
+        />
+      </>
     );
   }
 
@@ -196,18 +287,43 @@ export function SellerPage() {
         />
       )}
 
+      {couldNotCheckNotice}
+      {approvedSellerLink}
+
       {/* Step 6: Review Application */}
+      {submitError && (
+        <div
+          role="alert"
+          className="mb-4 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
+        >
+          {submitError}
+        </div>
+      )}
+
       {activeStep === 6 && (
         <ReviewStep
           application={application}
           onEditStep={(st) => navigateToStep(st)}
           onSubmitForReview={() => {
-            setApplication((prev) => ({
-              ...prev,
-              status: 'under_review',
-              submittedAt: new Date().toISOString(),
-            }));
-            navigateToStep(7);
+            setSubmitError('');
+            void submitSellerApplication(application)
+              .then((saved) => {
+                setApplication((prev) => ({
+                  ...prev,
+                  referenceId: saved.referenceNumber,
+                  status: saved.status as SellerApplication['status'],
+                  submittedAt: saved.submittedAt ?? undefined,
+                }));
+                navigateToStep(7);
+              })
+              .catch((cause: unknown) => {
+                // Staying on the review step, because telling someone their
+                // application is under review when it was refused is the bug
+                // this replaced.
+                setSubmitError(
+                  cause instanceof Error ? cause.message : 'Could not submit your application.',
+                );
+              });
           }}
           onBack={() => navigateToStep(getPrevStep(6))}
         />

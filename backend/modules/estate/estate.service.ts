@@ -7,6 +7,7 @@ import type {
   SubmitListingRequest,
 } from '@buybuild/contracts/types';
 
+import type { AuditRepository } from '../admin/audit.repository.js';
 import { BadRequestError, NotFoundError } from '../../src/http/app-error.js';
 import type { EstateRepository } from './estate.repository.js';
 
@@ -70,7 +71,11 @@ function toPublicListing(row: PublicRow): PublicListing {
 }
 
 export class EstateService {
-  constructor(private readonly repository: Repository) {}
+  /** Optional recorder — a missing log must never block a moderation call. */
+  constructor(
+    private readonly repository: Repository,
+    private readonly audit?: Pick<AuditRepository, 'record'>,
+  ) {}
 
   async submit(input: SubmitListingRequest, userId: string): Promise<Listing> {
     // A sale needs a price and a rental needs a rent; the database enforces
@@ -136,8 +141,8 @@ export class EstateService {
 
     if (!pending) {
       throw new NotFoundError(
-        'No listing awaiting review with that id',
         'LISTING_NOT_PENDING',
+        'No listing awaiting review with that id',
       );
     }
 
@@ -149,7 +154,7 @@ export class EstateService {
     );
 
     if (!updated) {
-      throw new NotFoundError('That listing was already reviewed', 'LISTING_NOT_PENDING');
+      throw new NotFoundError('LISTING_NOT_PENDING', 'That listing was already reviewed');
     }
 
     const award =
@@ -160,6 +165,22 @@ export class EstateService {
             pending.postedByUserId,
           )
         : ({ paid: false as const, reason: undefined });
+
+    // Recorded with the award outcome, because that is the money part: keeping
+    // a listing can pay an agent ₹400, and "who approved this" is the first
+    // question asked when one is disputed.
+    await this.audit?.record({
+      action: `listing.${body.decision === 'approve' ? 'kept' : 'taken_down'}`,
+      actorUserId: adminUserId,
+      detail: {
+        listingCode: updated.listingCode,
+        referralCode: updated.referralCode,
+        award,
+        reviewerFeedback: body.reviewerFeedback,
+      },
+      subjectType: 'listing',
+      subjectId: updated.listingCode,
+    });
 
     return {
       listing: toListing(updated),

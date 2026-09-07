@@ -6,6 +6,402 @@ Write an entry when you make a choice someone (including the AI, including futur
 
 ---
 
+## 2026-09-07 — Driver tooling is a PWA on the website, not a screen in the Android app
+
+**Decision:** Delivery staff get a web app at `/driver` on the existing website,
+installed to the home screen. The buyer app stays in Expo and does not gain a
+driver mode.
+
+**Why:** distribution, not technology. Drivers are the platform's own staff.
+Putting a staff app on their phones through the Play Store means review for
+every update, or an internal testing track, or sideloading APKs and talking
+somebody through "allow unknown sources". A PWA is a link: send it once, and
+every fix reaches every driver on next open.
+
+The two things that made it sound app-shaped are both native to the browser —
+the camera through `<input capture>`, and calling through `tel:` links.
+
+It also inherits what the website already has and the Expo app does not:
+phone-OTP sign-in, a role-gated route pattern, response validation against the
+generated contracts, and a deployment.
+
+**What would reverse this:** drivers needing background location or true offline
+operation. Both are native-only, and neither is needed for recording a delivery.
+
+**Not decided here:** the buyer app. Indian consumers look for a marketplace on
+the Play Store, and the Expo app already works. This decision is about staff
+tooling alone.
+
+---
+
+## 2026-09-07 — No GPS tracking of drivers. The customer's code is the proof
+
+**Decision:** The platform does not track driver location — not continuously, and
+not as a stamp at dispatch and delivery. Proof that a delivery happened is the
+six-digit code the customer reads to the driver, plus the photograph when the
+customer is absent.
+
+**Why the code is better evidence than a coordinate:** GPS proves a phone was at
+a place. A driver could stand outside a gate and tap *delivered*. The delivery
+code proves the customer was in front of the driver, because the customer is the
+only person who has it — they read it off their own order screen.
+
+**What the client actually asked for**, on being asked directly: to see whether a
+driver collected and delivered. That is already recorded — `driver_id`,
+`dispatched_at`, `delivered_at`, `delivery_confirmation`. The gap was that
+nothing displayed it, which is a screen, not a satellite.
+
+**The exposure avoided:** staff location is personal data under the DPDP Act, and
+continuous tracking captures where somebody goes after their shift ends. Not
+collecting it is simpler than collecting it lawfully.
+
+**What would reverse this:** a specific, named problem — deliveries being marked
+complete that did not happen. Revisit it then, with a reason, and stamp location
+at the two taps rather than tracking continuously. Note that a PWA cannot track
+in the background at all; that would be a native app.
+
+---
+
+## 2026-09-07 — Delivery photographs go on a Railway volume, not object storage
+
+**Decision:** Photographs are written to a persistent volume on the existing
+Railway service, behind a three-function module (`save`, `read`, `remove`) in
+`backend/modules/storage/`. Not S3, not R2, not Supabase, and not a `bytea`
+column.
+
+**Why:** no new vendor, no new account, no card, and no decision needed from the
+client — who is already holding up the hold period, delivery pricing, the
+category list, brands, the commission rate and the first sellers. Photographs
+live about a week and are then deleted, so the volume stays a couple of GB and
+never grows. And because the session is already on the request, serving a file
+through an authenticated Express route is simpler than minting signed URLs.
+
+**The ceilings, accepted knowingly:** one volume attaches to one service, so the
+backend cannot run two replicas; deploys stop and start rather than overlapping;
+and it is a single disk, so losing it loses the photographs — which are the whole
+evidence in a damage claim. The exposure is one week wide.
+
+**What would reverse this:** needing replicas, a CDN, or photographs that outlive
+their window. Cloudflare R2 first — around 10GB free and no egress charge, which
+matters because the reads are an admin opening photographs during a dispute.
+Because the storage module is the only place that knows where bytes live, that
+swap is one file and some environment variables.
+
+**Not negotiable:** the deletion job ships with the upload. Without it, "until the
+window closes" becomes "forever" — a volume that fills, and photographs of
+customers' homes kept longer than anyone was told.
+
+---
+
+## 2026-09-06 — The platform delivers, holds the money, and releases it after 24 hours
+
+**Decision:** Buy & Build runs delivery itself with its own agents. It collects
+the customer's payment, holds all of it, and releases the seller's share **and**
+its own commission together once the damage window has closed.
+
+The sequence, as the client described it:
+
+1. Customer pays. The whole amount is held — nothing goes anywhere.
+2. A delivery agent collects from the seller and delivers to the customer.
+3. Delivery is confirmed by an **OTP the customer gives the agent**.
+4. The customer has **24 hours from delivery** to report damage.
+5. Damage is verified against photographs and the goods are **replaced**.
+   There are no returns and no refunds.
+6. When the window closes — 2 or 3 days from delivery, not yet fixed — the
+   seller is paid and the platform takes its commission.
+
+**Why the clock starts at delivery, not payment:** on a five-day delivery, a
+three-day hold measured from payment would release the seller's money before the
+customer had the goods. The window would expire before a claim was possible, and
+the hold would protect nobody.
+
+**Why commission is released with the seller's share rather than taken up front:**
+the client's first version took commission immediately. Releasing both together
+means a damage claim during the window is one clean reversal — nothing has left,
+so nothing has to be clawed back, including the platform's own commission from
+its own account.
+
+**Why photographs at both ends:** the seller photographs the goods after loading;
+the delivery agent photographs them after unloading at the customer's. If one
+party is unavailable the other uploads, and both sets are kept until the window
+closes. **Loading is the seller's responsibility and unloading is the
+platform's** — so the two sets of photographs decide *who pays* for damage, not
+merely whether damage occurred. Damage visible at loading comes out of the
+seller's held money; damage that appears only after unloading is the platform's
+own cost.
+
+**Consequences worth naming:**
+
+- Money passes through the platform's account and is held there. It is a
+  liability owed to sellers, never revenue — only the commission is income.
+  This rules out splitting the payment at settlement, which cannot be combined
+  with holding it.
+- Nothing currently marks an order delivered. `orders.status` has `dispatched`,
+  `delivered` and `cancelled` as values and **nothing in the codebase writes any
+  of them**; only `confirmed` is ever set, by the payment. The hold cannot start
+  until that is built.
+- Orders cannot be cancelled once placed, so **stock should come down when
+  payment succeeds rather than when an order is placed**. An abandoned checkout
+  then never touches stock, and no cancellation flow is needed to release it.
+- There is no delivery side to this system at all — no delivery role, no
+  assignment, no agent screen, no proof-of-delivery record. Note that `agent`
+  already means *referral agent* in `users.role`; a delivery person needs a
+  different word or the two become impossible to talk about.
+
+**Superseded:** per-seller delivery charges, built 2026-09-04 and shipped in
+`identity.sellers.delivery_fee_paise` / `free_above_paise` with a three-state
+control on the seller's screen. The platform now sets delivery, so
+`geo.delivery_rates` — per pincode, currently empty — becomes the right home for
+it again. The seller columns are left in place until the client explains the new
+delivery pricing, rather than being torn out on a half-understood model.
+
+**When the customer cannot give the OTP** (answered 2026-09-06): the agent
+delivers according to the customer's instructions and uploads the delivery
+photograph, and that photograph is the proof instead. Delivery is still recorded,
+so a seller's money is never stranded by an absent customer. After that the
+client's position is that watching the goods is the customer's responsibility.
+
+That means **two kinds of delivery confirmation with different evidential
+weight**, and the order should record which one happened:
+
+- *OTP given* — the customer was present and acknowledged receipt.
+- *Photograph only* — the goods were left per instructions and nobody
+  acknowledged anything.
+
+A damage claim against the second rests entirely on one photograph taken by the
+platform's own agent. Storing which kind of confirmation it was costs one column
+and decides those disputes later; not storing it makes them unarguable.
+
+**When the seller is not there to load** (answered 2026-09-06): the platform
+charges him for the redelivery, as his negligence. Another deduction against his
+held money, alongside damage — the payout ledger's adjustment entry already has
+to state a reason, which is what makes a charge like this defensible.
+
+**The OTP is confidential** and is the marker that delivery happened.
+
+**Damage is settled first and blamed afterwards** (answered 2026-09-06): the
+replacement is processed immediately so the customer's order is completed, and
+who was at fault is worked out later with the party that carried the goods.
+
+That is the right way round for the customer, and it has three consequences for
+the money:
+
+- A damage claim must **not** deduct from the seller's held balance at the
+  moment it is made. Fault has not been established yet, and money taken from a
+  seller who turns out to be blameless is far harder to give back than to never
+  take.
+- The platform therefore **carries the cost of every replacement up front**,
+  including ones it later recovers. That is a working-capital line, not a
+  pass-through.
+- Recovery is a separate, later, human process, and it has only two possible
+  endings. The delivery agents are **the platform's own staff** (confirmed
+  2026-09-06 — "the mediator" was loose wording for the delivery person, not an
+  outside contractor). So a settled claim resolves either into a deduction from
+  the seller, if the loading photographs put it on him, or into a cost the
+  platform simply absorbs when its own agent dropped it. There is no third party
+  to bill, and the ledger needs those two outcomes plus the pending state in
+  between, not three.
+
+The hold's purpose narrows accordingly. It is not what pays for replacements —
+those are paid immediately regardless. It is the window in which fault can still
+be attributed **before the seller's money leaves**.
+
+**Delivery agents are staff, not a contractor** (confirmed 2026-09-06). They
+need accounts in this system, which is where the naming collision bites: `agent`
+in `users.role` already means *referral agent* — the people earning ₹400 per
+approved property listing. `users.role` is a Postgres enum of
+`buyer | agent | admin`, so a delivery role is a migration and a word that is
+not "agent". *Rider*, *driver* or *delivery partner*; anything but the one
+already spent.
+
+**Still open:** the exact number of days, 2 or 3.
+
+---
+
+## 2026-09-06 — The platform owns the product list; sellers only price it
+
+**Decision:** The client — as admin — creates, edits and removes products. A
+seller cannot create a product. He picks one that already exists, says how much
+stock he holds, and sets his own price.
+
+Buyers browse **category → brand → the sellers in their pincode**. The client's
+own example: `CEMENT > Brands > UltraTech > Sellers 1 2 3 4 in the pincode`.
+
+**Why:** a row per seller per product would put the same bag of cement in the
+catalogue once per seller, spelled differently each time, and nothing could be
+compared. This is already how the code behaves — a seller sending an unknown
+product is refused — but it was a design inference before it was a client
+instruction, and it is now the latter.
+
+**Consequences:**
+
+- `brand` is free text on the product row today, so nothing stops *UltraTech*,
+  *Ultratech* and *ULTRA TECH* existing as three brands. If brand is a level
+  buyers navigate, it has to become a list the client picks from, as categories
+  are. **Not yet agreed with the client.**
+- `catalogue.skus.category` is a Postgres enum of eight values. A category tree
+  wide enough for this catalogue makes every new category a migration, which is
+  the wrong shape for a list the client maintains himself.
+- **Nothing writes to `catalogue.skus`.** There is no endpoint, no service and
+  no repository — the `catalogue` module is a single schema file. The twelve
+  seeded materials were inserted by hand. Until an admin screen exists the
+  client cannot add a thirteenth.
+- Outside a seller's pincodes his goods are shown as **not deliverable with an
+  enquiry option**, rather than hidden. The enquiry is meant to reach a call
+  centre — and the support number in the site footer is invented, so an enquiry
+  has nowhere to land until a real one exists. The support-ticket system that
+  already exists is the honest interim.
+
+**Rejected:** hiding a seller's goods entirely outside his area, which is what
+the code does today. The client's version captures demand in pincodes with no
+seller yet, which is the information needed to recruit one.
+
+---
+
+## 2026-08-22 — One React Native codebase, Android first
+
+**Decision:** The mobile app is React Native via Expo — **one** codebase in
+`app/src/`, shipped to both platforms. Android goes to the Play Store first;
+iOS follows once it is live.
+
+`app/android/` and `app/ios/` exist, but they are native build output that
+`expo prebuild` generates from `app.json`, plus per-platform store notes. **No
+screen, component or API call goes in either.** Native configuration is changed
+in `app.json` or through an Expo config plugin — an edit made directly to a
+generated file is silently lost the next time anyone prebuilds.
+
+**Why Expo:** the API is contract-first, so the app imports the same
+`@buybuild/contracts` types the website uses and stops compiling when an
+endpoint changes shape. That is what makes a second client affordable. A
+separate Swift app would need Swift types generated from `openapi.yaml` and
+would not get Android at all.
+
+**Why Android first:** the client asked for it. It is also cheaper ($25 once
+versus $99 a year), reviewed in hours rather than days, and it defers Apple's
+requirement to implement Sign in with Apple, which applies to any app offering
+phone sign-in and does not exist on the Play Store.
+
+**Rejected:** two hand-written apps, one per platform. It is the structure the
+request implied and it would throw away the reason for choosing React Native —
+every screen written, tested, fixed and reviewed twice, forever.
+
+**Revisit if:** the app needs native capability Expo cannot reach even through
+a config plugin, or iOS becomes the priority before Android ships.
+
+---
+
+## 2026-08-22 — Sessions travel as a cookie on web, a bearer token in the app
+
+**Decision:** `POST /v1/auth/msg91/verify` takes `client: browser | native`. A
+browser gets an HttpOnly cookie and `sessionToken: null`. A native app gets the
+token in the response body and **no cookie**. Every endpoint reads either, with
+an explicit `Authorization` header winning over a cookie.
+
+**Why:** the HttpOnly cookie is what stops a script that has gained a foothold
+on the website from reading the session and using it elsewhere. A native app
+has no such protection to lose, and no dependable cookie jar across app
+restarts — the `__Host-` prefix is a browser rule. So the app holds the token
+itself, in the Keychain via `expo-secure-store`.
+
+The two are exclusive on purpose. Setting a cookie **and** returning the token
+would hand every browser a readable copy of the exact thing the cookie exists
+to hide.
+
+**Rejected:** returning the token to everyone and letting each client decide.
+That silently weakens the website to make the app slightly simpler, and the
+weakening is invisible until someone finds an XSS.
+
+**Revisit if:** the app ever needs refresh tokens with short-lived access
+tokens. The session table already stores a SHA-256 hash rather than the token,
+so that change is contained.
+
+---
+
+## 2026-08-22 — The app's OTP is sent by the server, not a browser widget
+
+**Decision:** `POST /v1/auth/otp/send` asks MSG91 to text a code, and
+`/v1/auth/msg91/verify` now accepts **either** the website's widget
+`accessToken` **or** the app's `phone` + `code`. Both resolve to a verified
+phone number; everything downstream — the lock check, the account lookup, the
+session — is identical.
+
+**Why:** MSG91's OTP widget is a browser SDK. It cannot run in React Native, so
+the app has no way to obtain an access token the way the website does.
+
+Server-sent is also the better half of the two. The code never reaches this
+server — MSG91 generates, sends and checks it — so nothing here can log it by
+accident, and the client never holds a token that proves it verified. The auth
+key stays where it already was, and the app gets native inputs and Android SMS
+autofill instead of a widget in a WebView.
+
+The rate limit is enforced **before** the send, so a locked number costs
+nothing in message credit, and again at verification, because nothing forces a
+client to call the send endpoint at all.
+
+**Rejected:** loading the widget in a WebView. No backend change, but sign-in
+through a WebView is poor on a phone, it breaks SMS autofill, and getting the
+token back out is the fiddly part.
+
+**Not done:** moving the website onto the same path. It works, and changing a
+live sign-in flow to match an app that has not shipped is risk for its own
+sake. Worth revisiting once the app is out — one path is better than two.
+
+**Blocked on:** `MSG91_OTP_TEMPLATE_ID`. Sending server-side needs a
+DLT-approved template, so the app's sign-in answers OTP_SENDER_UNCONFIGURED
+until the client's DLT registration completes.
+
+---
+
+## 2026-08-22 — Sessions travel as a cookie on web, a bearer token in the app
+
+**Decision:** `POST /v1/auth/msg91/verify` takes `client: browser | native`. A
+browser gets an HttpOnly cookie and `sessionToken: null`. A native app gets the
+token in the response body and **no cookie**. Every endpoint reads either, with
+an explicit `Authorization` header winning over a cookie.
+
+**Why:** the HttpOnly cookie is what stops a script that has gained a foothold
+on the website from reading the session and using it elsewhere. A native app
+has no such protection to lose, and no dependable cookie jar across app
+restarts — the `__Host-` prefix is a browser rule. So the app holds the token
+itself, in the Keychain via `expo-secure-store`.
+
+The two are exclusive on purpose. Setting a cookie **and** returning the token
+would hand every browser a readable copy of the exact thing the cookie exists
+to hide.
+
+**Rejected:** returning the token to everyone and letting each client decide.
+That silently weakens the website to make the app simpler, and the weakening is
+invisible until someone finds an XSS.
+
+---
+
+## 2026-08-22 — One React Native codebase, Android first
+
+**Decision:** The mobile app is React Native via Expo — **one** codebase in
+`app/src/`, shipped to both platforms. Android goes to the Play Store first;
+iOS follows once it is live.
+
+`app/android/` and `app/ios/` exist, but they are native build output that
+`expo prebuild` generates from `app.json`, plus per-platform store notes. **No
+screen, component or API call goes in either.**
+
+**Why Expo:** the API is contract-first, so the app imports the same
+`@buybuild/contracts` types the website uses and stops compiling when an
+endpoint changes shape. That is what makes a second client affordable.
+
+**Why Android first:** the client asked for it. It is also cheaper ($25 once
+versus $99 a year), reviewed in hours rather than days, and it defers Apple's
+requirement to implement Sign in with Apple.
+
+**Also:** both store accounts belong to the **client**, not the developer. The
+account holder is the publisher, accepts the developer agreement, and receives
+anything sold inside the app. See `app/android/README.md`.
+
+**Rejected:** two hand-written apps, one per platform — it would throw away the
+reason for choosing React Native.
+
+---
+
 ## 2026-08-12 — Hybrid marketplace: sellers price their own goods, BNB prices its own
 
 **Decision:** BNB operates as a marketplace _and_ as a first-party seller. Sellers set the price and delivery charge on their own listings. BNB sets both on its own products, and may vary them by state or district. BNB is modelled as a seller row with `is_first_party = true`, not as a separate concept.

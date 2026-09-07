@@ -19,6 +19,12 @@ export function createApp(
   geoRouter?: Router,
   tradesRouter?: Router,
   observabilityRouter?: Router,
+  adminRouter?: Router,
+  premiumRouter?: Router,
+  revealsRouter?: Router,
+  sellerRouter?: Router,
+  supportRouter?: Router,
+  deliveryRouter?: Router,
 ): Express {
   const app = express();
 
@@ -88,8 +94,34 @@ export function createApp(
     app.use('/v1', observabilityRouter);
   }
 
+  if (adminRouter) {
+    app.use('/v1/admin', adminRouter);
+  }
+
+  if (premiumRouter) {
+    app.use('/v1/premium', premiumRouter);
+  }
+
+  if (revealsRouter) {
+    app.use('/v1/contact-reveals', revealsRouter);
+  }
+
+  if (deliveryRouter) {
+    app.use('/v1/delivery', deliveryRouter);
+  }
+
+  if (sellerRouter) {
+    app.use('/v1/seller', sellerRouter);
+  }
+
+  if (supportRouter) {
+    app.use('/v1/support', supportRouter);
+  }
+
   app.use((request, _response, next) => {
-    next(new NotFoundError(`No route matches ${request.method} ${request.path}`));
+    next(
+      new NotFoundError('ROUTE_NOT_FOUND', `No route matches ${request.method} ${request.path}`),
+    );
   });
 
   app.use(createErrorHandler(logger));

@@ -7,6 +7,9 @@ import { listingMedia, listings } from './estate.schema.js';
 export interface ListingSearch {
   city?: string;
   limit?: number;
+  /** Integer paise, matched against whichever price the listing carries. */
+  maxPricePaise?: number;
+  minPricePaise?: number;
   propertyType?: (typeof listings.propertyType.enumValues)[number];
   purpose?: 'sale' | 'rent';
   q?: string;
@@ -147,9 +150,32 @@ export class EstateRepository {
    * is worse than no browse endpoint.
    */
   async searchPublished(filters: ListingSearch) {
+    // Sale and rent listings price in different columns, so both the filter
+    // and the ordering have to coalesce them — otherwise every rental looks
+    // free and falls into every budget band.
+    const price = sql`coalesce(${listings.salePricePaise}, ${listings.monthlyRentPaise})`;
+
     const where = and(
       eq(listings.status, 'published'),
-      filters.city ? ilike(listings.city, filters.city) : undefined,
+      /**
+       * A place matches on what the seller typed OR on the district its
+       * pincode belongs to.
+       *
+       * The location picker offers districts from the India Post dataset, and
+       * a seller types the city they live in. "Hubballi" is a city inside
+       * "Dharwad" district, so a buyer choosing Dharwad found nothing — eight
+       * live listings, all invisible. Matching both readings is what makes the
+       * picker and the listings agree without forcing either to lie.
+       */
+      filters.city
+        ? or(
+            ilike(listings.city, filters.city),
+            sql`exists (
+              select 1 from geo.pincodes gp
+              where gp.pincode = ${listings.pincode} and gp.district ilike ${filters.city}
+            )`,
+          )
+        : undefined,
       filters.purpose ? eq(listings.purpose, filters.purpose) : undefined,
       filters.propertyType ? eq(listings.propertyType, filters.propertyType) : undefined,
       filters.q
@@ -158,11 +184,10 @@ export class EstateRepository {
             ilike(listings.localityPublic, `%${filters.q}%`),
           )
         : undefined,
+      filters.minPricePaise === undefined ? undefined : sql`${price} >= ${filters.minPricePaise}`,
+      filters.maxPricePaise === undefined ? undefined : sql`${price} <= ${filters.maxPricePaise}`,
     );
 
-    // Sale and rent listings price in different columns, so ordering has to
-    // coalesce them or every rental sorts as though it were free.
-    const price = sql`coalesce(${listings.salePricePaise}, ${listings.monthlyRentPaise})`;
     const orderBy =
       filters.sort === 'price_low_high'
         ? asc(price)

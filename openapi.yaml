@@ -69,6 +69,61 @@ paths:
         '502':
           $ref: '#/components/responses/OtpProviderUnavailable'
 
+  /v1/auth/otp/send:
+    post:
+      operationId: sendOtp
+      summary: Text a code to this number
+      description: >-
+        For the mobile app, which cannot run MSG91's browser widget. The server
+        asks MSG91 to send the code, so the code never reaches this server and
+        the client never holds anything proving it verified. Rate limited by
+        the same gate as /otp/request — a locked number costs no SMS.
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestOtpRequest'
+      responses:
+        '200':
+          description: Whether a code was sent, or how long the number is locked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestOtpResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/auth/otp/request:
+    post:
+      tags:
+        - Authentication
+      operationId: requestOtp
+      summary: Ask whether a code may be sent to this number
+      description: >-
+        Called before the OTP widget sends anything. Three codes per number per
+        hour; the fourth locks the number for an hour. Counted server-side
+        because the widget sends from the browser, so a counter in the page
+        would reset on refresh.
+
+        A locked number is a 200 with `allowed: false`, not an error — the
+        caller asked a question and the answer is no.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestOtpRequest'
+      responses:
+        '200':
+          description: Whether to send, and how long to wait if not.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtpRequestResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
   /v1/auth/me:
     get:
       tags:
@@ -217,6 +272,28 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/WithdrawalNotAllowed'
+
+  /v1/referral/agents/me:
+    get:
+      tags:
+        - Referral
+      operationId: getMyAgentStanding
+      summary: Whether the signed-in account may use the agent workspace
+      description: >-
+        A question, not an assertion — an account that is not an agent is a 200
+        with `isAgent: false`, not a 404. The agent workspace guard asks this
+        instead of trusting the browser's own copy of an application.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: This account's standing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentStanding'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
 
   /v1/referral/codes/{agentCode}:
     get:
@@ -696,6 +773,1061 @@ paths:
         '204':
           description: Recorded, or quietly discarded. The caller is not told which.
 
+  /v1/admin/overview:
+    get:
+      tags:
+        - Admin
+      operationId: getAdminOverview
+      summary: Platform figures for the admin dashboard
+      description: >-
+        Requires the admin role. Every figure is counted at read time rather
+        than stored — a dashboard maintained separately from the rows it
+        describes drifts, and someone makes a decision on the drifted number.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The current figures.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOverview'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/admin/audit-log:
+    get:
+      tags:
+        - Admin
+      operationId: getAuditLog
+      summary: What admins have done
+      description: >-
+        Requires the admin role. Append-only in the database — a correction is a
+        new entry, never a rewrite — because a log the people it records can
+        edit is not a log.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Recent entries, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuditEntry'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/contact-reveals:
+    get:
+      operationId: getContactReveals
+      summary: This month's allowance and what has been revealed
+      tags: [reveals]
+      responses:
+        '200':
+          description: Allowance and history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactRevealSummary'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    post:
+      operationId: revealContact
+      summary: Reveal one listing or provider's phone number
+      tags: [reveals]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subjectType, subjectCode]
+              properties:
+                subjectType:
+                  type: string
+                  enum: [listing, provider]
+                subjectCode:
+                  type: string
+      responses:
+        '200':
+          description: The contact number
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RevealedContact'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/WithdrawalNotAllowed'
+  /v1/premium:
+    get:
+      operationId: getPremium
+      summary: Membership price, or that it is not on sale
+      tags: [premium]
+      responses:
+        '200':
+          description: What this visitor may see about membership
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Premium'
+  /v1/premium/notice/ack:
+    post:
+      operationId: acknowledgePremiumNotice
+      summary: Mark the current price-change notice as read
+      tags: [premium]
+      responses:
+        '204':
+          description: Acknowledged
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/seller/applications:
+    post:
+      operationId: submitSellerApplication
+      summary: Submit an application to sell on the platform
+      tags: [seller]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '201':
+          description: The stored application
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerApplicationStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/seller/applications/mine:
+    get:
+      operationId: getMySellerApplication
+      summary: The signed-in account's application, if there is one
+      tags: [seller]
+      responses:
+        '200':
+          description: The application, or null
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/SellerApplicationStatus'
+                  - type: object
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/delivery/orders:
+    get:
+      operationId: listDeliveryWork
+      summary: Paid orders a driver can collect, plus the ones he is carrying
+      description: >-
+        Unpaid orders are not jobs — driving to a seller for goods nobody has
+        bought is a wasted morning.
+      tags: [delivery]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Work available to this driver.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeliveryJob'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/delivery/orders/{orderCode}/dispatch:
+    post:
+      operationId: dispatchOrder
+      summary: Take the job and mark the goods collected from the seller
+      description: >-
+        Taking and collecting are one step. A second driver reaching for the
+        same order is refused, because two drivers at one seller is a wasted
+        journey that checking-then-writing cannot prevent.
+
+
+        The delivery code is generated here rather than at payment, so it does
+        not sit around being guessable for days before it means anything.
+      tags: [delivery]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      parameters:
+        - name: orderCode
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The job, now this driver's.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orderCode: { type: string }
+                  deliveryCode:
+                    type: string
+                    description: What the customer will read out. Six digits.
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Already taken, already dispatched, or not paid for.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /v1/delivery/orders/{orderCode}/deliver:
+    post:
+      operationId: deliverOrder
+      summary: Record the handover, and how it was proven
+      description: >-
+        The customer reads a code off their order and gives it to the driver.
+        When they are not there, the goods are left per their instructions and
+        the photograph stands as proof instead — so delivery is still recorded
+        and an absent customer never leaves a seller unpaid.
+
+
+        Which of the two happened is stored, because they are not equally
+        strong: a damage claim against a photograph-only delivery rests
+        entirely on one picture taken by our own driver.
+      tags: [delivery]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      parameters:
+        - name: orderCode
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                deliveryCode:
+                  type: string
+                  description: The six digits the customer gave.
+                customerAbsent:
+                  type: boolean
+                  description: >-
+                    They were not there. Delivered per their instructions, with
+                    the photograph as proof. Must be said explicitly, so a
+                    driver cannot quietly downgrade every delivery to the weaker
+                    kind of evidence.
+      responses:
+        '200':
+          description: Delivered.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orderCode: { type: string }
+                  deliveredAt: { type: string, format: date-time }
+                  deliveryConfirmation:
+                    type: string
+                    enum: [otp, photo]
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Not collected yet, already delivered, or another driver's.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /v1/seller/me:
+    get:
+      operationId: getSellerWorkspace
+      summary: The signed-in seller, what he sells and where he delivers
+      description: >-
+        Being signed in is not being a seller. Approval of an application is
+        what creates the seller, and only a seller can price goods or name
+        delivery areas.
+      tags: [seller]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The seller, his pincodes and his offers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerWorkspace'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/seller/products:
+    get:
+      operationId: listProductsForSeller
+      summary: Everything a seller may put a price against
+      description: >-
+        Not the public catalogue, which returns one row per offer and hides any
+        product nobody stocks yet — precisely the product a new seller most
+        wants to be first to sell.
+      tags: [seller]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Every active product.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatalogueProduct'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/seller/pincodes:
+    put:
+      operationId: replaceSellerPincodes
+      summary: Where this seller can deliver
+      description: >-
+        The whole set every time. The seller is answering one question, and a
+        partial answer lets the two sides drift. A buyer sees a seller's goods
+        only if the seller has registered the buyer's pincode.
+      tags: [seller]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [pincodes]
+              properties:
+                pincodes:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: string
+                    pattern: '^[1-9][0-9]{5}$'
+      responses:
+        '200':
+          description: The pincodes now on file, duplicates folded.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pincodes]
+                properties:
+                  pincodes:
+                    type: array
+                    items: { type: string }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/seller/delivery:
+    put:
+      operationId: setSellerDeliveryTerms
+      summary: What this seller charges to deliver
+      description: >-
+        Sending nothing keeps the platform's own rates. Sending zero means this
+        seller delivers free — a different answer, and one that must not be
+        read as having said nothing, or his customers are billed the platform's
+        charge.
+
+
+        A free-above threshold needs a charge behind it. On its own it decides
+        nothing, because delivery would fall back to the platform's rates and
+        the number would quietly do nothing at all.
+      tags: [seller]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                deliveryFeePaise:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                  description: Whole paise. Zero is free delivery; null is ours.
+                freeAbovePaise:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                  description: Order value above which this seller delivers free.
+      responses:
+        '200':
+          description: The terms now on file.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deliveryFeePaise: { type: integer, nullable: true }
+                  freeAbovePaise: { type: integer, nullable: true }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/seller/offers:
+    post:
+      operationId: saveSellerOffer
+      summary: This seller's price for a product the platform lists
+      description: >-
+        A seller prices an existing product; he does not create one. Letting
+        sellers create products is how the same bag of cement ends up in the
+        catalogue many times over with many spellings, comparable to nothing.
+
+
+        Sending the same product twice updates the existing offer rather than
+        adding a second — one seller cannot hold two prices for one product.
+      tags: [seller]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveOfferRequest'
+      responses:
+        '201':
+          description: The offer, added or changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, skuId]
+                properties:
+                  id: { type: string, format: uuid }
+                  skuId: { type: string, format: uuid }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          description: No such product in the catalogue.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /v1/catalogue/categories:
+    get:
+      operationId: listCategories
+      summary: The categories the catalogue is organised by
+      description: >-
+        Public, and not a fixed set — the admin maintains this list, so a client
+        must render what it is given rather than switching on known values.
+      tags: [Orders]
+      responses:
+        '200':
+          description: Active categories, in the order the admin chose.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+
+  /v1/admin/categories:
+    get:
+      operationId: listCategoriesForAdmin
+      summary: Every category, retired ones included
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Every category.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: saveCategory
+      summary: Add a category, or change one that exists
+      description: >-
+        Sending a slug that already exists updates that category rather than
+        failing. A category is retired with `isActive`, never deleted — products
+        reference it, and deleting one would take them down with it.
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [slug, name]
+              properties:
+                slug:
+                  type: string
+                  pattern: '^[a-z0-9_]{2,40}$'
+                  description: Permanent. Products are stored against it.
+                name: { type: string }
+                sortOrder: { type: integer }
+                isActive: { type: boolean }
+      responses:
+        '200':
+          description: The category as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/admin/products:
+    get:
+      operationId: listProductsForAdmin
+      summary: Every product, retired ones included
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Every product.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminProduct'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: saveProduct
+      summary: Add a product, or change one that exists
+      description: >-
+        The platform owns the product list; sellers only attach a price to it.
+        Sending an `id` updates that product; omitting it creates one.
+
+
+        A product is retired with `isActive`, never deleted — orders reference
+        it, and an old invoice must keep naming what was actually bought.
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveProductRequest'
+      responses:
+        '200':
+          description: The product as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminProduct'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: That SKU code already belongs to another product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /v1/admin/sellers:
+    get:
+      operationId: listSellersForAdmin
+      summary: Every seller, and whether each is actually trading
+      description: >-
+        Carries the two counts that decide whether anything a seller lists can
+        be bought — where he delivers, and how much he has priced — so a quiet
+        seller can be diagnosed without opening him up.
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Every seller, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminSeller'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/admin/sellers/{sellerId}/commission:
+    patch:
+      operationId: setSellerCommission
+      summary: What the platform keeps from this seller
+      description: >-
+        An admin's decision, not the seller's. Approval creates the seller and
+        this names the rate afterwards; nothing can be sold until it is set,
+        because there would be no answer to what the platform kept.
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      parameters:
+        - name: sellerId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [commissionBp]
+              properties:
+                commissionBp:
+                  type: integer
+                  minimum: 0
+                  maximum: 10000
+                  description: Basis points. 250 is 2.5%; 0 is a rate too.
+      responses:
+        '200':
+          description: The seller, with the rate now on file.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, businessName]
+                properties:
+                  id: { type: string, format: uuid }
+                  businessName: { type: string }
+                  commissionBp: { type: integer, nullable: true }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/support/tickets:
+    post:
+      operationId: openSupportTicket
+      summary: Ask for help. No account required.
+      tags: [support]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, message]
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                phone:
+                  type: string
+                category:
+                  type: string
+                priority:
+                  type: string
+                  enum: [standard, urgent]
+                message:
+                  type: string
+      responses:
+        '201':
+          description: The ticket, with the reference to quote
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupportTicketReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/RateLimited'
+  /v1/admin/support-tickets:
+    get:
+      operationId: listSupportTickets
+      summary: The support queue, urgent first then oldest
+      tags: [admin]
+      responses:
+        '200':
+          description: Tickets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SupportTicket'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/support-tickets/{id}/respond:
+    post:
+      operationId: respondToSupportTicket
+      summary: Answer or close a ticket
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [answered, closed]
+                note:
+                  type: string
+      responses:
+        '200':
+          description: The updated ticket
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupportTicketDecision'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/seller-applications:
+    get:
+      operationId: listSellerApplications
+      summary: Seller applications awaiting review
+      tags: [admin]
+      responses:
+        '200':
+          description: Applications, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SellerApplicationReview'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/seller-applications/{id}/review:
+    post:
+      operationId: reviewSellerApplication
+      summary: Approve, reject, or ask a seller applicant for more
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [approved, rejected, more_info_required]
+                feedback:
+                  type: string
+      responses:
+        '200':
+          description: The decided application
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerApplicationDecision'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/WithdrawalNotAllowed'
+  /v1/admin/users:
+    get:
+      operationId: listAdminUsers
+      summary: Everyone on the platform, with what they have done
+      tags: [admin]
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [buyer, agent, admin]
+      responses:
+        '200':
+          description: Accounts, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminUser'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/users/{userId}/disabled:
+    post:
+      operationId: setUserDisabled
+      summary: Disable or restore an account
+      tags: [admin]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [isDisabled]
+              properties:
+                isDisabled:
+                  type: boolean
+      responses:
+        '200':
+          description: The account's new state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, disabledAt]
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  disabledAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/WithdrawalNotAllowed'
+  /v1/admin/ledger:
+    get:
+      operationId: getAdminLedger
+      summary: What has actually been collected, and what has not
+      tags: [admin]
+      responses:
+        '200':
+          description: The financial ledger
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLedger'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/premium:
+    get:
+      operationId: getAdminPremium
+      summary: Membership settings, including a price that is switched off
+      tags: [admin]
+      responses:
+        '200':
+          description: Membership settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPremium'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      operationId: setAdminPremium
+      summary: Set the membership price and whether it is on sale
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [isEnabled, pricePaise]
+              properties:
+                isEnabled:
+                  type: boolean
+                pricePaise:
+                  type: integer
+                freeTrialMonths:
+                  type: integer
+      responses:
+        '200':
+          description: The saved settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPremium'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/delivery-areas:
+    get:
+      operationId: listDeliveryAreas
+      summary: Pincodes with a delivery rate set
+      tags: [admin]
+      responses:
+        '200':
+          description: Delivery areas, by state then district
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeliveryArea'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/delivery-areas/{pincode}:
+    put:
+      operationId: setDeliveryArea
+      summary: Set the delivery fee and serviceability for one pincode
+      tags: [admin]
+      parameters:
+        - name: pincode
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [baseFeePaise, isServiceable]
+              properties:
+                baseFeePaise:
+                  type: integer
+                freeAbovePaise:
+                  type: integer
+                  nullable: true
+                isServiceable:
+                  type: boolean
+      responses:
+        '200':
+          description: The saved delivery area
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryArea'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: clearDeliveryArea
+      summary: Remove an override, returning the pincode to the default rate
+      tags: [admin]
+      parameters:
+        - name: pincode
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Removed
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/kyc-queue:
+    get:
+      tags:
+        - Admin
+      operationId: getKycQueue
+      summary: Agent applications waiting on a decision
+      description: >-
+        Requires the admin role. PAN is returned as its last four digits only —
+        enough for a reviewer to check against a document, and not enough to be
+        worth stealing from a log or a screenshot.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Applications awaiting review, oldest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/KycApplication'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /v1/geo/suggest:
     get:
       tags:
@@ -780,13 +1912,38 @@ paths:
       tags:
         - Orders
       operationId: listSkus
-      summary: The materials catalogue, with the prices the server will bill
+      summary: The materials catalogue, as it looks from one pincode
       description: >-
         Public. These are the only prices an order can be placed at — checkout
-        sends SKU ids and quantities, never amounts.
+        sends ids and quantities, never amounts.
+
+
+        What is on sale depends on where the buyer is. Sellers register the
+        pincodes they can deliver to, and only their offers appear to a buyer
+        in one of them; several sellers may serve the same pincode. Offers with
+        no seller are the platform's own stock and appear everywhere.
+
+
+        Without a pincode only the platform's own stock is returned, because
+        with no location there is no way to say which sellers can reach you. A
+        pincode nobody serves returns an empty list, which is the true answer.
+      parameters:
+        - name: pincode
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[1-9][0-9]{5}$'
+          description: The buyer's delivery pincode.
       responses:
+        '400':
+          description: The pincode is not a pincode.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '200':
-          description: Every active SKU.
+          description: Every offer that can reach this pincode.
           content:
             application/json:
               schema:
@@ -844,6 +2001,70 @@ paths:
         '409':
           $ref: '#/components/responses/OrderNotAllowed'
 
+  /v1/orders/{orderCode}/payment:
+    post:
+      tags:
+        - Orders
+      operationId: startOrderPayment
+      summary: Open a payment for an order
+      description: >-
+        Creates the Razorpay order the checkout widget collects against. The
+        amount comes from the stored order, never from the caller. Returns 409
+        when payments are not configured yet, so the app can fall back to
+        pay-on-delivery while merchant KYC is pending.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: orderCode
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: What the checkout widget needs to open.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentIntent'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PaymentNotAvailable'
+
+  /v1/orders/payment/confirm:
+    post:
+      tags:
+        - Orders
+      operationId: confirmOrderPayment
+      summary: Confirm a payment Razorpay says succeeded
+      description: >-
+        The browser reports the success; the server verifies Razorpay's
+        signature before believing it. An unsigned or mis-signed claim is
+        refused — the browser is not a source of truth about money.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmPaymentRequest'
+      responses:
+        '200':
+          description: The order, now paid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '402':
+          $ref: '#/components/responses/PaymentNotVerified'
+
   /v1/orders/{orderCode}:
     get:
       tags:
@@ -892,18 +2113,39 @@ components:
     VerifyMsg91AccessTokenRequest:
       type: object
       additionalProperties: false
-      required:
-        - accessToken
+      description: >-
+        Two ways in. The website sends `accessToken`, obtained by MSG91's
+        browser widget. The mobile app cannot run that widget, so it sends
+        `phone` and the `code` that was texted to it and the server checks it
+        with MSG91. Send one pair or the other.
       properties:
         accessToken:
           type: string
           minLength: 1
           maxLength: 8192
           description: Short-lived access token returned after MSG91 verifies the OTP.
+        phone:
+          type: string
+          description: E.164, with the app's `code`.
+        code:
+          type: string
+          minLength: 4
+          maxLength: 8
+          description: The texted code, with `phone`.
         rememberMe:
           type: boolean
           default: true
           description: Whether the session should persist after the browser closes.
+        client:
+          type: string
+          enum: [browser, native]
+          default: browser
+          description: >-
+            A browser gets the session as an HttpOnly cookie and never sees the
+            token. A native app cannot rely on cookie persistence, so it gets
+            the token in the body and no cookie is set. Only ask for `native`
+            from a real app: the token must go straight into the Keychain
+            (expo-secure-store), never into AsyncStorage or JS the page can read.
 
     CompleteOnboardingRequest:
       type: object
@@ -970,6 +2212,42 @@ components:
         onboardingRequired:
           type: boolean
           description: Whether the user must complete the buyer onboarding flow.
+        sessionToken:
+          type: string
+          nullable: true
+          description: >-
+            Present only when the caller asked as `native`. Sent as
+            `Authorization: Bearer <token>` on later requests. Browser callers
+            get null here and an HttpOnly cookie instead, which is what stops a
+            script that has gained a foothold from reading the session.
+
+    RequestOtpRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - phone
+      properties:
+        phone:
+          type: string
+          minLength: 10
+          maxLength: 20
+          description: Any common format; folded to E.164 before counting.
+
+    OtpRequestResult:
+      type: object
+      additionalProperties: false
+      required:
+        - allowed
+        - remaining
+        - retryAfterSeconds
+      properties:
+        allowed: { type: boolean }
+        remaining:
+          type: integer
+          description: Codes left before this number is locked.
+        retryAfterSeconds:
+          type: integer
+          description: Zero unless locked.
 
     UserProfile:
       type: object
@@ -1056,10 +2334,14 @@ components:
           nullable: true
         role:
           type: string
+          description: >-
+            `agent` is a referral agent, not a delivery one — that word was
+            already spent when delivery staff arrived, so they are `driver`.
           enum:
             - buyer
             - agent
             - admin
+            - driver
         buyerRole:
           type: string
           nullable: true
@@ -1068,6 +2350,13 @@ components:
             - contractor_pro
             - property_investor
             - service_seeker
+        pincode:
+          type: string
+          nullable: true
+          description: >-
+            Where this account said it is, from onboarding. What a buyer sees
+            in the materials catalogue depends on it, so it travels with the
+            session rather than being asked for again on every device.
             - null
         isOnboarded:
           type: boolean
@@ -1261,6 +2550,22 @@ components:
           type: boolean
         isRedemptionBlocked:
           type: boolean
+
+    AgentStanding:
+      type: object
+      additionalProperties: false
+      required:
+        - isAgent
+        - isApproved
+        - isRemoved
+      properties:
+        isAgent:
+          type: boolean
+          description: Whether an agent record exists for this account at all.
+        isApproved: { type: boolean }
+        isRemoved: { type: boolean }
+        agentCode: { type: string, nullable: true }
+        agentName: { type: string, nullable: true }
 
     ReferralCodeCheck:
       type: object
@@ -1656,6 +2961,434 @@ components:
           description: Route path only — query strings can carry what the user typed.
         componentStack: { type: string, maxLength: 4000 }
 
+    SupportTicketReceipt:
+      type: object
+      required: [ticketCode, status, createdAt]
+      properties:
+        ticketCode:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    SupportTicketDecision:
+      type: object
+      required: [id, ticketCode, status, responseNote]
+      properties:
+        id:
+          type: string
+          format: uuid
+        ticketCode:
+          type: string
+        status:
+          type: string
+        responseNote:
+          type: string
+          nullable: true
+    SupportTicket:
+      type: object
+      required:
+        [id, ticketCode, name, email, phone, accountPhone, category, priority, message,
+         status, responseNote, respondedAt, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        ticketCode:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        accountPhone:
+          type: string
+          nullable: true
+        category:
+          type: string
+        priority:
+          type: string
+        message:
+          type: string
+        status:
+          type: string
+        responseNote:
+          type: string
+          nullable: true
+        respondedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+    SellerApplicationStatus:
+      type: object
+      required: [referenceNumber, status, sellerTypes, businessName, submittedAt, reviewerFeedback]
+      properties:
+        referenceNumber:
+          type: string
+        status:
+          type: string
+        sellerTypes:
+          type: array
+          items:
+            type: string
+        businessName:
+          type: string
+          nullable: true
+        submittedAt:
+          type: string
+          format: date-time
+          nullable: true
+        reviewerFeedback:
+          type: string
+          nullable: true
+    SellerApplicationDecision:
+      type: object
+      required: [id, referenceNumber, status, reviewerFeedback]
+      properties:
+        id:
+          type: string
+          format: uuid
+        referenceNumber:
+          type: string
+        status:
+          type: string
+        reviewerFeedback:
+          type: string
+          nullable: true
+    SellerApplicationReview:
+      type: object
+      required:
+        [id, referenceNumber, status, sellerTypes, businessName, businessType, gstin,
+         primaryCity, aadhaarLast4, bankAccountLast4, applicantName, applicantPhone, submittedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        referenceNumber:
+          type: string
+        status:
+          type: string
+        sellerTypes:
+          type: array
+          items:
+            type: string
+        businessName:
+          type: string
+          nullable: true
+        businessType:
+          type: string
+          nullable: true
+        gstin:
+          type: string
+          nullable: true
+        primaryCity:
+          type: string
+          nullable: true
+        aadhaarLast4:
+          type: string
+          nullable: true
+        bankAccountLast4:
+          type: string
+          nullable: true
+        applicantName:
+          type: string
+          nullable: true
+        applicantPhone:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+          nullable: true
+    AdminUser:
+      type: object
+      required:
+        [id, phone, fullName, role, city, isOnboarded, disabledAt, createdAt,
+         listingCount, providerCount, orderCount]
+      properties:
+        id:
+          type: string
+          format: uuid
+        phone:
+          type: string
+        fullName:
+          type: string
+          nullable: true
+        role:
+          type: string
+          enum: [buyer, agent, admin]
+        city:
+          type: string
+          nullable: true
+        isOnboarded:
+          type: boolean
+        disabledAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        listingCount:
+          type: integer
+        providerCount:
+          type: integer
+        orderCount:
+          type: integer
+    LedgerOrder:
+      type: object
+      required: [id, orderCode, totalPaise, paymentStatus, razorpayPaymentId, placedAt, paidAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderCode:
+          type: string
+        totalPaise:
+          type: integer
+        paymentStatus:
+          type: string
+          enum: [unpaid, pending, paid, failed, refunded]
+        razorpayPaymentId:
+          type: string
+          nullable: true
+        placedAt:
+          type: string
+          format: date-time
+        paidAt:
+          type: string
+          format: date-time
+          nullable: true
+    AdminLedger:
+      type: object
+      required:
+        [collectedPaise, collectedThisMonthPaise, awaitingPaymentPaise, paidOrderCount,
+         unpaidOrderCount, contactRevealsThisMonth, contactRevealsAllTime,
+         membershipRevenuePaise, isMembershipOnSale, recentOrders]
+      properties:
+        collectedPaise:
+          type: integer
+        collectedThisMonthPaise:
+          type: integer
+        awaitingPaymentPaise:
+          type: integer
+        paidOrderCount:
+          type: integer
+        unpaidOrderCount:
+          type: integer
+        contactRevealsThisMonth:
+          type: integer
+        contactRevealsAllTime:
+          type: integer
+        membershipRevenuePaise:
+          type: integer
+        isMembershipOnSale:
+          type: boolean
+        recentOrders:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerOrder'
+    RevealedContact:
+      type: object
+      required: [subjectType, subjectCode, name, phone, revealsRemaining, wasAlreadyRevealed]
+      properties:
+        subjectType:
+          type: string
+          enum: [listing, provider]
+        subjectCode:
+          type: string
+        name:
+          type: string
+        phone:
+          type: string
+        revealsRemaining:
+          type: integer
+        wasAlreadyRevealed:
+          type: boolean
+    ContactRevealEntry:
+      type: object
+      required: [id, subjectType, subjectCode, subjectName, phone, revealedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        subjectType:
+          type: string
+          enum: [listing, provider]
+        subjectCode:
+          type: string
+        subjectName:
+          type: string
+        phone:
+          type: string
+        revealedAt:
+          type: string
+          format: date-time
+    ContactRevealSummary:
+      type: object
+      required: [monthlyQuota, revealsRemaining, items]
+      properties:
+        monthlyQuota:
+          type: integer
+        revealsRemaining:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContactRevealEntry'
+    PremiumPriceNotice:
+      type: object
+      required: [previousPricePaise, pricePaise, changedAt]
+      properties:
+        previousPricePaise:
+          type: integer
+        pricePaise:
+          type: integer
+        changedAt:
+          type: string
+          format: date-time
+    Premium:
+      type: object
+      required: [isEnabled, pricePaise, freeTrialMonths, priceNotice]
+      properties:
+        isEnabled:
+          type: boolean
+        pricePaise:
+          type: integer
+          nullable: true
+        freeTrialMonths:
+          type: integer
+          nullable: true
+        priceNotice:
+          allOf:
+            - $ref: '#/components/schemas/PremiumPriceNotice'
+          nullable: true
+    AdminPremium:
+      type: object
+      required:
+        [isEnabled, pricePaise, freeTrialMonths, previousPricePaise, priceChangedAt, updatedAt]
+      properties:
+        isEnabled:
+          type: boolean
+        pricePaise:
+          type: integer
+        freeTrialMonths:
+          type: integer
+        previousPricePaise:
+          type: integer
+          nullable: true
+        priceChangedAt:
+          type: string
+          format: date-time
+          nullable: true
+        updatedAt:
+          type: string
+          format: date-time
+    DeliveryArea:
+      type: object
+      required: [pincode, district, state, baseFeePaise, freeAbovePaise, isServiceable, updatedAt]
+      properties:
+        pincode:
+          type: string
+        district:
+          type: string
+        state:
+          type: string
+        baseFeePaise:
+          type: integer
+        freeAbovePaise:
+          type: integer
+          nullable: true
+        isServiceable:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+    AuditEntry:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - action
+        - subjectType
+        - subjectId
+        - createdAt
+        - actorPhone
+      properties:
+        id: { type: string, format: uuid }
+        action:
+          type: string
+          description: A stable verb, e.g. withdrawal.paid or listing.kept.
+        subjectType: { type: string }
+        subjectId: { type: string }
+        detail:
+          type: object
+          additionalProperties: true
+          description: What mattered for that action — an amount, a decision, a before and after.
+        actorName: { type: string, nullable: true }
+        actorPhone: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    KycApplication:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - referenceNumber
+        - status
+        - applicantName
+        - applicantPhone
+      properties:
+        id: { type: string, format: uuid }
+        referenceNumber: { type: string }
+        agentType: { type: string, nullable: true }
+        status: { type: string }
+        primaryCity: { type: string, nullable: true }
+        panLast4:
+          type: string
+          nullable: true
+          description: The last four digits only; the full number never leaves the server.
+        applicantName: { type: string, nullable: true }
+        applicantPhone: { type: string }
+        submittedAt: { type: string, format: date-time, nullable: true }
+
+    AdminOverview:
+      type: object
+      additionalProperties: false
+      required:
+        - userCount
+        - publishedListings
+        - awaitingReview
+        - providerCount
+        - orderCount
+        - revenuePaise
+        - agentCount
+        - outstandingCommissionPoints
+        - pendingKycCount
+      properties:
+        userCount: { type: integer }
+        publishedListings: { type: integer }
+        awaitingReview:
+          type: integer
+          description: Live but not yet checked — the queue an admin works through.
+        providerCount: { type: integer }
+        orderCount: { type: integer }
+        revenuePaise:
+          type: integer
+          description: Integer paise, summed from what customers were actually billed.
+        agentCount: { type: integer }
+        outstandingCommissionPoints:
+          type: integer
+          description: The ledger balance owed to agents, in points.
+        pendingKycCount:
+          type: integer
+          description: Agent applications waiting on a decision.
+
     Place:
       type: object
       additionalProperties: false
@@ -1688,9 +3421,11 @@ components:
       additionalProperties: false
       required:
         - id
+        - offerId
         - skuCode
         - name
         - category
+        - categoryName
         - brand
         - specification
         - pricePaise
@@ -1704,13 +3439,34 @@ components:
         id:
           type: string
           format: uuid
+          description: The product. Several sellers may offer the same one.
+        offerId:
+          type: string
+          format: uuid
+          description: >-
+            One seller's terms for this product. This is what an order names,
+            because the product alone does not say whose price was agreed to.
+        sellerId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Null for the platform's own stock.
+        sellerName:
+          type: string
+          nullable: true
+          description: Who is selling it. Null for the platform's own stock.
         skuCode:
           type: string
         name:
           type: string
         category:
           type: string
-          enum: [cement, steel, plywood, paints, electrical, plumbing, hardware, kitchen_bath]
+          description: >-
+            The category's slug. Not a fixed set — the admin maintains the
+            category list, so a client must not switch on these values.
+        categoryName:
+          type: string
+          description: What to show a person, e.g. "Cement & binders".
         brand:
           type: string
         specification:
@@ -1740,16 +3496,277 @@ components:
           nullable: true
           description: Null until somebody has rated it; never shown as zero stars.
 
-    PlaceOrderLine:
+    AdminSeller:
       type: object
       additionalProperties: false
       required:
+        - id
+        - businessName
+        - status
+        - pincodeCount
+        - offerCount
+        - canSell
+        - createdAt
+      properties:
+        id: { type: string, format: uuid }
+        businessName: { type: string }
+        gstin: { type: string, nullable: true }
+        status:
+          type: string
+          enum: [active, suspended]
+        commissionBp:
+          type: integer
+          nullable: true
+          description: Null until an admin sets it. Nothing sells until then.
+        pincodeCount: { type: integer }
+        offerCount: { type: integer }
+        canSell:
+          type: boolean
+          description: >-
+            Active, with a commission rate and somewhere to deliver. Decided on
+            the server so the console and the seller's own screen cannot
+            disagree about whether he is trading.
+        createdAt: { type: string, format: date-time }
+
+    DeliveryJob:
+      type: object
+      additionalProperties: false
+      description: One order as the driver carrying it sees it.
+      required: [orderCode, status, deliveryName, deliveryPhone, deliveryAddress, deliveryPincode]
+      properties:
+        orderCode: { type: string }
+        status: { type: string }
+        sellerName:
+          type: string
+          nullable: true
+          description: Where to collect. Null is the platform's own stock.
+        deliveryName: { type: string }
+        deliveryPhone: { type: string }
+        deliveryAddress: { type: string }
+        deliveryPincode: { type: string }
+        deliverySlot: { type: string }
+        totalPaise: { type: integer }
+        driverId: { type: string, nullable: true }
+        dispatchedAt: { type: string, format: date-time, nullable: true }
+        deliveredAt: { type: string, format: date-time, nullable: true }
+
+    Category:
+      type: object
+      additionalProperties: false
+      required: [slug, name, sortOrder, isActive]
+      properties:
+        slug:
+          type: string
+          description: Permanent once products are stored against it.
+        name: { type: string }
+        sortOrder: { type: integer }
+        isActive: { type: boolean }
+
+    AdminProduct:
+      type: object
+      additionalProperties: false
+      description: A product as the admin sees it, retired ones included.
+      required:
+        - id
+        - skuCode
+        - name
+        - category
+        - categoryName
+        - brand
+        - unit
+        - gstRateBp
+        - isActive
+        - offerCount
+      properties:
+        id: { type: string, format: uuid }
+        skuCode: { type: string }
+        name: { type: string }
+        category: { type: string }
+        categoryName: { type: string }
+        brand: { type: string }
+        specification: { type: string }
+        unit: { type: string }
+        gstRateBp:
+          type: integer
+          description: >-
+            GST in basis points — 2800 is 28%. A property of the goods, so it
+            follows the product and no seller can change it.
+        imageUrl: { type: string, nullable: true }
+        badge: { type: string, nullable: true }
+        deliveryTime: { type: string, nullable: true }
+        isQrVerified: { type: boolean }
+        isActive: { type: boolean }
+        offerCount:
+          type: integer
+          description: >-
+            How many sellers are currently pricing it. Retiring a product with
+            live offers takes them off sale, so the count is shown before the
+            decision rather than after.
+
+    SaveProductRequest:
+      type: object
+      additionalProperties: false
+      required: [skuCode, name, category, brand, unit, gstRateBp]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Omit to create; send to update.
+        skuCode:
+          type: string
+          description: Unique. What the catalogue calls this product.
+        name: { type: string }
+        category: { type: string, description: A category slug that exists. }
+        brand: { type: string }
+        specification: { type: string }
+        unit:
+          type: string
+          description: How it is sold — bag, kg, sheet, m³.
+        gstRateBp:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        imageUrl:
+          type: string
+          nullable: true
+          description: >-
+            An absolute URL. The catalogue's seeded images are site-relative
+            paths, which resolve on the website and nowhere else.
+        badge: { type: string, nullable: true }
+        deliveryTime: { type: string, nullable: true }
+        isQrVerified: { type: boolean }
+        isActive: { type: boolean }
+
+    CatalogueProduct:
+      type: object
+      additionalProperties: false
+      description: What a thing is, without a price. The price is an offer.
+      required: [id, skuCode, name, category, categoryName, brand, unit, gstRateBp]
+      properties:
+        id: { type: string, format: uuid }
+        skuCode: { type: string }
+        name: { type: string }
+        category:
+          type: string
+          description: The category's slug. Not a fixed set.
+        categoryName: { type: string }
+        brand: { type: string }
+        specification: { type: string }
+        unit: { type: string }
+        gstRateBp:
+          type: integer
+          description: Follows the goods, not the seller.
+
+    SellerWorkspace:
+      type: object
+      additionalProperties: false
+      required: [id, businessName, status, canSell, pincodes, offers]
+      properties:
+        id: { type: string, format: uuid }
+        businessName: { type: string }
+        status:
+          type: string
+          enum: [active, suspended]
+        commissionBp:
+          type: integer
+          nullable: true
+          description: >-
+            What the platform keeps, in basis points. Null until an admin sets
+            it, and nothing can be sold until then.
+        deliveryFeePaise:
+          type: integer
+          nullable: true
+          description: >-
+            This seller's own delivery charge. Null means the platform's rates
+            apply; zero means he delivers free, which is a different answer.
+        freeAbovePaise:
+          type: integer
+          nullable: true
+        canSell:
+          type: boolean
+          description: >-
+            Whether anything he lists can actually be bought — a rate is set
+            and he has registered at least one pincode. Said plainly, because
+            otherwise an empty shop looks like a broken site rather than a
+            missing setting.
+        pincodes:
+          type: array
+          items: { type: string }
+        offers:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerOffer'
+
+    SellerOffer:
+      type: object
+      additionalProperties: false
+      required:
+        - offerId
         - skuId
-        - quantity
+        - skuCode
+        - name
+        - brand
+        - unit
+        - gstRateBp
+        - pricePaise
+        - inStock
+        - minOrderQty
+        - isActive
+      properties:
+        offerId: { type: string, format: uuid }
+        skuId: { type: string, format: uuid }
+        skuCode: { type: string }
+        name: { type: string }
+        brand: { type: string }
+        unit: { type: string }
+        gstRateBp:
+          type: integer
+          description: The product's, not the seller's. Tax follows the goods.
+        pricePaise: { type: integer }
+        mrpPaise: { type: integer, nullable: true }
+        inStock: { type: boolean }
+        minOrderQty: { type: integer }
+        isActive: { type: boolean }
+
+    SaveOfferRequest:
+      type: object
+      additionalProperties: false
+      required: [skuId, pricePaise]
       properties:
         skuId:
           type: string
           format: uuid
+          description: A product the platform already lists.
+        pricePaise:
+          type: integer
+          minimum: 1
+          description: Whole paise. What this seller charges, before GST.
+        mrpPaise:
+          type: integer
+          nullable: true
+          description: >-
+            The struck-through number. Never below the price — that would read
+            as a discount and render as a markup.
+        inStock: { type: boolean, default: true }
+        minOrderQty: { type: integer, minimum: 1, default: 1 }
+        isActive: { type: boolean, default: true }
+
+    PlaceOrderLine:
+      type: object
+      additionalProperties: false
+      description: >-
+        Names the offer, not the product. Once more than one seller stocks the
+        same bag of cement, the product alone cannot say whose price was agreed
+        to — and a server that guessed would bill one seller's price for
+        another's goods.
+      required:
+        - offerId
+        - quantity
+      properties:
+        offerId:
+          type: string
+          format: uuid
+          description: From the catalogue, which returns one per seller.
         quantity:
           type: integer
           minimum: 1
@@ -1793,11 +3810,44 @@ components:
           minLength: 1
           maxLength: 80
 
+    PaymentIntent:
+      type: object
+      additionalProperties: false
+      required:
+        - razorpayOrderId
+        - razorpayKeyId
+        - amountPaise
+        - orderCode
+      description: >-
+        Carries the publishable key only. The key secret signs payments and
+        never leaves the server.
+      properties:
+        razorpayOrderId: { type: string }
+        razorpayKeyId: { type: string }
+        amountPaise: { type: integer }
+        orderCode: { type: string }
+        isTestMode:
+          type: boolean
+          description: True while running on Razorpay test keys, so the UI can say so.
+
+    ConfirmPaymentRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - razorpayOrderId
+        - razorpayPaymentId
+        - razorpaySignature
+      properties:
+        razorpayOrderId: { type: string, maxLength: 120 }
+        razorpayPaymentId: { type: string, maxLength: 120 }
+        razorpaySignature: { type: string, maxLength: 256 }
+
     OrderItem:
       type: object
       additionalProperties: false
       required:
         - skuId
+        - offerId
         - skuCode
         - name
         - unit
@@ -1808,9 +3858,13 @@ components:
         - lineGstPaise
       description: >-
         A line as billed. Every field but skuId and quantity is a snapshot taken
-        when the order was placed, so repricing the catalogue never alters it.
+        when the order was placed, so repricing the catalogue never alters it —
+        the seller's commission rate included.
       properties:
         skuId:
+          type: string
+          format: uuid
+        offerId:
           type: string
           format: uuid
         skuCode:
@@ -1847,6 +3901,7 @@ components:
         - gstPaise
         - deliveryPaise
         - totalPaise
+        - paymentStatus
         - placedAt
       properties:
         id:
@@ -1857,6 +3912,21 @@ components:
         status:
           type: string
           enum: [placed, confirmed, dispatched, delivered, cancelled]
+        sellerName:
+          type: string
+          nullable: true
+          description: >-
+            Who sold it. One seller per order, because delivery is priced per
+            seller. Null for the platform's own stock.
+        deliveryCode:
+          type: string
+          nullable: true
+          description: >-
+            Six digits to read out to the driver on arrival. Appears once the
+            goods are on their way and only on the buyer's own order, which is
+            already scoped to them. Shown in the app rather than sent by SMS —
+            an SMS template needs DLT approval, which has not happened.
+        deliveredAt: { type: string, format: date-time, nullable: true }
         items:
           type: array
           items:
@@ -1880,6 +3950,10 @@ components:
         totalPaise:
           type: integer
           description: Always equals subtotal + GST + delivery; enforced in the database.
+        paymentStatus:
+          type: string
+          enum: [unpaid, pending, paid, failed, refunded]
+        paidAt: { type: string, format: date-time, nullable: true }
         placedAt:
           type: string
           format: date-time
@@ -1908,6 +3982,20 @@ components:
 
     NotFound:
       description: The requested resource does not exist for this user.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    PaymentNotAvailable:
+      description: Online payment is not configured yet; collect on delivery instead.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    PaymentNotVerified:
+      description: Razorpay's signature did not check out, so nothing was marked paid.
       content:
         application/problem+json:
           schema:

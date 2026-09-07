@@ -1,7 +1,7 @@
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { sessions, users } from './identity.schema.js';
+import { otpAttempts, sessions, users } from './identity.schema.js';
 
 export interface IdentityUser {
   buyerRole: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker' | null;
@@ -10,7 +10,9 @@ export interface IdentityUser {
   id: string;
   isOnboarded: boolean;
   phone: string;
-  role: 'buyer' | 'agent' | 'admin';
+  /** Where they said they are. The materials catalogue is filtered by it. */
+  pincode: string | null;
+  role: 'buyer' | 'agent' | 'admin' | 'driver';
 }
 
 /**
@@ -83,6 +85,7 @@ export class IdentityRepository {
       })
       .returning({
         buyerRole: users.buyerRole,
+        pincode: users.pincode,
         disabledAt: users.disabledAt,
         fullName: users.fullName,
         id: users.id,
@@ -109,6 +112,7 @@ export class IdentityRepository {
     const [row] = await this.database
       .select({
         buyerRole: users.buyerRole,
+        pincode: users.pincode,
         disabledAt: users.disabledAt,
         fullName: users.fullName,
         id: users.id,
@@ -143,6 +147,77 @@ export class IdentityRepository {
       .update(sessions)
       .set({ revokedAt: new Date() })
       .where(and(eq(sessions.tokenHash, tokenHash), isNull(sessions.revokedAt)));
+  }
+
+  /**
+   * Records an OTP request and says whether it is allowed.
+   *
+   * One statement, not read-then-write: two taps on "resend" a few
+   * milliseconds apart would both read a count of 3, both decide they were
+   * fine, and both send. `on conflict do update` makes the increment and the
+   * decision atomic, which is the only version of this that actually holds a
+   * limit.
+   *
+   * The window rolls over on its own — once it has passed, the count restarts
+   * rather than needing anything swept up.
+   */
+  async recordOtpRequest(phone: string, maxPerWindow: number, windowMinutes: number, lockMinutes: number) {
+    const result = await this.database.execute(sql`
+      insert into identity.otp_attempts (phone, request_count, window_started_at, last_requested_at)
+      values (${phone}, 1, now(), now())
+      on conflict (phone) do update set
+        -- A live lock is left exactly as it is: asking again must not extend it,
+        -- or a script hammering the endpoint would lock the number forever.
+        request_count = case
+          when identity.otp_attempts.locked_until > now() then identity.otp_attempts.request_count
+          when identity.otp_attempts.window_started_at < now() - ${sql.raw(`interval '${windowMinutes} minutes'`)}
+            then 1
+          else identity.otp_attempts.request_count + 1
+        end,
+        window_started_at = case
+          when identity.otp_attempts.locked_until > now() then identity.otp_attempts.window_started_at
+          when identity.otp_attempts.window_started_at < now() - ${sql.raw(`interval '${windowMinutes} minutes'`)}
+            then now()
+          else identity.otp_attempts.window_started_at
+        end,
+        locked_until = case
+          when identity.otp_attempts.locked_until > now() then identity.otp_attempts.locked_until
+          when identity.otp_attempts.window_started_at >= now() - ${sql.raw(`interval '${windowMinutes} minutes'`)}
+               and identity.otp_attempts.request_count + 1 > ${maxPerWindow}
+            then now() + ${sql.raw(`interval '${lockMinutes} minutes'`)}
+          else null
+        end,
+        last_requested_at = now()
+      returning request_count, locked_until
+    `);
+
+    // `execute` returns raw driver rows, so the timestamp arrives as a string
+    // rather than the Date drizzle's typed queries hand back.
+    const record = result.rows[0] as unknown as {
+      request_count: number | string;
+      locked_until: string | Date | null;
+    };
+
+    return {
+      lockedUntil: record.locked_until === null ? null : new Date(record.locked_until),
+      requestCount: Number(record.request_count),
+    };
+  }
+
+  /** Reads the lock without recording an attempt — used when verifying. */
+  async findOtpLock(phone: string) {
+    const [row] = await this.database
+      .select({ lockedUntil: otpAttempts.lockedUntil })
+      .from(otpAttempts)
+      .where(eq(otpAttempts.phone, phone))
+      .limit(1);
+
+    return row?.lockedUntil ?? null;
+  }
+
+  /** Clears the counter once a number has actually signed in. */
+  async clearOtpAttempts(phone: string) {
+    await this.database.delete(otpAttempts).where(eq(otpAttempts.phone, phone));
   }
 
   async findProfile(userId: string) {
@@ -198,6 +273,7 @@ export class IdentityRepository {
       .where(eq(users.id, userId))
       .returning({
         buyerRole: users.buyerRole,
+        pincode: users.pincode,
         disabledAt: users.disabledAt,
         fullName: users.fullName,
         id: users.id,

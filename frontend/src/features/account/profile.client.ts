@@ -1,4 +1,5 @@
-import { zProblem, zUserProfile } from '@buybuild/contracts/schemas';
+import { problemMessage } from '../../lib/problem';
+import { zUserProfile } from '@buybuild/contracts/schemas';
 import type { UpdateProfileRequest, UserProfile } from '@buybuild/contracts/types';
 
 /**
@@ -12,10 +13,7 @@ async function request(path: string, init: RequestInit): Promise<UserProfile> {
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const problem = zProblem.safeParse(json);
-    throw new Error(
-      problem.success ? (problem.data.detail ?? problem.data.title) : 'Could not load your profile.',
-    );
+    throw new Error(problemMessage(json, 'Could not load your profile.'));
   }
 
   const parsed = zUserProfile.safeParse(json);

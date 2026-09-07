@@ -5,6 +5,9 @@ import { router } from '../routes/router';
 import { signInAsBuyer } from './sessionTestUtils';
 
 vi.mock('../features/auth/otp-auth.client', () => ({
+  // Sign-in asks the server whether a code may be sent before sending one.
+  // Leaving it out of this mock makes it undefined, and the send throws.
+  checkOtpAllowance: vi.fn().mockResolvedValue(undefined),
   retryPhoneOtp: vi.fn().mockResolvedValue(undefined),
   sendPhoneOtp: vi.fn().mockResolvedValue(undefined),
   verifyPhoneOtp: vi.fn().mockResolvedValue({
@@ -26,7 +29,8 @@ vi.mock('../features/orders/orders.client', () => ({
 }));
 
 const sku = (skuCode: string, name: string, pricePaise: number) => ({
-  id: `uuid-${skuCode}`, skuCode, name, category: 'cement' as const, brand: 'UltraTech',
+  id: `uuid-${skuCode}`, offerId: `offer-${skuCode}`, skuCode, name,
+  category: 'cement' as const, categoryName: 'Cement & binders', brand: 'UltraTech',
   specification: '50kg bag', pricePaise, mrpPaise: pricePaise + 4000, unit: 'bag',
   gstRateBp: 2800, inStock: true, minOrderQty: 5, imageUrl: null, badge: null,
   deliveryTime: null, isQrVerified: true, ratingCount: 10, averageRating: 4.8,

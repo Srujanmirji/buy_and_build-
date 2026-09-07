@@ -12,3 +12,17 @@ dist
 
 # India Post reference dataset — 23MB, re-downloadable, imported into Postgres once
 backend/india_post_offices.csv
+
+# Expo build output and generated native projects (see app/ARCHITECTURE.md)
+app/.expo/
+app/dist/
+app/android/*
+!app/android/README.md
+app/ios/*
+!app/ios/README.md
+
+# graphify knowledge graph — rebuildable from the repo with /graphify .
+graphify-out/
+
+# Competitor research workbooks — desk research, not source. See docs/research/README.md
+docs/research/*.xlsx

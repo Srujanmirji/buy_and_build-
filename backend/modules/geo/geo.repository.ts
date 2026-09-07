@@ -1,7 +1,7 @@
 import { and, asc, eq, ilike, isNotNull, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { pincodes } from './geo.schema.js';
+import { deliveryRates, pincodes } from './geo.schema.js';
 
 /**
  * Reads over the 19,586 pincodes loaded from the India Post dataset.
@@ -18,6 +18,13 @@ const SELECT_PLACE = {
   longitude: pincodes.longitude,
   isDeliverable: pincodes.isDeliverable,
 };
+
+export interface DeliveryRateRow {
+  pincode: string;
+  baseFeePaise: bigint;
+  freeAbovePaise: bigint | null;
+  isServiceable: boolean;
+}
 
 export class GeoRepository {
   constructor(private readonly database: NodePgDatabase) {}
@@ -85,6 +92,78 @@ export class GeoRepository {
           + (${pincodes.longitude} - ${longitude}) * (${pincodes.longitude} - ${longitude})`,
       )
       .limit(1);
+
+    return row ?? null;
+  }
+
+  /**
+   * What delivery costs to one pincode, or null if nobody has set a rate.
+   *
+   * A missing row is not "unserviceable" — it means the flat default applies.
+   * Reading it the other way would have made the whole of India undeliverable
+   * the moment this table shipped empty, which is exactly how it shipped.
+   */
+  async findDeliveryRate(pincode: string): Promise<DeliveryRateRow | null> {
+    const [row] = await this.database
+      .select({
+        pincode: deliveryRates.pincode,
+        baseFeePaise: deliveryRates.baseFeePaise,
+        freeAbovePaise: deliveryRates.freeAbovePaise,
+        isServiceable: deliveryRates.isServiceable,
+      })
+      .from(deliveryRates)
+      .where(eq(deliveryRates.pincode, pincode))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  /** Every rate an admin has set, with the place each one names. */
+  async listDeliveryRates() {
+    return this.database
+      .select({
+        pincode: deliveryRates.pincode,
+        district: pincodes.district,
+        state: pincodes.state,
+        baseFeePaise: deliveryRates.baseFeePaise,
+        freeAbovePaise: deliveryRates.freeAbovePaise,
+        isServiceable: deliveryRates.isServiceable,
+        updatedAt: deliveryRates.updatedAt,
+      })
+      .from(deliveryRates)
+      .innerJoin(pincodes, eq(pincodes.pincode, deliveryRates.pincode))
+      .orderBy(asc(pincodes.state), asc(pincodes.district), asc(deliveryRates.pincode));
+  }
+
+  async upsertDeliveryRate(input: {
+    pincode: string;
+    baseFeePaise: number;
+    freeAbovePaise: number | null;
+    isServiceable: boolean;
+  }) {
+    const values = {
+      pincode: input.pincode,
+      baseFeePaise: BigInt(input.baseFeePaise),
+      freeAbovePaise: input.freeAbovePaise === null ? null : BigInt(input.freeAbovePaise),
+      isServiceable: input.isServiceable,
+      updatedAt: new Date(),
+    };
+
+    const [row] = await this.database
+      .insert(deliveryRates)
+      .values(values)
+      .onConflictDoUpdate({ target: deliveryRates.pincode, set: values })
+      .returning();
+
+    return row;
+  }
+
+  /** Removes an override, returning the pincode to the flat default. */
+  async deleteDeliveryRate(pincode: string) {
+    const [row] = await this.database
+      .delete(deliveryRates)
+      .where(eq(deliveryRates.pincode, pincode))
+      .returning({ pincode: deliveryRates.pincode });
 
     return row ?? null;
   }

@@ -1,0 +1,32 @@
+import { zOrder } from '@buybuild/contracts/schemas';
+import type { Order, PlaceOrderRequest } from '@buybuild/contracts/types';
+import { apiRequest, parsedWith } from '@/lib/api';
+
+/**
+ * Places an order. Ids and quantities only.
+ *
+ * No amount crosses the wire, so a customer cannot name their own price: the
+ * server prices every line from its own catalogue, applies GST per line, and
+ * quotes delivery from the pincode. What comes back is what will be charged.
+ */
+export function placeOrder(request: PlaceOrderRequest): Promise<Order> {
+  return apiRequest('/v1/orders', parsedWith(zOrder), {
+    method: 'POST',
+    body: request,
+    fallbackError: 'Could not place your order.',
+  });
+}
+
+export function getOrder(orderCode: string): Promise<Order> {
+  return apiRequest(`/v1/orders/${orderCode}`, parsedWith(zOrder), {
+    fallbackError: 'Could not load that order.',
+  });
+}
+
+/**
+ * The server's word for "we do not deliver there".
+ *
+ * Worth naming rather than matching on a sentence: the copy can change, the
+ * code cannot without the contract changing with it.
+ */
+export const PINCODE_NOT_SERVICEABLE = 'PINCODE_NOT_SERVICEABLE';

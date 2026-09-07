@@ -25,36 +25,38 @@ export function MobileAppSection() {
             notifications.
           </p>
 
-          <div className="flex flex-wrap items-center gap-4 pt-2">
-            <button
-              type="button"
-              className="bg-white hover:bg-emerald-50 text-slate-900 px-5 py-3 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-3 shadow-lg transition-all cursor-pointer hover:scale-102"
-            >
-              <span className="text-2xl text-slate-900"></span>
-              <div className="text-left">
-                <span className="text-[10px] uppercase text-slate-500 block tracking-wider font-extrabold">
-                  DOWNLOAD ON THE
-                </span>
-                <span className="font-extrabold text-sm leading-none text-slate-900">
-                  App Store
-                </span>
-              </div>
-            </button>
+          {/*
+            Store badges, not download buttons.
 
-            <button
-              type="button"
-              className="bg-white hover:bg-emerald-50 text-slate-900 px-5 py-3 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-3 shadow-lg transition-all cursor-pointer hover:scale-102"
-            >
-              <span className="text-xl text-emerald-600">▶</span>
+            These were two buttons reading "DOWNLOAD ON THE App Store" and
+            "GET IT ON Google Play" for an app that does not exist, and
+            clicking either did nothing. The app is being built — Android
+            first — so they say what is true rather than disappearing.
+          */}
+          <div className="flex flex-wrap items-center gap-4 pt-2">
+            <div className="bg-white/70 text-slate-900 px-5 py-3 rounded-xl flex items-center gap-3 shadow-lg">
+              <span className="text-xl text-emerald-600" aria-hidden="true">▶</span>
               <div className="text-left">
                 <span className="text-[10px] uppercase text-slate-500 block tracking-wider font-extrabold">
-                  GET IT ON
+                  Coming soon to
                 </span>
                 <span className="font-extrabold text-sm leading-none text-slate-900">
                   Google Play
                 </span>
               </div>
-            </button>
+            </div>
+
+            <div className="bg-white/50 text-slate-900 px-5 py-3 rounded-xl flex items-center gap-3 shadow-lg">
+              <span className="text-2xl text-slate-900" aria-hidden="true">&#63743;</span>
+              <div className="text-left">
+                <span className="text-[10px] uppercase text-slate-500 block tracking-wider font-extrabold">
+                  Later on the
+                </span>
+                <span className="font-extrabold text-sm leading-none text-slate-900">
+                  App Store
+                </span>
+              </div>
+            </div>
           </div>
         </div>
 

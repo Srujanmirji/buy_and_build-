@@ -3,7 +3,7 @@ import { Router } from 'express';
 
 import { BadRequestError } from '../../src/http/app-error.js';
 import type { IdentityService } from '../identity/identity.service.js';
-import { readSessionCookie } from '../identity/session-cookie.js';
+import { readSessionToken } from '../identity/session-cookie.js';
 import type { EstateService } from './estate.service.js';
 
 type Estate = Pick<
@@ -21,6 +21,12 @@ export function createEstateRouter(estate: Estate, identity: Identity): Router {
    */
   router.get('/search', async (request, response) => {
     const query = request.query as Record<string, string | undefined>;
+    /** A budget bound only counts if it is a whole, non-negative number. */
+    const asPaise = (value: string | undefined) => {
+      const paise = Number(value);
+      return value !== undefined && Number.isInteger(paise) && paise >= 0 ? paise : undefined;
+    };
+
     const asEnum = <T extends string>(value: string | undefined, allowed: readonly T[]) =>
       value !== undefined && (allowed as readonly string[]).includes(value)
         ? (value as T)
@@ -36,6 +42,8 @@ export function createEstateRouter(estate: Estate, identity: Identity): Router {
           'commercial_shop', 'warehouse', 'industrial', 'agricultural',
         ] as const),
         sort: asEnum(query.sort, ['recent', 'price_low_high', 'price_high_low'] as const),
+        minPricePaise: asPaise(query.minPricePaise),
+        maxPricePaise: asPaise(query.maxPricePaise),
         limit: Number.isFinite(Number(query.limit)) ? Number(query.limit) : undefined,
       }),
     );
@@ -46,7 +54,7 @@ export function createEstateRouter(estate: Estate, identity: Identity): Router {
   });
 
   router.post('/', async (request, response) => {
-    const user = await identity.requireUser(readSessionCookie(request.get('cookie')));
+    const user = await identity.requireUser(readSessionToken(request));
     const parsed = zSubmitListingRequest.safeParse(request.body);
 
     if (!parsed.success) {
@@ -57,19 +65,19 @@ export function createEstateRouter(estate: Estate, identity: Identity): Router {
   });
 
   router.get('/', async (request, response) => {
-    const user = await identity.requireUser(readSessionCookie(request.get('cookie')));
+    const user = await identity.requireUser(readSessionToken(request));
 
     response.status(200).json(await estate.listMine(user.id));
   });
 
   router.get('/admin/queue', async (request, response) => {
-    await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+    await identity.requireAdmin(readSessionToken(request));
 
     response.status(200).json(await estate.moderationQueue());
   });
 
   router.patch('/admin/:listingId/moderate', async (request, response) => {
-    const admin = await identity.requireAdmin(readSessionCookie(request.get('cookie')));
+    const admin = await identity.requireAdmin(readSessionToken(request));
     const parsed = zModerateListingRequest.safeParse(request.body);
 
     if (!parsed.success) {

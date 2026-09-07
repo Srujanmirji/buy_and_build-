@@ -17,7 +17,8 @@ export interface FeaturedProperty {
   locality: string;
   city: string;
   pricePaise: number;
-  areaSqft: number;
+  /** Null when the lister did not give one — shown as nothing, never 0. */
+  areaSqft: number | null;
   propertyType: 'Buy' | 'Rent';
   isVerified: boolean;
   contactState: ContactState;

@@ -1,11 +1,18 @@
 import { useEffect, useState } from 'react';
+import { useSelectedPlace } from '../../lib/locationStore';
 import { Link } from 'react-router';
 import { Button } from '@buybuild/ui/Button';
 import { Card } from '@buybuild/ui/Card';
 import { EmptyState } from '@buybuild/ui/EmptyState';
 import { formatINR } from '../../lib/formatters';
 import { clearCart, removeFromCart, setQuantity, useCart } from '../../lib/cartStore';
-import { fetchCatalogue, placeOrder } from '../orders/orders.client';
+import {
+  confirmOrderPayment,
+  fetchCatalogue,
+  placeOrder,
+  startOrderPayment,
+} from '../orders/orders.client';
+import { isDismissed, payWithRazorpay } from '../orders/razorpayCheckout';
 import { FREE_DELIVERY_THRESHOLD_PAISE, priceCart } from '../orders/pricing';
 import type { Sku } from '@buybuild/contracts/types';
 
@@ -45,13 +52,17 @@ export function CheckoutPage() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [isPlacing, setIsPlacing] = useState(false);
   const [orderRef, setOrderRef] = useState<string | null>(null);
+  const [paymentState, setPaymentState] = useState<'paid' | 'unpaid'>('unpaid');
+  const [isPaying, setIsPaying] = useState(false);
+
+  const place = useSelectedPlace();
 
   useEffect(() => {
     document.title = 'Checkout — Buy N Build';
   }, []);
 
   useEffect(() => {
-    fetchCatalogue()
+    fetchCatalogue(place.pincode)
       .then((skus) => {
         setCatalogue(skus);
         setLoadError('');
@@ -59,7 +70,9 @@ export function CheckoutPage() {
       .catch((error: unknown) => {
         setLoadError(error instanceof Error ? error.message : 'Could not load current prices.');
       });
-  }, []);
+  // Refetched when the buyer moves: a shelf left over from the last
+    // place shows the wrong sellers at the wrong prices.
+  }, [place.pincode]);
 
   const validate = (): FormErrors => {
     const next: FormErrors = {};
@@ -82,9 +95,10 @@ export function CheckoutPage() {
     setLoadError('');
     try {
       // Ids and quantities only. Every amount is the server's to decide, and it
-      // will refuse anything it cannot price from its own catalogue.
+      // will refuse anything it cannot price from its own catalogue. The id is
+      // the offer's, because a product no longer has one price.
       const order = await placeOrder({
-        items: totals.lines.map((line) => ({ skuId: line.skuId, quantity: line.quantity })),
+        items: totals.lines.map((line) => ({ offerId: line.offerId, quantity: line.quantity })),
         deliveryName: fullName.trim(),
         deliveryPhone: phone.trim().replace(/[-\s]/g, '').replace(/^\+91/, ''),
         deliveryPincode: pincode.trim(),
@@ -96,10 +110,53 @@ export function CheckoutPage() {
       // basket on a failed request and leave nothing to retry with.
       setOrderRef(order.orderCode);
       clearCart();
+
+      /**
+       * The order exists either way; paying is a separate step.
+       *
+       * Placing and paying are deliberately not one action. If they were, a
+       * customer who abandoned the payment window would lose an order the
+       * server had already priced and stored — and would have to fill the
+       * whole form again to try paying a second time.
+       */
+      await attemptPayment(order.orderCode);
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : 'Could not place your order.');
     } finally {
       setIsPlacing(false);
+    }
+  };
+
+  /**
+   * Tries to collect payment for an order that already exists.
+   *
+   * Every outcome leaves the order intact. Payments not being switched on yet —
+   * the client's merchant KYC is still in progress — is not an error the
+   * customer should see; it means we collect on delivery, which is what the
+   * page has always said.
+   */
+  const attemptPayment = async (orderCode: string) => {
+    setIsPaying(true);
+    try {
+      const intent = await startOrderPayment(orderCode);
+      const result = await payWithRazorpay(intent, {
+        name: fullName.trim(),
+        phone: phone.trim().replace(/[-\s]/g, '').replace(/^\+91/, ''),
+      });
+
+      const paid = await confirmOrderPayment(result);
+      setPaymentState(paid.paymentStatus === 'paid' ? 'paid' : 'unpaid');
+    } catch (error) {
+      if (isDismissed(error)) {
+        // They closed the window. The order stands and can be paid later.
+        setPaymentState('unpaid');
+        return;
+      }
+      // Anything else — payments switched off, a failed verification, a dropped
+      // connection — leaves a placed order that we collect on delivery.
+      setPaymentState('unpaid');
+    } finally {
+      setIsPaying(false);
     }
   };
 
@@ -137,10 +194,32 @@ export function CheckoutPage() {
             <p className="text-sm text-on-surface-variant mt-1">{slot}</p>
           </Card>
 
-          <p className="text-xs text-on-surface-variant mt-6 leading-relaxed">
-            No payment has been taken. A member of the team will call to confirm stock and
-            collect payment before dispatch.
-          </p>
+          {/*
+            Says what actually happened rather than always claiming nothing was
+            taken. An order can now be paid or not, and telling a customer who
+            just paid that no payment was taken is the fastest way to get a
+            support call and a chargeback.
+          */}
+          {isPaying ? (
+            <p role="status" className="text-xs font-bold text-on-surface-variant mt-6">
+              Waiting for the payment to finish…
+            </p>
+          ) : paymentState === 'paid' ? (
+            <p
+              data-testid="order-paid"
+              className="text-xs font-bold text-emerald-700 mt-6 leading-relaxed"
+            >
+              Payment received. We will call to confirm stock before dispatch.
+            </p>
+          ) : (
+            <p
+              data-testid="order-unpaid"
+              className="text-xs text-on-surface-variant mt-6 leading-relaxed"
+            >
+              No payment has been taken. A member of the team will call to confirm stock and
+              collect payment before dispatch.
+            </p>
+          )}
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center mt-7">
             <Link to="/materials">

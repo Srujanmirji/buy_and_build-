@@ -4,15 +4,39 @@ import { IdentityRepository } from '../modules/identity/identity.repository.js';
 import { createIdentityRouter } from '../modules/identity/identity.routes.js';
 import { IdentityService } from '../modules/identity/identity.service.js';
 import { verifyDevAccessToken } from '../modules/identity/dev-verifier.js';
-import { verifyMsg91AccessToken } from '../modules/identity/msg91.client.js';
+import {
+  sendMsg91Otp,
+  verifyMsg91AccessToken,
+  verifyMsg91Otp,
+} from '../modules/identity/msg91.client.js';
 import { EstateRepository } from '../modules/estate/estate.repository.js';
 import { createEstateRouter } from '../modules/estate/estate.routes.js';
 import { createGeoRouter } from '../modules/geo/geo.routes.js';
+import { createAdminRouter } from '../modules/admin/admin.routes.js';
+import { DeliveryRepository } from '../modules/delivery/delivery.repository.js';
+import { DeliveryService } from '../modules/delivery/delivery.service.js';
+import { createDeliveryRouter } from '../modules/delivery/delivery.routes.js';
+import { CatalogueRepository } from '../modules/catalogue/catalogue.repository.js';
+import { CatalogueService } from '../modules/catalogue/catalogue.service.js';
+import { AdminRepository } from '../modules/admin/admin.repository.js';
+import { AuditRepository } from '../modules/admin/audit.repository.js';
 import { createObservabilityRouter } from '../modules/observability/observability.routes.js';
 import { createTradesRouter } from '../modules/trades/trades.routes.js';
 import { TradesRepository } from '../modules/trades/trades.repository.js';
 import { TradesService } from '../modules/trades/trades.service.js';
 import { GeoRepository } from '../modules/geo/geo.repository.js';
+import { PremiumRepository } from '../modules/premium/premium.repository.js';
+import { RevealsRepository } from '../modules/reveals/reveals.repository.js';
+import { SellerRepository } from '../modules/seller/seller.repository.js';
+import { SupportRepository } from '../modules/support/support.repository.js';
+import { createSupportRouter } from '../modules/support/support.routes.js';
+import { SupportService } from '../modules/support/support.service.js';
+import { createSellerRouter } from '../modules/seller/seller.routes.js';
+import { SellerService } from '../modules/seller/seller.service.js';
+import { createRevealsRouter } from '../modules/reveals/reveals.routes.js';
+import { RevealsService } from '../modules/reveals/reveals.service.js';
+import { createPremiumRouter } from '../modules/premium/premium.routes.js';
+import { PremiumService } from '../modules/premium/premium.service.js';
 import { GeoService } from '../modules/geo/geo.service.js';
 import { createOrdersRouter } from '../modules/orders/orders.routes.js';
 import { OrdersRepository } from '../modules/orders/orders.repository.js';
@@ -46,12 +70,27 @@ if (useDevAuthBypass && process.env.NODE_ENV === 'production') {
   throw new Error('AUTH_DEV_BYPASS must never be set in production — it disables OTP verification');
 }
 
+// Sending a code server-side needs a DLT-approved template registered with
+// MSG91. Absent until the client's DLT registration completes.
+const msg91TemplateId = process.env.MSG91_OTP_TEMPLATE_ID?.trim();
+
 const identityRepository = new IdentityRepository(database);
 const identityService = new IdentityService(
   identityRepository,
   useDevAuthBypass
     ? verifyDevAccessToken
     : (accessToken) => verifyMsg91AccessToken(accessToken, msg91AuthKey),
+  /**
+   * The app's path. Needs a template id as well as the auth key, because the
+   * server is doing the sending now rather than the browser widget — so it is
+   * absent until both are configured rather than half-working.
+   */
+  msg91TemplateId
+    ? {
+        send: (phone) => sendMsg91Otp(phone, msg91AuthKey, msg91TemplateId),
+        verify: (phone, code) => verifyMsg91Otp(phone, code, msg91AuthKey),
+      }
+    : undefined,
 );
 
 if (useDevAuthBypass) {
@@ -59,22 +98,33 @@ if (useDevAuthBypass) {
 }
 const identityRouter = createIdentityRouter(identityService);
 
+// One recorder, shared: every admin action lands in the same log.
+const auditRepository = new AuditRepository(database);
+
 const referralRouter = createReferralRouter(
-  new ReferralService(new ReferralRepository(database)),
+  new ReferralService(new ReferralRepository(database), auditRepository),
   identityService,
 );
 
 const estateRouter = createEstateRouter(
-  new EstateService(new EstateRepository(database)),
+  new EstateService(new EstateRepository(database), auditRepository),
   identityService,
 );
+
+const geoRepository = new GeoRepository(database);
+const sellerService = new SellerService(new SellerRepository(database));
+const supportService = new SupportService(new SupportRepository(database));
+const premiumService = new PremiumService(new PremiumRepository(database));
+
+const catalogueService = new CatalogueService(new CatalogueRepository(database));
 
 const ordersRouter = createOrdersRouter(
-  new OrdersService(new OrdersRepository(database)),
+  new OrdersService(new OrdersRepository(database), geoRepository),
   identityService,
+  catalogueService,
 );
 
-const geoRouter = createGeoRouter(new GeoService(new GeoRepository(database)));
+const geoRouter = createGeoRouter(new GeoService(geoRepository));
 
 const tradesRouter = createTradesRouter(
   new TradesService(new TradesRepository(database)),
@@ -90,6 +140,24 @@ createApp(
   geoRouter,
   tradesRouter,
   createObservabilityRouter(logger),
+  createAdminRouter(
+    new AdminRepository(database),
+    identityService,
+    auditRepository,
+    geoRepository,
+    premiumService,
+    sellerService,
+    supportService,
+    catalogueService,
+  ),
+  createPremiumRouter(premiumService, identityService),
+  createRevealsRouter(new RevealsService(new RevealsRepository(database)), identityService),
+  createSellerRouter(sellerService, identityService),
+  createSupportRouter(supportService, identityService),
+  createDeliveryRouter(
+    new DeliveryService(new DeliveryRepository(database)),
+    identityService,
+  ),
 ).listen(
   port,
   () => {

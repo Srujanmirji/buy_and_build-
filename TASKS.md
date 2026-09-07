@@ -12,34 +12,193 @@ This file is the working order of play.
 In order. Each line says why it is where it is, because the order is the useful
 part — a list without one just becomes a pile.
 
-1. **[ ] Agent applications (KYC) → API.** _Parked by the client._ The
-   seven-step wizard writes to localStorage; `identity.agent_applications` is
-   ready and waiting.
-   _Note: store Aadhaar last-4 only — never the full number._
-
-2. **[ ] Withdrawal payout execution.** The ledger records what is owed and an
+1. **[ ] Withdrawal payout execution.** The ledger records what is owed and an
    admin can mark a request paid, but no money moves. Needs Razorpay payouts,
    so it is gated on the client's KYC below.
 
+2. **[ ] Seller document uploads.** Applications now arrive and can be
+   reviewed, but the wizard's Aadhaar, PAN, GST and cancelled-cheque uploads go
+   nowhere: there is no object storage anywhere in the project. Without them an
+   application cannot actually be verified. Needs a storage decision (S3,
+   Cloudflare R2) before it is worth building.
+
+3. **[x] Decide what seller approval grants.** _Answered by the materials
+   marketplace below:_ an approved application creates a seller, and a seller
+   is the only thing that can register pincodes and post material offers.
+   Nobody else can. Posting a property or a business stays open to any signed-in
+   account, and is still moderated after the fact.
+
+4. **[ ] Premium actually being sold.** The price and the on/off switch are
+   admin-controlled, the offer renders from the database, and contact reveal —
+   the thing membership is meant to sell — now works on a free allowance of 5 a
+   month. What is missing is the selling: no subscription table, no Razorpay
+   subscription flow, and nothing that raises a member's allowance above the
+   free one. Gated on the client's Razorpay KYC below.
+
+5. **[ ] Abuse queue and Ads manager are unbuilt products, not wiring.**
+   Both are hard-coded markup, but neither has anything behind it to connect:
+   there is no report button, table or route anywhere for abuse, and
+   advertising is four fixture files with no backend. Decide whether either
+   ships before launch — the honest interim is to remove the tabs rather than
+   leave screens that look operational.
+
+6. **[ ] Agent workspace on localStorage.** Also still shows invented identity
+   numbers: its own IdentityStep falls back to `•••• •••• 4821` and
+   `•••••4821•` when the fields are empty. Left alone deliberately — the whole
+   workspace is due to be replaced, and patching it piecemeal is churn on code
+   that is going. Eleven files. Nine pages of KYC,
+   listings and earnings that vanish when a browser clears storage.
+   `identity.agent_applications` is built and waiting. _Parked by the client._
+   _Note: store Aadhaar last-4 only — never the full number._
+
+
 ---
+
+## Materials become a marketplace
+
+The client's model, given 2026-08-27: sellers register the pincodes they can
+serve, the **buyer's** location decides which sellers they see, and each seller
+sets his own price and delivery charge against a different commission. Several
+sellers may serve one pincode — it is not exclusive.
+
+That replaces how materials work rather than adding to them. Today the whole of
+materials is twelve rows in `catalogue.skus` at one national price, and no
+order has ever carried a commission.
+
+Decided: **one product list** with sellers attaching offers to it, and **one
+seller per cart** for now.
+
+**Superseded 2026-09-06:** the seller is no longer paid directly. The platform
+collects the whole payment, holds it, delivers with its own agents, and releases
+the seller's share and its own commission together once the damage window
+closes. It also owns the product list outright — the client creates and edits
+products, a seller only picks one, states his stock and sets his price. See
+[DECISIONS.md](DECISIONS.md), both 2026-09-06 entries, for the full model and
+what it supersedes.
+
+The numbered work is [backend/TASKS-backend.md § 11](backend/TASKS-backend.md).
+What is needed from the client before any of it shows a buyer anything:
+
+- [ ] **The first sellers** — names, GSTINs, and the pincodes each one serves.
+      Until one exists, a buyer in every pincode sees an empty shop.
+- [ ] **The commission rate**, per seller or as a default. Nothing can be billed
+      until somebody says what the cut is.
+- [ ] **Who owns the existing twelve materials.** They become the first
+      products; either a seller owns them or they stay the platform's.
+- [ ] **The product categories.** Twelve proposed; the client is entering the
+      products, so they should match how he thinks about his stock. Blocks the
+      product screen, which blocks everything he wants to do.
+- [ ] **Whether brands become a list too.** Buyers browse category → brand →
+      seller, and `brand` is free text today, so one brand can exist under three
+      spellings and split its own page.
+- [ ] **The hold period** — 2 days or 3, from delivery. Not fixed.
+- [ ] **Who pays for damage that happens in transit.** Loading is the seller's
+      responsibility and unloading is the platform's, so damage appearing only
+      after unloading is the platform's own cost, not a deduction from the
+      seller. Asked, not yet confirmed.
+- [ ] **How the delivery charge is worked out** now that the platform delivers.
+      Quantity matters — five bags and five hundred cannot cost the same — and
+      it is now the platform's cost line rather than the seller's.
+- [ ] **A real support phone number.** Goods outside a seller's area show an
+      enquiry option meant to reach a call centre. The number in the footer of
+      every page is invented, so the feature has nowhere to land.
 
 ## Waiting on the client, not on code
 
 These have long lead times and block work that cannot start without them. They
 are first on this page for that reason.
 
-- [ ] **Razorpay merchant KYC** — days to weeks. Needs business PAN, GST
-      certificate, bank proof. Blocks payments and referral payouts.
+- [ ] **Razorpay merchant KYC** — the client estimates 10 days. Needs business
+      PAN, GST certificate, bank proof. The integration is built and tested
+      against test keys, so this blocks _taking real money_, not the work.
 - [ ] **DLT sender registration** — days to weeks. Blocks live OTP SMS.
 - [ ] **Registered business address** — legally required, currently a
       placeholder visible on the live site.
 - [ ] **Grievance officer name** — same, and Razorpay's review reads these pages.
+- [ ] **A working support phone number.** The site shows `+91 1800 123 4567`
+      in the footer of every page. It is invented, and unlike the address
+      placeholder it *reads* as a real number, so nobody reviewing the site
+      catches it — customers ring it and get nothing.
+- [ ] **Which domain is real.** Every support address on the site is
+      `@buybuild.in`, while the app is `in.buynbuild.app` and the brand is
+      written "Buy N Build". If the domain is wrong then support@, grievance@
+      and seller-support@ all go nowhere. All four now live in
+      `frontend/src/lib/contactDetails.ts` — one edit once the answer is known.
+- [ ] **One brand name.** "Buy N Build" appears 95 times and "Buy & Build" 19.
+      Pick one.
 - [ ] **Subscription pricing** — needed to check the referral economics stand up
       at ₹400 per approved listing.
 
 ---
 
 ## Done
+
+### Admin console on real data
+
+- [x] **Dead controls.** The Budget filter now filters — the server takes a
+      price range, matched against whichever column the listing prices in.
+      Inert buttons are gone or given a job: the global admin search that
+      searched nothing, the bell over no notifications, `Export Report`, and
+      the App Store badges for an app that does not exist.
+
+- [x] **Seller documents are honest.** The wizard no longer claims uploads
+      succeeded. It says documents are collected separately and lists what to
+      have ready.
+
+- [x] **Support tickets.** The form waited 600ms, invented a reference and
+      threw the message away. Tickets are now stored, reachable signed-out,
+      rate-limited to five an hour per address, and answered from the console —
+      and cannot be marked answered without recording what was said.
+
+- [x] **Property detail page.** One source now. The rich half rendered gallery,
+      amenities, nearby landmarks and floor configurations from a fixture —
+      fields no listing has — so it could only ever show the two invented
+      properties it shipped with, both reachable by URL and indistinguishable
+      from real ones.
+
+- [x] **Seller application review.** Approve, reject or ask for more, with a
+      reason required for the last two. Resubmitting clears the previous
+      decision. Every outcome is recorded in the audit log and shown to the
+      applicant.
+
+- [x] **Seller applications.** `identity.seller_applications`, one per account,
+      replaced on resubmission. Aadhaar and bank account are stored as their
+      last four digits only; PAN is format-checked and never sent out.
+      Documents are not stored — there is no file storage — so applications
+      arrive without them.
+
+- [x] **Accounts.** Real users with what each has actually posted and ordered,
+      searchable and filterable by role. Disabling works and takes effect at
+      once — `users.disabled_at` was already enforced at sign-in and on every
+      authenticated request; nothing could set it. Disabling your own account
+      is refused.
+
+- [x] **Contact reveal.** `reveals.contact_reveals`, five a month, counted per
+      calendar month. Re-revealing something is free, enforced by a unique
+      constraint. The allowance cannot be raced — the user row is locked for
+      the count and the insert; six concurrent requests against a quota of five
+      granted exactly five.
+- [x] **Financial ledger.** Collected and awaiting payment kept apart. Fixed the
+      dashboard revenue tile, which summed unpaid orders and reported ₹22,722
+      collected when nothing had been paid.
+
+- [x] **Audit log.** `audit.entries`, append-only via a BEFORE UPDATE OR DELETE
+      trigger — verified from a direct database connection, not just the API.
+      Replaced two invented activity feeds.
+- [x] **Delivery areas.** Per-pincode fee, free-above threshold and
+      serviceability over `geo.delivery_rates`, which existed empty and unread
+      while every order in India was a flat ₹250. Checkout enforces it; a
+      pincode with no row keeps the default.
+- [x] **Premium membership settings.** Admin sets the price and the free-month
+      count, or switches membership off — which removes it from all five places
+      it appears. Price changes notify signed-in members once, tracked on the
+      account rather than in localStorage.
+- [x] **Homepage featured sections.** Materials, properties and services now
+      come from the catalogue, the listing search and the provider directory.
+      They were three invented properties, three invented materials and three
+      invented services, with a Reveal button that handed out a hard-coded
+      phone number.
+
 
 ### Frontend foundation (TASK 01–06)
 
@@ -115,6 +274,40 @@ All completed against fixtures and localStorage. Real data came later.
       could add a fifth. A short form lists a business immediately; being listed
       is not being verified, and the form says so instead of implying the badge
       comes with the submission. One business per person per trade.
+- [x] **The KYC queue is real, and empty.** It showed one fabricated applicant
+      with a masked Aadhaar, sr-only spans included so the tests passed. It
+      reads `identity.agent_applications` now — which is empty, because the
+      wizard still saves to the applicant's browser. An empty queue is the true
+      answer and a more useful one than an invented backlog. PAN is returned as
+      its last four digits only; the full number never leaves the server.
+- [x] **Payments, built against Razorpay test mode.** The whole flow — open a
+      payment, collect it, verify it, mark the order paid — works without
+      merchant KYC, because test keys are issued immediately. Going live is
+      swapping `rzp_test_` keys for `rzp_live_` ones, not a project. With no
+      keys set, checkout falls back to collecting on delivery and says so.
+      _Not done: refunds, and a webhook so a payment still lands if the customer
+      closes the tab mid-redirect._
+- [x] **Agents sign in like everybody else.** The agent login authenticated
+      nobody — it took a phone or an email, ignored both, and walked into the
+      workspace; the comment in it said "Integrated mock auth entry". The guard
+      behind it read localStorage, so one key in DevTools opened the dashboard,
+      earnings and listings. It asks the server now, and /agent/login hands over
+      to the ordinary phone OTP sign-in.
+- [x] **The admin dashboard counts real things.** Its KPIs were fixed numbers —
+      ₹4.2M revenue, 1,248 verified sellers — with sr-only spans beneath them so
+      the tests would pass against the invention. They come from the database
+      now. The System Health panel is gone rather than fixed: it reported uptime
+      and API latency nothing measures, and beside real figures that is worse
+      than it was alone.
+      The sidebar badges count real queues too — they read a permanent "84",
+      "45" and "12" against queues that were empty, and three badges that never
+      clear teach an admin to ignore the one that matters. A zero now shows no
+      badge at all.
+      _Still fixtures: the audit log and the locality manager._
+- [x] **Product pages read the catalogue too.** The grid went server-side but
+      the detail page kept a hard-coded copy, so a repriced product showed one
+      number on the shelf and another on its own page — with checkout billing a
+      third. A product added by an admin also had no detail page at all.
 - [x] **Materials browse from the catalogue.** The page reads the same rows
       checkout bills from, so a price change is one UPDATE rather than a code
       change, and the shelf can no longer disagree with the invoice. Images,
@@ -157,7 +350,47 @@ Not scheduled, but real, and easier to fix now than after launch.
       a feature.
 - [ ] **GST rates need confirming.** Cement is seeded at 28% and everything
       else at 18%. Those are my reading of the slabs, not the client's — and
-      they decide what every customer is charged.
+      they decide what every customer is charged. The competitor research in
+      `docs/research/` carries no GST or HSN data, so it does not help here.
+
+- [ ] **Competitor pricing exists, and must not be used to price anything.**
+      Two research workbooks in `docs/research/` cover ~21 Indian platforms.
+      They are AI desk research, not a crawl: the two files give the same JSW
+      rebar two different prices on the same day, both marked OBSERVED, and the
+      page they cite shows no price publicly at all. One of them says so about
+      itself and leaves prices blank where they were not visible; the other
+      fills every one in.
+      Useful for the category taxonomy and as a sanity check on our own numbers
+      — our cement at ₹380/bag sits inside their observed ₹375–₹395. Nothing in
+      them may reach `catalogue.skus`. See `docs/research/README.md`.
+- [x] **The test suite tells the truth again.** `pnpm test` at the root exited
+      1 while reporting 300 passes, which teaches everybody to ignore it. The
+      cause was a real defect rather than a test problem: `SellerPage` fetched
+      the existing application with `.then()` and no `.catch`, so an unreachable
+      server became an unhandled rejection **and the page quietly showed a
+      blank form** — inviting a second application from somebody who had
+      already sent one, which is the exact thing that fetch exists to prevent.
+      It now says it could not check, on the landing as well as in the wizard,
+      because the landing is where the button is.
+
+- [x] **The seller status screen told applicants nothing, or told them a
+      fiction.** It switched on `under_review`, `personal_approved` and
+      `full_approved` — words the API has never sent. Its vocabulary is
+      `submitted`, `identity_review`, `professional_review`, `approved` and so
+      on; only two overlapped, and a cast in SellerPage hid the drift. So an
+      **approved applicant saw an empty card**: no icon, no heading, no
+      explanation, every branch false.
+      Three inventions went with it. Anybody asked for more information was
+      told their GST certificate was blurry — hard-coded, whatever the reviewer
+      had actually written, which sent people to fix a document that was never
+      the problem while the real note sat unread in the payload. A missing
+      reference number rendered as `BNB-SELLER-2026-8891` and a missing date as
+      `Oct 24, 2026`. And a **"Dev Status Preview Simulator"** shipped to real
+      applicants, letting them change their own displayed application status.
+      One mapping from the server's words now, tested against every status the
+      API can send, with an unknown one reading as "under review" rather than
+      as a blank screen. The local union was corrected rather than cast over.
+
 - [ ] **Error reporting is first-party only.** A crash now reaches the server
       log, which is enough to know it happened. It is not enough to group,
       alert on, or see a release trend — `reportClientError` is the seam Sentry

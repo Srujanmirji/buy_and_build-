@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { useSelectedPlace } from '../../lib/locationStore';
 import { Link, Navigate, useParams } from 'react-router';
 import { formatINR } from '../../lib/formatters';
-import { MATERIALS_CATALOG } from './fixtures';
+import { fetchCatalogue } from '../orders/orders.client';
+import { toMaterialSKU } from './catalogue';
 import type { MaterialSKU } from './types';
 
 interface IconProps {
@@ -90,7 +92,38 @@ function getSpecifications(product: MaterialSKU) {
 
 export function MaterialProductDetailPage() {
   const { productId } = useParams();
-  const product = MATERIALS_CATALOG.find((item) => item.id === productId);
+
+  /**
+   * The catalogue, not the fixture list.
+   *
+   * The grid has read the database since materials went server-side; this page
+   * kept its own hard-coded copy. So a price changed in the catalogue showed on
+   * the shelf and not on the product page — the two disagreeing about the same
+   * SKU, with checkout billing a third number. A product added by an admin had
+   * no detail page at all.
+   */
+  const place = useSelectedPlace();
+  const [catalogue, setCatalogue] = useState<MaterialSKU[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  useEffect(() => {
+    let isCurrent = true;
+    fetchCatalogue(place.pincode)
+      .then((skus) => {
+        if (isCurrent) setCatalogue(skus.map(toMaterialSKU));
+      })
+      .catch(() => {
+        if (isCurrent) setLoadFailed(true);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  // Refetched when the buyer moves: a shelf left over from the last
+    // place shows the wrong sellers at the wrong prices.
+  }, [place.pincode]);
+
+  const product = catalogue?.find((item) => item.id === productId);
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
   const [deliveryPincode, setDeliveryPincode] = useState('500081');
@@ -110,14 +143,28 @@ export function MaterialProductDetailPage() {
     }
   }, [product]);
 
+  // Redirecting while the catalogue is still loading would bounce anyone who
+  // followed a link straight back to the list before the answer arrived.
+  if (!catalogue && !loadFailed) {
+    return (
+      <div
+        role="status"
+        className="bg-surface min-h-screen py-24 text-center text-sm font-bold text-on-surface-variant"
+      >
+        Loading product…
+      </div>
+    );
+  }
+
   if (!product) {
     return <Navigate to="/materials" replace />;
   }
 
-  const relatedProducts = MATERIALS_CATALOG.filter(
-    (item) => item.id !== product.id && item.category === product.category,
-  ).slice(0, 4);
-  const fallbackRelated = MATERIALS_CATALOG.filter((item) => item.id !== product.id).slice(0, 4);
+  const siblings = catalogue ?? [];
+  const relatedProducts = siblings
+    .filter((item) => item.id !== product.id && item.category === product.category)
+    .slice(0, 4);
+  const fallbackRelated = siblings.filter((item) => item.id !== product.id).slice(0, 4);
   const displayedRelated = relatedProducts.length > 0 ? relatedProducts : fallbackRelated;
   const galleryImages = Array.from(
     new Set(

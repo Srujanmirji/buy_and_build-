@@ -31,6 +31,11 @@ const AccountPage = lazy(() =>
 const SellerPage = lazy(() =>
   import('../features/seller/SellerPage').then((m) => ({ default: m.SellerPage })),
 );
+const SellerMaterialsPage = lazy(() =>
+  import('../features/seller/SellerMaterialsPage').then((m) => ({
+    default: m.SellerMaterialsPage,
+  })),
+);
 const SupportPage = lazy(() =>
   import('../features/support/SupportPage').then((m) => ({ default: m.SupportPage })),
 );
@@ -174,6 +179,16 @@ export const router = createBrowserRouter([
       {
         path: 'seller',
         element: <SellerPage />,
+      },
+      {
+        // Behind RequireAuth: the page is a seller's own shop, and the
+        // endpoints behind it refuse anybody without an approved application.
+        path: 'seller/materials',
+        element: (
+          <RequireAuth>
+            <SellerMaterialsPage />
+          </RequireAuth>
+        ),
       },
       {
         path: 'admin',

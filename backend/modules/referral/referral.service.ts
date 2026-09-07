@@ -1,4 +1,6 @@
+import type { AuditRepository } from '../admin/audit.repository.js';
 import type {
+  AgentStanding,
   ReferralAdminAgent,
   ReferralAdminOverview,
   ReferralSettings,
@@ -17,6 +19,7 @@ type Repository = Pick<
   ReferralRepository,
   | 'createWithdrawal'
   | 'findAgentByCode'
+  | 'findAgentByUserId'
   | 'findBalanceByUserId'
   | 'findPendingWithdrawal'
   | 'getFullSettings'
@@ -51,7 +54,15 @@ export function withdrawalBlockedReason(
 }
 
 export class ReferralService {
-  constructor(private readonly repository: Repository) {}
+  /**
+   * The audit recorder is optional so every existing test that builds this
+   * service with a bare repository keeps working — and so a missing recorder
+   * can never stop a payout being settled.
+   */
+  constructor(
+    private readonly repository: Repository,
+    private readonly audit?: Pick<AuditRepository, 'record'>,
+  ) {}
 
   /**
    * Whether a referral code can be used, for the input a seller types into.
@@ -71,11 +82,35 @@ export class ReferralService {
     return { isUsable: true, agentName: agent.agentName, reason: null };
   }
 
+  /**
+   * Whether this account may use the agent workspace.
+   *
+   * Deliberately a 200 with isAgent:false rather than a 404. The caller is
+   * asking a question about itself, and "no" is an answer — the guard needs to
+   * tell "not an agent" apart from "the request failed", because those lead
+   * somewhere different for the person waiting.
+   */
+  async getAgentStanding(userId: string): Promise<AgentStanding> {
+    const agent = await this.repository.findAgentByUserId(userId);
+
+    if (!agent) {
+      return { isAgent: false, isApproved: false, isRemoved: false, agentCode: null, agentName: null };
+    }
+
+    return {
+      isAgent: true,
+      isApproved: agent.isApproved,
+      isRemoved: agent.isRemoved,
+      agentCode: agent.code,
+      agentName: agent.agentName,
+    };
+  }
+
   async getSummaryForUser(userId: string): Promise<ReferralSummary> {
     const agent = await this.repository.findBalanceByUserId(userId);
 
     if (!agent) {
-      throw new NotFoundError('This account is not a referral agent', 'NOT_A_REFERRAL_AGENT');
+      throw new NotFoundError('NOT_A_REFERRAL_AGENT', 'This account is not a referral agent');
     }
 
     const config = await this.repository.getSettings();
@@ -121,7 +156,7 @@ export class ReferralService {
     const agent = await this.repository.findBalanceByUserId(userId);
 
     if (!agent) {
-      throw new NotFoundError('This account is not a referral agent', 'NOT_A_REFERRAL_AGENT');
+      throw new NotFoundError('NOT_A_REFERRAL_AGENT', 'This account is not a referral agent');
     }
 
     const config = await this.repository.getSettings();
@@ -161,18 +196,41 @@ export class ReferralService {
     patch: UpdateReferralSettingsRequest,
     adminUserId: string,
   ): Promise<ReferralSettings> {
-    return this.repository.updateSettings(patch, adminUserId);
+    const before = await this.repository.getSettings();
+    const settings = await this.repository.updateSettings(patch, adminUserId);
+
+    // Recorded with what it was as well as what it became: "threshold changed"
+    // answers nothing six weeks later when an agent asks why they could not
+    // withdraw on a particular day.
+    await this.audit?.record({
+      action: 'referral.settings.changed',
+      actorUserId: adminUserId,
+      detail: { before, after: settings },
+      subjectType: 'referral_settings',
+      subjectId: 'global',
+    });
+
+    return settings;
   }
 
   async updateAgent(
     agentCode: string,
     patch: UpdateReferralAgentRequest,
+    adminUserId: string,
   ): Promise<ReferralAdminAgent> {
     const agent = await this.repository.updateAgent(agentCode, patch);
 
     if (!agent) {
-      throw new NotFoundError(`No referral agent with code ${agentCode}`, 'AGENT_NOT_FOUND');
+      throw new NotFoundError('AGENT_NOT_FOUND', `No referral agent with code ${agentCode}`);
     }
+
+    await this.audit?.record({
+      action: 'referral.agent.changed',
+      actorUserId: adminUserId,
+      detail: { ...patch },
+      subjectType: 'agent',
+      subjectId: agentCode,
+    });
 
     return agent;
   }
@@ -193,8 +251,8 @@ export class ReferralService {
 
     if (!pending) {
       throw new NotFoundError(
-        'No pending withdrawal with that id — it may already be settled',
         'WITHDRAWAL_NOT_PENDING',
+        'No pending withdrawal with that id — it may already be settled',
       );
     }
 
@@ -205,6 +263,14 @@ export class ReferralService {
       body.note,
       body.status === 'rejected' ? { agentCode: pending.agentCode, points: pending.points } : null,
     );
+
+    await this.audit?.record({
+      action: `withdrawal.${body.status}`,
+      actorUserId: adminUserId,
+      detail: { agentCode: pending.agentCode, points: pending.points, note: body.note },
+      subjectType: 'withdrawal',
+      subjectId: withdrawalId,
+    });
 
     if (!settled) {
       // Another admin settled it between the read above and this write.

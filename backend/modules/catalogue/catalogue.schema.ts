@@ -9,31 +9,60 @@ import {
   smallint,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
+import { sellers } from '../identity/identity.schema.js';
+
 export const catalogueSchema = pgSchema('catalogue');
 
-export const skuCategory = catalogueSchema.enum('sku_category', [
-  'cement',
-  'steel',
-  'plywood',
-  'paints',
-  'electrical',
-  'plumbing',
-  'hardware',
-  'kitchen_bath',
-]);
+/**
+ * What the catalogue is organised by, as rows rather than an enum.
+ *
+ * This was a Postgres enum of eight values, which made every new category a
+ * migration and a deploy. The client maintains this list himself — he is the
+ * one entering the products — so a category he cannot add without an engineer
+ * is a category he does not get.
+ *
+ * The slug is the key because it is what already sits in `skus.category` and
+ * what the API has always sent. Keeping it means the eight existing values
+ * migrate as themselves and no client has to change how it reads a product.
+ */
+export const categories = catalogueSchema.table(
+  'categories',
+  {
+    slug: text('slug').primaryKey(),
+    name: text('name').notNull(),
+    /** The client's own order for the menu, not alphabetical. */
+    sortOrder: integer('sort_order').notNull().default(0),
+    /**
+     * Retired rather than deleted. Products reference a category, so deleting
+     * one would either orphan them or take them down with it.
+     */
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check('categories_slug_check', sql`${table.slug} ~ '^[a-z0-9_]{2,40}$'`),
+    check('categories_name_check', sql`length(btrim(${table.name})) between 2 and 60`),
+    index('categories_browse_idx').on(table.isActive, table.sortOrder),
+  ],
+);
 
 /**
- * What a material costs. The server's answer, not the browser's.
+ * What a material *is*. Not what it costs.
  *
- * This table exists because of one rule: an order may never be priced by the
- * client that places it. The cart in the browser carries a full SKU object
- * including `pricePaise`, and that is fine for showing a running total — but if
- * checkout posted those numbers and the server stored them, anyone could buy a
- * tonne of cement for a paisa by editing localStorage. Orders price themselves
- * by looking each SKU up here.
+ * The price used to live here, when the platform was the only seller. It has
+ * moved to `offers`, because several sellers may now stock the same bag of
+ * cement at different prices — and if the product carried a price, the same
+ * product would have to exist once per seller, spelled differently each time,
+ * and nothing could be compared.
+ *
+ * GST stays here on purpose: 28% on cement and 18% on steel is a property of
+ * the goods, not of who is selling them. A seller cannot undercut a rival by
+ * declaring a lower tax rate.
  */
 export const skus = catalogueSchema.table(
   'skus',
@@ -41,12 +70,11 @@ export const skus = catalogueSchema.table(
     id: uuid('id').defaultRandom().primaryKey(),
     skuCode: text('sku_code').notNull().unique(),
     name: text('name').notNull(),
-    category: skuCategory('category').notNull(),
+    category: text('category')
+      .notNull()
+      .references(() => categories.slug),
     brand: text('brand').notNull(),
     specification: text('specification').notNull().default(''),
-    /** What we charge. MRP is the struck-through number and never bills. */
-    pricePaise: bigint('price_paise', { mode: 'bigint' }).notNull(),
-    mrpPaise: bigint('mrp_paise', { mode: 'bigint' }),
     unit: text('unit').notNull(),
     /**
      * GST in basis points — 1800 = 18%.
@@ -71,17 +99,12 @@ export const skus = catalogueSchema.table(
     /** Same shape as providers: an average is derived, never stored. */
     ratingSum: integer('rating_sum').notNull().default(0),
     ratingCount: integer('rating_count').notNull().default(0),
-    inStock: boolean('in_stock').notNull().default(true),
-    minOrderQty: integer('min_order_qty').notNull().default(1),
     isActive: boolean('is_active').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    check('skus_price_paise_check', sql`${table.pricePaise} > 0`),
-    check('skus_mrp_paise_check', sql`${table.mrpPaise} is null or ${table.mrpPaise} > 0`),
     check('skus_gst_rate_bp_check', sql`${table.gstRateBp} between 0 and 10000`),
-    check('skus_min_order_qty_check', sql`${table.minOrderQty} > 0`),
     check('skus_rating_sum_check', sql`${table.ratingSum} >= 0`),
     check('skus_rating_count_check', sql`${table.ratingCount} >= 0`),
     // A rating total with nobody behind it would render as an average of
@@ -91,5 +114,50 @@ export const skus = catalogueSchema.table(
       sql`${table.ratingCount} > 0 or ${table.ratingSum} = 0`,
     ),
     index('skus_browse_idx').on(table.category, table.isActive),
+  ],
+);
+
+/**
+ * One seller's terms for one product.
+ *
+ * This is where price, stock and delivery live now. The buyer's pincode decides
+ * which sellers they can see, so the same bag of cement is one product with an
+ * offer from every seller who stocks it — comparable, and spelled once.
+ *
+ * `sellerId` is null for the platform's own stock. The twelve materials this
+ * project shipped with are the platform's, because they predate any seller
+ * existing; a null offer takes no commission and owes nobody a payout. When the
+ * client names a real seller for them, it is an UPDATE rather than a migration.
+ */
+export const offers = catalogueSchema.table(
+  'offers',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    skuId: uuid('sku_id')
+      .notNull()
+      .references(() => skus.id, { onDelete: 'restrict' }),
+    sellerId: uuid('seller_id').references(() => sellers.id, { onDelete: 'restrict' }),
+    /** What this seller charges. MRP is the struck-through number and never bills. */
+    pricePaise: bigint('price_paise', { mode: 'bigint' }).notNull(),
+    mrpPaise: bigint('mrp_paise', { mode: 'bigint' }),
+    inStock: boolean('in_stock').notNull().default(true),
+    minOrderQty: integer('min_order_qty').notNull().default(1),
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check('offers_price_paise_check', sql`${table.pricePaise} > 0`),
+    check('offers_mrp_paise_check', sql`${table.mrpPaise} is null or ${table.mrpPaise} > 0`),
+    check('offers_min_order_qty_check', sql`${table.minOrderQty} > 0`),
+    // One offer per seller per product. Two would be two prices for the same
+    // thing from the same shop, and nothing could say which one bills.
+    uniqueIndex('offers_seller_sku_idx').on(table.skuId, table.sellerId),
+    // Postgres treats nulls as distinct, so the rule above does not cover the
+    // platform's own stock. This is the same rule for the null case.
+    uniqueIndex('offers_platform_sku_idx')
+      .on(table.skuId)
+      .where(sql`${table.sellerId} is null`),
+    index('offers_browse_idx').on(table.sellerId, table.isActive),
   ],
 );

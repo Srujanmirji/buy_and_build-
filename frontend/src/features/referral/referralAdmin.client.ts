@@ -1,3 +1,4 @@
+import { problemMessage } from '../../lib/problem';
 import {
   zReferralAdminAgent,
   zReferralAdminOverview,
@@ -13,7 +14,6 @@ import type {
   UpdateReferralSettingsRequest,
   WithdrawalRequest,
 } from '@buybuild/contracts/types';
-import { zProblem } from '@buybuild/contracts/schemas';
 
 /**
  * Admin referral controls.
@@ -31,10 +31,7 @@ async function send<T>(
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const problem = zProblem.safeParse(json);
-    throw new Error(
-      problem.success ? (problem.data.detail ?? problem.data.title) : fallback,
-    );
+    throw new Error(problemMessage(json, fallback));
   }
 
   const parsed = schema.safeParse(json);

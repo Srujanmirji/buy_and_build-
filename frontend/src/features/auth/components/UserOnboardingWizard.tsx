@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { signOut } from '../../../lib/sessionStore';
 import { Card } from '@buybuild/ui/Card';
 import { Button } from '@buybuild/ui/Button';
 import { Input } from '@buybuild/ui/Input';
@@ -149,12 +150,21 @@ export function UserOnboardingWizard({
           </div>
         </div>
 
+        {/*
+          Signs out rather than returning to the login form. The account exists
+          from the moment the OTP is verified, so "exit" without ending the
+          session left someone signed in but unfinished — bounced back here by
+          the onboarding gate from wherever they went next, with no way to
+          understand why.
+        */}
         <button
           type="button"
-          onClick={onBackToLogin}
+          onClick={() => {
+            void signOut().then(onBackToLogin);
+          }}
           className="text-xs font-bold text-slate-500 hover:text-slate-900 underline cursor-pointer"
         >
-          Exit to Login
+          Sign out instead
         </button>
       </div>
 

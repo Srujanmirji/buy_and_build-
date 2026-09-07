@@ -1,4 +1,5 @@
-import { zProblem, zSessionResponse } from '@buybuild/contracts/schemas';
+import { problemMessage } from '../../lib/problem';
+import { zSessionResponse } from '@buybuild/contracts/schemas';
 import type { SessionResponse, VerifyMsg91AccessTokenRequest } from '@buybuild/contracts/types';
 
 const MSG91_SCRIPT_URL = 'https://verify.msg91.com/otp-provider.js';
@@ -161,12 +162,7 @@ async function exchangeAccessToken(
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const problem = zProblem.safeParse(json);
-    throw new Error(
-      problem.success
-        ? (problem.data.detail ?? problem.data.title)
-        : 'Could not create your session. Please try again.',
-    );
+    throw new Error(problemMessage(json, 'Could not create your session. Please try again.'));
   }
 
   const session = zSessionResponse.safeParse(json);
@@ -199,4 +195,59 @@ export async function verifyPhoneOtp(otp: string, rememberMe: boolean): Promise<
   const accessToken = readAccessToken(result);
   if (!accessToken) throw new Error('OTP verification did not return a valid access token.');
   return exchangeAccessToken(accessToken, rememberMe);
+}
+
+
+/**
+ * Asks the server whether a code may be sent to this number.
+ *
+ * Called before the widget sends anything. The count lives on the server
+ * because MSG91 sends from the browser — a counter in this page would reset on
+ * refresh, which is the first thing anyone trying to spam a number would do.
+ *
+ * Throws when the number is locked, so callers show the wait rather than a
+ * generic failure.
+ */
+export async function checkOtpAllowance(phone: string): Promise<void> {
+  let result: { allowed: boolean; retryAfterSeconds: number } | null = null;
+
+  /**
+   * Raced against a timer rather than relying on AbortSignal.
+   *
+   * This check sits directly in front of "send me a code", so a gate that
+   * hangs would leave someone staring at a spinner on the most important
+   * screen in the app. An abort signal is not enough on its own — it is not
+   * honoured everywhere, and a fetch that never settles then never settles.
+   * The race is the part that actually guarantees this returns.
+   */
+  const GATE_TIMEOUT_MS = 2_000;
+
+  try {
+    const response = await Promise.race([
+      fetch('/v1/auth/otp/request', {
+        body: JSON.stringify({ phone }),
+        headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+      }),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), GATE_TIMEOUT_MS)),
+    ]);
+
+    if (response?.ok) {
+      result = (await response.json()) as { allowed: boolean; retryAfterSeconds: number };
+    }
+  } catch {
+    // Offline, or the gate is down. Let the sign-in proceed: this is one of two
+    // checks, and the one that actually withholds a session runs on verify. A
+    // gate that blocks sign-in when it cannot be reached is worse than the
+    // abuse it prevents.
+  }
+
+  if (result && !result.allowed) {
+    const minutes = Math.max(1, Math.ceil(result.retryAfterSeconds / 60));
+    throw new Error(
+      `Too many code requests for this number. Try again in ${minutes} ${
+        minutes === 1 ? 'minute' : 'minutes'
+      }.`,
+    );
+  }
 }

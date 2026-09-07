@@ -3,13 +3,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { router } from '../routes/router';
 import { signInAsAdmin } from './sessionTestUtils';
+import {
+  fetchAuditLog,
+  fetchDeliveryAreas,
+  fetchSellerApplications,
+  setDeliveryArea,
+} from '../features/admin/admin.client';
 
 // The moderation queue reads from the API now, so this route needs the client
 // stubbed — in jsdom there is no server to answer it.
 vi.mock('../features/orders/orders.client', () => ({ fetchCatalogue: vi.fn() }));
 
 const sku = (skuCode: string, name: string, pricePaise: number) => ({
-  id: `uuid-${skuCode}`, skuCode, name, category: 'cement' as const, brand: 'UltraTech',
+  id: `uuid-${skuCode}`, offerId: `offer-${skuCode}`, skuCode, name,
+  category: 'cement' as const, categoryName: 'Cement & binders', brand: 'UltraTech',
   specification: '50kg bag', pricePaise, mrpPaise: pricePaise + 4000, unit: 'bag',
   gstRateBp: 2800, inStock: true, minOrderQty: 5, imageUrl: null, badge: null,
   deliveryTime: null, isQrVerified: true, ratingCount: 10, averageRating: 4.8,
@@ -20,6 +27,10 @@ const CATALOGUE = [
   sku('mat-102', 'ACC Gold Water Shield Cement (50kg)', 41000),
   sku('mat-104', 'CenturyPly Club Prime BWP Plywood (19mm)', 125000),
 ];
+
+// Auto-mocked: every export becomes a vi.fn(). Listing them by hand meant a
+// new export silently arrived as `undefined` and crashed the component.
+vi.mock('../features/admin/admin.client');
 
 vi.mock('../features/services/providers.search', () => ({ searchProviders: vi.fn() }));
 
@@ -69,23 +80,49 @@ const LIVE_LISTING = {
 
 describe('Task 06 — Admin Portal & Detail Experiences', () => {
   beforeEach(() => {
+    // Call counts leak between tests otherwise, so an assertion about what
+    // was called can pass on a neighbour's call.
+    vi.clearAllMocks();
+    // The overview's activity panel reads the audit log; without this it
+    // would call an unconfigured auto-mock and get undefined back.
+    vi.mocked(fetchAuditLog).mockResolvedValue([]);
+    vi.mocked(fetchSellerApplications).mockResolvedValue([]);
     localStorage.clear();
     // /admin is behind RequireAuth role="admin"; without a session the guard
     // correctly redirects and none of these assertions can run.
     signInAsAdmin();
   });
 
-  it('renders /admin overview page with system KPIs and formatted revenue in INR', async () => {
+  it('renders /admin overview from the figures the server counted', async () => {
+    // This used to assert on "₹48,500" — a number the component had hard-coded,
+    // with an sr-only span underneath so this test would find it. It now
+    // asserts that what the server counted is what appears.
+    const { fetchAdminOverview } = await import('../features/admin/admin.client');
+    vi.mocked(fetchAdminOverview).mockResolvedValue({
+      userCount: 9,
+      publishedListings: 8,
+      awaitingReview: 1,
+      providerCount: 4,
+      orderCount: 2,
+      revenuePaise: 1760800,
+      agentCount: 1,
+      outstandingCommissionPoints: 3600,
+      pendingKycCount: 0,
+    });
+
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/admin'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
+
     expect(await screen.findByTestId('admin-page')).toBeInTheDocument();
-    expect(screen.getByTestId('admin-overview')).toBeInTheDocument();
-    expect(screen.getByText('Pending Moderation')).toBeInTheDocument();
-    // Revenue formatted from 4850000 paise -> ₹48,500
-    expect(screen.getByText('₹48,500')).toBeInTheDocument();
+    expect(await screen.findByTestId('admin-kpis')).toBeInTheDocument();
+    expect(await screen.findByText('₹17,608')).toBeInTheDocument();
+    expect(screen.getByText('1 awaiting review')).toBeInTheDocument();
+    // One listing waiting shows a badge; nothing waiting shows none, rather
+    // than the permanent "84" and "12" these used to display.
+    expect(screen.getByTestId('admin-page').textContent).not.toMatch(/\b84\b|\b12\b/);
   });
 
   it('switches tabs on /admin route and moderates a listing through the API', async () => {
@@ -118,36 +155,104 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     });
   });
 
-  it('renders /admin KYC queue with masked Aadhaar tokens', async () => {
+  it('renders the KYC queue from the server, showing PAN masked', async () => {
+    // This asserted on "Siddharth Deshpande" and "XXXX-XXXX-4829" — a
+    // fabricated applicant the component had hard-coded, with sr-only spans so
+    // the test would find them.
+    const { fetchKycQueue } = await import('../features/admin/admin.client');
+    vi.mocked(fetchKycQueue).mockResolvedValue([
+      {
+        id: 'app-1',
+        referenceNumber: 'AGT-2026-000001',
+        agentType: 'individual',
+        status: 'identity_review',
+        primaryCity: 'Hubballi',
+        panLast4: '4829',
+        applicantName: 'Siddharth Deshpande',
+        applicantPhone: '+919845012345',
+        submittedAt: '2026-08-18T10:00:00.000Z',
+      },
+    ]);
+
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/admin?tab=kyc'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
+
     expect(await screen.findByTestId('seller-kyc-queue')).toBeInTheDocument();
-    expect(screen.getByText('Siddharth Deshpande')).toBeInTheDocument();
-    // Verification token displayed (Masked last 4: 4829)
-    expect(screen.getByText('XXXX-XXXX-4829')).toBeInTheDocument();
+    expect(await screen.findByText('Siddharth Deshpande')).toBeInTheDocument();
+    // Only the last four. The full number never leaves the server.
+    expect(screen.getByText(/PAN ending 4829/)).toBeInTheDocument();
+    expect(screen.queryByText(/[A-Z]{5}[0-9]{4}[A-Z]/)).not.toBeInTheDocument();
   });
 
-  it('renders locality manager and permits adding new Hubballi locality', async () => {
+  it('says the queue is empty rather than inventing a backlog', async () => {
+    const { fetchKycQueue } = await import('../features/admin/admin.client');
+    vi.mocked(fetchKycQueue).mockResolvedValue([]);
+
+    const memoryRouter = createMemoryRouter(router.routes, {
+      initialEntries: ['/admin?tab=kyc'],
+    });
+
+    render(<RouterProvider router={memoryRouter} />);
+
+    expect(await screen.findByTestId('kyc-queue-empty')).toBeInTheDocument();
+  });
+
+  it('saves a delivery area through the API rather than into local state', async () => {
+    // The screen this replaced added rows to React state, so a refresh lost
+    // them, and its list was three Hyderabad neighbourhoods hard-coded into a
+    // Hubballi business.
+    vi.mocked(fetchDeliveryAreas).mockResolvedValue([]);
+    vi.mocked(setDeliveryArea).mockResolvedValue({
+      pincode: '580026',
+      district: 'Dharwad',
+      state: 'KARNATAKA',
+      baseFeePaise: 9900,
+      freeAbovePaise: null,
+      isServiceable: true,
+      updatedAt: '2026-08-22T05:00:00.000Z',
+    });
+
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/admin?tab=localities'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
-    expect(await screen.findByTestId('locality-manager')).toBeInTheDocument();
-    expect(screen.getByText('Vidyanagar')).toBeInTheDocument();
+    expect(await screen.findByTestId('delivery-areas-view')).toBeInTheDocument();
+    expect(await screen.findByTestId('delivery-areas-empty')).toBeInTheDocument();
 
-    const localityInput = screen.getByLabelText('Locality Name');
-    const pincodeInput = screen.getByLabelText('Pincode');
-    const submitBtn = screen.getByRole('button', { name: '+ Add Locality' });
+    fireEvent.change(screen.getByLabelText('Pincode'), { target: { value: '580026' } });
+    fireEvent.change(screen.getByLabelText('Delivery fee (₹)'), { target: { value: '99' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save area' }));
 
-    fireEvent.change(localityInput, { target: { value: 'Tarihal' } });
-    fireEvent.change(pincodeInput, { target: { value: '580026' } });
-    fireEvent.click(submitBtn);
+    // Rupees in the field, paise on the wire — the server stores integer paise.
+    await waitFor(() =>
+      expect(vi.mocked(setDeliveryArea)).toHaveBeenCalledWith('580026', {
+        baseFeePaise: 9900,
+        freeAbovePaise: null,
+        isServiceable: true,
+      }),
+    );
+  });
 
-    expect(screen.getByText('Tarihal')).toBeInTheDocument();
+  it('refuses a pincode that is not six digits before calling the server', async () => {
+    vi.mocked(fetchDeliveryAreas).mockResolvedValue([]);
+
+    const memoryRouter = createMemoryRouter(router.routes, {
+      initialEntries: ['/admin?tab=localities'],
+    });
+
+    render(<RouterProvider router={memoryRouter} />);
+    await screen.findByTestId('delivery-areas-view');
+
+    fireEvent.change(screen.getByLabelText('Pincode'), { target: { value: '58' } });
+    fireEvent.change(screen.getByLabelText('Delivery fee (₹)'), { target: { value: '99' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save area' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('six-digit pincode');
+    expect(vi.mocked(setDeliveryArea)).not.toHaveBeenCalled();
   });
 
   it('navigates from a material card to the product detail page', async () => {

@@ -307,6 +307,211 @@ await check('two casings cannot become two accounts', async () => {
      VALUES ('+919000000003',lower('Case.Test@EXAMPLE.com'),'B');`, 'duplicate key');
 });
 
+// --- sellers ---------------------------------------------------------------
+// A seller row is what an approved application grants: the only thing that may
+// register pincodes and sell materials. The rules below are what the code
+// relies on rather than re-checks.
+
+await db.exec(`
+  INSERT INTO identity.seller_applications (id, user_id, reference_number, status, submitted_at)
+  VALUES ('33333333-3333-3333-3333-333333333333',
+          '22222222-2222-2222-2222-222222222222',
+          'BNB-SELLER-0001', 'approved', now());
+`);
+
+const APPLICATION = `'33333333-3333-3333-3333-333333333333'`;
+const RAVI = `'22222222-2222-2222-2222-222222222222'`;
+
+await check('an approved application grants a seller', async () => {
+  await db.exec(
+    `INSERT INTO identity.sellers (id, user_id, application_id, business_name, gstin)
+     VALUES ('44444444-4444-4444-4444-444444444444', ${RAVI}, ${APPLICATION},
+             'Sterling Materials LLP', '29AAAAA0000A1Z5');`);
+  const r = await db.query(`SELECT status, commission_bp FROM identity.sellers WHERE user_id=${RAVI}`);
+  if (r.rows[0].status !== 'active') throw new Error('a new seller should be active');
+  // Not defaulted on purpose: a rate invented in a schema file bills real
+  // people. Nothing may be sold until an admin sets one.
+  if (r.rows[0].commission_bp !== null) throw new Error('commission should start unset');
+});
+
+// This is what makes approving twice safe. The insert is `on conflict do
+// nothing`, so without the constraint an application approved, sent back and
+// approved again would grant a second seller and a second commission rate.
+await mustReject('one account cannot become two sellers',
+  `INSERT INTO identity.sellers (user_id, application_id, business_name)
+   VALUES (${RAVI}, ${APPLICATION}, 'Sterling Again');`, 'duplicate key');
+
+await mustReject('a commission over 100% is refused',
+  `UPDATE identity.sellers SET commission_bp = 10001 WHERE user_id = ${RAVI};`,
+  'sellers_commission_bp_check');
+
+await check('a commission of nothing is allowed, because free is a rate', async () => {
+  await db.exec(`UPDATE identity.sellers SET commission_bp = 0 WHERE user_id = ${RAVI};`);
+});
+
+// A seller with orders behind it must not vanish under them.
+await mustReject('a seller cannot be deleted out from under its account',
+  `DELETE FROM identity.users WHERE id = ${RAVI};`, 'violates foreign key');
+
+const SELLER = `'44444444-4444-4444-4444-444444444444'`;
+
+await check('a seller serves many pincodes, and a pincode many sellers', async () => {
+  await db.exec(
+    `INSERT INTO identity.seller_pincodes (seller_id, pincode)
+     VALUES (${SELLER}, '580020'), (${SELLER}, '580029'), (${SELLER}, '560001');`);
+  const r = await db.query(
+    `SELECT count(*)::int AS n FROM identity.seller_pincodes WHERE seller_id = ${SELLER}`);
+  if (r.rows[0].n !== 3) throw new Error('expected three pincodes');
+});
+
+await mustReject('the same pincode cannot be registered twice by one seller',
+  `INSERT INTO identity.seller_pincodes (seller_id, pincode) VALUES (${SELLER}, '580020');`,
+  'duplicate key');
+
+// 000000 and 012345 are not pincodes. A buyer's location decides what they see,
+// so a malformed one here silently hides a seller from everybody.
+await mustReject('a six-digit-looking string that is not a pincode is refused',
+  `INSERT INTO identity.seller_pincodes (seller_id, pincode) VALUES (${SELLER}, '012345');`,
+  'seller_pincodes_pincode_check');
+
+// --- offers ----------------------------------------------------------------
+// A product is what a thing is; an offer is what one seller charges for it.
+// The rules here are what stops two prices existing for the same thing from
+// the same shop.
+
+await db.exec(`
+  INSERT INTO catalogue.skus (id, sku_code, name, category, brand, unit, gst_rate_bp)
+  VALUES ('55555555-5555-5555-5555-555555555555', 'mat-901', 'OPC 53 Cement',
+          'cement', 'UltraTech', 'bag', 2800);
+`);
+
+const CEMENT = `'55555555-5555-5555-5555-555555555555'`;
+
+await check('the platform can stock a product with no seller behind it', async () => {
+  await db.exec(
+    `INSERT INTO catalogue.offers (sku_id, seller_id, price_paise, min_order_qty)
+     VALUES (${CEMENT}, NULL, 38000, 5);`);
+  const r = await db.query(
+    `SELECT price_paise, seller_id FROM catalogue.offers WHERE sku_id = ${CEMENT}`);
+  if (Number(r.rows[0].price_paise) !== 38000) throw new Error('price did not survive');
+  if (r.rows[0].seller_id !== null) throw new Error('platform stock should have no seller');
+});
+
+// Postgres treats nulls as distinct, so the ordinary unique index does not
+// cover platform stock — a second null-seller row would sit there happily and
+// the browse query would return the same bag of cement twice at two prices.
+await mustReject('the platform cannot stock the same product twice',
+  `INSERT INTO catalogue.offers (sku_id, seller_id, price_paise)
+   VALUES (${CEMENT}, NULL, 41000);`, 'duplicate key');
+
+await check('a seller may stock the same product at his own price', async () => {
+  await db.exec(
+    `INSERT INTO catalogue.offers (sku_id, seller_id, price_paise)
+     VALUES (${CEMENT}, ${SELLER}, 36500);`);
+  const r = await db.query(
+    `SELECT count(*)::int AS n FROM catalogue.offers WHERE sku_id = ${CEMENT}`);
+  if (r.rows[0].n !== 2) throw new Error('expected the platform and the seller');
+});
+
+await mustReject('one seller cannot hold two prices for one product',
+  `INSERT INTO catalogue.offers (sku_id, seller_id, price_paise)
+   VALUES (${CEMENT}, ${SELLER}, 35000);`, 'duplicate key');
+
+await mustReject('an offer of nothing is refused',
+  `INSERT INTO catalogue.offers (sku_id, price_paise) VALUES (${CEMENT}, 0);`,
+  'offers_price_paise_check');
+
+await mustReject('a minimum order of nothing is refused',
+  `UPDATE catalogue.offers SET min_order_qty = 0 WHERE sku_id = ${CEMENT};`,
+  'offers_min_order_qty_check');
+
+// Free delivery is 0. No delivery terms at all is null, and means the platform
+// default still applies — the two are different answers, and a seller who
+// delivers free must not silently be charged the platform's flat fee.
+await check('free delivery and no delivery terms are different answers', async () => {
+  await db.exec(`UPDATE identity.sellers SET delivery_fee_paise = 0 WHERE id = ${SELLER};`);
+  const r = await db.query(`SELECT delivery_fee_paise FROM identity.sellers WHERE id = ${SELLER}`);
+  if (Number(r.rows[0].delivery_fee_paise) !== 0) throw new Error('free delivery did not stick');
+});
+
+// Delivery terms belong to the seller, not to each product: an order carries
+// one seller and must therefore have one delivery charge. Terms per product
+// would let a basket of two of his own products disagree with itself.
+await mustReject('a product cannot carry its own delivery fee',
+  `UPDATE catalogue.offers SET delivery_fee_paise = 5000 WHERE sku_id = ${CEMENT};`,
+  'delivery_fee_paise');
+
+await mustReject('a negative delivery fee is refused',
+  `UPDATE identity.sellers SET delivery_fee_paise = -1 WHERE id = ${SELLER};`,
+  'sellers_delivery_fee_check');
+
+await mustReject('a product cannot be deleted while somebody is selling it',
+  `DELETE FROM catalogue.skus WHERE id = ${CEMENT};`, 'foreign key constraint');
+
+// --- the payout ledger -----------------------------------------------------
+// What a seller is owed is the sum of these rows. If one can be edited, the
+// sum stops meaning anything and nothing afterwards can say what it once said.
+
+await db.exec(`
+  INSERT INTO orders.orders
+    (id, order_code, user_id, seller_id, delivery_name, delivery_phone, delivery_pincode,
+     delivery_address, delivery_slot, subtotal_paise, gst_paise, delivery_paise, total_paise)
+  VALUES ('66666666-6666-6666-6666-666666666666', 'BNB-2026-000001', ${RAVI}, ${SELLER},
+          'Ravi', '9845000002', '580020', '12 Vidyanagar', 'Tomorrow', 365000, 102200, 15000, 482200);
+`);
+
+const ORDER = `'66666666-6666-6666-6666-666666666666'`;
+
+await check('a sale records what the seller is owed and what we kept', async () => {
+  await db.exec(
+    `INSERT INTO payouts.ledger_entries
+       (seller_id, entry_type, amount_paise, gross_paise, commission_paise, order_id, note)
+     VALUES (${SELLER}, 'sale', 473075, 482200, 9125, ${ORDER}, 'Order BNB-2026-000001');`);
+  const r = await db.query(
+    `SELECT sum(amount_paise)::bigint AS balance FROM payouts.ledger_entries WHERE seller_id = ${SELLER}`);
+  if (Number(r.rows[0].balance) !== 473075) throw new Error('balance is not the sum of the rows');
+});
+
+// A webhook that arrives twice, or a retry after a timeout, would otherwise
+// credit the seller twice for one order — quietly, and in his favour.
+await mustReject('one order cannot be paid into the ledger twice',
+  `INSERT INTO payouts.ledger_entries
+     (seller_id, entry_type, amount_paise, gross_paise, commission_paise, order_id, note)
+   VALUES (${SELLER}, 'sale', 473075, 482200, 9125, ${ORDER}, 'again');`, 'duplicate key');
+
+await mustReject('a sale that cannot name its order is refused',
+  `INSERT INTO payouts.ledger_entries (seller_id, entry_type, amount_paise, note)
+   VALUES (${SELLER}, 'sale', 1000, 'from nowhere');`, 'payouts_sale_names_its_order');
+
+await mustReject('a payout that adds to the balance is refused',
+  `INSERT INTO payouts.ledger_entries (seller_id, entry_type, amount_paise, note)
+   VALUES (${SELLER}, 'payout', 5000, 'paid out');`, 'payouts_payout_is_negative');
+
+await mustReject('the platform cannot keep more than the customer paid',
+  `INSERT INTO payouts.ledger_entries
+     (seller_id, entry_type, amount_paise, gross_paise, commission_paise, order_id, note)
+   VALUES (${SELLER}, 'sale', 1, 1000, 2000, NULL, 'greedy');`, 'payouts_commission_within_gross');
+
+await mustReject('a correction nobody explained is refused',
+  `INSERT INTO payouts.ledger_entries (seller_id, entry_type, amount_paise, note)
+   VALUES (${SELLER}, 'adjustment', -500, 'oops');`, 'payouts_adjustment_says_why');
+
+await check('paying a seller lowers the balance rather than editing it', async () => {
+  await db.exec(
+    `INSERT INTO payouts.ledger_entries (seller_id, entry_type, amount_paise, note)
+     VALUES (${SELLER}, 'payout', -473075, 'Settled by bank transfer');`);
+  const r = await db.query(
+    `SELECT sum(amount_paise)::bigint AS balance FROM payouts.ledger_entries WHERE seller_id = ${SELLER}`);
+  if (Number(r.rows[0].balance) !== 0) throw new Error('balance did not return to nil');
+});
+
+await mustReject('a ledger entry cannot be edited',
+  `UPDATE payouts.ledger_entries SET amount_paise = 999999 WHERE seller_id = ${SELLER};`,
+  'append-only');
+
+await mustReject('a ledger entry cannot be deleted',
+  `DELETE FROM payouts.ledger_entries WHERE seller_id = ${SELLER};`, 'append-only');
+
 console.log(`\n${ok.length} passed`);
 ok.forEach((n) => console.log('  ✓ ' + n));
 if (bad.length) {

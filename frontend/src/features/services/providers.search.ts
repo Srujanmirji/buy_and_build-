@@ -1,5 +1,5 @@
+import { problemMessage } from '../../lib/problem';
 import {
-  zProblem,
   zProviderSearchResult,
   zPublicProvider,
 } from '@buybuild/contracts/schemas';
@@ -27,10 +27,7 @@ export async function searchProviders(filters: ProviderFilters): Promise<Provide
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const problem = zProblem.safeParse(json);
-    throw new Error(
-      problem.success ? (problem.data.detail ?? problem.data.title) : 'Could not load providers.',
-    );
+    throw new Error(problemMessage(json, 'Could not load providers.'));
   }
 
   const parsed = zProviderSearchResult.safeParse(json);
@@ -55,10 +52,7 @@ export async function listProvider(input: ListProviderRequest): Promise<PublicPr
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const problem = zProblem.safeParse(json);
-    throw new Error(
-      problem.success ? (problem.data.detail ?? problem.data.title) : 'Could not list your business.',
-    );
+    throw new Error(problemMessage(json, 'Could not list your business.'));
   }
 
   const parsed = zPublicProvider.safeParse(json);

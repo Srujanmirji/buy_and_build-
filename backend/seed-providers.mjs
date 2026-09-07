@@ -11,6 +11,15 @@
 import { readFileSync } from 'node:fs';
 import pg from 'pg';
 
+/** The fixtures carry a locality but no pincode; these are their real ones. */
+const PINCODE_BY_LOCALITY = {
+  Keshwapur: '580023',
+  'Deshpande Nagar': '580029',
+  Vidyanagar: '580021',
+  'Gokul Road': '580030',
+};
+const DEFAULT_PINCODE = '580020';
+
 const CATEGORY = {
   Architects: 'architects',
   Plumbers: 'plumbers',
@@ -36,6 +45,10 @@ const parsed = [...source.matchAll(/\{\s*id: '(srv-[^']+)'[\s\S]*?\n  \}/g)].map
     ratingCount: n('ratingCount'),
     experienceYears: n('experienceYears'),
     projectsCompleted: n('projectsCompleted'),
+    // A pincode is what ties a provider to a district, and the district is what
+    // the location picker offers. Without one, choosing "Dharwad" finds nobody
+    // in Hubballi — the city sits inside that district but nothing says so.
+    pincode: PINCODE_BY_LOCALITY[f('locality')] ?? DEFAULT_PINCODE,
   };
 });
 
@@ -65,17 +78,18 @@ for (const p of parsed) {
   await client.query(
     `insert into trades.providers
        (listing_code, posted_by_user_id, status, business_name, category, locality, city,
-        experience_years, projects_completed, rating_sum, rating_count, is_verified, published_at)
-     values ($1,$2,'published',$3,$4,$5,$6,$7,$8,$9,$10,false,now())
+        experience_years, projects_completed, rating_sum, rating_count, is_verified,
+        pincode, published_at)
+     values ($1,$2,'published',$3,$4,$5,$6,$7,$8,$9,$10,false,$11,now())
      on conflict (listing_code) do update set
        business_name = excluded.business_name, category = excluded.category,
        locality = excluded.locality, city = excluded.city,
        experience_years = excluded.experience_years,
        projects_completed = excluded.projects_completed,
        rating_sum = excluded.rating_sum, rating_count = excluded.rating_count,
-       status = 'published', updated_at = now()`,
+       pincode = excluded.pincode, status = 'published', updated_at = now()`,
     [p.listingCode, owner.id, p.businessName, p.category, p.locality, p.city,
-     p.experienceYears, p.projectsCompleted, p.ratingSum, p.ratingCount],
+     p.experienceYears, p.projectsCompleted, p.ratingSum, p.ratingCount, p.pincode],
   );
 }
 

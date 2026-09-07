@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from '../app/App';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { router } from '../routes/router';
+import { stubPremium } from './premiumTestUtils';
 
 describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
   it('renders application shell with all required accessibility landmarks', () => {
@@ -32,10 +33,24 @@ describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
     expect(screen.getAllByRole('link', { name: 'Services' }).length).toBeGreaterThanOrEqual(1);
   });
 
-  it('renders location indicator and Go Premium button', () => {
+  it('renders location indicator and Go Premium button', async () => {
+    stubPremium();
     render(<App />);
+
     expect(screen.getAllByText(/Hyderabad|Hubballi–Dharwad/).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByRole('button', { name: 'Go Premium' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Go Premium' })).toBeInTheDocument();
+  });
+
+  it('hides the Go Premium button when membership is switched off', async () => {
+    stubPremium({ isEnabled: false, pricePaise: null, freeTrialMonths: null });
+    render(<App />);
+
+    // The location indicator proves the header rendered — the button is absent
+    // because membership is off, not because the shell failed to mount.
+    expect(screen.getAllByText(/Hyderabad|Hubballi–Dharwad/).length).toBeGreaterThanOrEqual(1);
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Go Premium' })).not.toBeInTheDocument(),
+    );
   });
 
   it('renders mobile bottom navigation bar with Home, Materials, Properties, Services, Account', () => {

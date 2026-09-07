@@ -1,0 +1,480 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { SellerService } from './seller.service.js';
+import type { NewSellerApplication } from './seller.repository.js';
+
+const FULL_APPLICATION = {
+  selling: { selectedTypes: ['materials'], materialSubRole: 'Wholesaler' },
+  identity: {
+    fullName: 'Robert Sterling',
+    aadhaarNumber: '1234 5678 4921',
+    panNumber: 'ABCDE1234F',
+    residentialAddress: 'Flat 402, Gokul Road, Hubballi',
+    documents: { aadhaarProof: { name: 'Aadhaar_Front.pdf' } },
+  },
+  business: { businessName: 'Sterling Materials LLP', gstin: '29AAAAA0000A1Z5' },
+  bank: { accountNumber: '9876543210008890', ifscCode: 'HDFC0000123', accountHolderName: 'Sterling' },
+  declarations: { accurateInfo: true },
+};
+
+function buildService(
+  existing: { status: string } | null = { status: 'submitted' },
+  seller: {
+    id: string;
+    businessName: string;
+    status: string;
+    commissionBp: number | null;
+    deliveryFeePaise: bigint | null;
+    freeAbovePaise: bigint | null;
+  } | null = {
+    id: 'seller-1',
+    businessName: 'Dharwad Traders',
+    status: 'active',
+    commissionBp: 250,
+    deliveryFeePaise: null,
+    freeAbovePaise: null,
+  },
+) {
+  let stored: NewSellerApplication | undefined;
+  let reviewed: Record<string, unknown> | undefined;
+  let savedOffer: Record<string, unknown> | undefined;
+  let savedDelivery: Record<string, unknown> | undefined;
+  let pincodes: string[] = [];
+
+  const repository = {
+    async findForUser() {
+      return null;
+    },
+    async findById() {
+      return existing === null
+        ? null
+        : { id: 'app-1', userId: 'user-1', referenceNumber: 'BNB-SELLER-1', businessName: 'X', ...existing };
+    },
+    async review(input: Record<string, unknown>) {
+      reviewed = input;
+      return {
+        id: 'app-1',
+        referenceNumber: 'BNB-SELLER-1',
+        status: input.status,
+        reviewerFeedback: input.reviewerFeedback,
+      };
+    },
+    async listForReview() {
+      return [];
+    },
+    async submit(input: NewSellerApplication) {
+      stored = input;
+      return { ...input, status: 'submitted', reviewerFeedback: null } as never;
+    },
+    async findSellerForUser() {
+      return seller;
+    },
+    async listPincodes() {
+      return pincodes;
+    },
+    async listOffers() {
+      return [];
+    },
+    async replacePincodes(_sellerId: string, next: string[]) {
+      pincodes = next;
+      return next;
+    },
+    async findProducts(ids: string[]) {
+      return ids.includes('sku-cement')
+        ? [{ id: 'sku-cement', name: 'OPC 53 Cement', unit: 'bag' }]
+        : [];
+    },
+    async saveOffer(input: Record<string, unknown>) {
+      savedOffer = input;
+      return { id: 'offer-1', skuId: String(input.skuId) };
+    },
+    async setCommission(sellerId: string, commissionBp: number) {
+      return { id: sellerId, businessName: 'Dharwad Traders', commissionBp };
+    },
+    async setDeliveryTerms(
+      _sellerId: string,
+      input: { deliveryFeePaise: number | null; freeAbovePaise: number | null },
+    ) {
+      savedDelivery = input;
+      return {
+        deliveryFeePaise: input.deliveryFeePaise === null ? null : BigInt(input.deliveryFeePaise),
+        freeAbovePaise: input.freeAbovePaise === null ? null : BigInt(input.freeAbovePaise),
+      };
+    },
+  };
+
+  return {
+    service: new SellerService(repository as never),
+    stored: () => stored,
+    reviewed: () => reviewed,
+    savedOffer: () => savedOffer,
+    savedDelivery: () => savedDelivery,
+  };
+}
+
+test('stores only the last four digits of an Aadhaar number', async () => {
+  const { service, stored } = buildService();
+
+  await service.submit(FULL_APPLICATION, 'user-1', 'BNB-SELLER-1');
+
+  assert.equal(stored()?.aadhaarLast4, '4921');
+  assert.equal(
+    JSON.stringify(stored()).includes('12345678'),
+    false,
+    'the full Aadhaar must appear nowhere in what is stored',
+  );
+});
+
+test('stores only the last four digits of a bank account', async () => {
+  // Seller payouts do not exist, so a full account number would be something
+  // valuable that nothing reads.
+  const { service, stored } = buildService();
+
+  await service.submit(FULL_APPLICATION, 'user-1', 'BNB-SELLER-1');
+
+  assert.equal(stored()?.bankAccountLast4, '8890');
+  assert.equal(JSON.stringify(stored()).includes('9876543210'), false);
+});
+
+test('keeps no uploaded document anywhere', async () => {
+  // There is no file storage, so a document reference would point at nothing.
+  const { service, stored } = buildService();
+
+  await service.submit(FULL_APPLICATION, 'user-1', 'BNB-SELLER-1');
+
+  assert.equal(JSON.stringify(stored()).includes('Aadhaar_Front.pdf'), false);
+});
+
+test('refuses to let an applicant set their own status', async () => {
+  const { service, stored } = buildService();
+
+  await service.submit(
+    { ...FULL_APPLICATION, status: 'approved', userId: 'someone-else' } as never,
+    'user-1',
+    'BNB-SELLER-1',
+  );
+
+  assert.equal(stored()?.userId, 'user-1', 'must use the signed-in account, not the body');
+  assert.equal((stored() as unknown as Record<string, unknown>).status, undefined);
+});
+
+test('drops an identity number smuggled into a free-form section', async () => {
+  const { service, stored } = buildService();
+
+  await service.submit(
+    {
+      ...FULL_APPLICATION,
+      business: { businessName: 'X', ownerPanNumber: 'ABCDE1234F', aadhaarCopy: '123456784921' },
+    },
+    'user-1',
+    'BNB-SELLER-1',
+  );
+
+  assert.equal(JSON.stringify(stored()?.wizardData).includes('ABCDE1234F'), false);
+  assert.equal(JSON.stringify(stored()?.wizardData).includes('123456784921'), false);
+});
+
+test('refuses an application that sells nothing', async () => {
+  const { service } = buildService();
+
+  await assert.rejects(
+    () => service.submit({ selling: { selectedTypes: [] } }, 'user-1', 'BNB-SELLER-1'),
+    /at least one/i,
+  );
+});
+
+test('ignores a seller type it does not offer', async () => {
+  const { service } = buildService();
+
+  await assert.rejects(
+    () => service.submit({ selling: { selectedTypes: ['weapons'] } }, 'user-1', 'BNB-SELLER-1'),
+    /at least one/i,
+  );
+});
+
+test('refuses a GSTIN that is not 15 characters', async () => {
+  const { service } = buildService();
+
+  await assert.rejects(
+    () =>
+      service.submit(
+        { ...FULL_APPLICATION, business: { gstin: '29AAAAA' } },
+        'user-1',
+        'BNB-SELLER-1',
+      ),
+    /15 characters/,
+  );
+});
+
+test('refuses a malformed IFSC rather than storing it', async () => {
+  const { service } = buildService();
+
+  await assert.rejects(
+    () =>
+      service.submit(
+        { ...FULL_APPLICATION, bank: { ifscCode: 'NOTANIFSC' } },
+        'user-1',
+        'BNB-SELLER-1',
+      ),
+    /valid IFSC/,
+  );
+});
+
+test('drops a masked PAN instead of storing the mask', async () => {
+  // "XXXXX1234X" is what the browser shows once a PAN has been entered. There
+  // is nothing in it worth keeping.
+  const { service, stored } = buildService();
+
+  await service.submit(
+    { ...FULL_APPLICATION, identity: { panNumber: 'XXXXX1234X' } },
+    'user-1',
+    'BNB-SELLER-1',
+  );
+
+  assert.equal(stored()?.panNumber, null);
+});
+
+test('approving records the decision against the reviewing admin', async () => {
+  const { service, reviewed } = buildService();
+
+  const result = await service.review({
+    id: 'app-1',
+    decision: 'approved',
+    feedback: '',
+    adminUserId: 'admin-1',
+  });
+
+  assert.equal(result.status, 'approved');
+  assert.equal(reviewed()?.reviewedBy, 'admin-1');
+  assert.equal(reviewed()?.reviewerFeedback, null, 'an approval needs no explanation');
+});
+
+test('rejecting without a reason is refused', async () => {
+  // A status with no reason leaves the applicant unable to act on it.
+  const { service, reviewed } = buildService();
+
+  await assert.rejects(
+    () => service.review({ id: 'app-1', decision: 'rejected', feedback: '  ', adminUserId: 'admin-1' }),
+    /say what is wrong/i,
+  );
+  assert.equal(reviewed(), undefined, 'nothing may be written when it is refused');
+});
+
+test('asking for more information also needs a reason', async () => {
+  const { service } = buildService();
+
+  await assert.rejects(
+    () =>
+      service.review({
+        id: 'app-1',
+        decision: 'more_info_required',
+        feedback: '',
+        adminUserId: 'admin-1',
+      }),
+    /say what is wrong/i,
+  );
+});
+
+test('refuses a decision it does not recognise', async () => {
+  // 'suspended' and 'deleted' are not review outcomes, and neither is anything
+  // else a caller invents.
+  const { service } = buildService();
+
+  await assert.rejects(
+    () =>
+      service.review({ id: 'app-1', decision: 'suspended', feedback: 'x', adminUserId: 'admin-1' }),
+    /approve, reject/i,
+  );
+});
+
+test('will not decide an application nobody has submitted', async () => {
+  const { service } = buildService({ status: 'draft' });
+
+  await assert.rejects(
+    () => service.review({ id: 'app-1', decision: 'approved', feedback: '', adminUserId: 'admin-1' }),
+    /not been submitted/i,
+  );
+});
+
+test('an unknown application is a 404, not a silent no-op', async () => {
+  const { service } = buildService(null);
+
+  await assert.rejects(
+    () => service.review({ id: 'nope', decision: 'approved', feedback: '', adminUserId: 'admin-1' }),
+    /no such application/i,
+  );
+});
+
+test('being signed in is not being a seller', async () => {
+  // Approval grants the seller row, and that row is the only door to pricing
+  // goods or naming delivery areas.
+  const { service } = buildService({ status: 'submitted' }, null);
+
+  await assert.rejects(() => service.workspace('user-1'), /has not been approved/);
+  await assert.rejects(() => service.saveOffer('user-1', { skuId: 'sku-cement' }), /has not been approved/);
+});
+
+test('a suspended seller cannot change his prices', async () => {
+  const { service } = buildService({ status: 'approved' }, {
+    id: 'seller-1', businessName: 'Dharwad Traders', status: 'suspended',
+    commissionBp: 250, deliveryFeePaise: null, freeAbovePaise: null,
+  });
+
+  await assert.rejects(
+    () => service.saveOffer('user-1', { skuId: 'sku-cement', pricePaise: 36_500 }),
+    /suspended/,
+  );
+});
+
+test('a seller with no commission rate is told he cannot sell yet', async () => {
+  // Rather than leaving him to work it out from an empty shop: he can list
+  // goods that nobody can buy, which looks like a broken site.
+  const { service } = buildService({ status: 'approved' }, {
+    id: 'seller-1', businessName: 'Dharwad Traders', status: 'active',
+    commissionBp: null, deliveryFeePaise: null, freeAbovePaise: null,
+  });
+
+  const workspace = await service.workspace('user-1');
+  assert.equal(workspace.canSell, false);
+});
+
+test('a seller with a rate but nowhere to deliver cannot sell either', async () => {
+  const { service } = buildService();
+
+  // No pincodes registered, so nobody's buyer can see him.
+  assert.equal((await service.workspace('user-1')).canSell, false);
+
+  await service.replacePincodes('user-1', { pincodes: ['580020', '580029'] });
+  assert.equal((await service.workspace('user-1')).canSell, true);
+});
+
+test('the same pincode sent twice is a slip, not an error', async () => {
+  const { service } = buildService();
+
+  const saved = await service.replacePincodes('user-1', { pincodes: ['580020', '580020'] });
+  assert.deepEqual(saved, ['580020']);
+});
+
+test('a pincode that is not a pincode is refused', async () => {
+  const { service } = buildService();
+
+  await assert.rejects(
+    () => service.replacePincodes('user-1', { pincodes: ['012345'] }),
+    /is not a pincode/,
+  );
+});
+
+test('a seller prices a product, he does not invent one', async () => {
+  // Letting sellers create products is how the same bag of cement ends up in
+  // the catalogue forty times with forty spellings.
+  const { service } = buildService();
+
+  await assert.rejects(
+    () => service.saveOffer('user-1', { skuId: 'sku-invented', pricePaise: 100 }),
+    /No such product/,
+  );
+});
+
+test('an MRP below the price is refused', async () => {
+  // It would render as a struck-through number smaller than what is charged —
+  // a discount claim that reads as a markup.
+  const { service } = buildService();
+
+  await assert.rejects(
+    () => service.saveOffer('user-1', { skuId: 'sku-cement', pricePaise: 36_500, mrpPaise: 30_000 }),
+    /cannot be lower than the price/,
+  );
+});
+
+test("a seller's offer is stored against his own seller id, not one he sends", async () => {
+  const { service, savedOffer } = buildService();
+
+  await service.saveOffer('user-1', {
+    skuId: 'sku-cement',
+    pricePaise: 36_500,
+    sellerId: 'somebody-else',
+  });
+
+  assert.equal(savedOffer()?.sellerId, 'seller-1');
+});
+
+test('a commission over 100% is refused', async () => {
+  const { service } = buildService();
+
+  await assert.rejects(
+    () => service.setCommission('seller-1', { commissionBp: 10_001 }),
+    /between 0 and 10000/,
+  );
+  await assert.rejects(
+    () => service.setCommission('seller-1', { commissionBp: 2.5 }),
+    /between 0 and 10000/,
+  );
+});
+
+test('free is a commission rate', async () => {
+  const { service } = buildService();
+
+  assert.equal((await service.setCommission('seller-1', { commissionBp: 0 })).commissionBp, 0);
+});
+
+test('free delivery is nought, not nothing', async () => {
+  // Nothing means "use the platform's ₹250". A seller who promises free
+  // delivery and is read as having said nothing bills his customers ₹250.
+  const { service, savedDelivery } = buildService();
+
+  await service.setDeliveryTerms('user-1', { deliveryFeePaise: 0 });
+
+  assert.equal(savedDelivery()?.deliveryFeePaise, 0);
+});
+
+test("saying nothing keeps the platform's rates", async () => {
+  const { service, savedDelivery } = buildService();
+
+  await service.setDeliveryTerms('user-1', {});
+
+  assert.equal(savedDelivery()?.deliveryFeePaise, null);
+  assert.equal(savedDelivery()?.freeAbovePaise, null);
+});
+
+test('a threshold with no charge behind it is refused', async () => {
+  // Delivery would fall back to the platform's rates and the number he typed
+  // would quietly do nothing at all.
+  const { service, savedDelivery } = buildService();
+
+  await assert.rejects(
+    () => service.setDeliveryTerms('user-1', { freeAbovePaise: 300_000 }),
+    /Set your own delivery charge first/,
+  );
+  assert.equal(savedDelivery(), undefined);
+});
+
+test('free delivery above nothing is refused as the contradiction it is', async () => {
+  const { service } = buildService();
+
+  await assert.rejects(
+    () => service.setDeliveryTerms('user-1', { deliveryFeePaise: 15_000, freeAbovePaise: 0 }),
+    /set the charge to zero instead/,
+  );
+});
+
+test('a delivery charge in rupees rather than paise is refused', async () => {
+  const { service } = buildService();
+
+  await assert.rejects(
+    () => service.setDeliveryTerms('user-1', { deliveryFeePaise: 150.5 }),
+    /whole number of paise/,
+  );
+});
+
+test('a suspended seller cannot change what he charges to deliver', async () => {
+  const { service } = buildService({ status: 'approved' }, {
+    id: 'seller-1', businessName: 'Dharwad Traders', status: 'suspended',
+    commissionBp: 250, deliveryFeePaise: null, freeAbovePaise: null,
+  });
+
+  await assert.rejects(
+    () => service.setDeliveryTerms('user-1', { deliveryFeePaise: 0 }),
+    /suspended/,
+  );
+});

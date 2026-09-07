@@ -143,7 +143,7 @@ test('updating an unknown agent is a 404, not a silent no-op', async () => {
   const { service } = buildAdminService();
 
   await assert.rejects(
-    () => service.updateAgent('NOSUCH01', { isRemoved: true }),
+    () => service.updateAgent('NOSUCH01', { isRemoved: true }, 'admin-1'),
     /No referral agent with code NOSUCH01/,
   );
 });

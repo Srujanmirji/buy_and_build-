@@ -3,7 +3,7 @@ import { Router } from 'express';
 
 import { BadRequestError } from '../../src/http/app-error.js';
 import type { IdentityService } from '../identity/identity.service.js';
-import { readSessionCookie } from '../identity/session-cookie.js';
+import { readSessionToken } from '../identity/session-cookie.js';
 import type { TradesService } from './trades.service.js';
 
 type Trades = Pick<TradesService, 'findPublic' | 'list' | 'listMine' | 'search'>;
@@ -14,7 +14,7 @@ export function createTradesRouter(trades: Trades, identity: Identity): Router {
   const router = Router();
 
   router.post('/', async (request, response) => {
-    const user = await identity.requireUser(readSessionCookie(request.get('cookie')));
+    const user = await identity.requireUser(readSessionToken(request));
     const parsed = zListProviderRequest.safeParse(request.body);
 
     if (!parsed.success) {
@@ -29,7 +29,7 @@ export function createTradesRouter(trades: Trades, identity: Identity): Router {
 
   // Before /:listingCode, or "mine" would be read as a provider code.
   router.get('/mine', async (request, response) => {
-    const user = await identity.requireUser(readSessionCookie(request.get('cookie')));
+    const user = await identity.requireUser(readSessionToken(request));
 
     response.status(200).json(await trades.listMine(user.id));
   });

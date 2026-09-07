@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   bigint,
   check,
+  uniqueIndex,
   index,
   integer,
   pgSchema,
@@ -11,11 +12,31 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-import { skus } from '../catalogue/catalogue.schema.js';
+import { offers, skus } from '../catalogue/catalogue.schema.js';
 import { pincodes } from '../geo/geo.schema.js';
-import { users } from '../identity/identity.schema.js';
+import { sellers, users } from '../identity/identity.schema.js';
 
 export const ordersSchema = pgSchema('orders');
+
+/**
+ * Where an order's money is.
+ *
+ * Separate from order_status, which is about fulfilment. An order can be paid
+ * and undelivered, or delivered and unpaid (cash on site) — collapsing the two
+ * into one column is how a delivered order gets treated as a settled one.
+ */
+export const paymentStatus = ordersSchema.enum('payment_status', [
+  'unpaid',
+  'pending',
+  'paid',
+  'failed',
+  'refunded',
+]);
+
+export const deliveryConfirmation = ordersSchema.enum('delivery_confirmation', [
+  'otp',
+  'photo',
+]);
 
 export const orderStatus = ordersSchema.enum('order_status', [
   'placed',
@@ -56,10 +77,62 @@ export const orders = ordersSchema.table(
     deliveryAddress: text('delivery_address').notNull(),
     deliverySlot: text('delivery_slot').notNull(),
 
+    /**
+     * Whose order this is, because a cart holds one seller at a time.
+     *
+     * Kept on the order as well as on every line: every payout question starts
+     * with "which orders were mine", and answering it by joining through the
+     * lines and hoping they agree is how a seller gets paid for somebody
+     * else's cement. Null is the platform's own stock.
+     */
+    sellerId: uuid('seller_id').references(() => sellers.id),
+
     subtotalPaise: bigint('subtotal_paise', { mode: 'bigint' }).notNull(),
     gstPaise: bigint('gst_paise', { mode: 'bigint' }).notNull(),
     deliveryPaise: bigint('delivery_paise', { mode: 'bigint' }).notNull(),
     totalPaise: bigint('total_paise', { mode: 'bigint' }).notNull(),
+
+    paymentStatus: paymentStatus('payment_status').notNull().default('unpaid'),
+    /**
+     * Razorpay's own identifiers, kept so a payment can be traced back to a
+     * dashboard entry when a customer disputes one. The order id is created
+     * before the customer pays; the payment id only exists afterwards.
+     */
+    razorpayOrderId: text('razorpay_order_id'),
+    razorpayPaymentId: text('razorpay_payment_id'),
+    paidAt: timestamp('paid_at', { withTimezone: true }),
+
+    /**
+     * Who is carrying it, and how far it has got.
+     *
+     * Before this the status enum held `dispatched`, `delivered` and
+     * `cancelled` and nothing in the codebase ever wrote any of them — only
+     * `confirmed`, set by the payment. An order could be paid for and then
+     * never move again, which is also why no seller could ever be paid: the
+     * hold cannot start until something records that the goods arrived.
+     */
+    driverId: uuid('driver_id').references(() => users.id),
+    dispatchedAt: timestamp('dispatched_at', { withTimezone: true }),
+    deliveredAt: timestamp('delivered_at', { withTimezone: true }),
+
+    /**
+     * The code the customer reads off their order and gives to the driver.
+     *
+     * Generated at dispatch rather than at payment, so it does not sit around
+     * being guessable for days before it means anything. Stored as it is
+     * because the customer has to be shown it — it is proof of handover, not a
+     * credential, and the order it belongs to is already owner-scoped.
+     */
+    deliveryCode: text('delivery_code'),
+
+    /**
+     * How delivery was proven. These are not equally strong and the difference
+     * decides damage claims: `otp` means the customer was there and
+     * acknowledged receipt; `photo` means the goods were left per their
+     * instructions and nobody acknowledged anything, so a later claim rests
+     * entirely on one photograph taken by our own driver.
+     */
+    deliveryConfirmation: deliveryConfirmation('delivery_confirmation'),
 
     placedAt: timestamp('placed_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -80,6 +153,16 @@ export const orders = ordersSchema.table(
     ),
     check('orders_delivery_phone_check', sql`${table.deliveryPhone} ~ '^[6-9][0-9]{9}$'`),
     index('orders_by_user_idx').on(table.userId, table.placedAt.desc()),
+    // One Razorpay payment settles one order. Without this a replayed callback
+    // could mark a second order paid with the same payment.
+    uniqueIndex('orders_one_order_per_payment_idx')
+      .on(table.razorpayPaymentId)
+      .where(sql`${table.razorpayPaymentId} is not null`),
+    check(
+      'orders_paid_needs_evidence',
+      sql`${table.paymentStatus} <> 'paid'
+        or (${table.razorpayPaymentId} is not null and ${table.paidAt} is not null)`,
+    ),
   ],
 );
 
@@ -101,6 +184,18 @@ export const orderItems = ordersSchema.table(
     skuId: uuid('sku_id')
       .notNull()
       .references(() => skus.id),
+    /**
+     * Whose terms were bought, not just what.
+     *
+     * The product alone cannot say which price was agreed to once more than
+     * one seller stocks it, so the request names the offer and this records
+     * which one billed.
+     */
+    offerId: uuid('offer_id')
+      .notNull()
+      .references(() => offers.id),
+    /** Null for the platform's own stock, which owes nobody. */
+    sellerId: uuid('seller_id').references(() => sellers.id),
 
     skuCode: text('sku_code').notNull(),
     name: text('name').notNull(),
@@ -110,6 +205,21 @@ export const orderItems = ordersSchema.table(
     quantity: integer('quantity').notNull(),
     lineSubtotalPaise: bigint('line_subtotal_paise', { mode: 'bigint' }).notNull(),
     lineGstPaise: bigint('line_gst_paise', { mode: 'bigint' }).notNull(),
+    /**
+     * The platform's cut, snapshotted exactly as the GST rate is.
+     *
+     * A seller's rate will change. When it does it must apply to the next
+     * order and never rewrite one already placed — a seller who is told he
+     * earned one figure last month and a different one today has no reason to
+     * believe either.
+     *
+     * Zero on the platform's own stock: there is no commission on selling to
+     * yourself.
+     */
+    commissionBp: smallint('commission_bp').notNull().default(0),
+    commissionPaise: bigint('commission_paise', { mode: 'bigint' })
+      .notNull()
+      .default(sql`0`),
   },
   (table) => [
     check('order_items_quantity_check', sql`${table.quantity} > 0`),
@@ -119,6 +229,17 @@ export const orderItems = ordersSchema.table(
       'order_items_line_subtotal_is_price_times_quantity',
       sql`${table.lineSubtotalPaise} = ${table.unitPricePaise} * ${table.quantity}`,
     ),
+    check('order_items_commission_bp_check', sql`${table.commissionBp} between 0 and 10000`),
+    /**
+     * The platform cannot keep more than the goods were sold for. Not the
+     * exact arithmetic — that is rounded per line in the service — but it is
+     * the bound that catches a rate applied to the wrong number.
+     */
+    check(
+      'order_items_commission_within_line',
+      sql`${table.commissionPaise} between 0 and ${table.lineSubtotalPaise}`,
+    ),
+    index('order_items_by_seller_idx').on(table.sellerId),
     index('order_items_by_order_idx').on(table.orderId),
   ],
 );

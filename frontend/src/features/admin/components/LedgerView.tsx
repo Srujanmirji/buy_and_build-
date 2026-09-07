@@ -1,235 +1,198 @@
+import { useEffect, useState } from 'react';
+import type { AdminLedger } from '@buybuild/contracts/types';
+import { fetchAdminLedger } from '../admin.client';
+import { formatINR } from '../../../lib/formatters';
+
+/**
+ * What the platform has actually collected.
+ *
+ * This screen showed ₹4,25,000 of "Monthly Revenue (Gold)", ₹1,12,500 of
+ * "Contact Reveals (Revenue)" and four transactions from people who do not
+ * exist — all typed into the markup, on the console where real withdrawals get
+ * settled.
+ *
+ * Collected and awaiting payment are separate figures here on purpose. Adding
+ * them together is what let the dashboard report ₹22,722 of order revenue when
+ * nothing had been paid at all.
+ */
+const STATUS_STYLE: Record<string, string> = {
+  paid: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  unpaid: 'bg-slate-100 text-slate-700 border-slate-200',
+  pending: 'bg-amber-50 text-amber-800 border-amber-200',
+  failed: 'bg-rose-50 text-rose-800 border-rose-200',
+  refunded: 'bg-sky-50 text-sky-800 border-sky-200',
+};
+
 export function LedgerView() {
+  const [ledger, setLedger] = useState<AdminLedger | null>(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let isCurrent = true;
+    fetchAdminLedger()
+      .then((found) => isCurrent && setLedger(found))
+      .catch(
+        (cause: unknown) =>
+          isCurrent && setError(cause instanceof Error ? cause.message : 'Could not load the ledger.'),
+      );
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
   return (
     <div className="space-y-6" data-testid="ledger-view">
-      {/* Title & Export Action Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
-        <div>
-          <h2 className="font-heading font-extrabold text-3xl text-slate-900 tracking-tight">
-            Financial Ledger
-          </h2>
-          <p className="text-xs text-slate-500 font-medium mt-1">
-            Track Buy &amp; Build Gold subscriptions and contact reveals.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3 self-start sm:self-auto">
-          <button
-            type="button"
-            className="px-4 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
-          >
-            🎛️ Filter
-          </button>
-          <button
-            type="button"
-            className="px-4 py-2 bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs rounded-xl transition-colors shadow-sm cursor-pointer border-none flex items-center gap-1.5"
-          >
-            <span>📥</span>
-            <span>Export CSV</span>
-          </button>
-        </div>
+      <div className="border-b border-slate-200 pb-4">
+        <h2 className="font-heading font-extrabold text-3xl text-slate-900 tracking-tight">
+          Financial ledger
+        </h2>
+        <p className="text-xs text-slate-500 font-medium mt-1">
+          Money that has actually arrived, kept separate from money that has not.
+        </p>
       </div>
 
-      {/* 3 Financial Metric Cards (Screen 2) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-              Monthly Revenue (Gold)
-            </span>
-            <p className="font-heading font-black text-3xl text-slate-900">₹4,25,000</p>
-            <p className="text-xs font-bold text-emerald-700 flex items-center gap-1">
-              <span>↗</span>
-              <span>+12% vs last month</span>
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center text-lg">
-            👑
-          </div>
+      {error && (
+        <div
+          role="alert"
+          className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
+        >
+          {error}
         </div>
+      )}
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-              Contact Reveals (Revenue)
-            </span>
-            <p className="font-heading font-black text-3xl text-slate-900">₹1,12,500</p>
-            <p className="text-xs font-bold text-emerald-700 flex items-center gap-1">
-              <span>↗</span>
-              <span>+8% vs last month</span>
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-teal-100 text-teal-800 flex items-center justify-center text-lg">
-            👁️
-          </div>
-        </div>
+      {ledger === null && !error && (
+        <p role="status" className="py-16 text-center text-sm font-bold text-slate-500">
+          Counting…
+        </p>
+      )}
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-              Total Transactions
-            </span>
-            <p className="font-heading font-black text-3xl text-slate-900">1,482</p>
-            <p className="text-xs font-bold text-amber-700 flex items-center gap-1">
-              <span>ⓘ</span>
-              <span>12 Refunds Pending</span>
+      {ledger && (
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <Metric
+              label="Collected this month"
+              value={formatINR(ledger.collectedThisMonthPaise)}
+              note={`${formatINR(ledger.collectedPaise)} all time, across ${ledger.paidOrderCount} paid ${ledger.paidOrderCount === 1 ? 'order' : 'orders'}`}
+              icon="💵"
+              tone="emerald"
+            />
+            <Metric
+              label="Placed but not paid"
+              value={formatINR(ledger.awaitingPaymentPaise)}
+              note={`${ledger.unpaidOrderCount} ${ledger.unpaidOrderCount === 1 ? 'order' : 'orders'} — not revenue`}
+              icon="⏳"
+              tone="amber"
+            />
+            <Metric
+              label="Membership revenue"
+              value={formatINR(ledger.membershipRevenuePaise)}
+              note={
+                ledger.isMembershipOnSale
+                  ? 'The offer is shown, but membership cannot be bought yet'
+                  : 'Membership is switched off'
+              }
+              icon="👑"
+              tone="slate"
+            />
+          </div>
+
+          <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
+            <h3 className="font-heading font-extrabold text-sm text-slate-900">Contact reveals</h3>
+            <p className="text-xs text-slate-500 font-medium mt-1">
+              {ledger.contactRevealsThisMonth} this month, {ledger.contactRevealsAllTime} in total.
+              Reveals come out of each member&apos;s free monthly allowance, so they earn nothing
+              today.
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-lg">
-            📑
+
+          <div>
+            <h3 className="font-heading font-extrabold text-lg text-slate-900 mb-3">
+              Recent orders
+            </h3>
+
+            {ledger.recentOrders.length === 0 ? (
+              <div className="py-16 text-center" data-testid="ledger-empty">
+                <p className="text-sm font-bold text-slate-700">No orders yet.</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto bg-white rounded-2xl border border-slate-200/90 shadow-sm">
+                <table className="w-full text-left text-xs">
+                  <thead className="text-[10px] uppercase tracking-wider text-slate-400 font-bold border-b border-slate-100">
+                    <tr>
+                      <th className="px-5 py-3">Order</th>
+                      <th className="px-5 py-3">Amount</th>
+                      <th className="px-5 py-3">Status</th>
+                      <th className="px-5 py-3">Razorpay payment</th>
+                      <th className="px-5 py-3">Placed</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {ledger.recentOrders.map((order) => (
+                      <tr key={order.id}>
+                        <td className="px-5 py-3 font-bold text-slate-900">{order.orderCode}</td>
+                        <td className="px-5 py-3 font-bold text-slate-900">
+                          {formatINR(order.totalPaise)}
+                        </td>
+                        <td className="px-5 py-3">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border ${
+                              STATUS_STYLE[order.paymentStatus] ?? STATUS_STYLE.unpaid
+                            }`}
+                          >
+                            {order.paymentStatus}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3 font-semibold text-slate-600">
+                          {order.razorpayPaymentId ?? '—'}
+                        </td>
+                        <td className="px-5 py-3 font-semibold text-slate-500">
+                          {new Date(order.placedAt).toLocaleDateString('en-IN')}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
-        </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Metric({
+  label,
+  value,
+  note,
+  icon,
+  tone,
+}: {
+  label: string;
+  value: string;
+  note: string;
+  icon: string;
+  tone: 'emerald' | 'amber' | 'slate';
+}) {
+  const iconTone = {
+    emerald: 'bg-emerald-100 text-emerald-800',
+    amber: 'bg-amber-100 text-amber-800',
+    slate: 'bg-slate-100 text-slate-700',
+  }[tone];
+
+  return (
+    <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm flex items-start justify-between gap-3">
+      <div className="space-y-1 min-w-0">
+        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+          {label}
+        </span>
+        <p className="font-heading font-black text-3xl text-slate-900">{value}</p>
+        <p className="text-xs font-semibold text-slate-500">{note}</p>
       </div>
-
-      {/* Ledger Table */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden p-6">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-100 text-slate-400 font-bold uppercase tracking-wider">
-                <th className="pb-3">Transaction ID</th>
-                <th className="pb-3">Date &amp; Time</th>
-                <th className="pb-3">User / Entity</th>
-                <th className="pb-3">Type</th>
-                <th className="pb-3">Amount</th>
-                <th className="pb-3 text-right">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 font-semibold">
-              <tr>
-                <td className="py-4 font-mono font-bold text-slate-900">#TRX-8921</td>
-                <td className="py-4 text-slate-500">Oct 24, 2023 14:32</td>
-                <td className="py-4">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-[10px]">
-                      SS
-                    </div>
-                    <div>
-                      <p className="font-bold text-slate-900">Sharma Steel Co.</p>
-                      <p className="text-[10px] text-slate-400 font-mono">seller_id: 4421</p>
-                    </div>
-                  </div>
-                </td>
-                <td className="py-4">
-                  <span className="bg-amber-100 text-amber-900 text-[10px] font-black px-2.5 py-0.5 rounded-full border border-amber-200">
-                    Gold Subscription (Annual)
-                  </span>
-                </td>
-                <td className="py-4 font-black text-slate-900 text-sm">₹24,000</td>
-                <td className="py-4 text-right">
-                  <span className="text-emerald-700 font-bold flex items-center justify-end gap-1">
-                    <span>✓</span>
-                    <span>Success</span>
-                  </span>
-                </td>
-              </tr>
-
-              <tr>
-                <td className="py-4 font-mono font-bold text-slate-900">#TRX-8920</td>
-                <td className="py-4 text-slate-500">Oct 24, 2023 11:15</td>
-                <td className="py-4">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-[10px]">
-                      AK
-                    </div>
-                    <div>
-                      <p className="font-bold text-slate-900">Amit Kumar</p>
-                      <p className="text-[10px] text-slate-400 font-mono">user_id: 9912</p>
-                    </div>
-                  </div>
-                </td>
-                <td className="py-4">
-                  <span className="bg-slate-100 text-slate-700 text-[10px] font-black px-2.5 py-0.5 rounded-full border border-slate-200">
-                    Contact Reveal
-                  </span>
-                </td>
-                <td className="py-4 font-bold text-slate-900 text-xs">₹50</td>
-                <td className="py-4 text-right">
-                  <span className="text-emerald-700 font-bold flex items-center justify-end gap-1">
-                    <span>✓</span>
-                    <span>Success</span>
-                  </span>
-                </td>
-              </tr>
-
-              <tr>
-                <td className="py-4 font-mono font-bold text-slate-900">#TRX-8919</td>
-                <td className="py-4 text-slate-500">Oct 23, 2023 09:45</td>
-                <td className="py-4">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-[10px]">
-                      BC
-                    </div>
-                    <div>
-                      <p className="font-bold text-slate-900">BuildCorp India</p>
-                      <p className="text-[10px] text-slate-400 font-mono">seller_id: 1102</p>
-                    </div>
-                  </div>
-                </td>
-                <td className="py-4">
-                  <span className="bg-amber-100 text-amber-900 text-[10px] font-black px-2.5 py-0.5 rounded-full border border-amber-200">
-                    Gold Subscription (Monthly)
-                  </span>
-                </td>
-                <td className="py-4 font-bold text-slate-400 line-through">₹2,500</td>
-                <td className="py-4 text-right">
-                  <span className="bg-red-50 text-red-700 text-[10px] font-black px-2 py-0.5 rounded border border-red-200">
-                    🚨 Refunded
-                  </span>
-                </td>
-              </tr>
-
-              <tr>
-                <td className="py-4 font-mono font-bold text-slate-900">#TRX-8918</td>
-                <td className="py-4 text-slate-500">Oct 23, 2023 08:10</td>
-                <td className="py-4">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-[10px]">
-                      RJ
-                    </div>
-                    <div>
-                      <p className="font-bold text-slate-900">Rahul Jain</p>
-                      <p className="text-[10px] text-slate-400 font-mono">user_id: 8843</p>
-                    </div>
-                  </div>
-                </td>
-                <td className="py-4">
-                  <span className="bg-slate-100 text-slate-700 text-[10px] font-black px-2.5 py-0.5 rounded-full border border-slate-200">
-                    Contact Reveal
-                  </span>
-                </td>
-                <td className="py-4 font-bold text-slate-900 text-xs">₹50</td>
-                <td className="py-4 text-right">
-                  <span className="text-emerald-700 font-bold flex items-center justify-end gap-1">
-                    <span>✓</span>
-                    <span>Success</span>
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination Bar */}
-        <div className="flex items-center justify-between pt-4 border-t border-slate-100 text-xs font-semibold text-slate-500">
-          <span>Showing 1 to 4 of 1,482 entries</span>
-          <div className="flex items-center gap-1">
-            <button type="button" className="px-3 py-1 rounded bg-slate-100 text-slate-700">
-              Prev
-            </button>
-            <button type="button" className="px-3 py-1 rounded bg-brand-ink text-white font-bold">
-              1
-            </button>
-            <button type="button" className="px-3 py-1 rounded bg-slate-100 text-slate-700">
-              2
-            </button>
-            <button type="button" className="px-3 py-1 rounded bg-slate-100 text-slate-700">
-              3
-            </button>
-            <button type="button" className="px-3 py-1 rounded bg-slate-100 text-slate-700">
-              Next
-            </button>
-          </div>
-        </div>
+      <div
+        className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0 ${iconTone}`}
+      >
+        {icon}
       </div>
     </div>
   );

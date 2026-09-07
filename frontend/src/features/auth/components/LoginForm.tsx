@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@buybuild/ui/Button';
 import type { SessionResponse } from '@buybuild/contracts/types';
-import { retryPhoneOtp, sendPhoneOtp, verifyPhoneOtp } from '../otp-auth.client';
+import { checkOtpAllowance, retryPhoneOtp, sendPhoneOtp, verifyPhoneOtp } from '../otp-auth.client';
 import type { UserProfile } from '../types';
 import { OtpInput } from './OtpInput';
 
@@ -86,6 +86,8 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
     setError('');
     setIsSubmitting(true);
     try {
+      // Ask before sending. Three codes per number per hour, counted server-side.
+      await checkOtpAllowance(cleanPhone);
       await sendPhoneOtp(cleanPhone);
       setPhone(cleanPhone);
       setOtpStep(true);
@@ -133,6 +135,8 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
     setError('');
     setIsSubmitting(true);
     try {
+      // A resend is another code, so it counts the same as the first.
+      await checkOtpAllowance(phone);
       await retryPhoneOtp();
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (error) {

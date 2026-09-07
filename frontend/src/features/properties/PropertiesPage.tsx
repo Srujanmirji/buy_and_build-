@@ -1,5 +1,8 @@
 import { Fragment, useEffect, useState } from 'react';
 import { useUrlFilter } from '../../lib/useUrlFilter';
+import { budgetsFor, findBand } from './budgetBands';
+import { placeLabel, useSelectedPlace } from '../../lib/locationStore';
+import { LocationPickerModal } from '../../app/LocationPickerModal';
 import { PropertyCard } from './components/PropertyCard';
 import { SponsoredPropertyListing } from './components/SponsoredPropertyListing';
 import { searchListings } from './listings.search';
@@ -11,12 +14,21 @@ import {
   PROPERTY_SPONSORED_LISTINGS,
   PROPERTY_SIDEBAR_ADS,
 } from './ads/propertyAdFixtures';
+import { usePremium } from '../../lib/premium.client';
 
 export function PropertiesPage() {
+  const premium = usePremium();
 
   // Filters live in the URL, so a filtered page can be shared, bookmarked and
   // indexed. For a marketplace those links are how people arrive.
-  const [selectedCity, setSelectedCity] = useUrlFilter('city', 'Hyderabad');
+  /**
+   * The city defaults to wherever the user has said they are, not to a fixed
+   * city. It stays in the URL so a filtered page is still shareable — the
+   * default simply is not written there.
+   */
+  const place = useSelectedPlace();
+  const [selectedCity, setSelectedCity] = useUrlFilter('city', placeLabel(place));
+  const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useUrlFilter('q', '');
   const [activePropertyTab, setActivePropertyTab] = useUrlFilter(
     'tab',
@@ -32,14 +44,21 @@ export function PropertiesPage() {
   const [results, setResults] = useState<ListingSearchResult>({ items: [], total: 0 });
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [budgetId, setBudgetId] = useUrlFilter('budget', 'all');
 
   /**
    * The tabs are a shopper's language; the API speaks its own. Commercial and
    * plots are property types rather than purposes, so they map across rather
    * than one-to-one.
    */
+  const isRenting = activePropertyTab === 'rent';
+  const budgets = budgetsFor(isRenting);
+  const budget = findBand(budgets, budgetId);
+
   const query = {
     city: selectedCity,
+    minPricePaise: budget.minPricePaise,
+    maxPricePaise: budget.maxPricePaise,
     q: searchQuery || undefined,
     purpose: activePropertyTab === 'rent' ? 'rent' : 'sale',
     propertyType:
@@ -144,20 +163,24 @@ export function PropertiesPage() {
 
             {/* Multi-Input Search Container */}
             <div className="bg-white rounded-2xl p-2.5 shadow-2xl grid grid-cols-1 md:grid-cols-12 gap-2 border border-slate-100 text-slate-800">
-              {/* City Selector Dropdown */}
-              <div className="md:col-span-3 flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="text-emerald-700 text-sm">📍</span>
-                <select
-                  value={selectedCity}
-                  onChange={(e) => setSelectedCity(e.target.value)}
-                  className="w-full bg-transparent text-xs font-extrabold text-slate-800 focus:outline-none cursor-pointer"
-                >
-                  <option value="Hyderabad">Hyderabad</option>
-                  <option value="Mumbai">Mumbai</option>
-                  <option value="Bengaluru">Bengaluru</option>
-                  <option value="Hubballi">Hubballi</option>
-                </select>
-              </div>
+              {/*
+                Opens the same picker the header uses. This was a list of four
+                cities, so a buyer in Belagavi or Mysuru could not search where
+                they actually were — and it disagreed with the header, which had
+                already moved on to the whole country.
+              */}
+              <button
+                type="button"
+                onClick={() => setIsLocationModalOpen(true)}
+                aria-label={`Searching in ${selectedCity}. Change location`}
+                className="md:col-span-3 flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer hover:border-slate-300 transition-colors"
+              >
+                <span className="text-emerald-700 text-sm" aria-hidden="true">📍</span>
+                <span className="w-full truncate text-left text-xs font-extrabold text-slate-800">
+                  {selectedCity}
+                </span>
+                <span className="text-slate-400 text-xs" aria-hidden="true">▾</span>
+              </button>
 
               {/* Keyword / Locality Search Input */}
               <div className="md:col-span-4 flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl border border-slate-200">
@@ -174,11 +197,17 @@ export function PropertiesPage() {
               {/* Budget Range Selector */}
               <div className="md:col-span-3 flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="text-slate-400 text-xs font-bold">₹</span>
-                <select className="w-full bg-transparent text-xs font-extrabold text-slate-800 focus:outline-none cursor-pointer">
-                  <option value="all">Budget: All</option>
-                  <option value="50l-1cr">₹50 Lac - ₹1 Cr</option>
-                  <option value="1cr-2.5cr">₹1 Cr - ₹2.5 Cr</option>
-                  <option value="2.5cr+">₹2.5 Cr &amp; Above</option>
+                <select
+                  aria-label="Budget"
+                  value={budget.id}
+                  onChange={(event) => setBudgetId(event.target.value)}
+                  className="w-full bg-transparent text-xs font-extrabold text-slate-800 focus:outline-none cursor-pointer"
+                >
+                  {budgets.map((band) => (
+                    <option key={band.id} value={band.id}>
+                      {band.label}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -186,6 +215,11 @@ export function PropertiesPage() {
               <div className="md:col-span-2">
                 <button
                   type="button"
+                  onClick={() =>
+                    document
+                      .getElementById('property-results')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }
                   className="w-full h-full py-3 bg-amber-400 hover:bg-amber-500 text-brand-ink font-black text-xs rounded-xl transition-colors shadow-md cursor-pointer border-none flex items-center justify-center gap-2"
                 >
                   <span>Search</span>
@@ -269,10 +303,14 @@ export function PropertiesPage() {
         {/* Left Column: Real Estate Listings Cards */}
         <main className="lg:col-span-8 space-y-6">
           {/* Results Header Control Strip */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm">
+          <div
+            id="property-results"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm scroll-mt-24"
+          >
             <div>
               <h3 className="font-heading font-extrabold text-lg text-slate-900">
-                Properties for Sale in {selectedCity}
+                {/* The heading said "for Sale" on the rent tab too. */}
+                Properties {isRenting ? 'to Rent' : 'for Sale'} in {selectedCity}
               </h3>
               <p className="text-xs text-slate-500 font-semibold mt-0.5">
                 {isLoading
@@ -372,6 +410,7 @@ export function PropertiesPage() {
             ))}
 
           {/* Property Card 3: Unlock Premium Owner Listings */}
+          {premium?.isEnabled && (
           <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 flex flex-col md:flex-row items-center justify-between gap-6 hover:shadow-md transition-shadow">
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center text-2xl shrink-0 shadow-sm">
@@ -394,6 +433,7 @@ export function PropertiesPage() {
               👑 Get Premium Access
             </button>
           </div>
+          )}
 
           {/* Mobile Sidebar Ad Placement (Shown below results on mobile screens) */}
           <PropertySidebarAd
@@ -470,6 +510,16 @@ export function PropertiesPage() {
           />
         </aside>
       </div>
+
+      {/*
+        Choosing here updates the shared location as well as this page's filter,
+        so the header and the search agree instead of holding separate opinions.
+      */}
+      <LocationPickerModal
+        isOpen={isLocationModalOpen}
+        onClose={() => setIsLocationModalOpen(false)}
+        onSelectCity={setSelectedCity}
+      />
     </div>
   );
 }

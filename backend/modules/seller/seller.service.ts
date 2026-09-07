@@ -1,0 +1,517 @@
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from '../../src/http/app-error.js';
+import type { NewSellerApplication, SellerRepository } from './seller.repository.js';
+
+type Repository = Pick<
+  SellerRepository,
+  | 'findById'
+  | 'findForUser'
+  | 'findProducts'
+  | 'findSellerForUser'
+  | 'listForReview'
+  | 'listOffers'
+  | 'listSellers'
+  | 'listProducts'
+  | 'listPincodes'
+  | 'replacePincodes'
+  | 'review'
+  | 'saveOffer'
+  | 'setCommission'
+  | 'setDeliveryTerms'
+  | 'submit'
+>;
+
+const SELLER_TYPES = new Set(['materials', 'properties', 'services']);
+
+/** Digits only, so "•••• •••• 8890" and "1234-5678" both give "8890". */
+function lastFourDigits(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+
+  const digits = raw.replace(/\D/g, '');
+  return digits.length >= 4 ? digits.slice(-4) : null;
+}
+
+function trimmedOrNull(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+
+  const value = raw.trim();
+  return value === '' ? null : value;
+}
+
+/**
+ * Everything the wizard collects that is not one of the named columns.
+ *
+ * Whitelisted rather than spread. Spreading the request body into storage is a
+ * mistake this codebase has made three times — it is how `role`, `isVerified`
+ * and a phone number all became things a client could set. Here it would also
+ * be how a full Aadhaar number ends up in a jsonb column after all the care
+ * taken to keep only its last four.
+ */
+const WIZARD_SECTIONS = ['selling', 'business', 'declarations'] as const;
+
+const FORBIDDEN_KEYS = /aadhaar|pan|account|ifsc|cheque|password|otp|token/i;
+
+function pickWizardData(source: Record<string, unknown>): Record<string, unknown> {
+  const picked: Record<string, unknown> = {};
+
+  for (const section of WIZARD_SECTIONS) {
+    const value = source[section];
+    if (value === undefined || value === null || typeof value !== 'object') continue;
+
+    const clean: Record<string, unknown> = {};
+    for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+      // Documents are not stored at all — there is nowhere to put a file — and
+      // anything that reads like an identity or bank number is dropped here so
+      // it cannot arrive by a route the named columns are guarding.
+      if (key === 'documents' || FORBIDDEN_KEYS.test(key)) continue;
+      clean[key] = entry;
+    }
+
+    picked[section] = clean;
+  }
+
+  return picked;
+}
+
+export class SellerService {
+  constructor(private readonly repository: Repository) {}
+
+  async mine(userId: string) {
+    const row = await this.repository.findForUser(userId);
+    if (row === null) return null;
+
+    return {
+      referenceNumber: row.referenceNumber,
+      status: row.status,
+      sellerTypes: row.sellerTypes,
+      businessName: row.businessName,
+      submittedAt: row.submittedAt?.toISOString() ?? null,
+      reviewerFeedback: row.reviewerFeedback,
+    };
+  }
+
+  async listForReview() {
+    const rows = await this.repository.listForReview();
+
+    return rows.map((row) => ({
+      id: row.id,
+      referenceNumber: row.referenceNumber,
+      status: row.status,
+      sellerTypes: row.sellerTypes,
+      businessName: row.businessName,
+      businessType: row.businessType,
+      gstin: row.gstin,
+      primaryCity: row.primaryCity,
+      aadhaarLast4: row.aadhaarLast4,
+      bankAccountLast4: row.bankAccountLast4,
+      applicantName: row.applicantName,
+      applicantPhone: row.applicantPhone,
+      submittedAt: row.submittedAt?.toISOString() ?? null,
+    }));
+  }
+
+  /**
+   * Takes an application the wizard has finished.
+   *
+   * The status is set here, not read from the request: an applicant who could
+   * send `status: "approved"` would approve themselves.
+   */
+  async submit(body: unknown, userId: string, reference: string) {
+    const source = (body ?? {}) as Record<string, unknown>;
+
+    const selling = (source.selling ?? {}) as Record<string, unknown>;
+    const business = (source.business ?? {}) as Record<string, unknown>;
+    const identity = (source.identity ?? {}) as Record<string, unknown>;
+    const bank = (source.bank ?? {}) as Record<string, unknown>;
+
+    const sellerTypes = Array.isArray(selling.selectedTypes)
+      ? selling.selectedTypes.filter(
+          (type): type is string => typeof type === 'string' && SELLER_TYPES.has(type),
+        )
+      : [];
+
+    if (sellerTypes.length === 0) {
+      throw new BadRequestError(
+        'NO_SELLER_TYPE',
+        'Choose at least one of materials, properties or services.',
+      );
+    }
+
+    const gstin = trimmedOrNull(business.gstin)?.toUpperCase() ?? null;
+    if (gstin !== null && gstin.length !== 15) {
+      throw new BadRequestError('INVALID_GSTIN', 'A GSTIN is 15 characters.');
+    }
+
+    // A masked PAN is what the browser shows once one has been entered, and
+    // "XXXXX1234X" passes the PAN pattern — X is an uppercase letter, so the
+    // mask is structurally a valid PAN and the database CHECK would accept it
+    // too. Storing it would put a PAN on file that can never be verified, so
+    // an all-X prefix is dropped. Dropped rather than refused: a resubmission
+    // that echoes back the mask should not be a dead end, and a missing PAN is
+    // visible to whoever reviews it.
+    const panNumber = trimmedOrNull(identity.panNumber)?.toUpperCase() ?? null;
+    const isRealPan =
+      panNumber !== null &&
+      /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(panNumber) &&
+      !panNumber.startsWith('XXXXX');
+    const storablePan = isRealPan ? panNumber : null;
+
+    const ifscCode = trimmedOrNull(bank.ifscCode)?.toUpperCase() ?? null;
+    if (ifscCode !== null && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifscCode)) {
+      throw new BadRequestError('INVALID_IFSC', 'That is not a valid IFSC code.');
+    }
+
+    const application: NewSellerApplication = {
+      userId,
+      referenceNumber: reference,
+      sellerTypes,
+      businessName: trimmedOrNull(business.businessName),
+      businessType: trimmedOrNull(business.businessType),
+      gstin,
+      primaryCity: trimmedOrNull(business.primaryCity) ?? trimmedOrNull(source.primaryCity),
+      // Only ever the last four. The full number is not stored anywhere.
+      aadhaarLast4: lastFourDigits(identity.aadhaarNumber),
+      panNumber: storablePan,
+      bankAccountLast4: lastFourDigits(bank.accountNumber),
+      ifscCode,
+      accountHolderName: trimmedOrNull(bank.accountHolderName),
+      wizardData: pickWizardData(source),
+      submittedAt: new Date(),
+    };
+
+    const saved = await this.repository.submit(application);
+
+    return {
+      referenceNumber: saved.referenceNumber,
+      status: saved.status,
+      sellerTypes: saved.sellerTypes,
+      businessName: saved.businessName,
+      submittedAt: saved.submittedAt?.toISOString() ?? null,
+      reviewerFeedback: saved.reviewerFeedback,
+    };
+  }
+
+  /**
+   * An admin's decision on one application.
+   *
+   * Rejecting or asking for more without saying why leaves the applicant with
+   * a status and no way to act on it, so a reason is required for both. An
+   * approval needs none.
+   */
+  async review(input: {
+    id: string;
+    decision: unknown;
+    feedback: unknown;
+    adminUserId: string;
+  }) {
+    const decision = String(input.decision);
+    if (!['approved', 'rejected', 'more_info_required'].includes(decision)) {
+      throw new BadRequestError(
+        'INVALID_DECISION',
+        'Approve, reject, or ask for more information.',
+      );
+    }
+
+    const feedback = typeof input.feedback === 'string' ? input.feedback.trim() : '';
+    if (decision !== 'approved' && feedback === '') {
+      throw new BadRequestError(
+        'FEEDBACK_REQUIRED',
+        'Say what is wrong, so the applicant can fix it.',
+      );
+    }
+
+    const existing = await this.repository.findById(input.id);
+    if (existing === null) {
+      throw new NotFoundError('APPLICATION_NOT_FOUND', 'No such application.');
+    }
+
+    // A draft is something the applicant has not sent yet.
+    if (existing.status === 'draft') {
+      throw new ConflictError('NOT_SUBMITTED', 'That application has not been submitted yet.');
+    }
+
+    const saved = await this.repository.review({
+      id: input.id,
+      status: decision as 'approved' | 'rejected' | 'more_info_required',
+      reviewerFeedback: feedback === '' ? null : feedback,
+      reviewedBy: input.adminUserId,
+    });
+
+    if (saved === null) {
+      throw new NotFoundError('APPLICATION_NOT_FOUND', 'No such application.');
+    }
+
+    return {
+      id: saved.id,
+      referenceNumber: saved.referenceNumber,
+      status: saved.status,
+      reviewerFeedback: saved.reviewerFeedback,
+      applicantUserId: existing.userId,
+      businessName: existing.businessName,
+    };
+  }
+
+  /**
+   * The seller behind this account, or a refusal.
+   *
+   * Being signed in is not being a seller. Approval grants the seller row, and
+   * this is the only door to everything a seller can do — pricing goods and
+   * naming the places he delivers to.
+   */
+  async requireSeller(userId: string) {
+    const seller = await this.repository.findSellerForUser(userId);
+
+    if (seller === null) {
+      throw new ForbiddenError(
+        'NOT_A_SELLER',
+        'Your seller application has not been approved yet.',
+      );
+    }
+    if (seller.status !== 'active') {
+      throw new ForbiddenError('SELLER_SUSPENDED', 'This seller account is suspended.');
+    }
+
+    return seller;
+  }
+
+  /** Everything a seller needs to see about himself in one read. */
+  async workspace(userId: string) {
+    const seller = await this.requireSeller(userId);
+
+    const [pincodes, offers] = await Promise.all([
+      this.repository.listPincodes(seller.id),
+      this.repository.listOffers(seller.id),
+    ]);
+
+    return {
+      id: seller.id,
+      businessName: seller.businessName,
+      status: seller.status,
+      commissionBp: seller.commissionBp,
+      deliveryFeePaise:
+        seller.deliveryFeePaise === null ? null : Number(seller.deliveryFeePaise),
+      freeAbovePaise: seller.freeAbovePaise === null ? null : Number(seller.freeAbovePaise),
+      /**
+       * Said plainly rather than left for the seller to work out from a null
+       * commission: he can list goods and nobody can buy them, which looks
+       * like a broken shop rather than a missing setting.
+       */
+      canSell: seller.commissionBp !== null && pincodes.length > 0,
+      pincodes,
+      offers: offers.map((offer) => ({
+        ...offer,
+        pricePaise: Number(offer.pricePaise),
+        mrpPaise: offer.mrpPaise === null ? null : Number(offer.mrpPaise),
+      })),
+    };
+  }
+
+  /** Everything a seller may put a price against. */
+  async products(userId: string) {
+    await this.requireSeller(userId);
+
+    return this.repository.listProducts();
+  }
+
+  /**
+   * Where this seller can deliver.
+   *
+   * The whole set every time, because the seller is answering one question and
+   * a partial answer leaves the two sides to drift. Duplicates are folded
+   * rather than refused — sending 580020 twice is a slip, not a request that
+   * needs an error.
+   */
+  async replacePincodes(userId: string, input: unknown) {
+    const seller = await this.requireSeller(userId);
+    const raw = (input as { pincodes?: unknown })?.pincodes;
+
+    if (!Array.isArray(raw)) {
+      throw new BadRequestError('INVALID_REQUEST_BODY', 'Send the pincodes you deliver to.');
+    }
+
+    const pincodes = [...new Set(raw.map((value) => String(value).trim()))];
+
+    for (const pincode of pincodes) {
+      if (!/^[1-9][0-9]{5}$/.test(pincode)) {
+        throw new BadRequestError('INVALID_PINCODE', `${pincode} is not a pincode.`);
+      }
+    }
+
+    // A cap, because this arrives as one request and India has 19,586 of them.
+    if (pincodes.length > 500) {
+      throw new BadRequestError(
+        'TOO_MANY_PINCODES',
+        'That is more than 500 pincodes. Tell us the areas you actually deliver to.',
+      );
+    }
+
+    return this.repository.replacePincodes(seller.id, pincodes);
+  }
+
+  /**
+   * What this seller charges to deliver.
+   *
+   * Null means the platform's rates apply; zero means he delivers free. The
+   * two are different answers and the order service reads them as a set — a
+   * seller who names a fee and no threshold means "always this fee", rather
+   * than inheriting a free-above number he never agreed to.
+   */
+  async setDeliveryTerms(userId: string, input: unknown) {
+    const seller = await this.requireSeller(userId);
+    const body = (input ?? {}) as Record<string, unknown>;
+
+    const deliveryFeePaise = optionalPaise(body.deliveryFeePaise);
+    if (deliveryFeePaise === INVALID || (deliveryFeePaise !== null && deliveryFeePaise < 0)) {
+      throw new BadRequestError(
+        'INVALID_DELIVERY_FEE',
+        'A delivery charge is a whole number of paise, or nothing at all to use ours.',
+      );
+    }
+
+    const freeAbovePaise = optionalPaise(body.freeAbovePaise);
+    if (freeAbovePaise === INVALID || (freeAbovePaise !== null && freeAbovePaise <= 0)) {
+      throw new BadRequestError(
+        'INVALID_FREE_ABOVE',
+        'Free delivery above nil would be free delivery always — set the charge to zero instead.',
+      );
+    }
+
+    /**
+     * A threshold with no charge behind it decides nothing: delivery would
+     * fall back to the platform's rates, and the number the seller typed
+     * would quietly do nothing at all.
+     */
+    if (deliveryFeePaise === null && freeAbovePaise !== null) {
+      throw new BadRequestError(
+        'FREE_ABOVE_WITHOUT_FEE',
+        'Set your own delivery charge first, or that threshold changes nothing.',
+      );
+    }
+
+    const saved = await this.repository.setDeliveryTerms(seller.id, {
+      deliveryFeePaise,
+      freeAbovePaise,
+    });
+    if (saved === null) throw new NotFoundError('SELLER_NOT_FOUND', 'No such seller.');
+
+    return {
+      deliveryFeePaise: saved.deliveryFeePaise === null ? null : Number(saved.deliveryFeePaise),
+      freeAbovePaise: saved.freeAbovePaise === null ? null : Number(saved.freeAbovePaise),
+    };
+  }
+
+  /**
+   * A seller's terms for one product.
+   *
+   * He prices a product the platform already lists; he does not invent one.
+   * Letting sellers create products is how the same bag of cement ends up in
+   * the catalogue forty times with forty spellings, and nothing can be
+   * compared.
+   */
+  async saveOffer(userId: string, input: unknown) {
+    const seller = await this.requireSeller(userId);
+    const body = (input ?? {}) as Record<string, unknown>;
+
+    const skuId = typeof body.skuId === 'string' ? body.skuId : '';
+    const [product] = await this.repository.findProducts(skuId === '' ? [] : [skuId]);
+
+    if (!product) {
+      throw new NotFoundError('SKU_NOT_FOUND', 'No such product in the catalogue.');
+    }
+
+    const pricePaise = wholePaise(body.pricePaise);
+    if (pricePaise === null || pricePaise <= 0) {
+      throw new BadRequestError('INVALID_PRICE', 'A price is a whole number of paise above nil.');
+    }
+
+    const mrpPaise = body.mrpPaise === undefined || body.mrpPaise === null
+      ? null
+      : wholePaise(body.mrpPaise);
+    if (body.mrpPaise !== undefined && body.mrpPaise !== null && mrpPaise === null) {
+      throw new BadRequestError('INVALID_MRP', 'An MRP is a whole number of paise.');
+    }
+
+    /**
+     * An MRP below the price would render as a struck-through number smaller
+     * than what is being charged — a discount claim that reads as a markup.
+     */
+    if (mrpPaise !== null && mrpPaise < pricePaise) {
+      throw new BadRequestError(
+        'MRP_BELOW_PRICE',
+        'The MRP cannot be lower than the price you are charging.',
+      );
+    }
+
+    const minOrderQty = wholePaise(body.minOrderQty) ?? 1;
+    if (minOrderQty < 1) {
+      throw new BadRequestError('INVALID_MINIMUM', 'A minimum order is at least one.');
+    }
+
+    return this.repository.saveOffer({
+      sellerId: seller.id,
+      skuId: product.id,
+      pricePaise,
+      mrpPaise,
+      inStock: body.inStock !== false,
+      minOrderQty,
+      isActive: body.isActive !== false,
+    });
+  }
+
+  /** Every seller, for the console. */
+  async listSellers() {
+    const rows = await this.repository.listSellers();
+
+    return rows.map((row) => ({
+      ...row,
+      createdAt: row.createdAt.toISOString(),
+      /**
+       * Said here rather than worked out in the browser, so the console and
+       * the seller's own screen cannot disagree about whether he is trading.
+       */
+      canSell: row.status === 'active' && row.commissionBp !== null && row.pincodeCount > 0,
+    }));
+  }
+
+  /**
+   * What the platform keeps from this seller. An admin's decision, not his.
+   *
+   * Nothing can be sold until this is set — see the order service, which
+   * refuses rather than defaulting to a rate nobody agreed to.
+   */
+  async setCommission(sellerId: string, input: unknown) {
+    const commissionBp = wholePaise((input as { commissionBp?: unknown })?.commissionBp);
+
+    if (commissionBp === null || commissionBp < 0 || commissionBp > 10_000) {
+      throw new BadRequestError(
+        'INVALID_COMMISSION',
+        'A commission is between 0 and 10000 basis points — 250 is 2.5%.',
+      );
+    }
+
+    const saved = await this.repository.setCommission(sellerId, commissionBp);
+    if (saved === null) throw new NotFoundError('SELLER_NOT_FOUND', 'No such seller.');
+
+    return saved;
+  }
+}
+
+/** Money and counts are whole numbers here, never a string or a fraction. */
+function wholePaise(value: unknown): number | null {
+  return typeof value === 'number' && Number.isInteger(value) ? value : null;
+}
+
+/**
+ * Told apart from a missing one: absent means "use the platform's", and a
+ * malformed value is a mistake worth refusing rather than reading as absent.
+ */
+const INVALID = Symbol('invalid');
+
+function optionalPaise(value: unknown): number | null | typeof INVALID {
+  if (value === undefined || value === null) return null;
+  return typeof value === 'number' && Number.isInteger(value) ? value : INVALID;
+}

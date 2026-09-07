@@ -2,6 +2,8 @@ import { Link, useLocation } from 'react-router';
 import { placeLabel, useSelectedPlace } from '../lib/locationStore';
 import { openCookieSettings } from './StorageNotice';
 import { FOOTER_COLUMNS, type FooterColumn } from './footerLinks';
+import { usePremium } from '../lib/premium.client';
+import { SUPPORT_EMAIL, SUPPORT_PHONE } from '../lib/contactDetails';
 
 const GRID = 'max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8';
 const HEADING = 'font-bold text-slate-900 text-sm tracking-tight border-b border-slate-200 pb-2';
@@ -25,7 +27,17 @@ function LinkColumn({ column, city }: { column: FooterColumn; city: string }) {
   );
 }
 
+/**
+ * The membership link is dropped when membership is switched off, rather than
+ * left pointing at an offer that is no longer being made.
+ */
+function withoutMembership(column: FooterColumn): FooterColumn {
+  const links = column.links.filter((link) => link.label !== 'Premium Membership');
+  return links.length === column.links.length ? column : { ...column, links };
+}
+
 export function Footer() {
+  const isPremiumOn = usePremium()?.isEnabled === true;
   const location = useLocation();
   const city = placeLabel(useSelectedPlace());
   const pathname = location.pathname;
@@ -66,7 +78,11 @@ export function Footer() {
       )}
 
       {(FOOTER_COLUMNS[routeKey] ?? FOOTER_COLUMNS.default).map((column) => (
-        <LinkColumn key={column.title} column={column} city={city} />
+        <LinkColumn
+          key={column.title}
+          column={isPremiumOn ? column : withoutMembership(column)}
+          city={city}
+        />
       ))}
 
       {/*
@@ -83,10 +99,10 @@ export function Footer() {
               </h4>
               <ul className="space-y-2 text-xs font-semibold text-slate-600">
                 <li className="flex items-center gap-1.5 text-slate-800 font-bold">
-                  <span>📞</span> Toll-Free: +91 1800 123 4567
+                  <span>📞</span> Toll-Free: {SUPPORT_PHONE}
                 </li>
                 <li className="flex items-center gap-1.5 text-slate-800 font-bold">
-                  <span>✉️</span> Email: support@buybuild.in
+                  <span>✉️</span> Email: {SUPPORT_EMAIL}
                 </li>
                 <li className="text-slate-500 font-medium">⚡ Avg. Ticket Response: &lt; 2 Hours</li>
                 <li className="text-slate-500 font-medium">🕒 Phone Support: 24/7 All-India</li>
@@ -142,7 +158,7 @@ export function Footer() {
 
         <div className="flex flex-col sm:flex-row items-center gap-3 shrink-0 w-full md:w-auto">
           <div className="flex items-center gap-2 bg-emerald-950/60 px-4 py-2.5 rounded-xl border border-emerald-700/60 text-xs font-bold w-full sm:w-auto justify-center">
-            <span>📞</span> Toll-Free: +91 1800 123 4567
+            <span>📞</span> Toll-Free: {SUPPORT_PHONE}
           </div>
           <Link
             to="/support"

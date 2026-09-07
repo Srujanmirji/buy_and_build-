@@ -1,8 +1,13 @@
 import { createHash, randomBytes } from 'node:crypto';
 
-import type { SessionResponse } from '@buybuild/contracts/types';
+import type { OtpRequestResult, SessionResponse } from '@buybuild/contracts/types';
 
-import { ConflictError, ForbiddenError, UnauthorizedError } from '../../src/http/app-error.js';
+import { UpstreamServiceError,
+  ConflictError,
+  ForbiddenError,
+  TooManyRequestsError,
+  UnauthorizedError,
+} from '../../src/http/app-error.js';
 import type { IdentityRepository, OnboardingInput, ProfilePatch } from './identity.repository.js';
 
 const PERSISTENT_SESSION_MS = 30 * 24 * 60 * 60 * 1_000;
@@ -13,14 +18,21 @@ type Repository = Pick<
   | 'completeOnboarding'
   | 'createSession'
   | 'findOrCreateVerifiedUser'
+  | 'clearOtpAttempts'
+  | 'findOtpLock'
   | 'findProfile'
+  | 'recordOtpRequest'
   | 'revokeSession'
   | 'findUserBySessionToken'
   | 'updateProfile'
 >;
 
 interface VerifySessionInput {
-  accessToken: string;
+  /** The website's path: a token its MSG91 widget obtained. */
+  accessToken?: string;
+  /** The app's path: the number, and the code that was texted to it. */
+  phone?: string;
+  code?: string;
   ipAddress?: string;
   rememberMe: boolean;
   userAgent?: string;
@@ -58,19 +70,111 @@ function pickProfileFields(patch: ProfilePatch): ProfilePatch {
   return safe as ProfilePatch;
 }
 
+/**
+ * Three codes per number, then an hour's lock.
+ *
+ * The window matches the lock so the counter cannot be outlasted by waiting
+ * fifty minutes and asking again — after an hour everything resets together.
+ */
+/**
+ * One number, one key.
+ *
+ * "9845012345", "+91 98450 12345" and "+919845012345" are the same person, and
+ * a limit that treated them as three would not be a limit. Everything is folded
+ * to E.164 before it is counted.
+ */
+export function normalisePhone(raw: string): string {
+  const digits = raw.replace(/[^\d+]/g, '');
+  if (digits.startsWith('+')) return digits;
+  if (digits.length === 10) return `+91${digits}`;
+  if (digits.length === 12 && digits.startsWith('91')) return `+${digits}`;
+  return `+${digits}`;
+}
+
+export const OTP_MAX_REQUESTS = 3;
+export const OTP_WINDOW_MINUTES = 60;
+export const OTP_LOCK_MINUTES = 60;
+
 export class IdentityService {
   constructor(
     private readonly repository: Repository,
     private readonly verifyAccessToken: (accessToken: string) => Promise<string>,
+    /**
+     * The server-sent path, for the mobile app.
+     *
+     * The browser widget cannot run in React Native, so the app cannot get an
+     * access token the way the website does. Optional so every existing test
+     * constructs the service unchanged, and absent means the app path is not
+     * configured rather than silently broken.
+     */
+    private readonly otpSender?: {
+      send: (phone: string) => Promise<void>;
+      verify: (phone: string, code: string) => Promise<string>;
+    },
   ) {}
 
+  /**
+   * Texts a code, if this number is allowed one.
+   *
+   * The same gate the widget path asks first, and for the same reason: it
+   * counts requests and refuses a locked number. Here it also stops the send,
+   * so a locked number costs nothing in SMS.
+   */
+  async sendOtp(phone: string): Promise<OtpRequestResult> {
+    if (!this.otpSender) {
+      throw new UpstreamServiceError(
+        'OTP_SENDER_UNCONFIGURED',
+        'Sending codes is not available right now.',
+      );
+    }
+
+    const allowance = await this.requestOtp(phone);
+    if (!allowance.allowed) return allowance;
+
+    await this.otpSender.send(normalisePhone(phone));
+    return allowance;
+  }
+
   async verifyMsg91AndCreateSession(input: VerifySessionInput): Promise<VerifiedSession> {
-    const phone = await this.verifyAccessToken(input.accessToken);
+    /**
+     * Two ways in, one outcome.
+     *
+     * The website sends an access token its widget obtained; the app sends the
+     * number and the code it received. Both resolve to a verified phone, and
+     * everything below — the lock, the account, the session — is identical.
+     */
+    const phone =
+      input.code !== undefined && input.phone !== undefined
+        ? await this.verifyCodeOrRefuse(input.phone, input.code)
+        : await this.verifyAccessToken(input.accessToken ?? '');
+
+    /**
+     * The lock is enforced here, not only at the request gate.
+     *
+     * Nothing forces a client to call /otp/request — it is a call the client
+     * makes about itself. Someone driving MSG91's widget directly would sail
+     * past a gate that only counted. Checking again at the point a session
+     * would be issued is what makes the lock worth having, and it is the last
+     * place a bypass has to get through.
+     */
+    const lockedUntil = await this.repository.findOtpLock(normalisePhone(phone));
+    if (lockedUntil && lockedUntil.getTime() > Date.now()) {
+      const minutes = Math.ceil((lockedUntil.getTime() - Date.now()) / 60_000);
+      throw new TooManyRequestsError(
+        'OTP_LOCKED',
+        `Too many sign-in attempts. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`,
+      );
+    }
+
     const user = await this.repository.findOrCreateVerifiedUser(phone);
 
     if (user.disabledAt) {
       throw new UnauthorizedError('ACCOUNT_DISABLED', 'This account is disabled');
     }
+
+    // Signing in successfully is proof the number belongs to whoever asked, so
+    // the counter starts clean rather than carrying yesterday's attempts.
+    await this.repository.clearOtpAttempts(normalisePhone(phone));
 
     const sessionToken = randomBytes(32).toString('base64url');
     const tokenHash = hashSessionToken(sessionToken);
@@ -96,6 +200,7 @@ export class IdentityService {
           fullName: user.fullName,
           role: user.role,
           ...(user.buyerRole ? { buyerRole: user.buyerRole } : {}),
+          pincode: user.pincode,
           isOnboarded: user.isOnboarded,
         },
       },
@@ -142,6 +247,7 @@ export class IdentityService {
         fullName: user.fullName,
         role: user.role,
         ...(user.buyerRole ? { buyerRole: user.buyerRole } : {}),
+        pincode: user.pincode,
         isOnboarded: user.isOnboarded,
       },
     };
@@ -203,6 +309,51 @@ export class IdentityService {
   async logout(sessionToken: string | undefined): Promise<void> {
     if (!sessionToken) return;
     await this.repository.revokeSession(hashSessionToken(sessionToken));
+  }
+
+  private async verifyCodeOrRefuse(phone: string, code: string): Promise<string> {
+    if (!this.otpSender) {
+      throw new UpstreamServiceError(
+        'OTP_SENDER_UNCONFIGURED',
+        'Sending codes is not available right now.',
+      );
+    }
+
+    return this.otpSender.verify(normalisePhone(phone), code);
+  }
+
+  /**
+   * Records a request for a code and says whether to send one.
+   *
+   * MSG91's widget sends the OTP from the browser, so the server never sees
+   * the send itself. This is the gate the client asks first — and it is not the
+   * only enforcement, because a client can skip a call it makes itself. The
+   * lock is checked again when the code is verified, which is the point a
+   * bypass would actually have to get through.
+   */
+  async requestOtp(phone: string): Promise<OtpRequestResult> {
+    const normalised = normalisePhone(phone);
+
+    const { lockedUntil, requestCount } = await this.repository.recordOtpRequest(
+      normalised,
+      OTP_MAX_REQUESTS,
+      OTP_WINDOW_MINUTES,
+      OTP_LOCK_MINUTES,
+    );
+
+    if (lockedUntil && lockedUntil.getTime() > Date.now()) {
+      return {
+        allowed: false,
+        remaining: 0,
+        retryAfterSeconds: Math.ceil((lockedUntil.getTime() - Date.now()) / 1000),
+      };
+    }
+
+    return {
+      allowed: true,
+      remaining: Math.max(0, OTP_MAX_REQUESTS - requestCount),
+      retryAfterSeconds: 0,
+    };
   }
 
   async requireAdmin(sessionToken: string | undefined) {

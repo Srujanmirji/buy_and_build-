@@ -1,5 +1,12 @@
-import { zOrder, zProblem, zSku } from '@buybuild/contracts/schemas';
-import type { Order, PlaceOrderRequest, Sku } from '@buybuild/contracts/types';
+import { problemMessage } from '../../lib/problem';
+import { zOrder, zPaymentIntent, zSku } from '@buybuild/contracts/schemas';
+import type {
+  ConfirmPaymentRequest,
+  Order,
+  PaymentIntent,
+  PlaceOrderRequest,
+  Sku,
+} from '@buybuild/contracts/types';
 
 /**
  * Materials catalogue and orders, from the server.
@@ -18,8 +25,7 @@ async function request<T>(
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const problem = zProblem.safeParse(json);
-    throw new Error(problem.success ? (problem.data.detail ?? problem.data.title) : fallback);
+    throw new Error(problemMessage(json, fallback));
   }
 
   const parsed = schema.safeParse(json);
@@ -51,8 +57,22 @@ function arrayOf<T>(item: { safeParse: (value: unknown) => { success: boolean; d
   };
 }
 
-export function fetchCatalogue(): Promise<Sku[]> {
-  return request('/v1/catalogue/skus', {}, arrayOf(zSku), 'Could not load the materials catalogue.');
+/**
+ * The catalogue as it looks from one pincode.
+ *
+ * Sellers register the areas they deliver to, so what is on sale depends on
+ * where the buyer is. Without a pincode the server sends only the platform's
+ * own stock — which is honest, and less than the buyer could actually order.
+ */
+export function fetchCatalogue(pincode?: string): Promise<Sku[]> {
+  const query = pincode ? `?pincode=${encodeURIComponent(pincode)}` : '';
+
+  return request(
+    `/v1/catalogue/skus${query}`,
+    {},
+    arrayOf(zSku),
+    'Could not load the materials catalogue.',
+  );
 }
 
 export function placeOrder(order: PlaceOrderRequest): Promise<Order> {
@@ -70,4 +90,37 @@ export function placeOrder(order: PlaceOrderRequest): Promise<Order> {
 
 export function fetchMyOrders(): Promise<Order[]> {
   return request('/v1/orders', {}, arrayOf(zOrder), 'Could not load your orders.');
+}
+
+/**
+ * Opens a payment for an order that has already been placed.
+ *
+ * Throws when payments are not switched on — merchant KYC is still in
+ * progress — so checkout can fall back to collecting on delivery rather than
+ * showing a broken pay button.
+ */
+export function startOrderPayment(orderCode: string): Promise<PaymentIntent> {
+  return request(
+    `/v1/orders/${encodeURIComponent(orderCode)}/payment`,
+    { method: 'POST' },
+    zPaymentIntent,
+    'Could not start the payment.',
+  );
+}
+
+/**
+ * Hands Razorpay's answer to the server, which verifies the signature before
+ * believing any of it. Nothing here decides that a payment happened.
+ */
+export function confirmOrderPayment(input: ConfirmPaymentRequest): Promise<Order> {
+  return request(
+    '/v1/orders/payment/confirm',
+    {
+      body: JSON.stringify(input),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+    },
+    zOrder,
+    'Could not confirm the payment.',
+  );
 }

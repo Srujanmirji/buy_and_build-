@@ -1,10 +1,22 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useState } from 'react';
+import { useSelectedPlace } from '../../../lib/locationStore';
+import { Link, useNavigate } from 'react-router';
 import { Card } from '@buybuild/ui/Card';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import { ContactPanel } from '@buybuild/ui/ContactPanel';
-import { FEATURED_MATERIALS, FEATURED_PROPERTIES, FEATURED_SERVICES } from '../fixtures';
+import type { ContactState } from '@buybuild/ui/ContactPanel';
+import { revealContact } from '../../../lib/reveals.client';
+import { fetchCatalogue } from '../../orders/orders.client';
+import { searchListings } from '../../properties/listings.search';
+import { searchProviders } from '../../services/providers.search';
+import {
+  FEATURED_COUNT,
+  toFeaturedMaterial,
+  toFeaturedProperty,
+  toFeaturedService,
+} from '../featured';
+import type { FeaturedMaterial, FeaturedProperty, FeaturedService } from '../types';
 import { formatINR, formatArea } from '../../../lib/formatters';
 import { HomepageHomeLoanAd } from './HomepageHomeLoanAd';
 import {
@@ -13,45 +25,100 @@ import {
 } from '../ads/homepageAdFixtures';
 
 export function FeaturedDiscovery() {
-  const [propertiesState, setPropertiesState] = useState(FEATURED_PROPERTIES);
-  const [servicesState, setServicesState] = useState(FEATURED_SERVICES);
+  const navigate = useNavigate();
+  const [materials, setMaterials] = useState<FeaturedMaterial[]>([]);
+  const [propertiesState, setPropertiesState] = useState<FeaturedProperty[]>([]);
+  const [servicesState, setServicesState] = useState<FeaturedService[]>([]);
+  const [revealError, setRevealError] = useState('');
 
-  const handleRevealPropertyContact = (id: string) => {
-    setPropertiesState((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              contactState: {
-                status: 'unlocked',
-                phone: '+91 98450 99887',
-                revealQuotaRemaining: 3,
-              },
-            }
-          : item,
-      ),
-    );
+  const place = useSelectedPlace();
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    // Three independent sections. One failing must not blank the other two, so
+    // each settles on its own and an empty list simply renders no cards.
+    void fetchCatalogue(place.pincode)
+      .then((skus) => isCurrent && setMaterials(skus.slice(0, FEATURED_COUNT).map(toFeaturedMaterial)))
+      .catch(() => undefined);
+
+    void searchListings({ limit: FEATURED_COUNT })
+      .then(
+        (found) =>
+          isCurrent &&
+          setPropertiesState(found.items.slice(0, FEATURED_COUNT).map(toFeaturedProperty)),
+      )
+      .catch(() => undefined);
+
+    void searchProviders({})
+      .then(
+        (found) =>
+          isCurrent &&
+          setServicesState(found.items.slice(0, FEATURED_COUNT).map(toFeaturedService)),
+      )
+      .catch(() => undefined);
+
+    return () => {
+      isCurrent = false;
+    };
+    // Refetched when the buyer moves, so the homepage does not keep showing
+    // materials from the place they just left.
+  }, [place.pincode]);
+
+  /**
+   * Asks the server for a contact number, spending one of the month's reveals.
+   *
+   * This used to answer by inventing "+91 98450 99887" and showing it as a
+   * verified owner's number. A signed-out visitor is sent to sign in, because
+   * an allowance has to belong to an account.
+   */
+  const reveal = async (
+    subjectType: 'listing' | 'provider',
+    subjectCode: string,
+    apply: (contactState: ContactState) => void,
+  ) => {
+    setRevealError('');
+    try {
+      const revealed = await revealContact(subjectType, subjectCode);
+      apply({
+        status: 'unlocked',
+        phone: revealed.phone,
+        revealQuotaRemaining: revealed.revealsRemaining,
+      });
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'Could not reveal this contact.';
+      if (/sign in/i.test(message)) {
+        navigate('/auth?redirect=%2F');
+        return;
+      }
+      setRevealError(message);
+    }
   };
 
-  const handleRevealServiceContact = (id: string) => {
-    setServicesState((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              contactState: {
-                status: 'unlocked',
-                phone: '+91 98860 11223',
-                revealQuotaRemaining: 3,
-              },
-            }
-          : item,
+  const revealProperty = (subjectCode: string) =>
+    void reveal('listing', subjectCode, (contactState) =>
+      setPropertiesState((prev) =>
+        prev.map((item) => (item.id === subjectCode ? { ...item, contactState } : item)),
       ),
     );
-  };
+
+  const revealService = (subjectCode: string) =>
+    void reveal('provider', subjectCode, (contactState) =>
+      setServicesState((prev) =>
+        prev.map((item) => (item.id === subjectCode ? { ...item, contactState } : item)),
+      ),
+    );
 
   return (
     <section className="py-16 px-4 sm:px-6 lg:px-8 bg-white border-t border-b border-slate-200 space-y-16">
+      {revealError && (
+        <div
+          role="alert"
+          className="max-w-7xl mx-auto p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
+        >
+          {revealError}
+        </div>
+      )}
       <div className="max-w-7xl mx-auto space-y-8">
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -252,7 +319,9 @@ export function FeaturedDiscovery() {
                   <div className="p-5 flex flex-col space-y-3">
                     <h4 className="font-heading font-bold text-lg text-slate-900">{prop.title}</h4>
                     <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs text-slate-500">
-                      <span className="font-medium">{formatArea(prop.areaSqft)}</span>
+                      <span className="font-medium">
+                        {prop.areaSqft === null ? '' : formatArea(prop.areaSqft)}
+                      </span>
                       <span className="font-extrabold text-slate-900 text-lg">
                         {formatINR(prop.pricePaise)}
                       </span>
@@ -264,7 +333,7 @@ export function FeaturedDiscovery() {
                   contactState={prop.contactState}
                   ownerName={prop.ownerName}
                   ownerRole="Property Lister"
-                  onReveal={() => handleRevealPropertyContact(prop.id)}
+                  onReveal={() => revealProperty(prop.id)}
                 />
               </div>
             ))}
@@ -280,7 +349,7 @@ export function FeaturedDiscovery() {
             Featured Building Materials
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {FEATURED_MATERIALS.map((item) => (
+            {materials.map((item) => (
               <Card
                 key={item.id}
                 interactive
@@ -397,7 +466,8 @@ export function FeaturedDiscovery() {
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {servicesState.map((srv) => {
-              const avgRating = (srv.ratingSum / srv.ratingCount).toFixed(1);
+              const avgRating =
+                srv.ratingCount > 0 ? (srv.ratingSum / srv.ratingCount).toFixed(1) : null;
               return (
                 <div key={srv.id} className="flex flex-col gap-4">
                   <Card className="p-0 overflow-hidden flex flex-col bg-white border border-slate-200">
@@ -426,7 +496,9 @@ export function FeaturedDiscovery() {
                       <p className="text-xs text-slate-500 font-medium">{srv.category}</p>
                       <div className="flex items-center gap-3 text-xs text-slate-600 pt-2 border-t border-slate-100">
                         <span className="font-extrabold text-amber-600">
-                          ⭐ {avgRating} ({srv.ratingCount}+ reviews)
+                          {avgRating === null
+                            ? 'Not yet rated'
+                            : `⭐ ${avgRating} (${srv.ratingCount} reviews)`}
                         </span>
                         <span>•</span>
                         <span className="font-medium">{srv.experienceYears} Years Exp.</span>
@@ -438,7 +510,7 @@ export function FeaturedDiscovery() {
                     contactState={srv.contactState}
                     ownerName={srv.ownerName}
                     ownerRole="Service Provider"
-                    onReveal={() => handleRevealServiceContact(srv.id)}
+                    onReveal={() => revealService(srv.id)}
                   />
                 </div>
               );

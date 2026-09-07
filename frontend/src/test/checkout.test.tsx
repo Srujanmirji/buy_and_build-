@@ -15,7 +15,8 @@ vi.mock('../features/orders/orders.client', () => ({
 }));
 
 const CEMENT = {
-  id: 'uuid-cement', skuCode: 'mat-101', name: 'UltraTech Cement', category: 'cement',
+  id: 'uuid-cement', offerId: 'offer-cement', skuCode: 'mat-101',
+  name: 'UltraTech Cement', category: 'cement', categoryName: 'Cement & binders',
   brand: 'UltraTech', specification: '50kg', pricePaise: 38000, mrpPaise: 42000,
   unit: 'bag', gstRateBp: 2800, inStock: true, minOrderQty: 5,
 };
@@ -55,7 +56,8 @@ describe('Checkout', () => {
 
     await waitFor(() => expect(vi.mocked(placeOrder)).toHaveBeenCalled());
     const body = vi.mocked(placeOrder).mock.calls[0]?.[0];
-    expect(body?.items).toEqual([{ skuId: 'uuid-cement', quantity: 5 }]);
+    // The offer, not the product: a product no longer has one price.
+    expect(body?.items).toEqual([{ offerId: 'offer-cement', quantity: 5 }]);
     expect(JSON.stringify(body)).not.toMatch(/price/i);
   });
 

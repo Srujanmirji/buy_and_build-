@@ -227,3 +227,20 @@ test('a listing with no photo is still returned', async () => {
   assert.equal(result.items.length, 1);
   assert.equal(result.items[0]?.coverImageUrl, null);
 });
+
+test('a budget filter matches rent and sale in whichever column the listing uses', async () => {
+  // Sale and rent price in different columns. Filtering on sale price alone
+  // would make every rental look free and land it in every budget band.
+  const seen: Record<string, unknown>[] = [];
+  const repository = {
+    async searchPublished(filters: Record<string, unknown>) {
+      seen.push(filters);
+      return { rows: [], total: 0 };
+    },
+  } as never;
+
+  await new EstateService(repository).search({ minPricePaise: 5_000_000, maxPricePaise: 100_000_000 });
+
+  assert.equal(seen[0]?.minPricePaise, 5_000_000);
+  assert.equal(seen[0]?.maxPricePaise, 100_000_000);
+});

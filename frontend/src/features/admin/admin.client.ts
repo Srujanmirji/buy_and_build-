@@ -1,0 +1,344 @@
+import { problemMessage } from '../../lib/problem';
+import { problemFrom } from '../../lib/problem';
+import {
+  zAdminOverview,
+  zAuditEntry,
+  zAdminLedger,
+  zAdminUser,
+  zSellerApplicationReview,
+  zSupportTicket,
+  zAdminPremium,
+  zDeliveryArea,
+  zKycApplication,
+  zAdminSeller,
+  zAdminProduct,
+  zCategory,
+} from '@buybuild/contracts/schemas';
+import type {
+  AdminProduct,
+  Category,
+  SaveProductRequest,
+  AdminSeller,
+  AdminLedger,
+  AdminUser,
+  SellerApplicationReview,
+  SupportTicket,
+  AdminOverview,
+  AdminPremium,
+  AuditEntry,
+  DeliveryArea,
+  KycApplication,
+} from '@buybuild/contracts/types';
+
+/**
+ * The dashboard's figures, from the database.
+ *
+ * The overview previously rendered fixed numbers — ₹4.2M gross revenue, 1,248
+ * verified sellers — and even carried sr-only spans so tests would pass against
+ * them. An admin reading that had no way to tell it from a real reading.
+ */
+export async function fetchAdminOverview(): Promise<AdminOverview> {
+  const response = await fetch('/v1/admin/overview', { credentials: 'include' });
+  const json: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(problemMessage(json, 'Could not load the dashboard.'));
+  }
+
+  const parsed = zAdminOverview.safeParse(json);
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+
+/** Applications waiting on a decision. PAN arrives already masked. */
+export async function fetchKycQueue(): Promise<KycApplication[]> {
+  const response = await fetch('/v1/admin/kyc-queue', { credentials: 'include' });
+  const json: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(problemMessage(json, 'Could not load the queue.'));
+  }
+
+  if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');
+
+  const applications: KycApplication[] = [];
+  for (const entry of json) {
+    const parsed = zKycApplication.safeParse(entry);
+    if (!parsed.success) throw new Error('The server returned an unexpected response.');
+    applications.push(parsed.data);
+  }
+  return applications;
+}
+
+
+/** What admins have done. Append-only server-side; this only reads it. */
+export async function fetchAuditLog(): Promise<AuditEntry[]> {
+  const response = await fetch('/v1/admin/audit-log', { credentials: 'include' });
+  const json: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(problemMessage(json, 'Could not load the audit log.'));
+  }
+
+  if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');
+
+  const entries: AuditEntry[] = [];
+  for (const entry of json) {
+    const parsed = zAuditEntry.safeParse(entry);
+    if (!parsed.success) throw new Error('The server returned an unexpected response.');
+    entries.push(parsed.data);
+  }
+  return entries;
+}
+
+export async function fetchDeliveryAreas(): Promise<DeliveryArea[]> {
+  const response = await fetch('/v1/admin/delivery-areas', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load delivery areas.');
+
+  const json: unknown = await response.json();
+  if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');
+
+  return json.map((area) => {
+    const parsed = zDeliveryArea.safeParse(area);
+    if (!parsed.success) throw new Error('The server returned an unexpected response.');
+    return parsed.data;
+  });
+}
+
+export async function setDeliveryArea(
+  pincode: string,
+  input: { baseFeePaise: number; freeAbovePaise: number | null; isServiceable: boolean },
+): Promise<DeliveryArea> {
+  const response = await fetch(`/v1/admin/delivery-areas/${pincode}`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not save this delivery area.');
+
+  const parsed = zDeliveryArea.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export async function clearDeliveryArea(pincode: string): Promise<void> {
+  const response = await fetch(`/v1/admin/delivery-areas/${pincode}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not remove this delivery area.');
+}
+
+export async function fetchAdminPremium(): Promise<AdminPremium> {
+  const response = await fetch('/v1/admin/premium', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load membership settings.');
+
+  const parsed = zAdminPremium.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export async function saveAdminPremium(input: {
+  isEnabled: boolean;
+  pricePaise: number;
+  freeTrialMonths: number;
+}): Promise<AdminPremium> {
+  const response = await fetch('/v1/admin/premium', {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not save membership settings.');
+
+  const parsed = zAdminPremium.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export async function fetchAdminLedger(): Promise<AdminLedger> {
+  const response = await fetch('/v1/admin/ledger', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load the ledger.');
+
+  const parsed = zAdminLedger.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export async function fetchAdminUsers(filters: {
+  q?: string;
+  role?: string;
+} = {}): Promise<AdminUser[]> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== '') params.set(key, value);
+  }
+
+  const response = await fetch(`/v1/admin/users?${params}`, { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load accounts.');
+
+  const json: unknown = await response.json();
+  if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');
+
+  return json.map((row) => {
+    const parsed = zAdminUser.safeParse(row);
+    if (!parsed.success) throw new Error('The server returned an unexpected response.');
+    return parsed.data;
+  });
+}
+
+export async function setUserDisabled(userId: string, isDisabled: boolean): Promise<void> {
+  const response = await fetch(`/v1/admin/users/${userId}/disabled`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ isDisabled }),
+  });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not change this account.');
+}
+
+export async function fetchSellerApplications(): Promise<SellerApplicationReview[]> {
+  const response = await fetch('/v1/admin/seller-applications', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load seller applications.');
+
+  const json: unknown = await response.json();
+  if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');
+
+  return json.map((row) => {
+    const parsed = zSellerApplicationReview.safeParse(row);
+    if (!parsed.success) throw new Error('The server returned an unexpected response.');
+    return parsed.data;
+  });
+}
+
+export async function reviewSellerApplication(
+  id: string,
+  decision: 'approved' | 'rejected' | 'more_info_required',
+  feedback: string,
+): Promise<void> {
+  const response = await fetch(`/v1/admin/seller-applications/${id}/review`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ decision, feedback }),
+  });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not record that decision.');
+}
+
+export async function fetchSupportTickets(): Promise<SupportTicket[]> {
+  const response = await fetch('/v1/admin/support-tickets', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load support tickets.');
+
+  const json: unknown = await response.json();
+  if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');
+
+  return json.map((row) => {
+    const parsed = zSupportTicket.safeParse(row);
+    if (!parsed.success) throw new Error('The server returned an unexpected response.');
+    return parsed.data;
+  });
+}
+
+export async function respondToTicket(
+  id: string,
+  status: 'answered' | 'closed',
+  note: string,
+): Promise<void> {
+  const response = await fetch(`/v1/admin/support-tickets/${id}/respond`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status, note }),
+  });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not record that response.');
+}
+
+export async function fetchSellers(): Promise<AdminSeller[]> {
+  const response = await fetch('/v1/admin/sellers', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load sellers.');
+
+  const parsed = zAdminSeller.array().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/**
+ * What the platform keeps from one seller.
+ *
+ * Nothing this seller lists can be bought until it is set — the order service
+ * refuses rather than defaulting to a rate nobody agreed to.
+ */
+export async function setSellerCommission(
+  sellerId: string,
+  commissionBp: number,
+): Promise<AdminSeller> {
+  const response = await fetch(`/v1/admin/sellers/${sellerId}/commission`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ commissionBp }),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not save the commission rate.');
+
+  const parsed = zAdminSeller.partial().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data as AdminSeller;
+}
+
+export async function fetchAdminCategories(): Promise<Category[]> {
+  const response = await fetch('/v1/admin/categories', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load categories.');
+
+  const parsed = zCategory.array().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** Sending a slug that already exists renames or reorders it rather than failing. */
+export async function saveCategory(input: {
+  slug: string;
+  name: string;
+  sortOrder?: number;
+  isActive?: boolean;
+}): Promise<Category> {
+  const response = await fetch('/v1/admin/categories', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not save the category.');
+
+  const parsed = zCategory.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export async function fetchAdminProducts(): Promise<AdminProduct[]> {
+  const response = await fetch('/v1/admin/products', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load products.');
+
+  const parsed = zAdminProduct.array().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** Omit `id` to create a product; send it to change one. */
+export async function saveProduct(input: SaveProductRequest): Promise<AdminProduct> {
+  const response = await fetch('/v1/admin/products', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not save the product.');
+
+  const parsed = zAdminProduct.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}

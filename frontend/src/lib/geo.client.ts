@@ -1,4 +1,5 @@
-import { zPlace, zPlaceSuggestion, zProblem } from '@buybuild/contracts/schemas';
+import { problemMessage } from './problem';
+import { zPlace, zPlaceSuggestion } from '@buybuild/contracts/schemas';
 import type { Place, PlaceSuggestion } from '@buybuild/contracts/types';
 
 /**
@@ -17,8 +18,7 @@ async function get<T>(
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const problem = zProblem.safeParse(json);
-    throw new Error(problem.success ? (problem.data.detail ?? problem.data.title) : fallback);
+    throw new Error(problemMessage(json, fallback));
   }
 
   const parsed = schema.safeParse(json);

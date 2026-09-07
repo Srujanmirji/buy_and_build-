@@ -8,15 +8,30 @@ export type HealthResponse = {
     status: 'ok';
 };
 
+/**
+ * Two ways in. The website sends `accessToken`, obtained by MSG91's browser widget. The mobile app cannot run that widget, so it sends `phone` and the `code` that was texted to it and the server checks it with MSG91. Send one pair or the other.
+ */
 export type VerifyMsg91AccessTokenRequest = {
     /**
      * Short-lived access token returned after MSG91 verifies the OTP.
      */
-    accessToken: string;
+    accessToken?: string;
+    /**
+     * E.164, with the app's `code`.
+     */
+    phone?: string;
+    /**
+     * The texted code, with `phone`.
+     */
+    code?: string;
     /**
      * Whether the session should persist after the browser closes.
      */
     rememberMe?: boolean;
+    /**
+     * A browser gets the session as an HttpOnly cookie and never sees the token. A native app cannot rely on cookie persistence, so it gets the token in the body and no cookie is set. Only ask for `native` from a real app: the token must go straight into the Keychain (expo-secure-store), never into AsyncStorage or JS the page can read.
+     */
+    client?: 'browser' | 'native';
 };
 
 export type CompleteOnboardingRequest = {
@@ -37,6 +52,29 @@ export type SessionResponse = {
      * Whether the user must complete the buyer onboarding flow.
      */
     onboardingRequired: boolean;
+    /**
+     * Present only when the caller asked as `native`. Sent as `Authorization: Bearer <token>` on later requests. Browser callers get null here and an HttpOnly cookie instead, which is what stops a script that has gained a foothold from reading the session.
+     */
+    sessionToken?: string | null;
+};
+
+export type RequestOtpRequest = {
+    /**
+     * Any common format; folded to E.164 before counting.
+     */
+    phone: string;
+};
+
+export type OtpRequestResult = {
+    allowed: boolean;
+    /**
+     * Codes left before this number is locked.
+     */
+    remaining: number;
+    /**
+     * Zero unless locked.
+     */
+    retryAfterSeconds: number;
 };
 
 /**
@@ -83,8 +121,15 @@ export type SessionUser = {
      */
     phone: string;
     fullName?: string | null;
-    role: 'buyer' | 'agent' | 'admin';
-    buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker' | null;
+    /**
+     * `agent` is a referral agent, not a delivery one — that word was already spent when delivery staff arrived, so they are `driver`.
+     */
+    role: 'buyer' | 'agent' | 'admin' | 'driver';
+    buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker';
+    /**
+     * Where this account said it is, from onboarding. What a buyer sees in the materials catalogue depends on it, so it travels with the session rather than being asked for again on every device. - null
+     */
+    pincode?: string | null;
     isOnboarded: boolean;
 };
 
@@ -154,6 +199,17 @@ export type ReferralAdminAgent = {
     isApproved: boolean;
     isRemoved: boolean;
     isRedemptionBlocked: boolean;
+};
+
+export type AgentStanding = {
+    /**
+     * Whether an agent record exists for this account at all.
+     */
+    isAgent: boolean;
+    isApproved: boolean;
+    isRemoved: boolean;
+    agentCode?: string | null;
+    agentName?: string | null;
 };
 
 export type ReferralCodeCheck = {
@@ -339,6 +395,218 @@ export type ClientErrorReport = {
     componentStack?: string;
 };
 
+export type SupportTicketReceipt = {
+    ticketCode: string;
+    status: string;
+    createdAt: string;
+};
+
+export type SupportTicketDecision = {
+    id: string;
+    ticketCode: string;
+    status: string;
+    responseNote: string | null;
+};
+
+export type SupportTicket = {
+    id: string;
+    ticketCode: string;
+    name: string;
+    email: string;
+    phone: string | null;
+    accountPhone: string | null;
+    category: string;
+    priority: string;
+    message: string;
+    status: string;
+    responseNote: string | null;
+    respondedAt: string | null;
+    createdAt: string;
+};
+
+export type SellerApplicationStatus = {
+    referenceNumber: string;
+    status: string;
+    sellerTypes: Array<string>;
+    businessName: string | null;
+    submittedAt: string | null;
+    reviewerFeedback: string | null;
+};
+
+export type SellerApplicationDecision = {
+    id: string;
+    referenceNumber: string;
+    status: string;
+    reviewerFeedback: string | null;
+};
+
+export type SellerApplicationReview = {
+    id: string;
+    referenceNumber: string;
+    status: string;
+    sellerTypes: Array<string>;
+    businessName: string | null;
+    businessType: string | null;
+    gstin: string | null;
+    primaryCity: string | null;
+    aadhaarLast4: string | null;
+    bankAccountLast4: string | null;
+    applicantName: string | null;
+    applicantPhone: string;
+    submittedAt: string | null;
+};
+
+export type AdminUser = {
+    id: string;
+    phone: string;
+    fullName: string | null;
+    role: 'buyer' | 'agent' | 'admin';
+    city: string | null;
+    isOnboarded: boolean;
+    disabledAt: string | null;
+    createdAt: string;
+    listingCount: number;
+    providerCount: number;
+    orderCount: number;
+};
+
+export type LedgerOrder = {
+    id: string;
+    orderCode: string;
+    totalPaise: number;
+    paymentStatus: 'unpaid' | 'pending' | 'paid' | 'failed' | 'refunded';
+    razorpayPaymentId: string | null;
+    placedAt: string;
+    paidAt: string | null;
+};
+
+export type AdminLedger = {
+    collectedPaise: number;
+    collectedThisMonthPaise: number;
+    awaitingPaymentPaise: number;
+    paidOrderCount: number;
+    unpaidOrderCount: number;
+    contactRevealsThisMonth: number;
+    contactRevealsAllTime: number;
+    membershipRevenuePaise: number;
+    isMembershipOnSale: boolean;
+    recentOrders: Array<LedgerOrder>;
+};
+
+export type RevealedContact = {
+    subjectType: 'listing' | 'provider';
+    subjectCode: string;
+    name: string;
+    phone: string;
+    revealsRemaining: number;
+    wasAlreadyRevealed: boolean;
+};
+
+export type ContactRevealEntry = {
+    id: string;
+    subjectType: 'listing' | 'provider';
+    subjectCode: string;
+    subjectName: string;
+    phone: string;
+    revealedAt: string;
+};
+
+export type ContactRevealSummary = {
+    monthlyQuota: number;
+    revealsRemaining: number;
+    items: Array<ContactRevealEntry>;
+};
+
+export type PremiumPriceNotice = {
+    previousPricePaise: number;
+    pricePaise: number;
+    changedAt: string;
+};
+
+export type Premium = {
+    isEnabled: boolean;
+    pricePaise: number | null;
+    freeTrialMonths: number | null;
+    priceNotice: PremiumPriceNotice | null;
+};
+
+export type AdminPremium = {
+    isEnabled: boolean;
+    pricePaise: number;
+    freeTrialMonths: number;
+    previousPricePaise: number | null;
+    priceChangedAt: string | null;
+    updatedAt: string;
+};
+
+export type DeliveryArea = {
+    pincode: string;
+    district: string;
+    state: string;
+    baseFeePaise: number;
+    freeAbovePaise: number | null;
+    isServiceable: boolean;
+    updatedAt: string;
+};
+
+export type AuditEntry = {
+    id: string;
+    /**
+     * A stable verb, e.g. withdrawal.paid or listing.kept.
+     */
+    action: string;
+    subjectType: string;
+    subjectId: string;
+    /**
+     * What mattered for that action — an amount, a decision, a before and after.
+     */
+    detail?: {
+        [key: string]: unknown;
+    };
+    actorName?: string | null;
+    actorPhone: string;
+    createdAt: string;
+};
+
+export type KycApplication = {
+    id: string;
+    referenceNumber: string;
+    agentType?: string | null;
+    status: string;
+    primaryCity?: string | null;
+    /**
+     * The last four digits only; the full number never leaves the server.
+     */
+    panLast4?: string | null;
+    applicantName: string | null;
+    applicantPhone: string;
+    submittedAt?: string | null;
+};
+
+export type AdminOverview = {
+    userCount: number;
+    publishedListings: number;
+    /**
+     * Live but not yet checked — the queue an admin works through.
+     */
+    awaitingReview: number;
+    providerCount: number;
+    orderCount: number;
+    /**
+     * Integer paise, summed from what customers were actually billed.
+     */
+    revenuePaise: number;
+    agentCount: number;
+    /**
+     * The ledger balance owed to agents, in points.
+     */
+    outstandingCommissionPoints: number;
+    /**
+     * Agent applications waiting on a decision.
+     */
+    pendingKycCount: number;
+};
+
 export type Place = {
     pincode: string;
     district: string;
@@ -356,10 +624,32 @@ export type PlaceSuggestion = Place & {
 };
 
 export type Sku = {
+    /**
+     * The product. Several sellers may offer the same one.
+     */
     id: string;
+    /**
+     * One seller's terms for this product. This is what an order names, because the product alone does not say whose price was agreed to.
+     */
+    offerId: string;
+    /**
+     * Null for the platform's own stock.
+     */
+    sellerId?: string | null;
+    /**
+     * Who is selling it. Null for the platform's own stock.
+     */
+    sellerName?: string | null;
     skuCode: string;
     name: string;
-    category: 'cement' | 'steel' | 'plywood' | 'paints' | 'electrical' | 'plumbing' | 'hardware' | 'kitchen_bath';
+    /**
+     * The category's slug. Not a fixed set — the admin maintains the category list, so a client must not switch on these values.
+     */
+    category: string;
+    /**
+     * What to show a person, e.g. "Cement & binders".
+     */
+    categoryName: string;
     brand: string;
     specification: string;
     /**
@@ -385,8 +675,199 @@ export type Sku = {
     averageRating?: number | null;
 };
 
-export type PlaceOrderLine = {
+export type AdminSeller = {
+    id: string;
+    businessName: string;
+    gstin?: string | null;
+    status: 'active' | 'suspended';
+    /**
+     * Null until an admin sets it. Nothing sells until then.
+     */
+    commissionBp?: number | null;
+    pincodeCount: number;
+    offerCount: number;
+    /**
+     * Active, with a commission rate and somewhere to deliver. Decided on the server so the console and the seller's own screen cannot disagree about whether he is trading.
+     */
+    canSell: boolean;
+    createdAt: string;
+};
+
+/**
+ * One order as the driver carrying it sees it.
+ */
+export type DeliveryJob = {
+    orderCode: string;
+    status: string;
+    /**
+     * Where to collect. Null is the platform's own stock.
+     */
+    sellerName?: string | null;
+    deliveryName: string;
+    deliveryPhone: string;
+    deliveryAddress: string;
+    deliveryPincode: string;
+    deliverySlot?: string;
+    totalPaise?: number;
+    driverId?: string | null;
+    dispatchedAt?: string | null;
+    deliveredAt?: string | null;
+};
+
+export type Category = {
+    /**
+     * Permanent once products are stored against it.
+     */
+    slug: string;
+    name: string;
+    sortOrder: number;
+    isActive: boolean;
+};
+
+/**
+ * A product as the admin sees it, retired ones included.
+ */
+export type AdminProduct = {
+    id: string;
+    skuCode: string;
+    name: string;
+    category: string;
+    categoryName: string;
+    brand: string;
+    specification?: string;
+    unit: string;
+    /**
+     * GST in basis points — 2800 is 28%. A property of the goods, so it follows the product and no seller can change it.
+     */
+    gstRateBp: number;
+    imageUrl?: string | null;
+    badge?: string | null;
+    deliveryTime?: string | null;
+    isQrVerified?: boolean;
+    isActive: boolean;
+    /**
+     * How many sellers are currently pricing it. Retiring a product with live offers takes them off sale, so the count is shown before the decision rather than after.
+     */
+    offerCount: number;
+};
+
+export type SaveProductRequest = {
+    /**
+     * Omit to create; send to update.
+     */
+    id?: string;
+    /**
+     * Unique. What the catalogue calls this product.
+     */
+    skuCode: string;
+    name: string;
+    /**
+     * A category slug that exists.
+     */
+    category: string;
+    brand: string;
+    specification?: string;
+    /**
+     * How it is sold — bag, kg, sheet, m³.
+     */
+    unit: string;
+    gstRateBp: number;
+    /**
+     * An absolute URL. The catalogue's seeded images are site-relative paths, which resolve on the website and nowhere else.
+     */
+    imageUrl?: string | null;
+    badge?: string | null;
+    deliveryTime?: string | null;
+    isQrVerified?: boolean;
+    isActive?: boolean;
+};
+
+/**
+ * What a thing is, without a price. The price is an offer.
+ */
+export type CatalogueProduct = {
+    id: string;
+    skuCode: string;
+    name: string;
+    /**
+     * The category's slug. Not a fixed set.
+     */
+    category: string;
+    categoryName: string;
+    brand: string;
+    specification?: string;
+    unit: string;
+    /**
+     * Follows the goods, not the seller.
+     */
+    gstRateBp: number;
+};
+
+export type SellerWorkspace = {
+    id: string;
+    businessName: string;
+    status: 'active' | 'suspended';
+    /**
+     * What the platform keeps, in basis points. Null until an admin sets it, and nothing can be sold until then.
+     */
+    commissionBp?: number | null;
+    /**
+     * This seller's own delivery charge. Null means the platform's rates apply; zero means he delivers free, which is a different answer.
+     */
+    deliveryFeePaise?: number | null;
+    freeAbovePaise?: number | null;
+    /**
+     * Whether anything he lists can actually be bought — a rate is set and he has registered at least one pincode. Said plainly, because otherwise an empty shop looks like a broken site rather than a missing setting.
+     */
+    canSell: boolean;
+    pincodes: Array<string>;
+    offers: Array<SellerOffer>;
+};
+
+export type SellerOffer = {
+    offerId: string;
     skuId: string;
+    skuCode: string;
+    name: string;
+    brand: string;
+    unit: string;
+    /**
+     * The product's, not the seller's. Tax follows the goods.
+     */
+    gstRateBp: number;
+    pricePaise: number;
+    mrpPaise?: number | null;
+    inStock: boolean;
+    minOrderQty: number;
+    isActive: boolean;
+};
+
+export type SaveOfferRequest = {
+    /**
+     * A product the platform already lists.
+     */
+    skuId: string;
+    /**
+     * Whole paise. What this seller charges, before GST.
+     */
+    pricePaise: number;
+    /**
+     * The struck-through number. Never below the price — that would read as a discount and render as a markup.
+     */
+    mrpPaise?: number | null;
+    inStock?: boolean;
+    minOrderQty?: number;
+    isActive?: boolean;
+};
+
+/**
+ * Names the offer, not the product. Once more than one seller stocks the same bag of cement, the product alone cannot say whose price was agreed to — and a server that guessed would bill one seller's price for another's goods.
+ */
+export type PlaceOrderLine = {
+    /**
+     * From the catalogue, which returns one per seller.
+     */
+    offerId: string;
     quantity: number;
 };
 
@@ -403,10 +884,31 @@ export type PlaceOrderRequest = {
 };
 
 /**
- * A line as billed. Every field but skuId and quantity is a snapshot taken when the order was placed, so repricing the catalogue never alters it.
+ * Carries the publishable key only. The key secret signs payments and never leaves the server.
+ */
+export type PaymentIntent = {
+    razorpayOrderId: string;
+    razorpayKeyId: string;
+    amountPaise: number;
+    orderCode: string;
+    /**
+     * True while running on Razorpay test keys, so the UI can say so.
+     */
+    isTestMode?: boolean;
+};
+
+export type ConfirmPaymentRequest = {
+    razorpayOrderId: string;
+    razorpayPaymentId: string;
+    razorpaySignature: string;
+};
+
+/**
+ * A line as billed. Every field but skuId and quantity is a snapshot taken when the order was placed, so repricing the catalogue never alters it — the seller's commission rate included.
  */
 export type OrderItem = {
     skuId: string;
+    offerId: string;
     skuCode: string;
     name: string;
     unit: string;
@@ -421,6 +923,15 @@ export type Order = {
     id: string;
     orderCode: string;
     status: 'placed' | 'confirmed' | 'dispatched' | 'delivered' | 'cancelled';
+    /**
+     * Who sold it. One seller per order, because delivery is priced per seller. Null for the platform's own stock.
+     */
+    sellerName?: string | null;
+    /**
+     * Six digits to read out to the driver on arrival. Appears once the goods are on their way and only on the buyer's own order, which is already scoped to them. Shown in the app rather than sent by SMS — an SMS template needs DLT approval, which has not happened.
+     */
+    deliveryCode?: string | null;
+    deliveredAt?: string | null;
     items: Array<OrderItem>;
     deliveryName: string;
     deliveryPhone: string;
@@ -434,6 +945,8 @@ export type Order = {
      * Always equals subtotal + GST + delivery; enforced in the database.
      */
     totalPaise: number;
+    paymentStatus: 'unpaid' | 'pending' | 'paid' | 'failed' | 'refunded';
+    paidAt?: string | null;
     placedAt: string;
 };
 
@@ -489,6 +1002,54 @@ export type VerifyMsg91AccessTokenResponses = {
 };
 
 export type VerifyMsg91AccessTokenResponse = VerifyMsg91AccessTokenResponses[keyof VerifyMsg91AccessTokenResponses];
+
+export type SendOtpData = {
+    body: RequestOtpRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/otp/send';
+};
+
+export type SendOtpErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+};
+
+export type SendOtpError = SendOtpErrors[keyof SendOtpErrors];
+
+export type SendOtpResponses = {
+    /**
+     * Whether a code was sent, or how long the number is locked
+     */
+    200: unknown;
+};
+
+export type RequestOtpData = {
+    body: RequestOtpRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/otp/request';
+};
+
+export type RequestOtpErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+};
+
+export type RequestOtpError = RequestOtpErrors[keyof RequestOtpErrors];
+
+export type RequestOtpResponses = {
+    /**
+     * Whether to send, and how long to wait if not.
+     */
+    200: OtpRequestResult;
+};
+
+export type RequestOtpResponse = RequestOtpResponses[keyof RequestOtpResponses];
 
 export type GetCurrentSessionData = {
     body?: never;
@@ -654,6 +1215,31 @@ export type RequestWithdrawalResponses = {
 };
 
 export type RequestWithdrawalResponse = RequestWithdrawalResponses[keyof RequestWithdrawalResponses];
+
+export type GetMyAgentStandingData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/referral/agents/me';
+};
+
+export type GetMyAgentStandingErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type GetMyAgentStandingError = GetMyAgentStandingErrors[keyof GetMyAgentStandingErrors];
+
+export type GetMyAgentStandingResponses = {
+    /**
+     * This account's standing.
+     */
+    200: AgentStanding;
+};
+
+export type GetMyAgentStandingResponse = GetMyAgentStandingResponses[keyof GetMyAgentStandingResponses];
 
 export type CheckReferralCodeData = {
     body?: never;
@@ -1124,6 +1710,1152 @@ export type ReportClientErrorResponses = {
 
 export type ReportClientErrorResponse = ReportClientErrorResponses[keyof ReportClientErrorResponses];
 
+export type GetAdminOverviewData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/overview';
+};
+
+export type GetAdminOverviewErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type GetAdminOverviewError = GetAdminOverviewErrors[keyof GetAdminOverviewErrors];
+
+export type GetAdminOverviewResponses = {
+    /**
+     * The current figures.
+     */
+    200: AdminOverview;
+};
+
+export type GetAdminOverviewResponse = GetAdminOverviewResponses[keyof GetAdminOverviewResponses];
+
+export type GetAuditLogData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/audit-log';
+};
+
+export type GetAuditLogErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type GetAuditLogError = GetAuditLogErrors[keyof GetAuditLogErrors];
+
+export type GetAuditLogResponses = {
+    /**
+     * Recent entries, newest first.
+     */
+    200: Array<AuditEntry>;
+};
+
+export type GetAuditLogResponse = GetAuditLogResponses[keyof GetAuditLogResponses];
+
+export type GetContactRevealsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/contact-reveals';
+};
+
+export type GetContactRevealsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type GetContactRevealsError = GetContactRevealsErrors[keyof GetContactRevealsErrors];
+
+export type GetContactRevealsResponses = {
+    /**
+     * Allowance and history
+     */
+    200: ContactRevealSummary;
+};
+
+export type GetContactRevealsResponse = GetContactRevealsResponses[keyof GetContactRevealsResponses];
+
+export type RevealContactData = {
+    body: {
+        subjectType: 'listing' | 'provider';
+        subjectCode: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/contact-reveals';
+};
+
+export type RevealContactErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The agent is not currently eligible to withdraw — removed, blocked, globally paused, or below the minimum threshold.
+     */
+    409: Problem;
+};
+
+export type RevealContactError = RevealContactErrors[keyof RevealContactErrors];
+
+export type RevealContactResponses = {
+    /**
+     * The contact number
+     */
+    200: RevealedContact;
+};
+
+export type RevealContactResponse = RevealContactResponses[keyof RevealContactResponses];
+
+export type GetPremiumData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/premium';
+};
+
+export type GetPremiumResponses = {
+    /**
+     * What this visitor may see about membership
+     */
+    200: Premium;
+};
+
+export type GetPremiumResponse = GetPremiumResponses[keyof GetPremiumResponses];
+
+export type AcknowledgePremiumNoticeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/premium/notice/ack';
+};
+
+export type AcknowledgePremiumNoticeErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type AcknowledgePremiumNoticeError = AcknowledgePremiumNoticeErrors[keyof AcknowledgePremiumNoticeErrors];
+
+export type AcknowledgePremiumNoticeResponses = {
+    /**
+     * Acknowledged
+     */
+    204: void;
+};
+
+export type AcknowledgePremiumNoticeResponse = AcknowledgePremiumNoticeResponses[keyof AcknowledgePremiumNoticeResponses];
+
+export type SubmitSellerApplicationData = {
+    body: {
+        [key: string]: unknown;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/seller/applications';
+};
+
+export type SubmitSellerApplicationErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type SubmitSellerApplicationError = SubmitSellerApplicationErrors[keyof SubmitSellerApplicationErrors];
+
+export type SubmitSellerApplicationResponses = {
+    /**
+     * The stored application
+     */
+    201: SellerApplicationStatus;
+};
+
+export type SubmitSellerApplicationResponse = SubmitSellerApplicationResponses[keyof SubmitSellerApplicationResponses];
+
+export type GetMySellerApplicationData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/seller/applications/mine';
+};
+
+export type GetMySellerApplicationErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type GetMySellerApplicationError = GetMySellerApplicationErrors[keyof GetMySellerApplicationErrors];
+
+export type GetMySellerApplicationResponses = {
+    /**
+     * The application, or null
+     */
+    200: SellerApplicationStatus | {
+        [key: string]: unknown;
+    } | null;
+};
+
+export type GetMySellerApplicationResponse = GetMySellerApplicationResponses[keyof GetMySellerApplicationResponses];
+
+export type ListDeliveryWorkData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/delivery/orders';
+};
+
+export type ListDeliveryWorkErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListDeliveryWorkError = ListDeliveryWorkErrors[keyof ListDeliveryWorkErrors];
+
+export type ListDeliveryWorkResponses = {
+    /**
+     * Work available to this driver.
+     */
+    200: Array<DeliveryJob>;
+};
+
+export type ListDeliveryWorkResponse = ListDeliveryWorkResponses[keyof ListDeliveryWorkResponses];
+
+export type DispatchOrderData = {
+    body?: never;
+    path: {
+        orderCode: string;
+    };
+    query?: never;
+    url: '/v1/delivery/orders/{orderCode}/dispatch';
+};
+
+export type DispatchOrderErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * Already taken, already dispatched, or not paid for.
+     */
+    409: Problem;
+};
+
+export type DispatchOrderError = DispatchOrderErrors[keyof DispatchOrderErrors];
+
+export type DispatchOrderResponses = {
+    /**
+     * The job, now this driver's.
+     */
+    200: {
+        orderCode?: string;
+        /**
+         * What the customer will read out. Six digits.
+         */
+        deliveryCode?: string;
+    };
+};
+
+export type DispatchOrderResponse = DispatchOrderResponses[keyof DispatchOrderResponses];
+
+export type DeliverOrderData = {
+    body: {
+        /**
+         * The six digits the customer gave.
+         */
+        deliveryCode?: string;
+        /**
+         * They were not there. Delivered per their instructions, with the photograph as proof. Must be said explicitly, so a driver cannot quietly downgrade every delivery to the weaker kind of evidence.
+         */
+        customerAbsent?: boolean;
+    };
+    path: {
+        orderCode: string;
+    };
+    query?: never;
+    url: '/v1/delivery/orders/{orderCode}/deliver';
+};
+
+export type DeliverOrderErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * Not collected yet, already delivered, or another driver's.
+     */
+    409: Problem;
+};
+
+export type DeliverOrderError = DeliverOrderErrors[keyof DeliverOrderErrors];
+
+export type DeliverOrderResponses = {
+    /**
+     * Delivered.
+     */
+    200: {
+        orderCode?: string;
+        deliveredAt?: string;
+        deliveryConfirmation?: 'otp' | 'photo';
+    };
+};
+
+export type DeliverOrderResponse = DeliverOrderResponses[keyof DeliverOrderResponses];
+
+export type GetSellerWorkspaceData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/seller/me';
+};
+
+export type GetSellerWorkspaceErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type GetSellerWorkspaceError = GetSellerWorkspaceErrors[keyof GetSellerWorkspaceErrors];
+
+export type GetSellerWorkspaceResponses = {
+    /**
+     * The seller, his pincodes and his offers.
+     */
+    200: SellerWorkspace;
+};
+
+export type GetSellerWorkspaceResponse = GetSellerWorkspaceResponses[keyof GetSellerWorkspaceResponses];
+
+export type ListProductsForSellerData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/seller/products';
+};
+
+export type ListProductsForSellerErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListProductsForSellerError = ListProductsForSellerErrors[keyof ListProductsForSellerErrors];
+
+export type ListProductsForSellerResponses = {
+    /**
+     * Every active product.
+     */
+    200: Array<CatalogueProduct>;
+};
+
+export type ListProductsForSellerResponse = ListProductsForSellerResponses[keyof ListProductsForSellerResponses];
+
+export type ReplaceSellerPincodesData = {
+    body: {
+        pincodes: Array<string>;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/seller/pincodes';
+};
+
+export type ReplaceSellerPincodesErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ReplaceSellerPincodesError = ReplaceSellerPincodesErrors[keyof ReplaceSellerPincodesErrors];
+
+export type ReplaceSellerPincodesResponses = {
+    /**
+     * The pincodes now on file, duplicates folded.
+     */
+    200: {
+        pincodes: Array<string>;
+    };
+};
+
+export type ReplaceSellerPincodesResponse = ReplaceSellerPincodesResponses[keyof ReplaceSellerPincodesResponses];
+
+export type SetSellerDeliveryTermsData = {
+    body: {
+        /**
+         * Whole paise. Zero is free delivery; null is ours.
+         */
+        deliveryFeePaise?: number | null;
+        /**
+         * Order value above which this seller delivers free.
+         */
+        freeAbovePaise?: number | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/seller/delivery';
+};
+
+export type SetSellerDeliveryTermsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SetSellerDeliveryTermsError = SetSellerDeliveryTermsErrors[keyof SetSellerDeliveryTermsErrors];
+
+export type SetSellerDeliveryTermsResponses = {
+    /**
+     * The terms now on file.
+     */
+    200: {
+        deliveryFeePaise?: number | null;
+        freeAbovePaise?: number | null;
+    };
+};
+
+export type SetSellerDeliveryTermsResponse = SetSellerDeliveryTermsResponses[keyof SetSellerDeliveryTermsResponses];
+
+export type SaveSellerOfferData = {
+    body: SaveOfferRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/seller/offers';
+};
+
+export type SaveSellerOfferErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * No such product in the catalogue.
+     */
+    404: Problem;
+};
+
+export type SaveSellerOfferError = SaveSellerOfferErrors[keyof SaveSellerOfferErrors];
+
+export type SaveSellerOfferResponses = {
+    /**
+     * The offer, added or changed.
+     */
+    201: {
+        id: string;
+        skuId: string;
+    };
+};
+
+export type SaveSellerOfferResponse = SaveSellerOfferResponses[keyof SaveSellerOfferResponses];
+
+export type ListCategoriesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/catalogue/categories';
+};
+
+export type ListCategoriesResponses = {
+    /**
+     * Active categories, in the order the admin chose.
+     */
+    200: Array<Category>;
+};
+
+export type ListCategoriesResponse = ListCategoriesResponses[keyof ListCategoriesResponses];
+
+export type ListCategoriesForAdminData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/categories';
+};
+
+export type ListCategoriesForAdminErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListCategoriesForAdminError = ListCategoriesForAdminErrors[keyof ListCategoriesForAdminErrors];
+
+export type ListCategoriesForAdminResponses = {
+    /**
+     * Every category.
+     */
+    200: Array<Category>;
+};
+
+export type ListCategoriesForAdminResponse = ListCategoriesForAdminResponses[keyof ListCategoriesForAdminResponses];
+
+export type SaveCategoryData = {
+    body: {
+        /**
+         * Permanent. Products are stored against it.
+         */
+        slug: string;
+        name: string;
+        sortOrder?: number;
+        isActive?: boolean;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/categories';
+};
+
+export type SaveCategoryErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SaveCategoryError = SaveCategoryErrors[keyof SaveCategoryErrors];
+
+export type SaveCategoryResponses = {
+    /**
+     * The category as stored.
+     */
+    200: Category;
+};
+
+export type SaveCategoryResponse = SaveCategoryResponses[keyof SaveCategoryResponses];
+
+export type ListProductsForAdminData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/products';
+};
+
+export type ListProductsForAdminErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListProductsForAdminError = ListProductsForAdminErrors[keyof ListProductsForAdminErrors];
+
+export type ListProductsForAdminResponses = {
+    /**
+     * Every product.
+     */
+    200: Array<AdminProduct>;
+};
+
+export type ListProductsForAdminResponse = ListProductsForAdminResponses[keyof ListProductsForAdminResponses];
+
+export type SaveProductData = {
+    body: SaveProductRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/products';
+};
+
+export type SaveProductErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * That SKU code already belongs to another product.
+     */
+    409: Problem;
+};
+
+export type SaveProductError = SaveProductErrors[keyof SaveProductErrors];
+
+export type SaveProductResponses = {
+    /**
+     * The product as stored.
+     */
+    200: AdminProduct;
+};
+
+export type SaveProductResponse = SaveProductResponses[keyof SaveProductResponses];
+
+export type ListSellersForAdminData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/sellers';
+};
+
+export type ListSellersForAdminErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListSellersForAdminError = ListSellersForAdminErrors[keyof ListSellersForAdminErrors];
+
+export type ListSellersForAdminResponses = {
+    /**
+     * Every seller, newest first.
+     */
+    200: Array<AdminSeller>;
+};
+
+export type ListSellersForAdminResponse = ListSellersForAdminResponses[keyof ListSellersForAdminResponses];
+
+export type SetSellerCommissionData = {
+    body: {
+        /**
+         * Basis points. 250 is 2.5%; 0 is a rate too.
+         */
+        commissionBp: number;
+    };
+    path: {
+        sellerId: string;
+    };
+    query?: never;
+    url: '/v1/admin/sellers/{sellerId}/commission';
+};
+
+export type SetSellerCommissionErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SetSellerCommissionError = SetSellerCommissionErrors[keyof SetSellerCommissionErrors];
+
+export type SetSellerCommissionResponses = {
+    /**
+     * The seller, with the rate now on file.
+     */
+    200: {
+        id: string;
+        businessName: string;
+        commissionBp?: number | null;
+    };
+};
+
+export type SetSellerCommissionResponse = SetSellerCommissionResponses[keyof SetSellerCommissionResponses];
+
+export type OpenSupportTicketData = {
+    body: {
+        name: string;
+        email: string;
+        phone?: string;
+        category?: string;
+        priority?: 'standard' | 'urgent';
+        message: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/support/tickets';
+};
+
+export type OpenSupportTicketErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * Too many authentication attempts were made.
+     */
+    409: Problem;
+};
+
+export type OpenSupportTicketError = OpenSupportTicketErrors[keyof OpenSupportTicketErrors];
+
+export type OpenSupportTicketResponses = {
+    /**
+     * The ticket, with the reference to quote
+     */
+    201: SupportTicketReceipt;
+};
+
+export type OpenSupportTicketResponse = OpenSupportTicketResponses[keyof OpenSupportTicketResponses];
+
+export type ListSupportTicketsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/support-tickets';
+};
+
+export type ListSupportTicketsErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListSupportTicketsError = ListSupportTicketsErrors[keyof ListSupportTicketsErrors];
+
+export type ListSupportTicketsResponses = {
+    /**
+     * Tickets
+     */
+    200: Array<SupportTicket>;
+};
+
+export type ListSupportTicketsResponse = ListSupportTicketsResponses[keyof ListSupportTicketsResponses];
+
+export type RespondToSupportTicketData = {
+    body: {
+        status: 'answered' | 'closed';
+        note?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/support-tickets/{id}/respond';
+};
+
+export type RespondToSupportTicketErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type RespondToSupportTicketError = RespondToSupportTicketErrors[keyof RespondToSupportTicketErrors];
+
+export type RespondToSupportTicketResponses = {
+    /**
+     * The updated ticket
+     */
+    200: SupportTicketDecision;
+};
+
+export type RespondToSupportTicketResponse = RespondToSupportTicketResponses[keyof RespondToSupportTicketResponses];
+
+export type ListSellerApplicationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/seller-applications';
+};
+
+export type ListSellerApplicationsErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListSellerApplicationsError = ListSellerApplicationsErrors[keyof ListSellerApplicationsErrors];
+
+export type ListSellerApplicationsResponses = {
+    /**
+     * Applications, newest first
+     */
+    200: Array<SellerApplicationReview>;
+};
+
+export type ListSellerApplicationsResponse = ListSellerApplicationsResponses[keyof ListSellerApplicationsResponses];
+
+export type ReviewSellerApplicationData = {
+    body: {
+        decision: 'approved' | 'rejected' | 'more_info_required';
+        feedback?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/seller-applications/{id}/review';
+};
+
+export type ReviewSellerApplicationErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The agent is not currently eligible to withdraw — removed, blocked, globally paused, or below the minimum threshold.
+     */
+    409: Problem;
+};
+
+export type ReviewSellerApplicationError = ReviewSellerApplicationErrors[keyof ReviewSellerApplicationErrors];
+
+export type ReviewSellerApplicationResponses = {
+    /**
+     * The decided application
+     */
+    200: SellerApplicationDecision;
+};
+
+export type ReviewSellerApplicationResponse = ReviewSellerApplicationResponses[keyof ReviewSellerApplicationResponses];
+
+export type ListAdminUsersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        q?: string;
+        role?: 'buyer' | 'agent' | 'admin';
+    };
+    url: '/v1/admin/users';
+};
+
+export type ListAdminUsersErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListAdminUsersError = ListAdminUsersErrors[keyof ListAdminUsersErrors];
+
+export type ListAdminUsersResponses = {
+    /**
+     * Accounts, newest first
+     */
+    200: Array<AdminUser>;
+};
+
+export type ListAdminUsersResponse = ListAdminUsersResponses[keyof ListAdminUsersResponses];
+
+export type SetUserDisabledData = {
+    body: {
+        isDisabled: boolean;
+    };
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/v1/admin/users/{userId}/disabled';
+};
+
+export type SetUserDisabledErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The agent is not currently eligible to withdraw — removed, blocked, globally paused, or below the minimum threshold.
+     */
+    409: Problem;
+};
+
+export type SetUserDisabledError = SetUserDisabledErrors[keyof SetUserDisabledErrors];
+
+export type SetUserDisabledResponses = {
+    /**
+     * The account's new state
+     */
+    200: {
+        id: string;
+        disabledAt: string | null;
+    };
+};
+
+export type SetUserDisabledResponse = SetUserDisabledResponses[keyof SetUserDisabledResponses];
+
+export type GetAdminLedgerData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/ledger';
+};
+
+export type GetAdminLedgerErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type GetAdminLedgerError = GetAdminLedgerErrors[keyof GetAdminLedgerErrors];
+
+export type GetAdminLedgerResponses = {
+    /**
+     * The financial ledger
+     */
+    200: AdminLedger;
+};
+
+export type GetAdminLedgerResponse = GetAdminLedgerResponses[keyof GetAdminLedgerResponses];
+
+export type GetAdminPremiumData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/premium';
+};
+
+export type GetAdminPremiumErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type GetAdminPremiumError = GetAdminPremiumErrors[keyof GetAdminPremiumErrors];
+
+export type GetAdminPremiumResponses = {
+    /**
+     * Membership settings
+     */
+    200: AdminPremium;
+};
+
+export type GetAdminPremiumResponse = GetAdminPremiumResponses[keyof GetAdminPremiumResponses];
+
+export type SetAdminPremiumData = {
+    body: {
+        isEnabled: boolean;
+        pricePaise: number;
+        freeTrialMonths?: number;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/premium';
+};
+
+export type SetAdminPremiumErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SetAdminPremiumError = SetAdminPremiumErrors[keyof SetAdminPremiumErrors];
+
+export type SetAdminPremiumResponses = {
+    /**
+     * The saved settings
+     */
+    200: AdminPremium;
+};
+
+export type SetAdminPremiumResponse = SetAdminPremiumResponses[keyof SetAdminPremiumResponses];
+
+export type ListDeliveryAreasData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/delivery-areas';
+};
+
+export type ListDeliveryAreasErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListDeliveryAreasError = ListDeliveryAreasErrors[keyof ListDeliveryAreasErrors];
+
+export type ListDeliveryAreasResponses = {
+    /**
+     * Delivery areas, by state then district
+     */
+    200: Array<DeliveryArea>;
+};
+
+export type ListDeliveryAreasResponse = ListDeliveryAreasResponses[keyof ListDeliveryAreasResponses];
+
+export type ClearDeliveryAreaData = {
+    body?: never;
+    path: {
+        pincode: string;
+    };
+    query?: never;
+    url: '/v1/admin/delivery-areas/{pincode}';
+};
+
+export type ClearDeliveryAreaErrors = {
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ClearDeliveryAreaError = ClearDeliveryAreaErrors[keyof ClearDeliveryAreaErrors];
+
+export type ClearDeliveryAreaResponses = {
+    /**
+     * Removed
+     */
+    204: void;
+};
+
+export type ClearDeliveryAreaResponse = ClearDeliveryAreaResponses[keyof ClearDeliveryAreaResponses];
+
+export type SetDeliveryAreaData = {
+    body: {
+        baseFeePaise: number;
+        freeAbovePaise?: number | null;
+        isServiceable: boolean;
+    };
+    path: {
+        pincode: string;
+    };
+    query?: never;
+    url: '/v1/admin/delivery-areas/{pincode}';
+};
+
+export type SetDeliveryAreaErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type SetDeliveryAreaError = SetDeliveryAreaErrors[keyof SetDeliveryAreaErrors];
+
+export type SetDeliveryAreaResponses = {
+    /**
+     * The saved delivery area
+     */
+    200: DeliveryArea;
+};
+
+export type SetDeliveryAreaResponse = SetDeliveryAreaResponses[keyof SetDeliveryAreaResponses];
+
+export type GetKycQueueData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/kyc-queue';
+};
+
+export type GetKycQueueErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type GetKycQueueError = GetKycQueueErrors[keyof GetKycQueueErrors];
+
+export type GetKycQueueResponses = {
+    /**
+     * Applications awaiting review, oldest first.
+     */
+    200: Array<KycApplication>;
+};
+
+export type GetKycQueueResponse = GetKycQueueResponses[keyof GetKycQueueResponses];
+
 export type SuggestPlacesData = {
     body?: never;
     path?: never;
@@ -1208,13 +2940,27 @@ export type LookupPincodeResponse = LookupPincodeResponses[keyof LookupPincodeRe
 export type ListSkusData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * The buyer's delivery pincode.
+         */
+        pincode?: string;
+    };
     url: '/v1/catalogue/skus';
 };
 
+export type ListSkusErrors = {
+    /**
+     * The pincode is not a pincode.
+     */
+    400: Problem;
+};
+
+export type ListSkusError = ListSkusErrors[keyof ListSkusErrors];
+
 export type ListSkusResponses = {
     /**
-     * Every active SKU.
+     * Every offer that can reach this pincode.
      */
     200: Array<Sku>;
 };
@@ -1278,6 +3024,74 @@ export type PlaceOrderResponses = {
 };
 
 export type PlaceOrderResponse = PlaceOrderResponses[keyof PlaceOrderResponses];
+
+export type StartOrderPaymentData = {
+    body?: never;
+    path: {
+        orderCode: string;
+    };
+    query?: never;
+    url: '/v1/orders/{orderCode}/payment';
+};
+
+export type StartOrderPaymentErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * Online payment is not configured yet; collect on delivery instead.
+     */
+    409: Problem;
+};
+
+export type StartOrderPaymentError = StartOrderPaymentErrors[keyof StartOrderPaymentErrors];
+
+export type StartOrderPaymentResponses = {
+    /**
+     * What the checkout widget needs to open.
+     */
+    200: PaymentIntent;
+};
+
+export type StartOrderPaymentResponse = StartOrderPaymentResponses[keyof StartOrderPaymentResponses];
+
+export type ConfirmOrderPaymentData = {
+    body: ConfirmPaymentRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/orders/payment/confirm';
+};
+
+export type ConfirmOrderPaymentErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * Razorpay's signature did not check out, so nothing was marked paid.
+     */
+    402: Problem;
+};
+
+export type ConfirmOrderPaymentError = ConfirmOrderPaymentErrors[keyof ConfirmOrderPaymentErrors];
+
+export type ConfirmOrderPaymentResponses = {
+    /**
+     * The order, now paid.
+     */
+    200: Order;
+};
+
+export type ConfirmOrderPaymentResponse = ConfirmOrderPaymentResponses[keyof ConfirmOrderPaymentResponses];
 
 export type GetMyOrderData = {
     body?: never;
