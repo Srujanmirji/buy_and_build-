@@ -76,7 +76,7 @@ edit. Not for prices, not for categories, and not as a direct import.
 ## Imported, 2026-09-08 — 602 products, all inactive
 
 A fourth workbook arrived — *Competitor Products & Price Range Master Database.xlsx*,
-2,008 rows, larger than C and differently shaped. **602 product names from it are now in
+2,008 rows, larger than C and differently shaped. **601 product names from it are now in
 `catalogue.skus`, every one with `is_active = false`**, so the client can review them in
 the admin Products screen instead of starting from a blank page. Nothing reaches a
 shopper until he activates it.
@@ -110,15 +110,33 @@ active.
 
 - **Prices were inside product names** — `JSW One Fe550 TMT Rebar 16mm Bundle
   (₹54,200/MT)`. That is the figure workbook B contradicts and the cited page does not
-  show. Stripped from all 602.
+  show. Stripped from all of them — and from the `unit` column too, which held
+  `₹54,900 / mt` rather than `mt` on 69 rows.
 - **Their `Category` column files TMT rebar under "Building Materials"**, which put
   steel in the cement bucket. Category is now derived from the product name, with their
   column as a fallback only.
 
+### Three defects found on first inspection, and fixed
+
+Reviewing the loaded rows caught what the extraction missed:
+
+- **69 units were price strings** — `₹ / tin`, `₹54,900 / mt`. The money is stripped;
+  the unit remains.
+- **An angle grinder and an angle valve were filed as steel**, because "angle" also
+  names a steel section. Moved to hardware and plumbing.
+- **One row was a service** — "Full-Stack Home Interior Design & Fitout", priced
+  `₹4.5 lakhs starting 2bhk`. Deleted. 602 became 601.
+
+Worth knowing why they surfaced: the counts all looked right, and the defects were
+only visible when somebody read the actual rows.
+
 ### What still needs a human
 
 - **82 rows have no brand.** They carry `Unbranded`, which is a to-do, not a fact.
-- **GST is right for cement only.** 70 cement rows are 2800; the other 532 sit on the
+- **Units are spelled three ways.** `sqft` (26), `sft` (17) and more are the same
+  unit; `ton` (24) and `mt` (67) are not, and which one steel is sold in is a real
+  decision, not a typo to fix.
+- **GST is right for cement only.** 70 cement rows are 2800; the other 531 sit on the
   1800 default because nobody has confirmed the real rates. See the open GST item in
   the root `TASKS.md` — this import makes it urgent rather than theoretical.
 - **Some survivors are not sellable products.** "Caustic Soda" and "Bitumen VG-30"
