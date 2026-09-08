@@ -132,6 +132,20 @@ export const orders = ordersSchema.table(
      * instructions and nobody acknowledged anything, so a later claim rests
      * entirely on one photograph taken by our own driver.
      */
+    /**
+     * When the seller's share may be paid out. Null until delivered.
+     *
+     * Stamped at delivery from the hold period then in force, rather than
+     * worked out when somebody asks. If it were derived, lengthening the hold
+     * from three days to five would make money that was already payable
+     * un-payable again — the same reason an order line snapshots its
+     * commission rate instead of reading today's.
+     *
+     * It lives here rather than on the ledger entry because that table is
+     * append-only: a row there cannot be given a date it did not have when it
+     * was written.
+     */
+    payoutReleaseAt: timestamp('payout_release_at', { withTimezone: true }),
     deliveryConfirmation: deliveryConfirmation('delivery_confirmation'),
 
     placedAt: timestamp('placed_at', { withTimezone: true }).notNull().defaultNow(),

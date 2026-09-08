@@ -797,6 +797,57 @@ export const zSetGstRequest = z.object({
     description: 'Exactly one of `category` or `ids`. Both absent would mean the whole catalogue, which is not an operation this offers.'
 });
 
+export const zPayoutSettings = z.object({
+    holdDays: z.int().gte(0).lte(90).register(z.globalRegistry, {
+        description: 'Days from **delivery** until the seller\'s share may leave. Measured from delivery rather than payment: on a five-day delivery a hold counted from payment would expire before the customer had the goods. Zero means release on delivery.'
+    })
+});
+
+/**
+ * All amounts are integer paise.
+ */
+export const zSellerBalance = z.object({
+    sellerId: z.uuid(),
+    sellerName: z.string(),
+    awaitingDeliveryPaise: z.int().register(z.globalRegistry, {
+        description: 'Paid for, not yet delivered. The clock has not started.'
+    }),
+    heldPaise: z.int().register(z.globalRegistry, {
+        description: 'Delivered, still inside the damage window.'
+    }),
+    releasablePaise: z.int().register(z.globalRegistry, {
+        description: 'The window has closed. This may be sent.'
+    }),
+    paidOutPaise: z.int().register(z.globalRegistry, {
+        description: 'Already sent, as a positive number.'
+    }),
+    adjustmentPaise: z.int().register(z.globalRegistry, {
+        description: 'Corrections made by hand. Either sign.'
+    }),
+    owedNowPaise: z.int().register(z.globalRegistry, {
+        description: 'Payable right now — releasable, less paid out, plus corrections.'
+    })
+}).register(z.globalRegistry, {
+    description: 'All amounts are integer paise.'
+});
+
+export const zPayoutDue = z.object({
+    orderCode: z.string(),
+    sellerId: z.uuid(),
+    sellerName: z.string(),
+    amountPaise: z.int().register(z.globalRegistry, {
+        description: 'The seller\'s share'
+    }),
+    grossPaise: z.int().register(z.globalRegistry, {
+        description: 'What the customer paid.'
+    }),
+    commissionPaise: z.int().register(z.globalRegistry, {
+        description: 'What the platform kept.'
+    }),
+    deliveredAt: z.iso.datetime().nullish(),
+    releaseAt: z.iso.datetime().nullish()
+});
+
 /**
  * A product as the admin sees it, retired ones included.
  */
@@ -1432,6 +1483,32 @@ export const zSetGstForProductsResponse = z.object({
     updated: z.int()
 }).register(z.globalRegistry, {
     description: 'How many products changed.'
+});
+
+/**
+ * The hold period.
+ */
+export const zGetPayoutSettingsResponse = zPayoutSettings;
+
+export const zSetPayoutHoldDaysBody = zPayoutSettings;
+
+/**
+ * The saved hold period.
+ */
+export const zSetPayoutHoldDaysResponse = zPayoutSettings;
+
+/**
+ * One row per seller who has ever sold anything.
+ */
+export const zListSellerBalancesResponse = z.array(zSellerBalance).register(z.globalRegistry, {
+    description: 'One row per seller who has ever sold anything.'
+});
+
+/**
+ * Orders past their release date.
+ */
+export const zListPayoutsDueResponse = z.array(zPayoutDue).register(z.globalRegistry, {
+    description: 'Orders past their release date.'
 });
 
 /**

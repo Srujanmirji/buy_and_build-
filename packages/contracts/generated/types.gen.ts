@@ -751,6 +751,65 @@ export type SetGstRequest = {
     ids?: Array<string>;
 };
 
+export type PayoutSettings = {
+    /**
+     * Days from **delivery** until the seller's share may leave. Measured from delivery rather than payment: on a five-day delivery a hold counted from payment would expire before the customer had the goods. Zero means release on delivery.
+     */
+    holdDays: number;
+};
+
+/**
+ * All amounts are integer paise.
+ */
+export type SellerBalance = {
+    sellerId: string;
+    sellerName: string;
+    /**
+     * Paid for, not yet delivered. The clock has not started.
+     */
+    awaitingDeliveryPaise: number;
+    /**
+     * Delivered, still inside the damage window.
+     */
+    heldPaise: number;
+    /**
+     * The window has closed. This may be sent.
+     */
+    releasablePaise: number;
+    /**
+     * Already sent, as a positive number.
+     */
+    paidOutPaise: number;
+    /**
+     * Corrections made by hand. Either sign.
+     */
+    adjustmentPaise: number;
+    /**
+     * Payable right now — releasable, less paid out, plus corrections.
+     */
+    owedNowPaise: number;
+};
+
+export type PayoutDue = {
+    orderCode: string;
+    sellerId: string;
+    sellerName: string;
+    /**
+     * The seller's share
+     */
+    amountPaise: number;
+    /**
+     * What the customer paid.
+     */
+    grossPaise: number;
+    /**
+     * What the platform kept.
+     */
+    commissionPaise: number;
+    deliveredAt?: string | null;
+    releaseAt?: string | null;
+};
+
 /**
  * One page of products, with the totals the screen needs to say what it is showing.
  */
@@ -2312,6 +2371,110 @@ export type SetGstForProductsResponses = {
 };
 
 export type SetGstForProductsResponse = SetGstForProductsResponses[keyof SetGstForProductsResponses];
+
+export type GetPayoutSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/payouts/settings';
+};
+
+export type GetPayoutSettingsErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type GetPayoutSettingsError = GetPayoutSettingsErrors[keyof GetPayoutSettingsErrors];
+
+export type GetPayoutSettingsResponses = {
+    /**
+     * The hold period.
+     */
+    200: PayoutSettings;
+};
+
+export type GetPayoutSettingsResponse = GetPayoutSettingsResponses[keyof GetPayoutSettingsResponses];
+
+export type SetPayoutHoldDaysData = {
+    body: PayoutSettings;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/payouts/settings';
+};
+
+export type SetPayoutHoldDaysErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SetPayoutHoldDaysError = SetPayoutHoldDaysErrors[keyof SetPayoutHoldDaysErrors];
+
+export type SetPayoutHoldDaysResponses = {
+    /**
+     * The saved hold period.
+     */
+    200: PayoutSettings;
+};
+
+export type SetPayoutHoldDaysResponse = SetPayoutHoldDaysResponses[keyof SetPayoutHoldDaysResponses];
+
+export type ListSellerBalancesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/payouts/balances';
+};
+
+export type ListSellerBalancesErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListSellerBalancesError = ListSellerBalancesErrors[keyof ListSellerBalancesErrors];
+
+export type ListSellerBalancesResponses = {
+    /**
+     * One row per seller who has ever sold anything.
+     */
+    200: Array<SellerBalance>;
+};
+
+export type ListSellerBalancesResponse = ListSellerBalancesResponses[keyof ListSellerBalancesResponses];
+
+export type ListPayoutsDueData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/payouts/due';
+};
+
+export type ListPayoutsDueErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListPayoutsDueError = ListPayoutsDueErrors[keyof ListPayoutsDueErrors];
+
+export type ListPayoutsDueResponses = {
+    /**
+     * Orders past their release date.
+     */
+    200: Array<PayoutDue>;
+};
+
+export type ListPayoutsDueResponse = ListPayoutsDueResponses[keyof ListPayoutsDueResponses];
 
 export type ListCategoriesForAdminData = {
     body?: never;

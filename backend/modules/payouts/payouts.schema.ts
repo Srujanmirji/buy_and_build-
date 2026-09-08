@@ -1,5 +1,15 @@
 import { sql } from 'drizzle-orm';
-import { bigint, check, index, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  bigint,
+  boolean,
+  check,
+  index,
+  pgSchema,
+  smallint,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 import { orders } from '../orders/orders.schema.js';
 import { sellers, users } from '../identity/identity.schema.js';
@@ -95,5 +105,43 @@ export const ledgerEntries = payoutsSchema.table(
     ),
     index('payouts_by_seller_idx').on(table.sellerId, table.createdAt.desc()),
     index('payouts_by_order_idx').on(table.orderId),
+  ],
+);
+
+
+/**
+ * How long the platform holds a seller's money after delivery.
+ *
+ * One row, the same shape as `referral.settings` and `premium.settings`: `id`
+ * is a boolean fixed true by a CHECK, so a second row cannot exist and "the
+ * settings" is always this row.
+ *
+ * A setting rather than a constant because the client had not decided between
+ * two days and three, and the work could not wait for him — a hardcoded number
+ * would mean a deploy to change his mind, and nothing else here needs one.
+ *
+ * Changing it moves **future** deliveries only. Each delivery stamps its own
+ * release date, for the same reason an order line snapshots its commission
+ * rate: money already promised for a date must not move because somebody
+ * edited a setting afterwards.
+ */
+export const settings = payoutsSchema.table(
+  'settings',
+  {
+    id: boolean('id').default(true).primaryKey(),
+    /**
+     * Days from delivery until the seller's share may be paid out.
+     *
+     * Zero is allowed and means release on delivery — a real choice, not a
+     * mistake, for a seller trusted enough to skip the damage window.
+     */
+    holdDays: smallint('hold_days').notNull().default(3),
+    updatedBy: uuid('updated_by').references(() => users.id),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check('payouts_settings_id_check', sql`${table.id}`),
+    // A hold longer than a season is somebody having typed 300 for 30.
+    check('payouts_settings_hold_days_check', sql`${table.holdDays} between 0 and 90`),
   ],
 );

@@ -1308,6 +1308,77 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /v1/admin/payouts/settings:
+    get:
+      operationId: getPayoutSettings
+      summary: How long a seller's money is held after delivery
+      tags: [admin]
+      security: [{ sessionCookie: [] }, { bearerAuth: [] }]
+      responses:
+        '200':
+          description: The hold period.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PayoutSettings' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: setPayoutHoldDays
+      summary: Change the hold period
+      description: >-
+        Applies to deliveries from here on. Anything already delivered keeps the
+        release date it was stamped with — a seller told his money arrives on
+        Thursday must not find it moved because a setting changed on Wednesday.
+      tags: [admin]
+      security: [{ sessionCookie: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PayoutSettings' }
+      responses:
+        '200':
+          description: The saved hold period.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PayoutSettings' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /v1/admin/payouts/balances:
+    get:
+      operationId: listSellerBalances
+      summary: What every seller is owed, split by whether it can be paid yet
+      tags: [admin]
+      security: [{ sessionCookie: [] }, { bearerAuth: [] }]
+      responses:
+        '200':
+          description: One row per seller who has ever sold anything.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/SellerBalance' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /v1/admin/payouts/due:
+    get:
+      operationId: listPayoutsDue
+      summary: Orders whose hold has expired
+      description: >-
+        The list somebody works from when settling up by hand, which is how this
+        happens until RazorpayX is live.
+      tags: [admin]
+      security: [{ sessionCookie: [] }, { bearerAuth: [] }]
+      responses:
+        '200':
+          description: Orders past their release date.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PayoutDue' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
   /v1/admin/categories:
     get:
       operationId: listCategoriesForAdmin
@@ -3667,6 +3738,64 @@ components:
           type: array
           maxItems: 500
           items: { type: string, format: uuid }
+
+    PayoutSettings:
+      type: object
+      additionalProperties: false
+      required: [holdDays]
+      properties:
+        holdDays:
+          type: integer
+          minimum: 0
+          maximum: 90
+          description: >-
+            Days from **delivery** until the seller's share may leave. Measured
+            from delivery rather than payment: on a five-day delivery a hold
+            counted from payment would expire before the customer had the goods.
+            Zero means release on delivery.
+
+    SellerBalance:
+      type: object
+      additionalProperties: false
+      description: All amounts are integer paise.
+      required:
+        [sellerId, sellerName, awaitingDeliveryPaise, heldPaise, releasablePaise,
+         paidOutPaise, adjustmentPaise, owedNowPaise]
+      properties:
+        sellerId: { type: string, format: uuid }
+        sellerName: { type: string }
+        awaitingDeliveryPaise:
+          type: integer
+          description: Paid for, not yet delivered. The clock has not started.
+        heldPaise:
+          type: integer
+          description: Delivered, still inside the damage window.
+        releasablePaise:
+          type: integer
+          description: The window has closed. This may be sent.
+        paidOutPaise:
+          type: integer
+          description: Already sent, as a positive number.
+        adjustmentPaise:
+          type: integer
+          description: Corrections made by hand. Either sign.
+        owedNowPaise:
+          type: integer
+          description: Payable right now — releasable, less paid out, plus corrections.
+
+    PayoutDue:
+      type: object
+      additionalProperties: false
+      required: [orderCode, sellerId, sellerName, amountPaise, grossPaise, commissionPaise]
+      properties:
+        orderCode: { type: string }
+        sellerId: { type: string, format: uuid }
+        sellerName: { type: string }
+        amountPaise: { type: integer, description: The seller's share, in paise. }
+        grossPaise: { type: integer, description: What the customer paid. }
+        commissionPaise: { type: integer, description: What the platform kept. }
+        deliveredAt: { type: string, format: date-time, nullable: true }
+        releaseAt: { type: string, format: date-time, nullable: true }
 
     AdminProductPage:
       type: object

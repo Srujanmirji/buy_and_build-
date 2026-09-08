@@ -13,6 +13,17 @@ type Repository = Pick<
   'deliver' | 'dispatch' | 'findForDriver' | 'listForDriver'
 >;
 
+/**
+ * How long the seller's money is held after this delivery.
+ *
+ * Read at the moment of delivery rather than injected as a number, so a change
+ * to the setting takes effect on the next delivery without a restart — and so
+ * deliveries already recorded keep the date they were given.
+ */
+interface HoldPeriod {
+  holdDays(): Promise<number>;
+}
+
 interface Driver {
   id: string;
   role: string;
@@ -38,7 +49,10 @@ function newDeliveryCode(): string {
  * cannot start until the goods arrive.
  */
 export class DeliveryService {
-  constructor(private readonly repository: Repository) {}
+  constructor(
+    private readonly repository: Repository,
+    private readonly payouts: HoldPeriod,
+  ) {}
 
   /**
    * Being signed in is not being a driver.
@@ -131,6 +145,7 @@ export class DeliveryService {
       orderCode,
       user.id,
       withoutCode ? 'photo' : 'otp',
+      await this.payouts.holdDays(),
     );
 
     // Scoped to this driver, so a matching code from somebody else's phone

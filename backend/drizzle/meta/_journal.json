@@ -148,6 +148,13 @@
       "when": 1788724183760,
       "tag": "0020_delivery",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1788848545756,
+      "tag": "0021_slippery_luckman",
+      "breakpoints": true
     }
   ]
 }

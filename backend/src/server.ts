@@ -14,6 +14,8 @@ import { createEstateRouter } from '../modules/estate/estate.routes.js';
 import { createGeoRouter } from '../modules/geo/geo.routes.js';
 import { createAdminRouter } from '../modules/admin/admin.routes.js';
 import { DeliveryRepository } from '../modules/delivery/delivery.repository.js';
+import { PayoutsRepository } from '../modules/payouts/payouts.repository.js';
+import { PayoutsService } from '../modules/payouts/payouts.service.js';
 import { DeliveryService } from '../modules/delivery/delivery.service.js';
 import { createDeliveryRouter } from '../modules/delivery/delivery.routes.js';
 import { CatalogueRepository } from '../modules/catalogue/catalogue.repository.js';
@@ -118,6 +120,10 @@ const premiumService = new PremiumService(new PremiumRepository(database));
 
 const catalogueService = new CatalogueService(new CatalogueRepository(database));
 
+// Shared: delivery reads the hold period to stamp a release date, and the
+// admin console reads and sets it. One source, so they cannot disagree.
+const payoutsRepository = new PayoutsRepository(database);
+
 const ordersRouter = createOrdersRouter(
   new OrdersService(new OrdersRepository(database), geoRepository),
   identityService,
@@ -149,13 +155,14 @@ createApp(
     sellerService,
     supportService,
     catalogueService,
+    new PayoutsService(payoutsRepository),
   ),
   createPremiumRouter(premiumService, identityService),
   createRevealsRouter(new RevealsService(new RevealsRepository(database)), identityService),
   createSellerRouter(sellerService, identityService),
   createSupportRouter(supportService, identityService),
   createDeliveryRouter(
-    new DeliveryService(new DeliveryRepository(database)),
+    new DeliveryService(new DeliveryRepository(database), payoutsRepository),
     identityService,
   ),
 ).listen(

@@ -12,10 +12,16 @@ import {
   zKycApplication,
   zAdminSeller,
   zAdminProduct,
+  zPayoutDue,
+  zPayoutSettings,
+  zSellerBalance,
   zAdminProductPage,
   zCategory,
 } from '@buybuild/contracts/schemas';
 import type {
+  PayoutDue,
+  PayoutSettings,
+  SellerBalance,
   AdminProductPage,
   SetGstRequest,
   AdminProduct,
@@ -379,6 +385,56 @@ export async function saveProduct(input: SaveProductRequest): Promise<AdminProdu
   if (!response.ok) throw await problemFrom(response, 'Could not save the product.');
 
   const parsed = zAdminProduct.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+
+/**
+ * How long a seller's money is held after delivery.
+ *
+ * A setting rather than a constant because the client had not decided between
+ * two days and three, and hold-and-release could not wait for him.
+ */
+export async function fetchPayoutSettings(): Promise<PayoutSettings> {
+  const response = await fetch('/v1/admin/payouts/settings', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load the payout settings.');
+
+  const parsed = zPayoutSettings.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export async function savePayoutHoldDays(holdDays: number): Promise<PayoutSettings> {
+  const response = await fetch('/v1/admin/payouts/settings', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ holdDays }),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not change the hold period.');
+
+  const parsed = zPayoutSettings.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** What every seller is owed, split by whether it can be paid yet. */
+export async function fetchSellerBalances(): Promise<SellerBalance[]> {
+  const response = await fetch('/v1/admin/payouts/balances', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load seller balances.');
+
+  const parsed = zSellerBalance.array().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** The orders somebody works from when settling up by hand. */
+export async function fetchPayoutsDue(): Promise<PayoutDue[]> {
+  const response = await fetch('/v1/admin/payouts/due', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load what is due.');
+
+  const parsed = zPayoutDue.array().safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
 }

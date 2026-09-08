@@ -499,7 +499,7 @@ missing and one of them decides whether money can move at all.
       there to load** — the client's words, "his negligence". The ledger's
       adjustment entry already demands a reason, which is what makes a charge
       like this defensible to the seller afterwards.
-- [ ] 12.7 Hold and release. The whole payment is held from the moment it is
+- [x] 12.7 Hold and release. The whole payment is held from the moment it is
       taken. When the window closes — 2 or 3 days from **delivery**, not from
       payment, and not yet fixed — the seller's share and the platform's
       commission are released together. `payouts.ledger_entries` records what is

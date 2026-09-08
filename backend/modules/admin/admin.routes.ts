@@ -6,6 +6,7 @@ import { BadRequestError, ConflictError, NotFoundError } from '../../src/http/ap
 import { startOfMonth } from '../../src/time/month.js';
 import type { GeoRepository } from '../geo/geo.repository.js';
 import type { PremiumService } from '../premium/premium.service.js';
+import type { PayoutsService } from '../payouts/payouts.service.js';
 import type { CatalogueService } from '../catalogue/catalogue.service.js';
 import type { SellerService } from '../seller/seller.service.js';
 import type { SupportService } from '../support/support.service.js';
@@ -16,6 +17,8 @@ type Catalogue = Pick<
   CatalogueService,
   'allCategories' | 'products' | 'saveCategory' | 'saveProduct' | 'setGst'
 >;
+
+type Payouts = Pick<PayoutsService, 'balances' | 'due' | 'setHoldDays' | 'settings'>;
 
 type Geo = Pick<
   GeoRepository,
@@ -64,6 +67,7 @@ export function createAdminRouter(
   seller: Pick<SellerService, 'listForReview' | 'listSellers' | 'review' | 'setCommission'>,
   support: Pick<SupportService, 'listForReview' | 'respond'>,
   catalogue: Catalogue,
+  payouts: Payouts,
 ): Router {
   const router = Router();
 
@@ -215,6 +219,48 @@ export function createAdminRouter(
     });
 
     response.status(200).json(saved);
+  });
+
+  /**
+   * How long a seller's money is held after delivery, and what is owed.
+   *
+   * The client had not decided between two and three days, so it is a setting
+   * rather than a constant — otherwise the whole of hold-and-release waits on
+   * one answer, and no seller can ever be paid.
+   */
+  router.get('/payouts/settings', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await payouts.settings());
+  });
+
+  router.post('/payouts/settings', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const saved = await payouts.setHoldDays(request.body, admin.id);
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'payouts.hold_days_set',
+      subjectType: 'settings',
+      subjectId: 'payouts',
+      // Recorded because it decides when every future seller gets paid, and
+      // "why did this one release on the fifth" needs an answer later.
+      detail: { holdDays: saved.holdDays },
+    });
+
+    response.status(200).json(saved);
+  });
+
+  router.get('/payouts/balances', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await payouts.balances());
+  });
+
+  router.get('/payouts/due', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await payouts.due());
   });
 
   router.get('/products', async (request, response) => {
