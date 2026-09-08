@@ -1,0 +1,603 @@
+name,brand,category,unit,specification,seen_on,their_category
+Aris Certified M25 Design Mix Concrete (Transit Mixer Dispatch),,cement,Cubic Meter (m³),28-day strength 25 MPa Slump 120-150mm 20mm aggregate Transit Mixer,BuildersMART,Ready-Mix Concrete
+Bitumen VG-30,,cement,MT,VG-30,ArisInfra,Bulk Commodities
+Bitumen VG-40,,cement,MT,VG-40,ArisInfra,Bulk Commodities
+Caustic Soda,,cement,MT,0.995,ArisInfra,Bulk Commodities
+Cement Grey,,cement,Sqft,600x600,OfBusiness,Tiles
+Dense Soda Ash,,cement,MT,0.992,ArisInfra,Bulk Commodities
+Furnace Oil,,cement,KL,180CST,ArisInfra,Bulk Commodities
+Grey Aggregate,,cement,Sqft,800x800,OfBusiness,Tiles
+HDPE Blow,,cement,MT,B56003,Infra.Market,Bulk Commodities
+LLDPE Film,,cement,MT,010F18A,ArisInfra,Bulk Commodities
+Light Diesel Oil,,cement,KL,LDO,ArisInfra,Bulk Commodities
+Natural Stone & Pavers,,cement,Sq. Ft.,Standard,BuildersMART,Building Materials
+PP Raffia,,cement,MT,H030SG,ArisInfra,Bulk Commodities
+PVC Resin K-67,,cement,MT,K-67,Infra.Market,Bulk Commodities
+UltraTech 53 Grade OPC Cement (50 Kg Bag),,cement,Bags (50 Kg),Compressive strength 53 MPa Setting time 30 min IS 269,BuildersMART,Civil Materials
+Ultratech Aerocons AAC Block 600x200x150mm,,cement,Cubic Meter / Pieces,Size 600x200x150mm Density 600kg/m³ Compressive strength 4MPa,Go Buildmart,Walling Solutions
+ACC Concrete Plus 53 Grade,ACC Cement,cement,Bag,,BuildersMART,Cement & Binders
+ACC Suraksha Power Cement,ACC Cement,cement,Bag,,BuildersMART,Cement & Binders
+Wet Mix Macadam (WMM Base),Aggregate,cement,₹ / Ton,Graded premixed sub-base aggregate for roadworks,BuildersMART,Civil & Structural Supplies
+Alagar Super Plast Gypsum Plaster 25kg,Alagar,cement,Bag,,HomeRun,Cement & Binders
+Ambuja PPC Cement 50kg,Ambuja,cement,Bag,,BuildersMART,Cement & Binders
+Anjani OPC 53 Grade Cement,Anjani,cement,Bag,,BuildersMART,Cement & Binders
+AAC Blocks,Aris,cement,m3,Grade 1,UnlockCivil,Bulk Commodities
+WMM Road Base,Aris,cement,Ton,Standard,UnlockCivil,Bulk Commodities
+RDC M10,Aris/RDC,cement,m3,M10,ArisInfra,Bulk Commodities
+RDC M15,Aris/RDC,cement,m3,M15,JSW One MSME,Bulk Commodities
+RDC M20,Aris/RDC,cement,m3,M20,JSW One MSME,Bulk Commodities
+RDC M30,Aris/RDC,cement,m3,M30,JSW One MSME,Bulk Commodities
+RDC M35,Aris/RDC,cement,m3,M35,JSW One MSME,Bulk Commodities
+RDC M40,Aris/RDC,cement,m3,M40,JSW One MSME,Bulk Commodities
+Damp Block,Asian Paints,cement,Tin,20L,BuildersMART,Paints
+Bharati Gold Cement,Bharathi Cement,cement,Bag,,BuildersMART,Cement & Binders
+Birla A1 StrongCrete,Birla A1,cement,Bag,,BuildersMART,Cement & Binders
+Birla White Cement 1kg Pack,Birla White,cement,Pack,,HomeRun,Cement & Binders
+CCI OPC Cement 50kg,CCI,cement,Bag,,BuildersMART,Cement & Binders
+CCI PPC Blended Cement,CCI,cement,Bag,,BuildersMART,Cement & Binders
+Chettinad OPC 53 Grade Cement,Chettinad,cement,Bag,,BuildersMART,Cement & Binders
+Deccan OPC 53 Grade Cement,Deccan Cements,cement,Bag,,BuildersMART,Cement & Binders
+Coromandel King PPC Cement,India Cements,cement,Bag,,BuildersMART,Cement & Binders
+JK White Cement 50kg,JK Cement Ltd,cement,₹ / Bag,Grade 1 high whiteness decorative Portland cement,BuildersMART,Cement & Binders
+JSW OPC 43 Grade Cement,JSW Cement,cement,Bag,,BuildersMART,Cement & Binders
+JSW PPC Cement 50kg,JSW Cement,cement,Bag,,BuildersMART,Cement & Binders
+Standard Packed Bitumen IS 8887:2018 RS-1,JSW One Industrial,cement,₹ / MT,Rapid-setting bitumen emulsion for road tack coat,JSW One MSME,Civil & Structural Supplies
+MP Birla Ultimate Cement PPC,MP Birla,cement,Bag,,BuildersMART,Cement & Binders
+Maha PSC Slag Cement,Maha Cement,cement,Bag,,BuildersMART,Cement & Binders
+Maha Solid HD+ Cement,Maha Cement,cement,Bag,,BuildersMART,Cement & Binders
+Nagarjuna OPC 53 Grade,Nagarjuna,cement,Bag,,BuildersMART,Cement & Binders
+Nagarjuna PPC 43 Grade,Nagarjuna,cement,Bag,,BuildersMART,Cement & Binders
+Generic Blue Metal Aggregate 20mm,Natural Material,cement,₹ / Ton,20mm graded granite crushed stone for RCC,BuildersMART,Civil & Structural Supplies
+Generic Blue Metal Aggregate 25mm,Natural Material,cement,₹ / Ton,25mm structural concrete aggregate,BuildersMART,Civil & Structural Supplies
+Generic Blue Metal Aggregate 40mm,Natural Material,cement,₹ / Ton,40mm coarse crushed aggregate for mass concrete & PCC,BuildersMART,Civil & Structural Supplies
+Generic Blue Metal Aggregate 60mm,Natural Material,cement,₹ / Ton,60mm heavy foundation and sub-base aggregate,BuildersMART,Civil & Structural Supplies
+Non-Refined River Sand,Natural Material,cement,₹ / Ton,Raw river bed masonry construction sand,BuildersMART,Civil & Structural Supplies
+Pit Sand,Natural Material,cement,₹ / Ton,Coarse grain excavated construction pit sand,BuildersMART,Civil & Structural Supplies
+Refined River Sand,Natural Material,cement,₹ / Ton,Double-screened silt-free natural river sand,BuildersMART,Civil & Structural Supplies
+Robo Dust (Quarry Stone Dust),Natural Material,cement,₹ / Ton,Fine granite crusher dust for leveling and pavers,BuildersMART,Civil & Structural Supplies
+Robo Plastering Sand (P-Sand),Natural Material,cement,₹ / Ton,Micro-fines removed plastering manufactured sand (<2.36mm),BuildersMART,Civil & Structural Supplies
+Priya PPC Cement 50kg Bag,Priya Cement,cement,₹ / Bag,Pozzolanic action cement with enhanced long-term durability and low heat,JSW One MSME,Cement & Binders
+Priya Premium Cement,Priya Cement,cement,Bag,,BuildersMART,Cement & Binders
+RAK Ceramics Granite Sand 1000x1000mm,RAK Ceramics,cement,Sft,,BuildersMART,Ceramics & Tiles
+M25 Pumpable Ready-Mix Concrete,RDC Concrete,cement,"₹4,100 / m³",Navi Mumbai Maharashtra,ArisInfra,Ready-Mix Concrete
+M25 Design Mix Ready-Mix Concrete (RMC),RDC Concrete / ArisInfra,cement,₹ / Cubic Meter,Computerized batching plant pumpable design mix concrete with 20mm aggregate,ArisInfra,Ready-Mix Concrete (RMC)
+Raasi Gold PPC Cement,Raasi Gold,cement,Bag,,BuildersMART,Cement & Binders
+Ramco Supergrade Cement,Ramco,cement,Bag,,BuildersMART,Cement & Binders
+Robo Sand (M-Sand),Robo Silicon / Natural Material,cement,₹ / Ton,Washed concrete manufactured sand (<4.75mm),BuildersMART,Civil & Structural Supplies
+Sagar OPC 53 Grade Cement,Sagar Cement,cement,Bag,,BuildersMART,Cement & Binders
+Shree Cement OPC 53,Shree Cement,cement,Bag,,BuildersMART,Cement & Binders
+UltraTech 53 Grade OPC Cement 50kg,UltraTech,cement,₹390 / Bag,Hyderabad Telangana,BuildersMART,Cement & Binders
+UltraTech Aerocons AAC Block 150mm,UltraTech Aerocons,cement,₹ / Cubic Meter,Precision autoclaved aerated lightweight concrete masonry block,Go Buildmart,Walling Solutions
+Wonder PPC Cement 50kg,Wonder Cement,cement,Bag,,BuildersMART,Cement & Binders
+Finolex 1.5 sq mm Flame Retardant Wire Coil (90m),,electrical,Coils (90 Meters),Conductor 1.5 sq mm Voltage grade 1100V Flame retardant,HomeRun,Electrical
+20A Switch,Anchor,electrical,Piece,Standard,BuildersMART,Electrical
+Roma Fan Reg,Anchor,electrical,Piece,Standard,BuildersMART,Electrical
+Roma Socket,Anchor,electrical,Piece,Standard,BuildersMART,Electrical
+Roma Switch,Anchor,electrical,Piece,Standard,BuildersMART,Electrical
+Uno MCB,Anchor,electrical,Piece,Standard,BuildersMART,Electrical
+FR 1.0,Finolex,electrical,Coil,1.0sqmm,BuildersMART,Electrical
+FR 2.5,Finolex,electrical,Coil,2.5sqmm,BuildersMART,Electrical
+FR 4.0,Finolex,electrical,Coil,4.0sqmm,BuildersMART,Electrical
+Finolex Copper Armoured LT Cable 8 Core 1.5 sq.mm,Finolex,electrical,Bundle,,BuildersMART,Electrical Wires & Switches
+Finolex FRLS Electric Wire 6 sq.mm 90m,Finolex,electrical,Bundle,,BuildersMART,Electrical Wires & Switches
+Finolex Multicore Flexible 12 Core 2.5 sq.mm 100m,Finolex,electrical,Bundle,,BuildersMART,Electrical Wires & Switches
+Air Ultra-Flat,Goldmedal,electrical,Piece,Standard,BuildersMART,Electrical
+Combined Socket,Goldmedal,electrical,Piece,Standard,BuildersMART,Electrical
+Curve Switch,Goldmedal,electrical,Piece,Standard,BuildersMART,Electrical
+Goldmedal Single Pole C16 SP MCB,Goldmedal,electrical,Piece,,BuildersMART,Electrical Wires & Switches
+Euro-X Board,Havells,electrical,Piece,Standard,BuildersMART,Electrical
+Euro-X MCB,Havells,electrical,Piece,Standard,BuildersMART,Electrical
+Fabio Switch,Havells,electrical,Piece,Standard,BuildersMART,Electrical
+Life Line 1.5,Havells,electrical,Coil,1.5sqmm,BuildersMART,Electrical
+Life Line 2.5,Havells,electrical,Coil,2.5sqmm,BuildersMART,Electrical
+Universal Socket,Havells,electrical,Piece,Standard,BuildersMART,Electrical
+Verona Switch,Havells,electrical,Piece,Standard,BuildersMART,Electrical
+Copper Wire Rod (Continuous Cast LME Grade),Hindalco / Vedanta,electrical,₹ / MT,99.99% pure oxygen-free electrolytic copper rod,OfBusiness,Electrical Wires & Switches
+KEI Con Flame FRLS 1.5 sq.mm 90m,KEI,electrical,Bundle,,BuildersMART,Electrical Wires & Switches
+L&T Entice Heavy Duty Socket 2/3-Pin 6A 2M,L&T,electrical,Nos,,BuildersMART,Electrical Wires & Switches
+L&T Entice Switch 10A 1-Way 1M,L&T,electrical,Nos,,BuildersMART,Electrical Wires & Switches
+Arteor 1-Way,Legrand,electrical,Piece,Standard,BuildersMART,Electrical
+Arteor 2-Way,Legrand,electrical,Piece,Standard,BuildersMART,Electrical
+Arteor Fan Reg,Legrand,electrical,Piece,Standard,BuildersMART,Electrical
+Arteor RJ45,Legrand,electrical,Piece,Standard,BuildersMART,Electrical
+Arteor Socket,Legrand,electrical,Piece,Standard,BuildersMART,Electrical
+Mylinc 10A,Legrand,electrical,Piece,Standard,BuildersMART,Electrical
+Mylinc 6A Socket,Legrand,electrical,Piece,Standard,BuildersMART,Electrical
+Aluminium Wire Rod (EC Grade),NALCO / RUSAL,electrical,₹ / MT,High conductivity electrical grade aluminium rod (HSN 7605),OfBusiness,Electrical Wires & Switches
+Philips Master LED Bulb,Philips,electrical,Piece,,BuildersMART,Electrical Wires & Switches
+Electrical Luminaires,Philips / Havells / Legrand,electrical,Piece / Coil,Standard,BuildersMART,Electrical
+Optima 1.0,Polycab,electrical,Coil,1.0sqmm,BuildersMART,Electrical
+Optima 1.5,Polycab,electrical,Coil,1.5sqmm,BuildersMART,Electrical
+Optima 4.0,Polycab,electrical,Coil,4.0sqmm,BuildersMART,Electrical
+Optima 6.0,Polycab,electrical,Coil,6.0sqmm,BuildersMART,Electrical
+Polycab 2.5 sq mm FRLS Copper Wire,Polycab,electrical,"₹1,950 / Coil",Bengaluru Karnataka,HomeRun,Electrical Wires
+Polycab 2.5 sq mm FRLS Wire 90m Red,Polycab,electrical,₹ / Coil,Flame retardant low smoke single core multi-strand copper wire coil,JSW One MSME,Electrical Wires & Switches
+Polycab LAN Cable CAT 6,Polycab,electrical,Metre,,BuildersMART,Electrical Wires & Switches
+Polycab Telephone Cable 2 Pair 0.5mm 90m,Polycab,electrical,Coil,,BuildersMART,Electrical Wires & Switches
+Mild Steel Wire Rod (IS 7904),Primary Mills,electrical,₹ / MT,High ductility drawing quality wire rod for binding & mesh,OfBusiness,TMT Rebars & Construction Steel
+RR Kabel Halogen Free HFFR 1.5 sq.mm 200m,RR Kabel,electrical,Coil,,BuildersMART,Electrical Wires & Switches
+RR Kabel PVC Single Core 2.5 sq.mm FR-LSH 200m,RR Kabel,electrical,Coil,,BuildersMART,Electrical Wires & Switches
+RR Kabel Unilay HR PVC 1.0 sq.mm FR Cable 90m,RR Kabel,electrical,Coil,,BuildersMART,Electrical Wires & Switches
+Ratna 4.0,RR Kabel,electrical,Coil,4.0sqmm,BuildersMART,Electrical
+Superex 1.5,RR Kabel,electrical,Coil,1.5sqmm,BuildersMART,Electrical
+Superex 2.5,RR Kabel,electrical,Coil,2.5sqmm,BuildersMART,Electrical
+AvatarOn Socket,Schneider,electrical,Piece,Standard,BuildersMART,Electrical
+AvatarOn Switch,Schneider,electrical,Piece,Standard,BuildersMART,Electrical
+DP 32A,Schneider,electrical,Piece,Standard,BuildersMART,Electrical
+Easy9 MCB,Schneider,electrical,Piece,Standard,BuildersMART,Electrical
+Livia Switch,Schneider,electrical,Piece,Standard,BuildersMART,Electrical
+RCCB 40A,Schneider,electrical,Piece,Standard,BuildersMART,Electrical
+Calida 1.5,V-Guard,electrical,Coil,1.5sqmm,BuildersMART,Electrical
+Calida 2.5,V-Guard,electrical,Coil,2.5sqmm,BuildersMART,Electrical
+Aldrop 12,,hardware,Piece,12in,HomeRun,Hardware
+Grasim Caustic Soda Lye 48% (Ex-Ganjam / Ex-Dahej),,hardware,Metric Tonne / Tanker Load,IS 252 Liquid state Specific gravity 1.51 Tanker 25 MT,BuildersMART,Industrial Chemicals
+Hettich Sensys Soft-Close Hydraulic Hinge (Pair),,hardware,Pairs / Sets,Opening angle 110 deg Material Stainless Steel 304 Cycle 50k,OfBusiness,Hardware
+Karam Industrial Safety Helmet Yellow with Ratchet,,hardware,Pieces,IS 2925 Certified Material HDPE Chin strap 4-point,Kyzo,Safety & PPE
+Notched Trowel,,hardware,Piece,8mm,HomeRun,Power Tools
+Plumb Bob,,hardware,Piece,200g,HomeRun,Power Tools
+Pointing Trowel,,hardware,Piece,7in,HomeRun,Power Tools
+Rubber Mallet,,hardware,Piece,500g,HomeRun,Power Tools
+Tower Bolt 8,,hardware,Piece,8in,HomeRun,Hardware
+3M Respirator,3M,hardware,Piece,Standard,OfBusiness,Power Tools
+Aventos,Blum,hardware,Set,Standard,Material Depot,Hardware
+Clip Top Hinge,Blum,hardware,Pair,Standard,Material Depot,Hardware
+Tandembox,Blum,hardware,Set,Standard,Material Depot,Hardware
+Bosch Drill Kit,Bosch,hardware,Set,500W,HomeRun,Power Tools
+Diamond Disc,Bosch,hardware,Piece,4in,HomeRun,Power Tools
+Drill Bit Set,Bosch,hardware,Set,13Pcs,HomeRun,Power Tools
+Rotary Hammer,Bosch,hardware,Piece,Standard,HomeRun,Power Tools
+Demolition Breaker,Dongcheng,hardware,Piece,16kg,HomeRun,Power Tools
+Dongcheng Rotary,Dongcheng,hardware,Piece,Standard,HomeRun,Power Tools
+Door Closer,Dorset,hardware,Piece,Standard,HomeRun,Hardware
+Dorset Mortise,Dorset,hardware,Set,Standard,HomeRun,Hardware
+Dr. Fixit 101 LW+ Liquid Waterproofing 5L,Dr. Fixit (Pidilite),hardware,₹ / Can,Integral liquid waterproofing admixture for concrete and plastering mortar,JSW One MSME,Construction Chemicals
+Sealants & Adhesives,Dr. Fixit / Laticrete,hardware,Pack / Piece,Standard,HomeRun,Construction Chemicals
+Bed Lift,Ebco,hardware,Piece,100kg,Material Depot,Hardware
+Pro-Motion Hinge,Ebco,hardware,Pair,Standard,Material Depot,Hardware
+Push-to-Open,Ebco,hardware,Piece,Standard,Material Depot,Hardware
+Slim Box,Ebco,hardware,Set,500mm,Material Depot,Hardware
+Undermount 18,Ebco,hardware,Pair,18in,Material Depot,Hardware
+Fevicol HeatX Fast Setting Adhesive,Fevicol,hardware,Pack,,Kyzo,Plywood & Structural Boards
+Fevicol Marine Waterproof Adhesive,Fevicol,hardware,Pack,,Kyzo,Plywood & Structural Boards
+Fevicol Probond Adhesive,Fevicol,hardware,Pack,,Kyzo,Plywood & Structural Boards
+Jobsite Fasteners,Fischer / Generic,hardware,Box,Standard,HomeRun,Hardware
+Waterproofing Chemicals,Fosroc / Sika,hardware,Drum / Bag,Standard,BuildersMART,Construction Chemicals
+Freud Saw Blade,Freud,hardware,Piece,7.25in,HomeRun,Power Tools
+Kross Lock,Godrej,hardware,Set,Standard,HomeRun,Hardware
+Nav-Tal Padlock,Godrej,hardware,Piece,70mm,HomeRun,Hardware
+Ultra Tribolt,Godrej,hardware,Piece,Standard,HomeRun,Hardware
+Free Flap,Hafele,hardware,Set,Standard,Material Depot,Hardware
+Matrix Box,Hafele,hardware,Set,500mm,Material Depot,Hardware
+Metalla Hinge,Hafele,hardware,Pair,Standard,Material Depot,Hardware
+Telescopic 18 Haf,Hafele,hardware,Pair,18in,Material Depot,Hardware
+Cargo Larder,Hettich,hardware,Set,Standard,Material Depot,Hardware
+InnoTech 470,Hettich,hardware,Set,470mm,Material Depot,Hardware
+Quadro 450,Hettich,hardware,Pair,450mm,Material Depot,Hardware
+Sensys Full,Hettich,hardware,Pair,Standard,Material Depot,Hardware
+Sensys Half,Hettich,hardware,Pair,Standard,Material Depot,Hardware
+Sensys Inset,Hettich,hardware,Pair,Standard,Material Depot,Hardware
+Soft-Close 18,Hettich,hardware,Pair,18in,Material Depot,Hardware
+Telescopic 18,Hettich,hardware,Pair,18in,Material Depot,Hardware
+TopLine XL,Hettich,hardware,Set,Standard,Material Depot,Hardware
+WingLine L,Hettich,hardware,Set,Standard,Material Depot,Hardware
+Safety Shoes,Karam,hardware,Pair,Standard,HomeRun,Power Tools
+Spirit Level,Karam,hardware,Piece,24in,HomeRun,Power Tools
+Glass Fittings,Ozone / Dorma,hardware,Set / Sq. Ft.,Standard,BuildersMART,Hardware
+Pidilite Woodlok Pro Adhesive,Pidilite,hardware,Pack,,Kyzo,Plywood & Structural Boards
+Claw Hammer,Stanley,hardware,Piece,16oz,HomeRun,Power Tools
+Cordless Drill,Stanley,hardware,Piece,10.8V,HomeRun,Power Tools
+FatMax Tape,Stanley,hardware,Piece,5m,HomeRun,Power Tools
+Stanley Cutter,Stanley,hardware,Piece,1300W,HomeRun,Power Tools
+Steel Tape,Stanley,hardware,Piece,30m,HomeRun,Power Tools
+Caulking Gun,Taparia,hardware,Piece,Standard,OfBusiness,Power Tools
+Line Tester,Taparia,hardware,Piece,Standard,OfBusiness,Power Tools
+Spanner 10,Taparia,hardware,Piece,10in,OfBusiness,Power Tools
+Taparia Plier,Taparia,hardware,Piece,8in,OfBusiness,Power Tools
+Power Tool Accessories,Taparia / Generic,hardware,Piece,Standard,BuildersMART,Hardware
+Yale Digital Lock,Yale,hardware,Piece,Standard,HomeRun,Hardware
+Black Galaxy,,kitchen_bath,Sqft,Standard,Infra.Market,Tiles
+Botticino Marble,,kitchen_bath,Sqft,18mm,Infra.Market,Tiles
+Chevron Wood,,kitchen_bath,Sqft,600x1200,OfBusiness,Tiles
+Cobalt Blue,,kitchen_bath,Sqft,75x150,OfBusiness,Tiles
+Emerald Green,,kitchen_bath,Sqft,75x300,OfBusiness,Tiles
+Granite Steps,,kitchen_bath,Sqft,30mm,Infra.Market,Tiles
+Herringbone SPC,,kitchen_bath,Sqft,Standard,OfBusiness,Tiles
+Hexagon Black,,kitchen_bath,Sqft,150x150,OfBusiness,Tiles
+Kishangarh Green,,kitchen_bath,Sqft,Standard,Infra.Market,Tiles
+Makrana Marble,,kitchen_bath,Sqft,Standard,Infra.Market,Tiles
+Moroccan Tile,,kitchen_bath,Sqft,200x200,OfBusiness,Tiles
+Nero Marquina,,kitchen_bath,Sqft,1200x600,OfBusiness,Tiles
+Onyx Translucent,,kitchen_bath,Sqft,Standard,OfBusiness,Tiles
+Outdoor Paver,,kitchen_bath,Sqft,20mm,OfBusiness,Tiles
+PVC Marble,,kitchen_bath,Sheet,3mm,Material Depot,Laminates
+Pool Mosaic,,kitchen_bath,Sqft,25x25,Infra.Market,Tiles
+SPC 4mm,,kitchen_bath,Sqft,4mm,OfBusiness,Tiles
+SPC 5.5mm,,kitchen_bath,Sqft,5.5mm,OfBusiness,Tiles
+Statuario Marble,,kitchen_bath,Sqft,18mm,Infra.Market,Tiles
+Statuario Slab,,kitchen_bath,Sqft,1200x1800,OfBusiness,Tiles
+Subway White,,kitchen_bath,Sqft,100x200,OfBusiness,Tiles
+TL 05744 Jewel Golden Daffodil 4ft x 2ft Vitrified Tile,,kitchen_bath,Sq. Ft. / Box (Pieces),Dimensions 1200x600mm Thickness 9mm Finish Matte Carving,OfBusiness,Flooring & Surfaces
+Terracotta Tile,,kitchen_bath,Sqft,Standard,Infra.Market,Tiles
+Terrazzo Flake,,kitchen_bath,Sqft,600x600,OfBusiness,Tiles
+Travertine Beige,,kitchen_bath,Sqft,1200x600,OfBusiness,Tiles
+AGL Galaxy Beige 800x800mm,AGL,kitchen_bath,Sft,,BuildersMART,Ceramics & Tiles
+AGL Techno Arles Decor 300x600mm,AGL,kitchen_bath,Sft,,BuildersMART,Ceramics & Tiles
+Advance Marble,Advance,kitchen_bath,Sheet,1mm,Material Depot,Laminates
+Granite Chips,Aris,kitchen_bath,Ton,10mm,JSW One MSME,Bulk Commodities
+Acoustic Ceilings,Armstrong / Tuflite,kitchen_bath,Sq. Ft.,Standard,Material Depot,Interiors
+Belina Quartz Slab QR 00011 Sandstone Mist Viola,Belina,kitchen_bath,Sft,,Material Depot,Ceramics & Tiles
+Marble Cutter,Bosch,kitchen_bath,Piece,5in,HomeRun,Power Tools
+Carysil Sink,Carysil,kitchen_bath,Piece,24x18,BuildersMART,Bath Fittings
+F8010101 Mixer,Cera,kitchen_bath,Piece,Standard,BuildersMART,Bath Fittings
+Garnet Toilet,Cera,kitchen_bath,Unit,Standard,BuildersMART,Bath Fittings
+Victor Basin,Cera,kitchen_bath,Unit,Standard,BuildersMART,Bath Fittings
+Solid Acrylic Surfaces,Dupont Corian / LG,kitchen_bath,Sq. Ft.,12mm,Material Depot,Interiors
+Franke Sink,Franke,kitchen_bath,Piece,24x18,BuildersMART,Bath Fittings
+Polished Vitrified Floor Tiles (Export),Generic / OEM,kitchen_bath,₹38 / Sq. Ft.,Morbi Gujarat,IndiaMART,Tiles & Surfaces
+Gypsum Board & Ceilings,Gyproc / Generic,kitchen_bath,Sheet / Piece,Standard,BuildersMART,Interiors
+Atlantic Geyser,Hindware,kitchen_bath,Piece,25L,BuildersMART,Bath Fittings
+Contessa Mixer,Hindware,kitchen_bath,Piece,Standard,BuildersMART,Bath Fittings
+Flora Commode,Hindware,kitchen_bath,Set,Standard,BuildersMART,Bath Fittings
+Half Stall Urinal,Hindware,kitchen_bath,Piece,Standard,BuildersMART,Bath Fittings
+Concealed Diverter,IVAS,kitchen_bath,Unit,Standard,BuildersMART,Bath Fittings
+IVAS Glazed Vitrified Tile 600x600,IVAS,kitchen_bath,₹52 / Sq. Ft.,Mumbai Maharashtra,Infra.Market,Tiles & Surfaces
+Solo Mixer,IVAS,kitchen_bath,Unit,Standard,BuildersMART,Bath Fittings
+IVAS Glazed Vitrified Tile 600x600,IVAS (Infra.Market Brand),kitchen_bath,₹ / Sq. Ft.,Digital printed glazed vitrified tile for residential flooring,BuildersMART,Ceramics & Surfaces
+Icon Double Charge Classic Gold 80x120cm,Icon,kitchen_bath,Sft,,BuildersMART,Ceramics & Tiles
+Alive Basin Mixer,Jaquar,kitchen_bath,Piece,Standard,BuildersMART,Bath Fittings
+Florentine Diverter,Jaquar,kitchen_bath,Piece,Standard,BuildersMART,Bath Fittings
+Fonte Tall Boy,Jaquar,kitchen_bath,Piece,Standard,BuildersMART,Bath Fittings
+Kubix Prime Mixer,Jaquar,kitchen_bath,Piece,Standard,BuildersMART,Bath Fittings
+Queens Mixer,Jaquar,kitchen_bath,Piece,Standard,BuildersMART,Bath Fittings
+Sensor Urinal,Jaquar,kitchen_bath,Piece,Standard,BuildersMART,Bath Fittings
+Soap Dispenser,Jaquar,kitchen_bath,Piece,Standard,BuildersMART,Bath Fittings
+Johnson Albino Lemon Tiles 800x800mm,Johnson,kitchen_bath,Sft,,BuildersMART,Ceramics & Tiles
+Johnson Sands WH Wall Tiles 300x450mm,Johnson,kitchen_bath,Sft,,BuildersMART,Ceramics & Tiles
+Johnson Sandune Crema 600x600mm,Johnson,kitchen_bath,Sft,,BuildersMART,Ceramics & Tiles
+Kajaria Brown Garnet Vitrified Tile 60x120cm,Kajaria,kitchen_bath,Sft,,BuildersMART,Ceramics & Tiles
+Kajaria Statuario Gold PGVT 1200x600,Kajaria,kitchen_bath,₹ / Sq. Ft.,Rectified edge high-gloss vitrified tile,Material Depot,Ceramics & Tiles
+Odeon Toilet,Kohler,kitchen_bath,Set,Standard,BuildersMART,Bath Fittings
+Towel Ring,Kohler,kitchen_bath,Piece,Standard,BuildersMART,Bath Fittings
+Modular Kitchen Hardware,Kyzen / Hettich / Blum,kitchen_bath,Set / Piece,Standard,Kyzo,Interiors
+Kajaria Statuario Gold PGVT — 1200x600 mm Statuario Gold Glossy,Material Depot,kitchen_bath,1200x600 mm,ISO 13006 Gr B1a Glossy,OfBusiness,Kajaria Statuario Gold PGVT
+Kajaria Statuario Gold PGVT — 1200x600 mm Statuario Satin Matte,Material Depot,kitchen_bath,1200x600 mm,ISO 13006 Satin Matte,OfBusiness,Kajaria Statuario Gold PGVT
+Kajaria Statuario Gold PGVT — 1600x800 mm Statuario Gold Glossy,Material Depot,kitchen_bath,1600x800 mm,ISO 13006 Gr B1a Glossy,OfBusiness,Kajaria Statuario Gold PGVT
+Kajaria Statuario Gold PGVT — 600x600 mm Statuario Gold Glossy,Material Depot,kitchen_bath,600x600 mm,ISO 13006 Gr B1a Glossy,OfBusiness,Kajaria Statuario Gold PGVT
+Engineered Real Wood Flooring,Material Depot Curated,kitchen_bath,₹ / Sq. Ft.,Multi-ply cross-grain hardwood veneer flooring,Material Depot,Ceramics & Tiles
+Solid Hardwood Flooring (Teak / Oak / Walnut),Material Depot Curated,kitchen_bath,₹ / Sq. Ft.,100% genuine kiln-dried natural solid wood planks,Material Depot,Ceramics & Tiles
+Warm Wooden Plank Floor Tiles,Material Depot Curated,kitchen_bath,₹ / Sq. Ft.,Digitally glazed wood look porcelain planks 1200x200mm,Material Depot,Ceramics & Tiles
+Nirali Sink,Nirali,kitchen_bath,Piece,37x18,BuildersMART,Bath Fittings
+Canvas Texture Wallpaper WP 04076,None,kitchen_bath,Sft,,Material Depot,Ceramics & Tiles
+Floral Tile Border TL 05913,None,kitchen_bath,Piece,,Material Depot,Ceramics & Tiles
+Heavy Duty Parking Tiles (Grey/Red),None,kitchen_bath,Sft,,BuildersMART,Ceramics & Tiles
+Natural Stone Wall Cladding WL 00088 Charcoal Black,None,kitchen_bath,Sft,,Material Depot,Ceramics & Tiles
+Nova Brown Outdoor Parking Tile TL 11403 B (2x2 ft),None,kitchen_bath,Sft,,Material Depot,Ceramics & Tiles
+Alpha Mixer,Parryware,kitchen_bath,Piece,Standard,BuildersMART,Bath Fittings
+Jade Basin,Parryware,kitchen_bath,Unit,Standard,BuildersMART,Bath Fittings
+Oxford Commode,Parryware,kitchen_bath,Unit,Standard,BuildersMART,Bath Fittings
+Standard Cock,Parryware,kitchen_bath,Piece,Standard,BuildersMART,Bath Fittings
+RAK Ceramics Heritage Wood 1000x1000mm,RAK Ceramics,kitchen_bath,Sft,,BuildersMART,Ceramics & Tiles
+Stonelam Laminam Ossido Bruno Slab,Stonelam,kitchen_bath,Sft,,BuildersMART,Ceramics & Tiles
+Stonelam Laminam Pietra Grey Slab,Stonelam,kitchen_bath,Sft,,BuildersMART,Ceramics & Tiles
+Designer Mosaics,,paints,Sq. Ft.,Standard,Material Depot,Finishes
+ECO Textures Scratch Plaster 25kg Bag,,paints,₹ / Bag,Rustik scratch pattern acrylic exterior textured plaster,BuildersMART,Architectural Paints
+Wallz Exterior Primer 20L,,paints,₹ / Tin,High-spread exterior primer (1200-1600 sqft / drum),BuildersMART,Architectural Paints
+Weathercoat Anti Dust Exterior Emulsion Paint - 1L White,,paints,Liters (1L 4L 10L 20L),Coverage sqft/L Sheen level Weather resistance,Go Buildmart,Paints & Finishes
+Apex Ultima,Asian Paints,paints,Tin,20L,BuildersMART,Paints
+Apex Weatherproof,Asian Paints,paints,Tin,20L,BuildersMART,Paints
+Asian Paints Apcolite Premium Gloss Enamel (20L Blazing White),Asian Paints,paints,₹ / Tin,Commercial pack heavy gloss enamel white,BuildersMART,Architectural Paints
+Asian Paints Apcolite Premium Gloss Enamel (4L Mid Buff),Asian Paints,paints,₹ / Tin,Mirror-like gloss enamel with anti-rust inhibitors,BuildersMART,Architectural Paints
+Asian Paints Apex Ultima Protek 20L,Asian Paints,paints,₹ / Bucket,Nano-silicone exterior emulsion paint with 10-year durability warranty,BuildersMART,Architectural Paints
+Asian Paints Tractor Emulsion White 20L,Asian Paints,paints,₹ / Tin,Economy plastic emulsion paint for ceilings & walls,BuildersMART,Architectural Paints
+Melamyne,Asian Paints,paints,Tin,4L,BuildersMART,Paints
+Royale Aspira,Asian Paints,paints,Tin,20L,BuildersMART,Paints
+Royale Luxury,Asian Paints,paints,Tin,20L,BuildersMART,Paints
+Royale Matt,Asian Paints,paints,Tin,20L,BuildersMART,Paints
+Royale Shyne,Asian Paints,paints,Tin,20L,BuildersMART,Paints
+SmartCare Damp Sheath,Asian Paints,paints,Tin,20L,BuildersMART,Paints
+Tractor Sparc,Asian Paints,paints,Tin,20L,BuildersMART,Paints
+Tractor Uno,Asian Paints,paints,Tin,20L,BuildersMART,Paints
+TruCare Ext Primer,Asian Paints,paints,Tin,20L,BuildersMART,Paints
+TruCare Int Primer,Asian Paints,paints,Tin,20L,BuildersMART,Paints
+WoodTech PU Luxury,Asian Paints,paints,Tin,4L,BuildersMART,Paints
+Astral IPS Weld-On Primer P-70 946ml,Astral,paints,Piece,,BuildersMART,Piping & Plumbing
+BP White Primer,Berger,paints,Tin,20L,BuildersMART,Paints
+Bison Acrylic,Berger,paints,Tin,20L,BuildersMART,Paints
+Breathe Easy,Berger,paints,Tin,20L,BuildersMART,Paints
+Homeshield Seal RX,Berger,paints,Tin,20L,BuildersMART,Paints
+Illusions Metallic,Berger,paints,Tin,1L,BuildersMART,Paints
+Luxol High Gloss,Berger,paints,Tin,20L,BuildersMART,Paints
+Silk Glamor,Berger,paints,Tin,20L,BuildersMART,Paints
+Walmasta Exterior,Berger,paints,Tin,20L,BuildersMART,Paints
+WeatherCoat Anti Dust,Berger,paints,Tin,20L,BuildersMART,Paints
+WeatherCoat Long Life,Berger,paints,Tin,20L,BuildersMART,Paints
+Berger Easy Clean Fresh 20L,Berger Paints,paints,₹ / Tin,Cross-linking cleanable stain-resistant interior paint,BuildersMART,Architectural Paints
+Berger Silk Luxury Emulsion 20L,Berger Paints,paints,₹ / Tin,Ultra-sheen interior luxury paint,BuildersMART,Architectural Paints
+Birla White Wall Care Putty (30kg),Birla White,paints,₹ / Tin,Smooth finish interior/exterior wall putty 30kg,BuildersMART,Architectural Paints
+Birla White Wall Care Putty (40kg),Birla White,paints,₹ / Tin,Water-resistant white cement base wall skim coat,BuildersMART,Architectural Paints
+Extocare Primer,Birla White,paints,Unit,20L,BuildersMART,Paints
+Levelplast,Birla White,paints,Unit,30kg,BuildersMART,Paints
+British Paints Solvent Based White Primer 20L,British Paints,paints,₹ / Tin,All-purpose deep-penetrating solvent white primer,BuildersMART,Architectural Paints
+Dampguard Epoxy,Dr. Fixit,paints,Unit,1kg,BuildersMART,Paints
+Raincoat Classic,Dr. Fixit,paints,Unit,20L,BuildersMART,Paints
+Roff Powerfix,Dr. Fixit,paints,Unit,20kg,BuildersMART,Paints
+Super Latex,Dr. Fixit,paints,Unit,1kg,BuildersMART,Paints
+Aquatech Flexible,Dulux,paints,Tin,20L,BuildersMART,Paints
+Diamond Glo,Dulux,paints,Tin,20L,BuildersMART,Paints
+Dulux ICI Duwel Acrylic Wall Putty (20kg),Dulux,paints,₹ / Tin,Ready to apply water-thinnable paste putty,BuildersMART,Architectural Paints
+Dulux Smoothover Putty 15L,Dulux,paints,₹ / Tin,Ultra-fine surface filler for gloss enamel base,BuildersMART,Architectural Paints
+Dulux Trends Glitter Silver Interiors 1L,Dulux,paints,₹ / Tin,Sparkle effect metallic interior designer coating,BuildersMART,Architectural Paints
+Gloss Synthetic,Dulux,paints,Tin,20L,BuildersMART,Paints
+Powerflexx,Dulux,paints,Tin,20L,BuildersMART,Paints
+Promise Exterior,Dulux,paints,Tin,20L,BuildersMART,Paints
+Promise Interior,Dulux,paints,Tin,20L,BuildersMART,Paints
+Velvet Touch Pearl,Dulux,paints,Tin,20L,BuildersMART,Paints
+Weathershield Max,Dulux,paints,Tin,20L,BuildersMART,Paints
+First Choice Wall Safe Putty 40kg,FirstChoice,paints,₹ / Bag,Anti-flaking polymer modified wall skim coat,BuildersMART,Architectural Paints
+Premium Interior,IVAS,paints,Tin,20L,BuildersMART,Paints
+Weather Defense,IVAS,paints,Tin,20L,BuildersMART,Paints
+JK Wall Putty 40kg,JK Cement Ltd,paints,₹ / Bag,Damp-resistant smooth polymer modified white putty,BuildersMART,Architectural Paints
+Beauty Gold Washable,Nerolac,paints,Tin,20L,BuildersMART,Paints
+Excel Total Ext,Nerolac,paints,Tin,20L,BuildersMART,Paints
+Impressions HD,Nerolac,paints,Tin,20L,BuildersMART,Paints
+Premium Acrylic Primer,Nerolac,paints,Tin,20L,BuildersMART,Paints
+Suraksha Plus,Nerolac,paints,Tin,20L,BuildersMART,Paints
+Synthetic Hi-Gloss,Nerolac,paints,Tin,20L,BuildersMART,Paints
+Nippon Satin Glo Plus 20L,Nippon Paint,paints,₹ / Tin,Low-VOC smooth satin finish interior emulsion,BuildersMART,Architectural Paints
+Hero Acrylic,Shalimar,paints,Tin,20L,BuildersMART,Paints
+Superlac Enamel,Shalimar,paints,Tin,20L,BuildersMART,Paints
+Universal Primer,Shalimar,paints,Tin,20L,BuildersMART,Paints
+Weather Pro,Shalimar,paints,Tin,20L,BuildersMART,Paints
+Shalimar Superlac Advance 20L,Shalimar Paints,paints,₹ / Tin,High-gloss solvent enamel for wood and metals,BuildersMART,Architectural Paints
+Super Build Wall Putty 40kg,Super Build,paints,₹ / Bag,Economic interior/exterior masonry putty,BuildersMART,Architectural Paints
+GI Pipe 1.5in,,plumbing,Piece,1.5in,Kyzo,TMT Rebars
+HDPE Pipe,,plumbing,MT,PE-100,Infra.Market,Bulk Commodities
+Aqualife UPVC 1,Ashirvad,plumbing,Piece,1.0in,ArisInfra,Plumbing
+Ashirvad 20mm CPVC Elbow,Ashirvad,plumbing,Piece,,BuildersMART,Piping & Plumbing
+Brass FTA,Ashirvad,plumbing,Piece,Standard,OfBusiness,Plumbing
+Brass MTA,Ashirvad,plumbing,Piece,Standard,JSW One MSME,Plumbing
+CPVC 0.75,Ashirvad,plumbing,Piece,0.75in,BuildersMART,Plumbing
+CPVC 1.0,Ashirvad,plumbing,Piece,1.0in,BuildersMART,Plumbing
+CPVC 1.25,Ashirvad,plumbing,Piece,1.25in,BuildersMART,Plumbing
+CPVC 1.5,Ashirvad,plumbing,Piece,1.5in,HomeRun,Plumbing
+CPVC Elbow,Ashirvad,plumbing,Piece,Standard,HomeRun,Plumbing
+CPVC Tee,Ashirvad,plumbing,Piece,Standard,JSW One MSME,Plumbing
+SWR Pipe 4,Ashirvad,plumbing,Piece,4.0in,Brick&Bolt,Plumbing
+Astral Brass FPT Tee 20x20x20mm,Astral,plumbing,Piece,,BuildersMART,Piping & Plumbing
+Astral CPVC Pro SDR 11 1-Inch Pipe,Astral,plumbing,₹385 / Piece,Hyderabad Telangana,BuildersMART,Plumbing & Piping
+Astral CPVC Pro SDR 11 Pipe 1-Inch 3m,Astral,plumbing,₹ / Piece,Chlorinated polyvinyl chloride pipe for hot and cold water plumbing,BuildersMART,Piping & Plumbing
+Ball Valve 1,Astral,plumbing,Piece,1.0in,BuildersMART,Plumbing
+Bond-Tite,Astral,plumbing,Piece,237ml,BuildersMART,Plumbing
+CPVC 2.5,Astral,plumbing,Piece,2.5in,BuildersMART,Plumbing
+CPVC 3.0,Astral,plumbing,Piece,3.0in,BuildersMART,Plumbing
+Pex-a 16mm,Astral,plumbing,Coil,16mm,BuildersMART,Plumbing
+Silencio 110mm Ast,Astral,plumbing,Piece,110mm,BuildersMART,Plumbing
+Stop Cock 0.75,Astral,plumbing,Piece,0.75in,BuildersMART,Plumbing
+Weld-On,Astral,plumbing,Piece,473ml,BuildersMART,Plumbing
+Astral CPVC Pro SDR 11 Pipe — Astral CPVC Pro 0.5-Inch (15mm NB) 3m,BuildersMART,plumbing,0.5-Inch x 3m,ASTM D2846 SDR 11,BuildersMART,Astral CPVC Pro SDR 11 Pipe
+Astral CPVC Pro SDR 11 Pipe — Astral CPVC Pro 0.75-Inch (20mm NB) 3m,BuildersMART,plumbing,0.75-Inch x 3m,ASTM D2846 SDR 11,BuildersMART,Astral CPVC Pro SDR 11 Pipe
+Astral CPVC Pro SDR 11 Pipe — Astral CPVC Pro 1.0-Inch (25mm NB) 3m,BuildersMART,plumbing,1.0-Inch x 3m,ASTM D2846 SDR 11,BuildersMART,Astral CPVC Pro SDR 11 Pipe
+Astral CPVC Pro SDR 11 Pipe — Astral CPVC Pro 1.25-Inch (32mm NB) 3m,BuildersMART,plumbing,1.25-Inch x 3m,ASTM D2846 SDR 11,BuildersMART,Astral CPVC Pro SDR 11 Pipe
+Astral CPVC Pro SDR 11 Pipe — Astral CPVC Pro 1.5-Inch (40mm NB) 3m,BuildersMART,plumbing,1.5-Inch x 3m,ASTM D2846 SDR 11,BuildersMART,Astral CPVC Pro SDR 11 Pipe
+Astral CPVC Pro SDR 11 Pipe — Astral CPVC Pro 2.0-Inch (50mm NB) 3m,BuildersMART,plumbing,2.0-Inch x 3m,ASTM D2846 SDR 11,BuildersMART,Astral CPVC Pro SDR 11 Pipe
+Campbell WC,Cera,plumbing,Unit,Standard,BuildersMART,Bath Fittings
+Health Faucet Cera,Cera,plumbing,Piece,Standard,BuildersMART,Bath Fittings
+Pump 1.0HP,Crompton,plumbing,Piece,1.0HP,Kyzo,Plumbing
+Column 1.25,Finolex,plumbing,Piece,1.25in,BuildersMART,Plumbing
+SWR 110mm,Finolex,plumbing,Piece,110mm,BuildersMART,Plumbing
+SWR 75mm,Finolex,plumbing,Piece,75mm,BuildersMART,Plumbing
+Pump 0.5HP Hav,Havells,plumbing,Piece,0.5HP,Kyzo,Plumbing
+Amazon Shower,Hindware,plumbing,Piece,Standard,BuildersMART,Bath Fittings
+Element WC,Hindware,plumbing,Set,Standard,BuildersMART,Bath Fittings
+Rimless WC,IVAS,plumbing,Unit,Standard,BuildersMART,Bath Fittings
+Square Shower,IVAS,plumbing,Unit,Standard,BuildersMART,Bath Fittings
+Concealed Cistern,Jaquar,plumbing,Piece,Standard,BuildersMART,Bath Fittings
+Health Faucet,Jaquar,plumbing,Piece,1.2m,BuildersMART,Bath Fittings
+Jaquar Kubix Prime Wall-Hung WC,Jaquar,plumbing,₹ / Set,Vitreous china wall-hung toilet with UF slim soft-closing seat cover,Material Depot,Ceramic Sanitaryware
+Maze Shower 200mm,Jaquar,plumbing,Piece,200mm,BuildersMART,Bath Fittings
+Vignette Sensor Tap,Jaquar,plumbing,Piece,Standard,BuildersMART,Bath Fittings
+Kankai CPVC 1-Inch Pipe 100m Length,Kankai,plumbing,Piece,,BuildersMART,Piping & Plumbing
+Pump 0.5HP,Kirloskar,plumbing,Piece,0.5HP,Kyzo,Plumbing
+Aleo Basin Tap,Kohler,plumbing,Piece,Standard,BuildersMART,Bath Fittings
+Kumin Valve,Kohler,plumbing,Piece,Standard,BuildersMART,Bath Fittings
+ModernLife WC,Kohler,plumbing,Set,Standard,BuildersMART,Bath Fittings
+Clay Pipe 160mm,None,plumbing,Sft,,BuildersMART,Piping & Plumbing
+"SWG Pipe 4-Inch, 6-Inch, 8-Inch, 10-Inch, 12-Inch",None,plumbing,Piece,,BuildersMART,Piping & Plumbing
+Droplet WC,Parryware,plumbing,Unit,Standard,BuildersMART,Bath Fittings
+PipolE CPVC Brass Elbow 90 1-Inch,PipolE,plumbing,Piece,,BuildersMART,Piping & Plumbing
+Plasto Tank 1000L,Plasto,plumbing,Piece,1000L,Kyzo,Plumbing
+Easyfit 1.0,Prince,plumbing,Piece,1.0in,BuildersMART,Plumbing
+Flowguard 0.75,Prince,plumbing,Piece,0.75in,BuildersMART,Plumbing
+Flowguard 1.0,Prince,plumbing,Piece,1.0in,BuildersMART,Plumbing
+Foamfit 4.0,Prince,plumbing,Piece,4.0in,BuildersMART,Plumbing
+Silentfit 110mm,Prince,plumbing,Piece,110mm,BuildersMART,Plumbing
+Tank 1000L,Sintex,plumbing,Piece,1000L,Kyzo,Plumbing
+Tank 2000L,Sintex,plumbing,Piece,2000L,Kyzo,Plumbing
+Tank 500L,Sintex,plumbing,Piece,500L,Kyzo,Plumbing
+Sudhakar 1-Inch 1.2mm PVC Pipe,Sudhakar,plumbing,Piece,,BuildersMART,Piping & Plumbing
+Sudhakar 1-Inch Bend 1.5mm,Sudhakar,plumbing,Piece,,BuildersMART,Piping & Plumbing
+Sudhakar 1-Inch Long Bend,Sudhakar,plumbing,Piece,,BuildersMART,Piping & Plumbing
+Sudhakar 1-Inch PVC Coupling,Sudhakar,plumbing,Piece,,BuildersMART,Piping & Plumbing
+AquaGold 1.0,Supreme,plumbing,Piece,1.0in,BuildersMART,Plumbing
+Chamber 315mm,Supreme,plumbing,Piece,315mm,BuildersMART,Plumbing
+Lifeline 0.75,Supreme,plumbing,Piece,0.75in,BuildersMART,Plumbing
+Lifeline 1.0,Supreme,plumbing,Piece,1.0in,BuildersMART,Plumbing
+Lifeline 1.5,Supreme,plumbing,Piece,1.5in,BuildersMART,Plumbing
+Silencio 110mm,Supreme,plumbing,Piece,110mm,BuildersMART,Plumbing
+Supreme 20mm CPVC Elbow,Supreme,plumbing,Nos,,BuildersMART,Piping & Plumbing
+Tank 1000L,Supreme,plumbing,Piece,1000L,BuildersMART,Plumbing
+Burma Teak Veneer,,plywood,Sheet,8x4ft,Material Depot,Laminates
+CenturyPly Sainik 710 BWP Plywood 8x4ft 16mm,,plywood,Sheet (8ft x 4ft),Thickness 16mm Core Hardwood Formaldehyde emission E1,Kyzo,Wood & Panels
+Charcoal Gold,,plywood,Piece,Standard,Material Depot,Laminates
+Charcoal Walnut,,plywood,Piece,Standard,Material Depot,Laminates
+Edge Banding 0.8,,plywood,Roll,0.8mm,Material Depot,Laminates
+Edge Banding 2.0,,plywood,Roll,2.0mm,Material Depot,Laminates
+Flexible Fluted,,plywood,Roll,8x4ft,Material Depot,Laminates
+Fluted Acrylic,,plywood,Sheet,3mm,Material Depot,Laminates
+Merino Fluted Woodgrain 1mm Decorative Laminate,,plywood,Sheet (8ft x 4ft),Thickness 1mm Sheet Area 32 sqft Finish Suede/Fluted,Material Depot,Laminates
+PU Castle Stone,,plywood,Piece,Standard,Material Depot,Laminates
+PU Feather Stone,,plywood,Piece,4x2ft,Material Depot,Laminates
+Smoked Oak Veneer,,plywood,Sheet,Standard,Material Depot,Laminates
+Super-Matte Acrylic,,plywood,Sheet,2mm,Material Depot,Laminates
+Ultra-Gloss Acrylic,,plywood,Sheet,2mm,Material Depot,Laminates
+WPC Louver,,plywood,Piece,8ft,Material Depot,Laminates
+Action Tesa HDHMR Board 16.75mm,Action Tesa,plywood,₹ / Sheet,High density solid core engineered board for modular kitchens and furniture,Kyzo,Engineered Wood Boards
+BWR Door 32mm,Action Tesa,plywood,Piece,32mm,Kyzo,Plywood
+Particle Board 18mm,Action Tesa,plywood,Sheet,18mm,Kyzo,Plywood
+Plain MDF 18mm,Action Tesa,plywood,Sheet,18mm,Kyzo,Plywood
+Prelam HDHMR 18mm,Action Tesa,plywood,Sheet,18mm,Kyzo,Plywood
+Advance Standard,Advance,plywood,Sheet,0.8mm,Material Depot,Laminates
+Blockboard 19mm Aus,Austin,plywood,Sheet,19mm,Kyzo,Plywood
+Club MR 16mm,Austin,plywood,Sheet,16mm,Kyzo,Plywood
+Defender 16mm,Austin,plywood,Sheet,16mm,Kyzo,Plywood
+Gold 16mm,Austin,plywood,Sheet,16mm,Kyzo,Plywood
+Platinum 19mm Aus,Austin,plywood,Sheet,19mm,Kyzo,Plywood
+Century Veneers,CenturyLaminates,plywood,Sheet,1mm,Material Depot,Laminates
+Lucida Gloss,CenturyLaminates,plywood,Sheet,1mm,Material Depot,Laminates
+Architect 19mm,CenturyPly,plywood,Sheet,19mm,Kyzo,Plywood
+Bond 12mm,CenturyPly,plywood,Sheet,12mm,Kyzo,Plywood
+Bond 19mm,CenturyPly,plywood,Sheet,19mm,Kyzo,Plywood
+CenturyPly Bond Shield BWP Plywood,CenturyPly,plywood,Sheet,,Kyzo,Plywood & Structural Boards
+CenturyPly Club Prime BWP Plywood,CenturyPly,plywood,Sheet,,Kyzo,Plywood & Structural Boards
+CenturyPly Maxima MR 303 Plywood,CenturyPly,plywood,Sheet,,Kyzo,Plywood & Structural Boards
+CenturyPly Sainik 710 BWP Plywood,CenturyPly,plywood,"₹2,650 / Sheet",Kolkata West Bengal,Kyzo,Wood & Panels
+CenturyPly Sainik MR 303 Blockboard,CenturyPly,plywood,Sheet,,Kyzo,Plywood & Structural Boards
+CenturyPly WIN MR 303 Plywood,CenturyPly,plywood,Sheet,,Kyzo,Plywood & Structural Boards
+Club Door 35mm,CenturyPly,plywood,Piece,35mm,Kyzo,Plywood
+Prowud 16.75mm,CenturyPly,plywood,Sheet,16.75mm,Kyzo,Plywood
+Sainik Door 30mm,CenturyPly,plywood,Piece,30mm,Kyzo,Plywood
+Dorby 0.8mm Decorative Laminates (162 Decors),Dorby,plywood,Sheet,,Kyzo,Plywood & Structural Boards
+Dorby Luxury,Dorby,plywood,Sheet,1mm,Material Depot,Laminates
+Fevicol Hi-Per Premium Synthetic Resin,Fevicol,plywood,Pack,,Kyzo,Plywood & Structural Boards
+Clads Exterior,Greenlam,plywood,Sqft,6mm,Material Depot,Laminates
+Greenlam Anti-Bac,Greenlam,plywood,Sheet,1mm,Material Depot,Laminates
+Greenlam HD Gloss,Greenlam,plywood,Sheet,1mm,Material Depot,Laminates
+Greenlam Textured,Greenlam,plywood,Sheet,1mm,Material Depot,Laminates
+Club HDWR 16.75mm,Greenpanel,plywood,Sheet,16.75mm,Kyzo,Plywood
+Maxx HDWR 12mm,Greenpanel,plywood,Sheet,12mm,Kyzo,Plywood
+Prelam MDF 18mm,Greenpanel,plywood,Sheet,18mm,Kyzo,Plywood
+Blockboard 19mm,Greenply,plywood,Sheet,19mm,Kyzo,Plywood
+Club BWP 16mm,Greenply,plywood,Sheet,16mm,Kyzo,Plywood
+Ecotec BWP 16mm,Greenply,plywood,Sheet,16mm,Kyzo,Plywood
+Ecotec MR 16mm,Greenply,plywood,Sheet,16mm,Kyzo,Plywood
+Flexiply 4mm,Greenply,plywood,Sheet,4mm,Kyzo,Plywood
+Flush Door 30mm,Greenply,plywood,Piece,30mm,Kyzo,Plywood
+Marine 16mm,Greenply,plywood,Sheet,16mm,Kyzo,Plywood
+Platinum 19mm,Greenply,plywood,Sheet,19mm,Kyzo,Plywood
+Full-Stack Home Interior Design & Fitout,Interior Company (Square Yards),plywood,₹4.5 Lakhs starting 2BHK,Modular Kitchens Wardrobes False Ceiling Lighting,Square Yards,Interiors & Joinery
+Jowat Hot Melt Edge Banding Glues (25kg),Jowat,plywood,Bag,,Kyzo,Plywood & Structural Boards
+KHIDKI Prelam MDF Frosty White BSL,KHIDKI,plywood,Sheet,,Kyzo,Plywood & Structural Boards
+KHIDKI Silver Calibrated MR Plywood,KHIDKI,plywood,Sheet,,Kyzo,Plywood & Structural Boards
+KHIDKI Standard Plus MR 303 Plywood,KHIDKI,plywood,Sheet,,Kyzo,Plywood & Structural Boards
+Khidki MDF Interior Grade,Khidki,plywood,Sheet,,Kyzo,Plywood & Structural Boards
+Neem Batten,Khidki,plywood,Piece,Standard,Kyzo,Plywood
+Pine Rafter,Khidki,plywood,Piece,Standard,Kyzo,Plywood
+Khidki Gold Plus 16mm BWP 710 Plywood,Khidki Ply,plywood,₹ / Sheet,Four-times pressed calibrated marine plywood with 25-yr warranty,OfBusiness,Plywood & Structural Boards
+Kitply Gold 16mm,Kitply,plywood,Sheet,16mm,Kyzo,Plywood
+Plus MR 16mm,Kitply,plywood,Sheet,16mm,Kyzo,Plywood
+Action Tesa HDHMR Board — Action Tesa HDHMR 12mm Board,Kyzo,plywood,8ft x 4ft,IS 5509 12mm (850 kg/m³),Kyzo,Action Tesa HDHMR Board
+Action Tesa HDHMR Board — Action Tesa HDHMR 16.75mm Board,Kyzo,plywood,8ft x 4ft,IS 5509 16.75mm (850 kg/m³),Kyzo,Action Tesa HDHMR Board
+Action Tesa HDHMR Board — Action Tesa HDHMR 18mm Board,Kyzo,plywood,8ft x 4ft,IS 5509 18mm (850 kg/m³),Kyzo,Action Tesa HDHMR Board
+Action Tesa HDHMR Board — Action Tesa HDHMR 8mm Board,Kyzo,plywood,8ft x 4ft,IS 5509 8mm (850 kg/m³),Kyzo,Action Tesa HDHMR Board
+Khidki Gold Plus BWP 710 Plywood — Khidki Gold Plus 12mm BWP Plywood,Kyzo,plywood,8ft x 4ft,IS 710:2010 12mm,Kyzo,Khidki Gold Plus BWP 710 Plywood
+Khidki Gold Plus BWP 710 Plywood — Khidki Gold Plus 16mm BWP Plywood,Kyzo,plywood,8ft x 4ft,IS 710:2010 16mm,Kyzo,Khidki Gold Plus BWP 710 Plywood
+Khidki Gold Plus BWP 710 Plywood — Khidki Gold Plus 19mm BWP Plywood,Kyzo,plywood,8ft x 4ft,IS 710:2010 19mm,Kyzo,Khidki Gold Plus BWP 710 Plywood
+Khidki Gold Plus BWP 710 Plywood — Khidki Gold Plus 6mm BWP Plywood,Kyzo,plywood,8ft x 4ft,IS 710:2010 6mm,Kyzo,Khidki Gold Plus BWP 710 Plywood
+Khidki Gold Plus BWP 710 Plywood — Khidki Gold Plus 9mm BWP Plywood,Kyzo,plywood,8ft x 4ft,IS 710:2010 9mm,Kyzo,Khidki Gold Plus BWP 710 Plywood
+Charcoal Solids 12mm Louver 7304 Magvee (9ft x 5.1-inch),Magvee / Material Depot,plywood,₹ / Piece,12mm fluted polystyrene charcoal acoustic louver panel,Material Depot,"Wood, Boards & Joinery"
+Oxido Series Charcoal Panels 7mm (9.5ft x 4.7-inch),Material Depot,plywood,₹ / Piece,7mm metallic rust texture interior charcoal wall panel,Material Depot,"Wood, Boards & Joinery"
+Laminate Click-Lock Floating Flooring,Material Depot Curated,plywood,₹ / Sq. Ft.,AC4 grade scratch-resistant high-density fibreboard floor,Material Depot,Ceramics & Tiles
+Merino Anti-Finger,Merino,plywood,Sheet,1mm,Material Depot,Laminates
+Merino High Gloss,Merino,plywood,Sheet,1mm,Material Depot,Laminates
+Merino Matt,Merino,plywood,Sheet,1mm,Material Depot,Laminates
+Merino Uni+,Merino,plywood,Sheet,1mm,Material Depot,Laminates
+Metalam,Merino,plywood,Sheet,1mm,Material Depot,Laminates
+Pidilite Fevicol SH Standard Glue,Pidilite,plywood,Pack,,Kyzo,Plywood & Structural Boards
+Crystal Gloss,Royale Touche,plywood,Sheet,1.25mm,Material Depot,Laminates
+Royale Touche Lux,Royale Touche,plywood,Sheet,1.25mm,Material Depot,Laminates
+Binding Wire 18G,,steel,Bundle,18G,Kyzo,TMT Rebars
+Binding Wire 20G,,steel,Bundle,20G,Kyzo,TMT Rebars
+CRCA 1.2mm,,steel,MT,1.2mm,Kyzo,TMT Rebars
+GP Sheet 0.5mm,,steel,MT,0.5mm,Kyzo,TMT Rebars
+HR Plate 10mm,,steel,MT,10mm,Kyzo,TMT Rebars
+Heavy Structural Steel,,steel,MT,Standard,OfBusiness,Steel & Metals
+ISA 50x50,,steel,MT,50x50,Kyzo,TMT Rebars
+ISA 75x75,,steel,MT,75x75,Kyzo,TMT Rebars
+ISMB 150,,steel,MT,150.0,Kyzo,TMT Rebars
+ISMB 200,,steel,MT,200.0,Kyzo,TMT Rebars
+ISMB 300,,steel,MT,300.0,Kyzo,TMT Rebars
+ISMC 100x50,,steel,MT,100x50,Kyzo,TMT Rebars
+ISMC 150x75,,steel,MT,150x75,Kyzo,TMT Rebars
+JSW NeoSteel 500D TMT Bar,,steel,Metric Tonne,IS 1786:2008 Chemical P&S <0.040% Length 12m,IndiaMART,Building Materials
+JSW One Fe550 TMT Rebar 16mm Bundle,,steel,Metric Tonne / Bundle,Diameter 16mm 12m Length Bundle wt ~500kg Fe550 yield,BuildersMART,TMT Rebars
+JSW Prime HR Sheet 3.0x1500x6000mm,,steel,Metric Tonne / Piece,Thickness 3.0mm Width 1500mm Length 6000mm Weight ~106 kg/pc,BuildersMART,Mild Steel
+MS Flat 50x6,,steel,MT,50x6,Kyzo,TMT Rebars
+MS Rect 100x50,,steel,MT,100x50,Kyzo,TMT Rebars
+MS Round 2in,,steel,Piece,2in,Kyzo,TMT Rebars
+MS Square 50x50,,steel,MT,50x50,Kyzo,TMT Rebars
+Primary Mill 12mm Fe500D TMT Rebar (Ex-Raipur / Ex-Mandi),,steel,Metric Tonne (MT),Mill SAIL/Tata/JSW Diameter 12mm Length 12m MTC provided,OfBusiness,Mild Steel
+Sugna TMT Fe-550 16mm Rebar Rod (per Ton),,steel,Metric Tonne / Bundle,Yield strength 550 MPa Elongation >14.5% Diameter 16mm,BuildersMART,Civil Materials
+Beekay TMT Fe-500 Grade 8mm,Beekay TMT,steel,Ton,,BuildersMART,TMT Rebars & Construction Steel
+Bhuwalka 10mm Fe 500D TMT Steel Rebar,Bhuwalka Steel,steel,₹ / Metric Tonne,Secondary rolling mill Fe 500D grade rebar for residential RCC,BuildersMART,"Steel, Iron & Alloys"
+Angle Grinder,Bosch,steel,Piece,600W,HomeRun,Power Tools
+Galvalume & Roofing Coils,JSW,steel,MT,Standard,JSW One MSME,Steel & Metals
+JSW NeoSteel 1,JSW,steel,MT,,JSW One MSME,Steel & Metals
+JSW NeoSteel 10,JSW,steel,MT,,JSW One MSME,Steel & Metals
+JSW NeoSteel 11,JSW,steel,MT,,JSW One MSME,Steel & Metals
+JSW NeoSteel 12,JSW,steel,MT,,JSW One MSME,Steel & Metals
+JSW NeoSteel 13,JSW,steel,MT,,JSW One MSME,Steel & Metals
+JSW NeoSteel 14,JSW,steel,MT,,JSW One MSME,Steel & Metals
+JSW NeoSteel 15,JSW,steel,MT,,JSW One MSME,Steel & Metals
+JSW NeoSteel 2,JSW,steel,MT,,JSW One MSME,Steel & Metals
+JSW NeoSteel 3,JSW,steel,MT,,JSW One MSME,Steel & Metals
+JSW NeoSteel 4,JSW,steel,MT,,JSW One MSME,Steel & Metals
+JSW NeoSteel 5,JSW,steel,MT,,JSW One MSME,Steel & Metals
+JSW NeoSteel 6,JSW,steel,MT,,JSW One MSME,Steel & Metals
+JSW NeoSteel 7,JSW,steel,MT,,JSW One MSME,Steel & Metals
+JSW NeoSteel 8,JSW,steel,MT,,JSW One MSME,Steel & Metals
+JSW NeoSteel 9,JSW,steel,MT,,JSW One MSME,Steel & Metals
+JSW NeoSteel 550D 12mm Rebar,JSW NeoSteel,steel,"₹54,900 / MT",Ballari / Bengaluru Karnataka,JSW One MSME,Structural Steel
+JSW NeoSteel Fe 550D 12mm TMT Bar,JSW NeoSteel,steel,₹ / Metric Tonne,High ductility primary TMT rebar with superior bendability,JSW One MSME,TMT Rebars & Construction Steel
+JSW NeoSteel Fe 550D TMT Bar — 10mm Fe 550D TMT Bar (12m),JSW One MSME,steel,10mm Dia x 12m,IS 1786 Fe 550D,JSW One MSME,JSW NeoSteel Fe 550D TMT Bar
+JSW NeoSteel Fe 550D TMT Bar — 12mm Fe 550D TMT Bar (12m),JSW One MSME,steel,12mm Dia x 12m,IS 1786 Fe 550D,JSW One MSME,JSW NeoSteel Fe 550D TMT Bar
+JSW NeoSteel Fe 550D TMT Bar — 16mm Fe 550D TMT Bar (12m),JSW One MSME,steel,16mm Dia x 12m,IS 1786 Fe 550D,JSW One MSME,JSW NeoSteel Fe 550D TMT Bar
+JSW NeoSteel Fe 550D TMT Bar — 20mm Fe 550D TMT Bar (12m),JSW One MSME,steel,20mm Dia x 12m,IS 1786 Fe 550D,JSW One MSME,JSW NeoSteel Fe 550D TMT Bar
+JSW NeoSteel Fe 550D TMT Bar — 25mm Fe 550D TMT Bar (12m),JSW One MSME,steel,25mm Dia x 12m,IS 1786 Fe 550D,JSW One MSME,JSW NeoSteel Fe 550D TMT Bar
+JSW NeoSteel Fe 550D TMT Bar — 8mm Fe 550D TMT Bar (12m),JSW One MSME,steel,8mm Dia x 12m,IS 1786 Fe 550D,JSW One MSME,JSW NeoSteel Fe 550D TMT Bar
+JSW Structural Steel Channels (ISMC),JSW Steel,steel,₹ / MT,Medium weight structural steel channels (ISMC 75 to ISMC 200),JSW One MSME,Mild Steel
+JSW Structural Steel Equal Angles (IS 2062),JSW Steel,steel,₹ / MT,Hot rolled mild steel angles (50x50mm to 100x100mm),JSW One MSME,Mild Steel
+JSW Vishwas Color Coated Corrugated Roofing Sheets,JSW Vishwas,steel,₹ / MT,Alu-zinc alloy coated pre-painted corrugated roof sheets,JSW One MSME,Mild Steel
+Jairaj Ispat TMT Bar Fe-550 Grade 25mm,Jairaj Ispat,steel,Ton,,BuildersMART,TMT Rebars & Construction Steel
+Solo Angle Valve,Jaquar,steel,Piece,Standard,BuildersMART,Bath Fittings
+Panther 10mm,Jindal Panther,steel,MT,10mm,Kyzo,TMT Rebars
+Panther 12mm,Jindal Panther,steel,MT,12mm,Kyzo,TMT Rebars
+Panther 16mm,Jindal Panther,steel,MT,16mm,Kyzo,TMT Rebars
+Kamdhenu 12mm,Kamdhenu,steel,MT,12mm,Kyzo,TMT Rebars
+Kamdhenu TMT Bar Fe-500 Grade 12mm,Kamdhenu,steel,Ton,,BuildersMART,TMT Rebars & Construction Steel
+Mangal TMT Bar Fe-500 Grade 12mm,Mangal TMT,steel,Ton,,BuildersMART,TMT Rebars & Construction Steel
+OM Sai TMT Fe-550 Grade 20mm,OM Sai TMT,steel,Ton,,BuildersMART,TMT Rebars & Construction Steel
+Primegold 12mm,Primegold,steel,MT,12mm,Kyzo,TMT Rebars
+Radha 12mm,Radha,steel,MT,12mm,Kyzo,TMT Rebars
+Primary Mill TMT Bar Fe 500D (General Grade),SAIL / Tata / JSW,steel,₹ / MT,Primary integrated mill TMT rebar with MTC,OfBusiness,TMT Rebars & Construction Steel
+Sarvottam TMT Bar Fe-550 Grade 25mm,Sarvottam,steel,Ton,,BuildersMART,TMT Rebars & Construction Steel
+Secondary Rerolled TMT Bar Fe 500,Secondary Rolling Mills,steel,₹ / MT,BIS certified rerolled construction rebar,OfBusiness,TMT Rebars & Construction Steel
+Shyam 12mm,Shyam Steel,steel,MT,12mm,Kyzo,TMT Rebars
+Shyam 16mm,Shyam Steel,steel,MT,16mm,Kyzo,TMT Rebars
+Simhadri 16mm,Simhadri,steel,MT,16mm,Kyzo,TMT Rebars
+Sugna TMT Fe-550 Grade 16mm,Sugna TMT,steel,Ton,,BuildersMART,TMT Rebars & Construction Steel
+Primary Steel HR Coils 2.5mm,Tata Steel,steel,"₹51,800 / MT",Jamshedpur Jharkhand,OfBusiness,Flat Steel Products
+Structura 80x80,Tata Structura,steel,MT,80x80,Kyzo,TMT Rebars
+Stirrups 6x6,Tata Tiscon,steel,Piece,6x6,Kyzo,TMT Rebars
+Stirrups 7x9,Tata Tiscon,steel,Piece,7x9,Kyzo,TMT Rebars
+Tata Tiscon 550D TMT Rebars,Tata Tiscon,steel,"₹56,200 / MT",Gurugram Haryana / NCR,OfBusiness,Structural Steel
+Tiscon 10mm,Tata Tiscon,steel,MT,10mm,Kyzo,TMT Rebars
+Tiscon 12mm,Tata Tiscon,steel,MT,12mm,Kyzo,TMT Rebars
+Tiscon 16mm,Tata Tiscon,steel,MT,16mm,Kyzo,TMT Rebars
+Tiscon 20mm,Tata Tiscon,steel,MT,20mm,Kyzo,TMT Rebars
+Tiscon 25mm,Tata Tiscon,steel,MT,25mm,Kyzo,TMT Rebars
+Tiscon 8mm,Tata Tiscon,steel,MT,8mm,Kyzo,TMT Rebars
+Tirupati TMT Fe-500 Grade 20mm,Tirupati TMT,steel,Ton,,BuildersMART,TMT Rebars & Construction Steel
+Rebar Coupler + Rod Threading 16mm,Vibgyor,steel,Piece,,BuildersMART,TMT Rebars & Construction Steel
+Visa TMT Fe-500 Grade 10mm,Visa Steel,steel,Ton,,BuildersMART,TMT Rebars & Construction Steel
+Visa TMT Fe-500 Grade 8mm,Visa Steel,steel,Ton,,BuildersMART,TMT Rebars & Construction Steel
+Vizag TMT Bar Fe-550 Grade 16mm,Vizag Steel (RINL),steel,Ton,,BuildersMART,TMT Rebars & Construction Steel
