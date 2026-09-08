@@ -79,8 +79,11 @@ export const zUserProfile = z.object({
     role: z.enum([
         'buyer',
         'agent',
-        'admin'
-    ]),
+        'admin',
+        'driver'
+    ]).register(z.globalRegistry, {
+        description: 'The account role. `agent` is a referral agent, not a delivery one — delivery staff are `driver`.'
+    }),
     buyerRole: z.enum([
         'home_builder',
         'contractor_pro',
@@ -539,7 +542,8 @@ export const zAdminUser = z.object({
     role: z.enum([
         'buyer',
         'agent',
-        'admin'
+        'admin',
+        'driver'
     ]),
     city: z.string().nullable(),
     isOnboarded: z.boolean(),

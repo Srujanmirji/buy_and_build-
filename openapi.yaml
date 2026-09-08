@@ -2334,7 +2334,12 @@ components:
           description: Verified at sign-in and not editable from the profile.
         fullName: { type: string, nullable: true }
         email: { type: string, nullable: true }
-        role: { type: string, enum: [buyer, agent, admin] }
+        role:
+          type: string
+          enum: [buyer, agent, admin, driver]
+          description: >-
+            The account role. `agent` is a referral agent, not a delivery one —
+            delivery staff are `driver`.
         buyerRole:
           type: string
           nullable: true
@@ -3185,7 +3190,7 @@ components:
           nullable: true
         role:
           type: string
-          enum: [buyer, agent, admin]
+          enum: [buyer, agent, admin, driver]
         city:
           type: string
           nullable: true

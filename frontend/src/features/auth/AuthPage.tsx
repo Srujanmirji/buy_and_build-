@@ -1,12 +1,27 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router';
 import { LoginForm } from './components/LoginForm';
 import { UserOnboardingWizard } from './components/UserOnboardingWizard';
-import { setSession } from '../../lib/sessionStore';
+import { setSession, type SessionRole } from '../../lib/sessionStore';
 import type { UserProfile, BuyerRole } from './types';
 
 /** Where a returning user lands when nothing sent them here specifically. */
 const DEFAULT_LANDING = '/account';
+
+/**
+ * Staff land at work, not in the shop.
+ *
+ * A driver opening the marketplace has to find their job list; an admin has to
+ * find the console. `?redirect=` still wins, because that is where a guard
+ * turned them away from.
+ */
+function landingFor(role: SessionRole): string {
+  if (role === 'admin') return '/admin';
+  // `driver` belongs here too, once `/driver` exists — see
+  // docs/driver-pwa/ARCHITECTURE.md. Sending them to a route that is not
+  // registered yet would be a 404 instead of a job list.
+  return DEFAULT_LANDING;
+}
 
 export function AuthPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -16,6 +31,15 @@ export function AuthPage() {
   const initialRole: BuyerRole = 'home_builder';
 
   const mode = searchParams.get('mode') || 'login';
+
+  /**
+   * The account role the server issued at sign-in.
+   *
+   * Held across the onboarding step, which finishes with a second
+   * `setSession` — without this, completing onboarding would demote the user
+   * back to `buyer`, which is the same bug one screen later.
+   */
+  const [accountRole, setAccountRole] = useState<SessionRole>('buyer');
 
   useEffect(() => {
     document.title =
@@ -36,18 +60,26 @@ export function AuthPage() {
   // New account -> onboarding. Returning account -> straight on with it.
   // `replace` on both so the back button cannot land anyone on a sign-in page
   // they have already passed.
-  const handleLoginSuccess = (signedInUser: UserProfile, isNewUser: boolean) => {
-    setSession(signedInUser);
+  const handleLoginSuccess = (
+    signedInUser: UserProfile,
+    isNewUser: boolean,
+    role: SessionRole,
+  ) => {
+    // The server's role, not a default. Passing nothing here meant every
+    // sign-in became a buyer however the account was actually set up, so the
+    // admin console was reachable only through the dev-only login page.
+    setAccountRole(role);
+    setSession(signedInUser, role);
     if (isNewUser || !signedInUser.isOnboarded) {
       setSearchParams({ mode: 'onboarding' }, { replace: true });
       return;
     }
-    navigate(safeRedirect ?? DEFAULT_LANDING, { replace: true });
+    navigate(safeRedirect ?? landingFor(role), { replace: true });
   };
 
   const handleCompleteOnboarding = (completedUser: UserProfile) => {
-    setSession(completedUser);
-    navigate(safeRedirect ?? DEFAULT_LANDING, { replace: true });
+    setSession(completedUser, accountRole);
+    navigate(safeRedirect ?? landingFor(accountRole), { replace: true });
   };
 
   const handleBackToLogin = () => {

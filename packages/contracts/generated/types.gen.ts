@@ -88,7 +88,10 @@ export type UserProfile = {
     phone: string;
     fullName?: string | null;
     email?: string | null;
-    role: 'buyer' | 'agent' | 'admin';
+    /**
+     * The account role. `agent` is a referral agent, not a delivery one — delivery staff are `driver`.
+     */
+    role: 'buyer' | 'agent' | 'admin' | 'driver';
     buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker' | null;
     city?: string | null;
     pincode?: string | null;
@@ -460,7 +463,7 @@ export type AdminUser = {
     id: string;
     phone: string;
     fullName: string | null;
-    role: 'buyer' | 'agent' | 'admin';
+    role: 'buyer' | 'agent' | 'admin' | 'driver';
     city: string | null;
     isOnboarded: boolean;
     disabledAt: string | null;

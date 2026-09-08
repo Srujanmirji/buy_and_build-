@@ -70,7 +70,24 @@ Everything on the server. Do not rebuild any of it.
 
 ---
 
-## Read these first — three things are broken before you start
+## Phase 0 is done — 2026-09-08
+
+The three blockers below were fixed before this handoff reached you. They are
+left written down because the reasoning still matters, and because the root
+cause was one layer deeper than the symptom: `toUserProfile` in `LoginForm`
+mapped `buyerRole` — the buyer's *segment* — onto `UserProfile.role`, and threw
+the **account** role away. Two different things called "role", and only the
+wrong one survived sign-in.
+
+`SessionRole` now covers all four roles, sign-in stores the server's, and
+`AuthPage` holds it across onboarding so finishing that step cannot demote
+somebody back to buyer. Admins land in the console. **Start at Phase 1.**
+
+One thing deliberately left undone: a driver still lands on `/account`, because
+`/driver` does not exist until you build it. `landingFor` in `AuthPage.tsx` has
+the comment and the one line to change.
+
+## What was broken, and why it is written down
 
 These are not "nice to fix". The driver PWA cannot work until they are fixed, and two
 of them are invisible until you are three hours in wondering why sign-in behaves

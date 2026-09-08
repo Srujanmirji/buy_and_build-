@@ -25,7 +25,21 @@ import type { UserProfile } from '../features/auth/types';
 const STORAGE_KEY = 'buybuild_session_v1';
 const SESSION_CHANGED_EVENT = 'buybuild:session-changed';
 
-export type SessionRole = 'buyer' | 'admin';
+/**
+ * The account role, as the server issues it.
+ *
+ * This was `'buyer' | 'admin'` while those were the only two that existed.
+ * `agent` (referral agents) and `driver` (delivery staff) arrived later, and
+ * because `getSession` treats anything else as corrupt storage, one of them
+ * signing in got no session at all and no explanation.
+ */
+export type SessionRole = 'buyer' | 'agent' | 'admin' | 'driver';
+
+const ROLES: readonly SessionRole[] = ['buyer', 'agent', 'admin', 'driver'];
+
+function isRole(value: unknown): value is SessionRole {
+  return typeof value === 'string' && (ROLES as readonly string[]).includes(value);
+}
 
 export interface Session {
   user: UserProfile;
@@ -39,7 +53,7 @@ export function getSession(): Session | null {
     const parsed = JSON.parse(raw) as Session;
     // Storage is user-writable, so treat it as untrusted input rather than
     // assuming the shape survived intact.
-    if (!parsed?.user?.id || (parsed.role !== 'buyer' && parsed.role !== 'admin')) {
+    if (!parsed?.user?.id || !isRole(parsed.role)) {
       return null;
     }
     return parsed;
