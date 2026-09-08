@@ -1,5 +1,21 @@
 export interface MaterialSKU {
+  /**
+   * The product. Stable across sellers, and what the URL and the card use.
+   *
+   * Deliberately the sku code rather than a database uuid: the cart stores
+   * whole objects and a saved basket must survive a deploy.
+   */
   id: string;
+  /**
+   * One seller's terms — what a basket actually holds.
+   *
+   * Separate from `id` because several sellers list the same product. Keying a
+   * basket by the product meant checkout reconciled against whichever offer the
+   * catalogue happened to return last, and billed that seller's price for the
+   * one the customer picked.
+   */
+  offerId: string | null;
+  sellerName: string | null;
   name: string;
   category:
     | 'Cement'
@@ -49,10 +65,14 @@ export interface MaterialSKU {
  * compiler at every call site instead of by a check somebody has to remember.
  * Narrow with `isBuyable` before adding anything to a cart.
  */
-export type BuyableSKU = MaterialSKU & { pricePaise: number; isEnquiryOnly: false };
+export type BuyableSKU = MaterialSKU & {
+  pricePaise: number;
+  offerId: string;
+  isEnquiryOnly: false;
+};
 
 export function isBuyable(sku: MaterialSKU): sku is BuyableSKU {
-  return !sku.isEnquiryOnly && sku.pricePaise !== null;
+  return !sku.isEnquiryOnly && sku.pricePaise !== null && sku.offerId !== null;
 }
 
 export interface CartItem {

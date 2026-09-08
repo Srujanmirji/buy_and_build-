@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSelectedPlace } from '../../lib/locationStore';
 import { Link, Navigate, useParams } from 'react-router';
 import { formatINR } from '../../lib/formatters';
 import { fetchCatalogue } from '../orders/orders.client';
+import { groupByProduct } from './grouping';
+import { isBuyable } from './types';
+import { addToCart } from '../../lib/cartStore';
 import { toMaterialSKU } from './catalogue';
 import type { MaterialSKU } from './types';
 
@@ -123,13 +126,30 @@ export function MaterialProductDetailPage() {
     // place shows the wrong sellers at the wrong prices.
   }, [place.pincode]);
 
-  const product = catalogue?.find((item) => item.id === productId);
+  /**
+   * Every seller of this product, cheapest first.
+   *
+   * `find` used to take the first matching row and show that one seller's
+   * price, so a buyer looking at cement had no way to learn the same bag was
+   * cheaper from somebody else. Comparing sellers is the whole reason the
+   * catalogue is one product priced by many rather than many products.
+   */
+  const sellersOfThis = useMemo(
+    () =>
+      catalogue === null
+        ? undefined
+        : groupByProduct(catalogue).find((group) => group.id === productId),
+    [catalogue, productId],
+  );
+  const product = sellersOfThis?.offers[0];
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
   const [deliveryPincode, setDeliveryPincode] = useState('500081');
   const [deliveryChecked, setDeliveryChecked] = useState(false);
   const [isAdded, setIsAdded] = useState(false);
   const [quoteRequested, setQuoteRequested] = useState(false);
+  /** Which seller's line was just added, so only that row says so. */
+  const [addedOfferId, setAddedOfferId] = useState<string | null>(null);
 
   useEffect(() => {
     if (product) {
@@ -346,6 +366,64 @@ export function MaterialProductDetailPage() {
               >
                 {quoteRequested ? 'Bulk Quote Requested ✓' : 'Request Bulk Quote'}
               </button>
+
+              {/* Everyone selling this, cheapest first.
+                  One product priced by several people is the whole model; a
+                  page showing only the first of them hides the comparison the
+                  buyer came for. */}
+              {sellersOfThis !== undefined && sellersOfThis.sellerCount > 1 && (
+                <section className="mt-6 border-t border-outline-variant pt-5">
+                  <h2 className="font-heading text-sm font-black text-brand-ink">
+                    {sellersOfThis.sellerCount} sellers deliver this to you
+                  </h2>
+                  <ul className="mt-3 divide-y divide-outline-variant">
+                    {sellersOfThis.offers
+                      .filter((candidate) => candidate.offerId !== null)
+                      .map((candidate) => (
+                        <li
+                          key={candidate.offerId}
+                          className="flex flex-wrap items-center justify-between gap-3 py-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-on-surface">
+                              {candidate.sellerName ?? 'Buy & Build direct'}
+                            </p>
+                            <p className="text-xs text-on-surface-variant">
+                              {candidate.inStock
+                                ? (candidate.deliveryTime ?? 'In stock')
+                                : 'Out of stock'}
+                              {candidate.minOrderQty > 1
+                                ? ` · minimum ${candidate.minOrderQty} ${candidate.unit}`
+                                : ''}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <p className="font-heading text-base font-black text-brand-ink">
+                              {candidate.pricePaise === null
+                                ? '—'
+                                : formatINR(candidate.pricePaise)}
+                              <span className="ml-1 text-xs font-semibold text-on-surface-variant">
+                                / {candidate.unit}
+                              </span>
+                            </p>
+                            <button
+                              type="button"
+                              disabled={!candidate.inStock || !isBuyable(candidate)}
+                              onClick={() => {
+                                if (!isBuyable(candidate)) return;
+                                addToCart(candidate, candidate.minOrderQty || 1);
+                                setAddedOfferId(candidate.offerId);
+                              }}
+                              className="min-h-[44px] rounded-xl border border-outline px-4 text-xs font-extrabold text-brand-ink transition-colors hover:border-primary disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              {addedOfferId === candidate.offerId ? 'Added ✓' : 'Add'}
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                  </ul>
+                </section>
+              )}
 
               <div className="mt-5 flex gap-2">
                 <label className="flex min-h-[44px] min-w-0 flex-1 items-center rounded-xl border border-outline-variant bg-white px-3">

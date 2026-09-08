@@ -566,8 +566,25 @@ missing and one of them decides whether money can move at all.
       exist under three spellings and split its own page in three.
 - [ ] 13.4 Product images. The column takes a URL, so the screen can accept one
       and the storage decision can wait — unlike 12.4, which cannot.
-- [ ] 13.5 Browse as category → brand → sellers in the buyer's pincode. The
+- [~] 13.5 Browse as category → brand → sellers in the buyer's pincode. The
       catalogue is flat rows today, one per offer.
+      **The sellers half is done** (2026-09-08). Offers fold into products, so a
+      bag of cement three sellers stock is one card reading "from ₹365 · 3
+      sellers · compare prices", and its page lists every seller cheapest-first
+      with an Add each. Brand as a browsable level is still open and waits on
+      13.3 — whether brands become a list the client curates.
+      _This uncovered a mischarge, not a layout problem._ Checkout reconciled
+      the basket by product code, and a map keyed that way keeps only the last
+      offer per product — so a buyer picking the ₹365 cement would have been
+      billed ₹380 and the order placed against the wrong seller. Invisible
+      while every product had one seller; live the moment one had two.
+      Fixed by separating what had been collapsed: `id` is the product, what the
+      card and URL use; `offerId` is one seller's terms, what the basket holds
+      and checkout reconciles. A basket saved before the change has no offer id,
+      so its lines are dropped with a warning rather than billed to somebody who
+      never agreed to sell them.
+      _Verified against a real second seller in production, then every seeded
+      row removed._
 - [x] 13.6 Outside a seller's area, show his goods as **not deliverable with an
       enquiry**, rather than hiding them as the code does now. The enquiry is
       meant to reach a call centre; the footer number is invented, so route it

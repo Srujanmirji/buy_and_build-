@@ -28,6 +28,8 @@ export function toMaterialSKU(sku: Sku): MaterialSKU {
 
   return {
     id: sku.skuCode,
+    offerId: sku.offerId,
+    sellerName: sku.sellerName ?? null,
     name: sku.name,
     category: CATEGORY_LABEL[sku.category],
     brand: sku.brand,

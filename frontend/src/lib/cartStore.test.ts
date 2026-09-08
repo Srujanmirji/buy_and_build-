@@ -12,8 +12,11 @@ import {
 import type { BuyableSKU } from '../features/materials/types';
 
 function sku(id: string, pricePaise: number): BuyableSKU {
+  // `offerId` mirrors the id here: these tests are about basket mechanics, and
+  // one seller per product keeps them about that.
   return {
     id,
+    offerId: id,
     name: `SKU ${id}`,
     brand: 'ACC',
     category: 'Cement',

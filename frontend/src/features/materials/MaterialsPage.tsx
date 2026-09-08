@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSelectedPlace } from '../../lib/locationStore';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Skeleton } from '@buybuild/ui/Skeleton';
 import { EmptyState } from '@buybuild/ui/EmptyState';
 import { fetchCatalogue } from '../orders/orders.client';
 import { toMaterialSKU } from './catalogue';
+import { groupByProduct } from './grouping';
 import { isBuyable, type BuyableSKU, type MaterialSKU } from './types';
 import { formatINR } from '../../lib/formatters';
 import {
@@ -160,8 +161,30 @@ export function MaterialsPage() {
     'Nirali',
   ];
 
+  /**
+   * One card per product, not per offer.
+   *
+   * The catalogue arrives one row per offer, so a bag of cement three sellers
+   * stock came back as three near-identical cards — and a buyer never learned
+   * the same cement was cheaper two cards down, which is the one thing a
+   * marketplace is for. The cheapest offer represents the product; the rest are
+   * on its page.
+   */
+  /** A product as the shelf shows it: cheapest offer, plus how many sellers. */
+  type ShelfItem = MaterialSKU & { sellerCount: number };
+
+  const shelf: ShelfItem[] = useMemo(
+    () =>
+      groupByProduct(catalogue).map((group) => ({
+        ...(group.offers[0] as MaterialSKU),
+        pricePaise: group.fromPricePaise,
+        sellerCount: group.sellerCount,
+      })),
+    [catalogue],
+  );
+
   // Filter Catalog Items
-  const filteredProducts = catalogue.filter((prod) => {
+  const filteredProducts = shelf.filter((prod) => {
     // Search query
     if (
       searchQuery &&
@@ -219,7 +242,7 @@ export function MaterialsPage() {
     isSponsored?: boolean;
     adLabel?: 'Sponsored' | 'Ad';
     advertiserName?: string;
-    prod: MaterialSKU;
+    prod: ShelfItem;
   }> = [];
 
   filteredProducts.forEach((prod, index) => {
@@ -229,8 +252,10 @@ export function MaterialsPage() {
       const sponsoredIndex = Math.floor(index / 6) % activeSponsoredCampaigns.length;
       const campaign = activeSponsoredCampaigns[sponsoredIndex];
       if (campaign) {
+        // From the grouped shelf, so a sponsored card carries the same seller
+        // count and cheapest price as the organic one for the same product.
         const sponsoredSku =
-          catalogue.find((m) => m.id === campaign.sponsoredProductId) || catalogue[0];
+          shelf.find((m) => m.id === campaign.sponsoredProductId) || shelf[0];
         gridItems.push({
           isSponsored: true,
           adLabel: campaign.label,
@@ -631,7 +656,7 @@ export function MaterialsPage() {
                   isSponsored?: boolean;
                   adLabel?: 'Sponsored' | 'Ad';
                   advertiserName?: string;
-                  prod: MaterialSKU;
+                  prod: ShelfItem;
                 }> = [];
 
                 filteredProducts.forEach((prod, index) => {
@@ -642,8 +667,7 @@ export function MaterialsPage() {
                     const campaign = activeSponsoredCampaigns[sponsoredIndex];
                     if (campaign) {
                       const sponsoredSku =
-                        catalogue.find((m) => m.id === campaign.sponsoredProductId) ||
-                        catalogue[0];
+                        shelf.find((m) => m.id === campaign.sponsoredProductId) || shelf[0];
                       gridItems.push({
                         isSponsored: true,
                         adLabel: campaign.label,
@@ -765,9 +789,21 @@ export function MaterialsPage() {
                         <div className="flex items-baseline justify-between">
                           <div className="flex items-baseline gap-2">
                             <span className="text-xl font-black font-heading text-slate-900">
-                              {prod.pricePaise === null
-                                ? 'Price on request'
-                                : formatINR(prod.pricePaise)}
+                              {prod.pricePaise === null ? (
+                                'Price on request'
+                              ) : (
+                                <>
+                                  {/* "from" only when there is something to be
+                                      cheaper than. On a single-seller product
+                                      it would imply a choice that is not there. */}
+                                  {prod.sellerCount > 1 && (
+                                    <span className="mr-1 text-xs font-bold text-slate-500">
+                                      from
+                                    </span>
+                                  )}
+                                  {formatINR(prod.pricePaise)}
+                                </>
+                              )}
                             </span>
                             {prod.pricePaise !== null && prod.mrpPaise && (
                               <span className="text-xs text-slate-400 line-through font-semibold">
@@ -785,6 +821,12 @@ export function MaterialsPage() {
                         <div className="text-[11px] font-extrabold text-emerald-700 flex items-center gap-1">
                           {prod.isEnquiryOnly ? (
                             <span className="text-slate-500">No seller in your area yet</span>
+                          ) : prod.sellerCount > 1 ? (
+                            // The reason to open the page: somebody else may be
+                            // cheaper, and the card cannot show three prices.
+                            <span className="text-slate-600">
+                              {prod.sellerCount} sellers · compare prices
+                            </span>
                           ) : (
                             <>
                               <span>⚡</span>

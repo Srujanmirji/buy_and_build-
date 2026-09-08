@@ -55,26 +55,31 @@ function write(items: CartItem[]): void {
  */
 export function addToCart(sku: BuyableSKU, quantity = sku.minOrderQty || 1): CartItem[] {
   const cart = getCart();
-  const existing = cart.find((i) => i.sku.id === sku.id);
+  // By offer, not by product. Two sellers list the same cement at different
+  // prices; a basket holding both is two lines, not one line of double
+  // quantity at whichever price arrived last.
+  const existing = cart.find((i) => i.sku.offerId === sku.offerId);
   const next = existing
-    ? cart.map((i) => (i.sku.id === sku.id ? { ...i, quantity: i.quantity + quantity } : i))
+    ? cart.map((i) =>
+        i.sku.offerId === sku.offerId ? { ...i, quantity: i.quantity + quantity } : i,
+      )
     : [...cart, { sku, quantity }];
   write(next);
   return next;
 }
 
 /** Setting a quantity at or below zero removes the line. */
-export function setQuantity(skuId: string, quantity: number): CartItem[] {
+export function setQuantity(offerId: string, quantity: number): CartItem[] {
   const next =
     quantity <= 0
-      ? getCart().filter((i) => i.sku.id !== skuId)
-      : getCart().map((i) => (i.sku.id === skuId ? { ...i, quantity } : i));
+      ? getCart().filter((i) => i.sku.offerId !== offerId)
+      : getCart().map((i) => (i.sku.offerId === offerId ? { ...i, quantity } : i));
   write(next);
   return next;
 }
 
-export function removeFromCart(skuId: string): CartItem[] {
-  const next = getCart().filter((i) => i.sku.id !== skuId);
+export function removeFromCart(offerId: string): CartItem[] {
+  const next = getCart().filter((i) => i.sku.offerId !== offerId);
   write(next);
   return next;
 }
