@@ -1,7 +1,7 @@
 import { and, desc, eq, exists, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { categories, offers, skus } from '../catalogue/catalogue.schema.js';
+import { brands, categories, offers, skus } from '../catalogue/catalogue.schema.js';
 import { sellerPincodes, sellers } from '../identity/identity.schema.js';
 import { ledgerEntries } from '../payouts/payouts.schema.js';
 import { orderItems, orders } from './orders.schema.js';
@@ -91,6 +91,14 @@ const SKU_WITH_OFFER = {
   category: skus.category,
   categoryName: categories.name,
   brand: skus.brand,
+  /**
+   * What to show a person, e.g. "UltraTech".
+   *
+   * Sent with the product for the same reason `categoryName` is: `brand` is a
+   * slug now, and a client keeping its own map of slugs to names goes stale the
+   * moment the admin renames one. Without this the shelf reads "ultratech".
+   */
+  brandName: brands.name,
   specification: skus.specification,
   unit: skus.unit,
   gstRateBp: skus.gstRateBp,
@@ -183,6 +191,7 @@ export class OrdersRepository {
       .from(skus)
       .leftJoin(offers, and(eq(offers.skuId, skus.id), eq(offers.isActive, true), buyableHere))
       .innerJoin(categories, eq(categories.slug, skus.category))
+      .innerJoin(brands, eq(brands.slug, skus.brand))
       .leftJoin(sellers, eq(sellers.id, offers.sellerId))
       .where(eq(skus.isActive, true))
       .orderBy(skus.category, skus.skuCode);
@@ -206,6 +215,7 @@ export class OrdersRepository {
       .from(skus)
       .innerJoin(offers, eq(offers.skuId, skus.id))
       .innerJoin(categories, eq(categories.slug, skus.category))
+      .innerJoin(brands, eq(brands.slug, skus.brand))
       .leftJoin(sellers, eq(sellers.id, offers.sellerId))
       .where(
         and(

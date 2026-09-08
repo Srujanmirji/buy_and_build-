@@ -1290,6 +1290,78 @@ paths:
                 items:
                   $ref: '#/components/schemas/Category'
 
+  /v1/admin/brands:
+    get:
+      operationId: listBrandsForAdmin
+      summary: Every brand, with how many products carry it
+      tags: [admin]
+      security: [{ sessionCookie: [] }, { bearerAuth: [] }]
+      responses:
+        '200':
+          description: Every brand.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AdminBrand' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: saveBrand
+      summary: Rename a brand, or retire it
+      description: >-
+        The key never changes — products reference it and so does a bookmarked
+        URL. The display name is the part this fixes.
+      tags: [admin]
+      security: [{ sessionCookie: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveBrandRequest' }
+      responses:
+        '200':
+          description: The saved brand.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminBrand' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /v1/admin/brands/merge:
+    post:
+      operationId: mergeBrands
+      summary: Fold one brand into another
+      description: >-
+        Free text splits: one import put JSW under six spellings, so
+        twenty-nine products sat on six pages and a buyer browsing by brand
+        found a sixth of the range each time. Which of those are really one
+        brand is a judgement — JSW Steel and JSW Cement are different
+        businesses to a buyer — so a person decides and this carries it out.
+        The duplicate is deleted, not retired: nothing references it once the
+        products move, and leaving it is one more wrong answer to pick.
+      tags: [admin]
+      security: [{ sessionCookie: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MergeBrandsRequest' }
+      responses:
+        '200':
+          description: How many products moved, and what they now carry.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [moved, into]
+                properties:
+                  moved: { type: integer }
+                  into: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /v1/admin/products/gst:
     post:
       operationId: setGstForProducts
@@ -3586,6 +3658,7 @@ components:
         - category
         - categoryName
         - brand
+        - brandName
         - specification
         - pricePaise
         - unit
@@ -3636,6 +3709,12 @@ components:
           description: What to show a person, e.g. "Cement & binders".
         brand:
           type: string
+          description: >-
+            The brand's slug. Not a fixed set — the admin maintains the brand
+            list, so a client must not switch on these values.
+        brandName:
+          type: string
+          description: What to show a person, e.g. "UltraTech".
         specification:
           type: string
         pricePaise:
@@ -3820,6 +3899,45 @@ components:
           description: >-
             Units this seller has. Null both when there is no offer and when he
             does not count — the row shows the offer either way.
+
+    AdminBrand:
+      type: object
+      additionalProperties: false
+      required: [slug, name, sortOrder, isActive, productCount]
+      properties:
+        slug:
+          type: string
+          description: Permanent once products carry it. Also what a brand URL uses.
+        name: { type: string }
+        sortOrder: { type: integer }
+        isActive: { type: boolean }
+        productCount:
+          type: integer
+          description: >-
+            How many products carry this brand. A brand on one product beside
+            the same brand on sixteen is almost always a spelling to fold.
+
+    SaveBrandRequest:
+      type: object
+      additionalProperties: false
+      required: [slug, name]
+      properties:
+        slug: { type: string, pattern: '^[a-z0-9_]{2,60}$' }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        sortOrder: { type: integer, default: 0 }
+        isActive: { type: boolean, default: true }
+
+    MergeBrandsRequest:
+      type: object
+      additionalProperties: false
+      required: [from, into]
+      properties:
+        from:
+          type: string
+          description: The duplicate. Deleted once its products have moved.
+        into:
+          type: string
+          description: The brand to keep.
 
     PayoutSettings:
       type: object

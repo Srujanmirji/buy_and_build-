@@ -11,6 +11,7 @@ import {
   zDeliveryArea,
   zKycApplication,
   zAdminSeller,
+  zAdminBrand,
   zAdminProduct,
   zPayoutDue,
   zPayoutSettings,
@@ -19,6 +20,9 @@ import {
   zCategory,
 } from '@buybuild/contracts/schemas';
 import type {
+  AdminBrand,
+  MergeBrandsRequest,
+  SaveBrandRequest,
   PayoutDue,
   PayoutSettings,
   SellerBalance,
@@ -437,4 +441,47 @@ export async function fetchPayoutsDue(): Promise<PayoutDue[]> {
   const parsed = zPayoutDue.array().safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
+}
+
+
+/** Every brand, with how many products carry it. */
+export async function fetchAdminBrands(): Promise<AdminBrand[]> {
+  const response = await fetch('/v1/admin/brands', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load brands.');
+
+  const parsed = zAdminBrand.array().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export async function saveBrand(body: SaveBrandRequest): Promise<AdminBrand> {
+  const response = await fetch('/v1/admin/brands', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not save the brand.');
+
+  const parsed = zAdminBrand.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** Folds one brand into another. The duplicate goes; its products move. */
+export async function mergeBrands(body: MergeBrandsRequest): Promise<{ moved: number; into: string }> {
+  const response = await fetch('/v1/admin/brands/merge', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not merge those brands.');
+
+  const json: unknown = await response.json();
+  const shape = json as { moved?: unknown; into?: unknown };
+  return {
+    moved: typeof shape.moved === 'number' ? shape.moved : 0,
+    into: typeof shape.into === 'string' ? shape.into : '',
+  };
 }

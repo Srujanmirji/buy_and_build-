@@ -719,7 +719,12 @@ export const zSku = z.object({
     categoryName: z.string().register(z.globalRegistry, {
         description: 'What to show a person, e.g. "Cement & binders".'
     }),
-    brand: z.string(),
+    brand: z.string().register(z.globalRegistry, {
+        description: 'The brand\'s slug. Not a fixed set — the admin maintains the brand list, so a client must not switch on these values.'
+    }),
+    brandName: z.string().register(z.globalRegistry, {
+        description: 'What to show a person, e.g. "UltraTech".'
+    }),
     specification: z.string(),
     pricePaise: z.int().nullable(),
     mrpPaise: z.int().nullish(),
@@ -835,6 +840,34 @@ export const zSellerProductPage = z.object({
     })
 }).register(z.globalRegistry, {
     description: 'One page of products a seller may price. Paged on the server because the catalogue went from twelve products to six hundred in one import, and a seller scrolling for his three is a seller who lists nothing.'
+});
+
+export const zAdminBrand = z.object({
+    slug: z.string().register(z.globalRegistry, {
+        description: 'Permanent once products carry it. Also what a brand URL uses.'
+    }),
+    name: z.string(),
+    sortOrder: z.int(),
+    isActive: z.boolean(),
+    productCount: z.int().register(z.globalRegistry, {
+        description: 'How many products carry this brand. A brand on one product beside the same brand on sixteen is almost always a spelling to fold.'
+    })
+});
+
+export const zSaveBrandRequest = z.object({
+    slug: z.string().regex(/^[a-z0-9_]{2,60}$/),
+    name: z.string().min(1).max(80),
+    sortOrder: z.int().optional().default(0),
+    isActive: z.boolean().optional().default(true)
+});
+
+export const zMergeBrandsRequest = z.object({
+    from: z.string().register(z.globalRegistry, {
+        description: 'The duplicate. Deleted once its products have moved.'
+    }),
+    into: z.string().register(z.globalRegistry, {
+        description: 'The brand to keep.'
+    })
 });
 
 export const zPayoutSettings = z.object({
@@ -1526,6 +1559,32 @@ export const zSaveSellerOfferResponse = z.object({
  */
 export const zListCategoriesResponse = z.array(zCategory).register(z.globalRegistry, {
     description: 'Active categories, in the order the admin chose.'
+});
+
+/**
+ * Every brand.
+ */
+export const zListBrandsForAdminResponse = z.array(zAdminBrand).register(z.globalRegistry, {
+    description: 'Every brand.'
+});
+
+export const zSaveBrandBody = zSaveBrandRequest;
+
+/**
+ * The saved brand.
+ */
+export const zSaveBrandResponse = zAdminBrand;
+
+export const zMergeBrandsBody = zMergeBrandsRequest;
+
+/**
+ * How many products moved, and what they now carry.
+ */
+export const zMergeBrandsResponse = z.object({
+    moved: z.int(),
+    into: z.string()
+}).register(z.globalRegistry, {
+    description: 'How many products moved, and what they now carry.'
 });
 
 export const zSetGstForProductsBody = zSetGstRequest;

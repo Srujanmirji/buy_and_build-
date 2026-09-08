@@ -32,7 +32,9 @@ export function toMaterialSKU(sku: Sku): MaterialSKU {
     sellerName: sku.sellerName ?? null,
     name: sku.name,
     category: CATEGORY_LABEL[sku.category],
-    brand: sku.brand,
+    // The name, not the slug. `brand` is a key now; rendering it would put
+    // "ultratech" on the shelf.
+    brand: sku.brandName,
     specification: sku.specification,
     pricePaise: sku.pricePaise,
     mrpPaise,

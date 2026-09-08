@@ -7,6 +7,10 @@ type Repository = Pick<
   | 'findCategory'
   | 'listActiveCategories'
   | 'listAllCategories'
+  | 'listBrands'
+  | 'findBrand'
+  | 'saveBrand'
+  | 'mergeBrands'
   | 'listProducts'
   | 'countProductsNeedingAttention'
   | 'setGstForProducts'
@@ -104,6 +108,71 @@ export class CatalogueService {
     if (saved === null) throw new NotFoundError('CATEGORY_NOT_SAVED', 'Could not save it.');
 
     return saved;
+  }
+
+  /** Every brand, with how many products carry it. */
+  async brands() {
+    return this.repository.listBrands();
+  }
+
+  /**
+   * Renames a brand or retires it.
+   *
+   * The slug is never changed. Products reference it, and a URL somebody
+   * bookmarked references it too — the display name is the part that was wrong,
+   * and that is the part this fixes.
+   */
+  async saveBrand(input: unknown) {
+    const body = (input ?? {}) as Record<string, unknown>;
+    const slug = text(body.slug);
+    const name = text(body.name);
+
+    if (!/^[a-z0-9_]{2,60}$/.test(slug)) {
+      throw new BadRequestError('BRAND_SLUG_INVALID', 'A brand key is lowercase letters, numbers and underscores.');
+    }
+    if (name.length < 1 || name.length > 80) {
+      throw new BadRequestError('BRAND_NAME_INVALID', 'A brand name is between 1 and 80 characters.');
+    }
+
+    return this.repository.saveBrand({
+      slug,
+      name,
+      sortOrder: Number.isInteger(Number(body.sortOrder)) ? Number(body.sortOrder) : 0,
+      isActive: body.isActive !== false,
+    });
+  }
+
+  /**
+   * Folds one brand into another.
+   *
+   * The reason this exists: an import put JSW under six spellings, so
+   * twenty-nine products sat on six pages and a buyer browsing by brand found
+   * a sixth of the range each time. Which of those are really one brand is a
+   * judgement — JSW Steel and JSW Cement are different businesses to a buyer —
+   * so a person decides and this carries it out.
+   */
+  async mergeBrands(input: unknown) {
+    const body = (input ?? {}) as Record<string, unknown>;
+    const from = text(body.from);
+    const into = text(body.into);
+
+    if (from === '' || into === '') {
+      throw new BadRequestError('BRAND_MERGE_INCOMPLETE', 'Name both brands.');
+    }
+    if (from === into) {
+      throw new BadRequestError('BRAND_MERGE_SAME', 'A brand cannot be merged into itself.');
+    }
+
+    const [source, target] = await Promise.all([
+      this.repository.findBrand(from),
+      this.repository.findBrand(into),
+    ]);
+    if (source === null) throw new NotFoundError('BRAND_NOT_FOUND', `No brand "${from}".`);
+    if (target === null) throw new NotFoundError('BRAND_NOT_FOUND', `No brand "${into}".`);
+
+    const { moved } = await this.repository.mergeBrands(from, into);
+
+    return { moved, into: target.name };
   }
 
   /**
@@ -205,8 +274,24 @@ export class CatalogueService {
     const name = text(body.name);
     if (name.length < 3) throw new BadRequestError('INVALID_NAME', 'Give the product a name.');
 
-    const brand = text(body.brand);
+    /**
+     * The brand's slug, checked against the list.
+     *
+     * Free text is what split JSW across six pages in the first place. A brand
+     * that does not exist is refused with its name rather than left to the
+     * foreign key, which would surface as a raw database error on a screen
+     * where somebody is only trying to add a product.
+     */
+    const brand = text(body.brand).toLowerCase();
     if (brand === '') throw new BadRequestError('INVALID_BRAND', 'Say who makes it.');
+
+    const knownBrand = await this.repository.findBrand(brand);
+    if (knownBrand === null) {
+      throw new BadRequestError(
+        'BRAND_NOT_FOUND',
+        `There is no brand "${brand}". Add it on the Brands tab first.`,
+      );
+    }
 
     const unit = text(body.unit);
     if (unit === '') {

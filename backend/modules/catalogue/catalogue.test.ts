@@ -6,6 +6,9 @@ import { CatalogueService } from './catalogue.service.js';
 function buildService(
   existingCategories = ['cement', 'steel'],
   skuCodeOwner: string | null = null,
+  // Last on purpose: inserting it above shifts every positional call site, and
+  // the ones passing `skuCodeOwner` started failing on a brand instead.
+  existingBrands = ['ultratech', 'jindal'],
 ) {
   let savedProduct: Record<string, unknown> | undefined;
   let savedCategory: Record<string, unknown> | undefined;
@@ -23,6 +26,11 @@ function buildService(
     },
     async findCategory(slug: string) {
       return existingCategories.includes(slug) ? { slug, isActive: true } : null;
+    },
+    // Brands are a curated list now, and a product references one. Free text is
+    // what split JSW across six pages.
+    async findBrand(slug: string) {
+      return existingBrands.includes(slug) ? { slug, name: slug, isActive: true } : null;
     },
     async listAllProducts() {
       return [];
@@ -50,7 +58,8 @@ const PRODUCT = {
   skuCode: 'mat-201',
   name: 'UltraTech 53 Grade Cement',
   category: 'cement',
-  brand: 'UltraTech',
+  // The brand's slug, not its name — the name lives on the brand.
+  brand: 'ultratech',
   unit: 'bag',
   gstRateBp: 2800,
 };

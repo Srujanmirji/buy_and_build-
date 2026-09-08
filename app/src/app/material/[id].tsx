@@ -68,7 +68,7 @@ export default function MaterialDetail() {
 
       <Text style={styles.category}>{sku.categoryName}</Text>
       <Text style={styles.name}>{sku.name}</Text>
-      <Text style={styles.brand}>{sku.brand}</Text>
+      <Text style={styles.brand}>{sku.brandName}</Text>
 
       <View style={styles.priceRow}>
         {/* Nobody sells this here, so there is no price to quote — only an ask. */}

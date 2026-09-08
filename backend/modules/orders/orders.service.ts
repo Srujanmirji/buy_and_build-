@@ -121,6 +121,7 @@ function toSku(row: SkuRow): Sku {
     // admin adds a category.
     categoryName: row.categoryName,
     brand: row.brand,
+    brandName: row.brandName,
     specification: row.specification,
     // `Number(null)` is 0, and a card reading "₹0" is worse than one saying
     // nobody sells it here — it is a price, and a customer would expect to be

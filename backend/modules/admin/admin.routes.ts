@@ -15,7 +15,14 @@ import type { AuditRepository } from './audit.repository.js';
 
 type Catalogue = Pick<
   CatalogueService,
-  'allCategories' | 'products' | 'saveCategory' | 'saveProduct' | 'setGst'
+  | 'allCategories'
+  | 'brands'
+  | 'mergeBrands'
+  | 'products'
+  | 'saveBrand'
+  | 'saveCategory'
+  | 'saveProduct'
+  | 'setGst'
 >;
 
 type Payouts = Pick<PayoutsService, 'balances' | 'due' | 'setHoldDays' | 'settings'>;
@@ -261,6 +268,50 @@ export function createAdminRouter(
     await identity.requireAdmin(readSessionToken(request));
 
     response.status(200).json(await payouts.due());
+  });
+
+  router.get('/brands', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await catalogue.brands());
+  });
+
+  router.post('/brands', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const saved = await catalogue.saveBrand(request.body);
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'catalogue.brand_saved',
+      subjectType: 'brand',
+      subjectId: saved?.slug ?? 'unknown',
+      detail: { name: saved?.name, isActive: saved?.isActive },
+    });
+
+    response.status(200).json(saved);
+  });
+
+  /**
+   * Folds one brand into another and removes the duplicate.
+   *
+   * Audited with both slugs and the count: "sixteen products moved from
+   * jsw_steel to jsw" is the only way to answer, months later, why a brand page
+   * that used to exist does not.
+   */
+  router.post('/brands/merge', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const body = (request.body ?? {}) as Record<string, unknown>;
+    const result = await catalogue.mergeBrands(body);
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'catalogue.brands_merged',
+      subjectType: 'brand',
+      subjectId: String(body.into ?? 'unknown'),
+      detail: { from: body.from, into: body.into, moved: result.moved },
+    });
+
+    response.status(200).json(result);
   });
 
   router.get('/products', async (request, response) => {

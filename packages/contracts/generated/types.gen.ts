@@ -656,7 +656,14 @@ export type Sku = {
      * What to show a person, e.g. "Cement & binders".
      */
     categoryName: string;
+    /**
+     * The brand's slug. Not a fixed set — the admin maintains the brand list, so a client must not switch on these values.
+     */
     brand: string;
+    /**
+     * What to show a person, e.g. "UltraTech".
+     */
+    brandName: string;
     specification: string;
     /**
      * Integer paise. What the server will charge. Null when `offerId` is null — no seller has named a price, so the client must show an enquiry rather than a number of its own.
@@ -800,6 +807,38 @@ export type SellerProduct = {
      * Units this seller has. Null both when there is no offer and when he does not count — the row shows the offer either way.
      */
     myStockQty?: number | null;
+};
+
+export type AdminBrand = {
+    /**
+     * Permanent once products carry it. Also what a brand URL uses.
+     */
+    slug: string;
+    name: string;
+    sortOrder: number;
+    isActive: boolean;
+    /**
+     * How many products carry this brand. A brand on one product beside the same brand on sixteen is almost always a spelling to fold.
+     */
+    productCount: number;
+};
+
+export type SaveBrandRequest = {
+    slug: string;
+    name: string;
+    sortOrder?: number;
+    isActive?: boolean;
+};
+
+export type MergeBrandsRequest = {
+    /**
+     * The duplicate. Deleted once its products have moved.
+     */
+    from: string;
+    /**
+     * The brand to keep.
+     */
+    into: string;
 };
 
 export type PayoutSettings = {
@@ -2414,6 +2453,96 @@ export type ListCategoriesResponses = {
 };
 
 export type ListCategoriesResponse = ListCategoriesResponses[keyof ListCategoriesResponses];
+
+export type ListBrandsForAdminData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/brands';
+};
+
+export type ListBrandsForAdminErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListBrandsForAdminError = ListBrandsForAdminErrors[keyof ListBrandsForAdminErrors];
+
+export type ListBrandsForAdminResponses = {
+    /**
+     * Every brand.
+     */
+    200: Array<AdminBrand>;
+};
+
+export type ListBrandsForAdminResponse = ListBrandsForAdminResponses[keyof ListBrandsForAdminResponses];
+
+export type SaveBrandData = {
+    body: SaveBrandRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/brands';
+};
+
+export type SaveBrandErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SaveBrandError = SaveBrandErrors[keyof SaveBrandErrors];
+
+export type SaveBrandResponses = {
+    /**
+     * The saved brand.
+     */
+    200: AdminBrand;
+};
+
+export type SaveBrandResponse = SaveBrandResponses[keyof SaveBrandResponses];
+
+export type MergeBrandsData = {
+    body: MergeBrandsRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/brands/merge';
+};
+
+export type MergeBrandsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type MergeBrandsError = MergeBrandsErrors[keyof MergeBrandsErrors];
+
+export type MergeBrandsResponses = {
+    /**
+     * How many products moved, and what they now carry.
+     */
+    200: {
+        moved: number;
+        into: string;
+    };
+};
+
+export type MergeBrandsResponse = MergeBrandsResponses[keyof MergeBrandsResponses];
 
 export type SetGstForProductsData = {
     body: SetGstRequest;

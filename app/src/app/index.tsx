@@ -80,7 +80,7 @@ function SkuRow({ sku }: { sku: Sku }) {
       )}
 
       <View style={styles.rowBody}>
-        <Text style={styles.brand}>{sku.brand}</Text>
+        <Text style={styles.brand}>{sku.brandName}</Text>
         <Text style={styles.name}>{sku.name}</Text>
         <Text style={styles.spec} numberOfLines={2}>
           {sku.specification}

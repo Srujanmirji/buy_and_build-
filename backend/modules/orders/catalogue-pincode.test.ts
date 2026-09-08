@@ -50,8 +50,17 @@ await client.exec(`
     ('c0000000-0000-0000-0000-000000000003','580001'),
     ('c0000000-0000-0000-0000-000000000004','580001');
 
+  -- Brands are a list now, and products reference it. Seed them first or the
+  -- foreign key refuses every product below.
+  INSERT INTO catalogue.brands (slug, name) VALUES
+    ('ultratech', 'UltraTech'), ('jindal', 'Jindal'), ('centuryply', 'CenturyPly'),
+    ('asian_paints', 'Asian Paints'), ('polycab', 'Polycab'), ('astral', 'Astral'),
+    ('bosch', 'Bosch'), ('nirali', 'Nirali'), ('acc', 'ACC'), ('ambuja', 'Ambuja'),
+    ('action_tesa', 'Action TESA'), ('finolex', 'Finolex')
+  ON CONFLICT (slug) DO NOTHING;
+
   INSERT INTO catalogue.skus (id, sku_code, name, category, brand, unit, gst_rate_bp) VALUES
-    ('d0000000-0000-0000-0000-000000000001','mat-901','OPC 53 Cement','cement','UltraTech','bag',2800);
+    ('d0000000-0000-0000-0000-000000000001','mat-901','OPC 53 Cement','cement','ultratech','bag',2800);
 
   INSERT INTO catalogue.offers (sku_id, seller_id, price_paise) VALUES
     ('d0000000-0000-0000-0000-000000000001', NULL, 38000),

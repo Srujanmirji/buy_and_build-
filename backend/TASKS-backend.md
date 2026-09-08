@@ -561,9 +561,30 @@ missing and one of them decides whether money can move at all.
       are simply missing in the app, and a new product may not add another.
       _Verified against the live database: 8 categories seeded, 12 products, no
       orphans; a real product added and removed again._
-- [ ] 13.3 Brands as a list he picks from, if he agrees. Buyers browse
+- [x] 13.3 Brands as a list he picks from, if he agrees. Buyers browse
       category → brand → seller, and `brand` is free text, so one brand can
       exist under three spellings and split its own page in three.
+      **It did.** The research import put JSW under six spellings — JSW, JSW
+      One MSME, JSW Steel, JSW Cement, JSW NeoSteel, JSW Vishwas — so
+      twenty-nine products sat on six pages and a buyer browsing by brand found
+      a sixth of the range each time.
+      `catalogue.brands` now, same shape as categories: a slug products
+      reference, a name a person reads, retirement rather than deletion. 167
+      spellings became 165 brands — the two that differed only in case folded on
+      the way in.
+      _Folding the rest is deliberately manual._ JSW Steel and JSW Cement are
+      different businesses to a buyer, so merging by name similarity would be as
+      wrong as leaving them apart. The Brands tab shows each spelling beside its
+      product count, flags pairs where one name starts with another, and lets
+      somebody who knows the market decide. A merge moves the products and
+      deletes the duplicate in one transaction — deleted rather than retired,
+      because nothing references it afterwards and a dead brand in the list is
+      one more wrong answer to pick.
+      _Two things the foreign key caught._ drizzle-kit wrote the table and the
+      key with no data move between them, for the fourth time in this project,
+      so every product would have violated it on the spot. And `saveProduct`
+      only checked the brand was non-empty, so an admin typing an unknown one
+      would have got a raw database error on the product form.
 - [ ] 13.4 Product images. The column takes a URL, so the screen can accept one
       and the storage decision can wait — unlike 12.4, which cannot.
 - [~] 13.5 Browse as category → brand → sellers in the buyer's pincode. The
