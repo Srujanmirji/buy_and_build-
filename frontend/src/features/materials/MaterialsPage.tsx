@@ -194,6 +194,11 @@ export function MaterialsPage() {
 
     return true;
   }).sort((a, b) => {
+    // Buyable before browsable, whatever else is asked for. A shop that leads
+    // with six hundred things nobody can buy looks broken, however the rest of
+    // the sort is set.
+    if (a.isEnquiryOnly !== b.isEnquiryOnly) return a.isEnquiryOnly ? 1 : -1;
+
     // A product with no seller has no price to sort by. It goes last either
     // way, rather than sorting as if it were free.
     if (sortBy === 'PriceLowHigh' || sortBy === 'PriceHighLow') {
@@ -701,9 +706,17 @@ export function MaterialsPage() {
                         <Link
                           to={`/materials/${prod.id}`}
                           aria-label={`View details for ${prod.name}`}
-                          className="text-4xl"
+                          className="flex h-full w-full items-center justify-center"
                         >
-                          📦
+                          {/* No photograph yet. A monogram reads as a product
+                              awaiting its picture; six hundred identical parcel
+                              emoji read as a broken page. */}
+                          <span
+                            aria-hidden
+                            className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-200/70 font-heading text-2xl font-black text-slate-400"
+                          >
+                            {prod.name.trim().charAt(0).toUpperCase()}
+                          </span>
                         </Link>
                       )}
 
@@ -721,7 +734,7 @@ export function MaterialsPage() {
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
                           <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                            {prod.brand}
+                            {prod.brand === 'Unbranded' ? prod.category : prod.brand}
                           </span>
                           {prod.rating && (
                             <span className="text-[11px] font-extrabold text-slate-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full flex items-center gap-1">
@@ -916,8 +929,11 @@ export function MaterialsPage() {
                         className="w-14 h-14 object-contain bg-slate-50 p-1 rounded-xl border border-slate-200 shrink-0"
                       />
                     ) : (
-                      <div className="w-14 h-14 bg-slate-100 rounded-xl flex items-center justify-center text-xl shrink-0">
-                        📦
+                      <div
+                        aria-hidden
+                        className="w-14 h-14 bg-slate-100 rounded-xl flex items-center justify-center font-heading text-lg font-black text-slate-400 shrink-0"
+                      >
+                        {item.sku.name.trim().charAt(0).toUpperCase()}
                       </div>
                     )}
                     <div className="flex-1 space-y-1">

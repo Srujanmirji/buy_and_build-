@@ -222,7 +222,12 @@ export function MaterialProductDetailPage() {
                   className="max-h-full max-w-full object-contain drop-shadow-xl"
                 />
               ) : (
-                <span className="text-6xl">📦</span>
+                <span
+                  aria-hidden
+                  className="flex h-28 w-28 items-center justify-center rounded-3xl bg-slate-200/70 font-heading text-5xl font-black text-slate-400"
+                >
+                  {product.name.trim().charAt(0).toUpperCase()}
+                </span>
               )}
               {product.badge && (
                 <span className="absolute left-4 top-4 rounded-full bg-brand-ink px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.12em] text-white">
@@ -551,7 +556,12 @@ export function MaterialProductDetailPage() {
                   {item.imageUrl ? (
                     <img src={item.imageUrl} alt={item.name} className="max-h-full max-w-full object-contain" />
                   ) : (
-                    <span className="text-4xl">📦</span>
+                    <span
+                      aria-hidden
+                      className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-200/70 font-heading text-2xl font-black text-slate-400"
+                    >
+                      {item.name.trim().charAt(0).toUpperCase()}
+                    </span>
                   )}
                 </div>
                 <div className="p-4">
