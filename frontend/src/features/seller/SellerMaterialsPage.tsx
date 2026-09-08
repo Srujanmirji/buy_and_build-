@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { CatalogueProduct, SellerWorkspace } from '@buybuild/contracts/types';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { SellerProductQuery } from './seller.client';
+import type { SellerProduct, SellerWorkspace } from '@buybuild/contracts/types';
 import { formatINR } from '../../lib/formatters';
 import { useSession } from '../../lib/sessionStore';
 import {
@@ -27,12 +28,25 @@ function toPaise(text: string): number | null {
  * which only he can. Both are said plainly at the top rather than left to be
  * inferred from an empty catalogue.
  */
+const PAGE_SIZE = 50;
+
 export function SellerMaterialsPage() {
   const session = useSession();
   const [workspace, setWorkspace] = useState<SellerWorkspace | null>(null);
-  const [products, setProducts] = useState<CatalogueProduct[]>([]);
+  const [products, setProducts] = useState<SellerProduct[]>([]);
+  const [total, setTotal] = useState(0);
+  const [myOfferCount, setMyOfferCount] = useState(0);
   const [loadError, setLoadError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+
+  // What is being asked for. Six hundred products is not a list anybody reads;
+  // it is a thing you search.
+  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState<SellerProductQuery>({ page: 1, limit: PAGE_SIZE });
+
+  const narrow = useCallback((change: Partial<SellerProductQuery>) => {
+    setQuery((current) => ({ ...current, ...change, page: change.page ?? 1 }));
+  }, []);
 
   useEffect(() => {
     document.title = 'Your materials — Buy N Build';
@@ -46,11 +60,13 @@ export function SellerMaterialsPage() {
 
     let isCurrent = true;
 
-    Promise.all([fetchSellerWorkspace(), fetchSellableProducts()])
+    Promise.all([fetchSellerWorkspace(), fetchSellableProducts(query)])
       .then(([seller, catalogue]) => {
         if (!isCurrent) return;
         setWorkspace(seller);
-        setProducts(catalogue);
+        setProducts(catalogue.items);
+        setTotal(catalogue.total);
+        setMyOfferCount(catalogue.myOfferCount);
         setLoadError('');
       })
       .catch((error: unknown) => {
@@ -63,7 +79,14 @@ export function SellerMaterialsPage() {
     return () => {
       isCurrent = false;
     };
-  }, [session]);
+  }, [session, query]);
+
+  // Typing filters on the server, so it waits for a pause rather than firing a
+  // request per keystroke.
+  useEffect(() => {
+    const id = setTimeout(() => narrow({ q: search }), 300);
+    return () => clearTimeout(id);
+  }, [search, narrow]);
 
   if (!session) {
     return <p className="p-8 text-sm text-on-surface-variant">Sign in to manage what you sell.</p>;
@@ -100,6 +123,12 @@ export function SellerMaterialsPage() {
       <Prices
         workspace={workspace}
         products={products}
+        total={total}
+        myOfferCount={myOfferCount}
+        search={search}
+        onSearch={setSearch}
+        query={query}
+        onNarrow={narrow}
         onSaved={(next) => setWorkspace(next)}
       />
     </div>
@@ -115,7 +144,7 @@ export function SellerMaterialsPage() {
 function ReadinessNotice({ workspace }: { workspace: SellerWorkspace }) {
   if (workspace.status === 'suspended') {
     return (
-      <p role="status" className="text-sm font-bold text-rose-700">
+      <p role="status" data-testid="seller-notice" className="text-sm font-bold text-rose-700">
         This account is suspended. Nothing you list is on sale.
       </p>
     );
@@ -140,7 +169,7 @@ function ReadinessNotice({ workspace }: { workspace: SellerWorkspace }) {
   }
 
   return (
-    <p role="status" className="text-sm font-bold text-amber-800">
+    <p role="status" data-testid="seller-notice" className="text-sm font-bold text-amber-800">
       Nothing you list is on sale yet, because {missing.join(' and ')}.
     </p>
   );
@@ -352,16 +381,32 @@ function DeliveryCharge({
 function Prices({
   workspace,
   products,
+  total,
+  myOfferCount,
+  search,
+  onSearch,
+  query,
+  onNarrow,
   onSaved,
 }: {
   workspace: SellerWorkspace;
-  products: CatalogueProduct[];
+  products: SellerProduct[];
+  total: number;
+  myOfferCount: number;
+  search: string;
+  onSearch: (value: string) => void;
+  query: SellerProductQuery;
+  onNarrow: (change: Partial<SellerProductQuery>) => void;
   onSaved: (next: SellerWorkspace) => void;
 }) {
   const priced = useMemo(
     () => new Map(workspace.offers.map((offer) => [offer.skuId, offer])),
     [workspace.offers],
   );
+
+  const page = query.page ?? 1;
+  const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const first = (page - 1) * PAGE_SIZE + 1;
 
   return (
     <section className="space-y-3">
@@ -370,6 +415,32 @@ function Prices({
         You price products we already list; you do not add your own. GST is the product&apos;s, not
         yours — cement is taxed at 28% and steel at 18% whoever sells it.
       </p>
+
+      <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-outline-variant p-4">
+        <label className="min-w-[200px] flex-1 text-xs font-bold text-on-surface-variant">
+          Find a product
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => onSearch(e.target.value)}
+            placeholder="Name, brand or code"
+            className="mt-1 w-full rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
+          />
+        </label>
+
+        <button
+          type="button"
+          onClick={() => onNarrow({ mine: !query.mine })}
+          aria-pressed={query.mine === true}
+          className={`rounded-full border px-3 py-2 text-xs font-bold ${
+            query.mine
+              ? 'border-on-surface bg-on-surface text-white'
+              : 'border-outline-variant text-on-surface-variant'
+          }`}
+        >
+          Only what I sell · {myOfferCount}
+        </button>
+      </div>
 
       <ul className="divide-y divide-outline-variant">
         {products.map((product) => (
@@ -386,6 +457,41 @@ function Prices({
           />
         ))}
       </ul>
+
+      {products.length === 0 && (
+        <p data-testid="seller-products-empty" className="text-sm text-on-surface-variant">
+          Nothing matches that. Clear the search to see the rest of the catalogue.
+        </p>
+      )}
+
+      {total > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <p role="status" data-testid="seller-paging" className="text-sm text-on-surface-variant">
+            {first}–{first + products.length - 1} of {total}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => onNarrow({ page: page - 1 })}
+              className="rounded-xl border border-outline-variant px-3 py-2 text-sm font-bold text-on-surface disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <span className="text-sm font-bold text-on-surface-variant">
+              Page {page} of {lastPage}
+            </span>
+            <button
+              type="button"
+              disabled={page >= lastPage}
+              onClick={() => onNarrow({ page: page + 1 })}
+              className="rounded-xl border border-outline-variant px-3 py-2 text-sm font-bold text-on-surface disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
@@ -395,7 +501,7 @@ function ProductRow({
   offer,
   onSaved,
 }: {
-  product: CatalogueProduct;
+  product: SellerProduct;
   offer: SellerWorkspace['offers'][number] | null;
   onSaved: (offer: SellerWorkspace['offers'][number]) => void;
 }) {
@@ -446,7 +552,17 @@ function ProductRow({
     <li className="py-4 space-y-2">
       <div className="flex items-baseline justify-between gap-4">
         <div>
-          <p className="text-sm font-bold text-on-surface">{product.name}</p>
+          <p className="text-sm font-bold text-on-surface">
+            {product.name}
+            {/* Six hundred rows, and the useful question is "which of these am
+                I already selling". Saying it on the row answers it without a
+                filter. */}
+            {product.myOfferId != null && (
+              <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-emerald-800">
+                You sell this
+              </span>
+            )}
+          </p>
           <p className="text-xs text-on-surface-variant">
             {product.brand} · per {product.unit} · {product.gstRateBp / 100}% GST
           </p>

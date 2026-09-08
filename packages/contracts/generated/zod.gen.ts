@@ -797,6 +797,45 @@ export const zSetGstRequest = z.object({
     description: 'Exactly one of `category` or `ids`. Both absent would mean the whole catalogue, which is not an operation this offers.'
 });
 
+/**
+ * A product, and what this seller already charges for it.
+ */
+export const zSellerProduct = z.object({
+    id: z.uuid(),
+    skuCode: z.string(),
+    name: z.string(),
+    category: z.string(),
+    categoryName: z.string().optional(),
+    brand: z.string(),
+    specification: z.string().optional(),
+    unit: z.string(),
+    gstRateBp: z.int().register(z.globalRegistry, {
+        description: 'The platform\'s rate for these goods. A seller cannot undercut a rival by declaring a lower tax.'
+    }),
+    myOfferId: z.uuid().nullish(),
+    myPricePaise: z.int().nullish(),
+    myInStock: z.boolean().nullish()
+}).register(z.globalRegistry, {
+    description: 'A product, and what this seller already charges for it.'
+});
+
+/**
+ * One page of products a seller may price. Paged on the server because the catalogue went from twelve products to six hundred in one import, and a seller scrolling for his three is a seller who lists nothing.
+ */
+export const zSellerProductPage = z.object({
+    items: z.array(zSellerProduct),
+    total: z.int().register(z.globalRegistry, {
+        description: 'Matching this filter, not the catalogue overall.'
+    }),
+    page: z.int(),
+    limit: z.int(),
+    myOfferCount: z.int().register(z.globalRegistry, {
+        description: 'How many products this seller prices in total, across the catalogue rather than this page.'
+    })
+}).register(z.globalRegistry, {
+    description: 'One page of products a seller may price. Paged on the server because the catalogue went from twelve products to six hundred in one import, and a seller scrolling for his three is a seller who lists nothing.'
+});
+
 export const zPayoutSettings = z.object({
     holdDays: z.int().gte(0).lte(90).register(z.globalRegistry, {
         description: 'Days from **delivery** until the seller\'s share may leave. Measured from delivery rather than payment: on a five-day delivery a hold counted from payment would expire before the customer had the goods. Zero means release on delivery.'
@@ -1420,12 +1459,24 @@ export const zDeliverOrderResponse = z.object({
  */
 export const zGetSellerWorkspaceResponse = zSellerWorkspace;
 
-/**
- * Every active product.
- */
-export const zListProductsForSellerResponse = z.array(zCatalogueProduct).register(z.globalRegistry, {
-    description: 'Every active product.'
+export const zListProductsForSellerQuery = z.object({
+    q: z.string().max(120).register(z.globalRegistry, {
+        description: 'Matches name, brand or product code, case-insensitively.'
+    }).optional(),
+    category: z.string().register(z.globalRegistry, {
+        description: 'A category slug. Omit for all categories.'
+    }).optional(),
+    mine: z.boolean().register(z.globalRegistry, {
+        description: 'Only products this seller already prices. A seller checking what he listed last week should not have to search six hundred rows for it.'
+    }).optional(),
+    page: z.int().gte(1).optional().default(1),
+    limit: z.int().gte(1).lte(100).optional().default(50)
 });
+
+/**
+ * One page of products, and this seller's own count.
+ */
+export const zListProductsForSellerResponse = zSellerProductPage;
 
 export const zReplaceSellerPincodesBody = z.object({
     pincodes: z.array(z.string().regex(/^[1-9][0-9]{5}$/)).max(500)

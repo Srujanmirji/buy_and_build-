@@ -1,13 +1,21 @@
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNotNull, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { offers, skus } from '../catalogue/catalogue.schema.js';
+import { categories, offers, skus } from '../catalogue/catalogue.schema.js';
 import {
   sellerApplications,
   sellerPincodes,
   sellers,
   users,
 } from '../identity/identity.schema.js';
+
+export interface SellerProductFilter {
+  q: string;
+  category: string | null;
+  mineOnly: boolean;
+  page: number;
+  limit: number;
+}
 
 export interface NewSellerApplication {
   userId: string;
@@ -275,21 +283,76 @@ export class SellerRepository {
    * product nobody stocks yet — which is precisely the product a new seller
    * most wants to be the first to sell.
    */
-  async listProducts() {
-    return this.database
-      .select({
-        id: skus.id,
-        skuCode: skus.skuCode,
-        name: skus.name,
-        category: skus.category,
-        brand: skus.brand,
-        specification: skus.specification,
-        unit: skus.unit,
-        gstRateBp: skus.gstRateBp,
-      })
-      .from(skus)
-      .where(eq(skus.isActive, true))
-      .orderBy(skus.category, skus.skuCode);
+  async listProducts(sellerId: string, filter: SellerProductFilter) {
+    /**
+     * This seller's own offer on each product, if he has one.
+     *
+     * A left join scoped to him, so a product priced by four other sellers
+     * still comes back once, unpriced, from his point of view. Joining on the
+     * product alone would repeat it per rival and show him somebody else's
+     * price as his own.
+     */
+    const mine = and(eq(offers.skuId, skus.id), eq(offers.sellerId, sellerId));
+
+    const conditions: SQL[] = [eq(skus.isActive, true)];
+    if (filter.q !== '') {
+      const term = `%${filter.q}%`;
+      // Non-null by construction — `or` of three definite conditions.
+      conditions.push(
+        or(ilike(skus.name, term), ilike(skus.brand, term), ilike(skus.skuCode, term)) as SQL,
+      );
+    }
+    if (filter.category !== null) conditions.push(eq(skus.category, filter.category));
+    // "What did I list last week" — the question a returning seller actually
+    // has, and the one six hundred rows makes unanswerable.
+    if (filter.mineOnly) conditions.push(isNotNull(offers.id));
+
+    const where = and(...conditions);
+
+    const [items, [totals], [ownCount]] = await Promise.all([
+      this.database
+        .select({
+          id: skus.id,
+          skuCode: skus.skuCode,
+          name: skus.name,
+          category: skus.category,
+          categoryName: categories.name,
+          brand: skus.brand,
+          specification: skus.specification,
+          unit: skus.unit,
+          gstRateBp: skus.gstRateBp,
+          myOfferId: offers.id,
+          myPricePaise: offers.pricePaise,
+          myInStock: offers.inStock,
+        })
+        .from(skus)
+        .innerJoin(categories, eq(categories.slug, skus.category))
+        .leftJoin(offers, mine)
+        .where(where)
+        // What he already sells first: a seller opening this is usually
+        // checking or correcting, not browsing.
+        // What he already sells first. Written out rather than `desc(offers.id)`
+        // because Postgres sorts NULLs first on a descending order, which would
+        // have put every product he does not sell at the top.
+        .orderBy(sql`(${offers.id} is not null) desc`, asc(skus.category), asc(skus.skuCode))
+        .limit(filter.limit)
+        .offset((filter.page - 1) * filter.limit),
+      this.database
+        .select({ total: count() })
+        .from(skus)
+        .leftJoin(offers, mine)
+        .where(where),
+      this.database
+        .select({ total: count() })
+        .from(offers)
+        .where(and(eq(offers.sellerId, sellerId), eq(offers.isActive, true))),
+    ]);
+
+    return {
+      items,
+      total: totals?.total ?? 0,
+      myOfferCount: ownCount?.total ?? 0,
+    };
   }
 
   /** Products that exist to be sold. A seller prices these, never invents one. */

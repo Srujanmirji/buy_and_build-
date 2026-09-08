@@ -4,7 +4,11 @@ import {
   ForbiddenError,
   NotFoundError,
 } from '../../src/http/app-error.js';
-import type { NewSellerApplication, SellerRepository } from './seller.repository.js';
+import type {
+  NewSellerApplication,
+  SellerProductFilter,
+  SellerRepository,
+} from './seller.repository.js';
 
 type Repository = Pick<
   SellerRepository,
@@ -75,6 +79,26 @@ function pickWizardData(source: Record<string, unknown>): Record<string, unknown
   }
 
   return picked;
+}
+
+const MAX_PAGE_SIZE = 100;
+const DEFAULT_PAGE_SIZE = 50;
+
+/** A query string is whatever somebody typed. Nothing here trusts its shape. */
+function toProductFilter(query: Record<string, unknown>): SellerProductFilter {
+  const asPositiveInt = (value: unknown, fallback: number, max: number) => {
+    const n = Number.parseInt(String(value ?? ''), 10);
+    return Number.isInteger(n) && n >= 1 ? Math.min(n, max) : fallback;
+  };
+  const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+
+  return {
+    q: text(query.q).slice(0, 120),
+    category: text(query.category) === '' ? null : text(query.category),
+    mineOnly: query.mine === 'true' || query.mine === true,
+    page: asPositiveInt(query.page, 1, 100_000),
+    limit: asPositiveInt(query.limit, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE),
+  };
 }
 
 export class SellerService {
@@ -310,11 +334,30 @@ export class SellerService {
     };
   }
 
-  /** Everything a seller may put a price against. */
-  async products(userId: string) {
-    await this.requireSeller(userId);
+  /**
+   * One page of products this seller may put a price against.
+   *
+   * Paged and filtered on the server. This returned the whole catalogue while
+   * that was twelve products; one research import made it six hundred, and a
+   * seller scrolling for his three is a seller who lists nothing.
+   *
+   * Money comes back as an integer count of paise — the `bigint` column
+   * arrives as a string so a large number cannot be quietly rounded.
+   */
+  async products(userId: string, query: Record<string, unknown>) {
+    const seller = await this.requireSeller(userId);
+    const page = await this.repository.listProducts(seller.id, toProductFilter(query));
 
-    return this.repository.listProducts();
+    return {
+      items: page.items.map((item) => ({
+        ...item,
+        myPricePaise: item.myPricePaise === null ? null : Number(item.myPricePaise),
+      })),
+      total: page.total,
+      page: toProductFilter(query).page,
+      limit: toProductFilter(query).limit,
+      myOfferCount: page.myOfferCount,
+    };
   }
 
   /**

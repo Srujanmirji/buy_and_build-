@@ -1098,15 +1098,34 @@ paths:
       security:
         - sessionCookie: []
         - bearerAuth: []
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string, maxLength: 120 }
+          description: Matches name, brand or product code, case-insensitively.
+        - in: query
+          name: category
+          schema: { type: string }
+          description: A category slug. Omit for all categories.
+        - in: query
+          name: mine
+          schema: { type: boolean }
+          description: >-
+            Only products this seller already prices. A seller checking what he
+            listed last week should not have to search six hundred rows for it.
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
       responses:
         '200':
-          description: Every active product.
+          description: One page of products, and this seller's own count.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/CatalogueProduct'
+                $ref: '#/components/schemas/SellerProductPage'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -3738,6 +3757,63 @@ components:
           type: array
           maxItems: 500
           items: { type: string, format: uuid }
+
+    SellerProductPage:
+      type: object
+      additionalProperties: false
+      description: >-
+        One page of products a seller may price. Paged on the server because the
+        catalogue went from twelve products to six hundred in one import, and a
+        seller scrolling for his three is a seller who lists nothing.
+      required: [items, total, page, limit, myOfferCount]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerProduct'
+        total:
+          type: integer
+          description: Matching this filter, not the catalogue overall.
+        page: { type: integer }
+        limit: { type: integer }
+        myOfferCount:
+          type: integer
+          description: >-
+            How many products this seller prices in total, across the catalogue
+            rather than this page.
+
+    SellerProduct:
+      type: object
+      additionalProperties: false
+      description: A product, and what this seller already charges for it.
+      required: [id, skuCode, name, category, brand, unit, gstRateBp]
+      properties:
+        id: { type: string, format: uuid }
+        skuCode: { type: string }
+        name: { type: string }
+        category: { type: string }
+        categoryName: { type: string }
+        brand: { type: string }
+        specification: { type: string }
+        unit: { type: string }
+        gstRateBp:
+          type: integer
+          description: >-
+            The platform's rate for these goods. A seller cannot undercut a
+            rival by declaring a lower tax.
+        myOfferId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Null when this seller does not price it yet.
+        myPricePaise:
+          type: integer
+          nullable: true
+          description: What this seller charges. Null when there is no offer.
+        myInStock:
+          type: boolean
+          nullable: true
+          description: Null when there is no offer.
 
     PayoutSettings:
       type: object

@@ -751,6 +751,53 @@ export type SetGstRequest = {
     ids?: Array<string>;
 };
 
+/**
+ * One page of products a seller may price. Paged on the server because the catalogue went from twelve products to six hundred in one import, and a seller scrolling for his three is a seller who lists nothing.
+ */
+export type SellerProductPage = {
+    items: Array<SellerProduct>;
+    /**
+     * Matching this filter, not the catalogue overall.
+     */
+    total: number;
+    page: number;
+    limit: number;
+    /**
+     * How many products this seller prices in total, across the catalogue rather than this page.
+     */
+    myOfferCount: number;
+};
+
+/**
+ * A product, and what this seller already charges for it.
+ */
+export type SellerProduct = {
+    id: string;
+    skuCode: string;
+    name: string;
+    category: string;
+    categoryName?: string;
+    brand: string;
+    specification?: string;
+    unit: string;
+    /**
+     * The platform's rate for these goods. A seller cannot undercut a rival by declaring a lower tax.
+     */
+    gstRateBp: number;
+    /**
+     * Null when this seller does not price it yet.
+     */
+    myOfferId?: string | null;
+    /**
+     * What this seller charges. Null when there is no offer.
+     */
+    myPricePaise?: number | null;
+    /**
+     * Null when there is no offer.
+     */
+    myInStock?: boolean | null;
+};
+
 export type PayoutSettings = {
     /**
      * Days from **delivery** until the seller's share may leave. Measured from delivery rather than payment: on a five-day delivery a hold counted from payment would expire before the customer had the goods. Zero means release on delivery.
@@ -2185,7 +2232,22 @@ export type GetSellerWorkspaceResponse = GetSellerWorkspaceResponses[keyof GetSe
 export type ListProductsForSellerData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Matches name, brand or product code, case-insensitively.
+         */
+        q?: string;
+        /**
+         * A category slug. Omit for all categories.
+         */
+        category?: string;
+        /**
+         * Only products this seller already prices. A seller checking what he listed last week should not have to search six hundred rows for it.
+         */
+        mine?: boolean;
+        page?: number;
+        limit?: number;
+    };
     url: '/v1/seller/products';
 };
 
@@ -2204,9 +2266,9 @@ export type ListProductsForSellerError = ListProductsForSellerErrors[keyof ListP
 
 export type ListProductsForSellerResponses = {
     /**
-     * Every active product.
+     * One page of products, and this seller's own count.
      */
-    200: Array<CatalogueProduct>;
+    200: SellerProductPage;
 };
 
 export type ListProductsForSellerResponse = ListProductsForSellerResponses[keyof ListProductsForSellerResponses];

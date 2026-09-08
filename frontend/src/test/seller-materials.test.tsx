@@ -38,12 +38,22 @@ function renderPage() {
   );
 }
 
+/** One page of products, the way the server answers now. */
+const productPage = (items: unknown[], over: Record<string, unknown> = {}) => ({
+  items,
+  total: items.length,
+  page: 1,
+  limit: 50,
+  myOfferCount: 0,
+  ...over,
+});
+
 describe("A seller's own shop", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.restoreAllMocks();
     setSession({ id: 'u1', name: 'Ravi', isOnboarded: true } as never, 'buyer');
-    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue([CEMENT]);
+    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(productPage([CEMENT]) as never);
   });
 
   test('says why nothing is on sale when no commission rate is set', async () => {
@@ -56,7 +66,7 @@ describe("A seller's own shop", () => {
     renderPage();
 
     await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent(/commission rate/i),
+      expect(screen.getByTestId('seller-notice')).toHaveTextContent(/commission rate/i),
     );
   });
 
@@ -68,7 +78,7 @@ describe("A seller's own shop", () => {
     renderPage();
 
     await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent(/where you deliver/i),
+      expect(screen.getByTestId('seller-notice')).toHaveTextContent(/where you deliver/i),
     );
   });
 
@@ -80,7 +90,7 @@ describe("A seller's own shop", () => {
     renderPage();
 
     await waitFor(() => {
-      const notice = screen.getByRole('status');
+      const notice = screen.getByTestId('seller-notice');
       expect(notice).toHaveTextContent(/commission rate/i);
       expect(notice).toHaveTextContent(/where you deliver/i);
     });
@@ -92,7 +102,7 @@ describe("A seller's own shop", () => {
     renderPage();
 
     await waitFor(() => expect(screen.getByText(/We keep 2.5% of each sale/i)).toBeInTheDocument());
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('seller-notice')).not.toBeInTheDocument();
   });
 
   test('a suspended seller is told plainly', async () => {
@@ -102,7 +112,7 @@ describe("A seller's own shop", () => {
 
     renderPage();
 
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/suspended/i));
+    await waitFor(() => expect(screen.getByTestId('seller-notice')).toHaveTextContent(/suspended/i));
   });
 
   test('a malformed pincode is refused before it reaches the server', async () => {
@@ -134,7 +144,7 @@ describe('What a seller charges to deliver', () => {
     localStorage.clear();
     vi.restoreAllMocks();
     setSession({ id: 'u1', name: 'Ravi', isOnboarded: true } as never, 'buyer');
-    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue([CEMENT]);
+    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(productPage([CEMENT]) as never);
   });
 
   test('free is sent as nought, never as nothing', async () => {
@@ -256,5 +266,66 @@ describe('An applicant reading their own status', () => {
 
     expect(screen.queryByText(/BNB-SELLER-2026-8891/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Reference:/)).not.toBeInTheDocument();
+  });
+
+  test('says which slice of six hundred products is on screen', async () => {
+    // The problem this solves: one research import took the catalogue from
+    // twelve products to six hundred, and this screen asked for all of them.
+    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(workspace() as never);
+    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(
+      productPage([CEMENT], { total: 613 }) as never,
+    );
+
+    renderPage();
+
+    await waitFor(() =>
+      expect(screen.getByTestId('seller-paging')).toHaveTextContent(/1–1 of 613/),
+    );
+  });
+
+  test('a product he already prices says so on the row', async () => {
+    // The question a returning seller has is "which of these am I selling",
+    // and scanning six hundred rows for his own prices does not answer it.
+    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(workspace() as never);
+    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(
+      productPage([{ ...CEMENT, myOfferId: 'offer-1', myPricePaise: 39000 }]) as never,
+    );
+
+    renderPage();
+
+    expect(await screen.findByText(/you sell this/i)).toBeInTheDocument();
+  });
+
+  test('searching asks the server rather than filtering what arrived', async () => {
+    // A browser cannot filter what it cannot hold. The debounce keeps it to one
+    // request per pause, not one per keystroke.
+    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(workspace() as never);
+    const fetchProducts = vi
+      .spyOn(client, 'fetchSellableProducts')
+      .mockResolvedValue(productPage([CEMENT]) as never);
+
+    renderPage();
+
+    await waitFor(() => expect(screen.getByLabelText(/find a product/i)).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText(/find a product/i), {
+      target: { value: 'ultratech' },
+    });
+
+    await waitFor(() =>
+      expect(fetchProducts).toHaveBeenCalledWith(expect.objectContaining({ q: 'ultratech' })),
+    );
+  });
+
+  test('nothing matching says so rather than showing a blank list', async () => {
+    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(workspace() as never);
+    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(
+      productPage([], { total: 0 }) as never,
+    );
+
+    renderPage();
+
+    await waitFor(() =>
+      expect(screen.getByTestId('seller-products-empty')).toBeInTheDocument(),
+    );
   });
 });

@@ -48,7 +48,7 @@ export function createSellerRouter(service: SellerService, identity: Identity): 
   router.get('/products', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
 
-    response.status(200).json(await service.products(user.id));
+    response.status(200).json(await service.products(user.id, request.query));
   });
 
   router.put('/pincodes', async (request, response) => {

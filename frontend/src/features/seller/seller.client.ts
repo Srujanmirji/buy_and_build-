@@ -1,11 +1,11 @@
 import { problemFrom } from '../../lib/problem';
 import {
-  zCatalogueProduct,
+  zSellerProductPage,
   zSellerApplicationStatus,
   zSellerWorkspace,
 } from '@buybuild/contracts/schemas';
 import type {
-  CatalogueProduct,
+  SellerProductPage,
   SaveOfferRequest,
   SellerApplicationStatus,
   SellerWorkspace,
@@ -80,12 +80,35 @@ export async function fetchSellerWorkspace(): Promise<SellerWorkspace> {
   return parsed.data;
 }
 
-export async function fetchSellableProducts(): Promise<CatalogueProduct[]> {
-  const response = await fetch('/v1/seller/products', { credentials: 'include' });
+export interface SellerProductQuery {
+  q?: string;
+  category?: string;
+  mine?: boolean;
+  page?: number;
+  limit?: number;
+}
+
+/**
+ * One page of products this seller may price.
+ *
+ * This used to ask for the whole catalogue and hand the lot to the screen.
+ * Fine for twelve; one research import made it six hundred, and a seller
+ * scrolling for his three is a seller who lists nothing.
+ */
+export async function fetchSellableProducts(
+  query: SellerProductQuery = {},
+): Promise<SellerProductPage> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== '' && value !== false) params.set(key, String(value));
+  }
+  const suffix = params.toString() === '' ? '' : `?${params}`;
+
+  const response = await fetch(`/v1/seller/products${suffix}`, { credentials: 'include' });
 
   if (!response.ok) throw await problemFrom(response, 'Could not load the product list.');
 
-  const parsed = zCatalogueProduct.array().safeParse(await response.json());
+  const parsed = zSellerProductPage.safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
 }
