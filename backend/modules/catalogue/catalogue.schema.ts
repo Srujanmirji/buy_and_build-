@@ -141,6 +141,20 @@ export const offers = catalogueSchema.table(
     pricePaise: bigint('price_paise', { mode: 'bigint' }).notNull(),
     mrpPaise: bigint('mrp_paise', { mode: 'bigint' }),
     inStock: boolean('in_stock').notNull().default(true),
+    /**
+     * How many units this seller has, or null if he does not count.
+     *
+     * Nullable on purpose. A cement dealer with forty bags wants the number
+     * kept; a fabricator making to order has no meaningful count, and forcing
+     * one on him would mean inventing a figure that goes stale — worse than
+     * the honest `inStock` boolean he already has.
+     *
+     * Where it is set, it comes down when **payment succeeds**, not when the
+     * order is placed. Orders cannot be cancelled here, so a basket abandoned
+     * before payment would otherwise hold stock forever with nothing able to
+     * release it.
+     */
+    stockQty: integer('stock_qty'),
     minOrderQty: integer('min_order_qty').notNull().default(1),
     isActive: boolean('is_active').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -158,6 +172,7 @@ export const offers = catalogueSchema.table(
     uniqueIndex('offers_platform_sku_idx')
       .on(table.skuId)
       .where(sql`${table.sellerId} is null`),
+    check('offers_stock_qty_check', sql`${table.stockQty} is null or ${table.stockQty} >= 0`),
     index('offers_browse_idx').on(table.sellerId, table.isActive),
   ],
 );

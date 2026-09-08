@@ -796,6 +796,10 @@ export type SellerProduct = {
      * Null when there is no offer.
      */
     myInStock?: boolean | null;
+    /**
+     * Units this seller has. Null both when there is no offer and when he does not count — the row shows the offer either way.
+     */
+    myStockQty?: number | null;
 };
 
 export type PayoutSettings = {
@@ -992,6 +996,10 @@ export type SellerOffer = {
     pricePaise: number;
     mrpPaise?: number | null;
     inStock: boolean;
+    /**
+     * Null when this seller does not count units.
+     */
+    stockQty?: number | null;
     minOrderQty: number;
     isActive: boolean;
 };
@@ -1010,6 +1018,10 @@ export type SaveOfferRequest = {
      */
     mrpPaise?: number | null;
     inStock?: boolean;
+    /**
+     * How many units you have. Leave it out if you do not count — a fabricator making to order has no meaningful number, and the plain in-stock switch says what he needs to say. Where it is set it comes down when a customer **pays**, so an abandoned basket costs you nothing. Counting to zero marks the offer out of stock.
+     */
+    stockQty?: number | null;
     minOrderQty?: number;
     isActive?: boolean;
 };

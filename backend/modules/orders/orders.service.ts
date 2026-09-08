@@ -253,6 +253,23 @@ export class OrdersService {
       if (!offer.inStock) {
         throw new ConflictError('SKU_OUT_OF_STOCK', `${offer.name} is out of stock`);
       }
+      /**
+       * Refused here, before any money moves.
+       *
+       * Stock only comes down at payment, so this window is seconds wide and
+       * two customers can still both get through it. That is deliberate: a
+       * payment must not fail after the money is taken, so the decrement
+       * clamps at zero and somebody makes a phone call. Catching it here means
+       * almost nobody ever gets that call.
+       *
+       * A null count is a seller who does not count, not a seller with none.
+       */
+      if (offer.stockQty !== null && quantity > offer.stockQty) {
+        throw new ConflictError(
+          'NOT_ENOUGH_STOCK',
+          `${offer.name} — only ${offer.stockQty} ${offer.unit} left`,
+        );
+      }
       if (quantity < offer.minOrderQty) {
         throw new ConflictError(
           'BELOW_MINIMUM_QUANTITY',

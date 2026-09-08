@@ -3814,6 +3814,12 @@ components:
           type: boolean
           nullable: true
           description: Null when there is no offer.
+        myStockQty:
+          type: integer
+          nullable: true
+          description: >-
+            Units this seller has. Null both when there is no offer and when he
+            does not count — the row shows the offer either way.
 
     PayoutSettings:
       type: object
@@ -4060,6 +4066,10 @@ components:
         pricePaise: { type: integer }
         mrpPaise: { type: integer, nullable: true }
         inStock: { type: boolean }
+        stockQty:
+          type: integer
+          nullable: true
+          description: Null when this seller does not count units.
         minOrderQty: { type: integer }
         isActive: { type: boolean }
 
@@ -4083,6 +4093,16 @@ components:
             The struck-through number. Never below the price — that would read
             as a discount and render as a markup.
         inStock: { type: boolean, default: true }
+        stockQty:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: >-
+            How many units you have. Leave it out if you do not count — a
+            fabricator making to order has no meaningful number, and the plain
+            in-stock switch says what he needs to say. Where it is set it comes
+            down when a customer **pays**, so an abandoned basket costs you
+            nothing. Counting to zero marks the offer out of stock.
         minOrderQty: { type: integer, minimum: 1, default: 1 }
         isActive: { type: boolean, default: true }
 

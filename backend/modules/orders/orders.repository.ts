@@ -106,6 +106,7 @@ const SKU_WITH_OFFER = {
   pricePaise: offers.pricePaise,
   mrpPaise: offers.mrpPaise,
   inStock: offers.inStock,
+  stockQty: offers.stockQty,
   minOrderQty: offers.minOrderQty,
 };
 
@@ -351,7 +352,39 @@ export class OrdersRepository {
         )
         .returning(RETURN_ORDER);
 
-      if (row === undefined || row.sellerId === null) return row ?? null;
+      // Nothing matched: the payment was already recorded, or this is a
+      // webhook arriving twice. Nothing below should run again — least of all
+      // taking the stock down a second time.
+      if (row === undefined) return null;
+
+      /**
+       * Stock comes down here, at payment, not when the order was placed.
+       *
+       * An abandoned basket must never hold stock: orders cannot be cancelled,
+       * so nothing would ever give it back. Taking it at payment means a
+       * checkout somebody walked away from costs the seller nothing.
+       *
+       * Only offers that keep a count are touched — a null `stock_qty` is a
+       * seller who does not count, not a seller with none.
+       *
+       * `greatest(0, …)` rather than a bare subtraction: two customers can pay
+       * for the last bag seconds apart, and the second payment must not fail
+       * after the money is taken. It clamps, marks the offer out of stock, and
+       * leaves somebody a phone call to make — which is the real-world answer
+       * to overselling, and better than a refund the customer did not ask for.
+       */
+      await tx.execute(sql`
+        update catalogue.offers as o
+           set stock_qty = greatest(0, o.stock_qty - i.quantity),
+               in_stock  = greatest(0, o.stock_qty - i.quantity) > 0,
+               updated_at = now()
+          from orders.order_items as i
+         where i.order_id = ${row.id}
+           and i.offer_id = o.id
+           and o.stock_qty is not null
+      `);
+
+      if (row.sellerId === null) return row;
 
       const [kept] = await tx
         .select({

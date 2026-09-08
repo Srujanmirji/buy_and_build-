@@ -505,11 +505,28 @@ missing and one of them decides whether money can move at all.
       commission are released together. `payouts.ledger_entries` records what is
       owed but has no notion of when it may leave; it needs a release date and a
       state.
-- [ ] 12.8 Stock comes down **when payment succeeds**, not when the order is
+- [x] 12.8 Stock comes down **when payment succeeds**, not when the order is
       placed. Orders cannot be cancelled, so a checkout abandoned before payment
       would otherwise hold stock forever with nothing able to release it. Taking
       it at payment means an abandoned basket never touches stock and no
       cancellation flow is needed for it.
+      **`offers.stock_qty` is nullable, and null means the seller does not
+      count** — not that he has none. A cement dealer with forty bags wants the
+      number kept; a fabricator making to order has no meaningful one, and
+      demanding it would mean inventing a figure that goes stale. He keeps the
+      plain in-stock switch. Existing offers are all null, so nothing about
+      today's behaviour changed.
+      _Two checks, deliberately different._ Placement refuses over-ordering
+      before any money moves. Payment decrements with `greatest(0, …)`, because
+      two customers can pay for the last bag seconds apart and a payment must
+      not fail after the money is taken — it clamps, marks the offer out of
+      stock, and leaves somebody a phone call, which beats a refund nobody
+      asked for. The placement check is what makes that call rare.
+      Counting to zero sets `in_stock` in the same statement: two places saying
+      the same thing is two places to disagree.
+      _Tested against real Postgres rather than in TypeScript, because these are
+      SQL behaviours — `greatest`, the CHECK, NULL semantics — and asserting
+      them in TypeScript proves only what I believe Postgres does._
 
 ## 13. What the client will fill in himself
 

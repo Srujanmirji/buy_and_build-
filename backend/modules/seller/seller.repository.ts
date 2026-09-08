@@ -246,6 +246,8 @@ export class SellerRepository {
     pricePaise: number;
     mrpPaise: number | null;
     inStock: boolean;
+    /** Null when this seller does not count units. */
+    stockQty: number | null;
     minOrderQty: number;
     isActive: boolean;
   }) {
@@ -257,6 +259,7 @@ export class SellerRepository {
         pricePaise: BigInt(input.pricePaise),
         mrpPaise: input.mrpPaise === null ? null : BigInt(input.mrpPaise),
         inStock: input.inStock,
+        stockQty: input.stockQty,
         minOrderQty: input.minOrderQty,
         isActive: input.isActive,
       })
@@ -266,12 +269,13 @@ export class SellerRepository {
           pricePaise: BigInt(input.pricePaise),
           mrpPaise: input.mrpPaise === null ? null : BigInt(input.mrpPaise),
           inStock: input.inStock,
+          stockQty: input.stockQty,
           minOrderQty: input.minOrderQty,
           isActive: input.isActive,
           updatedAt: new Date(),
         },
       })
-      .returning({ id: offers.id, skuId: offers.skuId });
+      .returning({ id: offers.id, skuId: offers.skuId, stockQty: offers.stockQty });
 
     return row ?? null;
   }
@@ -324,6 +328,7 @@ export class SellerRepository {
           myOfferId: offers.id,
           myPricePaise: offers.pricePaise,
           myInStock: offers.inStock,
+          myStockQty: offers.stockQty,
         })
         .from(skus)
         .innerJoin(categories, eq(categories.slug, skus.category))

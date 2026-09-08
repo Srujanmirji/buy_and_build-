@@ -494,12 +494,33 @@ export class SellerService {
       throw new BadRequestError('INVALID_MINIMUM', 'A minimum order is at least one.');
     }
 
+    /**
+     * How many he has, or nothing at all.
+     *
+     * Absent means he does not count — a fabricator making to order has no
+     * meaningful number, and demanding one would mean inventing a figure that
+     * goes stale. He keeps the plain in-stock switch instead.
+     */
+    const stockQty = body.stockQty === null || body.stockQty === undefined
+      ? null
+      : wholePaise(body.stockQty);
+
+    if (stockQty !== null && (stockQty === undefined || stockQty < 0)) {
+      throw new BadRequestError(
+        'INVALID_STOCK',
+        'Stock is a whole number of units, or leave it blank if you do not count.',
+      );
+    }
+
     return this.repository.saveOffer({
       sellerId: seller.id,
       skuId: product.id,
       pricePaise,
       mrpPaise,
-      inStock: body.inStock !== false,
+      // Counting to zero says out of stock, whatever the switch says. Two
+      // places to say the same thing is two places to disagree.
+      inStock: stockQty === null ? body.inStock !== false : stockQty > 0,
+      stockQty: stockQty ?? null,
       minOrderQty,
       isActive: body.isActive !== false,
     });

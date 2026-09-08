@@ -814,7 +814,8 @@ export const zSellerProduct = z.object({
     }),
     myOfferId: z.uuid().nullish(),
     myPricePaise: z.int().nullish(),
-    myInStock: z.boolean().nullish()
+    myInStock: z.boolean().nullish(),
+    myStockQty: z.int().nullish()
 }).register(z.globalRegistry, {
     description: 'A product, and what this seller already charges for it.'
 });
@@ -992,6 +993,7 @@ export const zSellerOffer = z.object({
     pricePaise: z.int(),
     mrpPaise: z.int().nullish(),
     inStock: z.boolean(),
+    stockQty: z.int().nullish(),
     minOrderQty: z.int(),
     isActive: z.boolean()
 });
@@ -1019,6 +1021,7 @@ export const zSaveOfferRequest = z.object({
     }),
     mrpPaise: z.int().nullish(),
     inStock: z.boolean().optional().default(true),
+    stockQty: z.int().gte(0).nullish(),
     minOrderQty: z.int().gte(1).optional().default(1),
     isActive: z.boolean().optional().default(true)
 });
