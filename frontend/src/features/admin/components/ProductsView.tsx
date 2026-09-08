@@ -1,11 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AdminProduct, Category, SaveProductRequest } from '@buybuild/contracts/types';
 import {
   fetchAdminCategories,
   fetchAdminProducts,
   saveCategory,
   saveProduct,
+  setGstForProducts,
+  type ProductQuery,
 } from '../admin.client';
+
+const PAGE_SIZE = 50;
+
+/** The placeholder the research import wrote where the source had no brand. */
+const UNBRANDED = 'Unbranded';
 
 const BLANK: SaveProductRequest = {
   skuCode: '',
@@ -29,19 +36,46 @@ const BLANK: SaveProductRequest = {
  */
 export function ProductsView() {
   const [products, setProducts] = useState<AdminProduct[]>([]);
+  const [total, setTotal] = useState(0);
+  const [needsBrand, setNeedsBrand] = useState(0);
+  const [needsGst, setNeedsGst] = useState(0);
   const [categories, setCategories] = useState<Category[]>([]);
   const [editing, setEditing] = useState<SaveProductRequest | null>(null);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
 
+  // What is being asked for. Every change resets to page one, because staying
+  // on page nine of a different search shows an empty table and no reason why.
+  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState<ProductQuery>({ page: 1, limit: PAGE_SIZE });
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+
+  const narrow = (change: Partial<ProductQuery>) => {
+    setSelected(new Set());
+    setQuery((current) => ({ ...current, ...change, page: change.page ?? 1 }));
+  };
+
+  const load = useCallback(async () => {
+    const page = await fetchAdminProducts(query);
+    setProducts(page.items);
+    setTotal(page.total);
+    setNeedsBrand(page.needsBrandCount);
+    setNeedsGst(page.needsGstCount);
+  }, [query]);
+
   useEffect(() => {
     let isCurrent = true;
+    setIsLoading(true);
 
-    Promise.all([fetchAdminProducts(), fetchAdminCategories()])
-      .then(([rows, cats]) => {
+    Promise.all([fetchAdminProducts(query), fetchAdminCategories()])
+      .then(([page, cats]) => {
         if (!isCurrent) return;
-        setProducts(rows);
+        setProducts(page.items);
+        setTotal(page.total);
+        setNeedsBrand(page.needsBrandCount);
+        setNeedsGst(page.needsGstCount);
         setCategories(cats);
+        setError('');
       })
       .catch((cause: unknown) => {
         if (isCurrent) {
@@ -53,15 +87,24 @@ export function ProductsView() {
     return () => {
       isCurrent = false;
     };
-  }, []);
+  }, [query]);
+
+  // Typing filters on the server, so it waits for a pause rather than firing a
+  // request per keystroke.
+  useEffect(() => {
+    const id = setTimeout(() => narrow({ q: search }), 300);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
 
   const onSaved = (saved: AdminProduct) => {
-    setProducts((current) => {
-      const without = current.filter((p) => p.id !== saved.id);
-      return [...without, saved].sort((a, b) => a.skuCode.localeCompare(b.skuCode));
-    });
+    setProducts((current) => current.map((p) => (p.id === saved.id ? saved : p)));
     setEditing(null);
+    void load();
   };
+
+  const lastPage = Math.max(1, Math.ceil(total / (query.limit ?? PAGE_SIZE)));
+  const currentPage = query.page ?? 1;
 
   if (isLoading) return <p className="text-sm text-on-surface-variant">Loading the catalogue…</p>;
 
@@ -115,7 +158,296 @@ export function ProductsView() {
         />
       )}
 
-      <ProductTable products={products} onEdit={setEditing} />
+      <Filters
+        search={search}
+        onSearch={setSearch}
+        query={query}
+        onNarrow={narrow}
+        categories={categories}
+        needsBrand={needsBrand}
+        needsGst={needsGst}
+      />
+
+      {selected.size > 0 && (
+        <BulkGst
+          count={selected.size}
+          onApply={async (gstRateBp) => {
+            await setGstForProducts({ gstRateBp, ids: [...selected] });
+            setSelected(new Set());
+            await load();
+          }}
+          onCancel={() => setSelected(new Set())}
+        />
+      )}
+
+      <ProductTable
+        products={products}
+        onEdit={setEditing}
+        selected={selected}
+        onToggle={(id) =>
+          setSelected((current) => {
+            const next = new Set(current);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+          })
+        }
+        onToggleAll={() =>
+          setSelected((current) =>
+            current.size === products.length ? new Set() : new Set(products.map((p) => p.id)),
+          )
+        }
+      />
+
+      <Paging
+        page={currentPage}
+        lastPage={lastPage}
+        total={total}
+        showing={products.length}
+        onPage={(page) => narrow({ page })}
+      />
+    </div>
+  );
+}
+
+/**
+ * What to look at, out of six hundred.
+ *
+ * The two counts on the right are the ones that matter: they are the work
+ * nobody has done yet, counted across the whole catalogue rather than this
+ * page, so they say how much is left rather than how much is visible.
+ */
+function Filters({
+  search,
+  onSearch,
+  query,
+  onNarrow,
+  categories,
+  needsBrand,
+  needsGst,
+}: {
+  search: string;
+  onSearch: (value: string) => void;
+  query: ProductQuery;
+  onNarrow: (change: Partial<ProductQuery>) => void;
+  categories: Category[];
+  needsBrand: number;
+  needsGst: number;
+}) {
+  return (
+    <div className="space-y-3 rounded-2xl border border-outline-variant p-4">
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex-1 min-w-[220px] text-xs font-bold text-on-surface-variant">
+          Search
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => onSearch(e.target.value)}
+            placeholder="Name, brand or code"
+            className="mt-1 w-full rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
+          />
+        </label>
+
+        <label className="text-xs font-bold text-on-surface-variant">
+          Category
+          <select
+            value={query.category ?? ''}
+            onChange={(e) => onNarrow({ category: e.target.value })}
+            className="mt-1 block rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
+          >
+            <option value="">All categories</option>
+            {categories.map((c) => (
+              <option key={c.slug} value={c.slug}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="text-xs font-bold text-on-surface-variant">
+          Status
+          <select
+            value={query.status ?? 'all'}
+            onChange={(e) => onNarrow({ status: e.target.value as ProductQuery['status'] })}
+            className="mt-1 block rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
+          >
+            <option value="all">Live and retired</option>
+            <option value="active">Live only</option>
+            <option value="retired">Retired only</option>
+          </select>
+        </label>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-bold text-on-surface-variant">Needs attention:</span>
+        <AttentionChip
+          label="No brand"
+          count={needsBrand}
+          isOn={query.needs === 'brand'}
+          onClick={() => onNarrow({ needs: query.needs === 'brand' ? undefined : 'brand' })}
+        />
+        <AttentionChip
+          label="Unconfirmed 18% GST"
+          count={needsGst}
+          isOn={query.needs === 'gst'}
+          onClick={() => onNarrow({ needs: query.needs === 'gst' ? undefined : 'gst' })}
+        />
+      </div>
+    </div>
+  );
+}
+
+function AttentionChip({
+  label,
+  count,
+  isOn,
+  onClick,
+}: {
+  label: string;
+  count: number;
+  isOn: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={isOn}
+      className={`rounded-full border px-3 py-1 text-xs font-bold ${
+        isOn
+          ? 'border-on-surface bg-on-surface text-white'
+          : 'border-outline-variant text-on-surface-variant hover:bg-surface-variant'
+      }`}
+    >
+      {label} · {count}
+    </button>
+  );
+}
+
+/**
+ * One GST rate across everything ticked.
+ *
+ * Five hundred products sit on a default nobody confirmed. Correcting those one
+ * at a time is a job that never finishes, and the rate is wrong on the day a
+ * seller prices one.
+ */
+function BulkGst({
+  count,
+  onApply,
+  onCancel,
+}: {
+  count: number;
+  onApply: (gstRateBp: number) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const [percent, setPercent] = useState('18');
+  const [isSaving, setIsSaving] = useState(false);
+  const [failure, setFailure] = useState('');
+
+  const rate = Number(percent);
+  const isValid = Number.isFinite(rate) && rate >= 0 && rate <= 100;
+
+  return (
+    <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-on-surface bg-surface-variant p-4">
+      <p className="text-sm font-bold text-on-surface">
+        {count} {count === 1 ? 'product' : 'products'} selected
+      </p>
+
+      <label className="text-xs font-bold text-on-surface-variant">
+        Set GST to
+        <div className="mt-1 flex items-center gap-1">
+          <input
+            type="number"
+            min={0}
+            max={100}
+            step="0.01"
+            value={percent}
+            onChange={(e) => setPercent(e.target.value)}
+            className="w-24 rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
+          />
+          <span className="text-sm font-bold text-on-surface">%</span>
+        </div>
+      </label>
+
+      <button
+        type="button"
+        disabled={!isValid || isSaving}
+        onClick={() => {
+          setIsSaving(true);
+          setFailure('');
+          // Percent to basis points, the way the single-product form does it,
+          // so 28 means 28% and never 0.28%.
+          onApply(Math.round(rate * 100))
+            .catch((cause: unknown) =>
+              setFailure(cause instanceof Error ? cause.message : 'Could not change the rate.'),
+            )
+            .finally(() => setIsSaving(false));
+        }}
+        className="rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+      >
+        {isSaving ? 'Applying…' : `Apply to ${count}`}
+      </button>
+
+      <button
+        type="button"
+        onClick={onCancel}
+        className="rounded-xl border border-outline-variant px-4 py-2 text-sm font-bold text-on-surface"
+      >
+        Clear selection
+      </button>
+
+      {failure !== '' && (
+        <p role="alert" className="w-full text-sm font-bold text-rose-700">
+          {failure}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Paging({
+  page,
+  lastPage,
+  total,
+  showing,
+  onPage,
+}: {
+  page: number;
+  lastPage: number;
+  total: number;
+  showing: number;
+  onPage: (page: number) => void;
+}) {
+  if (total === 0) return null;
+
+  const first = (page - 1) * PAGE_SIZE + 1;
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <p role="status" className="text-sm text-on-surface-variant">
+        {first}–{first + showing - 1} of {total}
+      </p>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={page <= 1}
+          onClick={() => onPage(page - 1)}
+          className="rounded-xl border border-outline-variant px-3 py-2 text-sm font-bold text-on-surface disabled:opacity-40"
+        >
+          Previous
+        </button>
+        <span className="text-sm font-bold text-on-surface-variant">
+          Page {page} of {lastPage}
+        </span>
+        <button
+          type="button"
+          disabled={page >= lastPage}
+          onClick={() => onPage(page + 1)}
+          className="rounded-xl border border-outline-variant px-3 py-2 text-sm font-bold text-on-surface disabled:opacity-40"
+        >
+          Next
+        </button>
+      </div>
     </div>
   );
 }
@@ -123,23 +455,39 @@ export function ProductsView() {
 function ProductTable({
   products,
   onEdit,
+  selected,
+  onToggle,
+  onToggleAll,
 }: {
   products: AdminProduct[];
   onEdit: (product: SaveProductRequest) => void;
+  selected: ReadonlySet<string>;
+  onToggle: (id: string) => void;
+  onToggleAll: () => void;
 }) {
   if (products.length === 0) {
     return (
       <p data-testid="products-empty" className="text-sm text-on-surface-variant">
-        No products yet. Add the first one above.
+        Nothing matches that. Clear the filters to see the rest.
       </p>
     );
   }
+
+  const allShownSelected = products.every((p) => selected.has(p.id));
 
   return (
     <div className="overflow-x-auto rounded-2xl border border-outline-variant">
       <table className="w-full text-sm">
         <thead className="bg-surface-variant text-xs uppercase text-on-surface-variant">
           <tr>
+            <th className="p-3 text-left">
+              <input
+                type="checkbox"
+                checked={allShownSelected}
+                onChange={onToggleAll}
+                aria-label={allShownSelected ? 'Clear selection' : 'Select every product on this page'}
+              />
+            </th>
             <th className="p-3 text-left">Code</th>
             <th className="p-3 text-left">Product</th>
             <th className="p-3 text-left">Category</th>
@@ -154,16 +502,36 @@ function ProductTable({
               key={product.id}
               className={`border-t border-outline-variant ${product.isActive ? '' : 'opacity-55'}`}
             >
+              <td className="p-3">
+                <input
+                  type="checkbox"
+                  checked={selected.has(product.id)}
+                  onChange={() => onToggle(product.id)}
+                  aria-label={`Select ${product.name}`}
+                />
+              </td>
               <td className="p-3 font-mono text-xs">{product.skuCode}</td>
               <td className="p-3">
                 <span className="font-bold text-on-surface">{product.name}</span>
                 <span className="block text-xs text-on-surface-variant">
-                  {product.brand} · per {product.unit}
+                  {product.brand === UNBRANDED ? (
+                    <span className="font-bold text-amber-800">Brand missing</span>
+                  ) : (
+                    product.brand
+                  )}{' '}
+                  · per {product.unit}
                   {product.isActive ? '' : ' · retired'}
                 </span>
               </td>
               <td className="p-3">{product.categoryName}</td>
-              <td className="p-3 tabular-nums">{product.gstRateBp / 100}%</td>
+              <td
+                className={`p-3 tabular-nums ${
+                  product.gstRateBp === 1800 ? 'font-bold text-amber-800' : ''
+                }`}
+                title={product.gstRateBp === 1800 ? 'The default rate — nobody has confirmed this one' : undefined}
+              >
+                {product.gstRateBp / 100}%
+              </td>
               <td className="p-3 tabular-nums">{product.offerCount}</td>
               <td className="p-3">
                 <button

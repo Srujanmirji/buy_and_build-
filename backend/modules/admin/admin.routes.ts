@@ -14,7 +14,7 @@ import type { AuditRepository } from './audit.repository.js';
 
 type Catalogue = Pick<
   CatalogueService,
-  'allCategories' | 'products' | 'saveCategory' | 'saveProduct'
+  'allCategories' | 'products' | 'saveCategory' | 'saveProduct' | 'setGst'
 >;
 
 type Geo = Pick<
@@ -220,7 +220,30 @@ export function createAdminRouter(
   router.get('/products', async (request, response) => {
     await identity.requireAdmin(readSessionToken(request));
 
-    response.status(200).json(await catalogue.products());
+    response.status(200).json(await catalogue.products(request.query));
+  });
+
+  /**
+   * One GST rate across many products.
+   *
+   * Audited like every other admin write, and with the scope in the record:
+   * "someone set 28%" is not enough to answer "on what?" three months later,
+   * when the question is why an invoice charged what it did.
+   */
+  router.post('/products/gst', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const body = (request.body ?? {}) as Record<string, unknown>;
+    const result = await catalogue.setGst(body);
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'catalogue.gst_bulk_set',
+      subjectType: 'product',
+      subjectId: typeof body.category === 'string' && body.category !== '' ? body.category : 'selection',
+      detail: { gstRateBp: body.gstRateBp, updated: result.updated },
+    });
+
+    response.status(200).json(result);
   });
 
   router.post('/products', async (request, response) => {

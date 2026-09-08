@@ -12,9 +12,12 @@ import {
   zKycApplication,
   zAdminSeller,
   zAdminProduct,
+  zAdminProductPage,
   zCategory,
 } from '@buybuild/contracts/schemas';
 import type {
+  AdminProductPage,
+  SetGstRequest,
   AdminProduct,
   Category,
   SaveProductRequest,
@@ -319,13 +322,50 @@ export async function saveCategory(input: {
   return parsed.data;
 }
 
-export async function fetchAdminProducts(): Promise<AdminProduct[]> {
-  const response = await fetch('/v1/admin/products', { credentials: 'include' });
+export interface ProductQuery {
+  q?: string;
+  category?: string;
+  status?: 'all' | 'active' | 'retired';
+  needs?: 'brand' | 'gst';
+  page?: number;
+  limit?: number;
+}
+
+/**
+ * One page of products, filtered on the server.
+ *
+ * This used to ask for every product and hand the lot to the screen. That was
+ * fine for twelve; one research import made it six hundred, and a browser
+ * cannot filter what it cannot hold.
+ */
+export async function fetchAdminProducts(query: ProductQuery = {}): Promise<AdminProductPage> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== '' && value !== 'all') params.set(key, String(value));
+  }
+  const suffix = params.toString() === '' ? '' : `?${params}`;
+
+  const response = await fetch(`/v1/admin/products${suffix}`, { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load products.');
 
-  const parsed = zAdminProduct.array().safeParse(await response.json());
+  const parsed = zAdminProductPage.safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
+}
+
+/** One GST rate across a category, or across the products a person ticked. */
+export async function setGstForProducts(body: SetGstRequest): Promise<number> {
+  const response = await fetch('/v1/admin/products/gst', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not change the GST rate.');
+
+  const json: unknown = await response.json();
+  const updated = (json as { updated?: unknown }).updated;
+  return typeof updated === 'number' ? updated : 0;
 }
 
 /** Omit `id` to create a product; send it to change one. */

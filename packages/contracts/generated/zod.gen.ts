@@ -779,6 +779,21 @@ export const zCategory = z.object({
 });
 
 /**
+ * Exactly one of `category` or `ids`. Both absent would mean the whole catalogue, which is not an operation this offers.
+ */
+export const zSetGstRequest = z.object({
+    gstRateBp: z.int().gte(0).lte(10000).register(z.globalRegistry, {
+        description: 'Basis points. 2800 is 28%.'
+    }),
+    category: z.string().register(z.globalRegistry, {
+        description: 'Every product in this category slug.'
+    }).optional(),
+    ids: z.array(z.uuid()).max(500).optional()
+}).register(z.globalRegistry, {
+    description: 'Exactly one of `category` or `ids`. Both absent would mean the whole catalogue, which is not an operation this offers.'
+});
+
+/**
  * A product as the admin sees it, retired ones included.
  */
 export const zAdminProduct = z.object({
@@ -803,6 +818,26 @@ export const zAdminProduct = z.object({
     })
 }).register(z.globalRegistry, {
     description: 'A product as the admin sees it, retired ones included.'
+});
+
+/**
+ * One page of products, with the totals the screen needs to say what it is showing.
+ */
+export const zAdminProductPage = z.object({
+    items: z.array(zAdminProduct),
+    total: z.int().register(z.globalRegistry, {
+        description: 'Matching this filter, not in the catalogue overall.'
+    }),
+    page: z.int(),
+    limit: z.int(),
+    needsBrandCount: z.int().register(z.globalRegistry, {
+        description: 'Across the whole catalogue, not this page — the badge has to say how much work is left, not how much is on screen.'
+    }),
+    needsGstCount: z.int().register(z.globalRegistry, {
+        description: 'Across the whole catalogue. Products still on the unconfirmed 18% default.'
+    })
+}).register(z.globalRegistry, {
+    description: 'One page of products, with the totals the screen needs to say what it is showing.'
 });
 
 export const zSaveProductRequest = z.object({
@@ -1384,6 +1419,17 @@ export const zListCategoriesResponse = z.array(zCategory).register(z.globalRegis
     description: 'Active categories, in the order the admin chose.'
 });
 
+export const zSetGstForProductsBody = zSetGstRequest;
+
+/**
+ * How many products changed.
+ */
+export const zSetGstForProductsResponse = z.object({
+    updated: z.int()
+}).register(z.globalRegistry, {
+    description: 'How many products changed.'
+});
+
 /**
  * Every category.
  */
@@ -1405,12 +1451,29 @@ export const zSaveCategoryBody = z.object({
  */
 export const zSaveCategoryResponse = zCategory;
 
-/**
- * Every product.
- */
-export const zListProductsForAdminResponse = z.array(zAdminProduct).register(z.globalRegistry, {
-    description: 'Every product.'
+export const zListProductsForAdminQuery = z.object({
+    q: z.string().max(120).register(z.globalRegistry, {
+        description: 'Matches name, brand or product code, case-insensitively.'
+    }).optional(),
+    category: z.string().register(z.globalRegistry, {
+        description: 'A category slug. Omit for all categories.'
+    }).optional(),
+    status: z.enum([
+        'all',
+        'active',
+        'retired'
+    ]).optional().default('all'),
+    needs: z.enum(['brand', 'gst']).register(z.globalRegistry, {
+        description: 'Products missing something a person has to supply. `brand` is the ones whose brand is still the `Unbranded` placeholder; `gst` is the ones sitting on the 18% default nobody has confirmed.'
+    }).optional(),
+    page: z.int().gte(1).optional().default(1),
+    limit: z.int().gte(1).lte(200).optional().default(50)
 });
+
+/**
+ * One page of products, and how many match in total.
+ */
+export const zListProductsForAdminResponse = zAdminProductPage;
 
 export const zSaveProductBody = zSaveProductRequest;
 

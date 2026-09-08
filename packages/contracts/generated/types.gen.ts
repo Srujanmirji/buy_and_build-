@@ -734,6 +734,42 @@ export type Category = {
 };
 
 /**
+ * Exactly one of `category` or `ids`. Both absent would mean the whole catalogue, which is not an operation this offers.
+ */
+export type SetGstRequest = {
+    /**
+     * Basis points. 2800 is 28%.
+     */
+    gstRateBp: number;
+    /**
+     * Every product in this category slug.
+     */
+    category?: string;
+    ids?: Array<string>;
+};
+
+/**
+ * One page of products, with the totals the screen needs to say what it is showing.
+ */
+export type AdminProductPage = {
+    items: Array<AdminProduct>;
+    /**
+     * Matching this filter, not in the catalogue overall.
+     */
+    total: number;
+    page: number;
+    limit: number;
+    /**
+     * Across the whole catalogue, not this page — the badge has to say how much work is left, not how much is on screen.
+     */
+    needsBrandCount: number;
+    /**
+     * Across the whole catalogue. Products still on the unconfirmed 18% default.
+     */
+    needsGstCount: number;
+};
+
+/**
  * A product as the admin sees it, retired ones included.
  */
 export type AdminProduct = {
@@ -2243,6 +2279,37 @@ export type ListCategoriesResponses = {
 
 export type ListCategoriesResponse = ListCategoriesResponses[keyof ListCategoriesResponses];
 
+export type SetGstForProductsData = {
+    body: SetGstRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/products/gst';
+};
+
+export type SetGstForProductsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SetGstForProductsError = SetGstForProductsErrors[keyof SetGstForProductsErrors];
+
+export type SetGstForProductsResponses = {
+    /**
+     * How many products changed.
+     */
+    200: {
+        updated: number;
+    };
+};
+
+export type SetGstForProductsResponse = SetGstForProductsResponses[keyof SetGstForProductsResponses];
+
 export type ListCategoriesForAdminData = {
     body?: never;
     path?: never;
@@ -2308,7 +2375,23 @@ export type SaveCategoryResponse = SaveCategoryResponses[keyof SaveCategoryRespo
 export type ListProductsForAdminData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Matches name, brand or product code, case-insensitively.
+         */
+        q?: string;
+        /**
+         * A category slug. Omit for all categories.
+         */
+        category?: string;
+        status?: 'all' | 'active' | 'retired';
+        /**
+         * Products missing something a person has to supply. `brand` is the ones whose brand is still the `Unbranded` placeholder; `gst` is the ones sitting on the 18% default nobody has confirmed.
+         */
+        needs?: 'brand' | 'gst';
+        page?: number;
+        limit?: number;
+    };
     url: '/v1/admin/products';
 };
 
@@ -2323,9 +2406,9 @@ export type ListProductsForAdminError = ListProductsForAdminErrors[keyof ListPro
 
 export type ListProductsForAdminResponses = {
     /**
-     * Every product.
+     * One page of products, and how many match in total.
      */
-    200: Array<AdminProduct>;
+    200: AdminProductPage;
 };
 
 export type ListProductsForAdminResponse = ListProductsForAdminResponses[keyof ListProductsForAdminResponses];

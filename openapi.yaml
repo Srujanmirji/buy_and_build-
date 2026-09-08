@@ -1271,6 +1271,43 @@ paths:
                 items:
                   $ref: '#/components/schemas/Category'
 
+  /v1/admin/products/gst:
+    post:
+      operationId: setGstForProducts
+      summary: Set one GST rate across many products at once
+      description: >-
+        Five hundred and forty products sit on the 18% default because nobody
+        has confirmed their real rate. Correcting those one at a time is a job
+        nobody finishes, so the rate is wrong on the day a seller prices one.
+        Scoped by category or by explicit ids — never "everything", because a
+        single wrong click across the whole catalogue is not recoverable from
+        the screen.
+      tags: [admin]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetGstRequest'
+      responses:
+        '200':
+          description: How many products changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [updated]
+                properties:
+                  updated: { type: integer }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /v1/admin/categories:
     get:
       operationId: listCategoriesForAdmin
@@ -1332,20 +1369,47 @@ paths:
   /v1/admin/products:
     get:
       operationId: listProductsForAdmin
-      summary: Every product, retired ones included
+      summary: A page of products, retired ones included
+      description: >-
+        Paged and filtered on the server. The catalogue went from twelve
+        products to six hundred in one import, so returning all of them and
+        letting the screen sort it out stopped being reasonable.
       tags: [admin]
       security:
         - sessionCookie: []
         - bearerAuth: []
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string, maxLength: 120 }
+          description: Matches name, brand or product code, case-insensitively.
+        - in: query
+          name: category
+          schema: { type: string }
+          description: A category slug. Omit for all categories.
+        - in: query
+          name: status
+          schema: { type: string, enum: [all, active, retired] , default: all }
+        - in: query
+          name: needs
+          schema: { type: string, enum: [brand, gst] }
+          description: >-
+            Products missing something a person has to supply. `brand` is the
+            ones whose brand is still the `Unbranded` placeholder; `gst` is the
+            ones sitting on the 18% default nobody has confirmed.
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
       responses:
         '200':
-          description: Every product.
+          description: One page of products, and how many match in total.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/AdminProduct'
+                $ref: '#/components/schemas/AdminProductPage'
         '403':
           $ref: '#/components/responses/Forbidden'
     post:
@@ -3577,6 +3641,51 @@ components:
         name: { type: string }
         sortOrder: { type: integer }
         isActive: { type: boolean }
+
+    SetGstRequest:
+      type: object
+      additionalProperties: false
+      description: >-
+        Exactly one of `category` or `ids`. Both absent would mean the whole
+        catalogue, which is not an operation this offers.
+      required: [gstRateBp]
+      properties:
+        gstRateBp:
+          type: integer
+          minimum: 0
+          maximum: 10000
+          description: Basis points. 2800 is 28%.
+        category:
+          type: string
+          description: Every product in this category slug.
+        ids:
+          type: array
+          maxItems: 500
+          items: { type: string, format: uuid }
+
+    AdminProductPage:
+      type: object
+      additionalProperties: false
+      description: One page of products, with the totals the screen needs to say what it is showing.
+      required: [items, total, page, limit, needsBrandCount, needsGstCount]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminProduct'
+        total:
+          type: integer
+          description: Matching this filter, not in the catalogue overall.
+        page: { type: integer }
+        limit: { type: integer }
+        needsBrandCount:
+          type: integer
+          description: >-
+            Across the whole catalogue, not this page — the badge has to say how
+            much work is left, not how much is on screen.
+        needsGstCount:
+          type: integer
+          description: Across the whole catalogue. Products still on the unconfirmed 18% default.
 
     AdminProduct:
       type: object

@@ -1,4 +1,4 @@
-import { and, asc, eq, ne, sql } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { categories, offers, skus } from './catalogue.schema.js';
@@ -35,6 +35,44 @@ const PRODUCT_COLUMNS = {
   isQrVerified: skus.isQrVerified,
   isActive: skus.isActive,
 };
+
+/** The placeholder the research import wrote where a source had no brand. */
+export const UNBRANDED = 'Unbranded';
+
+/** The column default. Right for steel, wrong for cement, unconfirmed for most. */
+export const DEFAULT_GST_BP = 1800;
+
+export interface ProductFilter {
+  q: string;
+  category: string | null;
+  status: 'all' | 'active' | 'retired';
+  needs: 'brand' | 'gst' | null;
+  page: number;
+  limit: number;
+}
+
+/**
+ * Built once and used for both the page and its count, so the number at the
+ * bottom of the screen can never disagree with the rows above it.
+ */
+function productConditions(filter: ProductFilter) {
+  const conditions = [];
+
+  if (filter.q !== '') {
+    // Name, brand or code — a person looking for a product remembers one of
+    // the three and should not have to say which.
+    const term = `%${filter.q}%`;
+    conditions.push(
+      or(ilike(skus.name, term), ilike(skus.brand, term), ilike(skus.skuCode, term)),
+    );
+  }
+  if (filter.category !== null) conditions.push(eq(skus.category, filter.category));
+  if (filter.status !== 'all') conditions.push(eq(skus.isActive, filter.status === 'active'));
+  if (filter.needs === 'brand') conditions.push(eq(skus.brand, UNBRANDED));
+  if (filter.needs === 'gst') conditions.push(eq(skus.gstRateBp, DEFAULT_GST_BP));
+
+  return conditions;
+}
 
 export class CatalogueRepository {
   constructor(private readonly database: NodePgDatabase) {}
@@ -110,24 +148,79 @@ export class CatalogueRepository {
   }
 
   /**
-   * Every product, with how many sellers are pricing it.
+   * A page of products, with how many sellers are pricing each.
    *
-   * The count is here rather than left to the screen because retiring a
+   * The offer count is here rather than left to the screen because retiring a
    * product takes every live offer on it off sale — that is worth seeing
    * before the decision, not after.
+   *
+   * Paged and filtered in SQL. This returned the whole catalogue when the
+   * catalogue was twelve products; one import made it six hundred, and the
+   * scrape would make it forty thousand. A screen cannot filter what a browser
+   * cannot hold.
    */
-  async listAllProducts() {
-    return this.database
+  async listProducts(filter: ProductFilter) {
+    const where = and(...productConditions(filter));
+    const offset = (filter.page - 1) * filter.limit;
+
+    const [items, [totals]] = await Promise.all([
+      this.database
+        .select({
+          ...PRODUCT_COLUMNS,
+          offerCount: this.database.$count(
+            offers,
+            and(eq(offers.skuId, skus.id), eq(offers.isActive, true)),
+          ),
+        })
+        .from(skus)
+        .innerJoin(categories, eq(categories.slug, skus.category))
+        .where(where)
+        .orderBy(asc(categories.sortOrder), asc(skus.skuCode))
+        .limit(filter.limit)
+        .offset(offset),
+      this.database.select({ total: count() }).from(skus).where(where),
+    ]);
+
+    return { items, total: totals?.total ?? 0 };
+  }
+
+  /**
+   * How much unfinished work is left, across the catalogue rather than the page.
+   *
+   * A badge that counts only what is on screen tells somebody they are nearly
+   * done when they have five hundred rows to go.
+   */
+  async countProductsNeedingAttention() {
+    const [row] = await this.database
       .select({
-        ...PRODUCT_COLUMNS,
-        offerCount: this.database.$count(
-          offers,
-          and(eq(offers.skuId, skus.id), eq(offers.isActive, true)),
-        ),
+        needsBrandCount: sql<number>`count(*) filter (where ${skus.brand} = ${UNBRANDED})::int`,
+        needsGstCount: sql<number>`count(*) filter (where ${skus.gstRateBp} = ${DEFAULT_GST_BP})::int`,
       })
-      .from(skus)
-      .innerJoin(categories, eq(categories.slug, skus.category))
-      .orderBy(asc(categories.sortOrder), asc(skus.skuCode));
+      .from(skus);
+
+    return { needsBrandCount: row?.needsBrandCount ?? 0, needsGstCount: row?.needsGstCount ?? 0 };
+  }
+
+  /**
+   * One GST rate across many products.
+   *
+   * Scoped by category or by explicit ids, never by nothing: "all products"
+   * would be one wrong click away from taxing the whole catalogue at 5%, and
+   * the screen offers no way back from that.
+   */
+  async setGstForProducts(gstRateBp: number, scope: { category?: string; ids?: string[] }) {
+    const target =
+      scope.category !== undefined
+        ? eq(skus.category, scope.category)
+        : inArray(skus.id, scope.ids ?? []);
+
+    const changed = await this.database
+      .update(skus)
+      .set({ gstRateBp, updatedAt: new Date() })
+      .where(target)
+      .returning({ id: skus.id });
+
+    return changed.length;
   }
 
   /** Whether some *other* product already answers to this code. */
