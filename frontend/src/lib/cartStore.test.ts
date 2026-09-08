@@ -9,9 +9,9 @@ import {
   removeFromCart,
   setQuantity,
 } from './cartStore';
-import type { MaterialSKU } from '../features/materials/types';
+import type { BuyableSKU } from '../features/materials/types';
 
-function sku(id: string, pricePaise: number): MaterialSKU {
+function sku(id: string, pricePaise: number): BuyableSKU {
   return {
     id,
     name: `SKU ${id}`,
@@ -21,7 +21,7 @@ function sku(id: string, pricePaise: number): MaterialSKU {
     unit: 'bag',
     minOrderQty: 1,
     inStock: true,
-  } as MaterialSKU;
+  } as BuyableSKU;
 }
 
 describe('cartStore', () => {

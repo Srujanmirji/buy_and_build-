@@ -623,15 +623,18 @@ export type PlaceSuggestion = Place & {
     label: string;
 };
 
+/**
+ * A product as a buyer sees it. When `offerId` is null nobody is selling it to this pincode yet: there is no price, it cannot be added to a basket, and the only honest action is an enquiry.
+ */
 export type Sku = {
     /**
      * The product. Several sellers may offer the same one.
      */
     id: string;
     /**
-     * One seller's terms for this product. This is what an order names, because the product alone does not say whose price was agreed to.
+     * One seller's terms for this product. This is what an order names, because the product alone does not say whose price was agreed to. **Null means nobody sells it here yet** — an enquiry, not a purchase. Nothing without one can reach a basket, because a basket addresses offers rather than products.
      */
-    offerId: string;
+    offerId: string | null;
     /**
      * Null for the platform's own stock.
      */
@@ -653,17 +656,23 @@ export type Sku = {
     brand: string;
     specification: string;
     /**
-     * Integer paise. What the server will charge.
+     * Integer paise. What the server will charge. Null when `offerId` is null — no seller has named a price, so the client must show an enquiry rather than a number of its own.
      */
-    pricePaise: number;
+    pricePaise: number | null;
     mrpPaise?: number | null;
     unit: string;
     /**
      * GST in basis points — 1800 is 18%. Varies by category.
      */
     gstRateBp: number;
-    inStock: boolean;
-    minOrderQty: number;
+    /**
+     * Null with no offer — nobody holds stock of it here.
+     */
+    inStock: boolean | null;
+    /**
+     * Null with no offer — no seller has set a minimum.
+     */
+    minOrderQty: number | null;
     imageUrl?: string | null;
     badge?: string | null;
     deliveryTime?: string | null;

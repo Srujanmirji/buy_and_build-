@@ -14,16 +14,23 @@ import type { FeaturedMaterial, FeaturedProperty, FeaturedService } from './type
  */
 export const FEATURED_COUNT = 3;
 
-/** A missing photo is left missing rather than filled with a stock image. */
+/**
+ * A missing photo is left missing rather than filled with a stock image.
+ *
+ * Only for products that have a seller. An enquiry-only row has no price, and
+ * the caller filters those out rather than this inventing a zero.
+ */
 export function toFeaturedMaterial(sku: Sku): FeaturedMaterial {
+  const pricePaise = sku.pricePaise ?? 0;
+
   return {
     id: sku.id,
     name: sku.name,
     specification: sku.specification ?? sku.brand ?? '',
-    pricePaise: sku.pricePaise,
+    pricePaise,
     unit: sku.unit,
     isVerified: true,
-    isSale: sku.mrpPaise != null && sku.mrpPaise > sku.pricePaise,
+    isSale: sku.mrpPaise != null && sku.mrpPaise > pricePaise,
     imageUrl: sku.imageUrl ?? undefined,
   };
 }

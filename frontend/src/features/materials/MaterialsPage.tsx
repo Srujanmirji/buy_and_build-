@@ -5,7 +5,7 @@ import { Skeleton } from '@buybuild/ui/Skeleton';
 import { EmptyState } from '@buybuild/ui/EmptyState';
 import { fetchCatalogue } from '../orders/orders.client';
 import { toMaterialSKU } from './catalogue';
-import type { MaterialSKU } from './types';
+import { isBuyable, type BuyableSKU, type MaterialSKU } from './types';
 import { formatINR } from '../../lib/formatters';
 import {
   FREE_DELIVERY_THRESHOLD_PAISE,
@@ -94,7 +94,18 @@ export function MaterialsPage() {
 
   // Delta-based so the existing +/- steppers keep working unchanged; the store
   // itself only knows absolute quantities.
-  const addToCart = (sku: MaterialSKU, delta = 1) => {
+  /**
+   * Nobody sells this here, so the only honest action is to ask.
+   *
+   * Routed to the support desk that already exists rather than a phone number:
+   * the one in the footer is invented, and an enquiry nobody receives is worse
+   * than no button at all.
+   */
+  const setEnquiryFor = (sku: MaterialSKU) => {
+    navigate(`/support?about=${encodeURIComponent(`${sku.brand} ${sku.name}`.trim())}`);
+  };
+
+  const addToCart = (sku: BuyableSKU, delta = 1) => {
     const existing = cart.find((i) => i.sku.id === sku.id);
     if (existing) {
       setQuantity(sku.id, existing.quantity + delta);
@@ -183,8 +194,16 @@ export function MaterialsPage() {
 
     return true;
   }).sort((a, b) => {
-    if (sortBy === 'PriceLowHigh') return a.pricePaise - b.pricePaise;
-    if (sortBy === 'PriceHighLow') return b.pricePaise - a.pricePaise;
+    // A product with no seller has no price to sort by. It goes last either
+    // way, rather than sorting as if it were free.
+    if (sortBy === 'PriceLowHigh' || sortBy === 'PriceHighLow') {
+      if (a.pricePaise === null || b.pricePaise === null) {
+        return (a.pricePaise === null ? 1 : 0) - (b.pricePaise === null ? 1 : 0);
+      }
+      return sortBy === 'PriceLowHigh'
+        ? a.pricePaise - b.pricePaise
+        : b.pricePaise - a.pricePaise;
+    }
     if (sortBy === 'Rating') return (b.rating || 0) - (a.rating || 0);
     return 0;
   });
@@ -733,9 +752,11 @@ export function MaterialsPage() {
                         <div className="flex items-baseline justify-between">
                           <div className="flex items-baseline gap-2">
                             <span className="text-xl font-black font-heading text-slate-900">
-                              {formatINR(prod.pricePaise)}
+                              {prod.pricePaise === null
+                                ? 'Price on request'
+                                : formatINR(prod.pricePaise)}
                             </span>
-                            {prod.mrpPaise && (
+                            {prod.pricePaise !== null && prod.mrpPaise && (
                               <span className="text-xs text-slate-400 line-through font-semibold">
                                 {formatINR(prod.mrpPaise)}
                               </span>
@@ -749,12 +770,26 @@ export function MaterialsPage() {
                         </div>
 
                         <div className="text-[11px] font-extrabold text-emerald-700 flex items-center gap-1">
-                          <span>⚡</span>
-                          <span>{prod.deliveryTime || 'Direct Depot Dispatch'}</span>
+                          {prod.isEnquiryOnly ? (
+                            <span className="text-slate-500">No seller in your area yet</span>
+                          ) : (
+                            <>
+                              <span>⚡</span>
+                              <span>{prod.deliveryTime || 'Direct Depot Dispatch'}</span>
+                            </>
+                          )}
                         </div>
 
-                        {/* In-Card Quantity Stepper */}
-                        {qtyInCart > 0 ? (
+                        {/* No seller, so no basket. Asking is the only honest action. */}
+                        {prod.isEnquiryOnly || !isBuyable(prod) ? (
+                          <button
+                            type="button"
+                            onClick={() => setEnquiryFor(prod)}
+                            className="w-full bg-white hover:bg-slate-50 text-brand-ink border border-slate-300 font-black text-xs py-3 rounded-2xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                          >
+                            <span>Get a quote</span>
+                          </button>
+                        ) : qtyInCart > 0 ? (
                           <div className="flex items-center justify-between bg-slate-100 p-1.5 rounded-2xl">
                             <button
                               type="button"

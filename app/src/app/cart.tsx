@@ -59,7 +59,7 @@ export default function Cart() {
           <View style={styles.quantityRow}>
             <Pressable
               style={styles.step}
-              onPress={() => setLineQuantity(sku.offerId, quantity - 1, sku.minOrderQty)}
+              onPress={() => setLineQuantity(sku.offerId, quantity - 1, sku.minOrderQty ?? 1)}
               accessibilityRole="button"
               accessibilityLabel={`Reduce ${sku.name}`}
             >
@@ -72,7 +72,7 @@ export default function Cart() {
 
             <Pressable
               style={styles.step}
-              onPress={() => setLineQuantity(sku.offerId, quantity + 1, sku.minOrderQty)}
+              onPress={() => setLineQuantity(sku.offerId, quantity + 1, sku.minOrderQty ?? 1)}
               accessibilityRole="button"
               accessibilityLabel={`Add another ${sku.name}`}
             >

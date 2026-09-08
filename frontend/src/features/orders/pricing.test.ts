@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Sku } from '@buybuild/contracts/types';
-import type { CartItem, MaterialSKU } from '../materials/types';
+import type { BuyableSKU, CartItem } from '../materials/types';
 import { priceCart } from './pricing';
 
 const CEMENT_SKU: Sku = {
@@ -14,9 +14,45 @@ const STEEL_SKU: Sku = { ...CEMENT_SKU, id: 'uuid-steel', offerId: 'offer-steel'
   name: 'Jindal TMT', category: 'steel', pricePaise: 5400, unit: 'kg',
   gstRateBp: 1800, minOrderQty: 1 };
 
+/**
+ * A product the catalogue lists but nobody sells here.
+ *
+ * Most of the catalogue looks like this: six hundred products imported for the
+ * client to review, none of them with a seller yet.
+ */
+const ENQUIRY_ONLY_SKU: Sku = {
+  ...CEMENT_SKU, id: 'uuid-enquiry', skuCode: 'imp-0001', name: 'Ambuja PPC Cement 50kg',
+  offerId: null, pricePaise: null, mrpPaise: null, inStock: null, minOrderQty: null,
+};
+
 const cartItem = (skuCode: string, pricePaise: number, quantity: number): CartItem => ({
-  sku: { id: skuCode, name: skuCode, pricePaise } as MaterialSKU,
+  sku: { id: skuCode, name: skuCode, pricePaise } as BuyableSKU,
   quantity,
+});
+
+describe('products nobody sells here', () => {
+  it('cannot be priced, and says why rather than pretending they vanished', () => {
+    // A basket saved before the seller withdrew, or before the product had one
+    // at all. "No longer available" would be a lie: it is available to ask
+    // about, which is the whole point of listing it.
+    const priced = priceCart([cartItem('imp-0001', 0, 2)], [ENQUIRY_ONLY_SKU]);
+
+    expect(priced.lines).toHaveLength(0);
+    expect(priced.warnings.join(' ')).toMatch(/no seller in your area/i);
+    expect(priced.warnings.join(' ')).toMatch(/quote/i);
+  });
+
+  it('never contributes to a total', () => {
+    // The failure this guards: a null price read as zero, quietly charging
+    // nothing for a bag of cement.
+    const priced = priceCart(
+      [cartItem('mat-101', 38000, 5), cartItem('imp-0001', 0, 2)],
+      [CEMENT_SKU, ENQUIRY_ONLY_SKU],
+    );
+
+    expect(priced.lines).toHaveLength(1);
+    expect(priced.subtotalPaise).toBe(190000);
+  });
 });
 
 describe('pricing the cart the way the server will', () => {

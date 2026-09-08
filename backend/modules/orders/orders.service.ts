@@ -122,7 +122,10 @@ function toSku(row: SkuRow): Sku {
     categoryName: row.categoryName,
     brand: row.brand,
     specification: row.specification,
-    pricePaise: Number(row.pricePaise),
+    // `Number(null)` is 0, and a card reading "₹0" is worse than one saying
+    // nobody sells it here — it is a price, and a customer would expect to be
+    // charged it. Null has to survive the bigint conversion.
+    pricePaise: row.pricePaise === null ? null : Number(row.pricePaise),
     mrpPaise: row.mrpPaise === null ? null : Number(row.mrpPaise),
     unit: row.unit,
     gstRateBp: row.gstRateBp,

@@ -65,7 +65,11 @@ function SkuRow({ sku }: { sku: Sku }) {
 
   return (
     <Pressable
-      style={({ pressed }) => [styles.row, !sku.inStock && styles.rowOut, pressed && styles.rowPressed]}
+      style={({ pressed }) => [
+        styles.row,
+        (!sku.inStock || sku.offerId === null) && styles.rowOut,
+        pressed && styles.rowPressed,
+      ]}
       onPress={() => router.push(`/material/${sku.id}`)}
       accessibilityRole="button"
     >
@@ -83,17 +87,25 @@ function SkuRow({ sku }: { sku: Sku }) {
         </Text>
 
         <View style={styles.priceRow}>
-          <Text style={styles.price}>{formatPaise(sku.pricePaise)}</Text>
-          <Text style={styles.unit}>per {sku.unit} + GST</Text>
+          {/* No offer means nobody sells it to this pincode. There is no price
+              to show and inventing one would be a promise nobody can keep. */}
+          <Text style={styles.price}>
+            {sku.pricePaise === null ? 'Price on request' : formatPaise(sku.pricePaise)}
+          </Text>
+          {sku.pricePaise !== null && <Text style={styles.unit}>per {sku.unit} + GST</Text>}
           {/* Only a genuine saving. An MRP at or below the price is not one. */}
-          {sku.mrpPaise != null && sku.mrpPaise > sku.pricePaise && (
+          {sku.pricePaise !== null && sku.mrpPaise != null && sku.mrpPaise > sku.pricePaise && (
             <Text style={styles.mrp}>{formatPaise(sku.mrpPaise)}</Text>
           )}
         </View>
 
         <Text style={styles.muted}>
-          {sku.inStock ? sku.deliveryTime ?? 'In stock' : 'Out of stock'}
-          {sku.minOrderQty > 1 ? ` · minimum ${sku.minOrderQty} ${sku.unit}` : ''}
+          {sku.offerId === null
+            ? 'No seller here yet — ask us for a quote'
+            : sku.inStock
+              ? sku.deliveryTime ?? 'In stock'
+              : 'Out of stock'}
+          {(sku.minOrderQty ?? 1) > 1 ? ` · minimum ${sku.minOrderQty} ${sku.unit}` : ''}
           {/* A rating is null until somebody has left one; never zero stars. */}
           {sku.averageRating != null ? ` · ${sku.averageRating.toFixed(1)}★ (${sku.ratingCount})` : ''}
         </Text>

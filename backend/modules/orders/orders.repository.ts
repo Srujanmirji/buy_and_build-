@@ -124,57 +124,66 @@ export class OrdersRepository {
   /**
    * The catalogue as it looks from one pincode.
    *
-   * A product with no live offer does not appear: nobody is selling it, so a
-   * card for it would be a shelf label in front of an empty shelf.
+   * Every live product appears. One nobody sells here comes back with a null
+   * `offerId` and no price — an enquiry rather than a purchase. It used to be
+   * hidden, on the reasoning that a card with no price is a shelf label in
+   * front of an empty shelf. That was right while the catalogue was twelve
+   * products the platform stocked itself; with six hundred it hides almost the
+   * whole range from a buyer who would happily ask for a quote.
    *
    * An offer with no seller is the platform's own stock and reaches everywhere.
    * A seller's offer reaches only the pincodes he registered, and only while he
    * is active — a suspended seller disappears from every shelf at once, which
    * is the point of suspending him.
    *
-   * With no pincode, only the platform's stock comes back. There is no honest
-   * alternative: with no location there is no way to say which sellers can
-   * reach the buyer, and showing them all would advertise cement that cannot
-   * be delivered.
+   * With no pincode, only the platform's own stock is priced. Everything else
+   * is an enquiry, because with no location there is no way to say which
+   * sellers can reach the buyer, and quoting one of their prices would be
+   * advertising cement that cannot be delivered.
    */
   async listActiveSkus(pincode: string | null) {
-    // A left join, not an inner one: platform stock has no seller row to join
-    // to, and an inner join would silently hide every one of those offers.
-    const servesThisBuyer = pincode === null
+    /**
+     * Whether this offer can actually be bought from here.
+     *
+     * The seller check is an `exists` rather than a join so that it can sit in
+     * the offer's own `ON` clause. That placement is the whole trick: a
+     * condition in the `WHERE` would drop the row, taking the product with it,
+     * and a product nobody delivers to would vanish instead of becoming an
+     * enquiry — which is the behaviour being replaced.
+     *
+     * A seller with no commission rate is excluded on purpose. The order
+     * service refuses rather than inventing a rate, so pricing his goods would
+     * put a number on a card that checkout then rejects. Found by seeding a
+     * real seller and being told `SELLER_NOT_READY` after adding his cement to
+     * a basket.
+     */
+    const buyableHere = pincode === null
       ? isNull(offers.sellerId)
       : or(
           isNull(offers.sellerId),
-          and(
-            eq(sellers.status, 'active'),
-            /**
-             * A seller with no commission rate cannot be ordered from — the
-             * order service refuses rather than inventing a rate — so showing
-             * his price is showing a shelf label for something checkout will
-             * refuse. Found by seeding a real seller and being told
-             * `SELLER_NOT_READY` after adding his cement to a basket.
-             */
-            isNotNull(sellers.commissionBp),
-            exists(
-              this.database
-                .select({ one: sql`1` })
-                .from(sellerPincodes)
-                .where(
-                  and(
-                    eq(sellerPincodes.sellerId, offers.sellerId),
-                    eq(sellerPincodes.pincode, pincode),
-                  ),
+          exists(
+            this.database
+              .select({ one: sql`1` })
+              .from(sellers)
+              .innerJoin(sellerPincodes, eq(sellerPincodes.sellerId, sellers.id))
+              .where(
+                and(
+                  eq(sellers.id, offers.sellerId),
+                  eq(sellers.status, 'active'),
+                  isNotNull(sellers.commissionBp),
+                  eq(sellerPincodes.pincode, pincode),
                 ),
-            ),
+              ),
           ),
         );
 
     return this.database
       .select(SKU_WITH_OFFER)
       .from(skus)
-      .innerJoin(offers, eq(offers.skuId, skus.id))
+      .leftJoin(offers, and(eq(offers.skuId, skus.id), eq(offers.isActive, true), buyableHere))
       .innerJoin(categories, eq(categories.slug, skus.category))
       .leftJoin(sellers, eq(sellers.id, offers.sellerId))
-      .where(and(eq(skus.isActive, true), eq(offers.isActive, true), servesThisBuyer))
+      .where(eq(skus.isActive, true))
       .orderBy(skus.category, skus.skuCode);
   }
 

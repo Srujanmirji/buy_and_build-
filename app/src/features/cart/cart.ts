@@ -27,13 +27,18 @@ export interface CartLine {
  * quantity the customer would only be told off for later is not a quantity.
  */
 export function addToCart(lines: readonly CartLine[], sku: Sku): CartLine[] {
-  const existing = lines.find((line) => line.offerId === sku.offerId);
+  // No offer, nobody selling it here — an enquiry, not a purchase. A cart line
+  // names an offer, so there is nothing to put in one.
+  const offerId = sku.offerId;
+  if (offerId === null) return [...lines];
+
+  const existing = lines.find((line) => line.offerId === offerId);
 
   return existing
     ? lines.map((line) =>
-        line.offerId === sku.offerId ? { ...line, quantity: line.quantity + 1 } : line,
+        line.offerId === offerId ? { ...line, quantity: line.quantity + 1 } : line,
       )
-    : [...lines, { offerId: sku.offerId, quantity: Math.max(1, sku.minOrderQty) }];
+    : [...lines, { offerId, quantity: Math.max(1, sku.minOrderQty ?? 1) }];
 }
 
 /**
@@ -55,8 +60,17 @@ export function removeFromCart(lines: readonly CartLine[], offerId: string): Car
   return lines.filter((line) => line.offerId !== offerId);
 }
 
+/**
+ * A product with a seller behind it.
+ *
+ * Most of the catalogue has no offer and no price — those are enquiries, and
+ * they never reach a basket. Saying so in the type means every screen that
+ * renders a cart line can show a price without checking for one.
+ */
+export type SellableSku = Sku & { offerId: string; pricePaise: number };
+
 export interface PricedLine {
-  sku: Sku;
+  sku: SellableSku;
   quantity: number;
   subtotalPaise: number;
   gstPaise: number;
@@ -93,10 +107,14 @@ export function priceCart(lines: readonly CartLine[], skus: readonly Sku[]): Car
     const sku = skus.find((row) => row.offerId === line.offerId);
     if (!sku) continue;
 
+    // Priced lines come from offers, so a null price here means the offer went
+    // away under a basket somebody had already filled.
+    if (sku.pricePaise === null || sku.offerId === null) continue;
+
     const subtotalPaise = sku.pricePaise * line.quantity;
 
     priced.push({
-      sku,
+      sku: sku as SellableSku,
       quantity: line.quantity,
       subtotalPaise,
       gstPaise: Math.round((subtotalPaise * sku.gstRateBp) / BASIS_POINTS),

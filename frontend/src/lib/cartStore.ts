@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { CartItem, MaterialSKU } from '../features/materials/types';
+import type { BuyableSKU, CartItem } from '../features/materials/types';
 
 /**
  * The materials cart, shared across routes.
@@ -46,8 +46,14 @@ function write(items: CartItem[]): void {
   window.dispatchEvent(new Event(CART_CHANGED_EVENT));
 }
 
-/** Adds to an existing line rather than duplicating the SKU. */
-export function addToCart(sku: MaterialSKU, quantity = sku.minOrderQty || 1): CartItem[] {
+/**
+ * Adds to an existing line rather than duplicating the SKU.
+ *
+ * `BuyableSKU`, not `MaterialSKU`: most of the catalogue has no seller and no
+ * price, and the type is what stops one of those reaching a basket — narrow
+ * with `isBuyable` at the call site rather than checking here.
+ */
+export function addToCart(sku: BuyableSKU, quantity = sku.minOrderQty || 1): CartItem[] {
   const cart = getCart();
   const existing = cart.find((i) => i.sku.id === sku.id);
   const next = existing

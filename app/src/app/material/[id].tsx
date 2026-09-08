@@ -71,9 +71,12 @@ export default function MaterialDetail() {
       <Text style={styles.brand}>{sku.brand}</Text>
 
       <View style={styles.priceRow}>
-        <Text style={styles.price}>{formatPaise(sku.pricePaise)}</Text>
-        <Text style={styles.unit}>per {sku.unit}</Text>
-        {sku.mrpPaise != null && sku.mrpPaise > sku.pricePaise && (
+        {/* Nobody sells this here, so there is no price to quote — only an ask. */}
+        <Text style={styles.price}>
+          {sku.pricePaise === null ? 'Price on request' : formatPaise(sku.pricePaise)}
+        </Text>
+        {sku.pricePaise !== null && <Text style={styles.unit}>per {sku.unit}</Text>}
+        {sku.pricePaise !== null && sku.mrpPaise != null && sku.mrpPaise > sku.pricePaise && (
           <Text style={styles.mrp}>{formatPaise(sku.mrpPaise)}</Text>
         )}
       </View>

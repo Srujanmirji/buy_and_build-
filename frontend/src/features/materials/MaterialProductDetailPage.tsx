@@ -176,7 +176,7 @@ export function MaterialProductDetailPage() {
     ),
   ).slice(0, 5);
   const specifications = getSpecifications(product);
-  const totalPaise = product.pricePaise * quantity;
+  const totalPaise = product.pricePaise === null ? null : product.pricePaise * quantity;
 
   return (
     <div className="min-h-screen bg-surface pb-20 md:pb-0" data-testid="material-product-detail-page">
@@ -260,12 +260,18 @@ export function MaterialProductDetailPage() {
               <div className="flex flex-wrap items-end justify-between gap-3 border-b border-outline-variant pb-5">
                 <div>
                   <p className="font-heading text-3xl font-black text-brand-ink">
-                    {formatINR(product.pricePaise)}
-                    <span className="ml-1 text-sm font-semibold text-on-surface-variant">/ {product.unit}</span>
+                    {product.pricePaise === null ? (
+                      'Price on request'
+                    ) : (
+                      <>
+                        {formatINR(product.pricePaise)}
+                        <span className="ml-1 text-sm font-semibold text-on-surface-variant">/ {product.unit}</span>
+                      </>
+                    )}
                   </p>
                   <div className="mt-1 flex items-center gap-2 text-sm">
                     <span className="font-semibold text-on-surface-variant line-through">
-                      MRP {formatINR(product.mrpPaise)}
+                      {product.mrpPaise === null ? '' : `MRP ${formatINR(product.mrpPaise)}`}
                     </span>
                     {product.discountPercent && (
                       <span className="font-black text-primary">{product.discountPercent}% off</span>
@@ -275,7 +281,7 @@ export function MaterialProductDetailPage() {
                 <p className="text-right text-xs font-bold text-on-surface-variant">
                   Total
                   <span className="mt-0.5 block font-heading text-xl font-black text-brand-ink">
-                    {formatINR(totalPaise)}
+                    {totalPaise === null ? 'On request' : formatINR(totalPaise)}
                   </span>
                 </p>
               </div>
@@ -554,8 +560,14 @@ export function MaterialProductDetailPage() {
                     {item.name}
                   </h3>
                   <p className="mt-3 font-heading text-xl font-black text-brand-ink">
-                    {formatINR(item.pricePaise)}
-                    <span className="ml-1 text-xs font-semibold text-on-surface-variant">/ {item.unit}</span>
+                    {item.pricePaise === null ? (
+                      'Price on request'
+                    ) : (
+                      <>
+                        {formatINR(item.pricePaise)}
+                        <span className="ml-1 text-xs font-semibold text-on-surface-variant">/ {item.unit}</span>
+                      </>
+                    )}
                   </p>
                 </div>
               </Link>

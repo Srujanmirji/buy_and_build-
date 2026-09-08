@@ -21,6 +21,9 @@ const CATEGORY_LABEL: Record<Sku['category'], MaterialSKU['category']> = {
 };
 
 export function toMaterialSKU(sku: Sku): MaterialSKU {
+  // No offer, no price. Everything downstream branches on this rather than
+  // guessing from a zero, which would render as "₹0" on a card.
+  const isEnquiryOnly = sku.offerId === null;
   const mrpPaise = sku.mrpPaise ?? sku.pricePaise;
 
   return {
@@ -32,8 +35,10 @@ export function toMaterialSKU(sku: Sku): MaterialSKU {
     pricePaise: sku.pricePaise,
     mrpPaise,
     unit: sku.unit,
-    inStock: sku.inStock,
-    minOrderQty: sku.minOrderQty,
+    // Nobody stocks what nobody sells, and a minimum of one is the honest
+    // default for a quantity no seller has yet had an opinion about.
+    inStock: sku.inStock ?? false,
+    minOrderQty: sku.minOrderQty ?? 1,
     isVerified: sku.isQrVerified,
     qrVerified: sku.isQrVerified,
     rating: sku.averageRating ?? undefined,
@@ -44,8 +49,9 @@ export function toMaterialSKU(sku: Sku): MaterialSKU {
     // Derived, not stored: a saved percentage drifts the moment either price
     // changes, and then the badge advertises a discount nobody is getting.
     discountPercent:
-      mrpPaise > sku.pricePaise
+      mrpPaise !== null && sku.pricePaise !== null && mrpPaise > sku.pricePaise
         ? Math.round(((mrpPaise - sku.pricePaise) / mrpPaise) * 100)
         : undefined,
+    isEnquiryOnly,
   };
 }

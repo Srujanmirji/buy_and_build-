@@ -59,12 +59,28 @@ export function priceCart(items: CartItem[], catalogue: Sku[]): PricedCart {
   for (const item of items) {
     const sku = byCode.get(item.sku.id);
 
-    if (!sku || !sku.inStock) {
+    /**
+     * No offer means nobody is selling it here — it is a catalogue entry with
+     * an enquiry button, not a purchase. It cannot normally reach a basket,
+     * because a basket names an offer; this catches the stale case where a
+     * saved basket outlives the offer it was built from.
+     */
+    if (!sku) {
       warnings.push(`${item.sku.name} is no longer available and has been left out.`);
       continue;
     }
 
-    if (item.quantity < sku.minOrderQty) {
+    if (sku.offerId === null) {
+      warnings.push(`${sku.name} has no seller in your area yet. Ask us for a quote instead.`);
+      continue;
+    }
+
+    if (!sku.inStock || sku.pricePaise === null) {
+      warnings.push(`${sku.name} is no longer available and has been left out.`);
+      continue;
+    }
+
+    if (sku.minOrderQty !== null && item.quantity < sku.minOrderQty) {
       warnings.push(`${sku.name} has a minimum order of ${sku.minOrderQty} ${sku.unit}.`);
     }
 

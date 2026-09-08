@@ -697,13 +697,14 @@ export const zPlaceSuggestion = zPlace.and(z.object({
     })
 }));
 
+/**
+ * A product as a buyer sees it. When `offerId` is null nobody is selling it to this pincode yet: there is no price, it cannot be added to a basket, and the only honest action is an enquiry.
+ */
 export const zSku = z.object({
     id: z.uuid().register(z.globalRegistry, {
         description: 'The product. Several sellers may offer the same one.'
     }),
-    offerId: z.uuid().register(z.globalRegistry, {
-        description: 'One seller\'s terms for this product. This is what an order names, because the product alone does not say whose price was agreed to.'
-    }),
+    offerId: z.uuid().nullable(),
     sellerId: z.uuid().nullish(),
     sellerName: z.string().nullish(),
     skuCode: z.string(),
@@ -716,22 +717,22 @@ export const zSku = z.object({
     }),
     brand: z.string(),
     specification: z.string(),
-    pricePaise: z.int().register(z.globalRegistry, {
-        description: 'Integer paise. What the server will charge.'
-    }),
+    pricePaise: z.int().nullable(),
     mrpPaise: z.int().nullish(),
     unit: z.string(),
     gstRateBp: z.int().register(z.globalRegistry, {
         description: 'GST in basis points — 1800 is 18%. Varies by category.'
     }),
-    inStock: z.boolean(),
-    minOrderQty: z.int(),
+    inStock: z.boolean().nullable(),
+    minOrderQty: z.int().nullable(),
     imageUrl: z.string().nullish(),
     badge: z.string().nullish(),
     deliveryTime: z.string().nullish(),
     isQrVerified: z.boolean(),
     ratingCount: z.int(),
     averageRating: z.number().nullish()
+}).register(z.globalRegistry, {
+    description: 'A product as a buyer sees it. When `offerId` is null nobody is selling it to this pincode yet: there is no price, it cannot be added to a basket, and the only honest action is an enquiry.'
 });
 
 export const zAdminSeller = z.object({
