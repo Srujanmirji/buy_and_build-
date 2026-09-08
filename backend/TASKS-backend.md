@@ -551,10 +551,20 @@ missing and one of them decides whether money can move at all.
       and the storage decision can wait — unlike 12.4, which cannot.
 - [ ] 13.5 Browse as category → brand → sellers in the buyer's pincode. The
       catalogue is flat rows today, one per offer.
-- [ ] 13.6 Outside a seller's area, show his goods as **not deliverable with an
+- [x] 13.6 Outside a seller's area, show his goods as **not deliverable with an
       enquiry**, rather than hiding them as the code does now. The enquiry is
       meant to reach a call centre; the footer number is invented, so route it
       to the support-ticket system that already exists until a real number is.
+      Done 2026-09-08, and wider than written: a product with **no offer at
+      all** gets the same treatment, which is most of the catalogue since the
+      research import. The offer became a `LEFT JOIN` with the
+      does-this-seller-reach-you test in its `ON` clause — in the `WHERE` it
+      would drop the row and take the product with it, which is the behaviour
+      being replaced. Cards read "Price on request" with a **Get a quote**
+      button carrying the product name into `/support`.
+      _Nothing priceless can reach checkout, and not by a check somebody has to
+      remember: a basket line names an offer and these have none. `addToCart`
+      takes a `BuyableSKU`, so the compiler refuses at the call site._
 
 ### Known gaps worth naming now
 
