@@ -507,6 +507,15 @@ function ProductRow({
 }) {
   const [price, setPrice] = useState(offer === null ? '' : String(offer.pricePaise / 100));
   const [minOrderQty, setMinOrderQty] = useState(String(offer?.minOrderQty ?? 1));
+  /**
+   * How many he has, as a string so "blank" survives.
+   *
+   * Blank is a real answer, not a missing one — it means he does not count, and
+   * `0` would say the opposite. Storing a number here would collapse the two.
+   */
+  const [stockQty, setStockQty] = useState(
+    product.myStockQty == null ? '' : String(product.myStockQty),
+  );
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
@@ -523,10 +532,23 @@ function ProductRow({
       return;
     }
 
+    // Blank means "I do not count", which the server stores as null. A zero
+    // typed on purpose means sold out, and the two must not be confused.
+    const stock = stockQty.trim() === '' ? null : Number(stockQty);
+    if (stock !== null && (!Number.isInteger(stock) || stock < 0)) {
+      setError('Stock is a whole number of units, or leave it blank.');
+      return;
+    }
+
     setIsSaving(true);
     setError('');
     try {
-      await saveSellerOffer({ skuId: product.id, pricePaise, minOrderQty: minimum });
+      await saveSellerOffer({
+        skuId: product.id,
+        pricePaise,
+        minOrderQty: minimum,
+        stockQty: stock,
+      });
       onSaved({
         offerId: offer?.offerId ?? product.id,
         skuId: product.id,
@@ -537,7 +559,9 @@ function ProductRow({
         gstRateBp: product.gstRateBp,
         pricePaise,
         mrpPaise: null,
-        inStock: true,
+        // Counting to zero is out of stock, whatever else is on the form.
+        inStock: stock === null ? true : stock > 0,
+        stockQty: stock,
         minOrderQty: minimum,
         isActive: true,
       });
@@ -571,6 +595,13 @@ function ProductRow({
           <p className="text-sm font-bold text-on-surface">
             {formatINR(offer.pricePaise)}
             <span className="text-xs font-medium text-on-surface-variant"> now</span>
+            <span className="block text-xs font-medium text-on-surface-variant">
+              {product.myStockQty == null
+                ? 'Not counted'
+                : product.myStockQty === 0
+                  ? 'Sold out'
+                  : `${product.myStockQty} ${product.unit} left`}
+            </span>
           </p>
         )}
       </div>
@@ -590,6 +621,18 @@ function ProductRow({
             onChange={(event) => setPrice(event.target.value)}
             inputMode="decimal"
             className="ml-2 w-28 rounded-lg border border-outline px-2 py-1 text-sm"
+          />
+        </label>
+
+        <label className="text-xs text-on-surface-variant">
+          Stock
+          <input
+            aria-label={`Units in stock for ${product.name}`}
+            placeholder="—"
+            value={stockQty}
+            onChange={(event) => setStockQty(event.target.value.replace(/\D/g, ''))}
+            inputMode="numeric"
+            className="ml-2 w-20 rounded-lg border border-outline px-2 py-1 text-sm"
           />
         </label>
 

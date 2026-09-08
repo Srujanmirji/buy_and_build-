@@ -17,6 +17,24 @@ const CEMENT = {
   gstRateBp: 2800,
 };
 
+/** One priced product, as the seller's own workspace returns it. */
+const offer = (over: Record<string, unknown> = {}) => ({
+  offerId: 'offer-1',
+  skuId: 'sku-cement',
+  skuCode: 'mat-101',
+  name: 'UltraTech Cement',
+  brand: 'UltraTech',
+  unit: 'bag',
+  gstRateBp: 2800,
+  pricePaise: 39000,
+  mrpPaise: null,
+  inStock: true,
+  stockQty: null,
+  minOrderQty: 1,
+  isActive: true,
+  ...over,
+});
+
 const workspace = (over: Record<string, unknown> = {}) => ({
   id: 'seller-1',
   businessName: 'Dharwad Traders',
@@ -327,5 +345,68 @@ describe('An applicant reading their own status', () => {
     await waitFor(() =>
       expect(screen.getByTestId('seller-products-empty')).toBeInTheDocument(),
     );
+  });
+
+  test('leaving stock blank means "I do not count", not zero', async () => {
+    // A fabricator making to order has no meaningful number. Sending 0 would
+    // mark him sold out on a product he can make on demand.
+    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(workspace() as never);
+    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(productPage([CEMENT]) as never);
+    const save = vi.spyOn(client, 'saveSellerOffer').mockResolvedValue(undefined as never);
+
+    renderPage();
+
+    fireEvent.change(await screen.findByLabelText(/your price for/i), {
+      target: { value: '390' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /sell this/i }));
+
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(expect.objectContaining({ stockQty: null })),
+    );
+  });
+
+  test('a stock count is sent as a number the server can count down', async () => {
+    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(workspace() as never);
+    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(productPage([CEMENT]) as never);
+    const save = vi.spyOn(client, 'saveSellerOffer').mockResolvedValue(undefined as never);
+
+    renderPage();
+
+    fireEvent.change(await screen.findByLabelText(/your price for/i), {
+      target: { value: '390' },
+    });
+    fireEvent.change(screen.getByLabelText(/units in stock for/i), { target: { value: '40' } });
+    fireEvent.click(screen.getByRole('button', { name: /sell this/i }));
+
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(expect.objectContaining({ stockQty: 40 })),
+    );
+  });
+
+  test('a priced product says how many are left', async () => {
+    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(
+      workspace({ offers: [offer({ skuId: CEMENT.id })] }) as never,
+    );
+    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(
+      productPage([{ ...CEMENT, myOfferId: 'o1', myPricePaise: 39000, myStockQty: 40 }]) as never,
+    );
+
+    renderPage();
+
+    expect(await screen.findByText(/40 bag left/i)).toBeInTheDocument();
+  });
+
+  test('a seller who does not count is told so, not shown a zero', async () => {
+    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(
+      workspace({ offers: [offer({ skuId: CEMENT.id })] }) as never,
+    );
+    vi.spyOn(client, 'fetchSellableProducts').mockResolvedValue(
+      productPage([{ ...CEMENT, myOfferId: 'o1', myPricePaise: 39000, myStockQty: null }]) as never,
+    );
+
+    renderPage();
+
+    expect(await screen.findByText(/not counted/i)).toBeInTheDocument();
   });
 });
