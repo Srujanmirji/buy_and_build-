@@ -26,3 +26,6 @@ graphify-out/
 
 # Competitor research workbooks — desk research, not source. See docs/research/README.md
 docs/research/*.xlsx
+
+# Uploaded files (local dev). Production uses a Railway volume.
+.storage/

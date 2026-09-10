@@ -1,3 +1,4 @@
+import { mkdir } from 'node:fs/promises';
 import pino from 'pino';
 
 import { IdentityRepository } from '../modules/identity/identity.repository.js';
@@ -71,6 +72,31 @@ const useDevAuthBypass = process.env.AUTH_DEV_BYPASS === '1';
 if (useDevAuthBypass && process.env.NODE_ENV === 'production') {
   throw new Error('AUTH_DEV_BYPASS must never be set in production — it disables OTP verification');
 }
+
+/**
+ * Where uploaded files live — a directory, on a Railway volume in production.
+ *
+ * Required in production and defaulted locally, because a teammate cloning this
+ * repo should not have to configure storage before the server will boot. The
+ * directory is created at startup rather than on first upload: an unwritable
+ * volume should fail the deploy, not the first driver trying to prove he
+ * delivered something.
+ *
+ * Nothing constructs a StorageService yet. The first consumer — seller KYC
+ * uploads — does it here beside its own router, the way every other service in
+ * this file is wired: `new StorageService(storagePath)`.
+ */
+const storageRoot = process.env.STORAGE_ROOT?.trim();
+
+if (!storageRoot && process.env.NODE_ENV === 'production') {
+  throw new Error('STORAGE_ROOT is required in production — it is the Railway volume mount path');
+}
+
+const storagePath = storageRoot || '.storage';
+
+await mkdir(storagePath, { recursive: true });
+
+logger.info({ storagePath }, 'file storage ready');
 
 // Sending a code server-side needs a DLT-approved template registered with
 // MSG91. Absent until the client's DLT registration completes.
