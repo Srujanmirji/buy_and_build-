@@ -1,6 +1,7 @@
 import { problemMessage } from '../../lib/problem';
 import { problemFrom } from '../../lib/problem';
 import {
+  zApplicationDocument,
   zAdminOverview,
   zAuditEntry,
   zAdminLedger,
@@ -20,6 +21,7 @@ import {
   zCategory,
 } from '@buybuild/contracts/schemas';
 import type {
+  ApplicationDocument,
   AdminBrand,
   MergeBrandsRequest,
   SaveBrandRequest,
@@ -484,4 +486,26 @@ export async function mergeBrands(body: MergeBrandsRequest): Promise<{ moved: nu
     moved: typeof shape.moved === 'number' ? shape.moved : 0,
     into: typeof shape.into === 'string' ? shape.into : '',
   };
+}
+
+/**
+ * The scans on one seller application.
+ *
+ * Metadata only. The bytes come from
+ * `/v1/admin/seller-applications/documents/:id/file`, which the browser fetches
+ * directly when a reviewer follows the link — there is no reason for an Aadhaar
+ * card to pass through JavaScript on its way to being looked at.
+ */
+export async function fetchApplicationDocuments(
+  applicationId: string,
+): Promise<ApplicationDocument[]> {
+  const response = await fetch(
+    `/v1/admin/seller-applications/${encodeURIComponent(applicationId)}/documents`,
+    { credentials: 'include' },
+  );
+  if (!response.ok) throw await problemFrom(response, 'Could not load the documents.');
+
+  const parsed = zApplicationDocument.array().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
 }

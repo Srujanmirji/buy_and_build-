@@ -1,6 +1,17 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { SellerApplicationCard } from './SellerApplicationCard';
+import * as client from '../admin.client';
+
+const document = (over: Record<string, unknown> = {}) => ({
+  id: 'doc-1',
+  kind: 'aadhaar',
+  contentType: 'application/pdf',
+  sizeBytes: 240_000,
+  originalName: 'aadhaar.pdf',
+  uploadedAt: '2026-08-22T00:00:00.000Z',
+  ...over,
+});
 
 const APPLICATION = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -65,10 +76,36 @@ describe('SellerApplicationCard', () => {
     expect(screen.getByText('approved')).toBeInTheDocument();
   });
 
-  it('says plainly that documents are missing', () => {
+  it('says plainly that documents are missing', async () => {
     // An admin must not read a document-less application as fully verified.
+    vi.spyOn(client, 'fetchApplicationDocuments').mockResolvedValue([]);
+
     render(<SellerApplicationCard application={APPLICATION} onDecide={vi.fn()} />);
 
-    expect(screen.getByText(/uploads are not stored yet/i)).toBeInTheDocument();
+    expect(await screen.findByTestId('no-documents')).toHaveTextContent(/cannot be verified/i);
+  });
+
+  it('each uploaded document is a link a reviewer can open', async () => {
+    // The point of storing them. A list that only counts them is not a review.
+    vi.spyOn(client, 'fetchApplicationDocuments').mockResolvedValue([
+      document(),
+      document({ id: 'doc-2', kind: 'pan' }),
+    ] as never);
+
+    render(<SellerApplicationCard application={APPLICATION} onDecide={vi.fn()} />);
+
+    const aadhaar = await screen.findByRole('link', { name: /aadhaar card/i });
+    expect(aadhaar).toHaveAttribute('href', '/v1/admin/seller-applications/documents/doc-1/file');
+    expect(screen.getByRole('link', { name: /pan card/i })).toBeInTheDocument();
+  });
+
+  it('a failed load says so rather than looking like no documents', async () => {
+    // Silence here reads as "nothing was uploaded", and an application gets
+    // rejected for a missing document that is sitting on the server.
+    vi.spyOn(client, 'fetchApplicationDocuments').mockRejectedValue(new Error('network'));
+
+    render(<SellerApplicationCard application={APPLICATION} onDecide={vi.fn()} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not load the documents/i);
   });
 });

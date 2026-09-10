@@ -4,6 +4,7 @@ import {
   ForbiddenError,
   NotFoundError,
 } from '../../src/http/app-error.js';
+import type { StorageService } from '../storage/storage.service.js';
 import type {
   NewSellerApplication,
   SellerProductFilter,
@@ -13,21 +14,28 @@ import type {
 type Repository = Pick<
   SellerRepository,
   | 'findById'
+  | 'findDocument'
   | 'findForUser'
   | 'findProducts'
   | 'findSellerForUser'
+  | 'listDocuments'
   | 'listForReview'
   | 'listOffers'
   | 'listSellers'
   | 'listProducts'
   | 'listPincodes'
+  | 'removeDocument'
   | 'replacePincodes'
   | 'review'
+  | 'saveDocument'
   | 'saveOffer'
   | 'setCommission'
   | 'setDeliveryTerms'
   | 'submit'
 >;
+
+/** Only what this module needs: it does not know where bytes actually live. */
+type Storage = Pick<StorageService, 'read' | 'remove' | 'save'>;
 
 const SELLER_TYPES = new Set(['materials', 'properties', 'services']);
 
@@ -102,7 +110,10 @@ function toProductFilter(query: Record<string, unknown>): SellerProductFilter {
 }
 
 export class SellerService {
-  constructor(private readonly repository: Repository) {}
+  constructor(
+    private readonly repository: Repository,
+    private readonly storage: Storage,
+  ) {}
 
   async mine(userId: string) {
     const row = await this.repository.findForUser(userId);
@@ -116,6 +127,154 @@ export class SellerService {
       submittedAt: row.submittedAt?.toISOString() ?? null,
       reviewerFeedback: row.reviewerFeedback,
     };
+  }
+
+  /**
+   * The scans an applicant may send, and what the wizard calls each one.
+   *
+   * The list is here rather than only in the database CHECK because a kind the
+   * server does not recognise should be a 400 with a readable message, not a
+   * constraint violation surfacing as a 500.
+   */
+  static readonly DOCUMENT_KINDS = new Map([
+    ['aadhaar', 'Aadhaar card'],
+    ['pan', 'PAN card'],
+    ['address_proof', 'Address proof'],
+    ['gst_certificate', 'GST registration certificate'],
+    ['business_proof', 'Business registration proof'],
+    ['bank_proof', 'Cancelled cheque or bank statement'],
+  ]);
+
+  /**
+   * When documents may still be changed.
+   *
+   * Not while a reviewer has it open: swapping the Aadhaar out from under
+   * somebody halfway through checking it is how a decision ends up recorded
+   * against evidence that is no longer there. And not after approval, because
+   * at that point the documents are the record of why.
+   */
+  private static readonly LOCKED_STATUSES = new Set([
+    'identity_review',
+    'professional_review',
+    'approved',
+  ]);
+
+  private async ownApplication(userId: string) {
+    const application = await this.repository.findForUser(userId);
+
+    if (application === null) {
+      throw new NotFoundError(
+        'APPLICATION_NOT_FOUND',
+        'Start your application before adding documents to it.',
+      );
+    }
+
+    return application;
+  }
+
+  async myDocuments(userId: string) {
+    const application = await this.ownApplication(userId);
+
+    return this.repository.listDocuments(application.id);
+  }
+
+  /**
+   * Stores one scan against the signed-in account's own application.
+   *
+   * The bytes go to storage first and the row second. The other order would
+   * leave a row pointing at a file that does not exist if the write failed —
+   * and a reviewer clicking it would get an error with no way to tell whether
+   * the applicant had uploaded anything at all.
+   *
+   * A replaced document's file is removed after the row is updated, so a
+   * failure there leaves an orphaned file rather than a row pointing at
+   * nothing. Wasted bytes beat a broken reference.
+   */
+  async saveDocument(
+    userId: string,
+    kind: string,
+    bytes: Buffer,
+    contentType: string,
+    originalName: string,
+  ) {
+    if (!SellerService.DOCUMENT_KINDS.has(kind)) {
+      throw new BadRequestError(
+        'DOCUMENT_KIND_UNKNOWN',
+        `"${kind}" is not a document this form asks for.`,
+      );
+    }
+
+    const application = await this.ownApplication(userId);
+
+    if (SellerService.LOCKED_STATUSES.has(application.status)) {
+      throw new ConflictError(
+        'APPLICATION_LOCKED',
+        application.status === 'approved'
+          ? 'This application is approved. Its documents cannot be changed.'
+          : 'Somebody is reviewing this application. Documents cannot be changed until they are done.',
+      );
+    }
+
+    const stored = await this.storage.save('kyc', bytes, contentType);
+
+    const { document, replacedKey } = await this.repository.saveDocument({
+      applicationId: application.id,
+      kind,
+      storageKey: stored.key,
+      contentType: stored.contentType,
+      sizeBytes: stored.sizeBytes,
+      // Trimmed and stripped of anything path-shaped. It is only ever printed
+      // for a reviewer, but a name is the one field here the applicant writes.
+      originalName: originalName.replace(/[/\\]/g, '').trim().slice(0, 120) || 'document',
+    });
+
+    if (replacedKey !== null) await this.storage.remove(replacedKey);
+
+    return document;
+  }
+
+  async removeDocument(userId: string, documentId: string) {
+    const application = await this.ownApplication(userId);
+    const document = await this.repository.findDocument(documentId);
+
+    // Same message either way: telling a stranger "that exists but is not
+    // yours" confirms a document id belongs to somebody.
+    if (document === null || document.applicationId !== application.id) {
+      throw new NotFoundError('DOCUMENT_NOT_FOUND', 'That document is not here.');
+    }
+    if (SellerService.LOCKED_STATUSES.has(application.status)) {
+      throw new ConflictError(
+        'APPLICATION_LOCKED',
+        'Documents cannot be changed while this application is being reviewed.',
+      );
+    }
+
+    const key = await this.repository.removeDocument(documentId);
+    if (key !== null) await this.storage.remove(key);
+  }
+
+  /** Every document on an application, for the reviewer's queue. */
+  async documentsForReview(applicationId: string) {
+    return this.repository.listDocuments(applicationId);
+  }
+
+  /**
+   * Opens one document's bytes for a reviewer.
+   *
+   * Deliberately not reachable by the applicant. These are Aadhaar and PAN
+   * cards; every route that can return one is a route that has to be right, so
+   * there is one, and it is behind the admin guard.
+   */
+  async readDocumentForReview(documentId: string) {
+    const document = await this.repository.findDocument(documentId);
+
+    if (document === null) {
+      throw new NotFoundError('DOCUMENT_NOT_FOUND', 'That document is not here.');
+    }
+
+    const file = await this.storage.read(document.storageKey);
+
+    return { ...file, originalName: document.originalName, kind: document.kind };
   }
 
   async listForReview() {

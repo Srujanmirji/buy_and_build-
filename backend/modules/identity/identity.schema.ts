@@ -6,12 +6,14 @@ import {
   customType,
   index,
   inet,
+  integer,
   jsonb,
   pgSchema,
   primaryKey,
   smallint,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -302,6 +304,53 @@ export const sellerApplications = identitySchema.table(
       table.status,
       table.submittedAt.desc().nullsFirst(),
     ),
+  ],
+);
+
+/**
+ * The scans behind an application: Aadhaar, PAN, GST certificate, a cancelled
+ * cheque.
+ *
+ * Not columns on the application, because there are several, they arrive one at
+ * a time, and each carries its own size and type. A row per document also means
+ * removing one is a delete rather than nulling a column and hoping the file on
+ * disk goes with it.
+ *
+ * The bytes are not here. `storageKey` points into the storage module and this
+ * table holds only what an admin needs to decide whether to open it. An Aadhaar
+ * card in a `bytea` column is a database backup that has to be treated like an
+ * identity document forever.
+ *
+ * One document per kind per application, so uploading a second PAN card
+ * replaces the first rather than leaving a reviewer to guess which is current.
+ */
+export const sellerApplicationDocuments = identitySchema.table(
+  'seller_application_documents',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    applicationId: uuid('application_id')
+      .notNull()
+      .references(() => sellerApplications.id, { onDelete: 'cascade' }),
+    /** Which of the wizard's asks this answers. */
+    kind: text('kind').notNull(),
+    /** Opaque outside the storage module — see backend/modules/storage. */
+    storageKey: text('storage_key').notNull(),
+    contentType: text('content_type').notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    /**
+     * What the file was called on the applicant's machine. Shown to the
+     * reviewer, never used to build a path — the storage key is generated.
+     */
+    originalName: text('original_name').notNull(),
+    uploadedAt: timestamp('uploaded_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      'seller_application_documents_kind_check',
+      sql`${table.kind} in ('aadhaar','pan','address_proof','gst_certificate','business_proof','bank_proof')`,
+    ),
+    check('seller_application_documents_size_check', sql`${table.sizeBytes} between 1 and 8388608`),
+    uniqueIndex('seller_application_documents_one_per_kind').on(table.applicationId, table.kind),
   ],
 );
 

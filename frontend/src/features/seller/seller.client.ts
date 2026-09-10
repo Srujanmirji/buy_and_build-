@@ -1,10 +1,12 @@
 import { problemFrom } from '../../lib/problem';
 import {
+  zApplicationDocument,
   zSellerProductPage,
   zSellerApplicationStatus,
   zSellerWorkspace,
 } from '@buybuild/contracts/schemas';
 import type {
+  ApplicationDocument,
   SellerProductPage,
   SaveOfferRequest,
   SellerApplicationStatus,
@@ -163,4 +165,57 @@ export async function saveSellerDelivery(terms: {
   });
 
   if (!response.ok) throw await problemFrom(response, 'Could not save your delivery charge.');
+}
+
+/**
+ * The scans on this account's own application.
+ *
+ * Metadata only. The files themselves are readable by a reviewer and nobody
+ * else — an applicant already knows what they uploaded, and a second route
+ * returning an Aadhaar card is a second route that has to be right.
+ */
+export async function fetchMyApplicationDocuments(): Promise<ApplicationDocument[]> {
+  const response = await fetch('/v1/seller/applications/documents', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load your documents.');
+
+  const parsed = zApplicationDocument.array().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/**
+ * Sends one file as the raw body.
+ *
+ * No FormData: the server takes one file per request with a type it has to
+ * check anyway, so multipart would be ceremony on both ends. The browser sets
+ * Content-Type from the File itself, which is the value the server validates.
+ */
+export async function uploadApplicationDocument(
+  kind: string,
+  file: File,
+): Promise<ApplicationDocument> {
+  const response = await fetch(
+    `/v1/seller/applications/documents/${encodeURIComponent(kind)}?name=${encodeURIComponent(file.name)}`,
+    {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': file.type },
+      body: file,
+    },
+  );
+
+  if (!response.ok) throw await problemFrom(response, 'Could not upload that document.');
+
+  const parsed = zApplicationDocument.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export async function removeApplicationDocument(id: string): Promise<void> {
+  const response = await fetch(`/v1/seller/applications/documents/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not remove that document.');
 }

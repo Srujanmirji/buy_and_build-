@@ -71,7 +71,15 @@ export function createAdminRouter(
   audit: Pick<AuditRepository, 'list' | 'record'>,
   geo: Geo,
   premium: Pick<PremiumService, 'getForAdmin' | 'save'>,
-  seller: Pick<SellerService, 'listForReview' | 'listSellers' | 'review' | 'setCommission'>,
+  seller: Pick<
+    SellerService,
+    | 'documentsForReview'
+    | 'listForReview'
+    | 'listSellers'
+    | 'readDocumentForReview'
+    | 'review'
+    | 'setCommission'
+  >,
   support: Pick<SupportService, 'listForReview' | 'respond'>,
   catalogue: Catalogue,
   payouts: Payouts,
@@ -199,6 +207,41 @@ export function createAdminRouter(
     await identity.requireAdmin(readSessionToken(request));
 
     response.status(200).json(await seller.listForReview());
+  });
+
+  router.get('/seller-applications/:id/documents', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await seller.documentsForReview(request.params.id));
+  });
+
+  /**
+   * The bytes of one document, for a reviewer.
+   *
+   * The only route in the codebase that returns an Aadhaar card, and behind the
+   * admin guard because of it. The applicant cannot reach it either — they know
+   * what they uploaded, and a second way in is a second thing to get right.
+   *
+   * `nosniff` matters more here than anywhere: without it a browser may work
+   * out its own type from the bytes and ignore the storage allowlist entirely.
+   * `no-store` because a shared cache holding somebody's PAN card is a copy
+   * nobody decided to keep.
+   */
+  router.get('/seller-applications/documents/:documentId/file', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    const file = await seller.readDocumentForReview(request.params.documentId);
+
+    response.setHeader('Content-Type', file.contentType);
+    response.setHeader('Content-Length', String(file.sizeBytes));
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('Cache-Control', 'private, no-store');
+    response.setHeader(
+      'Content-Disposition',
+      `inline; filename="${file.originalName.replace(/"/g, '')}"`,
+    );
+
+    file.stream.pipe(response);
   });
 
   /**

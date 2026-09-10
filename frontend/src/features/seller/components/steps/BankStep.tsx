@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Input } from '@buybuild/ui/Input';
 import { Button } from '@buybuild/ui/Button';
 import type { SellerBankForm } from '../../types';
-import { DocumentsNotAccepted } from '../DocumentsNotAccepted';
+import { DocumentUpload } from '../DocumentUpload';
 
 interface BankStepProps {
   initialData?: SellerBankForm;
@@ -171,7 +171,9 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
           </div>
         </div>
 
-        <DocumentsNotAccepted documents={['Cancelled cheque or bank statement']} />
+        <DocumentUpload
+          kinds={[{ kind: 'bank_proof', label: 'Cancelled cheque or bank statement' }]}
+        />
       </div>
 
       <div className="flex items-center justify-between pt-6 border-t border-slate-200">

@@ -427,6 +427,21 @@ export type SupportTicket = {
     createdAt: string;
 };
 
+/**
+ * One scan behind a seller application. Metadata only — the bytes live in storage and come back through the admin file endpoint.
+ */
+export type ApplicationDocument = {
+    id: string;
+    kind: 'aadhaar' | 'pan' | 'address_proof' | 'gst_certificate' | 'business_proof' | 'bank_proof';
+    contentType: string;
+    sizeBytes: number;
+    /**
+     * What the applicant called the file. Never used to build a path.
+     */
+    originalName: string;
+    uploadedAt: string;
+};
+
 export type SellerApplicationStatus = {
     referenceNumber: string;
     status: string;
@@ -2137,6 +2152,105 @@ export type GetMySellerApplicationResponses = {
 
 export type GetMySellerApplicationResponse = GetMySellerApplicationResponses[keyof GetMySellerApplicationResponses];
 
+export type ListMyApplicationDocumentsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/seller/applications/documents';
+};
+
+export type ListMyApplicationDocumentsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ListMyApplicationDocumentsError = ListMyApplicationDocumentsErrors[keyof ListMyApplicationDocumentsErrors];
+
+export type ListMyApplicationDocumentsResponses = {
+    /**
+     * What has been uploaded so far
+     */
+    200: Array<ApplicationDocument>;
+};
+
+export type ListMyApplicationDocumentsResponse = ListMyApplicationDocumentsResponses[keyof ListMyApplicationDocumentsResponses];
+
+export type UploadApplicationDocumentData = {
+    /**
+     * The file itself, as the raw body, with a matching Content-Type.
+     */
+    body: Blob | File;
+    path: {
+        kind: 'aadhaar' | 'pan' | 'address_proof' | 'gst_certificate' | 'business_proof' | 'bank_proof';
+    };
+    query?: {
+        /**
+         * The file's name on the applicant's machine, shown to the reviewer.
+         */
+        name?: string;
+    };
+    url: '/v1/seller/applications/documents/{kind}';
+};
+
+export type UploadApplicationDocumentErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The application is being reviewed, or is already approved
+     */
+    409: Problem;
+};
+
+export type UploadApplicationDocumentError = UploadApplicationDocumentErrors[keyof UploadApplicationDocumentErrors];
+
+export type UploadApplicationDocumentResponses = {
+    /**
+     * The stored document
+     */
+    200: ApplicationDocument;
+};
+
+export type UploadApplicationDocumentResponse = UploadApplicationDocumentResponses[keyof UploadApplicationDocumentResponses];
+
+export type RemoveApplicationDocumentData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/seller/applications/documents/{id}';
+};
+
+export type RemoveApplicationDocumentErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type RemoveApplicationDocumentError = RemoveApplicationDocumentErrors[keyof RemoveApplicationDocumentErrors];
+
+export type RemoveApplicationDocumentResponses = {
+    /**
+     * Gone, along with the file behind it
+     */
+    204: void;
+};
+
+export type RemoveApplicationDocumentResponse = RemoveApplicationDocumentResponses[keyof RemoveApplicationDocumentResponses];
+
 export type ListDeliveryWorkData = {
     body?: never;
     path?: never;
@@ -3003,6 +3117,72 @@ export type ListSellerApplicationsResponses = {
 };
 
 export type ListSellerApplicationsResponse = ListSellerApplicationsResponses[keyof ListSellerApplicationsResponses];
+
+export type ListApplicationDocumentsForReviewData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/seller-applications/{id}/documents';
+};
+
+export type ListApplicationDocumentsForReviewErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListApplicationDocumentsForReviewError = ListApplicationDocumentsForReviewErrors[keyof ListApplicationDocumentsForReviewErrors];
+
+export type ListApplicationDocumentsForReviewResponses = {
+    /**
+     * The documents, metadata only
+     */
+    200: Array<ApplicationDocument>;
+};
+
+export type ListApplicationDocumentsForReviewResponse = ListApplicationDocumentsForReviewResponses[keyof ListApplicationDocumentsForReviewResponses];
+
+export type ReadApplicationDocumentData = {
+    body?: never;
+    path: {
+        documentId: string;
+    };
+    query?: never;
+    url: '/v1/admin/seller-applications/documents/{documentId}/file';
+};
+
+export type ReadApplicationDocumentErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ReadApplicationDocumentError = ReadApplicationDocumentErrors[keyof ReadApplicationDocumentErrors];
+
+export type ReadApplicationDocumentResponses = {
+    /**
+     * The file
+     */
+    200: Blob | File;
+};
+
+export type ReadApplicationDocumentResponse = ReadApplicationDocumentResponses[keyof ReadApplicationDocumentResponses];
 
 export type ReviewSellerApplicationData = {
     body: {

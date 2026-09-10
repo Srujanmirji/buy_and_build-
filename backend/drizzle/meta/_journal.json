@@ -169,6 +169,13 @@
       "when": 1788882320290,
       "tag": "0023_good_bucky",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1789031678286,
+      "tag": "0024_wooden_union_jack",
+      "breakpoints": true
     }
   ]
 }

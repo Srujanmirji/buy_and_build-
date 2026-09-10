@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Input } from '@buybuild/ui/Input';
 import { Button } from '@buybuild/ui/Button';
 import type { SellerIdentityForm } from '../../types';
-import { DocumentsNotAccepted } from '../DocumentsNotAccepted';
+import { DocumentUpload } from '../DocumentUpload';
 
 interface IdentityStepProps {
   initialData: SellerIdentityForm;
@@ -180,7 +180,13 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
         </div>
       </div>
 
-      <DocumentsNotAccepted documents={['Aadhaar card copy', 'PAN card copy', 'Address proof']} />
+      <DocumentUpload
+        kinds={[
+          { kind: 'aadhaar', label: 'Aadhaar card copy' },
+          { kind: 'pan', label: 'PAN card copy' },
+          { kind: 'address_proof', label: 'Address proof' },
+        ]}
+      />
 
       <div className="flex items-center justify-between pt-6 border-t border-slate-200">
         <Button

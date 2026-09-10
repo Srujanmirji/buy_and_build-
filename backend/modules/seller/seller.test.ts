@@ -105,7 +105,9 @@ function buildService(
   };
 
   return {
-    service: new SellerService(repository as never),
+    // Storage is unused by everything in this file; the document tests live in
+    // seller-documents.test.ts with a fake that records what it was given.
+    service: new SellerService(repository as never, {} as never),
     stored: () => stored,
     reviewed: () => reviewed,
     savedOffer: () => savedOffer,

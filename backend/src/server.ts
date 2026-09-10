@@ -1,5 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import pino from 'pino';
+import { StorageService } from '../modules/storage/storage.service.js';
 
 import { IdentityRepository } from '../modules/identity/identity.repository.js';
 import { createIdentityRouter } from '../modules/identity/identity.routes.js';
@@ -81,10 +82,6 @@ if (useDevAuthBypass && process.env.NODE_ENV === 'production') {
  * directory is created at startup rather than on first upload: an unwritable
  * volume should fail the deploy, not the first driver trying to prove he
  * delivered something.
- *
- * Nothing constructs a StorageService yet. The first consumer — seller KYC
- * uploads — does it here beside its own router, the way every other service in
- * this file is wired: `new StorageService(storagePath)`.
  */
 const storageRoot = process.env.STORAGE_ROOT?.trim();
 
@@ -95,6 +92,8 @@ if (!storageRoot && process.env.NODE_ENV === 'production') {
 const storagePath = storageRoot || '.storage';
 
 await mkdir(storagePath, { recursive: true });
+
+const storage = new StorageService(storagePath);
 
 logger.info({ storagePath }, 'file storage ready');
 
@@ -140,7 +139,7 @@ const estateRouter = createEstateRouter(
 );
 
 const geoRepository = new GeoRepository(database);
-const sellerService = new SellerService(new SellerRepository(database));
+const sellerService = new SellerService(new SellerRepository(database), storage);
 const supportService = new SupportService(new SupportRepository(database));
 const premiumService = new PremiumService(new PremiumRepository(database));
 

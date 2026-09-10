@@ -3,6 +3,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { categories, offers, skus } from '../catalogue/catalogue.schema.js';
 import {
+  sellerApplicationDocuments,
   sellerApplications,
   sellerPincodes,
   sellers,
@@ -100,6 +101,106 @@ export class SellerRepository {
       .limit(1);
 
     return row ?? null;
+  }
+
+  async listDocuments(applicationId: string) {
+    return this.database
+      .select({
+        id: sellerApplicationDocuments.id,
+        kind: sellerApplicationDocuments.kind,
+        contentType: sellerApplicationDocuments.contentType,
+        sizeBytes: sellerApplicationDocuments.sizeBytes,
+        originalName: sellerApplicationDocuments.originalName,
+        uploadedAt: sellerApplicationDocuments.uploadedAt,
+      })
+      .from(sellerApplicationDocuments)
+      .where(eq(sellerApplicationDocuments.applicationId, applicationId))
+      .orderBy(asc(sellerApplicationDocuments.kind));
+  }
+
+  /**
+   * Saves a document, returning whatever it replaced.
+   *
+   * The caller needs the old storage key: uploading a second PAN card replaces
+   * the row, and without the key that came back the bytes would stay on disk
+   * forever with nothing pointing at them.
+   */
+  async saveDocument(input: {
+    applicationId: string;
+    kind: string;
+    storageKey: string;
+    contentType: string;
+    sizeBytes: number;
+    originalName: string;
+  }) {
+    return this.database.transaction(async (tx) => {
+      const [previous] = await tx
+        .select({ storageKey: sellerApplicationDocuments.storageKey })
+        .from(sellerApplicationDocuments)
+        .where(
+          and(
+            eq(sellerApplicationDocuments.applicationId, input.applicationId),
+            eq(sellerApplicationDocuments.kind, input.kind),
+          ),
+        )
+        .limit(1);
+
+      const [row] = await tx
+        .insert(sellerApplicationDocuments)
+        .values(input)
+        .onConflictDoUpdate({
+          target: [sellerApplicationDocuments.applicationId, sellerApplicationDocuments.kind],
+          set: {
+            storageKey: input.storageKey,
+            contentType: input.contentType,
+            sizeBytes: input.sizeBytes,
+            originalName: input.originalName,
+            uploadedAt: sql`now()`,
+          },
+        })
+        .returning({
+          id: sellerApplicationDocuments.id,
+          kind: sellerApplicationDocuments.kind,
+          contentType: sellerApplicationDocuments.contentType,
+          sizeBytes: sellerApplicationDocuments.sizeBytes,
+          originalName: sellerApplicationDocuments.originalName,
+          uploadedAt: sellerApplicationDocuments.uploadedAt,
+        });
+
+      return { document: row, replacedKey: previous?.storageKey ?? null };
+    });
+  }
+
+  /** The row plus its application, so the caller can decide who may see it. */
+  async findDocument(id: string) {
+    const [row] = await this.database
+      .select({
+        id: sellerApplicationDocuments.id,
+        applicationId: sellerApplicationDocuments.applicationId,
+        kind: sellerApplicationDocuments.kind,
+        storageKey: sellerApplicationDocuments.storageKey,
+        contentType: sellerApplicationDocuments.contentType,
+        originalName: sellerApplicationDocuments.originalName,
+        ownerId: sellerApplications.userId,
+      })
+      .from(sellerApplicationDocuments)
+      .innerJoin(
+        sellerApplications,
+        eq(sellerApplications.id, sellerApplicationDocuments.applicationId),
+      )
+      .where(eq(sellerApplicationDocuments.id, id))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  async removeDocument(id: string) {
+    const [row] = await this.database
+      .delete(sellerApplicationDocuments)
+      .where(eq(sellerApplicationDocuments.id, id))
+      .returning({ storageKey: sellerApplicationDocuments.storageKey });
+
+    return row?.storageKey ?? null;
   }
 
   /**

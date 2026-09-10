@@ -503,6 +503,29 @@ export const zSupportTicket = z.object({
     createdAt: z.iso.datetime()
 });
 
+/**
+ * One scan behind a seller application. Metadata only — the bytes live in storage and come back through the admin file endpoint.
+ */
+export const zApplicationDocument = z.object({
+    id: z.uuid(),
+    kind: z.enum([
+        'aadhaar',
+        'pan',
+        'address_proof',
+        'gst_certificate',
+        'business_proof',
+        'bank_proof'
+    ]),
+    contentType: z.string(),
+    sizeBytes: z.int(),
+    originalName: z.string().register(z.globalRegistry, {
+        description: 'What the applicant called the file. Never used to build a path.'
+    }),
+    uploadedAt: z.iso.datetime()
+}).register(z.globalRegistry, {
+    description: 'One scan behind a seller application. Metadata only — the bytes live in storage and come back through the admin file endpoint.'
+});
+
 export const zSellerApplicationStatus = z.object({
     referenceNumber: z.string(),
     status: z.string(),
@@ -1444,6 +1467,53 @@ export const zGetMySellerApplicationResponse = z.union([
 ]).nullable();
 
 /**
+ * What has been uploaded so far
+ */
+export const zListMyApplicationDocumentsResponse = z.array(zApplicationDocument).register(z.globalRegistry, {
+    description: 'What has been uploaded so far'
+});
+
+/**
+ * The file itself, as the raw body, with a matching Content-Type.
+ */
+export const zUploadApplicationDocumentBody = z.string().register(z.globalRegistry, {
+    description: 'The file itself, as the raw body, with a matching Content-Type.'
+});
+
+export const zUploadApplicationDocumentPath = z.object({
+    kind: z.enum([
+        'aadhaar',
+        'pan',
+        'address_proof',
+        'gst_certificate',
+        'business_proof',
+        'bank_proof'
+    ])
+});
+
+export const zUploadApplicationDocumentQuery = z.object({
+    name: z.string().register(z.globalRegistry, {
+        description: 'The file\'s name on the applicant\'s machine, shown to the reviewer.'
+    }).optional()
+});
+
+/**
+ * The stored document
+ */
+export const zUploadApplicationDocumentResponse = zApplicationDocument;
+
+export const zRemoveApplicationDocumentPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Gone, along with the file behind it
+ */
+export const zRemoveApplicationDocumentResponse = z.void().register(z.globalRegistry, {
+    description: 'Gone, along with the file behind it'
+});
+
+/**
  * Work available to this driver.
  */
 export const zListDeliveryWorkResponse = z.array(zDeliveryJob).register(z.globalRegistry, {
@@ -1744,6 +1814,28 @@ export const zRespondToSupportTicketResponse = zSupportTicketDecision;
  */
 export const zListSellerApplicationsResponse = z.array(zSellerApplicationReview).register(z.globalRegistry, {
     description: 'Applications, newest first'
+});
+
+export const zListApplicationDocumentsForReviewPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * The documents, metadata only
+ */
+export const zListApplicationDocumentsForReviewResponse = z.array(zApplicationDocument).register(z.globalRegistry, {
+    description: 'The documents, metadata only'
+});
+
+export const zReadApplicationDocumentPath = z.object({
+    documentId: z.uuid()
+});
+
+/**
+ * The file
+ */
+export const zReadApplicationDocumentResponse = z.string().register(z.globalRegistry, {
+    description: 'The file'
 });
 
 export const zReviewSellerApplicationBody = z.object({

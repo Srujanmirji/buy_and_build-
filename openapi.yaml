@@ -930,6 +930,90 @@ paths:
                     nullable: true
         '401':
           $ref: '#/components/responses/Unauthenticated'
+  /v1/seller/applications/documents:
+    get:
+      operationId: listMyApplicationDocuments
+      summary: The scans on the signed-in account's own application
+      description: >-
+        Metadata only. The bytes are returned by the admin route and nowhere
+        else — every path that can hand back an Aadhaar card is a path that has
+        to be right, so there is one of them.
+      tags: [seller]
+      responses:
+        '200':
+          description: What has been uploaded so far
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApplicationDocument'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/seller/applications/documents/{kind}:
+    put:
+      operationId: uploadApplicationDocument
+      summary: Upload one scan, replacing any previous one of the same kind
+      tags: [seller]
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [aadhaar, pan, address_proof, gst_certificate, business_proof, bank_proof]
+        - name: name
+          in: query
+          required: false
+          description: The file's name on the applicant's machine, shown to the reviewer.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        description: The file itself, as the raw body, with a matching Content-Type.
+        content:
+          image/jpeg:
+            schema: { type: string, format: binary }
+          image/png:
+            schema: { type: string, format: binary }
+          image/webp:
+            schema: { type: string, format: binary }
+          application/pdf:
+            schema: { type: string, format: binary }
+      responses:
+        '200':
+          description: The stored document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDocument'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          description: The application is being reviewed, or is already approved
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/seller/applications/documents/{id}:
+    delete:
+      operationId: removeApplicationDocument
+      summary: Remove one scan from the signed-in account's own application
+      tags: [seller]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204':
+          description: Gone, along with the file behind it
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/delivery/orders:
     get:
       operationId: listDeliveryWork
@@ -1791,6 +1875,54 @@ paths:
                   $ref: '#/components/schemas/SellerApplicationReview'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/admin/seller-applications/{id}/documents:
+    get:
+      operationId: listApplicationDocumentsForReview
+      summary: The scans on one application
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The documents, metadata only
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApplicationDocument'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/seller-applications/documents/{documentId}/file:
+    get:
+      operationId: readApplicationDocument
+      summary: The bytes of one scan, for a reviewer
+      description: >-
+        The only endpoint that returns an identity document. Admin only; the
+        applicant cannot reach it either.
+      tags: [admin]
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The file
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/admin/seller-applications/{id}/review:
     post:
       operationId: reviewSellerApplication
@@ -3254,6 +3386,30 @@ components:
           format: date-time
           nullable: true
         createdAt:
+          type: string
+          format: date-time
+    ApplicationDocument:
+      type: object
+      description: >-
+        One scan behind a seller application. Metadata only — the bytes live in
+        storage and come back through the admin file endpoint.
+      required: [id, kind, contentType, sizeBytes, originalName, uploadedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [aadhaar, pan, address_proof, gst_certificate, business_proof, bank_proof]
+        contentType:
+          type: string
+          example: application/pdf
+        sizeBytes:
+          type: integer
+        originalName:
+          type: string
+          description: What the applicant called the file. Never used to build a path.
+        uploadedAt:
           type: string
           format: date-time
     SellerApplicationStatus:
