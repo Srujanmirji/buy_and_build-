@@ -55,6 +55,50 @@ describe('The product list in the console', () => {
     await waitFor(() => expect(screen.getByTestId('products-empty')).toBeInTheDocument());
   });
 
+  test('a product with a photo shows it, lazily and at a fixed size', async () => {
+    // 492 imported rows against a remote CDN: without lazy loading that is one
+    // request per row on open, for rows nobody has scrolled to.
+    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(
+      page([product({ imageUrl: 'https://cdn.example.com/cement.webp' })]) as never,
+    );
+
+    render(<ProductsView />);
+
+    const img = await screen.findByTestId('product-thumb');
+    expect(img).toHaveAttribute('src', 'https://cdn.example.com/cement.webp');
+    expect(img).toHaveAttribute('loading', 'lazy');
+    expect(img).toHaveAttribute('width', '40');
+  });
+
+  test('no photo is a placeholder, not a broken image', async () => {
+    // 601 of the 613 products on sale have no image. The browser's broken-image
+    // icon on every one of them would read as six hundred faults.
+    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(
+      page([product({ imageUrl: null })]) as never,
+    );
+
+    render(<ProductsView />);
+
+    await waitFor(() => expect(screen.getByText('mat-101')).toBeInTheDocument());
+    expect(screen.queryByTestId('product-thumb')).not.toBeInTheDocument();
+  });
+
+  test('an image that fails to load falls back to the placeholder', async () => {
+    // These URLs point at a competitor's CDN, which can break or swap them.
+    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(
+      page([product({ imageUrl: 'https://cdn.example.com/gone.webp' })]) as never,
+    );
+
+    render(<ProductsView />);
+
+    const img = await screen.findByTestId('product-thumb');
+    fireEvent.error(img);
+
+    await waitFor(() =>
+      expect(screen.queryByTestId('product-thumb')).not.toBeInTheDocument(),
+    );
+  });
+
   test('shows how many sellers price each product, before it can be retired', async () => {
     // Retiring a product takes every live offer on it off sale. That is worth
     // seeing before the decision rather than discovering after.

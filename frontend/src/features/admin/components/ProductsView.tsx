@@ -452,6 +452,50 @@ function Paging({
   );
 }
 
+/**
+ * The product photo, at the size a person scanning a list needs.
+ *
+ * No image is the common case, not the error: 601 of the 613 products already
+ * on sale have none. So the empty state is a quiet placeholder rather than the
+ * browser's broken-image icon, which would read as six hundred faults.
+ *
+ * `loading="lazy"` matters here — a page of fifty rows against a remote CDN is
+ * fifty requests otherwise, for rows nobody has scrolled to. The dimensions are
+ * fixed so the row does not jump as each one arrives.
+ *
+ * alt is empty on purpose: the product name sits in the next cell, and a screen
+ * reader announcing it twice per row is noise.
+ */
+function Thumb({ src }: { src: string | null | undefined }) {
+  const [hasFailed, setHasFailed] = useState(false);
+
+  if (src === null || src === undefined || src === '' || hasFailed) {
+    return (
+      <div
+        aria-hidden="true"
+        className="flex h-10 w-10 items-center justify-center rounded-lg border border-outline-variant bg-surface-variant text-[9px] font-bold uppercase leading-tight text-on-surface-variant"
+      >
+        No
+        <br />
+        img
+      </div>
+    );
+  }
+
+  return (
+    <img
+      data-testid="product-thumb"
+      src={src}
+      alt=""
+      width={40}
+      height={40}
+      loading="lazy"
+      onError={() => setHasFailed(true)}
+      className="h-10 w-10 rounded-lg border border-outline-variant object-cover"
+    />
+  );
+}
+
 function ProductTable({
   products,
   onEdit,
@@ -488,6 +532,9 @@ function ProductTable({
                 aria-label={allShownSelected ? 'Clear selection' : 'Select every product on this page'}
               />
             </th>
+            <th className="p-3 text-left">
+              <span className="sr-only">Image</span>
+            </th>
             <th className="p-3 text-left">Code</th>
             <th className="p-3 text-left">Product</th>
             <th className="p-3 text-left">Category</th>
@@ -509,6 +556,9 @@ function ProductTable({
                   onChange={() => onToggle(product.id)}
                   aria-label={`Select ${product.name}`}
                 />
+              </td>
+              <td className="p-3">
+                <Thumb src={product.imageUrl} />
               </td>
               <td className="p-3 font-mono text-xs">{product.skuCode}</td>
               <td className="p-3">
