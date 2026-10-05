@@ -105,13 +105,18 @@ on a timer — drivers are on mobile data.
 Takes the job **and** marks the goods collected, in one step. No body.
 
 ```ts
-{ orderCode: string; deliveryCode: string }   // deliveryCode is six digits
+{ orderCode: string }
 ```
 
-The code is generated here rather than at payment, so it does not sit around being
-guessable for days before it means anything. The customer sees the same code on their
-own order screen. **Show it to the driver once, on the job screen** — they will be
-reading it back from the customer, not typing it from memory.
+A six-digit delivery code is generated here — rather than at payment, so it does not sit
+around being guessable for days — and **only the customer is given it**, on their own
+order screen. The driver never sees it: not in this response, not in the job list.
+
+That is the whole proof model. The customer reads the code out at the door; the driver
+types what they heard; the server compares. A code the driver already had would prove
+nothing — they could close the job from anywhere — and the no-GPS decision rests on the
+code proving the customer was there. *(Changed 2026-10-05: this response used to include
+the code, with a note to show it on the job screen. Nothing consumed it yet.)*
 
 Two drivers tapping *Take this job* at the same moment: exactly one wins. The guard is
 the database write itself, not a check beforehand, so there is no race for you to

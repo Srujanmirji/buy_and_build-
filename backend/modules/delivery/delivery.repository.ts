@@ -84,7 +84,10 @@ export class DeliveryRepository {
           isNull(orders.driverId),
         ),
       )
-      .returning({ orderCode: orders.orderCode, deliveryCode: orders.deliveryCode });
+      // The order code only. The delivery code goes to the customer and nobody
+      // else: it proves the customer was standing in front of the driver,
+      // which it cannot if the driver already has it. The server checks it.
+      .returning({ orderCode: orders.orderCode });
 
     return row ?? null;
   }

@@ -2304,14 +2304,10 @@ export type DispatchOrderError = DispatchOrderErrors[keyof DispatchOrderErrors];
 
 export type DispatchOrderResponses = {
     /**
-     * The job, now this driver's.
+     * The job, now this driver's. Deliberately without the delivery code: the customer holds it and gives it at the door, which is what proves they were there. A driver who already had it could close the job alone. The server checks it on deliver.
      */
     200: {
-        orderCode?: string;
-        /**
-         * What the customer will read out. Six digits.
-         */
-        deliveryCode?: string;
+        orderCode: string;
     };
 };
 
