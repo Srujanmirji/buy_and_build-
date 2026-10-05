@@ -27,7 +27,7 @@ import { useSession } from '@/lib/sessionContext';
  * restart. Replaced by the real account tab in task 4.1.
  */
 function SessionBar() {
-  const { user, isRestoring, signOut } = useSession();
+  const { user, isRestoring } = useSession();
 
   if (isRestoring) return <Text style={styles.muted}>Checking your session…</Text>;
 
@@ -55,11 +55,13 @@ function SessionBar() {
             <Text style={styles.sessionAction}>List something</Text>
           </Pressable>
         )}
+        {/* Signing out moved into Account; the header has room for one
+            account link, not two. */}
         <Pressable
-          onPress={() => (user ? void signOut() : router.push('/auth'))}
+          onPress={() => router.push(user ? '/account' : '/auth')}
           accessibilityRole="button"
         >
-          <Text style={styles.sessionAction}>{user ? 'Sign out' : 'Sign in'}</Text>
+          <Text style={styles.sessionAction}>{user ? 'Account' : 'Sign in'}</Text>
         </Pressable>
       </View>
     </View>
@@ -275,9 +277,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   sessionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 8,
     backgroundColor: '#fff',
     borderColor: '#e2e8f0',
     borderWidth: 1,
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     color: '#0f172a',
   },
-  sessionActions: { flexDirection: 'row', gap: 14 },
+  sessionActions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 8 },
   sessionAction: { fontSize: 13, fontWeight: '800', color: '#0f172a' },
   row: {
     flexDirection: 'row',
