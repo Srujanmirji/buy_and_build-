@@ -1,7 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
-  formatListedDate,
   listingFacts,
   listingPlace,
   listingPrice,
@@ -12,6 +11,7 @@ import { ContactPanel } from '@/features/reveals/ContactPanel';
 import { ApiError } from '@/lib/api';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
+import { formatShortDate } from '@/lib/dates';
 import { formatSqft } from '@/lib/money';
 
 /**
@@ -48,7 +48,7 @@ export default function PropertyDetail() {
   }
 
   const uri = imageUri(listing.coverImageUrl, ASSET_BASE_URL);
-  const listedOn = formatListedDate(listing.publishedAt);
+  const listedOn = formatShortDate(listing.publishedAt);
 
   return (
     <ScrollView contentContainerStyle={styles.page}>

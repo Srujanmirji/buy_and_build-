@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PublicListing } from '@buybuild/contracts/types';
 import {
-  formatListedDate,
   listingFacts,
   listingPlace,
   listingPrice,
@@ -72,14 +71,4 @@ test('every property type the API can send has a label', () => {
   ] as const) {
     assert.notEqual(propertyTypeLabel(id), id, id);
   }
-});
-
-test('the listed date reads the way a person writes it', () => {
-  // Midday UTC, so the calendar day is the same in any time zone the test runs in.
-  assert.equal(formatListedDate('2026-09-01T12:00:00.000Z'), '1 Sep 2026');
-});
-
-test('no date, or a broken one, is no date — not 1 Jan 1970', () => {
-  assert.equal(formatListedDate(null), null);
-  assert.equal(formatListedDate('not a date'), null);
 });

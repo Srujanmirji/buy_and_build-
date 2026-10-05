@@ -66,20 +66,3 @@ export function listingFacts(listing: PublicListing): string[] {
 export function listingPlace(listing: PublicListing): string {
   return [listing.localityPublic, listing.city].filter((part) => part.trim() !== '').join(', ');
 }
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/**
- * "1 Sep 2026", in the phone's own time zone.
- *
- * By hand, for the same reason `formatPaise` is: an engine without full
- * locale data does not fail on `toLocaleDateString('en-IN')`, it quietly
- * prints a different format. Null for a listing that has no date, rather than
- * the epoch.
- */
-export function formatListedDate(iso: string | null): string | null {
-  if (iso === null) return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
-}

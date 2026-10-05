@@ -1,0 +1,44 @@
+import type { Order } from '@buybuild/contracts/types';
+
+/**
+ * What each order status means to the person who placed it.
+ *
+ * The order screen used to print the raw value — "dispatched" — and title
+ * every order "Order placed", including ones that had been delivered.
+ */
+export const ORDER_STATUS: Record<Order['status'], string> = {
+  placed: 'Placed',
+  confirmed: 'Confirmed',
+  dispatched: 'On the way',
+  delivered: 'Delivered',
+  cancelled: 'Cancelled',
+};
+
+export const PAYMENT_STATUS: Record<Order['paymentStatus'], string> = {
+  unpaid: 'Not paid yet',
+  pending: 'Payment in progress',
+  paid: 'Paid',
+  failed: 'Payment failed',
+  refunded: 'Refunded',
+};
+
+/**
+ * One line for a list row: where the order is, and the money only when it
+ * needs attention. "On the way · Paid" says nothing "On the way" does not.
+ */
+export function orderStatusLine(order: Pick<Order, 'status' | 'paymentStatus'>): string {
+  const status = ORDER_STATUS[order.status];
+  return order.paymentStatus === 'paid' ? status : `${status} · ${PAYMENT_STATUS[order.paymentStatus]}`;
+}
+
+/** "UltraTech Cement 50kg + 2 more" — enough to recognise an order by. */
+export function orderItemsLine(order: Pick<Order, 'items'>): string {
+  const [first, ...rest] = order.items;
+  if (first === undefined) return 'No items';
+  return rest.length === 0 ? first.name : `${first.name} + ${rest.length} more`;
+}
+
+/** Newest first, whatever order the server sent. A copy — the cached list is not sorted in place. */
+export function newestFirst<T extends Pick<Order, 'placedAt'>>(orders: readonly T[]): T[] {
+  return [...orders].sort((a, b) => Date.parse(b.placedAt) - Date.parse(a.placedAt));
+}

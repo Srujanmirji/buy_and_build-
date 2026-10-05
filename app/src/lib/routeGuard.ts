@@ -21,10 +21,10 @@ export type Redirect = '/' | '/auth' | '/onboarding';
  *
  * Browsing is public — the catalogue, properties and services all read
  * without one, and the cart is this phone's own until it is ordered. These
- * four all speak to endpoints that answer 401, so sending someone to sign in
+ * all speak to endpoints that answer 401, so sending someone to sign in
  * is kinder than letting the screen fail.
  */
-const ACCOUNT_ROUTES = ['onboarding', 'checkout', 'order', 'account', 'sell'];
+const ACCOUNT_ROUTES = ['onboarding', 'checkout', 'order', 'orders', 'account', 'sell'];
 
 export function redirectFor({
   isRestoring,

@@ -1,16 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ORDER_STATUS, PAYMENT_STATUS } from '@/features/orders/orderDisplay';
 import { getOrder } from '@/features/orders/orders.client';
 import { formatPaise } from '@/lib/money';
-
-const PAYMENT_WORDING: Record<string, string> = {
-  unpaid: 'Not paid yet',
-  pending: 'Payment in progress',
-  paid: 'Paid',
-  failed: 'Payment failed',
-  refunded: 'Refunded',
-};
 
 /**
  * The order as the server priced and stored it.
@@ -51,9 +44,9 @@ export default function OrderDetail() {
     <ScrollView contentContainerStyle={styles.page}>
       <Stack.Screen options={{ headerShown: true, title: order.orderCode }} />
 
-      <Text style={styles.title}>Order placed</Text>
+      <Text style={styles.title}>{ORDER_STATUS[order.status]}</Text>
       <Text style={styles.muted}>
-        {order.orderCode} · {order.status} · {PAYMENT_WORDING[order.paymentStatus] ?? order.paymentStatus}
+        {order.orderCode} · {PAYMENT_STATUS[order.paymentStatus]}
       </Text>
 
       <View style={styles.card}>

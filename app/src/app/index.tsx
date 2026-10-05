@@ -44,7 +44,12 @@ function SessionBar() {
         <Pressable onPress={() => router.push('/services')} accessibilityRole="button">
           <Text style={styles.sessionAction}>Services</Text>
         </Pressable>
-        {/* Posting needs an account, so it only appears once there is one. */}
+        {/* Orders and posting need an account, so they appear once there is one. */}
+        {user && (
+          <Pressable onPress={() => router.push('/orders')} accessibilityRole="button">
+            <Text style={styles.sessionAction}>Orders</Text>
+          </Pressable>
+        )}
         {user && (
           <Pressable onPress={() => router.push('/sell')} accessibilityRole="button">
             <Text style={styles.sessionAction}>List something</Text>
