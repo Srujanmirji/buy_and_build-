@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSession } from '@/lib/sessionContext';
 import { allowanceResetsOn, contactState, formatPhone, type SubjectType } from './contactState';
@@ -25,6 +25,7 @@ interface ContactPanelProps {
  */
 export function ContactPanel({ subjectType, subjectCode, who }: ContactPanelProps) {
   const { user } = useSession();
+  const path = usePathname();
   const summary = useContactReveals(user?.id ?? null);
   const reveal = useRevealContact();
 
@@ -72,7 +73,12 @@ export function ContactPanel({ subjectType, subjectCode, who }: ContactPanelProp
           <Text style={styles.body}>
             Sign in to see {who}&apos;s phone number. Every account can see five a month, free.
           </Text>
-          <Pressable style={styles.button} onPress={() => router.push('/auth')} accessibilityRole="button">
+          {/* Comes back here after signing in — this is the moment people sign in. */}
+          <Pressable
+            style={styles.button}
+            onPress={() => router.push(`/auth?next=${encodeURIComponent(path)}`)}
+            accessibilityRole="button"
+          >
             <Text style={styles.buttonText}>Sign in</Text>
           </Pressable>
         </>

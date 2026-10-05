@@ -52,3 +52,42 @@ test('a finished account leaves the screens that only led here', () => {
   assert.equal(redirectFor(state({ ...done, route: 'auth' })), '/');
   assert.equal(redirectFor(state({ ...done, route: 'materials' })), null);
 });
+
+test('signing in carries you back to where you were', () => {
+  // The failure this guards: tapping "Sign in" on a property to reveal its
+  // owner's number, and landing on the materials shelf afterwards.
+  assert.equal(
+    redirectFor(state({ route: 'orders', path: '/orders' })),
+    '/auth?next=%2Forders',
+  );
+  assert.equal(
+    redirectFor(state({ isSignedIn: true, isOnboarded: true, route: 'auth', next: '/properties/PROP-2026-580608' })),
+    '/properties/PROP-2026-580608',
+  );
+});
+
+test('a new account keeps the return address through onboarding', () => {
+  const unfinished = { isSignedIn: true, isOnboarded: false };
+
+  assert.equal(
+    redirectFor(state({ ...unfinished, route: 'auth', next: '/services/srv-102' })),
+    '/onboarding?next=%2Fservices%2Fsrv-102',
+  );
+  assert.equal(
+    redirectFor(state({ isSignedIn: true, isOnboarded: true, route: 'onboarding', next: '/services/srv-102' })),
+    '/services/srv-102',
+  );
+});
+
+test('a return address that is not an in-app path is ignored', () => {
+  // It arrives in the URL, so it is untrusted: never another host, and never
+  // back into sign-in, which would loop.
+  const done = { isSignedIn: true, isOnboarded: true, route: 'auth' };
+  for (const next of ['//evil.example', 'https://evil.example', 'orders', '/auth', '/onboarding?x=1', '/\\evil']) {
+    assert.equal(redirectFor(state({ ...done, next })), '/', next);
+  }
+});
+
+test('no return address still means home', () => {
+  assert.equal(redirectFor(state({ isSignedIn: true, isOnboarded: true, route: 'auth' })), '/');
+});

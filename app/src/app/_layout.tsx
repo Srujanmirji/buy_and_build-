@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Stack, router, useSegments } from 'expo-router';
+import { Stack, router, useGlobalSearchParams, usePathname, useSegments, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { CartProvider } from '@/features/cart/cartStore';
@@ -38,6 +38,9 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
   const { user, isRestoring } = useSession();
   const segments = useSegments();
   const route = segments[0] ?? '';
+  const path = usePathname();
+  const params = useGlobalSearchParams<{ next?: string | string[] }>();
+  const next = typeof params.next === 'string' ? params.next : undefined;
 
   useEffect(() => {
     const destination = redirectFor({
@@ -45,11 +48,15 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
       isSignedIn: user !== null,
       isOnboarded: user?.isOnboarded ?? false,
       route,
+      path,
+      next,
     });
 
     // `replace`, not `push`: the back button must not walk out of a gate.
-    if (destination) router.replace(destination);
-  }, [isRestoring, user, route]);
+    // The cast is safe because redirectFor only returns '/', '/auth…',
+    // '/onboarding…' or a `next` that safeNext has checked is an in-app path.
+    if (destination) router.replace(destination as Href);
+  }, [isRestoring, user, route, path, next]);
 
   return <>{children}</>;
 }
