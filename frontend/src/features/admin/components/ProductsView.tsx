@@ -90,11 +90,13 @@ export function ProductsView() {
   }, [query]);
 
   // Typing filters on the server, so it waits for a pause rather than firing a
-  // request per keystroke.
+  // request per keystroke. `narrow` is left out of the deps on purpose: it only
+  // calls state setters, so a fresh copy each render changes nothing — but
+  // listing it would restart the timer on every render and the search would
+  // never fire.
   useEffect(() => {
     const id = setTimeout(() => narrow({ q: search }), 300);
     return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
 
   const onSaved = (saved: AdminProduct) => {

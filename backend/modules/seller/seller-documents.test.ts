@@ -73,12 +73,14 @@ function build(status = 'draft', application: { id: string; status: string } | n
 }
 
 test('an uploaded document is stored and recorded against the application', async () => {
-  const { service, files } = build();
+  const { service, files, rows } = build();
 
   const saved = await service.saveDocument('user-1', 'pan', PDF, 'application/pdf', 'pan.pdf');
 
+  // Read back from what was stored: the response deliberately does not carry
+  // the application id, so asserting it there tested the fake, not the code.
   assert.equal(saved.kind, 'pan');
-  assert.equal(saved.applicationId, 'app-1');
+  assert.equal(rows.get(saved.id)?.applicationId, 'app-1');
   assert.equal(files.size, 1);
 });
 
