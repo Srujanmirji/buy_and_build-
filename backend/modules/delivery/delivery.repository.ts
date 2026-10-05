@@ -2,6 +2,9 @@ import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { sellers } from '../identity/identity.schema.js';
+import type { Executor } from '../notifications/notifications.repository.js';
+import type { OrderAudience } from '../notifications/order-messages.js';
+import { orderAudience } from '../orders/orders.repository.js';
 import { orders } from '../orders/orders.schema.js';
 
 const DELIVERY_VIEW = {
@@ -66,30 +69,41 @@ export class DeliveryRepository {
    * row no longer matches. Two drivers arriving at one seller is a wasted
    * journey that no amount of checking-then-writing prevents.
    */
-  async dispatch(orderCode: string, driverId: string, deliveryCode: string) {
-    const [row] = await this.database
-      .update(orders)
-      .set({
-        driverId,
-        deliveryCode,
-        status: 'dispatched',
-        dispatchedAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(orders.orderCode, orderCode),
-          eq(orders.status, 'confirmed'),
-          eq(orders.paymentStatus, 'paid'),
-          isNull(orders.driverId),
-        ),
-      )
-      // The order code only. The delivery code goes to the customer and nobody
-      // else: it proves the customer was standing in front of the driver,
-      // which it cannot if the driver already has it. The server checks it.
-      .returning({ orderCode: orders.orderCode });
+  async dispatch(
+    orderCode: string,
+    driverId: string,
+    deliveryCode: string,
+    /** Runs in this transaction once the job is really taken — never for a lost race. */
+    alsoInTransaction?: (tx: Executor, audience: OrderAudience) => Promise<void>,
+  ) {
+    return this.database.transaction(async (tx) => {
+      const [row] = await tx
+        .update(orders)
+        .set({
+          driverId,
+          deliveryCode,
+          status: 'dispatched',
+          dispatchedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(orders.orderCode, orderCode),
+            eq(orders.status, 'confirmed'),
+            eq(orders.paymentStatus, 'paid'),
+            isNull(orders.driverId),
+          ),
+        )
+        // The order code only. The delivery code goes to the customer and
+        // nobody else: it proves the customer was standing in front of the
+        // driver, which it cannot if the driver already has it.
+        .returning({ id: orders.id, orderCode: orders.orderCode });
 
-    return row ?? null;
+      if (row === undefined) return null;
+      if (alsoInTransaction) await alsoInTransaction(tx, await orderAudience(tx, row.id));
+
+      return { orderCode: row.orderCode };
+    });
   }
 
   /**
@@ -109,33 +123,50 @@ export class DeliveryRepository {
     driverId: string,
     confirmation: 'otp' | 'photo',
     holdDays: number,
+    /** Runs in this transaction once delivery is really recorded — never twice. */
+    alsoInTransaction?: (
+      tx: Executor,
+      audience: OrderAudience,
+      delivered: { payoutReleaseAt: Date | null },
+    ) => Promise<void>,
   ) {
-    const [row] = await this.database
-      .update(orders)
-      .set({
-        status: 'delivered',
-        deliveredAt: new Date(),
-        deliveryConfirmation: confirmation,
-        // Postgres computes it from its own clock, so a wrong clock on
-        // whichever machine served the request cannot decide when a seller
-        // gets paid.
-        payoutReleaseAt: sql`now() + make_interval(days => ${holdDays})`,
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(orders.orderCode, orderCode),
-          eq(orders.driverId, driverId),
-          eq(orders.status, 'dispatched'),
-        ),
-      )
-      .returning({
-        orderCode: orders.orderCode,
-        deliveredAt: orders.deliveredAt,
-        deliveryConfirmation: orders.deliveryConfirmation,
-        payoutReleaseAt: orders.payoutReleaseAt,
-      });
+    return this.database.transaction(async (tx) => {
+      const [row] = await tx
+        .update(orders)
+        .set({
+          status: 'delivered',
+          deliveredAt: new Date(),
+          deliveryConfirmation: confirmation,
+          // Postgres computes it from its own clock, so a wrong clock on
+          // whichever machine served the request cannot decide when a seller
+          // gets paid.
+          payoutReleaseAt: sql`now() + make_interval(days => ${holdDays})`,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(orders.orderCode, orderCode),
+            eq(orders.driverId, driverId),
+            eq(orders.status, 'dispatched'),
+          ),
+        )
+        .returning({
+          id: orders.id,
+          orderCode: orders.orderCode,
+          deliveredAt: orders.deliveredAt,
+          deliveryConfirmation: orders.deliveryConfirmation,
+          payoutReleaseAt: orders.payoutReleaseAt,
+        });
 
-    return row ?? null;
+      if (row === undefined) return null;
+      if (alsoInTransaction) {
+        await alsoInTransaction(tx, await orderAudience(tx, row.id), {
+          payoutReleaseAt: row.payoutReleaseAt,
+        });
+      }
+
+      const { id: _id, ...delivered } = row;
+      return delivered;
+    });
   }
 }

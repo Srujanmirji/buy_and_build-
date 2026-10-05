@@ -1,6 +1,8 @@
 import { mkdir } from 'node:fs/promises';
 import pino from 'pino';
 import { StorageService } from '../modules/storage/storage.service.js';
+import { NotificationsRepository } from '../modules/notifications/notifications.repository.js';
+import { NotificationsService } from '../modules/notifications/notifications.service.js';
 
 import { IdentityRepository } from '../modules/identity/identity.repository.js';
 import { createIdentityRouter } from '../modules/identity/identity.routes.js';
@@ -138,6 +140,12 @@ const estateRouter = createEstateRouter(
   identityService,
 );
 
+/**
+ * One notifier, shared. It writes inside the caller's transaction and talks
+ * to no network — the push is sent after commit, from the row.
+ */
+const notificationsService = new NotificationsService(new NotificationsRepository());
+
 const geoRepository = new GeoRepository(database);
 const sellerService = new SellerService(new SellerRepository(database), storage);
 const supportService = new SupportService(new SupportRepository(database));
@@ -150,7 +158,7 @@ const catalogueService = new CatalogueService(new CatalogueRepository(database))
 const payoutsRepository = new PayoutsRepository(database);
 
 const ordersRouter = createOrdersRouter(
-  new OrdersService(new OrdersRepository(database), geoRepository),
+  new OrdersService(new OrdersRepository(database), geoRepository, notificationsService),
   identityService,
   catalogueService,
 );
@@ -187,7 +195,7 @@ createApp(
   createSellerRouter(sellerService, identityService),
   createSupportRouter(supportService, identityService),
   createDeliveryRouter(
-    new DeliveryService(new DeliveryRepository(database), payoutsRepository),
+    new DeliveryService(new DeliveryRepository(database), payoutsRepository, notificationsService),
     identityService,
   ),
 ).listen(

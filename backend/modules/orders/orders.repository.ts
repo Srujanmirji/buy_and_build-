@@ -4,6 +4,8 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { brands, categories, offers, skus } from '../catalogue/catalogue.schema.js';
 import { sellerPincodes, sellers } from '../identity/identity.schema.js';
 import { ledgerEntries } from '../payouts/payouts.schema.js';
+import type { Executor } from '../notifications/notifications.repository.js';
+import type { OrderAudience } from '../notifications/order-messages.js';
 import { orderItems, orders } from './orders.schema.js';
 
 export interface NewOrderLine {
@@ -346,7 +348,16 @@ export class OrdersRepository {
    * a second call for the same order: the `where` only matches a pending
    * payment, and a unique index refuses a second sale entry even if it did.
    */
-  async markPaid(razorpayOrderId: string, razorpayPaymentId: string) {
+  async markPaid(
+    razorpayOrderId: string,
+    razorpayPaymentId: string,
+    /**
+     * Runs inside this transaction, after the duplicate-payment guard — so it
+     * runs once per real payment, and rolls back with it. The orders module
+     * does not know what it does; the service passes in the notifications.
+     */
+    alsoInTransaction?: (tx: Executor, audience: OrderAudience) => Promise<void>,
+  ) {
     return this.database.transaction(async (tx) => {
       const [row] = await tx
         .update(orders)
@@ -393,6 +404,8 @@ export class OrdersRepository {
            and i.offer_id = o.id
            and o.stock_qty is not null
       `);
+
+      if (alsoInTransaction) await alsoInTransaction(tx, await orderAudience(tx, row.id));
 
       if (row.sellerId === null) return row;
 
@@ -484,4 +497,35 @@ export class OrdersRepository {
       items: items.filter((item) => item.orderId === row.id),
     }));
   }
+}
+
+/**
+ * Who to tell about an order — the buyer, and the seller's own account —
+ * read with whichever connection or transaction the caller holds, so it sees
+ * the change it is being asked about.
+ *
+ * Shared by the payment and delivery paths rather than written twice.
+ */
+export async function orderAudience(executor: Executor, orderId: string): Promise<OrderAudience> {
+  const [row] = await executor
+    .select({
+      orderCode: orders.orderCode,
+      buyerUserId: orders.userId,
+      sellerUserId: sellers.userId,
+      totalPaise: orders.totalPaise,
+      itemCount: sql<number>`(select count(*)::int from orders.order_items i where i.order_id = ${orders.id})`,
+    })
+    .from(orders)
+    .leftJoin(sellers, eq(sellers.id, orders.sellerId))
+    .where(eq(orders.id, orderId));
+
+  if (row === undefined) throw new Error(`orderAudience: no order ${orderId}`);
+
+  return {
+    orderCode: row.orderCode,
+    buyerUserId: row.buyerUserId,
+    sellerUserId: row.sellerUserId ?? null,
+    totalPaise: Number(row.totalPaise),
+    itemCount: Number(row.itemCount),
+  };
 }
