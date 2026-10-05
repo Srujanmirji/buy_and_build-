@@ -3,7 +3,7 @@
 A page in the **admin console** showing what the drivers did. This is what the client
 asked for when he said he wants to see whether a driver collected and delivered.
 
-Separate surface from the driver PWA, same feature. Without it a driver can record a
+Separate surface from the driver screens, same feature. Without it a driver can record a
 perfect delivery and nobody will ever see it.
 
 ---
@@ -122,8 +122,9 @@ drift.
 
 ## Where this sits in the plan
 
-**Phase 1.5** — after the driver screens work, before the PWA packaging. See the phase
+**Phase 1.5** — alongside the driver screens, before the app is packaged. See the phase
 list in [README.md](README.md#the-order-of-work).
 
-It has no dependency on the driver PWA and touches different files, so it can be built
+It has no dependency on the driver screens and touches different files — it is a page
+on the website, unaffected by the move to the app — so it can be built
 in parallel by a second person if you have one.

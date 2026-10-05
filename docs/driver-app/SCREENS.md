@@ -1,4 +1,4 @@
-# Driver PWA — the screens
+# Driver screens
 
 Two screens. Resist adding a third.
 
@@ -10,9 +10,12 @@ desktop monitor.
 
 ## Design direction
 
-**Do not invent a palette.** Use the existing system in `DESIGN_SYSTEM.md` — off-white
-`#F9F9F9` ground, navy `#092634` text and structure, blue `#004E72` interaction, orange
-`#FF6E42` for the primary action only.
+**Do not invent a palette.** Match the app's existing screens — read
+`app/src/app/order/[code].tsx` and reuse what is there. The web design system in
+`DESIGN_SYSTEM.md` is the same brand and worth reading for intent (off-white `#F9F9F9`
+ground, navy `#092634` text and structure, blue `#004E72` interaction, orange `#FF6E42`
+for the primary action only), but the app is the source of truth for how those land in
+`StyleSheet`.
 
 What changes for this surface is not the colours but the **scale**. The marketplace is
 a browsing interface; this is a working tool.
@@ -32,7 +35,96 @@ generously spaced. Everything around it stays quiet.
 
 ---
 
-## Screen 1 — Job list · `/driver`
+## Screen 0 — First run · `/driver/welcome` (`app/src/app/driver/welcome.tsx`)
+
+Shown once, the first time a driver signs in. It exists for two reasons, and the
+second one matters more than the first.
+
+**One: buyer onboarding is wrong for them.** The existing `/onboarding` asks what you
+are here for — building a home, hiring a tradesperson — and a driver has no answer.
+Without this screen the route guard sends them there and they are stuck (see
+[ARCHITECTURE.md](ARCHITECTURE.md#gating-the-screens--and-the-one-real-blocker)).
+
+**Two: the delivery code is the whole proof model, and nobody has ever explained it to
+a driver.** A driver who does not understand why the code matters will reach for
+*"Customer isn't here?"* the first time a customer is slow to find their phone. Every
+one of those is a delivery the platform cannot defend in a damage claim. This screen is
+the only moment anybody gets to say so.
+
+```
+┌──────────────────────────────┐
+│ Welcome to Buy & Build       │
+│ deliveries                   │
+│                              │
+│ Your name                    │
+│ ┌──────────────────────────┐ │
+│ │ Ravi Kumar               │ │
+│ └──────────────────────────┘ │
+│ Customers see this when you  │
+│ are on the way.              │
+│                              │
+│ ── How a delivery works ──   │
+│                              │
+│  1  Take a job from the list │
+│  2  Collect from the seller  │
+│  3  Ask the customer for     │
+│     their 6-digit code       │
+│  4  Type it in. Done.        │
+│                              │
+│ ┌──────────────────────────┐ │
+│ │ The code is your proof.  │ │
+│ │ It is what shows you     │ │
+│ │ handed the goods over.   │ │
+│ │ Always ask for it — even │ │
+│ │ when you know the        │ │
+│ │ customer.                │ │
+│ └──────────────────────────┘ │
+│                              │
+│ ┌──────────────────────────┐ │
+│ │      Start delivering    │ │
+│ └──────────────────────────┘ │
+└──────────────────────────────┘
+```
+
+### What it collects
+
+**The name, and nothing else.** It is already on the account from sign-up in most
+cases — prefill it and let them correct it. Customers see it, so it should be the name
+they would give at a gate, not a nickname.
+
+Resist adding fields. Every one of them is a screen between a driver and their first
+job, and there is no second surface asking for this — a driver who abandons here does
+not deliver anything. If the client later wants vehicle details, that is a question to
+put to him, not a field to invent here. **Open question, not a requirement.**
+
+### What it must not be
+
+- **Not skippable.** It sets `isOnboarded`, which is what lets the guard release them.
+- **Not a carousel.** Three swipeable slides is how you get people tapping through
+  without reading, and the one thing on this screen has to land.
+- **Not a legal notice.** Nobody reads those. Four steps and one box.
+
+### The submit
+
+The same `/v1/auth/onboarding` endpoint, without `buyerRole`. **It does not accept a
+driver yet** — the one backend change Phase 1 needs, and it is small. See
+[API.md](API.md#onboarding-a-driver). Read the returned user back into the session:
+the guard reads `isOnboarded` off the user, and the one that comes back is what closes
+this screen, not the one you sent. The buyer screen already does this correctly at
+`app/src/app/onboarding.tsx:61` — copy that, including the comment.
+
+### States
+
+| State | What to show |
+|---|---|
+| Loading | Nothing — the name is already in the session, so there is nothing to wait for |
+| Saving | Button disabled and labelled *Saving…* A double tap here creates two writes |
+| Error | The server's `detail` above the button, and leave what they typed |
+| Success | Straight to the job list. No confirmation screen — the list is the confirmation |
+
+---
+
+## Screen 1 — Job list · `/driver` (`app/src/app/driver/index.tsx`)
 
 ### Layout
 
@@ -85,12 +177,12 @@ The whole card is the tap target. Not a "View" link inside it.
 Pull-to-refresh, and a visible refresh control for anyone who does not know the
 gesture. **No timer polling** — drivers are on mobile data.
 
-Somewhere quiet at the bottom, one line: *"Add this to your home screen for quicker
-access."* Do not build a custom install banner; Chrome offers its own.
+No install prompt, no "add to home screen" line — this is the app, it is already
+installed. Delete that idea if you find it in an old branch.
 
 ---
 
-## Screen 2 — One job · `/driver/:orderCode`
+## Screen 2 — One job · `/driver/[orderCode]`
 
 Two modes, decided by `status`.
 
@@ -119,7 +211,8 @@ Two modes, decided by `status`.
 └──────────────────────────────┘
 ```
 
-**Call is a real link**: `<a href="tel:+919…">`. Not a button with a handler.
+**Call opens the dialer**: `Linking.openURL('tel:+919…')`. Not a copied number the
+driver has to paste, and not a native module.
 
 **Take this job** posts to `/dispatch`. On success the screen becomes Mode B and shows
 the code. On `ALREADY_TAKEN`, say *"Another driver has already taken that one"*, remove
@@ -157,8 +250,12 @@ bad connection, not a user being careless.
 └──────────────────────────────┘
 ```
 
-The code field: `inputMode="numeric"`, `maxLength={6}`, `autoComplete="off"`, and a
-real `<label>` — visually hidden is fine, present is not optional.
+The code field: `keyboardType="number-pad"`, `maxLength={6}`, `autoCorrect={false}`,
+`autoFocus`, and an `accessibilityLabel` — "Delivery code" is enough, but it is not
+optional. A six-digit field with no label is a field a screen reader calls "text input".
+
+`number-pad` rather than `numeric`: no decimal point, no minus sign, and big targets
+for someone typing one-handed at a gate.
 
 On `DELIVERY_CODE_WRONG`: **stay on the screen**, keep what they typed, show the
 message near the field, leave focus in it. Do not navigate, do not clear it. They will
@@ -180,7 +277,7 @@ every delivery becomes the weaker kind of proof, and the platform loses damage
 arguments it should win. Make it reachable — a driver at a locked gate genuinely needs
 it — and make it deliberate.
 
-Once photo upload exists ([API.md](API.md#photos--not-built-yet)), this step requires a
+Once photo upload exists ([API.md](API.md#photos--the-endpoint-is-not-built-the-storage-under-it-is)), this step requires a
 photo before the confirm button enables. Until then it posts `{ customerAbsent: true }`.
 
 ### Success
@@ -206,20 +303,28 @@ Every screen, all four. This is the thing that gets skipped and then reported as
 
 Not optional, and cheap if done as you go rather than retrofitted.
 
-- Visible keyboard focus on every control
+- `accessibilityRole` and `accessibilityLabel` on every control. An icon-only button
+  with neither is announced as nothing at all
+- `accessibilityLabel` on the code input
 - 4.5:1 body contrast, measured against the actual rendered background
-- A real `<label>` on the code input
-- 44px minimum tap targets
-- No hover-only affordances — this is a touch device, there is no hover
-- Errors in a container with `role="alert"` so a screen reader announces them
-- Respect `prefers-reduced-motion` on any transition
+- 44pt minimum tap targets — use `hitSlop` rather than padding a control out of shape
+- Errors announced, not just shown: `accessibilityLiveRegion="polite"` on Android, or
+  `AccessibilityInfo.announceForAccessibility` when the error appears
+- Survives the largest system font. Do not set fixed heights that clip scaled text —
+  a driver reading a delivery code in the sun is the actual use case
+- `AccessibilityInfo.isReduceMotionEnabled` before any transition
 
 ---
 
 ## Testing
 
-Match the existing frontend suite — vitest and `@testing-library/react`. Query by role
-and label, not by test id, which keeps the tests and the accessibility honest together.
+Match the existing app suite — the app has 27 tests already; read them before writing
+yours. Query by role and label rather than test id, which keeps the tests and the
+accessibility honest together.
+
+The highest-value test is not a screen test. `redirectFor` in `app/src/lib/routeGuard.ts`
+is a pure function with no renderer, and it decides whether a driver ever reaches these
+screens at all — extend `routeGuard.test.ts` first, before any UI exists.
 
 Worth a test each:
 

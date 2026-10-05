@@ -6,7 +6,49 @@ Write an entry when you make a choice someone (including the AI, including futur
 
 ---
 
+## 2026-09-10 — Reversed: driver screens go in the Expo app after all
+
+**Decision:** The two driver screens are built in the existing Expo app under
+`app/src/app/driver/`, not as a PWA route on the website. **This overturns the
+2026-09-07 entry below, which stays for the reasoning.**
+
+**Who decided:** the client, directly.
+
+**Why the original argument mostly does not survive.** It was about distribution, not
+technology: a *separate staff app* would mean Play Store review or WhatsApping an APK
+for every update, where a PWA is a link. But drivers use the **same** app as buyers,
+signed in with a different role — there is no separate staff app to distribute. One
+install, one listing, and staff who already have the app install nothing twice.
+
+**What it costs, written down so nobody is surprised:**
+
+- The app has never been built for distribution at all — no `eas.json`, version
+  `0.1.0`, never submitted. Getting it onto a driver's phone is now on the critical
+  path and is roughly a day of work that was not in any plan.
+- A web fix reached every driver on next open. An app fix needs a store round-trip
+  unless EAS Update is set up. Set it up.
+- The camera was `<input type="file" capture>` and free. It is now
+  `expo-image-picker`, a permission prompt, and a usage string.
+
+**What it wins:** the website's session bug — `SessionRole` being `'buyer' | 'admin'`
+— never applied to the app, which carries the server's role through untouched. And the
+OS camera gives a capture/review/retake flow that would have been a week to approximate
+in a browser.
+
+**What did not change:** no GPS (see below — the app makes location *easier* to add,
+which is why that decision is now restated in three places), the Railway volume for
+photos, and the admin Deliveries page, which is a website page either way.
+
+**Undo trigger:** if the Play Store listing stalls and drivers need to work before it
+clears, a `/driver` route on the website is still buildable — the API, the screens and
+the storage are all surface-independent. Nothing in this reversal burned that bridge.
+
+---
+
 ## 2026-09-07 — Driver tooling is a PWA on the website, not a screen in the Android app
+
+> **Superseded on 2026-09-10** by the entry above. Kept for the reasoning, which is
+> still the right way to think about staff-tool distribution.
 
 **Decision:** Delivery staff get a web app at `/driver` on the existing website,
 installed to the home screen. The buyer app stays in Expo and does not gain a
