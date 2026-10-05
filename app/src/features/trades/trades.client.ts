@@ -49,3 +49,15 @@ export function getPublicProvider(listingCode: string): Promise<PublicProvider> 
     { anonymous: true, fallbackError: 'Could not load this business.' },
   );
 }
+
+/** Businesses this account has listed. */
+export function listMyProviders(): Promise<PublicProvider[]> {
+  return apiRequest(
+    '/v1/providers/mine',
+    (json) => {
+      if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');
+      return json.map((row) => parsedWith(zPublicProvider)(row));
+    },
+    { fallbackError: 'Could not load your businesses.' },
+  );
+}

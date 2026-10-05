@@ -56,3 +56,18 @@ export function getPublicListing(listingCode: string): Promise<PublicListing> {
     { anonymous: true, fallbackError: 'Could not load this property.' },
   );
 }
+
+/**
+ * This account's own listings, in every state — including the reviewer's note
+ * when one was taken down, which until now a poster had no way to read.
+ */
+export function listMyListings(): Promise<Listing[]> {
+  return apiRequest(
+    '/v1/listings',
+    (json) => {
+      if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');
+      return json.map((row) => parsedWith(zListing)(row));
+    },
+    { fallbackError: 'Could not load your listings.' },
+  );
+}

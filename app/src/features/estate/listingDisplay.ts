@@ -32,7 +32,9 @@ export function propertyTypeLabel(id: PropertyType): string {
  * posting without either says so rather than showing ₹0 — every one of the
  * listings live today has a price, but nothing in the schema promises it.
  */
-export function listingPrice(listing: PublicListing): string {
+export function listingPrice(
+  listing: Pick<PublicListing, 'purpose' | 'salePricePaise' | 'monthlyRentPaise'>,
+): string {
   if (listing.purpose === 'rent') {
     return listing.monthlyRentPaise == null
       ? 'Rent on request'
@@ -65,4 +67,31 @@ export function listingFacts(listing: PublicListing): string[] {
 /** Where it is, at the precision the server allows — never the exact address. */
 export function listingPlace(listing: PublicListing): string {
   return [listing.localityPublic, listing.city].filter((part) => part.trim() !== '').join(', ');
+}
+
+/**
+ * A poster's own listing, in words — the public screens only ever see
+ * "published", but the owner sees every state theirs passes through.
+ *
+ * The contract types status as a plain string, so an unknown one falls back
+ * to itself rather than to a confident wrong label.
+ */
+const LISTING_STATUS: Record<string, string> = {
+  draft: 'Draft — not submitted',
+  pending_review: 'Waiting for review',
+  under_review: 'Being reviewed',
+  published: 'Live',
+  changes_required: 'Changes needed',
+  paused: 'Paused',
+  unavailable: 'No longer available',
+  rejected: 'Taken down',
+};
+
+export function listingStatusLabel(status: string): string {
+  return LISTING_STATUS[status] ?? status.replace(/_/g, ' ');
+}
+
+/** Only a published listing has a public page; anything else would 404. */
+export function isListingPublic(status: string): boolean {
+  return status === 'published';
 }

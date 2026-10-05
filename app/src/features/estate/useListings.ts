@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { getPublicListing, searchListings, type ListingPurpose } from './estate.client';
+import { getPublicListing, listMyListings, searchListings, type ListingPurpose } from './estate.client';
 
 export function useListings(purpose: ListingPurpose) {
   return useQuery({
@@ -13,5 +13,13 @@ export function useListing(listingCode: string) {
     queryKey: ['listing', listingCode],
     queryFn: () => getPublicListing(listingCode),
     enabled: listingCode !== '',
+  });
+}
+
+export function useMyListings(userId: string | null) {
+  return useQuery({
+    queryKey: ['my-listings', userId],
+    queryFn: listMyListings,
+    enabled: userId !== null,
   });
 }

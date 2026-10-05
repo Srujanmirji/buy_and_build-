@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PublicListing } from '@buybuild/contracts/types';
 import {
+  isListingPublic,
   listingFacts,
   listingPlace,
   listingPrice,
+  listingStatusLabel,
   propertyTypeLabel,
 } from './listingDisplay.ts';
 
@@ -70,5 +72,22 @@ test('every property type the API can send has a label', () => {
     'commercial_shop', 'warehouse', 'industrial', 'agricultural',
   ] as const) {
     assert.notEqual(propertyTypeLabel(id), id, id);
+  }
+});
+
+test('an owner sees every status in words', () => {
+  assert.equal(listingStatusLabel('published'), 'Live');
+  assert.equal(listingStatusLabel('rejected'), 'Taken down');
+  assert.equal(listingStatusLabel('changes_required'), 'Changes needed');
+});
+
+test('a status the app does not know is shown as itself, not mislabelled', () => {
+  assert.equal(listingStatusLabel('archived_by_admin'), 'archived by admin');
+});
+
+test('only a published listing has a public page to open', () => {
+  assert.equal(isListingPublic('published'), true);
+  for (const status of ['draft', 'pending_review', 'rejected', 'paused']) {
+    assert.equal(isListingPublic(status), false, status);
   }
 });

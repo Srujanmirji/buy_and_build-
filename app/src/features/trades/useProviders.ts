@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { getPublicProvider, searchProviders, type Trade } from './trades.client';
+import { getPublicProvider, listMyProviders, searchProviders, type Trade } from './trades.client';
 
 export function useProviders(trade: Trade | null) {
   return useQuery({
@@ -13,5 +13,13 @@ export function useProvider(listingCode: string) {
     queryKey: ['provider', listingCode],
     queryFn: () => getPublicProvider(listingCode),
     enabled: listingCode !== '',
+  });
+}
+
+export function useMyProviders(userId: string | null) {
+  return useQuery({
+    queryKey: ['my-providers', userId],
+    queryFn: listMyProviders,
+    enabled: userId !== null,
   });
 }
