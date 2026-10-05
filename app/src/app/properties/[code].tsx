@@ -8,6 +8,7 @@ import {
   propertyTypeLabel,
 } from '@/features/estate/listingDisplay';
 import { useListing } from '@/features/estate/useListings';
+import { ContactPanel } from '@/features/reveals/ContactPanel';
 import { ApiError } from '@/lib/api';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
@@ -16,10 +17,8 @@ import { formatSqft } from '@/lib/money';
 /**
  * One property's own page.
  *
- * No contact button yet. Reaching the owner is a contact reveal, which is
- * gated on a subscription and is the next piece of work — and a button that
- * does nothing when tapped is worse than no button. The server never sends the
- * owner's number on this endpoint anyway, so there is nothing here to leak.
+ * The owner's number is not on this endpoint and never will be. It comes from
+ * the contact panel, only when asked for — see ContactPanel.
  */
 export default function PropertyDetail() {
   const { code } = useLocalSearchParams<{ code: string }>();
@@ -78,6 +77,8 @@ export default function PropertyDetail() {
         {listedOn ? <Detail label="Listed on" value={listedOn} /> : null}
         <Detail label="Listing" value={listing.listingCode} />
       </View>
+
+      <ContactPanel subjectType="listing" subjectCode={listing.listingCode} who="the owner" />
 
       {listing.description ? (
         <View style={styles.card}>

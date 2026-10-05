@@ -2,14 +2,15 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { providerFacts, providerPlace, tradeLabel } from '@/features/trades/providerDisplay';
 import { useProvider } from '@/features/trades/useProviders';
+import { ContactPanel } from '@/features/reveals/ContactPanel';
 import { ApiError } from '@/lib/api';
 
 /**
  * One business's own page.
  *
- * No contact button and no rating, for two different reasons. Reaching the
- * business is the paid contact reveal, which is next. And no review can be
- * written anywhere yet, so any rating in the data would be one nobody gave.
+ * No rating: no review can be written anywhere yet, so any rating in the data
+ * would be one nobody gave. The number comes from the contact panel, only
+ * when asked for.
  */
 export default function ServiceDetail() {
   const { code } = useLocalSearchParams<{ code: string }>();
@@ -60,6 +61,8 @@ export default function ServiceDetail() {
         {provider.pincode ? <Detail label="Pincode" value={provider.pincode} /> : null}
         <Detail label="Listing" value={provider.listingCode} />
       </View>
+
+      <ContactPanel subjectType="provider" subjectCode={provider.listingCode} who="this business" />
 
       {provider.about ? (
         <View style={styles.card}>

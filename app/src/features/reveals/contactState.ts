@@ -1,0 +1,69 @@
+import type { ContactRevealSummary } from '@buybuild/contracts/types';
+
+export type SubjectType = 'listing' | 'provider';
+
+/**
+ * What the contact panel can show before anybody has asked for a number.
+ *
+ * None of these carry a phone number, and the type makes sure of it — the
+ * project's contact-gating rule is that a locked number is absent, not hidden.
+ * The number exists in exactly one place in the app: the response to a reveal,
+ * held by the panel after the person asked for it.
+ */
+export type ContactState =
+  | { kind: 'signed_out' }
+  | { kind: 'loading' }
+  | { kind: 'unavailable' }
+  | { kind: 'can_reveal'; remaining: number; quota: number; isFree: boolean }
+  | { kind: 'quota_reached'; quota: number };
+
+/**
+ * Which of those applies, from who is signed in and their allowance.
+ *
+ * Re-opening a number already revealed is free on the server, so it is free
+ * here too — even with no reveals left. Saying "you have none left" about a
+ * number the person already has would be untrue.
+ *
+ * This only decides what to offer. The server decides what to give.
+ */
+export function contactState(input: {
+  isSignedIn: boolean;
+  summary: ContactRevealSummary | undefined;
+  hasError: boolean;
+  subjectType: SubjectType;
+  subjectCode: string;
+}): ContactState {
+  if (!input.isSignedIn) return { kind: 'signed_out' };
+  if (input.hasError) return { kind: 'unavailable' };
+  if (input.summary === undefined) return { kind: 'loading' };
+
+  const { monthlyQuota, revealsRemaining, items } = input.summary;
+  const isFree = items.some(
+    (item) => item.subjectType === input.subjectType && item.subjectCode === input.subjectCode,
+  );
+
+  if (isFree || revealsRemaining > 0) {
+    return { kind: 'can_reveal', remaining: revealsRemaining, quota: monthlyQuota, isFree };
+  }
+  return { kind: 'quota_reached', quota: monthlyQuota };
+}
+
+const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+/**
+ * "1 November" — when a calendar-month allowance comes back. Display only:
+ * the server counts the month, and a phone with the wrong date cannot buy
+ * itself more reveals by believing it is next month.
+ */
+export function allowanceResetsOn(now: Date): string {
+  return `1 ${MONTHS[(now.getMonth() + 1) % 12]}`;
+}
+
+/** +919845012345 → "+91 98450 12345". Anything else is shown as it came. */
+export function formatPhone(e164: string): string {
+  const match = /^\+91(\d{5})(\d{5})$/.exec(e164);
+  return match ? `+91 ${match[1]} ${match[2]}` : e164;
+}
