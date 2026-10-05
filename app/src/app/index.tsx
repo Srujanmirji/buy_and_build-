@@ -10,8 +10,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import type { Sku } from '@buybuild/contracts/types';
 import { useCart } from '@/features/cart/cartStore';
+import { groupByProduct, type GroupedProduct } from '@/features/catalogue/grouping';
 import { useCatalogue } from '@/features/catalogue/useCatalogue';
 import { useLocation } from '@/features/location/locationStore';
 import { ASSET_BASE_URL } from '@/lib/config';
@@ -69,22 +69,27 @@ function SessionBar() {
 }
 
 /**
- * One material, as the catalogue holds it.
+ * One product, and how many sellers can deliver it here.
  *
- * The price shown is the row checkout bills from, not a copy — so the shelf
- * cannot disagree with the invoice.
+ * Grouped before it gets here, so a product two sellers stock is one row
+ * quoting the cheaper — not two near-identical rows under one list key. The
+ * product page is where the buyer picks the seller.
+ *
+ * No star rating. Nothing in the API can write one, so every rating in the
+ * catalogue is seed data — "4.9★ from 412" on a platform with four orders.
+ * It comes back when a customer can actually leave one.
  */
-function SkuRow({ sku }: { sku: Sku }) {
-  const uri = imageUri(sku.imageUrl, ASSET_BASE_URL);
+function ProductRow({ group }: { group: GroupedProduct }) {
+  const { product, offers, sellerCount, fromPricePaise, isUnavailable } = group;
+  const uri = imageUri(product.imageUrl, ASSET_BASE_URL);
+  // With one seller the row can speak for that offer; with several it speaks
+  // for the product, and the page lists the sellers.
+  const only = sellerCount === 1 ? offers[0] : undefined;
 
   return (
     <Pressable
-      style={({ pressed }) => [
-        styles.row,
-        (!sku.inStock || sku.offerId === null) && styles.rowOut,
-        pressed && styles.rowPressed,
-      ]}
-      onPress={() => router.push(`/material/${sku.id}`)}
+      style={({ pressed }) => [styles.row, isUnavailable && styles.rowOut, pressed && styles.rowPressed]}
+      onPress={() => router.push(`/material/${product.id}`)}
       accessibilityRole="button"
     >
       {uri ? (
@@ -94,34 +99,36 @@ function SkuRow({ sku }: { sku: Sku }) {
       )}
 
       <View style={styles.rowBody}>
-        <Text style={styles.brand}>{sku.brandName}</Text>
-        <Text style={styles.name}>{sku.name}</Text>
+        <Text style={styles.brand}>{product.brandName}</Text>
+        <Text style={styles.name}>{product.name}</Text>
         <Text style={styles.spec} numberOfLines={2}>
-          {sku.specification}
+          {product.specification}
         </Text>
 
         <View style={styles.priceRow}>
-          {/* No offer means nobody sells it to this pincode. There is no price
-              to show and inventing one would be a promise nobody can keep. */}
+          {/* No seller means no price to show — inventing one would be a
+              promise nobody can keep. */}
           <Text style={styles.price}>
-            {sku.pricePaise === null ? 'Price on request' : formatPaise(sku.pricePaise)}
+            {fromPricePaise === null
+              ? 'Price on request'
+              : `${sellerCount > 1 ? 'from ' : ''}${formatPaise(fromPricePaise)}`}
           </Text>
-          {sku.pricePaise !== null && <Text style={styles.unit}>per {sku.unit} + GST</Text>}
-          {/* Only a genuine saving. An MRP at or below the price is not one. */}
-          {sku.pricePaise !== null && sku.mrpPaise != null && sku.mrpPaise > sku.pricePaise && (
-            <Text style={styles.mrp}>{formatPaise(sku.mrpPaise)}</Text>
+          {fromPricePaise !== null && <Text style={styles.unit}>per {product.unit} + GST</Text>}
+          {/* Only a genuine saving, and only when one seller's MRP is the one shown. */}
+          {only?.pricePaise != null && only.mrpPaise != null && only.mrpPaise > only.pricePaise && (
+            <Text style={styles.mrp}>{formatPaise(only.mrpPaise)}</Text>
           )}
         </View>
 
         <Text style={styles.muted}>
-          {sku.offerId === null
+          {sellerCount === 0
             ? 'No seller here yet — ask us for a quote'
-            : sku.inStock
-              ? sku.deliveryTime ?? 'In stock'
-              : 'Out of stock'}
-          {(sku.minOrderQty ?? 1) > 1 ? ` · minimum ${sku.minOrderQty} ${sku.unit}` : ''}
-          {/* A rating is null until somebody has left one; never zero stars. */}
-          {sku.averageRating != null ? ` · ${sku.averageRating.toFixed(1)}★ (${sku.ratingCount})` : ''}
+            : isUnavailable
+              ? 'Out of stock'
+              : sellerCount > 1
+                ? `${sellerCount} sellers · compare on the next screen`
+                : only?.deliveryTime ?? 'In stock'}
+          {only && (only.minOrderQty ?? 1) > 1 ? ` · minimum ${only.minOrderQty} ${product.unit}` : ''}
         </Text>
       </View>
     </Pressable>
@@ -192,24 +199,26 @@ export default function Materials() {
 
     // Keyed by slug, titled by the name the server sent — so a category the
     // admin adds tomorrow gets a heading without this app being rebuilt.
-    const byCategory = new Map<string, { title: string; skus: Sku[] }>();
-    for (const sku of data) {
-      const group = byCategory.get(sku.category) ?? { title: sku.categoryName, skus: [] };
-      byCategory.set(sku.category, { ...group, skus: [...group.skus, sku] });
+    const byCategory = new Map<string, { title: string; products: GroupedProduct[] }>();
+    for (const group of groupByProduct(data)) {
+      const { category, categoryName } = group.product;
+      const section = byCategory.get(category) ?? { title: categoryName, products: [] };
+      byCategory.set(category, { ...section, products: [...section.products, group] });
     }
 
-    // In stock first: an out-of-stock row at the top of a section reads as if
-    // the whole category is unavailable.
-    return [...byCategory.values()].map((group) => ({
-      title: group.title,
-      data: [...group.skus].sort((a, b) => Number(b.inStock) - Number(a.inStock)),
+    // Available first: an unavailable row at the top of a section reads as if
+    // the whole category is.
+    return [...byCategory.values()].map((section) => ({
+      title: section.title,
+      data: [...section.products].sort((a, b) => Number(a.isUnavailable) - Number(b.isUnavailable)),
     }));
   }, [data]);
 
   return (
     <SectionList
       sections={sections}
-      keyExtractor={(sku) => sku.id}
+      // Unique now: one row per product, however many sellers it has.
+      keyExtractor={(group) => group.id}
       contentContainerStyle={styles.page}
       stickySectionHeadersEnabled={false}
       onRefresh={() => void refetch()}
@@ -255,7 +264,7 @@ export default function Materials() {
         ) : null
       }
       renderSectionHeader={({ section }) => <Text style={styles.section}>{section.title}</Text>}
-      renderItem={({ item }) => <SkuRow sku={item} />}
+      renderItem={({ item }) => <ProductRow group={item} />}
     />
   );
 }
