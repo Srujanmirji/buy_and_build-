@@ -14,16 +14,49 @@ export function formatPaise(paise: number): string {
   const rupees = String(Math.trunc(absolute / 100));
   const remainder = absolute % 100;
 
-  // The last three digits, then in twos: 1234567 becomes 12,34,567.
-  const last3 = rupees.slice(-3);
-  const rest = rupees.slice(0, -3);
-  const grouped =
-    rest === '' ? last3 : `${rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',')},${last3}`;
-
   const sign = paise < 0 ? '-' : '';
   const fraction = remainder === 0 ? '' : `.${String(remainder).padStart(2, '0')}`;
 
-  return `${sign}₹${grouped}${fraction}`;
+  return `${sign}₹${groupIndian(rupees)}${fraction}`;
+}
+
+/** The last three digits, then in twos: 1234567 becomes 12,34,567. */
+function groupIndian(digits: string): string {
+  const last3 = digits.slice(-3);
+  const rest = digits.slice(0, -3);
+  return rest === '' ? last3 : `${rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',')},${last3}`;
+}
+
+const LAKH = 100_000;
+const CRORE = 10_000_000;
+
+/**
+ * Property prices the way Indian listings quote them: ₹8.8 Cr, ₹85 L.
+ *
+ * ₹8,80,00,000 is correct and unreadable on a card — people count digits on
+ * it. The website's `formatPropertyPrice` makes the same call; this is a port,
+ * not an import, because the app does its own digit grouping (see above).
+ *
+ * The rupees are rounded to the nearest thousand — the smallest step two
+ * decimals of a lakh can show — *before* the unit is picked. Picking first is
+ * how ₹99,99,999 comes out as "₹100 L" instead of "₹1 Cr".
+ */
+export function formatPropertyPrice(paise: number): string {
+  const rupees = Math.round(paise / 100 / 1_000) * 1_000;
+
+  if (rupees >= CRORE) return `₹${trimZero(rupees / CRORE)} Cr`;
+  if (rupees >= LAKH) return `₹${trimZero(rupees / LAKH)} L`;
+  return formatPaise(paise);
+}
+
+/** 8.80 → "8.8", 6.00 → "6". A trailing zero reads as precision nobody has. */
+function trimZero(value: number): string {
+  return value.toFixed(2).replace(/\.?0+$/, '');
+}
+
+/** Built-up area, grouped the same way as money: 12,500 sq ft. */
+export function formatSqft(sqft: number): string {
+  return `${groupIndian(String(Math.round(sqft)))} sq ft`;
 }
 
 /**

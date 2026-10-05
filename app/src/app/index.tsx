@@ -37,6 +37,10 @@ function SessionBar() {
         {user ? `Signed in as ${user.fullName ?? user.phone}` : 'Not signed in'}
       </Text>
       <View style={styles.sessionActions}>
+        {/* Browsing properties needs no account, so this is always here. */}
+        <Pressable onPress={() => router.push('/properties')} accessibilityRole="button">
+          <Text style={styles.sessionAction}>Properties</Text>
+        </Pressable>
         {/* Posting needs an account, so it only appears once there is one. */}
         {user && (
           <Pressable onPress={() => router.push('/sell')} accessibilityRole="button">

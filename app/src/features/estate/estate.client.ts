@@ -1,5 +1,10 @@
-import { zListing } from '@buybuild/contracts/schemas';
-import type { Listing, SubmitListingRequest } from '@buybuild/contracts/types';
+import { zListing, zListingSearchResult, zPublicListing } from '@buybuild/contracts/schemas';
+import type {
+  Listing,
+  ListingSearchResult,
+  PublicListing,
+  SubmitListingRequest,
+} from '@buybuild/contracts/types';
 import { apiRequest, parsedWith } from '@/lib/api';
 
 /**
@@ -16,4 +21,38 @@ export function submitListing(request: SubmitListingRequest): Promise<Listing> {
     body: request,
     fallbackError: 'Could not post your listing.',
   });
+}
+
+export type ListingPurpose = PublicListing['purpose'];
+
+/**
+ * Published listings, for anybody — no account needed to look.
+ *
+ * The server only ever sends the stranger-safe shape: the locality, never the
+ * exact address, and never the poster's name or phone number. So there is
+ * nothing on these screens that could leak a contact, because it never
+ * arrives.
+ *
+ * ponytail: 60 is the API's ceiling and it has no paging, so a 61st listing
+ * would silently not appear. Fine at eight. Add an offset to the endpoint
+ * before the client lists more than about fifty.
+ */
+export function searchListings(purpose: ListingPurpose): Promise<ListingSearchResult> {
+  return apiRequest(
+    `/v1/listings/search?purpose=${purpose}&limit=60`,
+    parsedWith(zListingSearchResult),
+    { anonymous: true, fallbackError: 'Could not load properties.' },
+  );
+}
+
+/**
+ * One published listing. A listing that was taken down answers 404, not 403,
+ * so this cannot be used to confirm a hidden listing exists.
+ */
+export function getPublicListing(listingCode: string): Promise<PublicListing> {
+  return apiRequest(
+    `/v1/listings/public/${encodeURIComponent(listingCode)}`,
+    parsedWith(zPublicListing),
+    { anonymous: true, fallbackError: 'Could not load this property.' },
+  );
 }
