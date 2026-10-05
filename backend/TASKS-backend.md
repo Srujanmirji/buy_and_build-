@@ -499,17 +499,34 @@ missing and one of them decides whether money can move at all.
       there to load** — the client's words, "his negligence". The ledger's
       adjustment entry already demands a reason, which is what makes a charge
       like this defensible to the seller afterwards.
-- [ ] 12.7 Hold and release. The whole payment is held from the moment it is
+- [x] 12.7 Hold and release. The whole payment is held from the moment it is
       taken. When the window closes — 2 or 3 days from **delivery**, not from
       payment, and not yet fixed — the seller's share and the platform's
       commission are released together. `payouts.ledger_entries` records what is
       owed but has no notion of when it may leave; it needs a release date and a
       state.
-- [ ] 12.8 Stock comes down **when payment succeeds**, not when the order is
+- [x] 12.8 Stock comes down **when payment succeeds**, not when the order is
       placed. Orders cannot be cancelled, so a checkout abandoned before payment
       would otherwise hold stock forever with nothing able to release it. Taking
       it at payment means an abandoned basket never touches stock and no
       cancellation flow is needed for it.
+      **`offers.stock_qty` is nullable, and null means the seller does not
+      count** — not that he has none. A cement dealer with forty bags wants the
+      number kept; a fabricator making to order has no meaningful one, and
+      demanding it would mean inventing a figure that goes stale. He keeps the
+      plain in-stock switch. Existing offers are all null, so nothing about
+      today's behaviour changed.
+      _Two checks, deliberately different._ Placement refuses over-ordering
+      before any money moves. Payment decrements with `greatest(0, …)`, because
+      two customers can pay for the last bag seconds apart and a payment must
+      not fail after the money is taken — it clamps, marks the offer out of
+      stock, and leaves somebody a phone call, which beats a refund nobody
+      asked for. The placement check is what makes that call rare.
+      Counting to zero sets `in_stock` in the same statement: two places saying
+      the same thing is two places to disagree.
+      _Tested against real Postgres rather than in TypeScript, because these are
+      SQL behaviours — `greatest`, the CHECK, NULL semantics — and asserting
+      them in TypeScript proves only what I believe Postgres does._
 
 ## 13. What the client will fill in himself
 
@@ -544,17 +561,65 @@ missing and one of them decides whether money can move at all.
       are simply missing in the app, and a new product may not add another.
       _Verified against the live database: 8 categories seeded, 12 products, no
       orphans; a real product added and removed again._
-- [ ] 13.3 Brands as a list he picks from, if he agrees. Buyers browse
+- [x] 13.3 Brands as a list he picks from, if he agrees. Buyers browse
       category → brand → seller, and `brand` is free text, so one brand can
       exist under three spellings and split its own page in three.
+      **It did.** The research import put JSW under six spellings — JSW, JSW
+      One MSME, JSW Steel, JSW Cement, JSW NeoSteel, JSW Vishwas — so
+      twenty-nine products sat on six pages and a buyer browsing by brand found
+      a sixth of the range each time.
+      `catalogue.brands` now, same shape as categories: a slug products
+      reference, a name a person reads, retirement rather than deletion. 167
+      spellings became 165 brands — the two that differed only in case folded on
+      the way in.
+      _Folding the rest is deliberately manual._ JSW Steel and JSW Cement are
+      different businesses to a buyer, so merging by name similarity would be as
+      wrong as leaving them apart. The Brands tab shows each spelling beside its
+      product count, flags pairs where one name starts with another, and lets
+      somebody who knows the market decide. A merge moves the products and
+      deletes the duplicate in one transaction — deleted rather than retired,
+      because nothing references it afterwards and a dead brand in the list is
+      one more wrong answer to pick.
+      _Two things the foreign key caught._ drizzle-kit wrote the table and the
+      key with no data move between them, for the fourth time in this project,
+      so every product would have violated it on the spot. And `saveProduct`
+      only checked the brand was non-empty, so an admin typing an unknown one
+      would have got a raw database error on the product form.
 - [ ] 13.4 Product images. The column takes a URL, so the screen can accept one
       and the storage decision can wait — unlike 12.4, which cannot.
-- [ ] 13.5 Browse as category → brand → sellers in the buyer's pincode. The
+- [~] 13.5 Browse as category → brand → sellers in the buyer's pincode. The
       catalogue is flat rows today, one per offer.
-- [ ] 13.6 Outside a seller's area, show his goods as **not deliverable with an
+      **The sellers half is done** (2026-09-08). Offers fold into products, so a
+      bag of cement three sellers stock is one card reading "from ₹365 · 3
+      sellers · compare prices", and its page lists every seller cheapest-first
+      with an Add each. Brand as a browsable level is still open and waits on
+      13.3 — whether brands become a list the client curates.
+      _This uncovered a mischarge, not a layout problem._ Checkout reconciled
+      the basket by product code, and a map keyed that way keeps only the last
+      offer per product — so a buyer picking the ₹365 cement would have been
+      billed ₹380 and the order placed against the wrong seller. Invisible
+      while every product had one seller; live the moment one had two.
+      Fixed by separating what had been collapsed: `id` is the product, what the
+      card and URL use; `offerId` is one seller's terms, what the basket holds
+      and checkout reconciles. A basket saved before the change has no offer id,
+      so its lines are dropped with a warning rather than billed to somebody who
+      never agreed to sell them.
+      _Verified against a real second seller in production, then every seeded
+      row removed._
+- [x] 13.6 Outside a seller's area, show his goods as **not deliverable with an
       enquiry**, rather than hiding them as the code does now. The enquiry is
       meant to reach a call centre; the footer number is invented, so route it
       to the support-ticket system that already exists until a real number is.
+      Done 2026-09-08, and wider than written: a product with **no offer at
+      all** gets the same treatment, which is most of the catalogue since the
+      research import. The offer became a `LEFT JOIN` with the
+      does-this-seller-reach-you test in its `ON` clause — in the `WHERE` it
+      would drop the row and take the product with it, which is the behaviour
+      being replaced. Cards read "Price on request" with a **Get a quote**
+      button carrying the product name into `/support`.
+      _Nothing priceless can reach checkout, and not by a check somebody has to
+      remember: a basket line names an offer and these have none. `addToCart`
+      takes a `BuyableSKU`, so the compiler refuses at the call site._
 
 ### Known gaps worth naming now
 

@@ -1,0 +1,2 @@
+ALTER TABLE "catalogue"."offers" ADD COLUMN "stock_qty" integer;--> statement-breakpoint
+ALTER TABLE "catalogue"."offers" ADD CONSTRAINT "offers_stock_qty_check" CHECK ("catalogue"."offers"."stock_qty" is null or "catalogue"."offers"."stock_qty" >= 0);

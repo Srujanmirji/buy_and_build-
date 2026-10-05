@@ -1,13 +1,22 @@
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNotNull, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { offers, skus } from '../catalogue/catalogue.schema.js';
+import { categories, offers, skus } from '../catalogue/catalogue.schema.js';
 import {
+  sellerApplicationDocuments,
   sellerApplications,
   sellerPincodes,
   sellers,
   users,
 } from '../identity/identity.schema.js';
+
+export interface SellerProductFilter {
+  q: string;
+  category: string | null;
+  mineOnly: boolean;
+  page: number;
+  limit: number;
+}
 
 export interface NewSellerApplication {
   userId: string;
@@ -92,6 +101,106 @@ export class SellerRepository {
       .limit(1);
 
     return row ?? null;
+  }
+
+  async listDocuments(applicationId: string) {
+    return this.database
+      .select({
+        id: sellerApplicationDocuments.id,
+        kind: sellerApplicationDocuments.kind,
+        contentType: sellerApplicationDocuments.contentType,
+        sizeBytes: sellerApplicationDocuments.sizeBytes,
+        originalName: sellerApplicationDocuments.originalName,
+        uploadedAt: sellerApplicationDocuments.uploadedAt,
+      })
+      .from(sellerApplicationDocuments)
+      .where(eq(sellerApplicationDocuments.applicationId, applicationId))
+      .orderBy(asc(sellerApplicationDocuments.kind));
+  }
+
+  /**
+   * Saves a document, returning whatever it replaced.
+   *
+   * The caller needs the old storage key: uploading a second PAN card replaces
+   * the row, and without the key that came back the bytes would stay on disk
+   * forever with nothing pointing at them.
+   */
+  async saveDocument(input: {
+    applicationId: string;
+    kind: string;
+    storageKey: string;
+    contentType: string;
+    sizeBytes: number;
+    originalName: string;
+  }) {
+    return this.database.transaction(async (tx) => {
+      const [previous] = await tx
+        .select({ storageKey: sellerApplicationDocuments.storageKey })
+        .from(sellerApplicationDocuments)
+        .where(
+          and(
+            eq(sellerApplicationDocuments.applicationId, input.applicationId),
+            eq(sellerApplicationDocuments.kind, input.kind),
+          ),
+        )
+        .limit(1);
+
+      const [row] = await tx
+        .insert(sellerApplicationDocuments)
+        .values(input)
+        .onConflictDoUpdate({
+          target: [sellerApplicationDocuments.applicationId, sellerApplicationDocuments.kind],
+          set: {
+            storageKey: input.storageKey,
+            contentType: input.contentType,
+            sizeBytes: input.sizeBytes,
+            originalName: input.originalName,
+            uploadedAt: sql`now()`,
+          },
+        })
+        .returning({
+          id: sellerApplicationDocuments.id,
+          kind: sellerApplicationDocuments.kind,
+          contentType: sellerApplicationDocuments.contentType,
+          sizeBytes: sellerApplicationDocuments.sizeBytes,
+          originalName: sellerApplicationDocuments.originalName,
+          uploadedAt: sellerApplicationDocuments.uploadedAt,
+        });
+
+      return { document: row, replacedKey: previous?.storageKey ?? null };
+    });
+  }
+
+  /** The row plus its application, so the caller can decide who may see it. */
+  async findDocument(id: string) {
+    const [row] = await this.database
+      .select({
+        id: sellerApplicationDocuments.id,
+        applicationId: sellerApplicationDocuments.applicationId,
+        kind: sellerApplicationDocuments.kind,
+        storageKey: sellerApplicationDocuments.storageKey,
+        contentType: sellerApplicationDocuments.contentType,
+        originalName: sellerApplicationDocuments.originalName,
+        ownerId: sellerApplications.userId,
+      })
+      .from(sellerApplicationDocuments)
+      .innerJoin(
+        sellerApplications,
+        eq(sellerApplications.id, sellerApplicationDocuments.applicationId),
+      )
+      .where(eq(sellerApplicationDocuments.id, id))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  async removeDocument(id: string) {
+    const [row] = await this.database
+      .delete(sellerApplicationDocuments)
+      .where(eq(sellerApplicationDocuments.id, id))
+      .returning({ storageKey: sellerApplicationDocuments.storageKey });
+
+    return row?.storageKey ?? null;
   }
 
   /**
@@ -238,6 +347,8 @@ export class SellerRepository {
     pricePaise: number;
     mrpPaise: number | null;
     inStock: boolean;
+    /** Null when this seller does not count units. */
+    stockQty: number | null;
     minOrderQty: number;
     isActive: boolean;
   }) {
@@ -249,6 +360,7 @@ export class SellerRepository {
         pricePaise: BigInt(input.pricePaise),
         mrpPaise: input.mrpPaise === null ? null : BigInt(input.mrpPaise),
         inStock: input.inStock,
+        stockQty: input.stockQty,
         minOrderQty: input.minOrderQty,
         isActive: input.isActive,
       })
@@ -258,12 +370,13 @@ export class SellerRepository {
           pricePaise: BigInt(input.pricePaise),
           mrpPaise: input.mrpPaise === null ? null : BigInt(input.mrpPaise),
           inStock: input.inStock,
+          stockQty: input.stockQty,
           minOrderQty: input.minOrderQty,
           isActive: input.isActive,
           updatedAt: new Date(),
         },
       })
-      .returning({ id: offers.id, skuId: offers.skuId });
+      .returning({ id: offers.id, skuId: offers.skuId, stockQty: offers.stockQty });
 
     return row ?? null;
   }
@@ -275,21 +388,77 @@ export class SellerRepository {
    * product nobody stocks yet — which is precisely the product a new seller
    * most wants to be the first to sell.
    */
-  async listProducts() {
-    return this.database
-      .select({
-        id: skus.id,
-        skuCode: skus.skuCode,
-        name: skus.name,
-        category: skus.category,
-        brand: skus.brand,
-        specification: skus.specification,
-        unit: skus.unit,
-        gstRateBp: skus.gstRateBp,
-      })
-      .from(skus)
-      .where(eq(skus.isActive, true))
-      .orderBy(skus.category, skus.skuCode);
+  async listProducts(sellerId: string, filter: SellerProductFilter) {
+    /**
+     * This seller's own offer on each product, if he has one.
+     *
+     * A left join scoped to him, so a product priced by four other sellers
+     * still comes back once, unpriced, from his point of view. Joining on the
+     * product alone would repeat it per rival and show him somebody else's
+     * price as his own.
+     */
+    const mine = and(eq(offers.skuId, skus.id), eq(offers.sellerId, sellerId));
+
+    const conditions: SQL[] = [eq(skus.isActive, true)];
+    if (filter.q !== '') {
+      const term = `%${filter.q}%`;
+      // Non-null by construction — `or` of three definite conditions.
+      conditions.push(
+        or(ilike(skus.name, term), ilike(skus.brand, term), ilike(skus.skuCode, term)) as SQL,
+      );
+    }
+    if (filter.category !== null) conditions.push(eq(skus.category, filter.category));
+    // "What did I list last week" — the question a returning seller actually
+    // has, and the one six hundred rows makes unanswerable.
+    if (filter.mineOnly) conditions.push(isNotNull(offers.id));
+
+    const where = and(...conditions);
+
+    const [items, [totals], [ownCount]] = await Promise.all([
+      this.database
+        .select({
+          id: skus.id,
+          skuCode: skus.skuCode,
+          name: skus.name,
+          category: skus.category,
+          categoryName: categories.name,
+          brand: skus.brand,
+          specification: skus.specification,
+          unit: skus.unit,
+          gstRateBp: skus.gstRateBp,
+          myOfferId: offers.id,
+          myPricePaise: offers.pricePaise,
+          myInStock: offers.inStock,
+          myStockQty: offers.stockQty,
+        })
+        .from(skus)
+        .innerJoin(categories, eq(categories.slug, skus.category))
+        .leftJoin(offers, mine)
+        .where(where)
+        // What he already sells first: a seller opening this is usually
+        // checking or correcting, not browsing.
+        // What he already sells first. Written out rather than `desc(offers.id)`
+        // because Postgres sorts NULLs first on a descending order, which would
+        // have put every product he does not sell at the top.
+        .orderBy(sql`(${offers.id} is not null) desc`, asc(skus.category), asc(skus.skuCode))
+        .limit(filter.limit)
+        .offset((filter.page - 1) * filter.limit),
+      this.database
+        .select({ total: count() })
+        .from(skus)
+        .leftJoin(offers, mine)
+        .where(where),
+      this.database
+        .select({ total: count() })
+        .from(offers)
+        .where(and(eq(offers.sellerId, sellerId), eq(offers.isActive, true))),
+    ]);
+
+    return {
+      items,
+      total: totals?.total ?? 0,
+      myOfferCount: ownCount?.total ?? 0,
+    };
   }
 
   /** Products that exist to be sold. A seller prices these, never invents one. */

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Input } from '@buybuild/ui/Input';
 import { Button } from '@buybuild/ui/Button';
 import type { SellerBusinessForm } from '../../types';
-import { DocumentsNotAccepted } from '../DocumentsNotAccepted';
+import { DocumentUpload } from '../DocumentUpload';
 
 interface BusinessStepProps {
   initialData?: SellerBusinessForm;
@@ -216,7 +216,12 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
           </div>
         </div>
 
-        <DocumentsNotAccepted documents={['GST registration certificate', 'Business registration proof']} />
+        <DocumentUpload
+          kinds={[
+            { kind: 'gst_certificate', label: 'GST registration certificate' },
+            { kind: 'business_proof', label: 'Business registration proof' },
+          ]}
+        />
       </div>
 
       <div className="flex items-center justify-between pt-6 border-t border-slate-200">

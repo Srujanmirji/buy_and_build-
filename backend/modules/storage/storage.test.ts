@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { mkdtemp, readFile, writeFile, mkdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+import { StorageService } from './storage.service.js';
+
+const PNG = Buffer.from('89504e470d0a1a0a', 'hex');
+
+async function build() {
+  const root = await mkdtemp(path.join(tmpdir(), 'bnb-storage-'));
+  return { storage: new StorageService(root), root };
+}
+
+test('a saved file comes back with the bytes that went in', async () => {
+  const { storage, root } = await build();
+
+  const saved = await storage.save('deliveries', PNG, 'image/png');
+  const onDisk = await readFile(path.join(root, saved.key));
+
+  assert.deepEqual(onDisk, PNG);
+  assert.equal(saved.contentType, 'image/png');
+  assert.equal(saved.sizeBytes, PNG.length);
+});
+
+test('the key names its folder, so a KYC document is never among the photos', async () => {
+  const { storage } = await build();
+
+  const kyc = await storage.save('kyc', PNG, 'image/png');
+
+  assert.match(kyc.key, /^kyc\//);
+});
+
+test('two saves of identical bytes do not collide', async () => {
+  // Named by content rather than at random, a driver photographing the same
+  // wall twice would overwrite the first delivery's evidence.
+  const { storage } = await build();
+
+  const first = await storage.save('deliveries', PNG, 'image/png');
+  const second = await storage.save('deliveries', PNG, 'image/png');
+
+  assert.notEqual(first.key, second.key);
+});
+
+test('an SVG is refused — it is a script container, not an image', async () => {
+  // Served from our own origin it could read a logged-in admin's session.
+  const { storage } = await build();
+
+  await assert.rejects(
+    () => storage.save('products', Buffer.from('<svg onload="fetch(1)"/>'), 'image/svg+xml'),
+    /cannot be stored/i,
+  );
+});
+
+test('a file over 8MB is refused rather than filling the disk', async () => {
+  const { storage } = await build();
+
+  await assert.rejects(
+    () => storage.save('deliveries', Buffer.alloc(9 * 1024 * 1024), 'image/jpeg'),
+    /limit is 8MB/i,
+  );
+});
+
+test('an empty file is refused', async () => {
+  const { storage } = await build();
+
+  await assert.rejects(() => storage.save('kyc', Buffer.alloc(0), 'application/pdf'), /empty/i);
+});
+
+test('a charset on the content type does not defeat the allowlist', async () => {
+  const { storage } = await build();
+
+  const saved = await storage.save('kyc', PNG, 'image/png; charset=binary');
+
+  assert.equal(saved.contentType, 'image/png');
+});
+
+test('a key climbing out of the root is refused, not followed', async () => {
+  // The oldest way to read a file that is none of the caller's business.
+  const { storage, root } = await build();
+  await writeFile(path.join(root, '..', 'bnb-secret.txt'), 'private');
+
+  for (const key of [
+    '../bnb-secret.txt',
+    'kyc/../../bnb-secret.txt',
+    '/etc/passwd',
+    'kyc/%2e%2e/x.png',
+    'deliveries/not-a-uuid.png',
+    'nowhere/11111111-1111-1111-1111-111111111111.png',
+  ]) {
+    await assert.rejects(() => storage.read(key), /not a file reference/i, `allowed: ${key}`);
+  }
+});
+
+test('reading something that was never there says so', async () => {
+  const { storage } = await build();
+
+  await assert.rejects(
+    () => storage.read('kyc/11111111-1111-1111-1111-111111111111.pdf'),
+    /not here/i,
+  );
+});
+
+test('a directory shaped like a key is not served as a file', async () => {
+  const { storage, root } = await build();
+  const key = 'products/22222222-2222-2222-2222-222222222222.png';
+  await mkdir(path.join(root, key), { recursive: true });
+
+  await assert.rejects(() => storage.read(key), /not here/i);
+});
+
+test('removing takes the file off disk', async () => {
+  const { storage } = await build();
+  const saved = await storage.save('deliveries', PNG, 'image/png');
+
+  await storage.remove(saved.key);
+
+  await assert.rejects(() => storage.read(saved.key), /not here/i);
+});
+
+test('removing something already gone is not an error', async () => {
+  // The caller wanted it gone and it is gone.
+  const { storage } = await build();
+
+  await storage.remove('kyc/33333333-3333-3333-3333-333333333333.pdf');
+});
+
+test('remove will not delete outside the root either', async () => {
+  const { storage } = await build();
+
+  await assert.rejects(() => storage.remove('../../etc/passwd'), /not a file reference/i);
+});

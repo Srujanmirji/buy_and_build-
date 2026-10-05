@@ -88,7 +88,10 @@ export type UserProfile = {
     phone: string;
     fullName?: string | null;
     email?: string | null;
-    role: 'buyer' | 'agent' | 'admin';
+    /**
+     * The account role. `agent` is a referral agent, not a delivery one — delivery staff are `driver`.
+     */
+    role: 'buyer' | 'agent' | 'admin' | 'driver';
     buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker' | null;
     city?: string | null;
     pincode?: string | null;
@@ -424,6 +427,21 @@ export type SupportTicket = {
     createdAt: string;
 };
 
+/**
+ * One scan behind a seller application. Metadata only — the bytes live in storage and come back through the admin file endpoint.
+ */
+export type ApplicationDocument = {
+    id: string;
+    kind: 'aadhaar' | 'pan' | 'address_proof' | 'gst_certificate' | 'business_proof' | 'bank_proof';
+    contentType: string;
+    sizeBytes: number;
+    /**
+     * What the applicant called the file. Never used to build a path.
+     */
+    originalName: string;
+    uploadedAt: string;
+};
+
 export type SellerApplicationStatus = {
     referenceNumber: string;
     status: string;
@@ -460,7 +478,7 @@ export type AdminUser = {
     id: string;
     phone: string;
     fullName: string | null;
-    role: 'buyer' | 'agent' | 'admin';
+    role: 'buyer' | 'agent' | 'admin' | 'driver';
     city: string | null;
     isOnboarded: boolean;
     disabledAt: string | null;
@@ -623,15 +641,18 @@ export type PlaceSuggestion = Place & {
     label: string;
 };
 
+/**
+ * A product as a buyer sees it. When `offerId` is null nobody is selling it to this pincode yet: there is no price, it cannot be added to a basket, and the only honest action is an enquiry.
+ */
 export type Sku = {
     /**
      * The product. Several sellers may offer the same one.
      */
     id: string;
     /**
-     * One seller's terms for this product. This is what an order names, because the product alone does not say whose price was agreed to.
+     * One seller's terms for this product. This is what an order names, because the product alone does not say whose price was agreed to. **Null means nobody sells it here yet** — an enquiry, not a purchase. Nothing without one can reach a basket, because a basket addresses offers rather than products.
      */
-    offerId: string;
+    offerId: string | null;
     /**
      * Null for the platform's own stock.
      */
@@ -650,20 +671,33 @@ export type Sku = {
      * What to show a person, e.g. "Cement & binders".
      */
     categoryName: string;
+    /**
+     * The brand's slug. Not a fixed set — the admin maintains the brand list, so a client must not switch on these values.
+     */
     brand: string;
+    /**
+     * What to show a person, e.g. "UltraTech".
+     */
+    brandName: string;
     specification: string;
     /**
-     * Integer paise. What the server will charge.
+     * Integer paise. What the server will charge. Null when `offerId` is null — no seller has named a price, so the client must show an enquiry rather than a number of its own.
      */
-    pricePaise: number;
+    pricePaise: number | null;
     mrpPaise?: number | null;
     unit: string;
     /**
      * GST in basis points — 1800 is 18%. Varies by category.
      */
     gstRateBp: number;
-    inStock: boolean;
-    minOrderQty: number;
+    /**
+     * Null with no offer — nobody holds stock of it here.
+     */
+    inStock: boolean | null;
+    /**
+     * Null with no offer — no seller has set a minimum.
+     */
+    minOrderQty: number | null;
     imageUrl?: string | null;
     badge?: string | null;
     deliveryTime?: string | null;
@@ -722,6 +756,184 @@ export type Category = {
     name: string;
     sortOrder: number;
     isActive: boolean;
+};
+
+/**
+ * Exactly one of `category` or `ids`. Both absent would mean the whole catalogue, which is not an operation this offers.
+ */
+export type SetGstRequest = {
+    /**
+     * Basis points. 2800 is 28%.
+     */
+    gstRateBp: number;
+    /**
+     * Every product in this category slug.
+     */
+    category?: string;
+    ids?: Array<string>;
+};
+
+/**
+ * One page of products a seller may price. Paged on the server because the catalogue went from twelve products to six hundred in one import, and a seller scrolling for his three is a seller who lists nothing.
+ */
+export type SellerProductPage = {
+    items: Array<SellerProduct>;
+    /**
+     * Matching this filter, not the catalogue overall.
+     */
+    total: number;
+    page: number;
+    limit: number;
+    /**
+     * How many products this seller prices in total, across the catalogue rather than this page.
+     */
+    myOfferCount: number;
+};
+
+/**
+ * A product, and what this seller already charges for it.
+ */
+export type SellerProduct = {
+    id: string;
+    skuCode: string;
+    name: string;
+    category: string;
+    categoryName?: string;
+    brand: string;
+    specification?: string;
+    unit: string;
+    /**
+     * The platform's rate for these goods. A seller cannot undercut a rival by declaring a lower tax.
+     */
+    gstRateBp: number;
+    /**
+     * Null when this seller does not price it yet.
+     */
+    myOfferId?: string | null;
+    /**
+     * What this seller charges. Null when there is no offer.
+     */
+    myPricePaise?: number | null;
+    /**
+     * Null when there is no offer.
+     */
+    myInStock?: boolean | null;
+    /**
+     * Units this seller has. Null both when there is no offer and when he does not count — the row shows the offer either way.
+     */
+    myStockQty?: number | null;
+};
+
+export type AdminBrand = {
+    /**
+     * Permanent once products carry it. Also what a brand URL uses.
+     */
+    slug: string;
+    name: string;
+    sortOrder: number;
+    isActive: boolean;
+    /**
+     * How many products carry this brand. A brand on one product beside the same brand on sixteen is almost always a spelling to fold.
+     */
+    productCount: number;
+};
+
+export type SaveBrandRequest = {
+    slug: string;
+    name: string;
+    sortOrder?: number;
+    isActive?: boolean;
+};
+
+export type MergeBrandsRequest = {
+    /**
+     * The duplicate. Deleted once its products have moved.
+     */
+    from: string;
+    /**
+     * The brand to keep.
+     */
+    into: string;
+};
+
+export type PayoutSettings = {
+    /**
+     * Days from **delivery** until the seller's share may leave. Measured from delivery rather than payment: on a five-day delivery a hold counted from payment would expire before the customer had the goods. Zero means release on delivery.
+     */
+    holdDays: number;
+};
+
+/**
+ * All amounts are integer paise.
+ */
+export type SellerBalance = {
+    sellerId: string;
+    sellerName: string;
+    /**
+     * Paid for, not yet delivered. The clock has not started.
+     */
+    awaitingDeliveryPaise: number;
+    /**
+     * Delivered, still inside the damage window.
+     */
+    heldPaise: number;
+    /**
+     * The window has closed. This may be sent.
+     */
+    releasablePaise: number;
+    /**
+     * Already sent, as a positive number.
+     */
+    paidOutPaise: number;
+    /**
+     * Corrections made by hand. Either sign.
+     */
+    adjustmentPaise: number;
+    /**
+     * Payable right now — releasable, less paid out, plus corrections.
+     */
+    owedNowPaise: number;
+};
+
+export type PayoutDue = {
+    orderCode: string;
+    sellerId: string;
+    sellerName: string;
+    /**
+     * The seller's share
+     */
+    amountPaise: number;
+    /**
+     * What the customer paid.
+     */
+    grossPaise: number;
+    /**
+     * What the platform kept.
+     */
+    commissionPaise: number;
+    deliveredAt?: string | null;
+    releaseAt?: string | null;
+};
+
+/**
+ * One page of products, with the totals the screen needs to say what it is showing.
+ */
+export type AdminProductPage = {
+    items: Array<AdminProduct>;
+    /**
+     * Matching this filter, not in the catalogue overall.
+     */
+    total: number;
+    page: number;
+    limit: number;
+    /**
+     * Across the whole catalogue, not this page — the badge has to say how much work is left, not how much is on screen.
+     */
+    needsBrandCount: number;
+    /**
+     * Across the whole catalogue. Products still on the unconfirmed 18% default.
+     */
+    needsGstCount: number;
 };
 
 /**
@@ -838,6 +1050,10 @@ export type SellerOffer = {
     pricePaise: number;
     mrpPaise?: number | null;
     inStock: boolean;
+    /**
+     * Null when this seller does not count units.
+     */
+    stockQty?: number | null;
     minOrderQty: number;
     isActive: boolean;
 };
@@ -856,6 +1072,10 @@ export type SaveOfferRequest = {
      */
     mrpPaise?: number | null;
     inStock?: boolean;
+    /**
+     * How many units you have. Leave it out if you do not count — a fabricator making to order has no meaningful number, and the plain in-stock switch says what he needs to say. Where it is set it comes down when a customer **pays**, so an abandoned basket costs you nothing. Counting to zero marks the offer out of stock.
+     */
+    stockQty?: number | null;
     minOrderQty?: number;
     isActive?: boolean;
 };
@@ -1932,6 +2152,105 @@ export type GetMySellerApplicationResponses = {
 
 export type GetMySellerApplicationResponse = GetMySellerApplicationResponses[keyof GetMySellerApplicationResponses];
 
+export type ListMyApplicationDocumentsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/seller/applications/documents';
+};
+
+export type ListMyApplicationDocumentsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ListMyApplicationDocumentsError = ListMyApplicationDocumentsErrors[keyof ListMyApplicationDocumentsErrors];
+
+export type ListMyApplicationDocumentsResponses = {
+    /**
+     * What has been uploaded so far
+     */
+    200: Array<ApplicationDocument>;
+};
+
+export type ListMyApplicationDocumentsResponse = ListMyApplicationDocumentsResponses[keyof ListMyApplicationDocumentsResponses];
+
+export type UploadApplicationDocumentData = {
+    /**
+     * The file itself, as the raw body, with a matching Content-Type.
+     */
+    body: Blob | File;
+    path: {
+        kind: 'aadhaar' | 'pan' | 'address_proof' | 'gst_certificate' | 'business_proof' | 'bank_proof';
+    };
+    query?: {
+        /**
+         * The file's name on the applicant's machine, shown to the reviewer.
+         */
+        name?: string;
+    };
+    url: '/v1/seller/applications/documents/{kind}';
+};
+
+export type UploadApplicationDocumentErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The application is being reviewed, or is already approved
+     */
+    409: Problem;
+};
+
+export type UploadApplicationDocumentError = UploadApplicationDocumentErrors[keyof UploadApplicationDocumentErrors];
+
+export type UploadApplicationDocumentResponses = {
+    /**
+     * The stored document
+     */
+    200: ApplicationDocument;
+};
+
+export type UploadApplicationDocumentResponse = UploadApplicationDocumentResponses[keyof UploadApplicationDocumentResponses];
+
+export type RemoveApplicationDocumentData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/seller/applications/documents/{id}';
+};
+
+export type RemoveApplicationDocumentErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type RemoveApplicationDocumentError = RemoveApplicationDocumentErrors[keyof RemoveApplicationDocumentErrors];
+
+export type RemoveApplicationDocumentResponses = {
+    /**
+     * Gone, along with the file behind it
+     */
+    204: void;
+};
+
+export type RemoveApplicationDocumentResponse = RemoveApplicationDocumentResponses[keyof RemoveApplicationDocumentResponses];
+
 export type ListDeliveryWorkData = {
     body?: never;
     path?: never;
@@ -2078,7 +2397,22 @@ export type GetSellerWorkspaceResponse = GetSellerWorkspaceResponses[keyof GetSe
 export type ListProductsForSellerData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Matches name, brand or product code, case-insensitively.
+         */
+        q?: string;
+        /**
+         * A category slug. Omit for all categories.
+         */
+        category?: string;
+        /**
+         * Only products this seller already prices. A seller checking what he listed last week should not have to search six hundred rows for it.
+         */
+        mine?: boolean;
+        page?: number;
+        limit?: number;
+    };
     url: '/v1/seller/products';
 };
 
@@ -2097,9 +2431,9 @@ export type ListProductsForSellerError = ListProductsForSellerErrors[keyof ListP
 
 export type ListProductsForSellerResponses = {
     /**
-     * Every active product.
+     * One page of products, and this seller's own count.
      */
-    200: Array<CatalogueProduct>;
+    200: SellerProductPage;
 };
 
 export type ListProductsForSellerResponse = ListProductsForSellerResponses[keyof ListProductsForSellerResponses];
@@ -2234,6 +2568,231 @@ export type ListCategoriesResponses = {
 
 export type ListCategoriesResponse = ListCategoriesResponses[keyof ListCategoriesResponses];
 
+export type ListBrandsForAdminData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/brands';
+};
+
+export type ListBrandsForAdminErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListBrandsForAdminError = ListBrandsForAdminErrors[keyof ListBrandsForAdminErrors];
+
+export type ListBrandsForAdminResponses = {
+    /**
+     * Every brand.
+     */
+    200: Array<AdminBrand>;
+};
+
+export type ListBrandsForAdminResponse = ListBrandsForAdminResponses[keyof ListBrandsForAdminResponses];
+
+export type SaveBrandData = {
+    body: SaveBrandRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/brands';
+};
+
+export type SaveBrandErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SaveBrandError = SaveBrandErrors[keyof SaveBrandErrors];
+
+export type SaveBrandResponses = {
+    /**
+     * The saved brand.
+     */
+    200: AdminBrand;
+};
+
+export type SaveBrandResponse = SaveBrandResponses[keyof SaveBrandResponses];
+
+export type MergeBrandsData = {
+    body: MergeBrandsRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/brands/merge';
+};
+
+export type MergeBrandsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type MergeBrandsError = MergeBrandsErrors[keyof MergeBrandsErrors];
+
+export type MergeBrandsResponses = {
+    /**
+     * How many products moved, and what they now carry.
+     */
+    200: {
+        moved: number;
+        into: string;
+    };
+};
+
+export type MergeBrandsResponse = MergeBrandsResponses[keyof MergeBrandsResponses];
+
+export type SetGstForProductsData = {
+    body: SetGstRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/products/gst';
+};
+
+export type SetGstForProductsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SetGstForProductsError = SetGstForProductsErrors[keyof SetGstForProductsErrors];
+
+export type SetGstForProductsResponses = {
+    /**
+     * How many products changed.
+     */
+    200: {
+        updated: number;
+    };
+};
+
+export type SetGstForProductsResponse = SetGstForProductsResponses[keyof SetGstForProductsResponses];
+
+export type GetPayoutSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/payouts/settings';
+};
+
+export type GetPayoutSettingsErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type GetPayoutSettingsError = GetPayoutSettingsErrors[keyof GetPayoutSettingsErrors];
+
+export type GetPayoutSettingsResponses = {
+    /**
+     * The hold period.
+     */
+    200: PayoutSettings;
+};
+
+export type GetPayoutSettingsResponse = GetPayoutSettingsResponses[keyof GetPayoutSettingsResponses];
+
+export type SetPayoutHoldDaysData = {
+    body: PayoutSettings;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/payouts/settings';
+};
+
+export type SetPayoutHoldDaysErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SetPayoutHoldDaysError = SetPayoutHoldDaysErrors[keyof SetPayoutHoldDaysErrors];
+
+export type SetPayoutHoldDaysResponses = {
+    /**
+     * The saved hold period.
+     */
+    200: PayoutSettings;
+};
+
+export type SetPayoutHoldDaysResponse = SetPayoutHoldDaysResponses[keyof SetPayoutHoldDaysResponses];
+
+export type ListSellerBalancesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/payouts/balances';
+};
+
+export type ListSellerBalancesErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListSellerBalancesError = ListSellerBalancesErrors[keyof ListSellerBalancesErrors];
+
+export type ListSellerBalancesResponses = {
+    /**
+     * One row per seller who has ever sold anything.
+     */
+    200: Array<SellerBalance>;
+};
+
+export type ListSellerBalancesResponse = ListSellerBalancesResponses[keyof ListSellerBalancesResponses];
+
+export type ListPayoutsDueData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/payouts/due';
+};
+
+export type ListPayoutsDueErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListPayoutsDueError = ListPayoutsDueErrors[keyof ListPayoutsDueErrors];
+
+export type ListPayoutsDueResponses = {
+    /**
+     * Orders past their release date.
+     */
+    200: Array<PayoutDue>;
+};
+
+export type ListPayoutsDueResponse = ListPayoutsDueResponses[keyof ListPayoutsDueResponses];
+
 export type ListCategoriesForAdminData = {
     body?: never;
     path?: never;
@@ -2299,7 +2858,23 @@ export type SaveCategoryResponse = SaveCategoryResponses[keyof SaveCategoryRespo
 export type ListProductsForAdminData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Matches name, brand or product code, case-insensitively.
+         */
+        q?: string;
+        /**
+         * A category slug. Omit for all categories.
+         */
+        category?: string;
+        status?: 'all' | 'active' | 'retired';
+        /**
+         * Products missing something a person has to supply. `brand` is the ones whose brand is still the `Unbranded` placeholder; `gst` is the ones sitting on the 18% default nobody has confirmed.
+         */
+        needs?: 'brand' | 'gst';
+        page?: number;
+        limit?: number;
+    };
     url: '/v1/admin/products';
 };
 
@@ -2314,9 +2889,9 @@ export type ListProductsForAdminError = ListProductsForAdminErrors[keyof ListPro
 
 export type ListProductsForAdminResponses = {
     /**
-     * Every product.
+     * One page of products, and how many match in total.
      */
-    200: Array<AdminProduct>;
+    200: AdminProductPage;
 };
 
 export type ListProductsForAdminResponse = ListProductsForAdminResponses[keyof ListProductsForAdminResponses];
@@ -2542,6 +3117,72 @@ export type ListSellerApplicationsResponses = {
 };
 
 export type ListSellerApplicationsResponse = ListSellerApplicationsResponses[keyof ListSellerApplicationsResponses];
+
+export type ListApplicationDocumentsForReviewData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/seller-applications/{id}/documents';
+};
+
+export type ListApplicationDocumentsForReviewErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListApplicationDocumentsForReviewError = ListApplicationDocumentsForReviewErrors[keyof ListApplicationDocumentsForReviewErrors];
+
+export type ListApplicationDocumentsForReviewResponses = {
+    /**
+     * The documents, metadata only
+     */
+    200: Array<ApplicationDocument>;
+};
+
+export type ListApplicationDocumentsForReviewResponse = ListApplicationDocumentsForReviewResponses[keyof ListApplicationDocumentsForReviewResponses];
+
+export type ReadApplicationDocumentData = {
+    body?: never;
+    path: {
+        documentId: string;
+    };
+    query?: never;
+    url: '/v1/admin/seller-applications/documents/{documentId}/file';
+};
+
+export type ReadApplicationDocumentErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ReadApplicationDocumentError = ReadApplicationDocumentErrors[keyof ReadApplicationDocumentErrors];
+
+export type ReadApplicationDocumentResponses = {
+    /**
+     * The file
+     */
+    200: Blob | File;
+};
+
+export type ReadApplicationDocumentResponse = ReadApplicationDocumentResponses[keyof ReadApplicationDocumentResponses];
 
 export type ReviewSellerApplicationData = {
     body: {

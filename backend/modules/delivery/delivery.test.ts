@@ -12,7 +12,7 @@ function buildService(order: Record<string, unknown> | null = {
   paymentStatus: 'paid',
   driverId: 'driver-1',
   deliveryCode: '123456',
-}) {
+}, holdDays = 3) {
   let dispatched: Record<string, unknown> | undefined;
   let delivered: Record<string, unknown> | undefined;
 
@@ -31,15 +31,23 @@ function buildService(order: Record<string, unknown> | null = {
       dispatched = { orderCode, driverId, deliveryCode };
       return { orderCode, deliveryCode };
     },
-    async deliver(orderCode: string, driverId: string, confirmation: string) {
+    async deliver(
+      orderCode: string,
+      driverId: string,
+      confirmation: string,
+      holdDays: number,
+    ) {
       if (order?.driverId !== driverId || order.status !== 'dispatched') return null;
-      delivered = { orderCode, driverId, confirmation };
+      delivered = { orderCode, driverId, confirmation, holdDays };
       return { orderCode, deliveredAt: new Date(), deliveryConfirmation: confirmation };
     },
   };
 
+  // The hold period as the settings row would answer it.
+  const payouts = { holdDays: async () => holdDays };
+
   return {
-    service: new DeliveryService(repository as never),
+    service: new DeliveryService(repository as never, payouts),
     dispatched: () => dispatched,
     delivered: () => delivered,
   };
@@ -189,4 +197,30 @@ test('an admin can act as a driver, for the times nobody else can', async () => 
   await service.deliver({ id: 'admin-1', role: 'admin' }, 'BNB-1', { customerAbsent: true });
 
   assert.equal(delivered()?.confirmation, 'photo');
+});
+
+
+test('delivering starts the seller\'s payment clock, from the setting in force', async () => {
+  // The clock starts at delivery, not at payment. On a five-day delivery a
+  // hold measured from payment would expire before the customer had the goods,
+  // and the window would protect nobody.
+  const { service, delivered } = buildService(undefined, 2);
+
+  await service.deliver({ id: 'driver-1', role: 'driver' }, 'BNB-1', {
+    deliveryCode: '123456',
+  });
+
+  assert.equal(delivered()?.holdDays, 2);
+});
+
+test('the hold period is read per delivery, not captured once at boot', async () => {
+  // The client had not decided between two days and three. Changing the
+  // setting has to reach the next delivery without a deploy or a restart.
+  const { service, delivered } = buildService(undefined, 7);
+
+  await service.deliver({ id: 'driver-1', role: 'driver' }, 'BNB-1', {
+    deliveryCode: '123456',
+  });
+
+  assert.equal(delivered()?.holdDays, 7);
 });

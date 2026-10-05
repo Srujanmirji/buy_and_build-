@@ -1,5 +1,71 @@
-import { useState } from 'react';
-import type { SellerApplicationReview } from '@buybuild/contracts/types';
+import { useEffect, useState } from 'react';
+import type { ApplicationDocument, SellerApplicationReview } from '@buybuild/contracts/types';
+import { fetchApplicationDocuments } from '../admin.client';
+
+/**
+ * The scans behind this application, and the only way to open one.
+ *
+ * Fetched per card rather than with the queue: a reviewer opens a handful of
+ * these a day, and pulling every document for every pending application to
+ * render a list nobody has scrolled to is work for nothing.
+ *
+ * The links go to an admin-only endpoint that streams the file. Nothing here
+ * holds the bytes — an Aadhaar card sitting in a React state tree is a copy
+ * nobody decided to make.
+ */
+function ApplicationDocuments({ applicationId }: { applicationId: string }) {
+  const [documents, setDocuments] = useState<ApplicationDocument[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    fetchApplicationDocuments(applicationId)
+      .then((rows) => isCurrent && setDocuments(rows))
+      .catch(() => isCurrent && setFailed(true));
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [applicationId]);
+
+  if (failed) {
+    return (
+      <p role="alert" className="text-[11px] font-bold text-rose-700 mt-1.5">
+        Could not load the documents for this application.
+      </p>
+    );
+  }
+
+  if (documents === null) {
+    return <p className="text-[11px] text-slate-400 font-medium mt-1.5">Loading documents…</p>;
+  }
+
+  if (documents.length === 0) {
+    return (
+      <p className="text-[11px] text-amber-700 font-bold mt-1.5" data-testid="no-documents">
+        No documents uploaded — this cannot be verified yet.
+      </p>
+    );
+  }
+
+  return (
+    <ul className="flex flex-wrap gap-2 mt-2" data-testid="application-documents">
+      {documents.map((document) => (
+        <li key={document.id}>
+          <a
+            href={`/v1/admin/seller-applications/documents/${document.id}/file`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-200 px-2.5 text-[11px] font-bold text-slate-700 underline"
+          >
+            {DOCUMENT_LABELS[document.kind] ?? document.kind}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 interface SellerApplicationCardProps {
   application: SellerApplicationReview;
@@ -24,6 +90,16 @@ const DECIDED: Record<string, string> = {
   approved: 'bg-emerald-50 text-emerald-800 border-emerald-200',
   rejected: 'bg-rose-50 text-rose-800 border-rose-200',
   more_info_required: 'bg-amber-50 text-amber-900 border-amber-200',
+};
+
+/** The wizard's own wording, so a reviewer sees what the applicant was asked for. */
+const DOCUMENT_LABELS: Record<string, string> = {
+  aadhaar: 'Aadhaar card',
+  pan: 'PAN card',
+  address_proof: 'Address proof',
+  gst_certificate: 'GST certificate',
+  business_proof: 'Business proof',
+  bank_proof: 'Cancelled cheque',
 };
 
 export function SellerApplicationCard({ application, onDecide }: SellerApplicationCardProps) {
@@ -79,9 +155,7 @@ export function SellerApplicationCard({ application, onDecide }: SellerApplicati
               ? ` · submitted ${new Date(application.submittedAt).toLocaleDateString('en-IN')}`
               : ''}
           </p>
-          <p className="text-[11px] text-slate-400 font-medium mt-1.5">
-            No documents — uploads are not stored yet, so this cannot be fully verified.
-          </p>
+          <ApplicationDocuments applicationId={application.id} />
         </div>
       </div>
 

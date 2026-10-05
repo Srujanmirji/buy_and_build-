@@ -1,4 +1,6 @@
+import { mkdir } from 'node:fs/promises';
 import pino from 'pino';
+import { StorageService } from '../modules/storage/storage.service.js';
 
 import { IdentityRepository } from '../modules/identity/identity.repository.js';
 import { createIdentityRouter } from '../modules/identity/identity.routes.js';
@@ -14,6 +16,8 @@ import { createEstateRouter } from '../modules/estate/estate.routes.js';
 import { createGeoRouter } from '../modules/geo/geo.routes.js';
 import { createAdminRouter } from '../modules/admin/admin.routes.js';
 import { DeliveryRepository } from '../modules/delivery/delivery.repository.js';
+import { PayoutsRepository } from '../modules/payouts/payouts.repository.js';
+import { PayoutsService } from '../modules/payouts/payouts.service.js';
 import { DeliveryService } from '../modules/delivery/delivery.service.js';
 import { createDeliveryRouter } from '../modules/delivery/delivery.routes.js';
 import { CatalogueRepository } from '../modules/catalogue/catalogue.repository.js';
@@ -70,6 +74,29 @@ if (useDevAuthBypass && process.env.NODE_ENV === 'production') {
   throw new Error('AUTH_DEV_BYPASS must never be set in production — it disables OTP verification');
 }
 
+/**
+ * Where uploaded files live — a directory, on a Railway volume in production.
+ *
+ * Required in production and defaulted locally, because a teammate cloning this
+ * repo should not have to configure storage before the server will boot. The
+ * directory is created at startup rather than on first upload: an unwritable
+ * volume should fail the deploy, not the first driver trying to prove he
+ * delivered something.
+ */
+const storageRoot = process.env.STORAGE_ROOT?.trim();
+
+if (!storageRoot && process.env.NODE_ENV === 'production') {
+  throw new Error('STORAGE_ROOT is required in production — it is the Railway volume mount path');
+}
+
+const storagePath = storageRoot || '.storage';
+
+await mkdir(storagePath, { recursive: true });
+
+const storage = new StorageService(storagePath);
+
+logger.info({ storagePath }, 'file storage ready');
+
 // Sending a code server-side needs a DLT-approved template registered with
 // MSG91. Absent until the client's DLT registration completes.
 const msg91TemplateId = process.env.MSG91_OTP_TEMPLATE_ID?.trim();
@@ -112,11 +139,15 @@ const estateRouter = createEstateRouter(
 );
 
 const geoRepository = new GeoRepository(database);
-const sellerService = new SellerService(new SellerRepository(database));
+const sellerService = new SellerService(new SellerRepository(database), storage);
 const supportService = new SupportService(new SupportRepository(database));
 const premiumService = new PremiumService(new PremiumRepository(database));
 
 const catalogueService = new CatalogueService(new CatalogueRepository(database));
+
+// Shared: delivery reads the hold period to stamp a release date, and the
+// admin console reads and sets it. One source, so they cannot disagree.
+const payoutsRepository = new PayoutsRepository(database);
 
 const ordersRouter = createOrdersRouter(
   new OrdersService(new OrdersRepository(database), geoRepository),
@@ -149,13 +180,14 @@ createApp(
     sellerService,
     supportService,
     catalogueService,
+    new PayoutsService(payoutsRepository),
   ),
   createPremiumRouter(premiumService, identityService),
   createRevealsRouter(new RevealsService(new RevealsRepository(database)), identityService),
   createSellerRouter(sellerService, identityService),
   createSupportRouter(supportService, identityService),
   createDeliveryRouter(
-    new DeliveryService(new DeliveryRepository(database)),
+    new DeliveryService(new DeliveryRepository(database), payoutsRepository),
     identityService,
   ),
 ).listen(

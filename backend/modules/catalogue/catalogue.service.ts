@@ -1,5 +1,5 @@
 import { BadRequestError, ConflictError, NotFoundError } from '../../src/http/app-error.js';
-import type { CatalogueRepository } from './catalogue.repository.js';
+import type { CatalogueRepository, ProductFilter } from './catalogue.repository.js';
 
 type Repository = Pick<
   CatalogueRepository,
@@ -7,10 +7,38 @@ type Repository = Pick<
   | 'findCategory'
   | 'listActiveCategories'
   | 'listAllCategories'
-  | 'listAllProducts'
+  | 'listBrands'
+  | 'findBrand'
+  | 'saveBrand'
+  | 'mergeBrands'
+  | 'listProducts'
+  | 'countProductsNeedingAttention'
+  | 'setGstForProducts'
   | 'saveCategory'
   | 'saveProduct'
 >;
+
+const MAX_PAGE_SIZE = 200;
+const DEFAULT_PAGE_SIZE = 50;
+
+/** A query string is whatever somebody typed. Nothing here trusts its shape. */
+function toFilter(query: Record<string, unknown>): ProductFilter {
+  const status = query.status;
+  const needs = query.needs;
+  const asPositiveInt = (value: unknown, fallback: number, max: number) => {
+    const n = Number.parseInt(String(value ?? ''), 10);
+    return Number.isInteger(n) && n >= 1 ? Math.min(n, max) : fallback;
+  };
+
+  return {
+    q: text(query.q).slice(0, 120),
+    category: text(query.category) === '' ? null : text(query.category),
+    status: status === 'active' || status === 'retired' ? status : 'all',
+    needs: needs === 'brand' || needs === 'gst' ? needs : null,
+    page: asPositiveInt(query.page, 1, 100_000),
+    limit: asPositiveInt(query.limit, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE),
+  };
+}
 
 /** Trimmed, or nothing. An empty string is not an answer. */
 function text(value: unknown): string {
@@ -82,8 +110,136 @@ export class CatalogueService {
     return saved;
   }
 
-  async products() {
-    return this.repository.listAllProducts();
+  /** Every brand, with how many products carry it. */
+  async brands() {
+    return this.repository.listBrands();
+  }
+
+  /**
+   * Renames a brand or retires it.
+   *
+   * The slug is never changed. Products reference it, and a URL somebody
+   * bookmarked references it too — the display name is the part that was wrong,
+   * and that is the part this fixes.
+   */
+  async saveBrand(input: unknown) {
+    const body = (input ?? {}) as Record<string, unknown>;
+    const slug = text(body.slug);
+    const name = text(body.name);
+
+    if (!/^[a-z0-9_]{2,60}$/.test(slug)) {
+      throw new BadRequestError('BRAND_SLUG_INVALID', 'A brand key is lowercase letters, numbers and underscores.');
+    }
+    if (name.length < 1 || name.length > 80) {
+      throw new BadRequestError('BRAND_NAME_INVALID', 'A brand name is between 1 and 80 characters.');
+    }
+
+    return this.repository.saveBrand({
+      slug,
+      name,
+      sortOrder: Number.isInteger(Number(body.sortOrder)) ? Number(body.sortOrder) : 0,
+      isActive: body.isActive !== false,
+    });
+  }
+
+  /**
+   * Folds one brand into another.
+   *
+   * The reason this exists: an import put JSW under six spellings, so
+   * twenty-nine products sat on six pages and a buyer browsing by brand found
+   * a sixth of the range each time. Which of those are really one brand is a
+   * judgement — JSW Steel and JSW Cement are different businesses to a buyer —
+   * so a person decides and this carries it out.
+   */
+  async mergeBrands(input: unknown) {
+    const body = (input ?? {}) as Record<string, unknown>;
+    const from = text(body.from);
+    const into = text(body.into);
+
+    if (from === '' || into === '') {
+      throw new BadRequestError('BRAND_MERGE_INCOMPLETE', 'Name both brands.');
+    }
+    if (from === into) {
+      throw new BadRequestError('BRAND_MERGE_SAME', 'A brand cannot be merged into itself.');
+    }
+
+    const [source, target] = await Promise.all([
+      this.repository.findBrand(from),
+      this.repository.findBrand(into),
+    ]);
+    if (source === null) throw new NotFoundError('BRAND_NOT_FOUND', `No brand "${from}".`);
+    if (target === null) throw new NotFoundError('BRAND_NOT_FOUND', `No brand "${into}".`);
+
+    const { moved } = await this.repository.mergeBrands(from, into);
+
+    return { moved, into: target.name };
+  }
+
+  /**
+   * One page of products, plus how much unfinished work is left overall.
+   *
+   * The two counts come from the whole catalogue rather than the page, because
+   * a badge that counts what is on screen tells somebody they are nearly done
+   * when they have five hundred rows to go.
+   */
+  async products(query: Record<string, unknown>) {
+    const filter = toFilter(query);
+    const [page, attention] = await Promise.all([
+      this.repository.listProducts(filter),
+      this.repository.countProductsNeedingAttention(),
+    ]);
+
+    return {
+      items: page.items,
+      total: page.total,
+      page: filter.page,
+      limit: filter.limit,
+      ...attention,
+    };
+  }
+
+  /**
+   * Sets one GST rate across a category or a named set of products.
+   *
+   * Refuses an unscoped call. "Every product" is one wrong click from taxing
+   * the whole catalogue at the wrong rate, and nothing on the screen undoes
+   * that.
+   */
+  async setGst(input: unknown) {
+    const body = (input ?? {}) as Record<string, unknown>;
+    const gstRateBp = Number(body.gstRateBp);
+
+    if (!Number.isInteger(gstRateBp) || gstRateBp < 0 || gstRateBp > 10_000) {
+      throw new BadRequestError('GST_RATE_INVALID', 'GST must be between 0 and 100 percent.');
+    }
+
+    const category = text(body.category);
+    const ids = Array.isArray(body.ids) ? body.ids.filter((id): id is string => typeof id === 'string') : [];
+
+    if (category === '' && ids.length === 0) {
+      throw new BadRequestError(
+        'GST_SCOPE_REQUIRED',
+        'Choose a category or select products first.',
+      );
+    }
+    if (category !== '' && ids.length > 0) {
+      throw new BadRequestError('GST_SCOPE_AMBIGUOUS', 'Choose a category or products, not both.');
+    }
+    if (ids.length > 500) {
+      throw new BadRequestError('GST_TOO_MANY', 'Five hundred products at a time.');
+    }
+
+    if (category !== '') {
+      const known = await this.repository.findCategory(category);
+      if (known === null) throw new NotFoundError('CATEGORY_NOT_FOUND', 'No such category.');
+    }
+
+    const updated = await this.repository.setGstForProducts(
+      gstRateBp,
+      category !== '' ? { category } : { ids },
+    );
+
+    return { updated };
   }
 
   /**
@@ -118,8 +274,24 @@ export class CatalogueService {
     const name = text(body.name);
     if (name.length < 3) throw new BadRequestError('INVALID_NAME', 'Give the product a name.');
 
-    const brand = text(body.brand);
+    /**
+     * The brand's slug, checked against the list.
+     *
+     * Free text is what split JSW across six pages in the first place. A brand
+     * that does not exist is refused with its name rather than left to the
+     * foreign key, which would surface as a raw database error on a screen
+     * where somebody is only trying to add a product.
+     */
+    const brand = text(body.brand).toLowerCase();
     if (brand === '') throw new BadRequestError('INVALID_BRAND', 'Say who makes it.');
+
+    const knownBrand = await this.repository.findBrand(brand);
+    if (knownBrand === null) {
+      throw new BadRequestError(
+        'BRAND_NOT_FOUND',
+        `There is no brand "${brand}". Add it on the Brands tab first.`,
+      );
+    }
 
     const unit = text(body.unit);
     if (unit === '') {

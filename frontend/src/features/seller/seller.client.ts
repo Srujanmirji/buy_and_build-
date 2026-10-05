@@ -1,11 +1,13 @@
 import { problemFrom } from '../../lib/problem';
 import {
-  zCatalogueProduct,
+  zApplicationDocument,
+  zSellerProductPage,
   zSellerApplicationStatus,
   zSellerWorkspace,
 } from '@buybuild/contracts/schemas';
 import type {
-  CatalogueProduct,
+  ApplicationDocument,
+  SellerProductPage,
   SaveOfferRequest,
   SellerApplicationStatus,
   SellerWorkspace,
@@ -80,12 +82,35 @@ export async function fetchSellerWorkspace(): Promise<SellerWorkspace> {
   return parsed.data;
 }
 
-export async function fetchSellableProducts(): Promise<CatalogueProduct[]> {
-  const response = await fetch('/v1/seller/products', { credentials: 'include' });
+export interface SellerProductQuery {
+  q?: string;
+  category?: string;
+  mine?: boolean;
+  page?: number;
+  limit?: number;
+}
+
+/**
+ * One page of products this seller may price.
+ *
+ * This used to ask for the whole catalogue and hand the lot to the screen.
+ * Fine for twelve; one research import made it six hundred, and a seller
+ * scrolling for his three is a seller who lists nothing.
+ */
+export async function fetchSellableProducts(
+  query: SellerProductQuery = {},
+): Promise<SellerProductPage> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== '' && value !== false) params.set(key, String(value));
+  }
+  const suffix = params.toString() === '' ? '' : `?${params}`;
+
+  const response = await fetch(`/v1/seller/products${suffix}`, { credentials: 'include' });
 
   if (!response.ok) throw await problemFrom(response, 'Could not load the product list.');
 
-  const parsed = zCatalogueProduct.array().safeParse(await response.json());
+  const parsed = zSellerProductPage.safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
 }
@@ -140,4 +165,57 @@ export async function saveSellerDelivery(terms: {
   });
 
   if (!response.ok) throw await problemFrom(response, 'Could not save your delivery charge.');
+}
+
+/**
+ * The scans on this account's own application.
+ *
+ * Metadata only. The files themselves are readable by a reviewer and nobody
+ * else — an applicant already knows what they uploaded, and a second route
+ * returning an Aadhaar card is a second route that has to be right.
+ */
+export async function fetchMyApplicationDocuments(): Promise<ApplicationDocument[]> {
+  const response = await fetch('/v1/seller/applications/documents', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load your documents.');
+
+  const parsed = zApplicationDocument.array().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/**
+ * Sends one file as the raw body.
+ *
+ * No FormData: the server takes one file per request with a type it has to
+ * check anyway, so multipart would be ceremony on both ends. The browser sets
+ * Content-Type from the File itself, which is the value the server validates.
+ */
+export async function uploadApplicationDocument(
+  kind: string,
+  file: File,
+): Promise<ApplicationDocument> {
+  const response = await fetch(
+    `/v1/seller/applications/documents/${encodeURIComponent(kind)}?name=${encodeURIComponent(file.name)}`,
+    {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': file.type },
+      body: file,
+    },
+  );
+
+  if (!response.ok) throw await problemFrom(response, 'Could not upload that document.');
+
+  const parsed = zApplicationDocument.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export async function removeApplicationDocument(id: string): Promise<void> {
+  const response = await fetch(`/v1/seller/applications/documents/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not remove that document.');
 }

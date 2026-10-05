@@ -6,6 +6,7 @@ import { BadRequestError, ConflictError, NotFoundError } from '../../src/http/ap
 import { startOfMonth } from '../../src/time/month.js';
 import type { GeoRepository } from '../geo/geo.repository.js';
 import type { PremiumService } from '../premium/premium.service.js';
+import type { PayoutsService } from '../payouts/payouts.service.js';
 import type { CatalogueService } from '../catalogue/catalogue.service.js';
 import type { SellerService } from '../seller/seller.service.js';
 import type { SupportService } from '../support/support.service.js';
@@ -14,8 +15,17 @@ import type { AuditRepository } from './audit.repository.js';
 
 type Catalogue = Pick<
   CatalogueService,
-  'allCategories' | 'products' | 'saveCategory' | 'saveProduct'
+  | 'allCategories'
+  | 'brands'
+  | 'mergeBrands'
+  | 'products'
+  | 'saveBrand'
+  | 'saveCategory'
+  | 'saveProduct'
+  | 'setGst'
 >;
+
+type Payouts = Pick<PayoutsService, 'balances' | 'due' | 'setHoldDays' | 'settings'>;
 
 type Geo = Pick<
   GeoRepository,
@@ -61,9 +71,18 @@ export function createAdminRouter(
   audit: Pick<AuditRepository, 'list' | 'record'>,
   geo: Geo,
   premium: Pick<PremiumService, 'getForAdmin' | 'save'>,
-  seller: Pick<SellerService, 'listForReview' | 'listSellers' | 'review' | 'setCommission'>,
+  seller: Pick<
+    SellerService,
+    | 'documentsForReview'
+    | 'listForReview'
+    | 'listSellers'
+    | 'readDocumentForReview'
+    | 'review'
+    | 'setCommission'
+  >,
   support: Pick<SupportService, 'listForReview' | 'respond'>,
   catalogue: Catalogue,
+  payouts: Payouts,
 ): Router {
   const router = Router();
 
@@ -190,6 +209,41 @@ export function createAdminRouter(
     response.status(200).json(await seller.listForReview());
   });
 
+  router.get('/seller-applications/:id/documents', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await seller.documentsForReview(request.params.id));
+  });
+
+  /**
+   * The bytes of one document, for a reviewer.
+   *
+   * The only route in the codebase that returns an Aadhaar card, and behind the
+   * admin guard because of it. The applicant cannot reach it either — they know
+   * what they uploaded, and a second way in is a second thing to get right.
+   *
+   * `nosniff` matters more here than anywhere: without it a browser may work
+   * out its own type from the bytes and ignore the storage allowlist entirely.
+   * `no-store` because a shared cache holding somebody's PAN card is a copy
+   * nobody decided to keep.
+   */
+  router.get('/seller-applications/documents/:documentId/file', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    const file = await seller.readDocumentForReview(request.params.documentId);
+
+    response.setHeader('Content-Type', file.contentType);
+    response.setHeader('Content-Length', String(file.sizeBytes));
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('Cache-Control', 'private, no-store');
+    response.setHeader(
+      'Content-Disposition',
+      `inline; filename="${file.originalName.replace(/"/g, '')}"`,
+    );
+
+    file.stream.pipe(response);
+  });
+
   /**
    * The product list, which the platform owns.
    *
@@ -217,10 +271,119 @@ export function createAdminRouter(
     response.status(200).json(saved);
   });
 
+  /**
+   * How long a seller's money is held after delivery, and what is owed.
+   *
+   * The client had not decided between two and three days, so it is a setting
+   * rather than a constant — otherwise the whole of hold-and-release waits on
+   * one answer, and no seller can ever be paid.
+   */
+  router.get('/payouts/settings', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await payouts.settings());
+  });
+
+  router.post('/payouts/settings', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const saved = await payouts.setHoldDays(request.body, admin.id);
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'payouts.hold_days_set',
+      subjectType: 'settings',
+      subjectId: 'payouts',
+      // Recorded because it decides when every future seller gets paid, and
+      // "why did this one release on the fifth" needs an answer later.
+      detail: { holdDays: saved.holdDays },
+    });
+
+    response.status(200).json(saved);
+  });
+
+  router.get('/payouts/balances', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await payouts.balances());
+  });
+
+  router.get('/payouts/due', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await payouts.due());
+  });
+
+  router.get('/brands', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    response.status(200).json(await catalogue.brands());
+  });
+
+  router.post('/brands', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const saved = await catalogue.saveBrand(request.body);
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'catalogue.brand_saved',
+      subjectType: 'brand',
+      subjectId: saved?.slug ?? 'unknown',
+      detail: { name: saved?.name, isActive: saved?.isActive },
+    });
+
+    response.status(200).json(saved);
+  });
+
+  /**
+   * Folds one brand into another and removes the duplicate.
+   *
+   * Audited with both slugs and the count: "sixteen products moved from
+   * jsw_steel to jsw" is the only way to answer, months later, why a brand page
+   * that used to exist does not.
+   */
+  router.post('/brands/merge', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const body = (request.body ?? {}) as Record<string, unknown>;
+    const result = await catalogue.mergeBrands(body);
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'catalogue.brands_merged',
+      subjectType: 'brand',
+      subjectId: String(body.into ?? 'unknown'),
+      detail: { from: body.from, into: body.into, moved: result.moved },
+    });
+
+    response.status(200).json(result);
+  });
+
   router.get('/products', async (request, response) => {
     await identity.requireAdmin(readSessionToken(request));
 
-    response.status(200).json(await catalogue.products());
+    response.status(200).json(await catalogue.products(request.query));
+  });
+
+  /**
+   * One GST rate across many products.
+   *
+   * Audited like every other admin write, and with the scope in the record:
+   * "someone set 28%" is not enough to answer "on what?" three months later,
+   * when the question is why an invoice charged what it did.
+   */
+  router.post('/products/gst', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const body = (request.body ?? {}) as Record<string, unknown>;
+    const result = await catalogue.setGst(body);
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: 'catalogue.gst_bulk_set',
+      subjectType: 'product',
+      subjectId: typeof body.category === 'string' && body.category !== '' ? body.category : 'selection',
+      detail: { gstRateBp: body.gstRateBp, updated: result.updated },
+    });
+
+    response.status(200).json(result);
   });
 
   router.post('/products', async (request, response) => {

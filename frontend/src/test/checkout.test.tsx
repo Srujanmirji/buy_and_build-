@@ -23,7 +23,9 @@ const CEMENT = {
 
 function seedCart(pricePaise = 38000) {
   localStorage.setItem('buybuild_cart_v1', JSON.stringify([
-    { sku: { id: 'mat-101', name: 'UltraTech Cement', brand: 'UltraTech', pricePaise,
+    // The basket names the offer, not the product — several sellers list this
+    // same cement, and the line has to say whose.
+    { sku: { id: 'mat-101', offerId: 'offer-cement', name: 'UltraTech Cement', brand: 'UltraTech', pricePaise,
              unit: 'bag', minOrderQty: 5 }, quantity: 5 },
   ]));
 }

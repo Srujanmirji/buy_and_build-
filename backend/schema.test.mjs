@@ -380,9 +380,14 @@ await mustReject('a six-digit-looking string that is not a pincode is refused',
 // the same shop.
 
 await db.exec(`
+  -- Brands are a curated list and products reference it, so the brand has to
+  -- exist before the product does.
+  INSERT INTO catalogue.brands (slug, name) VALUES ('ultratech', 'UltraTech')
+    ON CONFLICT (slug) DO NOTHING;
+
   INSERT INTO catalogue.skus (id, sku_code, name, category, brand, unit, gst_rate_bp)
   VALUES ('55555555-5555-5555-5555-555555555555', 'mat-901', 'OPC 53 Cement',
-          'cement', 'UltraTech', 'bag', 2800);
+          'cement', 'ultratech', 'bag', 2800);
 `);
 
 const CEMENT = `'55555555-5555-5555-5555-555555555555'`;

@@ -1,6 +1,7 @@
 import { problemMessage } from '../../lib/problem';
 import { problemFrom } from '../../lib/problem';
 import {
+  zApplicationDocument,
   zAdminOverview,
   zAuditEntry,
   zAdminLedger,
@@ -11,10 +12,24 @@ import {
   zDeliveryArea,
   zKycApplication,
   zAdminSeller,
+  zAdminBrand,
   zAdminProduct,
+  zPayoutDue,
+  zPayoutSettings,
+  zSellerBalance,
+  zAdminProductPage,
   zCategory,
 } from '@buybuild/contracts/schemas';
 import type {
+  ApplicationDocument,
+  AdminBrand,
+  MergeBrandsRequest,
+  SaveBrandRequest,
+  PayoutDue,
+  PayoutSettings,
+  SellerBalance,
+  AdminProductPage,
+  SetGstRequest,
   AdminProduct,
   Category,
   SaveProductRequest,
@@ -319,13 +334,50 @@ export async function saveCategory(input: {
   return parsed.data;
 }
 
-export async function fetchAdminProducts(): Promise<AdminProduct[]> {
-  const response = await fetch('/v1/admin/products', { credentials: 'include' });
+export interface ProductQuery {
+  q?: string;
+  category?: string;
+  status?: 'all' | 'active' | 'retired';
+  needs?: 'brand' | 'gst';
+  page?: number;
+  limit?: number;
+}
+
+/**
+ * One page of products, filtered on the server.
+ *
+ * This used to ask for every product and hand the lot to the screen. That was
+ * fine for twelve; one research import made it six hundred, and a browser
+ * cannot filter what it cannot hold.
+ */
+export async function fetchAdminProducts(query: ProductQuery = {}): Promise<AdminProductPage> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== '' && value !== 'all') params.set(key, String(value));
+  }
+  const suffix = params.toString() === '' ? '' : `?${params}`;
+
+  const response = await fetch(`/v1/admin/products${suffix}`, { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load products.');
 
-  const parsed = zAdminProduct.array().safeParse(await response.json());
+  const parsed = zAdminProductPage.safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
+}
+
+/** One GST rate across a category, or across the products a person ticked. */
+export async function setGstForProducts(body: SetGstRequest): Promise<number> {
+  const response = await fetch('/v1/admin/products/gst', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not change the GST rate.');
+
+  const json: unknown = await response.json();
+  const updated = (json as { updated?: unknown }).updated;
+  return typeof updated === 'number' ? updated : 0;
 }
 
 /** Omit `id` to create a product; send it to change one. */
@@ -339,6 +391,121 @@ export async function saveProduct(input: SaveProductRequest): Promise<AdminProdu
   if (!response.ok) throw await problemFrom(response, 'Could not save the product.');
 
   const parsed = zAdminProduct.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+
+/**
+ * How long a seller's money is held after delivery.
+ *
+ * A setting rather than a constant because the client had not decided between
+ * two days and three, and hold-and-release could not wait for him.
+ */
+export async function fetchPayoutSettings(): Promise<PayoutSettings> {
+  const response = await fetch('/v1/admin/payouts/settings', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load the payout settings.');
+
+  const parsed = zPayoutSettings.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export async function savePayoutHoldDays(holdDays: number): Promise<PayoutSettings> {
+  const response = await fetch('/v1/admin/payouts/settings', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ holdDays }),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not change the hold period.');
+
+  const parsed = zPayoutSettings.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** What every seller is owed, split by whether it can be paid yet. */
+export async function fetchSellerBalances(): Promise<SellerBalance[]> {
+  const response = await fetch('/v1/admin/payouts/balances', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load seller balances.');
+
+  const parsed = zSellerBalance.array().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** The orders somebody works from when settling up by hand. */
+export async function fetchPayoutsDue(): Promise<PayoutDue[]> {
+  const response = await fetch('/v1/admin/payouts/due', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load what is due.');
+
+  const parsed = zPayoutDue.array().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+
+/** Every brand, with how many products carry it. */
+export async function fetchAdminBrands(): Promise<AdminBrand[]> {
+  const response = await fetch('/v1/admin/brands', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load brands.');
+
+  const parsed = zAdminBrand.array().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export async function saveBrand(body: SaveBrandRequest): Promise<AdminBrand> {
+  const response = await fetch('/v1/admin/brands', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not save the brand.');
+
+  const parsed = zAdminBrand.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** Folds one brand into another. The duplicate goes; its products move. */
+export async function mergeBrands(body: MergeBrandsRequest): Promise<{ moved: number; into: string }> {
+  const response = await fetch('/v1/admin/brands/merge', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not merge those brands.');
+
+  const json: unknown = await response.json();
+  const shape = json as { moved?: unknown; into?: unknown };
+  return {
+    moved: typeof shape.moved === 'number' ? shape.moved : 0,
+    into: typeof shape.into === 'string' ? shape.into : '',
+  };
+}
+
+/**
+ * The scans on one seller application.
+ *
+ * Metadata only. The bytes come from
+ * `/v1/admin/seller-applications/documents/:id/file`, which the browser fetches
+ * directly when a reviewer follows the link — there is no reason for an Aadhaar
+ * card to pass through JavaScript on its way to being looked at.
+ */
+export async function fetchApplicationDocuments(
+  applicationId: string,
+): Promise<ApplicationDocument[]> {
+  const response = await fetch(
+    `/v1/admin/seller-applications/${encodeURIComponent(applicationId)}/documents`,
+    { credentials: 'include' },
+  );
+  if (!response.ok) throw await problemFrom(response, 'Could not load the documents.');
+
+  const parsed = zApplicationDocument.array().safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
 }

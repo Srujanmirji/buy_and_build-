@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, or } from 'drizzle-orm';
+import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { sellers } from '../identity/identity.schema.js';
@@ -90,19 +90,33 @@ export class DeliveryRepository {
   }
 
   /**
-   * Records the handover.
+   * Records the handover, and starts the seller's payment clock.
    *
    * Scoped to the driver who took it, so one driver cannot close another's
    * job, and to `dispatched`, so an order cannot be delivered twice — the
-   * second attempt matches nothing and the seller is never credited twice.
+   * second attempt matches nothing and the seller is never credited twice, nor
+   * given a second, later release date.
+   *
+   * The release date is stamped here, in the same statement, from the hold
+   * period in force at this moment. Working it out later would mean a seller's
+   * money moving whenever somebody edited the setting.
    */
-  async deliver(orderCode: string, driverId: string, confirmation: 'otp' | 'photo') {
+  async deliver(
+    orderCode: string,
+    driverId: string,
+    confirmation: 'otp' | 'photo',
+    holdDays: number,
+  ) {
     const [row] = await this.database
       .update(orders)
       .set({
         status: 'delivered',
         deliveredAt: new Date(),
         deliveryConfirmation: confirmation,
+        // Postgres computes it from its own clock, so a wrong clock on
+        // whichever machine served the request cannot decide when a seller
+        // gets paid.
+        payoutReleaseAt: sql`now() + make_interval(days => ${holdDays})`,
         updatedAt: new Date(),
       })
       .where(
@@ -116,6 +130,7 @@ export class DeliveryRepository {
         orderCode: orders.orderCode,
         deliveredAt: orders.deliveredAt,
         deliveryConfirmation: orders.deliveryConfirmation,
+        payoutReleaseAt: orders.payoutReleaseAt,
       });
 
     return row ?? null;

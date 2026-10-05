@@ -12,6 +12,8 @@ import { PremiumSettingsView } from './components/PremiumSettingsView';
 import { SupportQueueView } from './components/SupportQueueView';
 import { AuditLogView } from './components/AuditLogView';
 import { UsersManager } from './components/UsersManager';
+import { PayoutsView } from './components/PayoutsView';
+import { BrandsView } from './components/BrandsView';
 import { LedgerView } from './components/LedgerView';
 import { ReferralAdminView } from './components/ReferralAdminView';
 import { AbuseQueueView } from './components/AbuseQueueView';
@@ -26,6 +28,8 @@ type AdminTab =
   | 'products'
   | 'users'
   | 'ledger'
+  | 'payouts'
+  | 'brands'
   | 'abuse'
   | 'management'
   | 'audit'
@@ -96,9 +100,11 @@ export function AdminPage() {
     { id: 'kyc' as AdminTab, label: 'Seller KYC', icon: '🛡️', badge: badge(overview?.pendingKycCount) },
     { id: 'moderation' as AdminTab, label: 'Listings', icon: '📑', badge: badge(overview?.awaitingReview) },
     { id: 'products' as AdminTab, label: 'Products', icon: '📦' },
+    { id: 'brands' as AdminTab, label: 'Brands', icon: '🏷️' },
     { id: 'sellers' as AdminTab, label: 'Sellers', icon: '🏪' },
     { id: 'users' as AdminTab, label: 'Users', icon: '👥' },
     { id: 'ledger' as AdminTab, label: 'Ledger', icon: '💳' },
+    { id: 'payouts' as AdminTab, label: 'Seller payouts', icon: '🏦' },
     { id: 'referrals' as AdminTab, label: 'Referrals', icon: '💰' },
     { id: 'abuse' as AdminTab, label: 'Abuse Queue', icon: '⚠️' },
     { id: 'localities' as AdminTab, label: 'Delivery areas', icon: '🚚' },
@@ -206,6 +212,8 @@ export function AdminPage() {
           {currentTab === 'users' && <UsersManager />}
 
           {currentTab === 'ledger' && <LedgerView />}
+          {currentTab === 'payouts' && <PayoutsView />}
+          {currentTab === 'brands' && <BrandsView />}
 
           {currentTab === 'referrals' && <ReferralAdminView />}
 

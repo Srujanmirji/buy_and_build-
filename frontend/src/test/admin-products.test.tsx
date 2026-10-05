@@ -25,6 +25,22 @@ const product = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+/**
+ * One page of products, the way the server answers now.
+ *
+ * The two counts are catalogue-wide on purpose — the screen shows them as "how
+ * much work is left", not "how much is on this page".
+ */
+const page = (items: unknown[], over: Record<string, unknown> = {}) => ({
+  items,
+  total: items.length,
+  page: 1,
+  limit: 50,
+  needsBrandCount: 0,
+  needsGstCount: 0,
+  ...over,
+});
+
 describe('The product list in the console', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -32,17 +48,61 @@ describe('The product list in the console', () => {
   });
 
   test('an empty catalogue says so rather than looking broken', async () => {
-    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue([]);
+    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(page([]) as never);
 
     render(<ProductsView />);
 
     await waitFor(() => expect(screen.getByTestId('products-empty')).toBeInTheDocument());
   });
 
+  test('a product with a photo shows it, lazily and at a fixed size', async () => {
+    // 492 imported rows against a remote CDN: without lazy loading that is one
+    // request per row on open, for rows nobody has scrolled to.
+    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(
+      page([product({ imageUrl: 'https://cdn.example.com/cement.webp' })]) as never,
+    );
+
+    render(<ProductsView />);
+
+    const img = await screen.findByTestId('product-thumb');
+    expect(img).toHaveAttribute('src', 'https://cdn.example.com/cement.webp');
+    expect(img).toHaveAttribute('loading', 'lazy');
+    expect(img).toHaveAttribute('width', '40');
+  });
+
+  test('no photo is a placeholder, not a broken image', async () => {
+    // 601 of the 613 products on sale have no image. The browser's broken-image
+    // icon on every one of them would read as six hundred faults.
+    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(
+      page([product({ imageUrl: null })]) as never,
+    );
+
+    render(<ProductsView />);
+
+    await waitFor(() => expect(screen.getByText('mat-101')).toBeInTheDocument());
+    expect(screen.queryByTestId('product-thumb')).not.toBeInTheDocument();
+  });
+
+  test('an image that fails to load falls back to the placeholder', async () => {
+    // These URLs point at a competitor's CDN, which can break or swap them.
+    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(
+      page([product({ imageUrl: 'https://cdn.example.com/gone.webp' })]) as never,
+    );
+
+    render(<ProductsView />);
+
+    const img = await screen.findByTestId('product-thumb');
+    fireEvent.error(img);
+
+    await waitFor(() =>
+      expect(screen.queryByTestId('product-thumb')).not.toBeInTheDocument(),
+    );
+  });
+
   test('shows how many sellers price each product, before it can be retired', async () => {
     // Retiring a product takes every live offer on it off sale. That is worth
     // seeing before the decision rather than discovering after.
-    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue([product()] as never);
+    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(page([product()]) as never);
 
     render(<ProductsView />);
 
@@ -55,7 +115,7 @@ describe('The product list in the console', () => {
     // 2800 in a box labelled GST invites someone to type 28, which the API
     // accepts as 0.28% — a real rate, and not the one meant.
     const save = vi.spyOn(client, 'saveProduct').mockResolvedValue(product() as never);
-    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue([]);
+    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(page([]) as never);
 
     render(<ProductsView />);
     await waitFor(() => expect(screen.getByRole('button', { name: /Add a product/i })).toBeEnabled());
@@ -75,7 +135,7 @@ describe('The product list in the console', () => {
 
   test('a GST rate finer than basis points is refused before it is sent', async () => {
     const save = vi.spyOn(client, 'saveProduct').mockResolvedValue(product() as never);
-    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue([]);
+    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(page([]) as never);
 
     render(<ProductsView />);
     await waitFor(() => expect(screen.getByRole('button', { name: /Add a product/i })).toBeEnabled());
@@ -91,7 +151,7 @@ describe('The product list in the console', () => {
     // The key is permanent because products are stored against it. Renaming
     // changes what people read, not what the data points at.
     const save = vi.spyOn(client, 'saveCategory').mockResolvedValue(CATEGORIES[0] as never);
-    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue([]);
+    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(page([]) as never);
 
     render(<ProductsView />);
     await waitFor(() => expect(screen.getByRole('button', { name: /Add a category/i })).toBeInTheDocument());
@@ -108,11 +168,55 @@ describe('The product list in the console', () => {
     );
   });
 
+  test('the attention counts are catalogue-wide, not just this page', async () => {
+    // The whole point of the badge is "how much work is left". Counting only
+    // what is on screen tells somebody they are nearly done at row fifty of
+    // six hundred.
+    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(
+      page([product()], { total: 613, needsBrandCount: 82, needsGstCount: 540 }) as never,
+    );
+
+    render(<ProductsView />);
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /Unconfirmed 18% GST · 540/i })).toBeInTheDocument(),
+    );
+    expect(screen.getByRole('button', { name: /No brand · 82/i })).toBeInTheDocument();
+  });
+
+  test('says which slice of the catalogue is on screen', async () => {
+    // Six hundred products in one table was the problem. A count that says
+    // 1-50 of 613 is what makes paging comprehensible rather than mysterious.
+    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(
+      page([product()], { total: 613 }) as never,
+    );
+
+    render(<ProductsView />);
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/1–1 of 613/));
+    expect(screen.getByRole('button', { name: /Previous/i })).toBeDisabled();
+  });
+
+  test('nothing can be bulk-edited until something is selected', async () => {
+    // The scope guard, said in the UI as well as the service: an unscoped rate
+    // change across six hundred products is not recoverable from this screen.
+    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(page([product()]) as never);
+
+    render(<ProductsView />);
+
+    await waitFor(() => expect(screen.getByRole('table')).toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: /Apply to/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Select UltraTech/i }));
+
+    expect(await screen.findByRole('button', { name: /Apply to 1/i })).toBeInTheDocument();
+  });
+
   test('with no categories, adding a product is refused and says why', async () => {
     // Every product belongs to a category, so the button would only produce a
     // form that cannot be saved.
-    vi.spyOn(client, 'fetchAdminCategories').mockResolvedValue([]);
-    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue([]);
+    vi.spyOn(client, 'fetchAdminCategories').mockResolvedValue([] as never);
+    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(page([]) as never);
 
     render(<ProductsView />);
 
@@ -123,12 +227,16 @@ describe('The product list in the console', () => {
   test('a retired product is still listed, marked, not hidden', async () => {
     // It is retired rather than deleted because orders reference it, so the
     // admin has to be able to see it and bring it back.
-    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue([
+    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(page([
       product({ isActive: false, offerCount: 0 }),
-    ] as never);
+    ]) as never);
 
     render(<ProductsView />);
 
-    await waitFor(() => expect(screen.getByText(/retired/i)).toBeInTheDocument());
+    // Scoped to the row: "retired" is now also a Status filter option, and an
+    // assertion that matches either one would pass with the product missing.
+    await waitFor(() =>
+      expect(screen.getByRole('cell', { name: /· retired/i })).toBeInTheDocument(),
+    );
   });
 });

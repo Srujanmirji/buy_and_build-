@@ -79,8 +79,11 @@ export const zUserProfile = z.object({
     role: z.enum([
         'buyer',
         'agent',
-        'admin'
-    ]),
+        'admin',
+        'driver'
+    ]).register(z.globalRegistry, {
+        description: 'The account role. `agent` is a referral agent, not a delivery one — delivery staff are `driver`.'
+    }),
     buyerRole: z.enum([
         'home_builder',
         'contractor_pro',
@@ -500,6 +503,29 @@ export const zSupportTicket = z.object({
     createdAt: z.iso.datetime()
 });
 
+/**
+ * One scan behind a seller application. Metadata only — the bytes live in storage and come back through the admin file endpoint.
+ */
+export const zApplicationDocument = z.object({
+    id: z.uuid(),
+    kind: z.enum([
+        'aadhaar',
+        'pan',
+        'address_proof',
+        'gst_certificate',
+        'business_proof',
+        'bank_proof'
+    ]),
+    contentType: z.string(),
+    sizeBytes: z.int(),
+    originalName: z.string().register(z.globalRegistry, {
+        description: 'What the applicant called the file. Never used to build a path.'
+    }),
+    uploadedAt: z.iso.datetime()
+}).register(z.globalRegistry, {
+    description: 'One scan behind a seller application. Metadata only — the bytes live in storage and come back through the admin file endpoint.'
+});
+
 export const zSellerApplicationStatus = z.object({
     referenceNumber: z.string(),
     status: z.string(),
@@ -539,7 +565,8 @@ export const zAdminUser = z.object({
     role: z.enum([
         'buyer',
         'agent',
-        'admin'
+        'admin',
+        'driver'
     ]),
     city: z.string().nullable(),
     isOnboarded: z.boolean(),
@@ -697,13 +724,14 @@ export const zPlaceSuggestion = zPlace.and(z.object({
     })
 }));
 
+/**
+ * A product as a buyer sees it. When `offerId` is null nobody is selling it to this pincode yet: there is no price, it cannot be added to a basket, and the only honest action is an enquiry.
+ */
 export const zSku = z.object({
     id: z.uuid().register(z.globalRegistry, {
         description: 'The product. Several sellers may offer the same one.'
     }),
-    offerId: z.uuid().register(z.globalRegistry, {
-        description: 'One seller\'s terms for this product. This is what an order names, because the product alone does not say whose price was agreed to.'
-    }),
+    offerId: z.uuid().nullable(),
     sellerId: z.uuid().nullish(),
     sellerName: z.string().nullish(),
     skuCode: z.string(),
@@ -714,24 +742,29 @@ export const zSku = z.object({
     categoryName: z.string().register(z.globalRegistry, {
         description: 'What to show a person, e.g. "Cement & binders".'
     }),
-    brand: z.string(),
-    specification: z.string(),
-    pricePaise: z.int().register(z.globalRegistry, {
-        description: 'Integer paise. What the server will charge.'
+    brand: z.string().register(z.globalRegistry, {
+        description: 'The brand\'s slug. Not a fixed set — the admin maintains the brand list, so a client must not switch on these values.'
     }),
+    brandName: z.string().register(z.globalRegistry, {
+        description: 'What to show a person, e.g. "UltraTech".'
+    }),
+    specification: z.string(),
+    pricePaise: z.int().nullable(),
     mrpPaise: z.int().nullish(),
     unit: z.string(),
     gstRateBp: z.int().register(z.globalRegistry, {
         description: 'GST in basis points — 1800 is 18%. Varies by category.'
     }),
-    inStock: z.boolean(),
-    minOrderQty: z.int(),
+    inStock: z.boolean().nullable(),
+    minOrderQty: z.int().nullable(),
     imageUrl: z.string().nullish(),
     badge: z.string().nullish(),
     deliveryTime: z.string().nullish(),
     isQrVerified: z.boolean(),
     ratingCount: z.int(),
     averageRating: z.number().nullish()
+}).register(z.globalRegistry, {
+    description: 'A product as a buyer sees it. When `offerId` is null nobody is selling it to this pincode yet: there is no price, it cannot be added to a basket, and the only honest action is an enquiry.'
 });
 
 export const zAdminSeller = z.object({
@@ -778,6 +811,140 @@ export const zCategory = z.object({
 });
 
 /**
+ * Exactly one of `category` or `ids`. Both absent would mean the whole catalogue, which is not an operation this offers.
+ */
+export const zSetGstRequest = z.object({
+    gstRateBp: z.int().gte(0).lte(10000).register(z.globalRegistry, {
+        description: 'Basis points. 2800 is 28%.'
+    }),
+    category: z.string().register(z.globalRegistry, {
+        description: 'Every product in this category slug.'
+    }).optional(),
+    ids: z.array(z.uuid()).max(500).optional()
+}).register(z.globalRegistry, {
+    description: 'Exactly one of `category` or `ids`. Both absent would mean the whole catalogue, which is not an operation this offers.'
+});
+
+/**
+ * A product, and what this seller already charges for it.
+ */
+export const zSellerProduct = z.object({
+    id: z.uuid(),
+    skuCode: z.string(),
+    name: z.string(),
+    category: z.string(),
+    categoryName: z.string().optional(),
+    brand: z.string(),
+    specification: z.string().optional(),
+    unit: z.string(),
+    gstRateBp: z.int().register(z.globalRegistry, {
+        description: 'The platform\'s rate for these goods. A seller cannot undercut a rival by declaring a lower tax.'
+    }),
+    myOfferId: z.uuid().nullish(),
+    myPricePaise: z.int().nullish(),
+    myInStock: z.boolean().nullish(),
+    myStockQty: z.int().nullish()
+}).register(z.globalRegistry, {
+    description: 'A product, and what this seller already charges for it.'
+});
+
+/**
+ * One page of products a seller may price. Paged on the server because the catalogue went from twelve products to six hundred in one import, and a seller scrolling for his three is a seller who lists nothing.
+ */
+export const zSellerProductPage = z.object({
+    items: z.array(zSellerProduct),
+    total: z.int().register(z.globalRegistry, {
+        description: 'Matching this filter, not the catalogue overall.'
+    }),
+    page: z.int(),
+    limit: z.int(),
+    myOfferCount: z.int().register(z.globalRegistry, {
+        description: 'How many products this seller prices in total, across the catalogue rather than this page.'
+    })
+}).register(z.globalRegistry, {
+    description: 'One page of products a seller may price. Paged on the server because the catalogue went from twelve products to six hundred in one import, and a seller scrolling for his three is a seller who lists nothing.'
+});
+
+export const zAdminBrand = z.object({
+    slug: z.string().register(z.globalRegistry, {
+        description: 'Permanent once products carry it. Also what a brand URL uses.'
+    }),
+    name: z.string(),
+    sortOrder: z.int(),
+    isActive: z.boolean(),
+    productCount: z.int().register(z.globalRegistry, {
+        description: 'How many products carry this brand. A brand on one product beside the same brand on sixteen is almost always a spelling to fold.'
+    })
+});
+
+export const zSaveBrandRequest = z.object({
+    slug: z.string().regex(/^[a-z0-9_]{2,60}$/),
+    name: z.string().min(1).max(80),
+    sortOrder: z.int().optional().default(0),
+    isActive: z.boolean().optional().default(true)
+});
+
+export const zMergeBrandsRequest = z.object({
+    from: z.string().register(z.globalRegistry, {
+        description: 'The duplicate. Deleted once its products have moved.'
+    }),
+    into: z.string().register(z.globalRegistry, {
+        description: 'The brand to keep.'
+    })
+});
+
+export const zPayoutSettings = z.object({
+    holdDays: z.int().gte(0).lte(90).register(z.globalRegistry, {
+        description: 'Days from **delivery** until the seller\'s share may leave. Measured from delivery rather than payment: on a five-day delivery a hold counted from payment would expire before the customer had the goods. Zero means release on delivery.'
+    })
+});
+
+/**
+ * All amounts are integer paise.
+ */
+export const zSellerBalance = z.object({
+    sellerId: z.uuid(),
+    sellerName: z.string(),
+    awaitingDeliveryPaise: z.int().register(z.globalRegistry, {
+        description: 'Paid for, not yet delivered. The clock has not started.'
+    }),
+    heldPaise: z.int().register(z.globalRegistry, {
+        description: 'Delivered, still inside the damage window.'
+    }),
+    releasablePaise: z.int().register(z.globalRegistry, {
+        description: 'The window has closed. This may be sent.'
+    }),
+    paidOutPaise: z.int().register(z.globalRegistry, {
+        description: 'Already sent, as a positive number.'
+    }),
+    adjustmentPaise: z.int().register(z.globalRegistry, {
+        description: 'Corrections made by hand. Either sign.'
+    }),
+    owedNowPaise: z.int().register(z.globalRegistry, {
+        description: 'Payable right now — releasable, less paid out, plus corrections.'
+    })
+}).register(z.globalRegistry, {
+    description: 'All amounts are integer paise.'
+});
+
+export const zPayoutDue = z.object({
+    orderCode: z.string(),
+    sellerId: z.uuid(),
+    sellerName: z.string(),
+    amountPaise: z.int().register(z.globalRegistry, {
+        description: 'The seller\'s share'
+    }),
+    grossPaise: z.int().register(z.globalRegistry, {
+        description: 'What the customer paid.'
+    }),
+    commissionPaise: z.int().register(z.globalRegistry, {
+        description: 'What the platform kept.'
+    }),
+    deliveredAt: z.iso.datetime().nullish(),
+    releaseAt: z.iso.datetime().nullish()
+});
+
+/**
  * A product as the admin sees it, retired ones included.
  */
 export const zAdminProduct = z.object({
@@ -802,6 +969,26 @@ export const zAdminProduct = z.object({
     })
 }).register(z.globalRegistry, {
     description: 'A product as the admin sees it, retired ones included.'
+});
+
+/**
+ * One page of products, with the totals the screen needs to say what it is showing.
+ */
+export const zAdminProductPage = z.object({
+    items: z.array(zAdminProduct),
+    total: z.int().register(z.globalRegistry, {
+        description: 'Matching this filter, not in the catalogue overall.'
+    }),
+    page: z.int(),
+    limit: z.int(),
+    needsBrandCount: z.int().register(z.globalRegistry, {
+        description: 'Across the whole catalogue, not this page — the badge has to say how much work is left, not how much is on screen.'
+    }),
+    needsGstCount: z.int().register(z.globalRegistry, {
+        description: 'Across the whole catalogue. Products still on the unconfirmed 18% default.'
+    })
+}).register(z.globalRegistry, {
+    description: 'One page of products, with the totals the screen needs to say what it is showing.'
 });
 
 export const zSaveProductRequest = z.object({
@@ -862,6 +1049,7 @@ export const zSellerOffer = z.object({
     pricePaise: z.int(),
     mrpPaise: z.int().nullish(),
     inStock: z.boolean(),
+    stockQty: z.int().nullish(),
     minOrderQty: z.int(),
     isActive: z.boolean()
 });
@@ -889,6 +1077,7 @@ export const zSaveOfferRequest = z.object({
     }),
     mrpPaise: z.int().nullish(),
     inStock: z.boolean().optional().default(true),
+    stockQty: z.int().gte(0).nullish(),
     minOrderQty: z.int().gte(1).optional().default(1),
     isActive: z.boolean().optional().default(true)
 });
@@ -1278,6 +1467,53 @@ export const zGetMySellerApplicationResponse = z.union([
 ]).nullable();
 
 /**
+ * What has been uploaded so far
+ */
+export const zListMyApplicationDocumentsResponse = z.array(zApplicationDocument).register(z.globalRegistry, {
+    description: 'What has been uploaded so far'
+});
+
+/**
+ * The file itself, as the raw body, with a matching Content-Type.
+ */
+export const zUploadApplicationDocumentBody = z.string().register(z.globalRegistry, {
+    description: 'The file itself, as the raw body, with a matching Content-Type.'
+});
+
+export const zUploadApplicationDocumentPath = z.object({
+    kind: z.enum([
+        'aadhaar',
+        'pan',
+        'address_proof',
+        'gst_certificate',
+        'business_proof',
+        'bank_proof'
+    ])
+});
+
+export const zUploadApplicationDocumentQuery = z.object({
+    name: z.string().register(z.globalRegistry, {
+        description: 'The file\'s name on the applicant\'s machine, shown to the reviewer.'
+    }).optional()
+});
+
+/**
+ * The stored document
+ */
+export const zUploadApplicationDocumentResponse = zApplicationDocument;
+
+export const zRemoveApplicationDocumentPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Gone, along with the file behind it
+ */
+export const zRemoveApplicationDocumentResponse = z.void().register(z.globalRegistry, {
+    description: 'Gone, along with the file behind it'
+});
+
+/**
  * Work available to this driver.
  */
 export const zListDeliveryWorkResponse = z.array(zDeliveryJob).register(z.globalRegistry, {
@@ -1329,12 +1565,24 @@ export const zDeliverOrderResponse = z.object({
  */
 export const zGetSellerWorkspaceResponse = zSellerWorkspace;
 
-/**
- * Every active product.
- */
-export const zListProductsForSellerResponse = z.array(zCatalogueProduct).register(z.globalRegistry, {
-    description: 'Every active product.'
+export const zListProductsForSellerQuery = z.object({
+    q: z.string().max(120).register(z.globalRegistry, {
+        description: 'Matches name, brand or product code, case-insensitively.'
+    }).optional(),
+    category: z.string().register(z.globalRegistry, {
+        description: 'A category slug. Omit for all categories.'
+    }).optional(),
+    mine: z.boolean().register(z.globalRegistry, {
+        description: 'Only products this seller already prices. A seller checking what he listed last week should not have to search six hundred rows for it.'
+    }).optional(),
+    page: z.int().gte(1).optional().default(1),
+    limit: z.int().gte(1).lte(100).optional().default(50)
 });
+
+/**
+ * One page of products, and this seller's own count.
+ */
+export const zListProductsForSellerResponse = zSellerProductPage;
 
 export const zReplaceSellerPincodesBody = z.object({
     pincodes: z.array(z.string().regex(/^[1-9][0-9]{5}$/)).max(500)
@@ -1384,6 +1632,69 @@ export const zListCategoriesResponse = z.array(zCategory).register(z.globalRegis
 });
 
 /**
+ * Every brand.
+ */
+export const zListBrandsForAdminResponse = z.array(zAdminBrand).register(z.globalRegistry, {
+    description: 'Every brand.'
+});
+
+export const zSaveBrandBody = zSaveBrandRequest;
+
+/**
+ * The saved brand.
+ */
+export const zSaveBrandResponse = zAdminBrand;
+
+export const zMergeBrandsBody = zMergeBrandsRequest;
+
+/**
+ * How many products moved, and what they now carry.
+ */
+export const zMergeBrandsResponse = z.object({
+    moved: z.int(),
+    into: z.string()
+}).register(z.globalRegistry, {
+    description: 'How many products moved, and what they now carry.'
+});
+
+export const zSetGstForProductsBody = zSetGstRequest;
+
+/**
+ * How many products changed.
+ */
+export const zSetGstForProductsResponse = z.object({
+    updated: z.int()
+}).register(z.globalRegistry, {
+    description: 'How many products changed.'
+});
+
+/**
+ * The hold period.
+ */
+export const zGetPayoutSettingsResponse = zPayoutSettings;
+
+export const zSetPayoutHoldDaysBody = zPayoutSettings;
+
+/**
+ * The saved hold period.
+ */
+export const zSetPayoutHoldDaysResponse = zPayoutSettings;
+
+/**
+ * One row per seller who has ever sold anything.
+ */
+export const zListSellerBalancesResponse = z.array(zSellerBalance).register(z.globalRegistry, {
+    description: 'One row per seller who has ever sold anything.'
+});
+
+/**
+ * Orders past their release date.
+ */
+export const zListPayoutsDueResponse = z.array(zPayoutDue).register(z.globalRegistry, {
+    description: 'Orders past their release date.'
+});
+
+/**
  * Every category.
  */
 export const zListCategoriesForAdminResponse = z.array(zCategory).register(z.globalRegistry, {
@@ -1404,12 +1715,29 @@ export const zSaveCategoryBody = z.object({
  */
 export const zSaveCategoryResponse = zCategory;
 
-/**
- * Every product.
- */
-export const zListProductsForAdminResponse = z.array(zAdminProduct).register(z.globalRegistry, {
-    description: 'Every product.'
+export const zListProductsForAdminQuery = z.object({
+    q: z.string().max(120).register(z.globalRegistry, {
+        description: 'Matches name, brand or product code, case-insensitively.'
+    }).optional(),
+    category: z.string().register(z.globalRegistry, {
+        description: 'A category slug. Omit for all categories.'
+    }).optional(),
+    status: z.enum([
+        'all',
+        'active',
+        'retired'
+    ]).optional().default('all'),
+    needs: z.enum(['brand', 'gst']).register(z.globalRegistry, {
+        description: 'Products missing something a person has to supply. `brand` is the ones whose brand is still the `Unbranded` placeholder; `gst` is the ones sitting on the 18% default nobody has confirmed.'
+    }).optional(),
+    page: z.int().gte(1).optional().default(1),
+    limit: z.int().gte(1).lte(200).optional().default(50)
 });
+
+/**
+ * One page of products, and how many match in total.
+ */
+export const zListProductsForAdminResponse = zAdminProductPage;
 
 export const zSaveProductBody = zSaveProductRequest;
 
@@ -1486,6 +1814,28 @@ export const zRespondToSupportTicketResponse = zSupportTicketDecision;
  */
 export const zListSellerApplicationsResponse = z.array(zSellerApplicationReview).register(z.globalRegistry, {
     description: 'Applications, newest first'
+});
+
+export const zListApplicationDocumentsForReviewPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * The documents, metadata only
+ */
+export const zListApplicationDocumentsForReviewResponse = z.array(zApplicationDocument).register(z.globalRegistry, {
+    description: 'The documents, metadata only'
+});
+
+export const zReadApplicationDocumentPath = z.object({
+    documentId: z.uuid()
+});
+
+/**
+ * The file
+ */
+export const zReadApplicationDocumentResponse = z.string().register(z.globalRegistry, {
+    description: 'The file'
 });
 
 export const zReviewSellerApplicationBody = z.object({

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { Button } from '@buybuild/ui/Button';
 import { Card } from '@buybuild/ui/Card';
 import { Badge } from '@buybuild/ui/Badge';
@@ -88,7 +89,18 @@ export function SupportPage() {
   const [phone, setPhone] = useState('');
   const [category, setCategory] = useState('General Query');
   const [priority, setPriority] = useState<'Standard' | 'Urgent'>('Standard');
-  const [message, setMessage] = useState('');
+  /**
+   * An enquiry from the materials page arrives as `?about=`.
+   *
+   * Most of the catalogue has no seller yet, so its only action is to ask —
+   * and an enquiry that does not say which product it is about wastes the
+   * call it generates.
+   */
+  const [params] = useSearchParams();
+  const askingAbout = params.get('about');
+  const [message, setMessage] = useState(
+    askingAbout ? `I would like a quote for: ${askingAbout}` : '',
+  );
   const [ticketError, setTicketError] = useState('');
   const [ticketSuccess, setTicketSuccess] = useState<{
     id: string;

@@ -1,13 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@buybuild/ui/Button';
 import type { SessionResponse } from '@buybuild/contracts/types';
+import type { SessionRole } from '../../../lib/sessionStore';
 import { checkOtpAllowance, retryPhoneOtp, sendPhoneOtp, verifyPhoneOtp } from '../otp-auth.client';
 import type { UserProfile } from '../types';
 import { OtpInput } from './OtpInput';
 
 interface LoginFormProps {
   /** `isNewUser` decides whether the caller sends them to onboarding. */
-  onLoginSuccess: (user: UserProfile, isNewUser: boolean) => void;
+  /**
+   * `accountRole` is the server's — buyer, agent, admin or driver — and is
+   * separate from `user.role`, which is the buyer's own segment. Both used to
+   * be called "role" and only the segment survived sign-in, which is why
+   * signing in normally never made anybody an admin.
+   */
+  onLoginSuccess: (user: UserProfile, isNewUser: boolean, accountRole: SessionRole) => void;
 }
 
 const RESEND_COOLDOWN_SECONDS = 30;
@@ -56,7 +63,11 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
   const [cooldown, setCooldown] = useState(0);
 
   // Held so the success frame can be shown before the caller navigates away.
-  const pendingSession = useRef<{ user: UserProfile; isNew: boolean } | null>(null);
+  const pendingSession = useRef<{
+    user: UserProfile;
+    isNew: boolean;
+    accountRole: SessionRole;
+  } | null>(null);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -111,6 +122,7 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
       pendingSession.current = {
         user: toUserProfile(session),
         isNew: session.onboardingRequired,
+        accountRole: session.user.role,
       };
       setIsVerified(true);
     } catch (error) {
@@ -125,7 +137,7 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
     if (!isVerified) return;
     const id = window.setTimeout(() => {
       const pending = pendingSession.current;
-      if (pending) onLoginSuccess(pending.user, pending.isNew);
+      if (pending) onLoginSuccess(pending.user, pending.isNew, pending.accountRole);
     }, 900);
     return () => window.clearTimeout(id);
   }, [isVerified, onLoginSuccess]);

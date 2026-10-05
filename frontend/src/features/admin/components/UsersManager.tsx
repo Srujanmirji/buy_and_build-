@@ -21,14 +21,18 @@ import { fetchAdminUsers, setUserDisabled } from '../admin.client';
  */
 const ROLE_LABEL: Record<string, string> = {
   buyer: 'Buyer',
-  agent: 'Agent',
+  // A referral agent, who earns per approved listing. Not delivery staff —
+  // that word was already taken when they arrived, so they are drivers.
+  agent: 'Referral agent',
   admin: 'Admin',
+  driver: 'Driver',
 };
 
 const ROLE_FILTERS = [
   { id: '', label: 'Everyone' },
   { id: 'buyer', label: 'Buyers' },
-  { id: 'agent', label: 'Agents' },
+  { id: 'agent', label: 'Referral agents' },
+  { id: 'driver', label: 'Drivers' },
   { id: 'admin', label: 'Admins' },
 ];
 

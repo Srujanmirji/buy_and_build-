@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSelectedPlace } from '../../lib/locationStore';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Skeleton } from '@buybuild/ui/Skeleton';
 import { EmptyState } from '@buybuild/ui/EmptyState';
 import { fetchCatalogue } from '../orders/orders.client';
 import { toMaterialSKU } from './catalogue';
-import type { MaterialSKU } from './types';
+import { groupByProduct } from './grouping';
+import { isBuyable, type BuyableSKU, type MaterialSKU } from './types';
 import { formatINR } from '../../lib/formatters';
 import {
   FREE_DELIVERY_THRESHOLD_PAISE,
@@ -94,7 +95,18 @@ export function MaterialsPage() {
 
   // Delta-based so the existing +/- steppers keep working unchanged; the store
   // itself only knows absolute quantities.
-  const addToCart = (sku: MaterialSKU, delta = 1) => {
+  /**
+   * Nobody sells this here, so the only honest action is to ask.
+   *
+   * Routed to the support desk that already exists rather than a phone number:
+   * the one in the footer is invented, and an enquiry nobody receives is worse
+   * than no button at all.
+   */
+  const setEnquiryFor = (sku: MaterialSKU) => {
+    navigate(`/support?about=${encodeURIComponent(`${sku.brand} ${sku.name}`.trim())}`);
+  };
+
+  const addToCart = (sku: BuyableSKU, delta = 1) => {
     const existing = cart.find((i) => i.sku.id === sku.id);
     if (existing) {
       setQuantity(sku.id, existing.quantity + delta);
@@ -149,8 +161,30 @@ export function MaterialsPage() {
     'Nirali',
   ];
 
+  /**
+   * One card per product, not per offer.
+   *
+   * The catalogue arrives one row per offer, so a bag of cement three sellers
+   * stock came back as three near-identical cards — and a buyer never learned
+   * the same cement was cheaper two cards down, which is the one thing a
+   * marketplace is for. The cheapest offer represents the product; the rest are
+   * on its page.
+   */
+  /** A product as the shelf shows it: cheapest offer, plus how many sellers. */
+  type ShelfItem = MaterialSKU & { sellerCount: number };
+
+  const shelf: ShelfItem[] = useMemo(
+    () =>
+      groupByProduct(catalogue).map((group) => ({
+        ...(group.offers[0] as MaterialSKU),
+        pricePaise: group.fromPricePaise,
+        sellerCount: group.sellerCount,
+      })),
+    [catalogue],
+  );
+
   // Filter Catalog Items
-  const filteredProducts = catalogue.filter((prod) => {
+  const filteredProducts = shelf.filter((prod) => {
     // Search query
     if (
       searchQuery &&
@@ -183,8 +217,21 @@ export function MaterialsPage() {
 
     return true;
   }).sort((a, b) => {
-    if (sortBy === 'PriceLowHigh') return a.pricePaise - b.pricePaise;
-    if (sortBy === 'PriceHighLow') return b.pricePaise - a.pricePaise;
+    // Buyable before browsable, whatever else is asked for. A shop that leads
+    // with six hundred things nobody can buy looks broken, however the rest of
+    // the sort is set.
+    if (a.isEnquiryOnly !== b.isEnquiryOnly) return a.isEnquiryOnly ? 1 : -1;
+
+    // A product with no seller has no price to sort by. It goes last either
+    // way, rather than sorting as if it were free.
+    if (sortBy === 'PriceLowHigh' || sortBy === 'PriceHighLow') {
+      if (a.pricePaise === null || b.pricePaise === null) {
+        return (a.pricePaise === null ? 1 : 0) - (b.pricePaise === null ? 1 : 0);
+      }
+      return sortBy === 'PriceLowHigh'
+        ? a.pricePaise - b.pricePaise
+        : b.pricePaise - a.pricePaise;
+    }
     if (sortBy === 'Rating') return (b.rating || 0) - (a.rating || 0);
     return 0;
   });
@@ -195,7 +242,7 @@ export function MaterialsPage() {
     isSponsored?: boolean;
     adLabel?: 'Sponsored' | 'Ad';
     advertiserName?: string;
-    prod: MaterialSKU;
+    prod: ShelfItem;
   }> = [];
 
   filteredProducts.forEach((prod, index) => {
@@ -205,8 +252,10 @@ export function MaterialsPage() {
       const sponsoredIndex = Math.floor(index / 6) % activeSponsoredCampaigns.length;
       const campaign = activeSponsoredCampaigns[sponsoredIndex];
       if (campaign) {
+        // From the grouped shelf, so a sponsored card carries the same seller
+        // count and cheapest price as the organic one for the same product.
         const sponsoredSku =
-          catalogue.find((m) => m.id === campaign.sponsoredProductId) || catalogue[0];
+          shelf.find((m) => m.id === campaign.sponsoredProductId) || shelf[0];
         gridItems.push({
           isSponsored: true,
           adLabel: campaign.label,
@@ -607,7 +656,7 @@ export function MaterialsPage() {
                   isSponsored?: boolean;
                   adLabel?: 'Sponsored' | 'Ad';
                   advertiserName?: string;
-                  prod: MaterialSKU;
+                  prod: ShelfItem;
                 }> = [];
 
                 filteredProducts.forEach((prod, index) => {
@@ -618,8 +667,7 @@ export function MaterialsPage() {
                     const campaign = activeSponsoredCampaigns[sponsoredIndex];
                     if (campaign) {
                       const sponsoredSku =
-                        catalogue.find((m) => m.id === campaign.sponsoredProductId) ||
-                        catalogue[0];
+                        shelf.find((m) => m.id === campaign.sponsoredProductId) || shelf[0];
                       gridItems.push({
                         isSponsored: true,
                         adLabel: campaign.label,
@@ -682,9 +730,17 @@ export function MaterialsPage() {
                         <Link
                           to={`/materials/${prod.id}`}
                           aria-label={`View details for ${prod.name}`}
-                          className="text-4xl"
+                          className="flex h-full w-full items-center justify-center"
                         >
-                          📦
+                          {/* No photograph yet. A monogram reads as a product
+                              awaiting its picture; six hundred identical parcel
+                              emoji read as a broken page. */}
+                          <span
+                            aria-hidden
+                            className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-200/70 font-heading text-2xl font-black text-slate-400"
+                          >
+                            {prod.name.trim().charAt(0).toUpperCase()}
+                          </span>
                         </Link>
                       )}
 
@@ -702,7 +758,7 @@ export function MaterialsPage() {
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
                           <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                            {prod.brand}
+                            {prod.brand === 'Unbranded' ? prod.category : prod.brand}
                           </span>
                           {prod.rating && (
                             <span className="text-[11px] font-extrabold text-slate-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full flex items-center gap-1">
@@ -733,9 +789,23 @@ export function MaterialsPage() {
                         <div className="flex items-baseline justify-between">
                           <div className="flex items-baseline gap-2">
                             <span className="text-xl font-black font-heading text-slate-900">
-                              {formatINR(prod.pricePaise)}
+                              {prod.pricePaise === null ? (
+                                'Price on request'
+                              ) : (
+                                <>
+                                  {/* "from" only when there is something to be
+                                      cheaper than. On a single-seller product
+                                      it would imply a choice that is not there. */}
+                                  {prod.sellerCount > 1 && (
+                                    <span className="mr-1 text-xs font-bold text-slate-500">
+                                      from
+                                    </span>
+                                  )}
+                                  {formatINR(prod.pricePaise)}
+                                </>
+                              )}
                             </span>
-                            {prod.mrpPaise && (
+                            {prod.pricePaise !== null && prod.mrpPaise && (
                               <span className="text-xs text-slate-400 line-through font-semibold">
                                 {formatINR(prod.mrpPaise)}
                               </span>
@@ -749,12 +819,32 @@ export function MaterialsPage() {
                         </div>
 
                         <div className="text-[11px] font-extrabold text-emerald-700 flex items-center gap-1">
-                          <span>⚡</span>
-                          <span>{prod.deliveryTime || 'Direct Depot Dispatch'}</span>
+                          {prod.isEnquiryOnly ? (
+                            <span className="text-slate-500">No seller in your area yet</span>
+                          ) : prod.sellerCount > 1 ? (
+                            // The reason to open the page: somebody else may be
+                            // cheaper, and the card cannot show three prices.
+                            <span className="text-slate-600">
+                              {prod.sellerCount} sellers · compare prices
+                            </span>
+                          ) : (
+                            <>
+                              <span>⚡</span>
+                              <span>{prod.deliveryTime || 'Direct Depot Dispatch'}</span>
+                            </>
+                          )}
                         </div>
 
-                        {/* In-Card Quantity Stepper */}
-                        {qtyInCart > 0 ? (
+                        {/* No seller, so no basket. Asking is the only honest action. */}
+                        {prod.isEnquiryOnly || !isBuyable(prod) ? (
+                          <button
+                            type="button"
+                            onClick={() => setEnquiryFor(prod)}
+                            className="w-full bg-white hover:bg-slate-50 text-brand-ink border border-slate-300 font-black text-xs py-3 rounded-2xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                          >
+                            <span>Get a quote</span>
+                          </button>
+                        ) : qtyInCart > 0 ? (
                           <div className="flex items-center justify-between bg-slate-100 p-1.5 rounded-2xl">
                             <button
                               type="button"
@@ -881,8 +971,11 @@ export function MaterialsPage() {
                         className="w-14 h-14 object-contain bg-slate-50 p-1 rounded-xl border border-slate-200 shrink-0"
                       />
                     ) : (
-                      <div className="w-14 h-14 bg-slate-100 rounded-xl flex items-center justify-center text-xl shrink-0">
-                        📦
+                      <div
+                        aria-hidden
+                        className="w-14 h-14 bg-slate-100 rounded-xl flex items-center justify-center font-heading text-lg font-black text-slate-400 shrink-0"
+                      >
+                        {item.sku.name.trim().charAt(0).toUpperCase()}
                       </div>
                     )}
                     <div className="flex-1 space-y-1">

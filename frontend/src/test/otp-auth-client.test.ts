@@ -23,6 +23,11 @@ describe('MSG91 OTP client', () => {
 
   beforeEach(() => {
     vi.resetModules();
+    // The client refuses to start without these. They used to come from the
+    // developer's own .env, so this passed on every laptop and failed in CI —
+    // where there is no .env — on every merge to main since August.
+    vi.stubEnv('VITE_MSG91_WIDGET_ID', 'test-widget');
+    vi.stubEnv('VITE_MSG91_TOKEN_AUTH', 'test-token');
     vi.stubGlobal('fetch', vi.fn<typeof fetch>());
     Object.defineProperties(window, {
       retryOtp: { configurable: true, value: retryOtp },
@@ -33,6 +38,7 @@ describe('MSG91 OTP client', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
     delete window.initSendOTP;
     delete window.retryOtp;
     delete window.sendOtp;

@@ -52,19 +52,54 @@ export interface PricedCart {
 }
 
 export function priceCart(items: CartItem[], catalogue: Sku[]): PricedCart {
-  const byCode = new Map(catalogue.map((sku) => [sku.skuCode, sku]));
+  /**
+   * Keyed by offer, not by product.
+   *
+   * Keying by `skuCode` kept only the last offer per product, so a basket
+   * holding Dharwad's cement at ₹385 was priced against whichever seller the
+   * catalogue happened to return last — the wrong price, and an order placed
+   * with the wrong seller's `offerId`. Invisible while every product had one
+   * seller, and a mischarge the moment one had two.
+   *
+   * A basket saved before this change has no `offerId` and simply does not
+   * match, which the "no longer available" warning below already covers. That
+   * is the right way to fail: a dropped line the customer is told about beats a
+   * line billed to somebody who never agreed to sell it.
+   */
+  const byOffer = new Map(
+    catalogue.filter((sku) => sku.offerId !== null).map((sku) => [sku.offerId, sku]),
+  );
   const lines: PricedLine[] = [];
   const warnings: string[] = [];
 
   for (const item of items) {
-    const sku = byCode.get(item.sku.id);
+    const sku = item.sku.offerId === null ? undefined : byOffer.get(item.sku.offerId);
 
-    if (!sku || !sku.inStock) {
+    /**
+     * No offer means nobody is selling it here — it is a catalogue entry with
+     * an enquiry button, not a purchase. It cannot normally reach a basket,
+     * because a basket names an offer; this catches the stale case where a
+     * saved basket outlives the offer it was built from.
+     */
+    /**
+     * The offer this line named has gone: withdrawn, out of the buyer's area,
+     * or from a seller since suspended. Also the case for a basket saved before
+     * lines named an offer at all.
+     *
+     * There is no enquiry case here. A basket is keyed by offer and a product
+     * with no seller has none, so one can never be in it.
+     */
+    if (!sku) {
       warnings.push(`${item.sku.name} is no longer available and has been left out.`);
       continue;
     }
 
-    if (item.quantity < sku.minOrderQty) {
+    if (!sku.inStock || sku.pricePaise === null || sku.offerId === null) {
+      warnings.push(`${sku.name} is no longer available and has been left out.`);
+      continue;
+    }
+
+    if (sku.minOrderQty !== null && item.quantity < sku.minOrderQty) {
       warnings.push(`${sku.name} has a minimum order of ${sku.minOrderQty} ${sku.unit}.`);
     }
 

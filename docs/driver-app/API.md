@@ -1,4 +1,4 @@
-# Driver PWA — the API
+# Driver screens — the API
 
 Base path `/v1/delivery`. Mounted in `backend/src/app.ts:110`.
 Source of truth is `openapi.yaml` from line 933; types and validators are generated —
@@ -16,6 +16,47 @@ needs `credentials: 'include'` and nothing needs an `Authorization` header.
 Every endpoint below re-checks the role on the server. `role` must be `driver` or
 `admin` — admin is included deliberately so operations staff can unstick a job without
 a second account. Anything else gets `403 NOT_A_DRIVER`.
+
+---
+
+## Onboarding a driver
+
+`POST /v1/auth/onboarding` — the endpoint already exists and the buyer screen already
+calls it. **It does not accept a driver today**, and that is the one backend change
+Phase 1 needs.
+
+`CompleteOnboardingRequest` in `openapi.yaml:2508` requires `buyerRole`, `city`,
+`pincode` and `fullName`. A driver has an answer to exactly one of those. "Building a
+home" is not a thing a delivery driver is doing at work, and inventing a
+`buyerRole: 'driver'` value would put staff into buyer segmentation and every report
+built on it.
+
+### The change
+
+Make `buyerRole`, `city` and `pincode` required **for buyers only**, and branch on the
+account's own role server-side — not on anything the client sends. A request that says
+what role it is is a request that can lie about it.
+
+```
+POST /v1/auth/onboarding
+  { "fullName": "Ravi Kumar" }          ← account role is driver
+  { "fullName": "...", "buyerRole": "home_builder", "city": "...", "pincode": "..." }
+```
+
+Same response either way: the session user, with `isOnboarded` now true. The app reads
+it back into the session — that is what releases the route guard.
+
+### Rules
+
+- **Branch on the server's idea of the role**, never the body. The role is on the
+  account already; taking it from the request means anyone can onboard as staff.
+- **Do not add `driver` to the `buyerRole` enum.** It is the buyer's *segment*, and
+  the codebase has already been bitten once by a segment and an account role both being
+  called "role" — see the Phase 0 note in the git history.
+- **Keep it one endpoint.** A second `/v1/auth/onboarding/driver` is a second place to
+  forget to set `is_onboarded`.
+- Widen the schema, re-run `pnpm gen:contracts`, and the app's client needs no change
+  beyond the fields it sends.
 
 ---
 
@@ -159,11 +200,17 @@ that helper — the codebase already deleted three.
 
 ---
 
-## Photos — not built yet
+## Photos — the endpoint is not built, the storage under it is
 
-**Nothing below exists.** You are building it. The storage decision is made and
-explained in [ARCHITECTURE.md](ARCHITECTURE.md#photo-storage): a Railway volume behind
-a thin module.
+**The storage module shipped on 2026-09-10.** `backend/modules/storage/` — do not
+build a second one, and read
+[ARCHITECTURE.md](ARCHITECTURE.md#this-is-built--do-not-build-a-second-one) before you
+start. The `deliveries` folder already exists.
+
+**What you are building is the endpoint above it**, and there is a working example of
+exactly this shape in production: the seller KYC document upload in
+`backend/modules/seller/`. Same problem — a private file, uploaded by one person, read
+by another, guarded on both sides. Copy it.
 
 ### What the client asked for
 
@@ -173,11 +220,15 @@ closes, then deleted.
 
 ### Suggested shape
 
+Raw body, not multipart — matching the KYC upload. Express parses neither, and one
+file per request with a type that must be allowlisted anyway makes multipart a
+dependency bought for nothing.
+
 ```
-POST /v1/delivery/orders/{orderCode}/photos    multipart/form-data
-  file:  the image
-  stage: 'loading' | 'unloading'
-  → { photoId, url }
+PUT  /v1/delivery/orders/{orderCode}/photos/{stage}    stage: loading | unloading
+  body:         the image itself, with a matching Content-Type
+  Content-Type: image/jpeg | image/png | image/webp
+  → { photoId, sizeBytes, uploadedAt }
 
 GET  /v1/delivery/photos/{photoId}
   → the image bytes, only for: the driver who took it, the seller on that order,
@@ -188,11 +239,15 @@ GET  /v1/delivery/photos/{photoId}
 
 - **Authorise the read.** These are photographs of a customer's house, their gate,
   their name on a delivery note. A guessable public URL is not acceptable.
-- **Compress on the phone before upload.** A modern phone camera produces 4–8MB; a
-  driver on mobile data at a site should be sending a few hundred KB. Canvas-resize to
-  around 1600px on the long edge and re-encode as JPEG.
-- **Cap the size server-side too.** The phone is not a trust boundary.
-- **Validate it is actually an image**, by content, not by filename.
+- **Compress on the phone before upload.** A modern phone camera produces 4–8MB and
+  the server's ceiling is 8MB; a driver on mobile data at a site gate should be sending
+  a few hundred KB. `expo-image-picker` takes a `quality` option — use it, then check
+  the result's size before sending.
+- **The size cap and the type allowlist are already server-side**, in the storage
+  module. You do not need to re-check them; you do need to turn what it throws into
+  something a driver can read.
+- **`nosniff` on the read route.** Without it a browser can derive its own type from
+  the bytes and ignore the allowlist entirely. The KYC read route shows the headers.
 - **Write the deletion job in the same pull request.** Not after. See ARCHITECTURE.md.
 
 ### Sequencing

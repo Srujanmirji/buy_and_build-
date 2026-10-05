@@ -39,7 +39,19 @@ export function FeaturedDiscovery() {
     // Three independent sections. One failing must not blank the other two, so
     // each settles on its own and an empty list simply renders no cards.
     void fetchCatalogue(place.pincode)
-      .then((skus) => isCurrent && setMaterials(skus.slice(0, FEATURED_COUNT).map(toFeaturedMaterial)))
+      .then(
+        (skus) =>
+          isCurrent &&
+          setMaterials(
+            // A shop window shows things you can buy. Most of the catalogue has
+            // no seller yet and is browsable as an enquiry, which is right on
+            // the materials page and wrong on the home page.
+            skus
+              .filter((sku) => sku.offerId !== null)
+              .slice(0, FEATURED_COUNT)
+              .map(toFeaturedMaterial),
+          ),
+      )
       .catch(() => undefined);
 
     void searchListings({ limit: FEATURED_COUNT })

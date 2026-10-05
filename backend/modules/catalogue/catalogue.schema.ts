@@ -64,6 +64,44 @@ export const categories = catalogueSchema.table(
  * the goods, not of who is selling them. A seller cannot undercut a rival by
  * declaring a lower tax rate.
  */
+/**
+ * The brands the client will sell, as a list he curates.
+ *
+ * `skus.brand` was free text, and free text splits. One import put JSW under
+ * six spellings — JSW, JSW Steel, JSW Cement, JSW NeoSteel, JSW One MSME, JSW
+ * Vishwas — so twenty-nine products sat on six pages instead of one, and a
+ * buyer browsing by brand found a sixth of the range each time.
+ *
+ * Curated rather than derived, because the split is not always a mistake: JSW
+ * Steel and JSW Cement are genuinely different businesses to a buyer, and
+ * merging them automatically would be as wrong as leaving them apart. Somebody
+ * who knows the market decides, and this is where that decision lives.
+ *
+ * Same shape as `categories`: a slug the URL uses and products reference, a
+ * name a person reads, and retirement rather than deletion.
+ */
+export const brands = catalogueSchema.table(
+  'brands',
+  {
+    slug: text('slug').primaryKey(),
+    name: text('name').notNull(),
+    /** The client's own order, not alphabetical. Tens, so one can be inserted. */
+    sortOrder: integer('sort_order').notNull().default(0),
+    /**
+     * Retired rather than deleted. Products reference a brand, so deleting one
+     * would either orphan them or take them off sale with it.
+     */
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check('brands_slug_check', sql`${table.slug} ~ '^[a-z0-9_]{2,60}$'`),
+    check('brands_name_check', sql`length(btrim(${table.name})) between 1 and 80`),
+    index('brands_browse_idx').on(table.isActive, table.sortOrder),
+  ],
+);
+
 export const skus = catalogueSchema.table(
   'skus',
   {
@@ -73,7 +111,13 @@ export const skus = catalogueSchema.table(
     category: text('category')
       .notNull()
       .references(() => categories.slug),
-    brand: text('brand').notNull(),
+    /**
+     * The brand's slug, not its name — the name is on `brands` and can be
+     * corrected there without touching a product.
+     */
+    brand: text('brand')
+      .notNull()
+      .references(() => brands.slug),
     specification: text('specification').notNull().default(''),
     unit: text('unit').notNull(),
     /**
@@ -141,6 +185,20 @@ export const offers = catalogueSchema.table(
     pricePaise: bigint('price_paise', { mode: 'bigint' }).notNull(),
     mrpPaise: bigint('mrp_paise', { mode: 'bigint' }),
     inStock: boolean('in_stock').notNull().default(true),
+    /**
+     * How many units this seller has, or null if he does not count.
+     *
+     * Nullable on purpose. A cement dealer with forty bags wants the number
+     * kept; a fabricator making to order has no meaningful count, and forcing
+     * one on him would mean inventing a figure that goes stale — worse than
+     * the honest `inStock` boolean he already has.
+     *
+     * Where it is set, it comes down when **payment succeeds**, not when the
+     * order is placed. Orders cannot be cancelled here, so a basket abandoned
+     * before payment would otherwise hold stock forever with nothing able to
+     * release it.
+     */
+    stockQty: integer('stock_qty'),
     minOrderQty: integer('min_order_qty').notNull().default(1),
     isActive: boolean('is_active').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -158,6 +216,7 @@ export const offers = catalogueSchema.table(
     uniqueIndex('offers_platform_sku_idx')
       .on(table.skuId)
       .where(sql`${table.sellerId} is null`),
+    check('offers_stock_qty_check', sql`${table.stockQty} is null or ${table.stockQty} >= 0`),
     index('offers_browse_idx').on(table.sellerId, table.isActive),
   ],
 );
