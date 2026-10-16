@@ -50,6 +50,14 @@ function toListing(row: Row): Listing {
 
 type PublicRow = Awaited<ReturnType<EstateRepository['searchPublished']>>['rows'][number];
 
+/** The poster's standing in a buyer's words. Who they are stays private. */
+const LISTED_BY: Record<PublicRow['relationship'], NonNullable<PublicListing['listedBy']>> = {
+  owner: 'owner',
+  authorized_agent: 'agent',
+  exclusive_agent: 'agent',
+  developer_rep: 'builder',
+};
+
 function toPublicListing(row: PublicRow): PublicListing {
   return {
     id: row.id,
@@ -64,9 +72,26 @@ function toPublicListing(row: PublicRow): PublicListing {
     pincode: row.pincode,
     bedrooms: row.bedrooms,
     bathrooms: row.bathrooms,
+    balconies: row.balconies,
     builtUpAreaSqft: row.builtUpAreaSqft,
+    carpetAreaSqft: row.carpetAreaSqft,
+    plotAreaSqft: row.plotAreaSqft,
+    furnishing: row.furnishing,
+    propertyAgeYears: row.propertyAgeYears,
+    totalFloors: row.totalFloors,
+    propertyFloor: row.propertyFloor,
+    facing: row.facing,
+    parking: row.parking,
+    amenities: row.amenities,
     salePricePaise: row.salePricePaise === null ? null : Number(row.salePricePaise),
     monthlyRentPaise: row.monthlyRentPaise === null ? null : Number(row.monthlyRentPaise),
+    maintenancePaise: row.maintenancePaise === null ? null : Number(row.maintenancePaise),
+    securityDepositPaise:
+      row.securityDepositPaise === null ? null : Number(row.securityDepositPaise),
+    isPriceNegotiable: row.isPriceNegotiable,
+    availableFrom: row.availableFrom,
+    possessionStatus: row.possessionStatus as PublicListing['possessionStatus'],
+    listedBy: LISTED_BY[row.relationship],
     isVerified: row.isVerified,
     coverImageUrl: row.coverImageUrl,
     publishedAt: row.publishedAt === null ? null : row.publishedAt.toISOString(),
@@ -90,6 +115,26 @@ export class EstateService {
     }
     if (input.purpose === 'rent' && input.monthlyRentPaise === undefined) {
       throw new BadRequestError('RENT_REQUIRED', 'A rental listing needs a monthly rent');
+    }
+    if (
+      input.propertyFloor !== undefined &&
+      input.totalFloors !== undefined &&
+      input.propertyFloor > input.totalFloors
+    ) {
+      throw new BadRequestError(
+        'FLOOR_ABOVE_BUILDING',
+        `Floor ${input.propertyFloor} is above the building's ${input.totalFloors} floors`,
+      );
+    }
+    if (
+      input.carpetAreaSqft !== undefined &&
+      input.builtUpAreaSqft !== undefined &&
+      input.carpetAreaSqft > input.builtUpAreaSqft
+    ) {
+      throw new BadRequestError(
+        'CARPET_LARGER_THAN_BUILT_UP',
+        'Carpet area is the floor inside the walls, so it cannot be larger than the built-up area',
+      );
     }
 
     return toListing(await this.repository.create({ ...input, postedByUserId: userId }));

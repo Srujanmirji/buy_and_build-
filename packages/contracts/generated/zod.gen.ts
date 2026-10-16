@@ -303,7 +303,47 @@ export const zSubmitListingRequest = z.object({
     monthlyRentPaise: z.int().gte(0).optional(),
     referralCode: z.string().regex(/^[A-Z0-9]{4,16}$/).register(z.globalRegistry, {
         description: 'The agent code quoted while posting. Paid only on approval.'
-    }).optional()
+    }).optional(),
+    bedrooms: z.int().gte(0).lte(50).optional(),
+    bathrooms: z.int().gte(0).lte(50).optional(),
+    balconies: z.int().gte(0).lte(50).optional(),
+    builtUpAreaSqft: z.int().gte(1).lte(10000000).optional(),
+    carpetAreaSqft: z.int().gte(1).lte(10000000).optional(),
+    plotAreaSqft: z.int().gte(1).lte(100000000).optional(),
+    furnishing: z.enum([
+        'unfurnished',
+        'semi_furnished',
+        'fully_furnished'
+    ]).optional(),
+    propertyAgeYears: z.int().gte(0).lte(200).optional(),
+    totalFloors: z.int().gte(0).lte(200).optional(),
+    propertyFloor: z.int().gte(-5).lte(200).register(z.globalRegistry, {
+        description: '0 is the ground floor; negative numbers are basements.'
+    }).optional(),
+    facing: z.enum([
+        'north',
+        'south',
+        'east',
+        'west',
+        'north_east',
+        'north_west',
+        'south_east',
+        'south_west'
+    ]).optional(),
+    parking: z.enum([
+        'none',
+        'two_wheeler',
+        'four_wheeler',
+        'both'
+    ]).optional(),
+    amenities: z.array(z.string().min(1).max(60)).max(40).optional(),
+    maintenancePaise: z.int().gte(0).register(z.globalRegistry, {
+        description: 'Per month.'
+    }).optional(),
+    securityDepositPaise: z.int().gte(0).optional(),
+    isPriceNegotiable: z.boolean().optional(),
+    availableFrom: z.iso.date().optional(),
+    possessionStatus: z.enum(['ready', 'under_construction']).optional()
 });
 
 export const zListing = z.object({
@@ -398,9 +438,35 @@ export const zPublicListing = z.object({
     pincode: z.string().nullish(),
     bedrooms: z.int().nullish(),
     bathrooms: z.int().nullish(),
+    balconies: z.int().nullish(),
     builtUpAreaSqft: z.int().nullish(),
+    carpetAreaSqft: z.int().nullish(),
+    plotAreaSqft: z.int().nullish(),
+    furnishing: z.enum([
+        'unfurnished',
+        'semi_furnished',
+        'fully_furnished'
+    ]).nullish(),
+    propertyAgeYears: z.int().nullish(),
+    totalFloors: z.int().nullish(),
+    propertyFloor: z.int().nullish(),
+    facing: z.string().nullish(),
+    parking: z.string().nullish(),
+    amenities: z.array(z.string()).optional(),
     salePricePaise: z.int().nullish(),
     monthlyRentPaise: z.int().nullish(),
+    maintenancePaise: z.int().nullish(),
+    securityDepositPaise: z.int().nullish(),
+    isPriceNegotiable: z.boolean().optional(),
+    availableFrom: z.iso.date().nullish(),
+    possessionStatus: z.enum(['ready', 'under_construction']).nullish(),
+    listedBy: z.enum([
+        'owner',
+        'agent',
+        'builder'
+    ]).register(z.globalRegistry, {
+        description: 'Who posted it, in a buyer\'s words. Never who they are.'
+    }).optional(),
     isVerified: z.boolean(),
     coverImageUrl: z.string().nullish(),
     publishedAt: z.iso.datetime().nullable(),
@@ -1352,6 +1418,24 @@ export const zSearchListingsQuery = z.object({
     ]).optional(),
     q: z.string().max(120).register(z.globalRegistry, {
         description: 'Free text over the title and locality.'
+    }).optional(),
+    minPricePaise: z.int().gte(0).register(z.globalRegistry, {
+        description: 'Matched against the sale price or the monthly rent, whichever the listing has.'
+    }).optional(),
+    maxPricePaise: z.int().gte(0).optional(),
+    bedrooms: z.string().regex(/^[1-4](,[1-4])*$/).register(z.globalRegistry, {
+        description: 'Comma-separated bedroom counts, e.g. `2,3`. `4` means four or more. A listing without a bedroom count matches none of them.'
+    }).optional(),
+    furnishing: z.string().max(60).register(z.globalRegistry, {
+        description: 'Comma-separated, e.g. `semi_furnished,fully_furnished`.'
+    }).optional(),
+    possession: z.enum(['ready', 'under_construction']).optional(),
+    listedBy: z.enum(['owner']).register(z.globalRegistry, {
+        description: '`owner` keeps only listings posted by the owner themselves.'
+    }).optional(),
+    verified: z.boolean().optional(),
+    availableBy: z.iso.date().register(z.globalRegistry, {
+        description: 'A date. Keeps listings available on or before it, and those that did not give a date. For "available now", send today.'
     }).optional(),
     sort: z.enum([
         'recent',

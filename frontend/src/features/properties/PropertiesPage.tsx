@@ -1,9 +1,12 @@
 import { Fragment, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { useUrlFilter } from '../../lib/useUrlFilter';
 import { budgetsFor, findBand } from './budgetBands';
 import { placeLabel, useSelectedPlace } from '../../lib/locationStore';
 import { LocationPickerModal } from '../../app/LocationPickerModal';
 import { PropertyCard } from './components/PropertyCard';
+import { PropertyFilterBar } from './components/PropertyFilterBar';
+import { apiFilters, type PropertyFilterState } from './propertyFilters';
 import { SponsoredPropertyListing } from './components/SponsoredPropertyListing';
 import { searchListings } from './listings.search';
 import type { ListingSearchResult } from '@buybuild/contracts/types';
@@ -35,9 +38,45 @@ export function PropertiesPage() {
     'buy',
     ['buy', 'rent', 'commercial', 'plots'] as const,
   );
-  const [viewMode, setViewMode] = useUrlFilter('view', 'list', ['list', 'map'] as const);
   const [sortBy, setSortBy] = useUrlFilter('sort', 'Relevance');
-  const [activeCategoryFilter, setActiveCategoryFilter] = useUrlFilter('category', 'All');
+  const [bhk, setBhk] = useUrlFilter('bhk', '');
+  const [furnishing, setFurnishing] = useUrlFilter('furnishing', '');
+  const [possession, setPossession] = useUrlFilter('possession', '');
+  const [owner, setOwner] = useUrlFilter('owner', '');
+  const [verified, setVerified] = useUrlFilter('verified', '');
+  const [available, setAvailable] = useUrlFilter('available', '');
+  const filterState: PropertyFilterState = {
+    bhk,
+    furnishing,
+    possession,
+    ownerOnly: owner === '1',
+    verifiedOnly: verified === '1',
+    available,
+  };
+  const changeFilters = (next: Partial<PropertyFilterState>) => {
+    if (next.bhk !== undefined) setBhk(next.bhk);
+    if (next.furnishing !== undefined) setFurnishing(next.furnishing);
+    if (next.possession !== undefined) setPossession(next.possession);
+    if (next.ownerOnly !== undefined) setOwner(next.ownerOnly ? '1' : '');
+    if (next.verifiedOnly !== undefined) setVerified(next.verifiedOnly ? '1' : '');
+    if (next.available !== undefined) setAvailable(next.available);
+  };
+  /**
+   * One URL write for all six keys. Six separate setter calls in a row would
+   * each start from the same stale URL, and only the last would land.
+   */
+  const [, setSearchParams] = useSearchParams();
+  const clearFilters = () =>
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        for (const key of ['bhk', 'furnishing', 'possession', 'owner', 'verified', 'available']) {
+          next.delete(key);
+        }
+        return next;
+      },
+      { replace: true },
+    );
 
   const sponsoredListing = PROPERTY_SPONSORED_LISTINGS.find((campaign) => campaign.active);
 
@@ -67,6 +106,7 @@ export function PropertiesPage() {
         : activePropertyTab === 'commercial'
           ? 'commercial_office'
           : undefined,
+    ...apiFilters(filterState, activePropertyTab, new Date()),
     sort:
       sortBy === 'PriceLowHigh'
         ? 'price_low_high'
@@ -106,15 +146,6 @@ export function PropertiesPage() {
   }, []);
 
 
-  const quickFilterPills = [
-    { label: 'Owner Properties', icon: '🏢' },
-    { label: 'Verified Listings', icon: '🌟' },
-    { label: 'Under Construction', icon: '🏗️' },
-    { label: 'Ready to Move', icon: '🔑' },
-    { label: 'Luxury Villas', icon: '🏛️' },
-    { label: 'Plots & Land', icon: '🌾' },
-    { label: 'Commercial Hubs', icon: '🏢' },
-  ];
 
   return (
     <div className="bg-slate-50 min-h-screen pb-20" data-testid="properties-page">
@@ -189,7 +220,7 @@ export function PropertiesPage() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder='Search "HITEC City", "Gachibowli", "3 BHK"...'
+                  placeholder='Search a locality, project or "3 BHK"'
                   className="w-full bg-transparent text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none"
                 />
               </div>
@@ -270,29 +301,12 @@ export function PropertiesPage() {
 
       {/* Quick Filter Pills Bar */}
       <div className="bg-white border-b border-slate-200 py-3 px-4 md:px-8 sticky top-16 z-30 shadow-sm">
-        <div className="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto scrollbar-none">
-          <span className="text-xs font-extrabold text-slate-400 uppercase tracking-wider shrink-0 mr-1">
-            Quick Filters:
-          </span>
-          {quickFilterPills.map((pill) => {
-            const isSelected = activeCategoryFilter === pill.label;
-            return (
-              <button
-                key={pill.label}
-                type="button"
-                onClick={() => setActiveCategoryFilter(isSelected ? 'All' : pill.label)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer border shrink-0 flex items-center gap-1.5 ${
-                  isSelected
-                    ? 'bg-brand-ink text-white border-brand-ink shadow-sm'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                }`}
-              >
-                <span>{pill.icon}</span>
-                <span>{pill.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <PropertyFilterBar
+          state={filterState}
+          tab={activePropertyTab}
+          onChange={changeFilters}
+          onClear={clearFilters}
+        />
       </div>
 
       {/* Sponsored Banner Placement (Immediately after Quick Filters) */}
@@ -322,34 +336,6 @@ export function PropertiesPage() {
             </div>
 
             <div className="flex items-center gap-3">
-              {/* List / Map View Toggle */}
-              <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold text-slate-700">
-                <button
-                  type="button"
-                  onClick={() => setViewMode('list')}
-                  className={`px-3 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
-                    viewMode === 'list'
-                      ? 'bg-white text-slate-900 shadow-sm font-black'
-                      : 'text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  <span>📑</span>
-                  <span>List</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('map')}
-                  className={`px-3 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
-                    viewMode === 'map'
-                      ? 'bg-white text-slate-900 shadow-sm font-black'
-                      : 'text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  <span>🗺️</span>
-                  <span>Map</span>
-                </button>
-              </div>
-
               {/* Sort Dropdown */}
               <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800">
                 <span className="text-slate-400 font-medium">Sort:</span>

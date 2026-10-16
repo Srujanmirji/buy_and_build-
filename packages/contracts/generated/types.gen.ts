@@ -253,6 +253,30 @@ export type SubmitListingRequest = {
      * The agent code quoted while posting. Paid only on approval.
      */
     referralCode?: string;
+    bedrooms?: number;
+    bathrooms?: number;
+    balconies?: number;
+    builtUpAreaSqft?: number;
+    carpetAreaSqft?: number;
+    plotAreaSqft?: number;
+    furnishing?: 'unfurnished' | 'semi_furnished' | 'fully_furnished';
+    propertyAgeYears?: number;
+    totalFloors?: number;
+    /**
+     * 0 is the ground floor; negative numbers are basements.
+     */
+    propertyFloor?: number;
+    facing?: 'north' | 'south' | 'east' | 'west' | 'north_east' | 'north_west' | 'south_east' | 'south_west';
+    parking?: 'none' | 'two_wheeler' | 'four_wheeler' | 'both';
+    amenities?: Array<string>;
+    /**
+     * Per month.
+     */
+    maintenancePaise?: number;
+    securityDepositPaise?: number;
+    isPriceNegotiable?: boolean;
+    availableFrom?: string;
+    possessionStatus?: 'ready' | 'under_construction';
 };
 
 export type Listing = {
@@ -327,9 +351,28 @@ export type PublicListing = {
     pincode?: string | null;
     bedrooms?: number | null;
     bathrooms?: number | null;
+    balconies?: number | null;
     builtUpAreaSqft?: number | null;
+    carpetAreaSqft?: number | null;
+    plotAreaSqft?: number | null;
+    furnishing?: 'unfurnished' | 'semi_furnished' | 'fully_furnished' | null;
+    propertyAgeYears?: number | null;
+    totalFloors?: number | null;
+    propertyFloor?: number | null;
+    facing?: string | null;
+    parking?: string | null;
+    amenities?: Array<string>;
     salePricePaise?: number | null;
     monthlyRentPaise?: number | null;
+    maintenancePaise?: number | null;
+    securityDepositPaise?: number | null;
+    isPriceNegotiable?: boolean;
+    availableFrom?: string | null;
+    possessionStatus?: 'ready' | 'under_construction' | null;
+    /**
+     * Who posted it, in a buyer's words. Never who they are.
+     */
+    listedBy?: 'owner' | 'agent' | 'builder';
     isVerified: boolean;
     coverImageUrl?: string | null;
     publishedAt: string | null;
@@ -1785,6 +1828,29 @@ export type SearchListingsData = {
          * Free text over the title and locality.
          */
         q?: string;
+        /**
+         * Matched against the sale price or the monthly rent, whichever the listing has.
+         */
+        minPricePaise?: number;
+        maxPricePaise?: number;
+        /**
+         * Comma-separated bedroom counts, e.g. `2,3`. `4` means four or more. A listing without a bedroom count matches none of them.
+         */
+        bedrooms?: string;
+        /**
+         * Comma-separated, e.g. `semi_furnished,fully_furnished`.
+         */
+        furnishing?: string;
+        possession?: 'ready' | 'under_construction';
+        /**
+         * `owner` keeps only listings posted by the owner themselves.
+         */
+        listedBy?: 'owner';
+        verified?: boolean;
+        /**
+         * A date. Keeps listings available on or before it, and those that did not give a date. For "available now", send today.
+         */
+        availableBy?: string;
         sort?: 'recent' | 'price_low_high' | 'price_high_low';
         limit?: number;
     };

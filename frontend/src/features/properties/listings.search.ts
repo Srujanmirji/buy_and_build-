@@ -3,7 +3,15 @@ import { zListingSearchResult, zPublicListing } from '@buybuild/contracts/schema
 import type { ListingSearchResult, PublicListing } from '@buybuild/contracts/types';
 
 export interface ListingFilters {
+  availableBy?: string;
+  /** Comma-separated counts; 4 means four or more. */
+  bedrooms?: string;
   city?: string;
+  /** Comma-separated. */
+  furnishing?: string;
+  listedBy?: string;
+  possession?: string;
+  verified?: string;
   limit?: number;
   maxPricePaise?: number;
   minPricePaise?: number;

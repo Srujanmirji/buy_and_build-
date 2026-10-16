@@ -601,6 +601,39 @@ paths:
           in: query
           description: Free text over the title and locality.
           schema: { type: string, maxLength: 120 }
+        - name: minPricePaise
+          in: query
+          description: Matched against the sale price or the monthly rent, whichever the listing has.
+          schema: { type: integer, minimum: 0 }
+        - name: maxPricePaise
+          in: query
+          schema: { type: integer, minimum: 0 }
+        - name: bedrooms
+          in: query
+          description: >-
+            Comma-separated bedroom counts, e.g. `2,3`. `4` means four or more.
+            A listing without a bedroom count matches none of them.
+          schema: { type: string, pattern: '^[1-4](,[1-4])*$' }
+        - name: furnishing
+          in: query
+          description: Comma-separated, e.g. `semi_furnished,fully_furnished`.
+          schema: { type: string, maxLength: 60 }
+        - name: possession
+          in: query
+          schema: { type: string, enum: [ready, under_construction] }
+        - name: listedBy
+          in: query
+          description: '`owner` keeps only listings posted by the owner themselves.'
+          schema: { type: string, enum: [owner] }
+        - name: verified
+          in: query
+          schema: { type: boolean }
+        - name: availableBy
+          in: query
+          description: >-
+            A date. Keeps listings available on or before it, and those that did
+            not give a date. For "available now", send today.
+          schema: { type: string, format: date }
         - name: sort
           in: query
           schema:
@@ -3204,6 +3237,42 @@ components:
           type: string
           pattern: '^[A-Z0-9]{4,16}$'
           description: The agent code quoted while posting. Paid only on approval.
+        bedrooms: { type: integer, minimum: 0, maximum: 50 }
+        bathrooms: { type: integer, minimum: 0, maximum: 50 }
+        balconies: { type: integer, minimum: 0, maximum: 50 }
+        builtUpAreaSqft: { type: integer, minimum: 1, maximum: 10000000 }
+        carpetAreaSqft: { type: integer, minimum: 1, maximum: 10000000 }
+        plotAreaSqft: { type: integer, minimum: 1, maximum: 100000000 }
+        furnishing:
+          type: string
+          enum: [unfurnished, semi_furnished, fully_furnished]
+        propertyAgeYears: { type: integer, minimum: 0, maximum: 200 }
+        totalFloors: { type: integer, minimum: 0, maximum: 200 }
+        propertyFloor:
+          type: integer
+          minimum: -5
+          maximum: 200
+          description: 0 is the ground floor; negative numbers are basements.
+        facing:
+          type: string
+          enum: [north, south, east, west, north_east, north_west, south_east, south_west]
+        parking:
+          type: string
+          enum: [none, two_wheeler, four_wheeler, both]
+        amenities:
+          type: array
+          maxItems: 40
+          items: { type: string, minLength: 1, maxLength: 60 }
+        maintenancePaise:
+          type: integer
+          minimum: 0
+          description: Per month.
+        securityDepositPaise: { type: integer, minimum: 0 }
+        isPriceNegotiable: { type: boolean }
+        availableFrom: { type: string, format: date }
+        possessionStatus:
+          type: string
+          enum: [ready, under_construction]
 
     Listing:
       type: object
@@ -3371,9 +3440,38 @@ components:
         pincode: { type: string, nullable: true }
         bedrooms: { type: integer, nullable: true }
         bathrooms: { type: integer, nullable: true }
+        balconies: { type: integer, nullable: true }
         builtUpAreaSqft: { type: integer, nullable: true }
+        carpetAreaSqft: { type: integer, nullable: true }
+        plotAreaSqft: { type: integer, nullable: true }
+        furnishing:
+          type: string
+          nullable: true
+          # null listed explicitly: the generator otherwise emits an optional
+          # enum that rejects the null a listing without furnishing returns.
+          enum: [unfurnished, semi_furnished, fully_furnished, null]
+        propertyAgeYears: { type: integer, nullable: true }
+        totalFloors: { type: integer, nullable: true }
+        propertyFloor: { type: integer, nullable: true }
+        facing: { type: string, nullable: true }
+        parking: { type: string, nullable: true }
+        amenities:
+          type: array
+          items: { type: string }
         salePricePaise: { type: integer, nullable: true }
         monthlyRentPaise: { type: integer, nullable: true }
+        maintenancePaise: { type: integer, nullable: true }
+        securityDepositPaise: { type: integer, nullable: true }
+        isPriceNegotiable: { type: boolean }
+        availableFrom: { type: string, format: date, nullable: true }
+        possessionStatus:
+          type: string
+          nullable: true
+          enum: [ready, under_construction, null]
+        listedBy:
+          type: string
+          enum: [owner, agent, builder]
+          description: Who posted it, in a buyer's words. Never who they are.
         isVerified: { type: boolean }
         coverImageUrl: { type: string, nullable: true }
         publishedAt: { type: string, format: date-time, nullable: true }

@@ -216,7 +216,8 @@ export interface AgentPropertyListing {
     description: string;
     projectOrBuildingName?: string;
     propertyCondition: 'new_launch' | 'under_construction' | 'ready_to_move' | 'resale';
-    constructionStatus: 'ready' | 'under_construction' | 'upcoming';
+    /** Unset until the agent says — a guess here would be published as fact. */
+    constructionStatus?: 'ready' | 'under_construction' | 'upcoming';
     possessionStatus: string;
     possessionDate?: string;
   };
@@ -241,7 +242,8 @@ export interface AgentPropertyListing {
     carpetAreaSqft?: number;
     plotAreaSqft?: number;
     areaUnit: 'sqft' | 'sqyd' | 'acres';
-    furnishing: 'unfurnished' | 'semi_furnished' | 'fully_furnished';
+    /** Unset until the agent says — a guess here would be published as fact. */
+    furnishing?: 'unfurnished' | 'semi_furnished' | 'fully_furnished';
     propertyAgeYears?: number;
     totalFloors?: number;
     propertyFloor?: number;

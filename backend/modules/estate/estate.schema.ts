@@ -87,7 +87,11 @@ export const listings = estateSchema.table(
     builtUpAreaSqft: integer('built_up_area_sqft'),
     carpetAreaSqft: integer('carpet_area_sqft'),
     plotAreaSqft: integer('plot_area_sqft'),
-    furnishing: furnishing('furnishing').notNull().default('unfurnished'),
+    /**
+     * Null until the poster says. It used to default to 'unfurnished', which
+     * made every listing claim something nobody had told us.
+     */
+    furnishing: furnishing('furnishing'),
     propertyAgeYears: smallint('property_age_years'),
     totalFloors: smallint('total_floors'),
     propertyFloor: smallint('property_floor'),
@@ -103,6 +107,11 @@ export const listings = estateSchema.table(
     securityDepositPaise: bigint('security_deposit_paise', { mode: 'bigint' }),
     isPriceNegotiable: boolean('is_price_negotiable').notNull().default(false),
     availableFrom: date('available_from'),
+    /**
+     * Ready to move in, or still being built. Null when the poster did not
+     * say — a rental or a plot rarely needs it, and a guess would be a lie.
+     */
+    possessionStatus: text('possession_status'),
     relationship: ownerRelationship('relationship').notNull(),
     isVerified: boolean('is_verified').notNull().default(false),
     referralCode: text('referral_code'),
@@ -130,6 +139,10 @@ export const listings = estateSchema.table(
     check('listings_monthly_rent_paise_check', sql`${table.monthlyRentPaise} >= 0`),
     check('listings_maintenance_paise_check', sql`${table.maintenancePaise} >= 0`),
     check('listings_security_deposit_paise_check', sql`${table.securityDepositPaise} >= 0`),
+    check(
+      'listings_possession_status_check',
+      sql`${table.possessionStatus} in ('ready', 'under_construction')`,
+    ),
     check(
       'listing_has_a_price',
       sql`${table.status} = 'draft'

@@ -127,32 +127,27 @@ export const AgentPropertyService = {
         title: '',
         description: '',
         propertyCondition: 'ready_to_move',
-        constructionStatus: 'ready',
-        possessionStatus: 'Ready to Move',
+        possessionStatus: '',
       },
       location: {
         exactAddressPrivate: '',
         localityPublic: '',
-        city: 'Hyderabad',
-        state: 'Telangana',
+        // Blank, not a sample city: the agent fills in where the property is.
+        city: '',
+        state: '',
         pincode: '',
       },
       specifications: {
+        // No sample numbers. Everything filled in here is sent as a fact about
+        // a real property, so the draft starts with nothing said.
         propertyType: 'apartment',
-        bedrooms: 2,
-        bathrooms: 2,
-        balconies: 1,
-        builtUpAreaSqft: 1200,
         areaUnit: 'sqft',
-        furnishing: 'semi_furnished',
         parking: 'covered',
         ownershipType: 'freehold',
       },
-      amenities: ['Lift', 'Power Backup', 'Security', 'Parking'],
+      amenities: [],
       pricing: {
-        salePricePaise: purpose === 'sale' ? 500000000 : undefined,
-        monthlyRentPaise: purpose === 'rent' ? 2500000 : undefined,
-        isPriceNegotiable: true,
+        isPriceNegotiable: false,
       },
       media: {
         photos: [],
