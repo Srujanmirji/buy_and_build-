@@ -3,8 +3,9 @@
 An inbox of things that happened to you — *your order is on the way*, *your seller
 application was approved* — and a buzz on your phone when one arrives.
 
-Not built. Nothing in the codebase sends a notification of any kind today. This is the
-design for whoever builds it.
+**Status (2026-10-05):** the tables and all eleven events are built, on `feat/notifications`.
+The inbox API, the website inbox and push are not yet. Where the build corrected this
+spec, the table below says so.
 
 ---
 
@@ -190,9 +191,9 @@ the method names are the anchor.
 | `seller_application_approved` | `seller.repository` `review` | applicant | You can start selling | Your application BNB-SELLER-… is approved. | `/seller` | — |
 | `seller_application_rejected` | `review` | applicant | Application not approved | The reviewer's feedback, trimmed to fit. | `/sell` | — |
 | `seller_application_more_info` | `review` | applicant | We need a little more | The reviewer's feedback, trimmed to fit. | `/sell` | — |
-| `support_replied` | `support.repository` `respond` | ticket's `user_id`. **Skip when null** — the column is `set null` on delete | We replied to your request | First line of the reply. | `/support` | — |
-| `listing_approved` | `estate.service` `moderate` | `posted_by_user_id` | Your listing is live | *Listing title* | `/listings/ID` | — |
-| `listing_rejected` | `moderate` | `posted_by_user_id` | Listing not approved | The moderator's reason. | `/sell` | — |
+| `support_replied` | `support.repository` `respond`, status `answered` only | ticket's `user_id`. **Skip when null** — a signed-out visitor's ticket has no inbox | We answered your request | Request TKT-… has been answered. **Never the response note** — it is the admin's record of what was said, shown on no customer screen | `/support` | — |
+| `listing_approved` | `estate.repository` `setModerationResult` | `posted_by_user_id` | Your listing is live | *Listing title* | `/properties/PROP-…` — the website and the app both resolve the listing code | — |
+| `listing_rejected` | `setModerationResult` | `posted_by_user_id` | Listing not approved | The moderator's reason — the form requires it to be customer-safe | `/sell/listed`, where the app shows the note in full | — |
 
 Notes that matter:
 

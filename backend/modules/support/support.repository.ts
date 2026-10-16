@@ -1,3 +1,4 @@
+import type { Executor } from '../notifications/notifications.repository.js';
 import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
@@ -69,28 +70,44 @@ export class SupportRepository {
       .limit(limit);
   }
 
-  async respond(input: {
-    id: string;
-    status: 'answered' | 'closed';
-    responseNote: string | null;
-    respondedBy: string;
-  }) {
-    const [row] = await this.database
-      .update(tickets)
-      .set({
-        status: input.status,
-        responseNote: input.responseNote,
-        respondedBy: input.respondedBy,
-        respondedAt: new Date(),
-      })
-      .where(eq(tickets.id, input.id))
-      .returning({
-        id: tickets.id,
-        ticketCode: tickets.ticketCode,
-        status: tickets.status,
-        responseNote: tickets.responseNote,
-      });
+  async respond(
+    input: {
+      id: string;
+      status: 'answered' | 'closed';
+      responseNote: string | null;
+      respondedBy: string;
+    },
+    /** Runs in this transaction once the response is recorded. */
+    alsoInTransaction?: (
+      tx: Executor,
+      responded: { userId: string | null; ticketCode: string; status: string },
+    ) => Promise<void>,
+  ) {
+    return this.database.transaction(async (tx) => {
+      const [row] = await tx
+        .update(tickets)
+        .set({
+          status: input.status,
+          responseNote: input.responseNote,
+          respondedBy: input.respondedBy,
+          respondedAt: new Date(),
+        })
+        .where(eq(tickets.id, input.id))
+        .returning({
+          id: tickets.id,
+          ticketCode: tickets.ticketCode,
+          status: tickets.status,
+          responseNote: tickets.responseNote,
+          userId: tickets.userId,
+        });
 
-    return row ?? null;
+      if (row === undefined) return null;
+      if (alsoInTransaction) await alsoInTransaction(tx, row);
+
+      // The account id was only for the notification; the admin response
+      // keeps the shape it always had.
+      const { userId: _userId, ...responded } = row;
+      return responded;
+    });
   }
 }

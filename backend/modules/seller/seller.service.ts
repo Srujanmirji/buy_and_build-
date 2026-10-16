@@ -1,3 +1,5 @@
+import type { NotificationsService } from '../notifications/notifications.service.js';
+import { sellerApplicationReviewed } from '../notifications/review-messages.js';
 import {
   BadRequestError,
   ConflictError,
@@ -113,6 +115,8 @@ export class SellerService {
   constructor(
     private readonly repository: Repository,
     private readonly storage: Storage,
+    /** Optional so existing tests construct the service unchanged. */
+    private readonly notifications?: Pick<NotificationsService, 'record'>,
   ) {}
 
   async mine(userId: string) {
@@ -417,12 +421,22 @@ export class SellerService {
       throw new ConflictError('NOT_SUBMITTED', 'That application has not been submitted yet.');
     }
 
-    const saved = await this.repository.review({
-      id: input.id,
-      status: decision as 'approved' | 'rejected' | 'more_info_required',
-      reviewerFeedback: feedback === '' ? null : feedback,
-      reviewedBy: input.adminUserId,
-    });
+    const status = decision as 'approved' | 'rejected' | 'more_info_required';
+    const notifications = this.notifications;
+    const saved = await this.repository.review(
+      {
+        id: input.id,
+        status,
+        reviewerFeedback: feedback === '' ? null : feedback,
+        reviewedBy: input.adminUserId,
+      },
+      // The applicant hears about the decision in the same transaction that
+      // records it — and approval creates the seller in that one too.
+      notifications &&
+        (async (tx, reviewed) => {
+          await notifications.record(tx, sellerApplicationReviewed(status, reviewed));
+        }),
+    );
 
     if (saved === null) {
       throw new NotFoundError('APPLICATION_NOT_FOUND', 'No such application.');

@@ -130,25 +130,26 @@ const identityRouter = createIdentityRouter(identityService);
 // One recorder, shared: every admin action lands in the same log.
 const auditRepository = new AuditRepository(database);
 
-const referralRouter = createReferralRouter(
-  new ReferralService(new ReferralRepository(database), auditRepository),
-  identityService,
-);
-
-const estateRouter = createEstateRouter(
-  new EstateService(new EstateRepository(database), auditRepository),
-  identityService,
-);
-
 /**
  * One notifier, shared. It writes inside the caller's transaction and talks
  * to no network — the push is sent after commit, from the row.
  */
 const notificationsService = new NotificationsService(new NotificationsRepository());
 
+
+const referralRouter = createReferralRouter(
+  new ReferralService(new ReferralRepository(database), auditRepository),
+  identityService,
+);
+
+const estateRouter = createEstateRouter(
+  new EstateService(new EstateRepository(database), auditRepository, notificationsService),
+  identityService,
+);
+
 const geoRepository = new GeoRepository(database);
-const sellerService = new SellerService(new SellerRepository(database), storage);
-const supportService = new SupportService(new SupportRepository(database));
+const sellerService = new SellerService(new SellerRepository(database), storage, notificationsService);
+const supportService = new SupportService(new SupportRepository(database), notificationsService);
 const premiumService = new PremiumService(new PremiumRepository(database));
 
 const catalogueService = new CatalogueService(new CatalogueRepository(database));

@@ -1,3 +1,5 @@
+import type { NotificationsService } from '../notifications/notifications.service.js';
+import { listingReviewed } from '../notifications/review-messages.js';
 import type {
   Listing,
   ListingSearchResult,
@@ -75,6 +77,8 @@ export class EstateService {
   constructor(
     private readonly repository: Repository,
     private readonly audit?: Pick<AuditRepository, 'record'>,
+    /** Optional so existing tests construct the service unchanged. */
+    private readonly notifications?: Pick<NotificationsService, 'record'>,
   ) {}
 
   async submit(input: SubmitListingRequest, userId: string): Promise<Listing> {
@@ -146,11 +150,17 @@ export class EstateService {
       );
     }
 
+    const outcome = body.decision === 'approve' ? 'published' : 'rejected';
+    const notifications = this.notifications;
     const updated = await this.repository.setModerationResult(
       listingId,
-      body.decision === 'approve' ? 'published' : 'rejected',
+      outcome,
       adminUserId,
       body.reviewerFeedback,
+      notifications &&
+        (async (tx, reviewed) => {
+          await notifications.record(tx, listingReviewed(outcome, reviewed));
+        }),
     );
 
     if (!updated) {
