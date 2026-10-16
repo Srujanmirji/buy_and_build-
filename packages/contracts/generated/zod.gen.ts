@@ -365,6 +365,14 @@ export const zProblem = z.object({
     requestId: z.string().optional()
 });
 
+export const zListingPhoto = z.object({
+    id: z.uuid(),
+    url: z.string().register(z.globalRegistry, {
+        description: 'Where the image is served from — a path on this API.'
+    }),
+    isCover: z.boolean()
+});
+
 /**
  * A listing as shown to the public. Deliberately smaller than Listing — it carries no poster id, no exact address and no contact details.
  */
@@ -395,9 +403,18 @@ export const zPublicListing = z.object({
     monthlyRentPaise: z.int().nullish(),
     isVerified: z.boolean(),
     coverImageUrl: z.string().nullish(),
-    publishedAt: z.iso.datetime().nullable()
+    publishedAt: z.iso.datetime().nullable(),
+    photos: z.array(zListingPhoto).register(z.globalRegistry, {
+        description: 'Every photo, cover first. Present on the single-listing read only; search returns the cover alone, as coverImageUrl.'
+    }).optional()
 }).register(z.globalRegistry, {
     description: 'A listing as shown to the public. Deliberately smaller than Listing — it carries no poster id, no exact address and no contact details.'
+});
+
+export const zUpdateListingPhotoRequest = z.object({
+    isCover: z.literal(true).register(z.globalRegistry, {
+        description: 'Only `true` — a listing always has a cover while it has photos.'
+    })
 });
 
 export const zListingSearchResult = z.object({
@@ -1357,6 +1374,65 @@ export const zGetPublicListingPath = z.object({
  * The listing.
  */
 export const zGetPublicListingResponse = zPublicListing;
+
+export const zListListingPhotosPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The photos.
+ */
+export const zListListingPhotosResponse = z.array(zListingPhoto).register(z.globalRegistry, {
+    description: 'The photos.'
+});
+
+export const zAddListingPhotoBody = z.string();
+
+export const zAddListingPhotoPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The stored photo.
+ */
+export const zAddListingPhotoResponse = zListingPhoto;
+
+export const zRemoveListingPhotoPath = z.object({
+    listingId: z.uuid(),
+    photoId: z.uuid()
+});
+
+/**
+ * Gone, along with the file behind it.
+ */
+export const zRemoveListingPhotoResponse = z.void().register(z.globalRegistry, {
+    description: 'Gone, along with the file behind it.'
+});
+
+export const zUpdateListingPhotoBody = zUpdateListingPhotoRequest;
+
+export const zUpdateListingPhotoPath = z.object({
+    listingId: z.uuid(),
+    photoId: z.uuid()
+});
+
+/**
+ * The listing's photos after the change, cover first.
+ */
+export const zUpdateListingPhotoResponse = z.array(zListingPhoto).register(z.globalRegistry, {
+    description: 'The listing\'s photos after the change, cover first.'
+});
+
+export const zGetListingPhotoFilePath = z.object({
+    photoId: z.uuid()
+});
+
+/**
+ * The image bytes.
+ */
+export const zGetListingPhotoFileResponse = z.string().register(z.globalRegistry, {
+    description: 'The image bytes.'
+});
 
 export const zSearchProvidersQuery = z.object({
     city: z.string().max(80).optional(),

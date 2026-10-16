@@ -644,6 +644,164 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/listings/{listingId}/photos:
+    get:
+      tags:
+        - Estate
+      operationId: listListingPhotos
+      summary: The photos on one of the signed-in account's own listings
+      description: >-
+        Cover first, then in upload order. Only the account that posted the
+        listing may read this list; anyone else gets a 404, so the endpoint does
+        not confirm the listing exists.
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The photos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ListingPhoto'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Estate
+      operationId: addListingPhoto
+      summary: Add one photo to the signed-in account's own listing
+      description: >-
+        The photo is the raw request body with a matching Content-Type. Location
+        and other metadata are stripped before it is stored — a photo's GPS would
+        otherwise publish the exact address the listing keeps private. The first
+        photo becomes the cover. At most 20 photos per listing.
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema: { type: string, format: binary }
+          image/png:
+            schema: { type: string, format: binary }
+          image/webp:
+            schema: { type: string, format: binary }
+      responses:
+        '201':
+          description: The stored photo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingPhoto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The listing already has 20 photos, or can no longer be edited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /v1/listings/{listingId}/photos/{photoId}:
+    patch:
+      tags:
+        - Estate
+      operationId: updateListingPhoto
+      summary: Make one photo the listing's cover
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: photoId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateListingPhotoRequest'
+      responses:
+        '200':
+          description: The listing's photos after the change, cover first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ListingPhoto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+        - Estate
+      operationId: removeListingPhoto
+      summary: Remove one photo; if it was the cover, the next photo takes over
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: photoId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204':
+          description: Gone, along with the file behind it.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/listings/photos/{photoId}:
+    get:
+      tags:
+        - Estate
+      operationId: getListingPhotoFile
+      summary: The image itself
+      description: >-
+        Public while the listing is published. Otherwise only the account that
+        posted it, or an admin, can see it; everyone else gets a 404.
+      security: []
+      parameters:
+        - name: photoId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The image bytes.
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+            image/webp:
+              schema: { type: string, format: binary }
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /v1/providers/search:
     get:
       tags:
@@ -3219,6 +3377,34 @@ components:
         isVerified: { type: boolean }
         coverImageUrl: { type: string, nullable: true }
         publishedAt: { type: string, format: date-time, nullable: true }
+        photos:
+          type: array
+          description: >-
+            Every photo, cover first. Present on the single-listing read only;
+            search returns the cover alone, as coverImageUrl.
+          items:
+            $ref: '#/components/schemas/ListingPhoto'
+
+    ListingPhoto:
+      type: object
+      additionalProperties: false
+      required: [id, url, isCover]
+      properties:
+        id: { type: string, format: uuid }
+        url:
+          type: string
+          description: Where the image is served from — a path on this API.
+        isCover: { type: boolean }
+
+    UpdateListingPhotoRequest:
+      type: object
+      additionalProperties: false
+      required: [isCover]
+      properties:
+        isCover:
+          type: boolean
+          enum: [true]
+          description: Only `true` — a listing always has a cover while it has photos.
 
     ListingSearchResult:
       type: object

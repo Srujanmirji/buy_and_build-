@@ -183,6 +183,13 @@
       "when": 1791176799807,
       "tag": "0025_amazing_inhumans",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1792144906614,
+      "tag": "0026_workable_loki",
+      "breakpoints": true
     }
   ]
 }

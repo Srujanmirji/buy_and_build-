@@ -158,6 +158,14 @@ export const listingMedia = estateSchema.table(
       .references(() => listings.id, { onDelete: 'cascade' }),
     kind: text('kind').notNull(),
     url: text('url').notNull(),
+    /**
+     * Set when the bytes are ours, in the storage module; null for a photo
+     * that only exists as a URL elsewhere. `url` is then the public path that
+     * serves these bytes, so every reader keeps using `url` alone.
+     */
+    storageKey: text('storage_key'),
+    contentType: text('content_type'),
+    sizeBytes: integer('size_bytes'),
     caption: text('caption'),
     isCover: boolean('is_cover').notNull().default(false),
     sortOrder: smallint('sort_order').notNull().default(0),

@@ -22,6 +22,7 @@ type Repository = Pick<
   | 'findAwaitingReview'
   | 'listForUser'
   | 'listAwaitingReview'
+  | 'listPhotos'
   | 'setModerationResult'
 >;
 
@@ -106,7 +107,7 @@ export class EstateService {
   async findPublic(listingCode: string): Promise<PublicListing> {
     const row = await this.repository.findPublishedByCode(listingCode);
     if (!row) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
-    return toPublicListing(row);
+    return { ...toPublicListing(row), photos: await this.repository.listPhotos(row.id) };
   }
 
   async listMine(userId: string): Promise<Listing[]> {
