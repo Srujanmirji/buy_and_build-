@@ -1,7 +1,8 @@
 # What to build into Properties — in order
 
-Based on `nobroker.md` (observed), `magicbricks.md` and `99acres.md` (secondhand) and
-`comparison.md`. The principle: **copy the patterns, not the pages.** Their layouts, text and
+Based on `nobroker.md` (observed), `magicbricks.md` and `99acres.md` (secondhand),
+`comparison.md`, and the deeper dives: `onboarding.md` (how people get an account),
+`builders.md` (projects and builder pages) and `architecture.md` (how the tech works). The principle: **copy the patterns, not the pages.** Their layouts, text and
 brand are theirs. The ideas below are common across the industry and free to build our way.
 
 ## Where we stand
@@ -15,6 +16,9 @@ the page is fake or dead:
 - The 7 quick-filter pills and the **Map** button highlight but don't change the results.
 - The price-trend box shows Hyderabad localities with invented numbers.
 - All 6 published listings are test data.
+- **Google can't read our property pages.** The website is a client-rendered app: fetched raw,
+  `/properties` contains no listing text. NoBroker's pages arrive fully rendered and cached for
+  2 hours. Fixing this comes before any SEO work — see `architecture.md`.
 
 ## Our edge
 1. **Coverage beyond the metros.** We're planned for all of India. NoBroker is metro-deep and
@@ -36,6 +40,8 @@ the page is fake or dead:
 | 4 | **Make the filters work:** BHK chips, furnishing, ready vs under construction (new field), available-from, and wire or remove the quick pills | All three |
 | 5 | **Remove or fix the fakes:** the Hyderabad price box, dead Map button, sponsored property ads, and delete the 6 test listings (with your go-ahead) | Our scan |
 | 6 | **Purpose-specific cards:** sale cards show price, ₹/sq ft and EMI; rent cards show rent, deposit and available-from | NoBroker |
+| 6a | **Server-render the public property pages** (search, listing, later locality/builder/project) — React Router 7 framework mode is the natural route | `architecture.md`; NoBroker serves finished HTML |
+| 6b | **Sign in where the visitor is:** a phone-number pop-up over the listing, worded for the action ("Sign in to see the owner's number") | `onboarding.md`; NoBroker |
 
 ## Phase 2 — trust and the contact loop
 | # | Build | Why |
@@ -62,6 +68,11 @@ the page is fake or dead:
 | 18 | **City and locality pages for every city we have listings in**, generated from our data: live listing counts, real average ₹/sq ft, nearby schools and hospitals, an FAQ. Pages appear only once a locality has enough real listings — no empty pages | NoBroker, 99acres. For an all-India site this is the main way Google finds us |
 | 19 | **Paid boost** for owners: a "featured" slot, clearly labelled. Only once there is enough traffic to sell | All three; don't sell reach we don't have |
 | 20 | **After-contact services from our own catalogue:** "Building or renovating? Materials and contractors for this area" on the listing | Our edge: NoBroker does this with movers and painting |
+
+## Phase 5 — builders and new projects
+See `builders.md` for the page layout and the five tables (builders, projects, units, media,
+leads). Start assisted — our team creates the first builders' project pages — and add a builder
+self-serve dashboard when builders ask for one. RERA number required before a project goes live.
 
 ## Deliberately not copying
 - **Paid filters** (NoBroker "Premium Filters"). It frustrates users; our paywall is the contact.
