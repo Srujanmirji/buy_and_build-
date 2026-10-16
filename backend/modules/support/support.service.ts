@@ -1,3 +1,5 @@
+import type { NotificationsService } from '../notifications/notifications.service.js';
+import { supportAnswered } from '../notifications/review-messages.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../src/http/app-error.js';
 import type { NewTicket, SupportRepository } from './support.repository.js';
 
@@ -33,7 +35,11 @@ function text(raw: unknown): string {
 }
 
 export class SupportService {
-  constructor(private readonly repository: Repository) {}
+  constructor(
+    private readonly repository: Repository,
+    /** Optional so existing tests construct the service unchanged. */
+    private readonly notifications?: Pick<NotificationsService, 'record'>,
+  ) {}
 
   /**
    * Records someone asking for help.
@@ -137,12 +143,26 @@ export class SupportService {
       throw new BadRequestError('NOTE_REQUIRED', 'Record what you told them.');
     }
 
-    const saved = await this.repository.respond({
-      id: input.id,
-      status,
-      responseNote: note === '' ? null : note,
-      respondedBy: input.adminUserId,
-    });
+    const notifications = this.notifications;
+    const saved = await this.repository.respond(
+      {
+        id: input.id,
+        status,
+        responseNote: note === '' ? null : note,
+        respondedBy: input.adminUserId,
+      },
+      // Only an answer is news to the customer — closing is housekeeping. And
+      // only somebody with an account: a ticket from a signed-out visitor has
+      // no inbox, just the email they gave.
+      notifications &&
+        (async (tx, responded) => {
+          if (responded.status !== 'answered' || responded.userId === null) return;
+          await notifications.record(
+            tx,
+            supportAnswered({ userId: responded.userId, ticketCode: responded.ticketCode }),
+          );
+        }),
+    );
 
     if (saved === null) throw new NotFoundError('TICKET_NOT_FOUND', 'No such ticket.');
     return saved;

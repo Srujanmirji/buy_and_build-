@@ -29,7 +29,7 @@ function buildService(order: Record<string, unknown> | null = {
         return null;
       }
       dispatched = { orderCode, driverId, deliveryCode };
-      return { orderCode, deliveryCode };
+      return { orderCode };
     },
     async deliver(
       orderCode: string,
@@ -223,4 +223,24 @@ test('the hold period is read per delivery, not captured once at boot', async ()
   });
 
   assert.equal(delivered()?.holdDays, 7);
+});
+
+test('taking a job never hands the driver the customer\'s code', async () => {
+  // The code proves the customer was at the door only if the driver could not
+  // have known it. The no-GPS decision rests on exactly that.
+  const { service, dispatched } = buildService({
+    orderCode: 'BNB-1',
+    status: 'confirmed',
+    paymentStatus: 'paid',
+    driverId: null,
+    deliveryCode: null,
+  });
+
+  const taken = await service.dispatch(DRIVER, 'BNB-1');
+
+  // A code was made — it is on the order, for the customer...
+  assert.match(String(dispatched()?.deliveryCode), /^[0-9]{6}$/);
+  // ...and none of it came back to the driver.
+  assert.equal('deliveryCode' in taken, false);
+  assert.doesNotMatch(JSON.stringify(taken), /\d{6}/);
 });

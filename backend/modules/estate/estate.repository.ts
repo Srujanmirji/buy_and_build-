@@ -1,3 +1,4 @@
+import type { Executor } from '../notifications/notifications.repository.js';
 import { and, asc, count, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
@@ -276,19 +277,35 @@ export class EstateRepository {
     status: 'published' | 'rejected',
     reviewedBy: string,
     reviewerFeedback: string | undefined,
+    /** Runs in this transaction once the decision is recorded. */
+    alsoInTransaction?: (
+      tx: Executor,
+      reviewed: { postedByUserId: string; listingCode: string; title: string; reviewerFeedback: string | null },
+    ) => Promise<void>,
   ) {
-    const [row] = await this.database
-      .update(listings)
-      .set({
-        status,
-        reviewedBy,
-        reviewerFeedback,
-        reviewedAt: new Date(),
-      })
-      .where(eq(listings.id, id))
-      .returning(SELECT_LISTING);
+    return this.database.transaction(async (tx) => {
+      const [row] = await tx
+        .update(listings)
+        .set({
+          status,
+          reviewedBy,
+          reviewerFeedback,
+          reviewedAt: new Date(),
+        })
+        .where(eq(listings.id, id))
+        .returning(SELECT_LISTING);
 
-    return row ?? null;
+      if (row === undefined) return null;
+      if (alsoInTransaction) {
+        await alsoInTransaction(tx, {
+          postedByUserId: row.postedByUserId,
+          listingCode: row.listingCode,
+          title: row.title,
+          reviewerFeedback: row.reviewerFeedback ?? null,
+        });
+      }
+      return row;
+    });
   }
 
   /**

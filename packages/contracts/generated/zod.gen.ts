@@ -1525,15 +1525,12 @@ export const zDispatchOrderPath = z.object({
 });
 
 /**
- * The job, now this driver's.
+ * The job, now this driver's. Deliberately without the delivery code: the customer holds it and gives it at the door, which is what proves they were there. A driver who already had it could close the job alone. The server checks it on deliver.
  */
 export const zDispatchOrderResponse = z.object({
-    orderCode: z.string().optional(),
-    deliveryCode: z.string().register(z.globalRegistry, {
-        description: 'What the customer will read out. Six digits.'
-    }).optional()
+    orderCode: z.string()
 }).register(z.globalRegistry, {
-    description: 'The job, now this driver\'s.'
+    description: 'The job, now this driver\'s. Deliberately without the delivery code: the customer holds it and gives it at the door, which is what proves they were there. A driver who already had it could close the job alone. The server checks it on deliver.'
 });
 
 export const zDeliverOrderBody = z.object({

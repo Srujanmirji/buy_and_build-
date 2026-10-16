@@ -1,3 +1,4 @@
+import type { Executor } from '../notifications/notifications.repository.js';
 import { and, asc, count, desc, eq, ilike, inArray, isNotNull, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
@@ -215,12 +216,19 @@ export class SellerRepository {
    * seller per account means the second approval finds the existing seller
    * rather than failing, and does not reset a commission an admin has set.
    */
-  async review(input: {
-    id: string;
-    status: 'approved' | 'rejected' | 'more_info_required';
-    reviewerFeedback: string | null;
-    reviewedBy: string;
-  }) {
+  async review(
+    input: {
+      id: string;
+      status: 'approved' | 'rejected' | 'more_info_required';
+      reviewerFeedback: string | null;
+      reviewedBy: string;
+    },
+    /** Runs in this transaction once the decision is recorded. */
+    alsoInTransaction?: (
+      tx: Executor,
+      reviewed: { userId: string; referenceNumber: string; reviewerFeedback: string | null },
+    ) => Promise<void>,
+  ) {
     return this.database.transaction(async (tx) => {
       const [row] = await tx
         .update(sellerApplications)
@@ -243,6 +251,7 @@ export class SellerRepository {
         });
 
       if (row === undefined) return null;
+      if (alsoInTransaction) await alsoInTransaction(tx, row);
       if (row.status !== 'approved') return row;
 
       await tx

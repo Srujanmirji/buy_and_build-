@@ -1,3 +1,5 @@
+import type { NotificationsService } from '../notifications/notifications.service.js';
+import { orderConfirmed, orderReceived } from '../notifications/order-messages.js';
 import type {
   ConfirmPaymentRequest,
   Order,
@@ -196,6 +198,8 @@ export class OrdersService {
     private readonly repository: Repository,
     /** Optional so existing tests construct the service unchanged. */
     private readonly geo?: Pick<GeoRepository, 'findDeliveryRate'>,
+    /** Optional for the same reason. Absent, payment simply notifies nobody. */
+    private readonly notifications?: Pick<NotificationsService, 'record'>,
   ) {}
 
   /**
@@ -463,7 +467,21 @@ export class OrdersService {
       );
     }
 
-    const paid = await this.repository.markPaid(input.razorpayOrderId, input.razorpayPaymentId);
+    // The buyer and the seller are told inside the payment's own transaction:
+    // if recording the payment fails, nobody hears about an order that was
+    // not confirmed. The repository runs this after its duplicate guard, so a
+    // second callback for the same payment notifies nobody twice.
+    const notifications = this.notifications;
+    const paid = await this.repository.markPaid(
+      input.razorpayOrderId,
+      input.razorpayPaymentId,
+      notifications &&
+        (async (tx, audience) => {
+          await notifications.record(tx, orderConfirmed(audience));
+          const seller = orderReceived(audience);
+          if (seller) await notifications.record(tx, seller);
+        }),
+    );
 
     // Nothing moved from pending to paid: either this callback already landed,
     // or the Razorpay order belongs to somebody else's order. Reading it back

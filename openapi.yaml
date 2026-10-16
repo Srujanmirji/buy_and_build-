@@ -1060,16 +1060,18 @@ paths:
           schema: { type: string }
       responses:
         '200':
-          description: The job, now this driver's.
+          description: >-
+            The job, now this driver's. Deliberately without the delivery code:
+            the customer holds it and gives it at the door, which is what proves
+            they were there. A driver who already had it could close the job
+            alone. The server checks it on deliver.
           content:
             application/json:
               schema:
                 type: object
+                required: [orderCode]
                 properties:
                   orderCode: { type: string }
-                  deliveryCode:
-                    type: string
-                    description: What the customer will read out. Six digits.
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':

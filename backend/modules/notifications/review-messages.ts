@@ -1,0 +1,73 @@
+import type { NotificationInput } from './notifications.service.js';
+
+/*
+ * What an admin's decision says to the person it was about. Matches the table
+ * in docs/notifications.md.
+ *
+ * Reviewer feedback is quoted where it is written for the applicant — the
+ * seller form asks "say what is wrong, so the applicant can fix it", and a
+ * listing takedown requires "a customer-safe explanation". A support
+ * response note is not quoted: it is the admin's own record of what was said,
+ * shown on no customer screen, and a notification is not the place to start.
+ * `prepare` blanks any phone number in what is quoted either way.
+ */
+
+export function sellerApplicationReviewed(
+  status: 'approved' | 'rejected' | 'more_info_required',
+  application: { userId: string; referenceNumber: string; reviewerFeedback: string | null },
+): NotificationInput {
+  const feedback = application.reviewerFeedback?.trim() || null;
+
+  if (status === 'approved') {
+    return {
+      userId: application.userId,
+      kind: 'seller_application_approved',
+      title: 'You can start selling',
+      body: `Application ${application.referenceNumber} is approved. Set your prices and delivery areas to start.`,
+      link: '/seller',
+    };
+  }
+
+  return {
+    userId: application.userId,
+    kind: status === 'rejected' ? 'seller_application_rejected' : 'seller_application_more_info',
+    title: status === 'rejected' ? 'Application not approved' : 'We need a little more',
+    body: feedback ?? `Application ${application.referenceNumber} needs your attention.`,
+    link: '/sell',
+  };
+}
+
+/** Says a request was answered — not what the admin wrote down about it. */
+export function supportAnswered(ticket: { userId: string; ticketCode: string }): NotificationInput {
+  return {
+    userId: ticket.userId,
+    kind: 'support_replied',
+    title: 'We answered your request',
+    body: `Request ${ticket.ticketCode} has been answered.`,
+    link: '/support',
+  };
+}
+
+export function listingReviewed(
+  status: 'published' | 'rejected',
+  listing: { postedByUserId: string; listingCode: string; title: string; reviewerFeedback: string | null },
+): NotificationInput {
+  if (status === 'published') {
+    return {
+      userId: listing.postedByUserId,
+      kind: 'listing_approved',
+      title: 'Your listing is live',
+      body: listing.title,
+      link: `/properties/${listing.listingCode}`,
+    };
+  }
+
+  return {
+    userId: listing.postedByUserId,
+    kind: 'listing_rejected',
+    title: 'Listing not approved',
+    body: listing.reviewerFeedback?.trim() || `"${listing.title}" was not approved.`,
+    // Their own listings, where the reviewer's note is shown in full.
+    link: '/sell/listed',
+  };
+}

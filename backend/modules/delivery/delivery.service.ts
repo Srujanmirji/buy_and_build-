@@ -1,3 +1,5 @@
+import type { NotificationsService } from '../notifications/notifications.service.js';
+import { orderDelivered, orderDeliveredToSeller, orderDispatched } from '../notifications/order-messages.js';
 import { randomInt } from 'node:crypto';
 
 import {
@@ -52,6 +54,8 @@ export class DeliveryService {
   constructor(
     private readonly repository: Repository,
     private readonly payouts: HoldPeriod,
+    /** Optional so existing tests construct the service unchanged. */
+    private readonly notifications?: Pick<NotificationsService, 'record'>,
   ) {}
 
   /**
@@ -83,7 +87,16 @@ export class DeliveryService {
   async dispatch(user: Driver, orderCode: string) {
     this.requireDriver(user);
 
-    const taken = await this.repository.dispatch(orderCode, user.id, newDeliveryCode());
+    const notifications = this.notifications;
+    const taken = await this.repository.dispatch(
+      orderCode,
+      user.id,
+      newDeliveryCode(),
+      notifications &&
+        (async (tx, audience) => {
+          await notifications.record(tx, orderDispatched(audience));
+        }),
+    );
     if (taken !== null) return taken;
 
     // The update matched nothing, so say which of the reasons it was rather
@@ -141,11 +154,22 @@ export class DeliveryService {
       throw new BadRequestError('DELIVERY_CODE_WRONG', 'That code does not match this order.');
     }
 
+    // The hold period is read once and used twice: to stamp the seller's
+    // release date, and to tell the buyer how long they have to report a
+    // problem. The same number, so the two can never disagree.
+    const holdDays = await this.payouts.holdDays();
+    const notifications = this.notifications;
     const delivered = await this.repository.deliver(
       orderCode,
       user.id,
       withoutCode ? 'photo' : 'otp',
-      await this.payouts.holdDays(),
+      holdDays,
+      notifications &&
+        (async (tx, audience, { payoutReleaseAt }) => {
+          await notifications.record(tx, orderDelivered(audience, holdDays));
+          const seller = orderDeliveredToSeller(audience, payoutReleaseAt);
+          if (seller) await notifications.record(tx, seller);
+        }),
     );
 
     // Scoped to this driver, so a matching code from somebody else's phone

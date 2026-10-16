@@ -148,7 +148,6 @@ this screen, not the one you sent. The buyer screen already does this correctly 
 │ │ #BNB2417      ₹12,400    │ │
 │ │ Deliver: Sunita Rao      │ │
 │ │ Gokul Road, 580030       │ │
-│ │ Code 486946              │ │
 │ └──────────────────────────┘ │
 └──────────────────────────────┘
 ```
@@ -160,8 +159,12 @@ started.
 ### What each card shows
 
 Order code, total, where to collect (`sellerName`, or *"Our warehouse"* when it is
-`null`), the customer's name, the address, and the slot. On a carrying-now card, the
-delivery code as well, so a driver does not have to open the job to read it out.
+`null`), the customer's name, the address, and the slot.
+
+**Never the delivery code.** The driver does not have it — the API does not send it —
+because the customer reading it out at the door is the proof they were there. An earlier
+version of this spec put the code on the card; that would have let a driver close a job
+without meeting the customer.
 
 The whole card is the tap target. Not a "View" link inside it.
 
