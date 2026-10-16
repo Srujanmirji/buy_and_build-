@@ -253,6 +253,30 @@ export type SubmitListingRequest = {
      * The agent code quoted while posting. Paid only on approval.
      */
     referralCode?: string;
+    bedrooms?: number;
+    bathrooms?: number;
+    balconies?: number;
+    builtUpAreaSqft?: number;
+    carpetAreaSqft?: number;
+    plotAreaSqft?: number;
+    furnishing?: 'unfurnished' | 'semi_furnished' | 'fully_furnished';
+    propertyAgeYears?: number;
+    totalFloors?: number;
+    /**
+     * 0 is the ground floor; negative numbers are basements.
+     */
+    propertyFloor?: number;
+    facing?: 'north' | 'south' | 'east' | 'west' | 'north_east' | 'north_west' | 'south_east' | 'south_west';
+    parking?: 'none' | 'two_wheeler' | 'four_wheeler' | 'both';
+    amenities?: Array<string>;
+    /**
+     * Per month.
+     */
+    maintenancePaise?: number;
+    securityDepositPaise?: number;
+    isPriceNegotiable?: boolean;
+    availableFrom?: string;
+    possessionStatus?: 'ready' | 'under_construction';
 };
 
 export type Listing = {
@@ -327,12 +351,51 @@ export type PublicListing = {
     pincode?: string | null;
     bedrooms?: number | null;
     bathrooms?: number | null;
+    balconies?: number | null;
     builtUpAreaSqft?: number | null;
+    carpetAreaSqft?: number | null;
+    plotAreaSqft?: number | null;
+    furnishing?: 'unfurnished' | 'semi_furnished' | 'fully_furnished' | null;
+    propertyAgeYears?: number | null;
+    totalFloors?: number | null;
+    propertyFloor?: number | null;
+    facing?: string | null;
+    parking?: string | null;
+    amenities?: Array<string>;
     salePricePaise?: number | null;
     monthlyRentPaise?: number | null;
+    maintenancePaise?: number | null;
+    securityDepositPaise?: number | null;
+    isPriceNegotiable?: boolean;
+    availableFrom?: string | null;
+    possessionStatus?: 'ready' | 'under_construction' | null;
+    /**
+     * Who posted it, in a buyer's words. Never who they are.
+     */
+    listedBy?: 'owner' | 'agent' | 'builder';
     isVerified: boolean;
     coverImageUrl?: string | null;
     publishedAt: string | null;
+    /**
+     * Every photo, cover first. Present on the single-listing read only; search returns the cover alone, as coverImageUrl.
+     */
+    photos?: Array<ListingPhoto>;
+};
+
+export type ListingPhoto = {
+    id: string;
+    /**
+     * Where the image is served from — a path on this API.
+     */
+    url: string;
+    isCover: boolean;
+};
+
+export type UpdateListingPhotoRequest = {
+    /**
+     * Only `true` — a listing always has a cover while it has photos.
+     */
+    isCover: true;
 };
 
 export type ListingSearchResult = {
@@ -1765,6 +1828,29 @@ export type SearchListingsData = {
          * Free text over the title and locality.
          */
         q?: string;
+        /**
+         * Matched against the sale price or the monthly rent, whichever the listing has.
+         */
+        minPricePaise?: number;
+        maxPricePaise?: number;
+        /**
+         * Comma-separated bedroom counts, e.g. `2,3`. `4` means four or more. A listing without a bedroom count matches none of them.
+         */
+        bedrooms?: string;
+        /**
+         * Comma-separated, e.g. `semi_furnished,fully_furnished`.
+         */
+        furnishing?: string;
+        possession?: 'ready' | 'under_construction';
+        /**
+         * `owner` keeps only listings posted by the owner themselves.
+         */
+        listedBy?: 'owner';
+        verified?: boolean;
+        /**
+         * A date. Keeps listings available on or before it, and those that did not give a date. For "available now", send today.
+         */
+        availableBy?: string;
         sort?: 'recent' | 'price_low_high' | 'price_high_low';
         limit?: number;
     };
@@ -1806,6 +1892,171 @@ export type GetPublicListingResponses = {
 };
 
 export type GetPublicListingResponse = GetPublicListingResponses[keyof GetPublicListingResponses];
+
+export type ListListingPhotosData = {
+    body?: never;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/photos';
+};
+
+export type ListListingPhotosErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ListListingPhotosError = ListListingPhotosErrors[keyof ListListingPhotosErrors];
+
+export type ListListingPhotosResponses = {
+    /**
+     * The photos.
+     */
+    200: Array<ListingPhoto>;
+};
+
+export type ListListingPhotosResponse = ListListingPhotosResponses[keyof ListListingPhotosResponses];
+
+export type AddListingPhotoData = {
+    body: Blob | File;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/photos';
+};
+
+export type AddListingPhotoErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The listing already has 20 photos, or can no longer be edited
+     */
+    409: Problem;
+};
+
+export type AddListingPhotoError = AddListingPhotoErrors[keyof AddListingPhotoErrors];
+
+export type AddListingPhotoResponses = {
+    /**
+     * The stored photo.
+     */
+    201: ListingPhoto;
+};
+
+export type AddListingPhotoResponse = AddListingPhotoResponses[keyof AddListingPhotoResponses];
+
+export type RemoveListingPhotoData = {
+    body?: never;
+    path: {
+        listingId: string;
+        photoId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/photos/{photoId}';
+};
+
+export type RemoveListingPhotoErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type RemoveListingPhotoError = RemoveListingPhotoErrors[keyof RemoveListingPhotoErrors];
+
+export type RemoveListingPhotoResponses = {
+    /**
+     * Gone, along with the file behind it.
+     */
+    204: void;
+};
+
+export type RemoveListingPhotoResponse = RemoveListingPhotoResponses[keyof RemoveListingPhotoResponses];
+
+export type UpdateListingPhotoData = {
+    body: UpdateListingPhotoRequest;
+    path: {
+        listingId: string;
+        photoId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/photos/{photoId}';
+};
+
+export type UpdateListingPhotoErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type UpdateListingPhotoError = UpdateListingPhotoErrors[keyof UpdateListingPhotoErrors];
+
+export type UpdateListingPhotoResponses = {
+    /**
+     * The listing's photos after the change, cover first.
+     */
+    200: Array<ListingPhoto>;
+};
+
+export type UpdateListingPhotoResponse = UpdateListingPhotoResponses[keyof UpdateListingPhotoResponses];
+
+export type GetListingPhotoFileData = {
+    body?: never;
+    path: {
+        photoId: string;
+    };
+    query?: never;
+    url: '/v1/listings/photos/{photoId}';
+};
+
+export type GetListingPhotoFileErrors = {
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetListingPhotoFileError = GetListingPhotoFileErrors[keyof GetListingPhotoFileErrors];
+
+export type GetListingPhotoFileResponses = {
+    /**
+     * The image bytes.
+     */
+    200: Blob | File;
+};
+
+export type GetListingPhotoFileResponse = GetListingPhotoFileResponses[keyof GetListingPhotoFileResponses];
 
 export type SearchProvidersData = {
     body?: never;

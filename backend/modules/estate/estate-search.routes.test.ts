@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import test from 'node:test';
+
+import pino from 'pino';
+
+import { createApp } from '../../src/app.js';
+import { createEstateRouter } from './estate.routes.js';
+
+/** How the search URL becomes filters. A shared link must never break the page. */
+async function searchedWith(query: string) {
+  let received: unknown;
+  const estate = {
+    search: async (filters: unknown) => {
+      received = filters;
+      return { items: [], total: 0 };
+    },
+  };
+  const server = createApp(
+    pino({ level: 'silent' }),
+    undefined,
+    undefined,
+    createEstateRouter(estate as never, {} as never),
+  ).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  assert(address && typeof address === 'object');
+
+  try {
+    const response = await fetch(`http://127.0.0.1:${address.port}/v1/listings/search?${query}`);
+    assert.equal(response.status, 200);
+    return received as Record<string, unknown>;
+  } finally {
+    server.close();
+    await once(server, 'close');
+  }
+}
+
+test('the new filters are read from the URL', async () => {
+  const filters = await searchedWith(
+    'bedrooms=2,4&furnishing=semi_furnished,fully_furnished&possession=ready&listedBy=owner&verified=true&availableBy=2026-11-30',
+  );
+
+  assert.deepEqual(filters.bedrooms, [2, 4]);
+  assert.deepEqual(filters.furnishing, ['semi_furnished', 'fully_furnished']);
+  assert.equal(filters.possession, 'ready');
+  assert.equal(filters.listedBy, 'owner');
+  assert.equal(filters.verified, true);
+  assert.equal(filters.availableBy, '2026-11-30');
+});
+
+test('stale or junk values in a shared link are dropped, not refused', async () => {
+  const filters = await searchedWith(
+    'bedrooms=2,9,two&furnishing=palace&possession=soon&listedBy=agent&verified=yes&availableBy=2026-02-30',
+  );
+
+  assert.deepEqual(filters.bedrooms, [2]);
+  assert.equal(filters.furnishing, undefined);
+  assert.equal(filters.possession, undefined);
+  assert.equal(filters.listedBy, undefined);
+  assert.equal(filters.verified, undefined);
+  assert.equal(filters.availableBy, undefined, 'there is no 30th of February');
+});
+
+test('a repeated bedroom count is counted once', async () => {
+  const filters = await searchedWith('bedrooms=3,3,3');
+
+  assert.deepEqual(filters.bedrooms, [3]);
+});

@@ -144,7 +144,7 @@ export function AgentPropertyPreviewPage() {
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                   <span className="text-slate-400 block text-[10px] uppercase">FURNISHING</span>
                   <strong className="text-slate-900 text-sm font-bold capitalize">
-                    {listing.specifications.furnishing.replace('_', ' ')}
+                    {listing.specifications.furnishing?.replace('_', ' ') ?? 'Not specified'}
                   </strong>
                 </div>
               </div>

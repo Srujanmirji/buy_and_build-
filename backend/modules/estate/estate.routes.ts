@@ -12,6 +12,13 @@ type Estate = Pick<
 >;
 type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
 
+/** YYYY-MM-DD that is a real day — 2026-02-30 is not a date to filter by. */
+function isCalendarDate(value: string | undefined): value is string {
+  if (value === undefined || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value);
+}
+
 export function createEstateRouter(estate: Estate, identity: Identity): Router {
   const router = Router();
 
@@ -32,6 +39,18 @@ export function createEstateRouter(estate: Estate, identity: Identity): Router {
         ? (value as T)
         : undefined;
 
+    /**
+     * "2,3" → ['2', '3']. Unknown values are dropped rather than refused: a
+     * shared link with a stale filter should still show results.
+     */
+    const asList = <T extends string>(value: string | undefined, allowed: readonly T[]) => {
+      const picked = (value ?? '')
+        .split(',')
+        .map((part) => part.trim())
+        .filter((part): part is T => (allowed as readonly string[]).includes(part));
+      return picked.length ? [...new Set(picked)] : undefined;
+    };
+
     response.status(200).json(
       await estate.search({
         city: query.city?.trim() || undefined,
@@ -44,6 +63,14 @@ export function createEstateRouter(estate: Estate, identity: Identity): Router {
         sort: asEnum(query.sort, ['recent', 'price_low_high', 'price_high_low'] as const),
         minPricePaise: asPaise(query.minPricePaise),
         maxPricePaise: asPaise(query.maxPricePaise),
+        bedrooms: asList(query.bedrooms, ['1', '2', '3', '4'] as const)?.map(Number),
+        furnishing: asList(query.furnishing, [
+          'unfurnished', 'semi_furnished', 'fully_furnished',
+        ] as const),
+        possession: asEnum(query.possession, ['ready', 'under_construction'] as const),
+        listedBy: asEnum(query.listedBy, ['owner'] as const),
+        verified: query.verified === 'true' ? true : undefined,
+        availableBy: isCalendarDate(query.availableBy) ? query.availableBy : undefined,
         limit: Number.isFinite(Number(query.limit)) ? Number(query.limit) : undefined,
       }),
     );

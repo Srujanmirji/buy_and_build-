@@ -1,0 +1,2 @@
+ALTER TABLE "estate"."listings" ADD COLUMN "possession_status" text;--> statement-breakpoint
+ALTER TABLE "estate"."listings" ADD CONSTRAINT "listings_possession_status_check" CHECK ("estate"."listings"."possession_status" in ('ready', 'under_construction'));
