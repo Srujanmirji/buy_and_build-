@@ -3,7 +3,8 @@
 Based on `nobroker.md` (observed), `magicbricks.md` and `99acres.md` (secondhand),
 `comparison.md`, and the deeper dives: `onboarding.md` (how people get an account),
 `builders.md` (projects and builder pages), `architecture.md` (how the tech works) and
-`speed.md` (mobile speed test: 99acres fastest, NoBroker heaviest). The principle: **copy the patterns, not the pages.** Their layouts, text and
+`speed.md` (mobile speed test: 99acres fastest, NoBroker heaviest). `features.md` is the one-page
+list of which feature comes from which site, and records the design direction. The principle: **copy the patterns, not the pages.** Their layouts, text and
 brand are theirs. The ideas below are common across the industry and free to build our way.
 
 ## Where we stand
