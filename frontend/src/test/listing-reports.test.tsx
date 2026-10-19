@@ -12,13 +12,13 @@ import { signInAsBuyer } from './sessionTestUtils';
  * the hiding are server rules, tested against the database; these check the
  * screens say and send the right things.
  */
-vi.mock('../features/listings/listings.client', () => ({
+vi.mock('../features/listings/listings.api', () => ({
   reportListing: vi.fn(),
   fetchReportedListings: vi.fn(),
   resolveListingReports: vi.fn(),
 }));
 
-const client = () => import('../features/listings/listings.client');
+const client = () => import('../features/listings/listings.api');
 
 function renderReport() {
   render(

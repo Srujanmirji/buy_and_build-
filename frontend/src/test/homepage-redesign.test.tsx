@@ -7,16 +7,16 @@ import { HeroSection } from '../features/home/components/HeroSection';
 import { FeaturedDiscovery } from '../features/home/components/FeaturedDiscovery';
 import { MobileHeader } from '../app/MobileHeader';
 import { Header } from '../app/Header';
-import { fetchCatalogue } from '../features/orders/orders.client';
+import { fetchCatalogue } from '../features/orders/orders.api';
 import { searchListings } from '../features/properties/listings.search';
 import { searchProviders } from '../features/services/providers.search';
-import { revealContact } from '../lib/reveals.client';
+import { revealContact } from '../lib/reveals.api';
 import { getCart } from '../lib/cartStore';
 
-vi.mock('../features/orders/orders.client', () => ({ fetchCatalogue: vi.fn() }));
+vi.mock('../features/orders/orders.api', () => ({ fetchCatalogue: vi.fn() }));
 vi.mock('../features/properties/listings.search', () => ({ searchListings: vi.fn() }));
 vi.mock('../features/services/providers.search', () => ({ searchProviders: vi.fn() }));
-vi.mock('../lib/reveals.client', () => ({ revealContact: vi.fn() }));
+vi.mock('../lib/reveals.api', () => ({ revealContact: vi.fn() }));
 
 const LISTING: PublicListing = {
   id: '11111111-1111-4111-8111-111111111111',

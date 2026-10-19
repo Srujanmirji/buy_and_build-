@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
 import type { AgentStanding } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
-import { fetchAgentStanding } from '../../agent.client';
+import { fetchAgentStanding } from '../../agent.api';
 import { useSession } from '../../../../lib/sessionStore';
 
 /**

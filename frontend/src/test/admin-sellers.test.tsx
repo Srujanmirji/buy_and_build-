@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { SellersView } from '../features/admin/components/SellersView';
-import * as client from '../features/admin/admin.client';
+import * as client from '../features/admin/admin.api';
 
 const seller = (over: Record<string, unknown> = {}) => ({
   id: 'seller-1',

@@ -6,7 +6,7 @@ import {
   settleWithdrawal,
   updateReferralAgent,
   updateReferralSettings,
-} from '../../referral/referral.client';
+} from '../../referral/referral.api';
 import { PAISE_PER_POINT } from '../../referral/types';
 import { formatINR } from '../../../lib/formatters';
 

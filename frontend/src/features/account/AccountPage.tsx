@@ -6,9 +6,9 @@ import { useNavigate } from 'react-router';
 import { ProfileForm } from './components/ProfileForm';
 import { OrderHistory } from './components/OrderHistory';
 import { signOut } from '../../lib/sessionStore';
-import { usePremium } from '../../lib/premium.client';
+import { usePremium } from '../../lib/premium.api';
 import { formatINR } from '../../lib/formatters';
-import { fetchContactReveals } from '../../lib/reveals.client';
+import { fetchContactReveals } from '../../lib/reveals.api';
 import type { ContactRevealSummary } from '@buybuild/contracts/types';
 
 export function AccountPage() {
@@ -133,3 +133,6 @@ export function AccountPage() {
     </div>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default AccountPage;

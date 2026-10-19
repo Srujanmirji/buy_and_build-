@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { Place, PlaceSuggestion } from '@buybuild/contracts/types';
 import { getStoredPlace, setStoredPlace } from '../lib/locationStore';
-import { detectMyPlace, suggestPlaces } from '../lib/geo.client';
+import { detectMyPlace, suggestPlaces } from '../lib/geo.api';
 import { Button } from '@buybuild/ui/Button';
 
 interface LocationPickerModalProps {

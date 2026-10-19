@@ -11,7 +11,7 @@ function CodeInputHarness({ ownAgentCode }: { ownAgentCode?: string }) {
   return <ReferralCodeInput value={code} onChange={setCode} ownAgentCode={ownAgentCode} />;
 }
 
-vi.mock('../features/referral/referral.client', () => ({
+vi.mock('../features/referral/referral.api', () => ({
   fetchReferralAdminOverview: vi.fn(),
   updateReferralSettings: vi.fn(),
   updateReferralAgent: vi.fn(),
@@ -35,7 +35,7 @@ describe('Referral admin console', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('shows the programme the server holds, not one from this browser', async () => {
-    const { fetchReferralAdminOverview } = await import('../features/referral/referral.client');
+    const { fetchReferralAdminOverview } = await import('../features/referral/referral.api');
     vi.mocked(fetchReferralAdminOverview).mockResolvedValue(OVERVIEW as never);
 
     render(<ReferralAdminView />);
@@ -49,7 +49,7 @@ describe('Referral admin console', () => {
     // browser while the ledger goes on paying at the old one.
     const user = userEvent.setup();
     const { fetchReferralAdminOverview, updateReferralSettings } = await import(
-      '../features/referral/referral.client'
+      '../features/referral/referral.api'
     );
     vi.mocked(fetchReferralAdminOverview).mockResolvedValue(OVERVIEW as never);
     vi.mocked(updateReferralSettings).mockResolvedValue(OVERVIEW.settings as never);
@@ -70,7 +70,7 @@ describe('Referral admin console', () => {
   it('settles a withdrawal through the server', async () => {
     const user = userEvent.setup();
     const { fetchReferralAdminOverview, settleWithdrawal } = await import(
-      '../features/referral/referral.client'
+      '../features/referral/referral.api'
     );
     vi.mocked(fetchReferralAdminOverview).mockResolvedValue(OVERVIEW as never);
     vi.mocked(settleWithdrawal).mockResolvedValue({} as never);
@@ -84,7 +84,7 @@ describe('Referral admin console', () => {
   });
 
   it('says so when the programme cannot be loaded, instead of showing an empty one', async () => {
-    const { fetchReferralAdminOverview } = await import('../features/referral/referral.client');
+    const { fetchReferralAdminOverview } = await import('../features/referral/referral.api');
     vi.mocked(fetchReferralAdminOverview).mockRejectedValue(new Error('Admin access required'));
 
     render(<ReferralAdminView />);
@@ -100,7 +100,7 @@ describe('Referral code entry', () => {
     // BNBLIVE1 exists in the database and was never in the fixture list, so
     // every seller quoting it was told it was invalid.
     const user = userEvent.setup();
-    const { checkReferralCode } = await import('../features/referral/referral.client');
+    const { checkReferralCode } = await import('../features/referral/referral.api');
     vi.mocked(checkReferralCode).mockResolvedValue({
       isUsable: true,
       agentName: 'Rajesh Kumar',
@@ -117,7 +117,7 @@ describe('Referral code entry', () => {
 
   it('refuses your own code without asking the server', async () => {
     const user = userEvent.setup();
-    const { checkReferralCode } = await import('../features/referral/referral.client');
+    const { checkReferralCode } = await import('../features/referral/referral.api');
 
     render(<CodeInputHarness ownAgentCode="BNBLIVE1" />);
     await user.type(screen.getByLabelText(/Referral code/i), 'bnblive1');
@@ -130,7 +130,7 @@ describe('Referral code entry', () => {
   it('does not call a failed check a bad code', async () => {
     // A network failure must not tell a seller their referrer is invalid.
     const user = userEvent.setup();
-    const { checkReferralCode } = await import('../features/referral/referral.client');
+    const { checkReferralCode } = await import('../features/referral/referral.api');
     vi.mocked(checkReferralCode).mockRejectedValue(new Error('offline'));
 
     render(<CodeInputHarness />);

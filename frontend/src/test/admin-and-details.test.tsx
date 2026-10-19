@@ -1,18 +1,18 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
-import { router } from '../routes/router';
+import { appRoutes } from './appRouter';
 import { signInAsAdmin } from './sessionTestUtils';
 import {
   fetchAuditLog,
   fetchDeliveryAreas,
   fetchSellerApplications,
   setDeliveryArea,
-} from '../features/admin/admin.client';
+} from '../features/admin/admin.api';
 
 // The moderation queue reads from the API now, so this route needs the client
 // stubbed — in jsdom there is no server to answer it.
-vi.mock('../features/orders/orders.client', () => ({ fetchCatalogue: vi.fn() }));
+vi.mock('../features/orders/orders.api', () => ({ fetchCatalogue: vi.fn() }));
 
 const sku = (skuCode: string, name: string, pricePaise: number) => ({
   id: `uuid-${skuCode}`, offerId: `offer-${skuCode}`, skuCode, name,
@@ -30,7 +30,7 @@ const CATALOGUE = [
 
 // Auto-mocked: every export becomes a vi.fn(). Listing them by hand meant a
 // new export silently arrived as `undefined` and crashed the component.
-vi.mock('../features/admin/admin.client');
+vi.mock('../features/admin/admin.api');
 
 vi.mock('../features/services/providers.search', () => ({ searchProviders: vi.fn() }));
 
@@ -41,7 +41,7 @@ const LIVE_PROVIDER = {
   averageRating: 4.8, isVerified: true, publishedAt: '2026-08-17T12:00:00.000Z',
 };
 
-vi.mock('../features/listings/listings.client', () => ({
+vi.mock('../features/listings/listings.api', () => ({
   fetchModerationQueue: vi.fn(),
   moderateListing: vi.fn(),
 }));
@@ -97,7 +97,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     // This used to assert on "₹48,500" — a number the component had hard-coded,
     // with an sr-only span underneath so this test would find it. It now
     // asserts that what the server counted is what appears.
-    const { fetchAdminOverview } = await import('../features/admin/admin.client');
+    const { fetchAdminOverview } = await import('../features/admin/admin.api');
     vi.mocked(fetchAdminOverview).mockResolvedValue({
       userCount: 9,
       publishedListings: 8,
@@ -110,7 +110,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
       pendingKycCount: 0,
     });
 
-    const memoryRouter = createMemoryRouter(router.routes, {
+    const memoryRouter = createMemoryRouter(appRoutes, {
       initialEntries: ['/admin'],
     });
 
@@ -127,7 +127,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
 
   it('switches tabs on /admin route and moderates a listing through the API', async () => {
     const { fetchModerationQueue, moderateListing } = await import(
-      '../features/listings/listings.client'
+      '../features/listings/listings.api'
     );
     vi.mocked(fetchModerationQueue).mockResolvedValue([PENDING_LISTING]);
     vi.mocked(moderateListing).mockResolvedValue({
@@ -135,7 +135,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
       award: { paid: false, points: null, agentCode: null, reason: 'no_referral_code' },
     });
 
-    const memoryRouter = createMemoryRouter(router.routes, {
+    const memoryRouter = createMemoryRouter(appRoutes, {
       initialEntries: ['/admin?tab=moderation'],
     });
 
@@ -159,7 +159,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     // This asserted on "Siddharth Deshpande" and "XXXX-XXXX-4829" — a
     // fabricated applicant the component had hard-coded, with sr-only spans so
     // the test would find them.
-    const { fetchKycQueue } = await import('../features/admin/admin.client');
+    const { fetchKycQueue } = await import('../features/admin/admin.api');
     vi.mocked(fetchKycQueue).mockResolvedValue([
       {
         id: 'app-1',
@@ -174,7 +174,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
       },
     ]);
 
-    const memoryRouter = createMemoryRouter(router.routes, {
+    const memoryRouter = createMemoryRouter(appRoutes, {
       initialEntries: ['/admin?tab=kyc'],
     });
 
@@ -188,10 +188,10 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
   });
 
   it('says the queue is empty rather than inventing a backlog', async () => {
-    const { fetchKycQueue } = await import('../features/admin/admin.client');
+    const { fetchKycQueue } = await import('../features/admin/admin.api');
     vi.mocked(fetchKycQueue).mockResolvedValue([]);
 
-    const memoryRouter = createMemoryRouter(router.routes, {
+    const memoryRouter = createMemoryRouter(appRoutes, {
       initialEntries: ['/admin?tab=kyc'],
     });
 
@@ -215,7 +215,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
       updatedAt: '2026-08-22T05:00:00.000Z',
     });
 
-    const memoryRouter = createMemoryRouter(router.routes, {
+    const memoryRouter = createMemoryRouter(appRoutes, {
       initialEntries: ['/admin?tab=localities'],
     });
 
@@ -240,7 +240,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
   it('refuses a pincode that is not six digits before calling the server', async () => {
     vi.mocked(fetchDeliveryAreas).mockResolvedValue([]);
 
-    const memoryRouter = createMemoryRouter(router.routes, {
+    const memoryRouter = createMemoryRouter(appRoutes, {
       initialEntries: ['/admin?tab=localities'],
     });
 
@@ -256,11 +256,11 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
   });
 
   it('navigates from a material card to the product detail page', async () => {
-    const memoryRouter = createMemoryRouter(router.routes, {
+    const memoryRouter = createMemoryRouter(appRoutes, {
       initialEntries: ['/materials'],
     });
 
-    const { fetchCatalogue } = await import('../features/orders/orders.client');
+    const { fetchCatalogue } = await import('../features/orders/orders.api');
     vi.mocked(fetchCatalogue).mockResolvedValue(CATALOGUE);
 
     render(<RouterProvider router={memoryRouter} />);
@@ -286,7 +286,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     vi.mocked(searchListings).mockResolvedValue({ items: [LIVE_LISTING], total: 1 });
     vi.mocked(fetchPublicListing).mockResolvedValue(LIVE_LISTING);
 
-    const memoryRouter = createMemoryRouter(router.routes, {
+    const memoryRouter = createMemoryRouter(appRoutes, {
       initialEntries: ['/properties'],
     });
     render(<RouterProvider router={memoryRouter} />);
@@ -305,7 +305,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     const { searchProviders } = await import('../features/services/providers.search');
     vi.mocked(searchProviders).mockResolvedValue({ items: [LIVE_PROVIDER], total: 1 });
 
-    const memoryRouter = createMemoryRouter(router.routes, {
+    const memoryRouter = createMemoryRouter(appRoutes, {
       initialEntries: ['/services'],
     });
     render(<RouterProvider router={memoryRouter} />);

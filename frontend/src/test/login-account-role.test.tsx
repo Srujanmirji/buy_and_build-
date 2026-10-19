@@ -1,7 +1,7 @@
 import { describe, expect, test, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { LoginForm } from '../features/auth/components/LoginForm';
-import * as otp from '../features/auth/otp-auth.client';
+import * as otp from '../features/auth/otp-auth.api';
 
 const session = (role: 'buyer' | 'agent' | 'admin' | 'driver') => ({
   user: {

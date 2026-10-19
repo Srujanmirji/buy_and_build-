@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
-import { fetchMyListings } from '../../listings/listings.client';
+import { fetchMyListings } from '../../listings/listings.api';
 import { formatINR } from '../../../lib/formatters';
 
 /**
@@ -185,3 +185,6 @@ export function AgentListingsPage() {
     </AgentWorkspaceShell>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default AgentListingsPage;

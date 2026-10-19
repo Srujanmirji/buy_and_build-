@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { SellerPage } from '../features/seller/SellerPage';
 import { Header } from '../app/Header';
 import { setSession } from '../lib/sessionStore';
-import * as sellerClient from '../features/seller/seller.client';
+import * as sellerClient from '../features/seller/seller.api';
 
 describe('Seller Onboarding UI/UX & Compliance System', () => {
   beforeEach(() => {

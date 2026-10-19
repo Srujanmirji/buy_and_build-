@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { DocumentUpload } from '../features/seller/components/DocumentUpload';
-import * as client from '../features/seller/seller.client';
+import * as client from '../features/seller/seller.api';
 
 const KINDS = [
   { kind: 'aadhaar', label: 'Aadhaar card copy' },

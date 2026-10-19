@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { usePremium } from '../../../lib/premium.client';
+import { usePremium } from '../../../lib/premium.api';
 import { formatINR } from '../../../lib/formatters';
 import { MarketplaceIcon } from './MarketplaceIcon';
 

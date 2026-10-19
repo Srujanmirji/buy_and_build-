@@ -3,7 +3,7 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { SellerMaterialsPage } from '../features/seller/SellerMaterialsPage';
 import { setSession } from '../lib/sessionStore';
-import * as client from '../features/seller/seller.client';
+import * as client from '../features/seller/seller.api';
 
 const CEMENT = {
   id: 'sku-cement',

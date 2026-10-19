@@ -49,7 +49,7 @@ describe('MSG91 OTP client', () => {
   });
 
   it('sends an Indian mobile number in MSG91 international format', async () => {
-    const { sendPhoneOtp } = await import('../features/auth/otp-auth.client');
+    const { sendPhoneOtp } = await import('../features/auth/otp-auth.api');
 
     await sendPhoneOtp('9845012345');
 
@@ -72,7 +72,7 @@ describe('MSG91 OTP client', () => {
       });
     });
     Object.defineProperty(window, 'initSendOTP', { configurable: true, value: initSendOTP });
-    const { sendPhoneOtp } = await import('../features/auth/otp-auth.client');
+    const { sendPhoneOtp } = await import('../features/auth/otp-auth.api');
 
     await sendPhoneOtp('9845012345');
 
@@ -92,7 +92,7 @@ describe('MSG91 OTP client', () => {
         status: 200,
       }),
     );
-    const { verifyPhoneOtp } = await import('../features/auth/otp-auth.client');
+    const { verifyPhoneOtp } = await import('../features/auth/otp-auth.api');
 
     const session = await verifyPhoneOtp('123456', false);
 

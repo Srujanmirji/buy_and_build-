@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ProfileForm } from '../features/account/components/ProfileForm';
 
-vi.mock('../features/account/profile.client', () => ({
+vi.mock('../features/account/profile.api', () => ({
   fetchProfile: vi.fn(),
   updateProfile: vi.fn(),
 }));
@@ -25,7 +25,7 @@ const PROFILE = {
 };
 
 async function renderForm(profile = PROFILE) {
-  const { fetchProfile } = await import('../features/account/profile.client');
+  const { fetchProfile } = await import('../features/account/profile.api');
   vi.mocked(fetchProfile).mockResolvedValue(profile as never);
   render(<ProfileForm />);
   return screen.findByTestId('profile-form');
@@ -54,7 +54,7 @@ describe('Profile', () => {
     // The failure this guards: sending the whole form back and blanking a
     // field the user never touched.
     const user = userEvent.setup();
-    const { updateProfile } = await import('../features/account/profile.client');
+    const { updateProfile } = await import('../features/account/profile.api');
     vi.mocked(updateProfile).mockResolvedValue({ ...PROFILE, email: 'a@b.in' } as never);
     await renderForm();
 
@@ -72,7 +72,7 @@ describe('Profile', () => {
 
   it('reports a rejected save instead of claiming success', async () => {
     const user = userEvent.setup();
-    const { updateProfile } = await import('../features/account/profile.client');
+    const { updateProfile } = await import('../features/account/profile.api');
     vi.mocked(updateProfile).mockRejectedValue(
       new Error('That email already belongs to another account'),
     );
@@ -86,7 +86,7 @@ describe('Profile', () => {
   });
 
   it('says so when the profile cannot be loaded', async () => {
-    const { fetchProfile } = await import('../features/account/profile.client');
+    const { fetchProfile } = await import('../features/account/profile.api');
     vi.mocked(fetchProfile).mockRejectedValue(new Error('Sign in to continue'));
 
     render(<ProfileForm />);
@@ -96,7 +96,7 @@ describe('Profile', () => {
 
   it('discards edits without saving them', async () => {
     const user = userEvent.setup();
-    const { updateProfile } = await import('../features/account/profile.client');
+    const { updateProfile } = await import('../features/account/profile.api');
     await renderForm();
 
     await user.type(screen.getByLabelText(/Full name/i), ' Mirji');

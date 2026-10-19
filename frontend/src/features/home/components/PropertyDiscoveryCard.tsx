@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ContactPanel, type ContactState } from '@buybuild/ui/ContactPanel';
 import type { FeaturedProperty } from '../types';
@@ -25,7 +25,14 @@ export function PropertyDiscoveryCard({
   pending: boolean;
 }) {
   const [contact, setContact] = useState(item.contactState);
-  const [saved, setSaved] = useState(() => readSaved().includes(item.id));
+  // Read after hydration, not during render: the server cannot see
+  // localStorage, so asking there would send every card out unsaved and then
+  // flip the ones that were.
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    setSaved(readSaved().includes(item.id));
+  }, [item.id]);
   const [saveMessage, setSaveMessage] = useState('');
   return (
     <article className="discovery-card">

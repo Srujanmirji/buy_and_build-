@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { AdminBrand } from '@buybuild/contracts/types';
-import { fetchAdminBrands, mergeBrands, saveBrand } from '../admin.client';
+import { fetchAdminBrands, mergeBrands, saveBrand } from '../admin.api';
 
 /**
  * The brand list, and the tool for folding duplicates into one.

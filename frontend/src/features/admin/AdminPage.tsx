@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { AdminOverview as AdminOverviewData } from '@buybuild/contracts/types';
-import { fetchAdminOverview } from './admin.client';
+import { fetchAdminOverview } from './admin.api';
 import { AdminOverview } from './components/AdminOverview';
 import { ListingModerationQueue } from './components/ListingModerationQueue';
 import { ReportedListingsQueue } from './components/ReportedListingsQueue';
@@ -236,3 +236,6 @@ export function AdminPage() {
     </div>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default AdminPage;

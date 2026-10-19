@@ -224,3 +224,6 @@ export function AgentPropertyPreviewPage() {
     </div>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default AgentPropertyPreviewPage;

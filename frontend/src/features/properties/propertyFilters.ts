@@ -1,3 +1,4 @@
+import { budgetsFor, findBand } from './budgetBands';
 import type { ListingFilters } from './listings.search';
 
 /**
@@ -81,6 +82,68 @@ export function apiFilters(
     verified: state.verifiedOnly ? 'true' : undefined,
     availableBy:
       tab === 'rent' && state.available && Number.isFinite(days) ? dateAfter(today, days) : undefined,
+  };
+}
+
+export const PROPERTY_TABS = ['buy', 'rent', 'commercial', 'plots'] as const;
+
+export type PropertyTab = (typeof PROPERTY_TABS)[number];
+
+/** A URL is user-editable, so an unrecognised tab falls back rather than 500s. */
+export function tabFromParams(params: URLSearchParams): PropertyTab {
+  const raw = params.get('tab');
+  return PROPERTY_TABS.includes(raw as PropertyTab) ? (raw as PropertyTab) : 'buy';
+}
+
+export function filterStateFromParams(params: URLSearchParams): PropertyFilterState {
+  return {
+    bhk: params.get('bhk') ?? '',
+    furnishing: params.get('furnishing') ?? '',
+    possession: params.get('possession') ?? '',
+    ownerOnly: params.get('owner') === '1',
+    verifiedOnly: params.get('verified') === '1',
+    available: params.get('available') ?? '',
+  };
+}
+
+/**
+ * The whole search, read from the URL.
+ *
+ * One function for both sides: the server loader has only a URL to work from,
+ * and the page's own filters live in the URL too. Two derivations of the same
+ * query would drift, and the one that drifted would be the one Google reads.
+ *
+ * `fallbackCity` is where the visitor has said they are — known in the browser,
+ * not on the server, so a server render falls back to the default place and the
+ * browser re-runs the search once it knows better.
+ */
+export function listingQueryFromParams(
+  params: URLSearchParams,
+  fallbackCity: string,
+  now: Date,
+): ListingFilters {
+  const tab = tabFromParams(params);
+  const isRenting = tab === 'rent';
+  const budget = findBand(budgetsFor(isRenting), params.get('budget') ?? 'all');
+  const sort = params.get('sort') ?? 'Relevance';
+
+  return {
+    city: params.get('city') || fallbackCity,
+    minPricePaise: budget.minPricePaise,
+    maxPricePaise: budget.maxPricePaise,
+    q: params.get('q') || undefined,
+    purpose: isRenting ? 'rent' : 'sale',
+    // Commercial and plots are property types rather than purposes, so they
+    // map across rather than one-to-one.
+    propertyType:
+      tab === 'plots' ? 'plot' : tab === 'commercial' ? 'commercial_office' : undefined,
+    ...apiFilters(filterStateFromParams(params), tab, now),
+    sort:
+      sort === 'PriceLowHigh'
+        ? 'price_low_high'
+        : sort === 'PriceHighLow'
+          ? 'price_high_low'
+          : 'recent',
   };
 }
 

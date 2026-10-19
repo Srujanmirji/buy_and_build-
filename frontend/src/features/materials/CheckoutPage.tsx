@@ -11,7 +11,7 @@ import {
   fetchCatalogue,
   placeOrder,
   startOrderPayment,
-} from '../orders/orders.client';
+} from '../orders/orders.api';
 import { isDismissed, payWithRazorpay } from '../orders/razorpayCheckout';
 import { FREE_DELIVERY_THRESHOLD_PAISE, priceCart } from '../orders/pricing';
 import type { Sku } from '@buybuild/contracts/types';
@@ -518,3 +518,6 @@ export function CheckoutPage() {
     </div>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default CheckoutPage;

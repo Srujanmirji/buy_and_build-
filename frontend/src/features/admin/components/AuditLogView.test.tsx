@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 // Auto-mocked rather than a hand-listed factory: naming exports by hand is how
 // a new export ends up as `undefined` inside the component under test.
-vi.mock('../admin.client');
+vi.mock('../admin.api');
 
-import { fetchAuditLog } from '../admin.client';
+import { fetchAuditLog } from '../admin.api';
 import { AuditLogView } from './AuditLogView';
 
 const entry = {

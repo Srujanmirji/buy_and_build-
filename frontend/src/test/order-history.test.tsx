@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { OrderHistory } from '../features/account/components/OrderHistory';
 
-vi.mock('../features/orders/orders.client', () => ({ fetchMyOrders: vi.fn() }));
+vi.mock('../features/orders/orders.api', () => ({ fetchMyOrders: vi.fn() }));
 
 const ORDER = {
   id: 'order-1',
@@ -30,7 +30,7 @@ describe('Order history', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('lists the orders the customer placed', async () => {
-    const { fetchMyOrders } = await import('../features/orders/orders.client');
+    const { fetchMyOrders } = await import('../features/orders/orders.api');
     vi.mocked(fetchMyOrders).mockResolvedValue([ORDER] as never);
 
     render(<OrderHistory />);
@@ -43,7 +43,7 @@ describe('Order history', () => {
     // The failure this guards: joining to the live catalogue, so an old invoice
     // quietly changes when a price does.
     const user = userEvent.setup();
-    const { fetchMyOrders } = await import('../features/orders/orders.client');
+    const { fetchMyOrders } = await import('../features/orders/orders.api');
     vi.mocked(fetchMyOrders).mockResolvedValue([ORDER] as never);
 
     render(<OrderHistory />);
@@ -57,7 +57,7 @@ describe('Order history', () => {
   });
 
   it('says there are none rather than showing an empty list', async () => {
-    const { fetchMyOrders } = await import('../features/orders/orders.client');
+    const { fetchMyOrders } = await import('../features/orders/orders.api');
     vi.mocked(fetchMyOrders).mockResolvedValue([] as never);
 
     render(<OrderHistory />);
@@ -66,7 +66,7 @@ describe('Order history', () => {
   });
 
   it('reports a failure instead of implying you have never ordered', async () => {
-    const { fetchMyOrders } = await import('../features/orders/orders.client');
+    const { fetchMyOrders } = await import('../features/orders/orders.api');
     vi.mocked(fetchMyOrders).mockRejectedValue(new Error('Sign in to continue'));
 
     render(<OrderHistory />);

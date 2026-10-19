@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { App } from '../app/App';
+import { App } from './appRouter';
 import { requestedHosts, stubPremium } from './premiumTestUtils';
 
 const LISTING = {

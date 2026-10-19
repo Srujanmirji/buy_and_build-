@@ -1,10 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { App } from '../app/App';
+import { App } from './appRouter';
 import { LoadingFallback } from '../app/LoadingFallback';
 import { ErrorBoundary } from '../app/ErrorBoundary';
 import { RouterProvider, createMemoryRouter } from 'react-router';
-import { router } from '../routes/router';
+import { appRoutes } from './appRouter';
 import { requestedHosts } from './premiumTestUtils';
 
 describe('Task 01 — Frontend Foundation', () => {
@@ -15,13 +15,17 @@ describe('Task 01 — Frontend Foundation', () => {
     expect(h1s[0]).toHaveTextContent(/Build better|Buy N Build/);
   });
 
-  it('renders accessible unknown route not-found state', () => {
-    const memoryRouter = createMemoryRouter(router.routes, {
+  it('renders accessible unknown route not-found state', async () => {
+    const memoryRouter = createMemoryRouter(appRoutes, {
       initialEntries: ['/unknown-unconfirmed-route'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('This page does not exist');
+    // The status comes from the catch-all route's loader now, so the screen
+    // arrives a tick after the first render rather than during it.
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+      'This page does not exist',
+    );
     expect(screen.getByRole('main')).toBeInTheDocument();
   });
 

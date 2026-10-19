@@ -9,7 +9,7 @@ import { ListingModerationQueue } from '../features/admin/components/ListingMode
  * report honestly what the server did — including when it paid nobody — and
  * must never invent a payout of its own.
  */
-vi.mock('../features/listings/listings.client', () => ({
+vi.mock('../features/listings/listings.api', () => ({
   fetchModerationQueue: vi.fn(),
   moderateListing: vi.fn(),
 }));
@@ -33,7 +33,7 @@ const LISTING = {
 };
 
 async function renderQueue() {
-  const { fetchModerationQueue } = await import('../features/listings/listings.client');
+  const { fetchModerationQueue } = await import('../features/listings/listings.api');
   vi.mocked(fetchModerationQueue).mockResolvedValue([LISTING]);
   render(<ListingModerationQueue />);
   return screen.findByText(/3 BHK near Gokul Road/i);
@@ -46,7 +46,7 @@ describe('Listing moderation and the referral payout', () => {
 
   it('reports the credit when the server paid the referring agent', async () => {
     const user = userEvent.setup();
-    const { moderateListing } = await import('../features/listings/listings.client');
+    const { moderateListing } = await import('../features/listings/listings.api');
     vi.mocked(moderateListing).mockResolvedValue({
       listing: { ...LISTING, status: 'published' },
       award: { paid: true, points: 400, agentCode: 'BNBASHA1' },
@@ -64,7 +64,7 @@ describe('Listing moderation and the referral payout', () => {
 
   it('says plainly that nobody was paid, and leaves the listing up', async () => {
     const user = userEvent.setup();
-    const { moderateListing } = await import('../features/listings/listings.client');
+    const { moderateListing } = await import('../features/listings/listings.api');
     vi.mocked(moderateListing).mockResolvedValue({
       listing: { ...LISTING, status: 'published' },
       award: { paid: false, points: null, agentCode: null, reason: 'self_referral' },
@@ -78,7 +78,7 @@ describe('Listing moderation and the referral payout', () => {
 
   it('stays quiet about payouts when no code was quoted', async () => {
     const user = userEvent.setup();
-    const { moderateListing } = await import('../features/listings/listings.client');
+    const { moderateListing } = await import('../features/listings/listings.api');
     vi.mocked(moderateListing).mockResolvedValue({
       listing: { ...LISTING, referralCode: null, status: 'published' },
       award: { paid: false, points: null, agentCode: null, reason: 'no_referral_code' },
@@ -95,7 +95,7 @@ describe('Listing moderation and the referral payout', () => {
     // The failure this guards: telling an admin an agent was paid when the
     // request errored, so nobody checks and the agent is never credited.
     const user = userEvent.setup();
-    const { moderateListing } = await import('../features/listings/listings.client');
+    const { moderateListing } = await import('../features/listings/listings.api');
     vi.mocked(moderateListing).mockRejectedValue(new Error('Your session has expired'));
 
     await renderQueue();
@@ -109,7 +109,7 @@ describe('Listing moderation and the referral payout', () => {
 
   it('will not reject without a reason for the poster', async () => {
     const user = userEvent.setup();
-    const { moderateListing } = await import('../features/listings/listings.client');
+    const { moderateListing } = await import('../features/listings/listings.api');
     vi.spyOn(window, 'prompt').mockReturnValue('   ');
 
     await renderQueue();
@@ -120,7 +120,7 @@ describe('Listing moderation and the referral payout', () => {
 
   it('sends the rejection reason through to the server', async () => {
     const user = userEvent.setup();
-    const { moderateListing } = await import('../features/listings/listings.client');
+    const { moderateListing } = await import('../features/listings/listings.api');
     vi.spyOn(window, 'prompt').mockReturnValue('Photos do not match the address');
     vi.mocked(moderateListing).mockResolvedValue({
       listing: { ...LISTING, status: 'rejected' },
