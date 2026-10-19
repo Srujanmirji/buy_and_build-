@@ -13,13 +13,8 @@ export default [
   route('robots.txt', 'seo/robots.ts'),
   route('sitemap.xml', 'seo/sitemap.ts'),
 
-  layout('app/AppShell.tsx', [
-    index('features/home/HomePage.tsx'),
-
-    route('materials', 'features/materials/MaterialsPage.tsx'),
-    route('materials/:productId', 'features/materials/MaterialProductDetailPage.tsx'),
-    route('checkout', 'features/materials/CheckoutPage.tsx'),
-
+  // The properties section has its own header and footer.
+  layout('features/properties/PropertyLayout.tsx', [
     route('properties', 'features/properties/PropertiesPage.tsx'),
     // City and locality pages, generated from live listings. The static `in`
     // segment outranks `:propertySlug`, so a listing code never collides.
@@ -29,6 +24,14 @@ export default [
       id: 'locality-page',
     }),
     route('properties/:propertySlug', 'features/properties/PropertyDetailPage.tsx'),
+  ]),
+
+  layout('app/AppShell.tsx', [
+    index('features/home/HomePage.tsx'),
+
+    route('materials', 'features/materials/MaterialsPage.tsx'),
+    route('materials/:productId', 'features/materials/MaterialProductDetailPage.tsx'),
+    route('checkout', 'features/materials/CheckoutPage.tsx'),
 
     route('services/list-your-business', 'features/services/ListYourBusinessPage.tsx'),
     route('services/:providerCode', 'features/services/ProviderDetailPage.tsx'),

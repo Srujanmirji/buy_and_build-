@@ -298,7 +298,8 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     });
     render(<RouterProvider router={memoryRouter} />);
 
-    const viewDetails = (await screen.findAllByRole('link', { name: 'View Details' }))[0];
+    // The card's title is its link.
+    const viewDetails = (await screen.findAllByRole('link', { name: 'A real posted listing' }))[0];
     fireEvent.click(viewDetails);
 
     expect(await screen.findByTestId('property-detail-page')).toBeInTheDocument();

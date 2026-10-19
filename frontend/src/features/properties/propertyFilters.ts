@@ -85,6 +85,9 @@ export function apiFilters(
   };
 }
 
+/** The URL keys behind PropertyFilterState — what "Clear filters" removes. */
+export const FILTER_KEYS = ['bhk', 'furnishing', 'possession', 'owner', 'verified', 'available'];
+
 export const PROPERTY_TABS = ['buy', 'rent', 'commercial', 'plots'] as const;
 
 export type PropertyTab = (typeof PROPERTY_TABS)[number];
@@ -136,7 +139,7 @@ export function listingQueryFromParams(
     // Commercial and plots are property types rather than purposes, so they
     // map across rather than one-to-one.
     propertyType:
-      tab === 'plots' ? 'plot' : tab === 'commercial' ? 'commercial_office' : undefined,
+      tab === 'plots' ? 'plot' : tab === 'commercial' ? 'commercial_office' : homeType(params),
     ...apiFilters(filterStateFromParams(params), tab, now),
     sort:
       sort === 'PriceLowHigh'
@@ -145,6 +148,12 @@ export function listingQueryFromParams(
           ? 'price_high_low'
           : 'recent',
   };
+}
+
+/** Apartment or villa, from `type`. Anything else in the URL is ignored. */
+function homeType(params: URLSearchParams): string | undefined {
+  const type = params.get('type');
+  return type === 'apartment' || type === 'villa' ? type : undefined;
 }
 
 /** How many filters beyond tab, place, text and budget are on. Each BHK counts. */

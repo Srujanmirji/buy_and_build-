@@ -42,6 +42,9 @@ async function renderPageWithResults() {
   return screen.findByText('First organic listing');
 }
 
+/** The results, by their heading — the page sits inside the layout's <main>. */
+const resultsRegion = () => screen.getByRole('region', { name: /^Properties (for sale|to rent) in/ });
+
 describe('Properties Advertising System', () => {
   test('1. Sponsored banner appears on Properties page after Quick Filters', () => {
     const activeBanner = PROPERTY_SPONSORED_BANNERS.find((b) => b.active);
@@ -87,16 +90,16 @@ describe('Properties Advertising System', () => {
     expect(PROPERTY_SPONSORED_LISTINGS).toEqual([]);
     await renderPageWithResults();
 
-    const headings = within(screen.getByRole('main')).getAllByRole('heading', { level: 3 });
-    // Index 0 is the results section header; index 1 must be a real listing.
-    expect(headings[1]?.textContent).toContain('First organic listing');
+    // Every level-3 heading in the results is a card; the first must be a real listing.
+    const headings = within(resultsRegion()).getAllByRole('heading', { level: 3 });
+    expect(headings[0]?.textContent).toContain('First organic listing');
     expect(screen.queryByText(/Sponsored Listing/i)).not.toBeInTheDocument();
   });
 
   test('4. Organic listings keep the order the server returned', async () => {
     await renderPageWithResults();
 
-    const titles = within(screen.getByRole('main'))
+    const titles = within(resultsRegion())
       .getAllByRole('heading', { level: 3 })
       .map((heading) => heading.textContent ?? '');
 
