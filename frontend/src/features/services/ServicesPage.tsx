@@ -1,18 +1,11 @@
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { useUrlFilter } from '../../lib/useUrlFilter';
 import { placeLabel, useSelectedPlace } from '../../lib/locationStore';
 import { LocationPickerModal } from '../../app/LocationPickerModal';
 import { ProviderCard } from './components/ProviderCard';
-import { SponsoredProviderCard } from './components/SponsoredProviderCard';
 import { searchProviders } from './providers.search';
 import type { ProviderSearchResult } from '@buybuild/contracts/types';
-import { ServiceSponsoredStrip } from './components/ServiceSponsoredStrip';
-import { ServiceSidebarAd } from './components/ServiceSidebarAd';
-import {
-  SERVICE_FEATURED_STRIP_ADS,
-  SERVICE_SPONSORED_PROVIDERS,
-  SERVICE_SIDEBAR_ADS,
-} from './ads/serviceAdFixtures';
 
 export function ServicesPage() {
 
@@ -28,7 +21,6 @@ export function ServicesPage() {
   const [searchQuery, setSearchQuery] = useUrlFilter('q', '');
   const [activeCategory, setActiveCategory] = useUrlFilter('category', 'All');
 
-  const sponsoredProvider = SERVICE_SPONSORED_PROVIDERS.find((campaign) => campaign.active);
 
   const [results, setResults] = useState<ProviderSearchResult>({ items: [], total: 0 });
   const [isLoading, setIsLoading] = useState(true);
@@ -163,10 +155,25 @@ export function ServicesPage() {
         </div>
       </div>
 
-      {/* Sponsored Provider Strip Placement (Immediately below Search Hero section) */}
-      <ServiceSponsoredStrip
-        campaigns={SERVICE_FEATURED_STRIP_ADS}
-      />
+      <section aria-label="From Buy N Build" className="max-w-7xl mx-auto px-4 md:px-8 pt-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-2xl border border-amber-300/80 shadow-sm p-5">
+          <div>
+            <p className="font-heading font-extrabold text-base text-slate-900">
+              Run a plumbing, electrical or contracting business?
+            </p>
+            <p className="text-xs text-slate-600 font-medium mt-1">
+              List it free. Customers find you by trade and area.
+            </p>
+          </div>
+          <Link
+            to="/services/list-your-business"
+            className="inline-flex min-h-11 items-center gap-1 text-xs font-black text-brand-ink shrink-0"
+          >
+            List your business free
+            <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </section>
 
       {/* Iconic Category Grid (20 Items) */}
       <div className="max-w-7xl mx-auto px-4 md:px-8 pt-10">
@@ -246,21 +253,8 @@ export function ServicesPage() {
 
             {!isLoading &&
               !loadError &&
-              results.items.map((provider, index) => (
-                <Fragment key={provider.id}>
-                  <ProviderCard provider={provider} />
-                  {/* After the first organic result, never before it. */}
-                  {index === 0 && sponsoredProvider && (
-                    <SponsoredProviderCard campaign={sponsoredProvider} />
-                  )}
-                </Fragment>
-              ))}
+              results.items.map((provider) => <ProviderCard key={provider.id} provider={provider} />)}
 
-            {/* Mobile Sidebar Ad Placement (Shown below results on mobile screens) */}
-            <ServiceSidebarAd
-              campaign={SERVICE_SIDEBAR_ADS.find((b) => b.active)}
-              className="block lg:hidden"
-            />
           </main>
 
         </div>

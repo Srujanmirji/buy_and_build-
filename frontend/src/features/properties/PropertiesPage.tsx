@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import type { ListingSearchResult } from '@buybuild/contracts/types';
@@ -19,8 +19,6 @@ import { PropertyDiscovery } from './components/PropertyDiscovery';
 import { PropertyHeroCarousel } from './components/PropertyHeroCarousel';
 import { PropertyIcon } from './components/PropertyIcon';
 import { PropertySearchPanel } from './components/PropertySearchPanel';
-import { SponsoredPropertyListing } from './components/SponsoredPropertyListing';
-import { PROPERTY_SPONSORED_LISTINGS } from './ads/propertyAdFixtures';
 
 interface PropertiesLoaderData {
   /** The query these results answer, so the browser knows not to repeat it. */
@@ -130,8 +128,6 @@ function PropertyResults({ loaderData }: { loaderData?: PropertiesLoaderData }) 
     };
   }, [queryKey, attempt]);
 
-  const sponsoredListing = PROPERTY_SPONSORED_LISTINGS.find((campaign) => campaign.active);
-
   return (
     <section
       className="property-section property-recommendations"
@@ -204,14 +200,8 @@ function PropertyResults({ loaderData }: { loaderData?: PropertiesLoaderData }) 
 
         {!isLoading && !loadError && results.items.length > 0 && (
           <div className="property-card-grid">
-            {results.items.map((listing, index) => (
-              <Fragment key={listing.id}>
-                <PropertyCard listing={listing} />
-                {/* After the first organic result, never before it. */}
-                {index === 0 && sponsoredListing && (
-                  <SponsoredPropertyListing campaign={sponsoredListing} />
-                )}
-              </Fragment>
+            {results.items.map((listing) => (
+              <PropertyCard key={listing.id} listing={listing} />
             ))}
           </div>
         )}

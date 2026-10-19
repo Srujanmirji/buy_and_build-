@@ -4,7 +4,6 @@ import { Button } from '@buybuild/ui/Button';
 import { Input } from '@buybuild/ui/Input';
 import { Badge } from '@buybuild/ui/Badge';
 import { Card } from '@buybuild/ui/Card';
-import { Tabs } from '@buybuild/ui/Tabs';
 import { Modal } from '@buybuild/ui/Modal';
 import { Skeleton } from '@buybuild/ui/Skeleton';
 import { EmptyState } from '@buybuild/ui/EmptyState';
@@ -56,26 +55,6 @@ describe('Task 02 — Reusable UI Primitives', () => {
       render(<Card>Card Content</Card>);
       const card = screen.getByText('Card Content');
       expect(card).toHaveClass('shadow-card');
-    });
-  });
-
-  describe('Tabs Primitive', () => {
-    it('renders tab items and handles onChange selection', () => {
-      const handleChange = vi.fn();
-      const tabs = [
-        { id: 'all', label: 'All Items' },
-        { id: 'active', label: 'Active Items' },
-      ];
-
-      render(<Tabs tabs={tabs} activeTabId="all" onChange={handleChange} />);
-      const tab1 = screen.getByRole('tab', { name: 'All Items' });
-      const tab2 = screen.getByRole('tab', { name: 'Active Items' });
-
-      expect(tab1).toHaveAttribute('aria-selected', 'true');
-      expect(tab2).toHaveAttribute('aria-selected', 'false');
-
-      fireEvent.click(tab2);
-      expect(handleChange).toHaveBeenCalledWith('active');
     });
   });
 

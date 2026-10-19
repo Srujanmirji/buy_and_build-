@@ -8,7 +8,6 @@
     "./Input": "./src/Input.tsx",
     "./Badge": "./src/Badge.tsx",
     "./Card": "./src/Card.tsx",
-    "./Tabs": "./src/Tabs.tsx",
     "./Modal": "./src/Modal.tsx",
     "./Skeleton": "./src/Skeleton.tsx",
     "./EmptyState": "./src/EmptyState.tsx",

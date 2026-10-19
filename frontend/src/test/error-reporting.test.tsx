@@ -1,13 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { ErrorBoundary } from '../app/ErrorBoundary';
+import { RouterProvider, createMemoryRouter } from 'react-router';
+import { RouteErrorBoundary } from '../app/RouteErrorBoundary';
 
 /**
- * ErrorBoundary carried a TODO where error reporting belongs, so a production
- * crash was invisible unless a user thought to mention it.
+ * A production crash used to be invisible unless a user thought to mention
+ * it. The route boundary reports it.
  */
 function Explodes(): never {
   throw new Error('the grid blew up');
+}
+
+function renderCrash() {
+  const router = createMemoryRouter([
+    { path: '/', element: <Explodes />, errorElement: <RouteErrorBoundary /> },
+  ]);
+  render(<RouterProvider router={router} />);
 }
 
 describe('Crash reporting', () => {
@@ -20,11 +28,7 @@ describe('Crash reporting', () => {
     // React logs the caught error itself; silence it so the run stays readable.
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    render(
-      <ErrorBoundary>
-        <Explodes />
-      </ErrorBoundary>,
-    );
+    renderCrash();
 
     expect(fetchMock).toHaveBeenCalledWith('/v1/client-errors', expect.anything());
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
@@ -41,11 +45,7 @@ describe('Crash reporting', () => {
     // path, and a word like "private" turns up in /private/tmp on macOS.
     window.history.replaceState({}, '', '/properties?q=zq7searchterm');
 
-    render(
-      <ErrorBoundary>
-        <Explodes />
-      </ErrorBoundary>,
-    );
+    renderCrash();
 
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
     expect(body.path).toBe('/properties');
@@ -57,12 +57,8 @@ describe('Crash reporting', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    render(
-      <ErrorBoundary>
-        <Explodes />
-      </ErrorBoundary>,
-    );
+    renderCrash();
 
-    expect(screen.getByRole('main')).toBeInTheDocument();
+    expect(screen.getByText('Something went wrong')).toBeInTheDocument();
   });
 });

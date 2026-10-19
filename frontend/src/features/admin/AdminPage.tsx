@@ -18,8 +18,6 @@ import { BrandsView } from './components/BrandsView';
 import { LedgerView } from './components/LedgerView';
 import { ReferralAdminView } from './components/ReferralAdminView';
 import { AbuseQueueView } from './components/AbuseQueueView';
-import { AdsManagerView } from './components/AdsManagerView';
-import { useAdsStore } from '../../lib/adsStore';
 
 type AdminTab =
   | 'overview'
@@ -37,12 +35,10 @@ type AdminTab =
   | 'premium'
   | 'support'
   | 'localities'
-  | 'ads'
   | 'referrals';
 
 export function AdminPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { ads } = useAdsStore();
   const rawTab = searchParams.get('tab');
 
   // Map legacy 'moderation' tab string if needed
@@ -60,7 +56,6 @@ export function AdminPage() {
     });
   };
 
-  const activeAdsCount = ads.filter((a) => a.isActive).length;
 
   // The same figures the dashboard shows, so a badge and the card behind it can
   // never disagree.
@@ -97,7 +92,6 @@ export function AdminPage() {
 
   const navMenuItems = [
     { id: 'overview' as AdminTab, label: 'Dashboard', icon: '🎛️' },
-    { id: 'ads' as AdminTab, label: 'Ads & Banners', icon: '📢', badge: badge(activeAdsCount) },
     { id: 'kyc' as AdminTab, label: 'Seller KYC', icon: '🛡️', badge: badge(overview?.pendingKycCount) },
     { id: 'moderation' as AdminTab, label: 'Listings', icon: '📑', badge: badge(overview?.awaitingReview) },
     { id: 'products' as AdminTab, label: 'Products', icon: '📦' },
@@ -200,7 +194,6 @@ export function AdminPage() {
             />
           )}
 
-          {currentTab === 'ads' && <AdsManagerView />}
 
           {currentTab === 'kyc' && <SellerKycQueue />}
 
