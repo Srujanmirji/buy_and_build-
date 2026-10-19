@@ -37,3 +37,6 @@ frontend/.vercel/
 
 # Local database backups — never committed
 backend/.backups/
+
+# TypeScript incremental build state
+*.tsbuildinfo

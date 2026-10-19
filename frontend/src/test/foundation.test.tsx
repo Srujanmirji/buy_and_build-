@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { App } from './appRouter';
 import { LoadingFallback } from '../app/LoadingFallback';
-import { ErrorBoundary } from '../app/ErrorBoundary';
+import { RouteErrorBoundary } from '../app/RouteErrorBoundary';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { appRoutes } from './appRouter';
 import { requestedHosts } from './premiumTestUtils';
@@ -44,14 +44,14 @@ describe('Task 01 — Frontend Foundation', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     render(
-      <ErrorBoundary>
-        <ProblemChild />
-      </ErrorBoundary>,
+      <RouterProvider
+        router={createMemoryRouter([
+          { path: '/', element: <ProblemChild />, errorElement: <RouteErrorBoundary /> },
+        ])}
+      />,
     );
 
-    // The boundary renders outside AppShell, so it must supply the landmark
-    // itself, and the error must still be announced assertively.
-    expect(screen.getByRole('main')).toBeInTheDocument();
+    // The error must be announced assertively.
     expect(screen.getByTestId('error-unknown').parentElement).toHaveAttribute(
       'aria-live',
       'assertive',

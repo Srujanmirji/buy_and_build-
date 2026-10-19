@@ -14,14 +14,13 @@ import type { ClientErrorReport } from '@buybuild/contracts/types';
 const MAX_MESSAGE = 500;
 const MAX_STACK = 4000;
 
-export function reportClientError(error: unknown, componentStack?: string): void {
+export function reportClientError(error: unknown): void {
   const report: ClientErrorReport = {
     message: (error instanceof Error ? error.message : String(error)).slice(0, MAX_MESSAGE),
     // Path only. A query string can carry whatever the user typed into a search
     // box, and a crash report is not the place for it.
     path: window.location.pathname.slice(0, 200),
     ...(error instanceof Error && error.stack ? { stack: error.stack.slice(0, MAX_STACK) } : {}),
-    ...(componentStack ? { componentStack: componentStack.slice(0, MAX_STACK) } : {}),
   };
 
   // Fire and forget. The app is already broken; a failed report must not make

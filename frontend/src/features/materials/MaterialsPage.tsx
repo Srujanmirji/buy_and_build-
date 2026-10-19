@@ -1,4 +1,3 @@
-import type { AdCampaign } from './ads/types';
 import { useEffect, useMemo, useState } from 'react';
 import { useSelectedPlace } from '../../lib/locationStore';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -16,20 +15,10 @@ import {
   setQuantity,
   useCart,
 } from '../../lib/cartStore';
-import { useAdsStore } from '../../lib/adsStore';
-import { SponsoredBanner } from './components/SponsoredBanner';
-import { SponsoredProductBadge } from './components/SponsoredProductBadge';
-import { FeaturedBrands } from './components/FeaturedBrands';
-import {
-  SPONSORED_BANNERS,
-  SPONSORED_PRODUCT_CAMPAIGNS,
-  FEATURED_BRAND_CAMPAIGNS,
-} from './ads/adFixtures';
 
 export function MaterialsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { activeMaterialsHeroAds, incrementClick } = useAdsStore();
   /**
    * The catalogue, from the server.
    *
@@ -70,7 +59,6 @@ export function MaterialsPage() {
     // place shows the wrong sellers at the wrong prices.
   }, [place.pincode]);
 
-  const [currentAdIndex, setCurrentAdIndex] = useState(0);
   const cart = useCart();
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
   // Where the catalogue is priced for: the place the buyer chose in the header.
@@ -229,36 +217,6 @@ export function MaterialsPage() {
     return 0;
   });
 
-  // Compute Grid Items with Sponsored Product Insertions after every 6 organic items
-  const activeSponsoredCampaigns = SPONSORED_PRODUCT_CAMPAIGNS.filter((c) => c.isActive);
-  const gridItems: Array<{
-    isSponsored?: boolean;
-    adLabel?: AdCampaign['label'];
-    advertiserName?: string;
-    prod: ShelfItem;
-  }> = [];
-
-  filteredProducts.forEach((prod, index) => {
-    gridItems.push({ prod });
-
-    if ((index + 1) % 6 === 0) {
-      const sponsoredIndex = Math.floor(index / 6) % activeSponsoredCampaigns.length;
-      const campaign = activeSponsoredCampaigns[sponsoredIndex];
-      if (campaign) {
-        // From the grouped shelf, so a sponsored card carries the same seller
-        // count and cheapest price as the organic one for the same product.
-        const sponsoredSku =
-          shelf.find((m) => m.id === campaign.sponsoredProductId) || shelf[0];
-        gridItems.push({
-          isSponsored: true,
-          adLabel: campaign.label,
-          advertiserName: campaign.advertiserName,
-          prod: sponsoredSku,
-        });
-      }
-    }
-  });
-
   return (
     <div
       className="bg-slate-50 min-h-screen pb-24 font-sans text-slate-900"
@@ -332,100 +290,28 @@ export function MaterialsPage() {
         </div>
       </header>
 
-      {/* Ad Banner Section */}
-      {(() => {
-        const fallbackAd = {
-          id: 'ad-fallback',
-          title: 'Building materials from sellers near you',
-          subtitle:
-            'Cement, steel, plywood, wiring and fittings, priced by local sellers and delivered to your site.',
-          badgeText: 'Buy N Build',
-          ctaText: 'Become a seller',
-          ctaLink: '/seller',
-          bgType: 'gradient' as const,
-          bgValue: 'from-brand-ink via-emerald-900 to-slate-950',
-          advertiserName: 'Buy N Build Direct',
-        };
-
-        const adsToShow = activeMaterialsHeroAds.length > 0 ? activeMaterialsHeroAds : [fallbackAd];
-        const activeAd = adsToShow[currentAdIndex % adsToShow.length];
-
-        return (
-          <section className="relative bg-slate-900 text-white overflow-hidden">
-            {/* Background Layer */}
-            {activeAd.bgType === 'video' ? (
-              <video
-                src={activeAd.bgValue}
-                autoPlay
-                loop
-                muted
-                playsInline
-                className="absolute inset-0 w-full h-full object-cover opacity-45 pointer-events-none"
-              />
-            ) : activeAd.bgType === 'image' ? (
-              <img
-                src={activeAd.bgValue}
-                alt={activeAd.title}
-                className="absolute inset-0 w-full h-full object-cover opacity-35 pointer-events-none"
-              />
-            ) : (
-              <div
-                className={`absolute inset-0 bg-gradient-to-br ${activeAd.bgValue} opacity-95`}
-              />
-            )}
-
-            <div className="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-950/40 to-transparent pointer-events-none" />
-
-            <div className="relative z-10 max-w-7xl mx-auto px-4 md:px-8 py-10 flex items-center justify-between gap-8">
-              {/* Ad Content */}
-              <div className="space-y-3 max-w-2xl">
-                {activeAd.advertiserName && (
-                  <span className="bg-amber-400/20 text-amber-300 border border-amber-300/30 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full backdrop-blur-sm inline-block">
-                    📢 Sponsored by {activeAd.advertiserName}
-                  </span>
-                )}
-                <h2 className="font-heading font-black text-2xl md:text-3xl tracking-tight leading-tight">
-                  {activeAd.title}
-                </h2>
-                <p className="text-slate-300 text-xs md:text-sm font-medium leading-relaxed max-w-xl">
-                  {activeAd.subtitle}
-                </p>
-                <a
-                  href={activeAd.ctaLink}
-                  onClick={() => {
-                    if ('id' in activeAd && typeof activeAd.id === 'string') {
-                      incrementClick(activeAd.id);
-                    }
-                  }}
-                  className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-brand-ink font-black text-xs px-5 py-2.5 rounded-xl transition-colors no-underline shadow-sm mt-1"
-                >
-                  {activeAd.ctaText || 'Learn More'}
-                  <span>→</span>
-                </a>
-              </div>
-
-              {/* Ad Carousel Dots */}
-              {activeMaterialsHeroAds.length > 1 && (
-                <div className="hidden md:flex flex-col items-center gap-2">
-                  {activeMaterialsHeroAds.map((ad, idx) => (
-                    <button
-                      key={ad.id}
-                      type="button"
-                      onClick={() => setCurrentAdIndex(idx)}
-                      className={`w-2.5 h-2.5 rounded-full transition-all cursor-pointer border-none ${
-                        currentAdIndex % activeMaterialsHeroAds.length === idx
-                          ? 'bg-amber-400 h-6'
-                          : 'bg-white/40 hover:bg-white/70'
-                      }`}
-                      title={ad.title}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
-        );
-      })()}
+      <section className="relative bg-slate-900 text-white overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-brand-ink via-emerald-900 to-slate-950 opacity-95" />
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-950/40 to-transparent pointer-events-none" />
+        <div className="relative z-10 max-w-7xl mx-auto px-4 md:px-8 py-10">
+          <div className="space-y-3 max-w-2xl">
+            <h2 className="font-heading font-black text-2xl md:text-3xl tracking-tight leading-tight">
+              Building materials from sellers near you
+            </h2>
+            <p className="text-slate-300 text-xs md:text-sm font-medium leading-relaxed max-w-xl">
+              Cement, steel, plywood, wiring and fittings, priced by local sellers and delivered to
+              your site.
+            </p>
+            <Link
+              to="/seller"
+              className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-brand-ink font-black text-xs px-5 py-2.5 rounded-xl transition-colors no-underline shadow-sm mt-1"
+            >
+              Become a seller
+              <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+        </div>
+      </section>
 
       {/* Subcategory Highlight Grid */}
       <section className="bg-white border-b border-slate-200 py-6 px-4 md:px-8">
@@ -480,9 +366,6 @@ export function MaterialsPage() {
           </div>
         </div>
       </section>
-
-      {/* Sponsored Banner Placement (Immediately after Categories) */}
-      <SponsoredBanner campaign={SPONSORED_BANNERS.find((b) => b.isActive)} />
 
       {/* Main 2-Column Catalog & Filter Layout */}
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -595,57 +478,16 @@ export function MaterialsPage() {
             />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-              {(() => {
-                const activeSponsoredCampaigns = SPONSORED_PRODUCT_CAMPAIGNS.filter(
-                  (c) => c.isActive,
-                );
-                const gridItems: Array<{
-                  isSponsored?: boolean;
-                  adLabel?: AdCampaign['label'];
-                  advertiserName?: string;
-                  prod: ShelfItem;
-                }> = [];
-
-                filteredProducts.forEach((prod, index) => {
-                  gridItems.push({ prod });
-
-                  if ((index + 1) % 6 === 0) {
-                    const sponsoredIndex = Math.floor(index / 6) % activeSponsoredCampaigns.length;
-                    const campaign = activeSponsoredCampaigns[sponsoredIndex];
-                    if (campaign) {
-                      const sponsoredSku =
-                        shelf.find((m) => m.id === campaign.sponsoredProductId) || shelf[0];
-                      gridItems.push({
-                        isSponsored: true,
-                        adLabel: campaign.label,
-                        advertiserName: campaign.advertiserName,
-                        prod: sponsoredSku,
-                      });
-                    }
-                  }
-                });
-                return gridItems;
-              })().map((item, itemIdx) => {
-                const { prod, isSponsored, adLabel, advertiserName } = item;
+              {filteredProducts.map((prod) => {
                 const qtyInCart = getCartQuantity(prod.id);
                 const isWishlisted = wishlist.includes(prod.id);
                 return (
                   <div
-                    key={`${prod.id}-${itemIdx}`}
-                    className={`bg-white rounded-3xl border overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow group ${
-                      isSponsored
-                        ? 'border-amber-300/80 shadow-sm bg-amber-50/10'
-                        : 'border-slate-200/90 shadow-sm'
-                    }`}
+                    key={prod.id}
+                    className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow group"
                   >
                     {/* Studio Image Header */}
                     <div className="relative bg-surface h-52 w-full flex items-center justify-center p-4">
-                      {isSponsored ? (
-                        <div className="absolute top-3 left-3 z-10">
-                          <SponsoredProductBadge label={adLabel} advertiserName={advertiserName} />
-                        </div>
-                      ) : null}
-
                       <button
                         type="button"
                         onClick={() => toggleWishlist(prod.id)}
@@ -805,9 +647,6 @@ export function MaterialsPage() {
           )}
         </main>
       </div>
-
-      {/* Featured Brands / Partners Section */}
-      <FeaturedBrands campaigns={FEATURED_BRAND_CAMPAIGNS} />
 
       {/* Floating Mobile Cart Trigger Bar */}
       {cartItemCount > 0 && (
