@@ -70,7 +70,12 @@ export function PublicListingDetail({ listing }: PublicListingDetailProps) {
                 {listing.purpose === 'sale' ? 'For sale' : 'For rent'}
               </span>
               {listing.isVerified && (
-                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                <span
+                  className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800"
+                  // A badge that does not say what it checked is decoration.
+                  // Our team cannot grant this without opening a document.
+                  title="Our team has seen a document showing who owns this property"
+                >
                   Verified
                 </span>
               )}
@@ -78,6 +83,11 @@ export function PublicListingDetail({ listing }: PublicListingDetailProps) {
             <h1 className="font-heading font-black text-2xl sm:text-3xl text-on-surface mt-2">
               {listing.title}
             </h1>
+            {listing.isVerified && (
+              <p className="text-xs font-bold text-emerald-900 mt-1.5">
+                Ownership checked: our team has seen a document showing who owns this property.
+              </p>
+            )}
             <p className="text-sm text-on-surface-variant font-semibold mt-1">
               📍 {listing.localityPublic}, {listing.city}, {listing.state}
               {listing.pincode ? ` — ${listing.pincode}` : ''}

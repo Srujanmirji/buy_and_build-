@@ -4,6 +4,7 @@ import type { Listing, UpdateListingRequest } from '@buybuild/contracts/types';
 type PropertyType = NonNullable<UpdateListingRequest['propertyType']>;
 import { Button } from '@buybuild/ui/Button';
 import { Input } from '@buybuild/ui/Input';
+import { ListingDocuments } from './ListingDocuments';
 import { setListingAvailability, updateListing } from './listings.api';
 
 /**
@@ -173,6 +174,8 @@ export function ListingEditor({ listing, onChanged }: ListingEditorProps) {
           {error}
         </p>
       )}
+
+      {isEditing && <ListingDocuments listingId={listing.id} />}
 
       {isEditing && (
         <form className="space-y-3" onSubmit={(event) => void save(event)}>

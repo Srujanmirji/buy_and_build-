@@ -150,6 +150,7 @@ const COVER_PHOTO_JOIN = and(
 
 const SELECT_LISTING = {
   id: listings.id,
+  isVerified: listings.isVerified,
   listingCode: listings.listingCode,
   title: listings.title,
   purpose: listings.purpose,

@@ -12,6 +12,12 @@ import { ListingModerationQueue } from '../features/admin/components/ListingMode
 vi.mock('../features/listings/listings.api', () => ({
   fetchModerationQueue: vi.fn(),
   moderateListing: vi.fn(),
+  // The editor and the review queue also load a listing's documents now.
+  fetchMyListingDocuments: vi.fn().mockResolvedValue([]),
+  fetchListingDocumentsForReview: vi.fn().mockResolvedValue([]),
+  uploadListingDocument: vi.fn(),
+  setListingVerification: vi.fn(),
+  listingDocumentUrl: (id: string) => `/v1/listings/documents/${id}`,
 }));
 
 const LISTING = {
@@ -29,6 +35,7 @@ const LISTING = {
   monthlyRentPaise: null,
   referralCode: 'BNBASHA1',
   reviewerFeedback: null,
+  isVerified: false,
   createdAt: '2026-08-17T12:00:00.000Z',
 };
 

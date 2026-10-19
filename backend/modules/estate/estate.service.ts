@@ -54,6 +54,7 @@ function toListing(row: Row): Listing {
     monthlyRentPaise: row.monthlyRentPaise === null ? null : Number(row.monthlyRentPaise),
     referralCode: row.referralCode,
     reviewerFeedback: row.reviewerFeedback,
+    isVerified: row.isVerified,
     createdAt: row.createdAt.toISOString(),
   };
 }

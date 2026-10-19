@@ -43,6 +43,7 @@ const SERVER_LISTING = {
   monthlyRentPaise: null,
   referralCode: null,
   reviewerFeedback: null,
+  isVerified: false,
   createdAt: '2026-08-17T12:00:00.000Z',
 };
 
@@ -191,6 +192,7 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
         ...SERVER_LISTING,
         status: 'rejected',
         reviewerFeedback: 'Photos do not match the address',
+        isVerified: false,
       },
     ]);
 

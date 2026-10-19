@@ -17,6 +17,9 @@ import { EstateRepository } from '../modules/estate/estate.repository.js';
 import { createEstateRouter } from '../modules/estate/estate.routes.js';
 import { createListingPhotosRouter } from '../modules/estate/listing-photos.routes.js';
 import { ListingReportsRepository } from '../modules/estate/listing-reports.repository.js';
+import { createListingDocumentsRouter } from '../modules/estate/listing-documents.routes.js';
+import { ListingDocumentsRepository } from '../modules/estate/listing-documents.repository.js';
+import { ListingDocumentsService } from '../modules/estate/listing-documents.service.js';
 import { createListingReportsRouter } from '../modules/estate/listing-reports.routes.js';
 import { ListingReportsService } from '../modules/estate/listing-reports.service.js';
 import { ListingPhotosService } from '../modules/estate/listing-photos.service.js';
@@ -155,6 +158,17 @@ const estateRouter = createEstateRouter(
 // Same /v1/listings prefix: photos are part of a listing, not a module of their own.
 estateRouter.use(
   createListingPhotosRouter(new ListingPhotosService(estateRepository, storage), identityService),
+);
+estateRouter.use(
+  createListingDocumentsRouter(
+    new ListingDocumentsService(
+      new ListingDocumentsRepository(database),
+      estateRepository,
+      storage,
+      auditRepository,
+    ),
+    identityService,
+  ),
 );
 estateRouter.use(
   createListingReportsRouter(

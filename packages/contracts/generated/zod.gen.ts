@@ -349,6 +349,9 @@ export const zSubmitListingRequest = z.object({
 export const zListing = z.object({
     id: z.uuid(),
     listingCode: z.string(),
+    isVerified: z.boolean().register(z.globalRegistry, {
+        description: 'Granted only after a reviewer has opened an ownership document — see PATCH /v1/listings/admin/{listingId}/verification.'
+    }),
     title: z.string(),
     purpose: z.enum(['sale', 'rent']),
     propertyType: z.string(),
@@ -434,6 +437,22 @@ export const zSetListingAvailabilityRequest = z.object({
     isAvailable: z.boolean().register(z.globalRegistry, {
         description: 'False once the property is sold or rented. True puts it back in search, for the sale that fell through.'
     })
+});
+
+export const zListingDocument = z.object({
+    id: z.uuid(),
+    kind: z.enum(['ownership_proof', 'agent_authorization']),
+    fileName: z.string(),
+    uploadedAt: z.iso.datetime()
+});
+
+export const zSetListingVerificationRequest = z.object({
+    isVerified: z.boolean()
+});
+
+export const zListingVerificationResult = z.object({
+    listingCode: z.string(),
+    isVerified: z.boolean()
 });
 
 export const zModerateListingRequest = z.object({
@@ -1526,6 +1545,68 @@ export const zSetListingAvailabilityPath = z.object({
  * The listing, as it now stands.
  */
 export const zSetListingAvailabilityResponse = zListing;
+
+export const zGetListingDocumentPath = z.object({
+    documentId: z.uuid()
+});
+
+/**
+ * The file.
+ */
+export const zGetListingDocumentResponse = z.string().register(z.globalRegistry, {
+    description: 'The file.'
+});
+
+export const zListMyListingDocumentsPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The documents on file, newest first.
+ */
+export const zListMyListingDocumentsResponse = z.array(zListingDocument).register(z.globalRegistry, {
+    description: 'The documents on file, newest first.'
+});
+
+export const zUploadListingDocumentBody = z.string();
+
+export const zUploadListingDocumentPath = z.object({
+    listingId: z.uuid(),
+    kind: z.enum(['ownership_proof', 'agent_authorization'])
+});
+
+export const zUploadListingDocumentQuery = z.object({
+    name: z.string().max(160).register(z.globalRegistry, {
+        description: 'The file\'s name, as the poster sees it.'
+    }).optional()
+});
+
+/**
+ * The stored document.
+ */
+export const zUploadListingDocumentResponse = zListingDocument;
+
+export const zListListingDocumentsForReviewPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The documents on file.
+ */
+export const zListListingDocumentsForReviewResponse = z.array(zListingDocument).register(z.globalRegistry, {
+    description: 'The documents on file.'
+});
+
+export const zSetListingVerificationBody = zSetListingVerificationRequest;
+
+export const zSetListingVerificationPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The listing's standing.
+ */
+export const zSetListingVerificationResponse = zListingVerificationResult;
 
 /**
  * Live listings nobody has checked yet, oldest first. Nothing here is hidden from users; this is post-moderation.

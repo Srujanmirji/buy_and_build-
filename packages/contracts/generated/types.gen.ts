@@ -282,6 +282,10 @@ export type SubmitListingRequest = {
 export type Listing = {
     id: string;
     listingCode: string;
+    /**
+     * Granted only after a reviewer has opened an ownership document — see PATCH /v1/listings/admin/{listingId}/verification.
+     */
+    isVerified: boolean;
     title: string;
     purpose: 'sale' | 'rent';
     propertyType: string;
@@ -341,6 +345,22 @@ export type SetListingAvailabilityRequest = {
      * False once the property is sold or rented. True puts it back in search, for the sale that fell through.
      */
     isAvailable: boolean;
+};
+
+export type ListingDocument = {
+    id: string;
+    kind: 'ownership_proof' | 'agent_authorization';
+    fileName: string;
+    uploadedAt: string;
+};
+
+export type SetListingVerificationRequest = {
+    isVerified: boolean;
+};
+
+export type ListingVerificationResult = {
+    listingCode: string;
+    isVerified: boolean;
 };
 
 export type ModerateListingRequest = {
@@ -1912,6 +1932,179 @@ export type SetListingAvailabilityResponses = {
 };
 
 export type SetListingAvailabilityResponse = SetListingAvailabilityResponses[keyof SetListingAvailabilityResponses];
+
+export type GetListingDocumentData = {
+    body?: never;
+    path: {
+        documentId: string;
+    };
+    query?: never;
+    url: '/v1/listings/documents/{documentId}';
+};
+
+export type GetListingDocumentErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetListingDocumentError = GetListingDocumentErrors[keyof GetListingDocumentErrors];
+
+export type GetListingDocumentResponses = {
+    /**
+     * The file.
+     */
+    200: Blob | File;
+};
+
+export type GetListingDocumentResponse = GetListingDocumentResponses[keyof GetListingDocumentResponses];
+
+export type ListMyListingDocumentsData = {
+    body?: never;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/documents';
+};
+
+export type ListMyListingDocumentsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ListMyListingDocumentsError = ListMyListingDocumentsErrors[keyof ListMyListingDocumentsErrors];
+
+export type ListMyListingDocumentsResponses = {
+    /**
+     * The documents on file, newest first.
+     */
+    200: Array<ListingDocument>;
+};
+
+export type ListMyListingDocumentsResponse = ListMyListingDocumentsResponses[keyof ListMyListingDocumentsResponses];
+
+export type UploadListingDocumentData = {
+    body: Blob | File;
+    path: {
+        listingId: string;
+        kind: 'ownership_proof' | 'agent_authorization';
+    };
+    query?: {
+        /**
+         * The file's name, as the poster sees it.
+         */
+        name?: string;
+    };
+    url: '/v1/listings/{listingId}/documents/{kind}';
+};
+
+export type UploadListingDocumentErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type UploadListingDocumentError = UploadListingDocumentErrors[keyof UploadListingDocumentErrors];
+
+export type UploadListingDocumentResponses = {
+    /**
+     * The stored document.
+     */
+    200: ListingDocument;
+};
+
+export type UploadListingDocumentResponse = UploadListingDocumentResponses[keyof UploadListingDocumentResponses];
+
+export type ListListingDocumentsForReviewData = {
+    body?: never;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/admin/{listingId}/documents';
+};
+
+export type ListListingDocumentsForReviewErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListListingDocumentsForReviewError = ListListingDocumentsForReviewErrors[keyof ListListingDocumentsForReviewErrors];
+
+export type ListListingDocumentsForReviewResponses = {
+    /**
+     * The documents on file.
+     */
+    200: Array<ListingDocument>;
+};
+
+export type ListListingDocumentsForReviewResponse = ListListingDocumentsForReviewResponses[keyof ListListingDocumentsForReviewResponses];
+
+export type SetListingVerificationData = {
+    body: SetListingVerificationRequest;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/admin/{listingId}/verification';
+};
+
+export type SetListingVerificationErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type SetListingVerificationError = SetListingVerificationErrors[keyof SetListingVerificationErrors];
+
+export type SetListingVerificationResponses = {
+    /**
+     * The listing's standing.
+     */
+    200: ListingVerificationResult;
+};
+
+export type SetListingVerificationResponse = SetListingVerificationResponses[keyof SetListingVerificationResponses];
 
 export type GetModerationQueueData = {
     body?: never;
