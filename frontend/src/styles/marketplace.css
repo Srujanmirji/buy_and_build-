@@ -1202,8 +1202,32 @@
     padding-block: 4rem 7.5rem;
   }
   .marketplace-hero-art {
-    object-position: right 28%;
+    /* The whole photograph, never a crop of it. Stretched to the window's
+       width, a 3:2 photo in a ~475px hero lost a third of its height: the
+       roof met the header and the house looked zoomed in. Sized to the hero's
+       height at its own shape instead, it shows the whole house, sits on the
+       right, and is never enlarged — the hero is far shorter than the photo's
+       1024px. */
+    left: auto;
+    right: 0;
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    aspect-ratio: 1536 / 1024;
+    object-position: right bottom;
+    /* Its left edge melts into the page behind the headline, and its bottom
+       edge into the page beside the search panel, so no hard corner of
+       photograph pokes out where the panel overlaps it. */
+    -webkit-mask-image:
+      linear-gradient(to right, transparent, #000 30%),
+      linear-gradient(to top, transparent, #000 22%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to right, transparent, #000 30%),
+      linear-gradient(to top, transparent, #000 22%);
+    mask-composite: intersect;
   }
+
   .marketplace-search-wrap {
     margin-top: -5.5rem;
   }
