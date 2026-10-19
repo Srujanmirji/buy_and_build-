@@ -37,7 +37,9 @@ describe('Crash reporting', () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fetchMock);
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    window.history.replaceState({}, '', '/properties?q=my+private+search');
+    // A term no file path will contain: the stack trace carries the checkout's
+    // path, and a word like "private" turns up in /private/tmp on macOS.
+    window.history.replaceState({}, '', '/properties?q=zq7searchterm');
 
     render(
       <ErrorBoundary>
@@ -47,7 +49,7 @@ describe('Crash reporting', () => {
 
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
     expect(body.path).toBe('/properties');
-    expect(JSON.stringify(body)).not.toContain('private');
+    expect(JSON.stringify(body)).not.toContain('zq7searchterm');
   });
 
   it('still shows the user an error page when reporting fails', async () => {

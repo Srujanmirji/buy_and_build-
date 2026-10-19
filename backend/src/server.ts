@@ -64,6 +64,7 @@ import { createReferralRouter } from '../modules/referral/referral.routes.js';
 import { ReferralService } from '../modules/referral/referral.service.js';
 import { createApp } from './app.js';
 import { database } from './database/database.js';
+import { UpstreamServiceError } from './http/app-error.js';
 
 const logger = pino({ level: process.env.LOG_LEVEL ?? 'info' });
 const port = Number.parseInt(process.env.PORT ?? '4000', 10);
@@ -73,8 +74,13 @@ if (!Number.isInteger(port) || port < 1 || port > 65_535) {
   throw new Error('PORT must be an integer between 1 and 65535');
 }
 
-if (!msg91AuthKey) {
-  throw new Error('MSG91_AUTH_KEY is required');
+/**
+ * Sign-in needs the MSG91 key; browsing listings does not. Without the key the
+ * API still boots and every public page works, while sign-in answers that it is
+ * unavailable — rather than the whole marketplace being down for want of SMS.
+ */
+async function signInUnavailable(): Promise<string> {
+  throw new UpstreamServiceError('OTP_PROVIDER_UNAVAILABLE', 'Sign-in is not available yet');
 }
 
 // Local-only escape hatch from real SMS. Guarded twice, and the second guard
@@ -119,19 +125,25 @@ const identityService = new IdentityService(
   identityRepository,
   useDevAuthBypass
     ? verifyDevAccessToken
-    : (accessToken) => verifyMsg91AccessToken(accessToken, msg91AuthKey),
+    : msg91AuthKey
+      ? (accessToken) => verifyMsg91AccessToken(accessToken, msg91AuthKey)
+      : signInUnavailable,
   /**
    * The app's path. Needs a template id as well as the auth key, because the
    * server is doing the sending now rather than the browser widget — so it is
    * absent until both are configured rather than half-working.
    */
-  msg91TemplateId
+  msg91AuthKey && msg91TemplateId
     ? {
         send: (phone) => sendMsg91Otp(phone, msg91AuthKey, msg91TemplateId),
         verify: (phone, code) => verifyMsg91Otp(phone, code, msg91AuthKey),
       }
     : undefined,
 );
+
+if (!msg91AuthKey && !useDevAuthBypass) {
+  logger.warn('MSG91_AUTH_KEY is not set — sign-in is unavailable until it is.');
+}
 
 if (useDevAuthBypass) {
   logger.warn('AUTH_DEV_BYPASS=1 — OTP verification is DISABLED. Never run this in production.');
