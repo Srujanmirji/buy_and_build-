@@ -32,6 +32,11 @@ to `/auth` during the server render.
 own data in the browser, which is what those screens need: they are private, or
 they are not pages a stranger arrives on from a search engine.
 
+`frontend/vercel.json` names the framework — `"framework": "react-router"`.
+Without it Vercel falls back to the project's own setting, which is still the
+static Vite one: the build succeeds, and then the deploy fails looking for a
+`dist/` directory that framework mode never produces.
+
 ## Deployment needs two things
 
 Neither is in the repo, because neither can be guessed:
