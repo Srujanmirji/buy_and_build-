@@ -398,6 +398,50 @@ export type UpdateListingPhotoRequest = {
     isCover: true;
 };
 
+export type ReportListingRequest = {
+    reason: 'listed_by_broker' | 'sold_or_rented' | 'wrong_info';
+    /**
+     * Optional. Read by our team only, never by the poster.
+     */
+    note?: string;
+};
+
+export type ListingReportReceipt = {
+    status: 'received' | 'already_reported';
+};
+
+export type ReportedListingSummary = {
+    listingId: string;
+    listingCode: string;
+    title: string;
+    /**
+     * True once enough reports have taken it out of search.
+     */
+    isHidden: boolean;
+    openReports: number;
+    reasons: {
+        listed_by_broker: number;
+        sold_or_rented: number;
+        wrong_info: number;
+    };
+    notes: Array<string>;
+    firstReportedAt: string;
+};
+
+export type ResolveListingReportsRequest = {
+    decision: 'dismiss' | 'take_down';
+    /**
+     * Required to take a listing down. The poster reads it.
+     */
+    reviewerFeedback?: string;
+};
+
+export type ResolveListingReportsResult = {
+    listingCode: string;
+    status: string;
+    reportsClosed: number;
+};
+
 export type ListingSearchResult = {
     items: Array<PublicListing>;
     /**
@@ -2057,6 +2101,109 @@ export type GetListingPhotoFileResponses = {
 };
 
 export type GetListingPhotoFileResponse = GetListingPhotoFileResponses[keyof GetListingPhotoFileResponses];
+
+export type ReportListingData = {
+    body: ReportListingRequest;
+    path: {
+        listingCode: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingCode}/reports';
+};
+
+export type ReportListingErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ReportListingError = ReportListingErrors[keyof ReportListingErrors];
+
+export type ReportListingResponses = {
+    /**
+     * The report, received — or already on file.
+     */
+    201: ListingReportReceipt;
+};
+
+export type ReportListingResponse = ReportListingResponses[keyof ReportListingResponses];
+
+export type ListReportedListingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/listings/admin/reports';
+};
+
+export type ListReportedListingsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListReportedListingsError = ListReportedListingsErrors[keyof ListReportedListingsErrors];
+
+export type ListReportedListingsResponses = {
+    /**
+     * The reported listings.
+     */
+    200: Array<ReportedListingSummary>;
+};
+
+export type ListReportedListingsResponse = ListReportedListingsResponses[keyof ListReportedListingsResponses];
+
+export type ResolveListingReportsData = {
+    body: ResolveListingReportsRequest;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/admin/{listingId}/reports/resolve';
+};
+
+export type ResolveListingReportsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ResolveListingReportsError = ResolveListingReportsErrors[keyof ResolveListingReportsErrors];
+
+export type ResolveListingReportsResponses = {
+    /**
+     * The reports are closed.
+     */
+    200: ResolveListingReportsResult;
+};
+
+export type ResolveListingReportsResponse = ResolveListingReportsResponses[keyof ResolveListingReportsResponses];
 
 export type SearchProvidersData = {
     body?: never;

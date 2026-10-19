@@ -483,6 +483,51 @@ export const zUpdateListingPhotoRequest = z.object({
     })
 });
 
+export const zReportListingRequest = z.object({
+    reason: z.enum([
+        'listed_by_broker',
+        'sold_or_rented',
+        'wrong_info'
+    ]),
+    note: z.string().max(500).register(z.globalRegistry, {
+        description: 'Optional. Read by our team only, never by the poster.'
+    }).optional()
+});
+
+export const zListingReportReceipt = z.object({
+    status: z.enum(['received', 'already_reported'])
+});
+
+export const zReportedListingSummary = z.object({
+    listingId: z.uuid(),
+    listingCode: z.string(),
+    title: z.string(),
+    isHidden: z.boolean().register(z.globalRegistry, {
+        description: 'True once enough reports have taken it out of search.'
+    }),
+    openReports: z.int(),
+    reasons: z.object({
+        listed_by_broker: z.int(),
+        sold_or_rented: z.int(),
+        wrong_info: z.int()
+    }),
+    notes: z.array(z.string()),
+    firstReportedAt: z.iso.datetime()
+});
+
+export const zResolveListingReportsRequest = z.object({
+    decision: z.enum(['dismiss', 'take_down']),
+    reviewerFeedback: z.string().max(1000).register(z.globalRegistry, {
+        description: 'Required to take a listing down. The poster reads it.'
+    }).optional()
+});
+
+export const zResolveListingReportsResult = z.object({
+    listingCode: z.string(),
+    status: z.string(),
+    reportsClosed: z.int()
+});
+
 export const zListingSearchResult = z.object({
     items: z.array(zPublicListing),
     total: z.int().register(z.globalRegistry, {
@@ -1517,6 +1562,35 @@ export const zGetListingPhotoFilePath = z.object({
 export const zGetListingPhotoFileResponse = z.string().register(z.globalRegistry, {
     description: 'The image bytes.'
 });
+
+export const zReportListingBody = zReportListingRequest;
+
+export const zReportListingPath = z.object({
+    listingCode: z.string()
+});
+
+/**
+ * The report, received — or already on file.
+ */
+export const zReportListingResponse = zListingReportReceipt;
+
+/**
+ * The reported listings.
+ */
+export const zListReportedListingsResponse = z.array(zReportedListingSummary).register(z.globalRegistry, {
+    description: 'The reported listings.'
+});
+
+export const zResolveListingReportsBody = zResolveListingReportsRequest;
+
+export const zResolveListingReportsPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The reports are closed.
+ */
+export const zResolveListingReportsResponse = zResolveListingReportsResult;
 
 export const zSearchProvidersQuery = z.object({
     city: z.string().max(80).optional(),

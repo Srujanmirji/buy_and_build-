@@ -4,6 +4,7 @@ import type { AdminOverview as AdminOverviewData } from '@buybuild/contracts/typ
 import { fetchAdminOverview } from './admin.client';
 import { AdminOverview } from './components/AdminOverview';
 import { ListingModerationQueue } from './components/ListingModerationQueue';
+import { ReportedListingsQueue } from './components/ReportedListingsQueue';
 import { SellerKycQueue } from './components/SellerKycQueue';
 import { DeliveryAreasView } from './components/DeliveryAreasView';
 import { SellersView } from './components/SellersView';
@@ -203,7 +204,13 @@ export function AdminPage() {
 
           {currentTab === 'kyc' && <SellerKycQueue />}
 
-          {currentTab === 'moderation' && <ListingModerationQueue />}
+          {currentTab === 'moderation' && (
+            <div className="space-y-10">
+              {/* Reports first: a hidden listing is costing its poster enquiries. */}
+              <ReportedListingsQueue />
+              <ListingModerationQueue />
+            </div>
+          )}
 
           {currentTab === 'products' && <ProductsView />}
 

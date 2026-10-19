@@ -835,6 +835,99 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/listings/{listingCode}/reports:
+    post:
+      tags:
+        - Estate
+      operationId: reportListing
+      summary: Report a listing as not what it claims
+      description: >-
+        Signed in, so each report is a verified phone number rather than a
+        click. One open report per person per listing; reporting again changes
+        nothing. When three different people have open reports, the listing is
+        hidden from search until an admin checks it. The poster is never told
+        who reported it.
+      parameters:
+        - name: listingCode
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportListingRequest'
+      responses:
+        '201':
+          description: The report, received — or already on file.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingReportReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/listings/admin/reports:
+    get:
+      tags:
+        - Estate
+      operationId: listReportedListings
+      summary: Listings with open reports, most-reported first
+      responses:
+        '200':
+          description: The reported listings.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReportedListingSummary'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/listings/admin/{listingId}/reports/resolve:
+    post:
+      tags:
+        - Estate
+      operationId: resolveListingReports
+      summary: Close every open report on a listing with one decision
+      description: >-
+        `dismiss` puts a hidden listing back in search. `take_down` rejects it
+        and needs an explanation the poster will read.
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveListingReportsRequest'
+      responses:
+        '200':
+          description: The reports are closed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolveListingReportsResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /v1/providers/search:
     get:
       tags:
@@ -3503,6 +3596,75 @@ components:
           type: boolean
           enum: [true]
           description: Only `true` — a listing always has a cover while it has photos.
+
+    ReportListingRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          enum: [listed_by_broker, sold_or_rented, wrong_info]
+        note:
+          type: string
+          maxLength: 500
+          description: Optional. Read by our team only, never by the poster.
+
+    ListingReportReceipt:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [received, already_reported]
+
+    ReportedListingSummary:
+      type: object
+      additionalProperties: false
+      required: [listingId, listingCode, title, isHidden, openReports, reasons, notes, firstReportedAt]
+      properties:
+        listingId: { type: string, format: uuid }
+        listingCode: { type: string }
+        title: { type: string }
+        isHidden:
+          type: boolean
+          description: True once enough reports have taken it out of search.
+        openReports: { type: integer }
+        reasons:
+          type: object
+          additionalProperties: false
+          required: [listed_by_broker, sold_or_rented, wrong_info]
+          properties:
+            listed_by_broker: { type: integer }
+            sold_or_rented: { type: integer }
+            wrong_info: { type: integer }
+        notes:
+          type: array
+          items: { type: string }
+        firstReportedAt: { type: string, format: date-time }
+
+    ResolveListingReportsRequest:
+      type: object
+      additionalProperties: false
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [dismiss, take_down]
+        reviewerFeedback:
+          type: string
+          maxLength: 1000
+          description: Required to take a listing down. The poster reads it.
+
+    ResolveListingReportsResult:
+      type: object
+      additionalProperties: false
+      required: [listingCode, status, reportsClosed]
+      properties:
+        listingCode: { type: string }
+        status: { type: string }
+        reportsClosed: { type: integer }
 
     ListingSearchResult:
       type: object

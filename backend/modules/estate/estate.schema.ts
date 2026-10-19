@@ -213,3 +213,52 @@ export const listingDocuments = estateSchema.table(
     index('listing_documents_listing_idx').on(table.listingId),
   ],
 );
+
+export const LISTING_REPORT_REASONS = ['listed_by_broker', 'sold_or_rented', 'wrong_info'] as const;
+export type ListingReportReason = (typeof LISTING_REPORT_REASONS)[number];
+
+/**
+ * A buyer saying a listing is not what it claims: a broker posing as the
+ * owner, a flat already let, details that are wrong.
+ *
+ * One open report per person per listing — a partial unique index, so the
+ * same person reporting again changes nothing, while a report an admin has
+ * resolved does not stop them reporting the listing a second time later.
+ * Who reported is never shown to the poster.
+ */
+export const listingReports = estateSchema.table(
+  'listing_reports',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    listingId: uuid('listing_id')
+      .notNull()
+      .references(() => listings.id, { onDelete: 'cascade' }),
+    reporterUserId: uuid('reporter_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    reason: text('reason').notNull(),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    resolvedBy: uuid('resolved_by').references(() => users.id),
+    resolution: text('resolution'),
+  },
+  (table) => [
+    check(
+      'listing_reports_reason_check',
+      sql.raw(`reason in (${LISTING_REPORT_REASONS.map((reason) => `'${reason}'`).join(', ')})`),
+    ),
+    check('listing_reports_note_check', sql`length(${table.note}) <= 500`),
+    check('listing_reports_resolution_check', sql`${table.resolution} in ('dismissed', 'taken_down')`),
+    check(
+      'listing_reports_resolved_together',
+      sql`(${table.resolvedAt} is null) = (${table.resolution} is null)`,
+    ),
+    uniqueIndex('listing_reports_one_open_per_person_idx')
+      .on(table.listingId, table.reporterUserId)
+      .where(sql`${table.resolvedAt} is null`),
+    index('listing_reports_open_idx')
+      .on(table.listingId)
+      .where(sql`${table.resolvedAt} is null`),
+  ],
+);

@@ -3,6 +3,7 @@ import type { PublicListing } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
 import { formatArea, formatPropertyPrice } from '../../../lib/formatters';
 import { RevealContactCard } from '../../shared/RevealContactCard';
+import { ReportListing } from './ReportListing';
 
 /**
  * The detail page for a listing that came from the database.
@@ -98,6 +99,8 @@ export function PublicListingDetail({ listing }: PublicListingDetailProps) {
           redirectTo={`/properties/${listing.listingCode}#contact`}
           heading="Contact the seller"
         />
+
+        <ReportListing listingCode={listing.listingCode} />
       </div>
     </div>
   );

@@ -16,6 +16,9 @@ import {
 import { EstateRepository } from '../modules/estate/estate.repository.js';
 import { createEstateRouter } from '../modules/estate/estate.routes.js';
 import { createListingPhotosRouter } from '../modules/estate/listing-photos.routes.js';
+import { ListingReportsRepository } from '../modules/estate/listing-reports.repository.js';
+import { createListingReportsRouter } from '../modules/estate/listing-reports.routes.js';
+import { ListingReportsService } from '../modules/estate/listing-reports.service.js';
 import { ListingPhotosService } from '../modules/estate/listing-photos.service.js';
 import { createGeoRouter } from '../modules/geo/geo.routes.js';
 import { createAdminRouter } from '../modules/admin/admin.routes.js';
@@ -152,6 +155,16 @@ const estateRouter = createEstateRouter(
 // Same /v1/listings prefix: photos are part of a listing, not a module of their own.
 estateRouter.use(
   createListingPhotosRouter(new ListingPhotosService(estateRepository, storage), identityService),
+);
+estateRouter.use(
+  createListingReportsRouter(
+    new ListingReportsService(
+      new ListingReportsRepository(database),
+      auditRepository,
+      notificationsService,
+    ),
+    identityService,
+  ),
 );
 
 const geoRepository = new GeoRepository(database);
