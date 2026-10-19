@@ -210,7 +210,10 @@ export function PropertiesPage({ loaderData }: { loaderData?: PropertiesLoaderDa
                 Properties in {selectedCity}
               </h2>
               <p className="text-emerald-100/80 text-sm font-medium">
-                Homes, plots and commercial space, listed by owners, agents and builders.
+                Homes, plots and commercial space, listed by owners, agents and builders.{' '}
+                <Link to="/properties/in" className="font-bold text-white underline underline-offset-2">
+                  Browse by city and locality
+                </Link>
               </p>
             </div>
 

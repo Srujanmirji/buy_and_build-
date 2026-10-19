@@ -27,7 +27,8 @@ per-route guard wrappers; they gate on a session that only the browser can see,
 so they render a loading state until hydration rather than redirecting everyone
 to `/auth` during the server render.
 
-`/properties` and `/properties/:code` have loaders, `meta`, a canonical link and
+`/properties`, `/properties/:code` and the place pages — `/properties/in`,
+`/properties/in/:city`, `/properties/in/:city/:locality` — have loaders, `meta`, a canonical link and
 `Cache-Control`. Everything else is rendered on the server but still fetches its
 own data in the browser, which is what those screens need: they are private, or
 they are not pages a stranger arrives on from a search engine.
@@ -94,7 +95,6 @@ the file had no way to allow a nonce.
   so it needs the request's nonce to reach a component. Worth doing with the
   sitemap, as one SEO piece.
 - **A sitemap generated from the database**, and a `robots.txt` that points at it.
-- **Locality pages** — the reason this work came first.
 - **Purging a listing's cached page when it changes.** It expires in ten minutes
   (`publicPageCache.ts`); a seller editing a listing waits that long to see it
   from a cold cache.

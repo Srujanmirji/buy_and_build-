@@ -758,6 +758,72 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/listings/places:
+    get:
+      tags:
+        - Listings
+      operationId: listPlaces
+      summary: Cities with enough live listings to have a page
+      description: >-
+        Busiest first. A city appears only once it has enough real listings —
+        an empty or near-empty place page is worse than none, for a buyer and
+        for a search engine.
+      responses:
+        '200':
+          description: The cities.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlaceSummaryLink'
+
+  /v1/listings/places/{citySlug}:
+    get:
+      tags:
+        - Listings
+      operationId: getCityPlace
+      summary: One city's live listings, what they add up to, and its localities
+      parameters:
+        - name: citySlug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The city.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceSummary'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/listings/places/{citySlug}/{localitySlug}:
+    get:
+      tags:
+        - Listings
+      operationId: getLocalityPlace
+      summary: One locality's live listings, what they add up to, and its neighbours
+      parameters:
+        - name: citySlug
+          in: path
+          required: true
+          schema: { type: string }
+        - name: localitySlug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The locality.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceSummary'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /v1/listings/admin/queue:
     get:
       tags:
@@ -3776,6 +3842,65 @@ components:
       properties:
         listingCode: { type: string }
         isVerified: { type: boolean }
+
+    PlaceSummaryLink:
+      type: object
+      additionalProperties: false
+      required: [name, slug, total]
+      properties:
+        name: { type: string }
+        slug: { type: string }
+        total: { type: integer, description: Live listings there. }
+
+    PlaceSummary:
+      type: object
+      additionalProperties: false
+      description: >-
+        A city or a locality, worked out from its live listings and nothing
+        else. Every number is computed; none is written by hand.
+      required:
+        - city
+        - citySlug
+        - locality
+        - localitySlug
+        - total
+        - saleCount
+        - rentCount
+        - medianPricePerSqftPaise
+        - medianMonthlyRentPaise
+        - listings
+        - localities
+      properties:
+        city: { type: string }
+        citySlug: { type: string }
+        locality: { type: string, nullable: true, description: Null on a city page. }
+        localitySlug: { type: string, nullable: true }
+        total: { type: integer }
+        saleCount: { type: integer }
+        rentCount: { type: integer }
+        medianPricePerSqftPaise:
+          type: integer
+          nullable: true
+          description: >-
+            Median asking price per square foot of built-up area, across sales
+            that gave one. Null until enough do — a median of two listings is
+            an anecdote.
+        medianMonthlyRentPaise:
+          type: integer
+          nullable: true
+          description: Median monthly rent. Null until there are enough rentals.
+        listings:
+          type: array
+          description: The newest live listings there.
+          items:
+            $ref: '#/components/schemas/PublicListing'
+        localities:
+          type: array
+          description: >-
+            On a city page, its localities that have pages. On a locality page,
+            the other localities in the same city that do.
+          items:
+            $ref: '#/components/schemas/PlaceSummaryLink'
 
     ModerateListingRequest:
       type: object

@@ -59,7 +59,7 @@ function toListing(row: Row): Listing {
   };
 }
 
-type PublicRow = Awaited<ReturnType<EstateRepository['searchPublished']>>['rows'][number];
+export type PublicRow = Awaited<ReturnType<EstateRepository['searchPublished']>>['rows'][number];
 
 /** The poster's standing in a buyer's words. Who they are stays private. */
 const LISTED_BY: Record<PublicRow['relationship'], NonNullable<PublicListing['listedBy']>> = {
@@ -69,7 +69,8 @@ const LISTED_BY: Record<PublicRow['relationship'], NonNullable<PublicListing['li
   developer_rep: 'builder',
 };
 
-function toPublicListing(row: PublicRow): PublicListing {
+/** Shared with place pages, so a listing reads the same wherever it is shown. */
+export function toPublicListing(row: PublicRow): PublicListing {
   return {
     id: row.id,
     listingCode: row.listingCode,

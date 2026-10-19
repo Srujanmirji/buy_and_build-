@@ -363,6 +363,47 @@ export type ListingVerificationResult = {
     isVerified: boolean;
 };
 
+export type PlaceSummaryLink = {
+    name: string;
+    slug: string;
+    /**
+     * Live listings there.
+     */
+    total: number;
+};
+
+/**
+ * A city or a locality, worked out from its live listings and nothing else. Every number is computed; none is written by hand.
+ */
+export type PlaceSummary = {
+    city: string;
+    citySlug: string;
+    /**
+     * Null on a city page.
+     */
+    locality: string | null;
+    localitySlug: string | null;
+    total: number;
+    saleCount: number;
+    rentCount: number;
+    /**
+     * Median asking price per square foot of built-up area, across sales that gave one. Null until enough do — a median of two listings is an anecdote.
+     */
+    medianPricePerSqftPaise: number | null;
+    /**
+     * Median monthly rent. Null until there are enough rentals.
+     */
+    medianMonthlyRentPaise: number | null;
+    /**
+     * The newest live listings there.
+     */
+    listings: Array<PublicListing>;
+    /**
+     * On a city page, its localities that have pages. On a locality page, the other localities in the same city that do.
+     */
+    localities: Array<PlaceSummaryLink>;
+};
+
 export type ModerateListingRequest = {
     /**
      * `approve` keeps the live listing and pays the referring agent. `reject` takes it down.
@@ -2105,6 +2146,77 @@ export type SetListingVerificationResponses = {
 };
 
 export type SetListingVerificationResponse = SetListingVerificationResponses[keyof SetListingVerificationResponses];
+
+export type ListPlacesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/listings/places';
+};
+
+export type ListPlacesResponses = {
+    /**
+     * The cities.
+     */
+    200: Array<PlaceSummaryLink>;
+};
+
+export type ListPlacesResponse = ListPlacesResponses[keyof ListPlacesResponses];
+
+export type GetCityPlaceData = {
+    body?: never;
+    path: {
+        citySlug: string;
+    };
+    query?: never;
+    url: '/v1/listings/places/{citySlug}';
+};
+
+export type GetCityPlaceErrors = {
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetCityPlaceError = GetCityPlaceErrors[keyof GetCityPlaceErrors];
+
+export type GetCityPlaceResponses = {
+    /**
+     * The city.
+     */
+    200: PlaceSummary;
+};
+
+export type GetCityPlaceResponse = GetCityPlaceResponses[keyof GetCityPlaceResponses];
+
+export type GetLocalityPlaceData = {
+    body?: never;
+    path: {
+        citySlug: string;
+        localitySlug: string;
+    };
+    query?: never;
+    url: '/v1/listings/places/{citySlug}/{localitySlug}';
+};
+
+export type GetLocalityPlaceErrors = {
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetLocalityPlaceError = GetLocalityPlaceErrors[keyof GetLocalityPlaceErrors];
+
+export type GetLocalityPlaceResponses = {
+    /**
+     * The locality.
+     */
+    200: PlaceSummary;
+};
+
+export type GetLocalityPlaceResponse = GetLocalityPlaceResponses[keyof GetLocalityPlaceResponses];
 
 export type GetModerationQueueData = {
     body?: never;

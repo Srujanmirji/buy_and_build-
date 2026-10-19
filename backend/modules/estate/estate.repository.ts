@@ -100,7 +100,7 @@ export type AwardOutcome =
  * exactAddressPrivate, referralCode and anything else that identifies the
  * seller or locates the property precisely.
  */
-const SELECT_PUBLIC = {
+export const SELECT_PUBLIC = {
   id: listings.id,
   listingCode: listings.listingCode,
   title: listings.title,
@@ -143,7 +143,7 @@ const SELECT_PUBLIC = {
   coverImageUrl: listingMedia.url,
 };
 
-const COVER_PHOTO_JOIN = and(
+export const COVER_PHOTO_JOIN = and(
   eq(listingMedia.isCover, true),
   eq(listingMedia.kind, 'photo'),
 );

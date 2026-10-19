@@ -455,6 +455,14 @@ export const zListingVerificationResult = z.object({
     isVerified: z.boolean()
 });
 
+export const zPlaceSummaryLink = z.object({
+    name: z.string(),
+    slug: z.string(),
+    total: z.int().register(z.globalRegistry, {
+        description: 'Live listings there.'
+    })
+});
+
 export const zModerateListingRequest = z.object({
     decision: z.enum(['approve', 'reject']).register(z.globalRegistry, {
         description: '`approve` keeps the live listing and pays the referring agent. `reject` takes it down.'
@@ -569,6 +577,29 @@ export const zPublicListing = z.object({
     }).optional()
 }).register(z.globalRegistry, {
     description: 'A listing as shown to the public. Deliberately smaller than Listing — it carries no poster id, no exact address and no contact details.'
+});
+
+/**
+ * A city or a locality, worked out from its live listings and nothing else. Every number is computed; none is written by hand.
+ */
+export const zPlaceSummary = z.object({
+    city: z.string(),
+    citySlug: z.string(),
+    locality: z.string().nullable(),
+    localitySlug: z.string().nullable(),
+    total: z.int(),
+    saleCount: z.int(),
+    rentCount: z.int(),
+    medianPricePerSqftPaise: z.int().nullable(),
+    medianMonthlyRentPaise: z.int().nullable(),
+    listings: z.array(zPublicListing).register(z.globalRegistry, {
+        description: 'The newest live listings there.'
+    }),
+    localities: z.array(zPlaceSummaryLink).register(z.globalRegistry, {
+        description: 'On a city page, its localities that have pages. On a locality page, the other localities in the same city that do.'
+    })
+}).register(z.globalRegistry, {
+    description: 'A city or a locality, worked out from its live listings and nothing else. Every number is computed; none is written by hand.'
 });
 
 export const zUpdateListingPhotoRequest = z.object({
@@ -1607,6 +1638,32 @@ export const zSetListingVerificationPath = z.object({
  * The listing's standing.
  */
 export const zSetListingVerificationResponse = zListingVerificationResult;
+
+/**
+ * The cities.
+ */
+export const zListPlacesResponse = z.array(zPlaceSummaryLink).register(z.globalRegistry, {
+    description: 'The cities.'
+});
+
+export const zGetCityPlacePath = z.object({
+    citySlug: z.string()
+});
+
+/**
+ * The city.
+ */
+export const zGetCityPlaceResponse = zPlaceSummary;
+
+export const zGetLocalityPlacePath = z.object({
+    citySlug: z.string(),
+    localitySlug: z.string()
+});
+
+/**
+ * The locality.
+ */
+export const zGetLocalityPlaceResponse = zPlaceSummary;
 
 /**
  * Live listings nobody has checked yet, oldest first. Nothing here is hidden from users; this is post-moderation.

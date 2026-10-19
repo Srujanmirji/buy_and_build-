@@ -17,6 +17,13 @@ export default [
     route('checkout', 'features/materials/CheckoutPage.tsx'),
 
     route('properties', 'features/properties/PropertiesPage.tsx'),
+    // City and locality pages, generated from live listings. The static `in`
+    // segment outranks `:propertySlug`, so a listing code never collides.
+    route('properties/in', 'features/properties/PlacesIndexPage.tsx'),
+    route('properties/in/:citySlug', 'features/properties/PlacePage.tsx'),
+    route('properties/in/:citySlug/:localitySlug', 'features/properties/PlacePage.tsx', {
+      id: 'locality-page',
+    }),
     route('properties/:propertySlug', 'features/properties/PropertyDetailPage.tsx'),
 
     route('services/list-your-business', 'features/services/ListYourBusinessPage.tsx'),
