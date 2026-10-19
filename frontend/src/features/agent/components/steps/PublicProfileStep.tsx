@@ -42,7 +42,7 @@ export const PublicProfileStep: React.FC<PublicProfileStepProps> = ({
   return (
     <form onSubmit={handleSubmit} className="space-y-8" data-testid="step-public-profile">
       <div className="border-b border-slate-200 pb-4">
-        <Badge variant="primary" className="bg-amber-500 text-slate-950 font-black mb-2">
+        <Badge variant="primary" className="bg-amber-500 text-brand-ink font-black mb-2">
           STEP 7 OF 9
         </Badge>
         <h2 className="font-heading font-black text-2xl text-slate-900">
@@ -133,19 +133,6 @@ export const PublicProfileStep: React.FC<PublicProfileStepProps> = ({
             />
           </div>
 
-          <label className="flex items-center gap-3 cursor-pointer pt-2">
-            <input
-              type="checkbox"
-              checked={formData.showPublicReraBadge}
-              onChange={(e) =>
-                setFormData({ ...formData, showPublicReraBadge: e.target.checked })
-              }
-              className="w-4 h-4 accent-amber-500 rounded cursor-pointer"
-            />
-            <span className="text-xs font-bold text-slate-800">
-              Show Verified RERA Badge on Profile (When RERA is approved)
-            </span>
-          </label>
         </div>
 
         {/* Right Side Live Profile Preview */}
@@ -179,7 +166,7 @@ export const PublicProfileStep: React.FC<PublicProfileStepProps> = ({
             type="submit"
             variant="primary"
             size="sm"
-            className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-slate-950 px-8 py-2.5 rounded-xl border-none shadow-md cursor-pointer"
+            className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink px-8 py-2.5 rounded-xl border-none shadow-md cursor-pointer"
           >
             Continue to Contact Preferences →
           </Button>

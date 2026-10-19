@@ -1,38 +1,53 @@
 import { Link } from 'react-router';
-import { PropertyIcon } from '../../properties/components/PropertyIcon';
+import { usePremium } from '../../../lib/premium.api';
+import { MarketplaceIcon } from './MarketplaceIcon';
 
+/**
+ * What Premium is, without what it costs.
+ *
+ * The membership price is not confirmed yet, so no price is shown — not the
+ * monthly figure, and not the free-months offer, which only means something
+ * with a price after it. The admin settings still hold the price for the day
+ * it is decided; this banner says nothing about it until then.
+ */
 export function PremiumBanner() {
+  const premium = usePremium();
+  if (premium === null || !premium.isEnabled) return null;
   return (
-    <section className="home-container home-premium" aria-labelledby="home-premium-heading">
-      <div className="home-premium-copy">
-        <p className="home-eyebrow">Buy N Build Premium</p>
-        <h2 id="home-premium-heading">
-          Unlock more value
-          <br />
-          on your construction journey.
-        </h2>
-        <p>Explore membership options for your next project.</p>
-        <Link to="/account" className="home-button">
-          Explore Premium <PropertyIcon name="arrow" />
-        </Link>
-      </div>
-      <div className="home-premium-details">
-        <div>
-          <PropertyIcon name="key" />
-          <h3>Contact access</h3>
-          <p>Explore membership plans</p>
+    <div className="marketplace-container marketplace-premium-wrap">
+      <section className="marketplace-premium" aria-labelledby="premium-heading">
+        <div className="marketplace-premium-grid">
+          <div>
+            <p className="marketplace-premium-label">Buy N Build Premium</p>
+            <h2 id="premium-heading">
+              Unlock more value
+              <br />
+              on your construction journey.
+            </h2>
+            <p>See what membership includes in your account.</p>
+            <Link to="/account" className="marketplace-button">
+              Get Premium
+            </Link>
+          </div>
+          <div className="marketplace-premium-benefits">
+            <div>
+              <MarketplaceIcon name="layers" />
+              <h3>More contact numbers</h3>
+              <p>Free accounts see five a month. Premium lifts that limit.</p>
+            </div>
+            <div>
+              <MarketplaceIcon name="check" />
+              <h3>Pricing</h3>
+              <p>The plan price is being finalised.</p>
+            </div>
+            <div>
+              <MarketplaceIcon name="phone" />
+              <h3>Contact allowance</h3>
+              <p>See your remaining reveals in your account</p>
+            </div>
+          </div>
         </div>
-        <div>
-          <PropertyIcon name="building" />
-          <h3>Build your business</h3>
-          <p>Seller membership options</p>
-        </div>
-        <div>
-          <PropertyIcon name="shield" />
-          <h3>Your account</h3>
-          <p>Manage your membership</p>
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

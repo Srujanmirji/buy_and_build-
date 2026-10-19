@@ -1,38 +1,68 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Card } from '@buybuild/ui/Card';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
+import { useNavigate } from 'react-router';
+import { ProfileForm } from './components/ProfileForm';
+import { OrderHistory } from './components/OrderHistory';
+import { signOut } from '../../lib/sessionStore';
+import { usePremium } from '../../lib/premium.api';
+import { fetchContactReveals } from '../../lib/reveals.api';
+import type { ContactRevealSummary } from '@buybuild/contracts/types';
 
 export function AccountPage() {
+  const premium = usePremium();
+  const navigate = useNavigate();
+
   useEffect(() => {
     document.title = 'My Account — Buy N Build';
   }, []);
 
-  const revealLedger = [
-    {
-      id: 'rev-1',
-      type: 'Property Contact',
-      name: 'Prime Commercial Office Space',
-      contact: '+91 98450 12345',
-      date: '2026-08-04',
-    },
-    {
-      id: 'rev-2',
-      type: 'Service Contact',
-      name: 'Karnataka Civil Contractors',
-      contact: '+91 98860 33445',
-      date: '2026-08-03',
-    },
-  ];
+  // Was two invented reveals of two invented listings, with invented phone
+  // numbers, above a card claiming "3 Reveals Remaining" that counted nothing.
+  const [reveals, setReveals] = useState<ContactRevealSummary | null>(null);
+
+  useEffect(() => {
+    let isCurrent = true;
+    fetchContactReveals()
+      .then((found) => isCurrent && setReveals(found))
+      .catch(() => undefined);
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
 
   return (
     <div className="py-8 px-4 md:px-8 max-w-container-max mx-auto space-y-8">
-      <header>
-        <span className="text-xs font-bold text-primary-container tracking-widest uppercase mb-1 inline-block">
-          BUYER ACCOUNT &amp; SUBSCRIPTIONS
-        </span>
-        <h1 className="font-heading font-extrabold text-3xl text-on-surface">My Account</h1>
+      {/*
+        Sign out sits in the page header, not at the foot of the page.
+        Convention puts destructive actions last, but here that meant scrolling
+        past a profile form, an order history, a plan card and a reveal log
+        before finding it — on a phone it may as well not have existed.
+      */}
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <span className="text-xs font-bold text-primary-container tracking-widest uppercase mb-1 inline-block">
+            BUYER ACCOUNT &amp; SUBSCRIPTIONS
+          </span>
+          <h1 className="font-heading font-extrabold text-3xl text-on-surface">My Account</h1>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            void signOut().then(() => navigate('/'));
+          }}
+          title="Ends this session everywhere it is used"
+          className="shrink-0 rounded-xl border border-rose-200 px-4 py-2 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-50 cursor-pointer bg-transparent"
+        >
+          Sign out
+        </button>
       </header>
+
+      <ProfileForm />
+
+      <OrderHistory />
 
       {/* Plan Status Card */}
       <Card>
@@ -40,13 +70,23 @@ export function AccountPage() {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <Badge variant="secondary">Free Buyer Plan</Badge>
-              <span className="text-xs text-on-surface-variant">5 Contact Reveals / Month</span>
+              <span className="text-xs text-on-surface-variant">
+                {reveals === null
+                  ? 'Contact reveals'
+                  : `${reveals.monthlyQuota} Contact Reveals / Month`}
+              </span>
             </div>
             <h2 className="font-heading font-bold text-xl text-on-surface">
-              3 Reveals Remaining This Month
+              {reveals === null
+                ? 'Loading your reveals…'
+                : `${reveals.revealsRemaining} of ${reveals.monthlyQuota} Reveals Remaining This Month`}
             </h2>
           </div>
-          <Button variant="secondary">Upgrade to Premium (₹499/mo)</Button>
+          {premium?.isEnabled && (
+            <Button variant="secondary">
+              Upgrade to Premium
+            </Button>
+          )}
         </div>
       </Card>
 
@@ -57,20 +97,33 @@ export function AccountPage() {
         </h2>
 
         <div className="space-y-3">
-          {revealLedger.map((item) => (
+          {reveals?.items.length === 0 && (
+            <Card>
+              <p className="text-sm font-bold text-on-surface">
+                You have not revealed any contacts yet.
+              </p>
+              <p className="text-xs text-on-surface-variant mt-1">
+                Numbers you unlock on a listing or a professional appear here.
+              </p>
+            </Card>
+          )}
+
+          {reveals?.items.map((item) => (
             <Card key={item.id} className="flex items-center justify-between">
               <div>
                 <Badge variant="neutral" className="mb-1">
-                  {item.type}
+                  {item.subjectType === 'listing' ? 'Property Contact' : 'Service Contact'}
                 </Badge>
-                <h3 className="font-heading font-bold text-sm text-on-surface">{item.name}</h3>
-                <p className="text-xs text-on-surface-variant">Revealed on {item.date}</p>
+                <h3 className="font-heading font-bold text-sm text-on-surface">
+                  {item.subjectName === '' ? item.subjectCode : item.subjectName}
+                </h3>
+                <p className="text-xs text-on-surface-variant">
+                  Revealed on {new Date(item.revealedAt).toLocaleDateString('en-IN')}
+                </p>
               </div>
 
               <div className="text-right">
-                <span className="font-bold text-sm text-primary-container block">
-                  {item.contact}
-                </span>
+                <span className="font-bold text-sm text-primary-container block">{item.phone}</span>
               </div>
             </Card>
           ))}
@@ -79,3 +132,6 @@ export function AccountPage() {
     </div>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default AccountPage;

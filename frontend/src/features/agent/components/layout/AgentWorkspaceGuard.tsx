@@ -1,103 +1,144 @@
 import React, { useEffect, useState } from 'react';
-import { Navigate, useLocation } from 'react-router';
-import { AgentService } from '../../agentService';
-import type { AgentApplication } from '../../types';
+import { Link, Navigate, useLocation } from 'react-router';
+import type { AgentStanding } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
+import { fetchAgentStanding } from '../../agent.api';
+import { useSession } from '../../../../lib/sessionStore';
 
-interface AgentWorkspaceGuardProps {
-  children: React.ReactNode;
-}
-
-export const AgentWorkspaceGuard: React.FC<AgentWorkspaceGuardProps> = ({ children }) => {
+/**
+ * Who may open the agent workspace.
+ *
+ * This asked localStorage — `AgentService.loadApplication()` — so one key set
+ * in DevTools opened the dashboard, the earnings page and the listings page.
+ * The pages themselves call APIs that only return the caller's own data, so a
+ * stranger saw an empty workspace rather than anyone else's; it was still the
+ * only role in the app with no authentication behind it.
+ *
+ * It asks the server now, and the server answers from the agents table rather
+ * than from anything the browser is holding.
+ */
+export const AgentWorkspaceGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const location = useLocation();
-  const [application, setApplication] = useState<AgentApplication | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const session = useSession();
+  const [standing, setStanding] = useState<AgentStanding | null>(null);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    const app = AgentService.loadApplication();
-    setApplication(app);
-    setIsLoading(false);
-  }, []);
+    if (!session) return;
 
-  if (isLoading) {
+    let isCurrent = true;
+    fetchAgentStanding()
+      .then((found) => {
+        if (!isCurrent) return;
+        setStanding(found);
+        setError('');
+      })
+      .catch((cause: unknown) => {
+        if (!isCurrent) return;
+        setError(cause instanceof Error ? cause.message : 'Could not check your access.');
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [session]);
+
+  // Not signed in at all: the ordinary sign-in, not a separate agent one. An
+  // agent is a person with an account, not a different kind of login.
+  if (!session) {
+    return (
+      <Navigate to={`/auth?redirect=${encodeURIComponent(location.pathname)}`} replace />
+    );
+  }
+
+  if (error) {
+    return (
+      <Shell title="We could not check your access">
+        <p className="text-xs text-slate-600 font-medium leading-relaxed">{error}</p>
+        <Reload />
+      </Shell>
+    );
+  }
+
+  if (!standing) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="flex items-center gap-3 text-sm font-bold text-slate-600">
+        <div role="status" className="flex items-center gap-3 text-sm font-bold text-slate-600">
           <span className="w-5 h-5 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />
-          <span>Verifying Agent Workspace Credentials...</span>
+          <span>Checking your agent access…</span>
         </div>
       </div>
     );
   }
 
-  // Guard Rule 1: No application or not_started -> redirect to login preserving destination
-  if (!application || application.status === 'not_started') {
-    return <Navigate to={`/agent/login?redirect=${encodeURIComponent(location.pathname)}`} replace />;
-  }
-
-  // Guard Rule 2: Draft application -> redirect to onboarding
-  if (application.status === 'draft') {
-    return <Navigate to="/agent/onboarding/agent-type" replace />;
-  }
-
-  // Guard Rule 3: Submitted, Identity Review, Professional Review, More Info Required, Rejected -> redirect to status tracking
-  if (
-    application.status === 'submitted' ||
-    application.status === 'identity_review' ||
-    application.status === 'professional_review' ||
-    application.status === 'more_info_required' ||
-    application.status === 'rejected' ||
-    application.status === 'reverification_required'
-  ) {
-    return <Navigate to="/agent/application-status" replace />;
-  }
-
-  // Guard Rule 4: Suspended -> Restricted Workspace State
-  if (application.status === 'temporarily_suspended') {
+  if (standing.isRemoved) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4" data-testid="workspace-suspended">
-        <div className="max-w-md w-full bg-white rounded-3xl border border-rose-200 p-8 shadow-xl space-y-5 text-center">
-          <div className="w-16 h-16 bg-rose-100 text-rose-700 rounded-full flex items-center justify-center text-3xl font-bold mx-auto">
-            🚫
-          </div>
-          <div className="space-y-2">
-            <h2 className="font-heading font-black text-2xl text-slate-900">
-              Agent Access Temporarily Suspended
-            </h2>
-            <p className="text-xs text-slate-600 font-medium leading-relaxed">
-              Your Real Estate Agent workspace access has been temporarily suspended pending routine compliance audit.
-            </p>
-          </div>
-          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-left text-xs font-semibold text-slate-700 space-y-1">
-            <span>Next Safe Actions:</span>
-            <ul className="list-disc list-inside space-y-1 text-slate-600 font-medium text-[11px]">
-              <li>Contact Buy N Build Compliance Helpdesk</li>
-              <li>Review updated State RERA agent guidelines</li>
-            </ul>
-          </div>
-          <div className="flex justify-center gap-3 pt-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => (window.location.href = '/support')}
-              className="text-xs font-bold"
-            >
-              Contact Agent Support
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => (window.location.href = '/properties')}
-              className="text-xs font-black bg-amber-500 text-slate-950"
-            >
-              Return to Marketplace
-            </Button>
-          </div>
-        </div>
-      </div>
+      <Shell title="Agent access withdrawn" tone="rose">
+        <p className="text-xs text-slate-600 font-medium leading-relaxed">
+          This account is no longer an active Buy N Build agent. If you think that is wrong, our
+          support team can look into it.
+        </p>
+        <Link to="/support">
+          <Button variant="outline" size="sm" className="text-xs font-bold">
+            Contact support
+          </Button>
+        </Link>
+      </Shell>
     );
   }
 
-  // Guard Rule 5: Approved -> Allow Workspace Access
+  // An account with no agent record, or one still waiting on approval, is told
+  // which of the two it is — they lead somewhere different.
+  if (!standing.isAgent || !standing.isApproved) {
+    return (
+      <Shell title={standing.isAgent ? 'Your application is still being reviewed' : 'Become an agent'}>
+        <p className="text-xs text-slate-600 font-medium leading-relaxed">
+          {standing.isAgent
+            ? 'We will email you as soon as it is approved. The workspace opens then.'
+            : 'The agent workspace is for approved Buy N Build agents. Applying takes a few minutes.'}
+        </p>
+        <Link to={standing.isAgent ? '/agent/application-status' : '/agent'}>
+          <Button variant="primary" size="sm" className="text-xs font-black">
+            {standing.isAgent ? 'View application status' : 'Apply to become an agent'}
+          </Button>
+        </Link>
+      </Shell>
+    );
+  }
+
   return <>{children}</>;
 };
+
+function Shell({
+  title,
+  tone = 'slate',
+  children,
+}: {
+  title: string;
+  tone?: 'slate' | 'rose';
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      className="min-h-screen bg-slate-50 flex items-center justify-center p-4"
+      data-testid="agent-access-blocked"
+    >
+      <div
+        className={`max-w-md w-full bg-white rounded-3xl border p-8 shadow-xl space-y-5 text-center ${
+          tone === 'rose' ? 'border-rose-200' : 'border-slate-200'
+        }`}
+      >
+        <h2 className="font-heading font-black text-2xl text-slate-900">{title}</h2>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function Reload() {
+  return (
+    <Button variant="outline" size="sm" onClick={() => window.location.reload()} className="text-xs font-bold">
+      Try again
+    </Button>
+  );
+}

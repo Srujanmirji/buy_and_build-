@@ -1,30 +1,111 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { ReferralAdminOverview } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
-import { ReferralService } from '../../referral/referralService';
+import {
+  fetchReferralAdminOverview,
+  settleWithdrawal,
+  updateReferralAgent,
+  updateReferralSettings,
+} from '../../referral/referral.api';
 import { PAISE_PER_POINT } from '../../referral/types';
 import { formatINR } from '../../../lib/formatters';
 
+/**
+ * The referral programme, as the database holds it.
+ *
+ * This read localStorage until now, which made every control on it a lie: an
+ * admin raising the withdrawal threshold raised it in their own browser,
+ * "pause redemptions" paused nothing, and the agents and pending payouts on
+ * screen were invented — while the ledger these settings govern sat in
+ * Postgres and went on paying people.
+ */
 export function ReferralAdminView() {
-  const [refreshKey, setRefreshKey] = useState(0);
-  const refresh = () => setRefreshKey((k) => k + 1);
+  const [overview, setOverview] = useState<ReferralAdminOverview | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [thresholdDraft, setThresholdDraft] = useState('');
 
-  const settings = ReferralService.getSettings();
-  const agents = ReferralService.getAgents();
-  const pendingWithdrawals = ReferralService.getWithdrawals().filter(
-    (w) => w.status === 'requested',
-  );
+  const load = useCallback(async () => {
+    try {
+      const found = await fetchReferralAdminOverview();
+      setOverview(found);
+      setThresholdDraft(String(found.settings.withdrawalThresholdPoints));
+      setError('');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not load the referral programme.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
-  const [thresholdDraft, setThresholdDraft] = useState(String(settings.withdrawalThresholdPoints));
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  /**
+   * Every action re-reads the programme afterwards.
+   *
+   * These change money — a threshold, whether someone may withdraw, whether a
+   * payout is settled. Patching local state to match what we hoped happened
+   * would show an admin a state the server may not share.
+   */
+  const run = async (key: string, action: () => Promise<unknown>) => {
+    setBusy(key);
+    setError('');
+    try {
+      await action();
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'That did not work.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div role="status" className="py-16 text-center text-sm font-bold text-slate-500">
+        Loading the referral programme…
+      </div>
+    );
+  }
+
+  if (!overview) {
+    return (
+      <div
+        role="alert"
+        data-testid="referral-admin-error"
+        className="p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
+      >
+        {error || 'Could not load the referral programme.'}
+      </div>
+    );
+  }
+
+  const { settings, agents } = overview;
+  const pendingWithdrawals = overview.pendingWithdrawals;
 
   const handleSaveThreshold = () => {
     const parsed = Number(thresholdDraft);
     if (!Number.isFinite(parsed) || parsed < 0) return;
-    ReferralService.setWithdrawalThreshold(Math.floor(parsed));
-    refresh();
+    void run('threshold', () =>
+      updateReferralSettings({ withdrawalThresholdPoints: Math.floor(parsed) }),
+    );
   };
 
   return (
-    <div key={refreshKey} className="space-y-6" data-testid="referral-admin-view">
+    <div className="space-y-6" data-testid="referral-admin-view">
+      {error && (
+        <div
+          role="alert"
+          data-testid="referral-admin-error"
+          className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-bold"
+        >
+          {error}
+        </div>
+      )}
+
       {/* Programme settings */}
       <section className="bg-white rounded-2xl border border-slate-200 p-6">
         <h2 className="font-heading font-black text-lg text-slate-900">Programme settings</h2>
@@ -73,8 +154,11 @@ export function ReferralAdminView() {
             variant={settings.isRedemptionPausedGlobally ? 'primary' : 'outline'}
             size="sm"
             onClick={() => {
-              ReferralService.setGlobalRedemptionPaused(!settings.isRedemptionPausedGlobally);
-              refresh();
+              void run('pause', () =>
+                updateReferralSettings({
+                  isRedemptionPausedGlobally: !settings.isRedemptionPausedGlobally,
+                }),
+              );
             }}
             className={`text-xs font-black rounded-xl shrink-0 ${
               settings.isRedemptionPausedGlobally ? 'bg-rose-600 text-white border-none' : ''
@@ -110,10 +194,10 @@ export function ReferralAdminView() {
                   <Button
                     variant="primary"
                     size="sm"
-                    onClick={() => {
-                      ReferralService.settleWithdrawal(w.id, 'paid');
-                      refresh();
-                    }}
+                    isLoading={busy === `paid-${w.id}`}
+                    onClick={() =>
+                      void run(`paid-${w.id}`, () => settleWithdrawal(w.id, { status: 'paid' }))
+                    }
                     className="bg-emerald-600 text-white text-xs font-black rounded-xl border-none"
                   >
                     Mark paid
@@ -121,10 +205,15 @@ export function ReferralAdminView() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => {
-                      ReferralService.settleWithdrawal(w.id, 'rejected', 'Rejected by admin');
-                      refresh();
-                    }}
+                    isLoading={busy === `rejected-${w.id}`}
+                    onClick={() =>
+                      void run(`rejected-${w.id}`, () =>
+                        settleWithdrawal(w.id, {
+                          status: 'rejected',
+                          note: 'Rejected by admin',
+                        }),
+                      )
+                    }
                     className="text-xs font-black rounded-xl text-rose-700 border-rose-300"
                   >
                     Reject
@@ -153,7 +242,7 @@ export function ReferralAdminView() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {agents.map((agent) => {
-                const balance = ReferralService.getBalancePoints(agent.code);
+                const balance = agent.balancePoints;
                 return (
                   <tr key={agent.code}>
                     <td className="py-3 font-black text-slate-900">{agent.code}</td>
@@ -192,13 +281,13 @@ export function ReferralAdminView() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => {
-                            ReferralService.setAgentRedemptionBlocked(
-                              agent.code,
-                              !agent.isRedemptionBlocked,
-                            );
-                            refresh();
-                          }}
+                          onClick={() =>
+                            void run(`block-${agent.code}`, () =>
+                              updateReferralAgent(agent.code, {
+                                isRedemptionBlocked: !agent.isRedemptionBlocked,
+                              }),
+                            )
+                          }
                           className="text-[11px] font-bold rounded-lg"
                         >
                           {agent.isRedemptionBlocked ? 'Allow redemption' : 'Stop redemption'}
@@ -206,10 +295,11 @@ export function ReferralAdminView() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => {
-                            ReferralService.setAgentRemoved(agent.code, !agent.isRemoved);
-                            refresh();
-                          }}
+                          onClick={() =>
+                            void run(`remove-${agent.code}`, () =>
+                              updateReferralAgent(agent.code, { isRemoved: !agent.isRemoved }),
+                            )
+                          }
                           className="text-[11px] font-bold rounded-lg text-rose-700 border-rose-300"
                         >
                           {agent.isRemoved ? 'Reinstate' : 'Remove agent'}

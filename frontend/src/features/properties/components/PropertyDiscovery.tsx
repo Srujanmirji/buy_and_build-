@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import cityImages from '../city-images.json';
-import { BUDGETS, propertyUrl } from '../property-search';
-import { PROPERTY_LISTINGS } from '../fixtures';
+import { SALE_BUDGETS } from '../budgetBands';
+import { propertyUrl } from '../property-search';
 import { PropertyIcon } from './PropertyIcon';
 
 const localities: Record<string, string[]> = {
@@ -14,15 +14,47 @@ const localities: Record<string, string[]> = {
   Chennai: ['OMR', 'Porur', 'Velachery', 'Tambaram'],
   Kolkata: ['New Town', 'Rajarhat', 'Salt Lake', 'Joka'],
   Ahmedabad: ['Bopal', 'Gota', 'Shela', 'Satellite'],
-  'Hubballi–Dharwad': ['Gokul Road', 'Vidyanagar', 'Keshwapur', 'Unkal'],
   Hubballi: ['Gokul Road', 'Vidyanagar', 'Keshwapur', 'Unkal'],
+  Dharwad: ['Gokul Road', 'Vidyanagar', 'Keshwapur', 'Unkal'],
 };
+
+const SERVICE_LINKS: Array<{
+  title: string;
+  text: string;
+  image: string;
+  values: Record<string, string>;
+}> = [
+  {
+    title: 'Buying Residential Property',
+    text: 'Apartments and independent homes',
+    image: '/hd_architectural_villa.jpg',
+    values: {},
+  },
+  {
+    title: 'Renting a Home',
+    text: 'Find a place to settle in',
+    image: '/hero_house_bg.jpg',
+    values: { tab: 'rent' },
+  },
+  {
+    title: 'Commercial Property',
+    text: 'A space for your business',
+    image: '/commercial_office_space.jpg',
+    values: { tab: 'commercial' },
+  },
+  {
+    title: 'Plots and Land',
+    text: 'Room for your own plans',
+    image: '/hero_house_bg.jpg',
+    values: { tab: 'plots' },
+  },
+];
+
+const BUDGET_LINKS = SALE_BUDGETS.filter((band) => band.id !== 'all');
 
 export function PropertyDiscovery({ city }: { city: string }) {
   const [articleTab, setArticleTab] = useState('All');
-  const places = localities[city] || [
-    ...new Set(PROPERTY_LISTINGS.filter((item) => item.city === city).map((item) => item.locality)),
-  ];
+  const places = localities[city] ?? [];
   return (
     <>
       <section className="property-section" id="cities">
@@ -86,7 +118,7 @@ export function PropertyDiscovery({ city }: { city: string }) {
         </div>
         <div>
           <h2>Find your next home, wherever you are.</h2>
-          <p>Search, explore and keep your shortlist close on our mobile-friendly website.</p>
+          <p>Search and explore properties on our mobile-friendly website.</p>
           <a className="property-outline-button" href="#property-search">
             Start exploring
             <PropertyIcon name="arrow" />
@@ -99,8 +131,8 @@ export function PropertyDiscovery({ city }: { city: string }) {
             Search by city and locality
           </li>
           <li>
-            <PropertyIcon name="heart" />
-            Save a shortlist on this device
+            <PropertyIcon name="filter" />
+            Filter by BHK, budget and furnishing
           </li>
           <li>
             <PropertyIcon name="home" />
@@ -146,7 +178,8 @@ export function PropertyDiscovery({ city }: { city: string }) {
             </div>
           ) : (
             <p className="property-empty">
-              Locality information is not available for this city yet.
+              Locality shortcuts are not available for this city yet.{' '}
+              <Link to="/properties/in">Browse by city and locality</Link>
             </p>
           )}
           <p className="property-caption">
@@ -169,10 +202,14 @@ export function PropertyDiscovery({ city }: { city: string }) {
               },
               { icon: 'shield', title: 'Contact privacy', text: 'Locked contacts stay private.' },
               { icon: 'user', title: 'Owners & agents', text: 'See who listed the property.' },
-              { icon: 'heart', title: 'Keep a shortlist', text: 'Save properties on this device.' },
+              {
+                icon: 'key',
+                title: 'Owner listings',
+                text: 'Filter to homes posted by the owner.',
+              },
             ].map((item) => (
               <div key={item.title}>
-                <PropertyIcon name={item.icon as 'search' | 'shield' | 'user' | 'heart'} />
+                <PropertyIcon name={item.icon as 'search' | 'shield' | 'user' | 'key'} />
                 <strong>{item.title}</strong>
                 <p>{item.text}</p>
               </div>
@@ -193,15 +230,9 @@ export function PropertyDiscovery({ city }: { city: string }) {
               { name: 'Ready to Move', key: 'ready', text: 'Completed properties', icon: 'key' },
               {
                 name: 'Under Construction',
-                key: 'construction',
+                key: 'under_construction',
                 text: 'Ongoing projects',
                 icon: 'building',
-              },
-              {
-                name: 'New Launch',
-                key: 'new-launch',
-                text: 'Recently launched projects',
-                icon: 'home',
               },
             ].map((item) => (
               <Link
@@ -209,7 +240,7 @@ export function PropertyDiscovery({ city }: { city: string }) {
                 to={propertyUrl(city, { possession: item.key }) + '#recommendations'}
               >
                 <span className="property-round-icon">
-                  <PropertyIcon name={item.icon as 'key' | 'building' | 'home'} />
+                  <PropertyIcon name={item.icon as 'key' | 'building'} />
                 </span>
                 <span>
                   <strong>{item.name}</strong>
@@ -228,7 +259,7 @@ export function PropertyDiscovery({ city }: { city: string }) {
             </div>
           </div>
           <div className="property-budget-grid">
-            {BUDGETS.map((budget) => (
+            {BUDGET_LINKS.map((budget) => (
               <Link
                 key={budget.id}
                 to={propertyUrl(city, { budget: budget.id }) + '#recommendations'}
@@ -310,46 +341,22 @@ export function PropertyDiscovery({ city }: { city: string }) {
           </div>
         </div>
         <div className="property-service-grid">
-          {[
-            {
-              title: 'Buying Residential Property',
-              text: 'Apartments and independent homes',
-              image: '/hd_architectural_villa.jpg',
-              values: { intent: 'buy' },
-            },
-            {
-              title: 'Renting a Home',
-              text: 'Find a place to settle in',
-              image: '/hero_house_bg.jpg',
-              values: { intent: 'rent' },
-            },
-            {
-              title: 'Commercial Property',
-              text: 'A space for your business',
-              image: '/commercial_office_space.jpg',
-              values: { intent: 'commercial' },
-            },
-            {
-              title: 'Plots and Land',
-              text: 'Room for your own plans',
-              image: '/hero_house_bg.jpg',
-              values: { intent: 'plots' },
-            },
-            {
-              title: 'New Launch Projects',
-              text: 'Explore project availability',
-              image: '/prestige_high_fields.jpg',
-              values: { intent: 'new-launch' },
-            },
-          ].map((item) => (
-            <Link key={item.title} to={propertyUrl(city, item.values) + '#recommendations'}>
-              <img src={item.image} alt="" loading="lazy" />
-              <span>
-                <strong>{item.title}</strong>
-                <small>{item.text}</small>
-              </span>
-            </Link>
-          ))}
+          {SERVICE_LINKS.map(
+            (item: {
+              title: string;
+              text: string;
+              image: string;
+              values: Record<string, string>;
+            }) => (
+              <Link key={item.title} to={propertyUrl(city, item.values) + '#recommendations'}>
+                <img src={item.image} alt="" loading="lazy" />
+                <span>
+                  <strong>{item.title}</strong>
+                  <small>{item.text}</small>
+                </span>
+              </Link>
+            ),
+          )}
         </div>
       </section>
     </>

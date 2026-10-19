@@ -1,0 +1,349 @@
+import { and, asc, count, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+
+import { brands, categories, offers, skus } from './catalogue.schema.js';
+
+export interface SaveProduct {
+  id: string | null;
+  skuCode: string;
+  name: string;
+  category: string;
+  brand: string;
+  specification: string;
+  unit: string;
+  gstRateBp: number;
+  imageUrl: string | null;
+  badge: string | null;
+  deliveryTime: string | null;
+  isQrVerified: boolean;
+  isActive: boolean;
+}
+
+const PRODUCT_COLUMNS = {
+  id: skus.id,
+  skuCode: skus.skuCode,
+  name: skus.name,
+  category: skus.category,
+  categoryName: categories.name,
+  brand: skus.brand,
+  specification: skus.specification,
+  unit: skus.unit,
+  gstRateBp: skus.gstRateBp,
+  imageUrl: skus.imageUrl,
+  badge: skus.badge,
+  deliveryTime: skus.deliveryTime,
+  isQrVerified: skus.isQrVerified,
+  isActive: skus.isActive,
+};
+
+/** The placeholder the research import wrote where a source had no brand. */
+export const UNBRANDED = 'Unbranded';
+
+/** The column default. Right for steel, wrong for cement, unconfirmed for most. */
+export const DEFAULT_GST_BP = 1800;
+
+export interface ProductFilter {
+  q: string;
+  category: string | null;
+  status: 'all' | 'active' | 'retired';
+  needs: 'brand' | 'gst' | null;
+  page: number;
+  limit: number;
+}
+
+/**
+ * Built once and used for both the page and its count, so the number at the
+ * bottom of the screen can never disagree with the rows above it.
+ */
+function productConditions(filter: ProductFilter) {
+  const conditions = [];
+
+  if (filter.q !== '') {
+    // Name, brand or code — a person looking for a product remembers one of
+    // the three and should not have to say which.
+    const term = `%${filter.q}%`;
+    conditions.push(
+      or(ilike(skus.name, term), ilike(skus.brand, term), ilike(skus.skuCode, term)),
+    );
+  }
+  if (filter.category !== null) conditions.push(eq(skus.category, filter.category));
+  if (filter.status !== 'all') conditions.push(eq(skus.isActive, filter.status === 'active'));
+  if (filter.needs === 'brand') conditions.push(eq(skus.brand, UNBRANDED));
+  if (filter.needs === 'gst') conditions.push(eq(skus.gstRateBp, DEFAULT_GST_BP));
+
+  return conditions;
+}
+
+export class CatalogueRepository {
+  constructor(private readonly database: NodePgDatabase) {}
+
+  /** What a buyer's category menu is built from. Retired ones are not in it. */
+  async listActiveCategories() {
+    return this.database
+      .select({
+        slug: categories.slug,
+        name: categories.name,
+        sortOrder: categories.sortOrder,
+        isActive: categories.isActive,
+      })
+      .from(categories)
+      .where(eq(categories.isActive, true))
+      .orderBy(asc(categories.sortOrder), asc(categories.name));
+  }
+
+  /** Everything, retired included — the admin has to be able to bring one back. */
+  async listAllCategories() {
+    return this.database
+      .select({
+        slug: categories.slug,
+        name: categories.name,
+        sortOrder: categories.sortOrder,
+        isActive: categories.isActive,
+      })
+      .from(categories)
+      .orderBy(asc(categories.sortOrder), asc(categories.name));
+  }
+
+  /**
+   * Adds a category or changes one that exists.
+   *
+   * An upsert on the slug, because the slug is the identity: sending one that
+   * already exists is a rename or a reordering, not a mistake worth an error.
+   */
+  async saveCategory(input: {
+    slug: string;
+    name: string;
+    sortOrder: number;
+    isActive: boolean;
+  }) {
+    const [row] = await this.database
+      .insert(categories)
+      .values(input)
+      .onConflictDoUpdate({
+        target: categories.slug,
+        set: {
+          name: input.name,
+          sortOrder: input.sortOrder,
+          isActive: input.isActive,
+          updatedAt: new Date(),
+        },
+      })
+      .returning({
+        slug: categories.slug,
+        name: categories.name,
+        sortOrder: categories.sortOrder,
+        isActive: categories.isActive,
+      });
+
+    return row ?? null;
+  }
+
+  async findCategory(slug: string) {
+    const [row] = await this.database
+      .select({ slug: categories.slug, isActive: categories.isActive })
+      .from(categories)
+      .where(eq(categories.slug, slug));
+
+    return row ?? null;
+  }
+
+  /**
+   * A page of products, with how many sellers are pricing each.
+   *
+   * The offer count is here rather than left to the screen because retiring a
+   * product takes every live offer on it off sale — that is worth seeing
+   * before the decision, not after.
+   *
+   * Paged and filtered in SQL. This returned the whole catalogue when the
+   * catalogue was twelve products; one import made it six hundred, and the
+   * scrape would make it forty thousand. A screen cannot filter what a browser
+   * cannot hold.
+   */
+  async listProducts(filter: ProductFilter) {
+    const where = and(...productConditions(filter));
+    const offset = (filter.page - 1) * filter.limit;
+
+    const [items, [totals]] = await Promise.all([
+      this.database
+        .select({
+          ...PRODUCT_COLUMNS,
+          offerCount: this.database.$count(
+            offers,
+            and(eq(offers.skuId, skus.id), eq(offers.isActive, true)),
+          ),
+        })
+        .from(skus)
+        .innerJoin(categories, eq(categories.slug, skus.category))
+        .where(where)
+        .orderBy(asc(categories.sortOrder), asc(skus.skuCode))
+        .limit(filter.limit)
+        .offset(offset),
+      this.database.select({ total: count() }).from(skus).where(where),
+    ]);
+
+    return { items, total: totals?.total ?? 0 };
+  }
+
+  /**
+   * How much unfinished work is left, across the catalogue rather than the page.
+   *
+   * A badge that counts only what is on screen tells somebody they are nearly
+   * done when they have five hundred rows to go.
+   */
+  async countProductsNeedingAttention() {
+    const [row] = await this.database
+      .select({
+        needsBrandCount: sql<number>`count(*) filter (where ${skus.brand} = ${UNBRANDED})::int`,
+        needsGstCount: sql<number>`count(*) filter (where ${skus.gstRateBp} = ${DEFAULT_GST_BP})::int`,
+      })
+      .from(skus);
+
+    return { needsBrandCount: row?.needsBrandCount ?? 0, needsGstCount: row?.needsGstCount ?? 0 };
+  }
+
+  /**
+   * One GST rate across many products.
+   *
+   * Scoped by category or by explicit ids, never by nothing: "all products"
+   * would be one wrong click away from taxing the whole catalogue at 5%, and
+   * the screen offers no way back from that.
+   */
+  async setGstForProducts(gstRateBp: number, scope: { category?: string; ids?: string[] }) {
+    const target =
+      scope.category !== undefined
+        ? eq(skus.category, scope.category)
+        : inArray(skus.id, scope.ids ?? []);
+
+    const changed = await this.database
+      .update(skus)
+      .set({ gstRateBp, updatedAt: new Date() })
+      .where(target)
+      .returning({ id: skus.id });
+
+    return changed.length;
+  }
+
+  /**
+   * Every brand, with how many products carry it.
+   *
+   * The count is the whole point of the screen: a brand on one product beside
+   * the same brand on sixteen is almost always a spelling that needs folding
+   * into the other.
+   */
+  async listBrands() {
+    return this.database
+      .select({
+        slug: brands.slug,
+        name: brands.name,
+        sortOrder: brands.sortOrder,
+        isActive: brands.isActive,
+        productCount: this.database.$count(skus, eq(skus.brand, brands.slug)),
+      })
+      .from(brands)
+      .orderBy(asc(brands.sortOrder), asc(brands.name));
+  }
+
+  async findBrand(slug: string) {
+    const [row] = await this.database.select().from(brands).where(eq(brands.slug, slug));
+    return row ?? null;
+  }
+
+  /** Renames a brand or retires it. The slug never changes — products name it. */
+  async saveBrand(input: { slug: string; name: string; sortOrder: number; isActive: boolean }) {
+    const [row] = await this.database
+      .insert(brands)
+      .values(input)
+      .onConflictDoUpdate({
+        target: brands.slug,
+        set: {
+          name: input.name,
+          sortOrder: input.sortOrder,
+          isActive: input.isActive,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+
+    return row ?? null;
+  }
+
+  /**
+   * Folds one brand into another and removes the duplicate.
+   *
+   * Deleted rather than retired, unlike a category. A retired category is a
+   * line the business stopped selling and products still point at it; a merged
+   * brand is a spelling that should never have existed, nothing references it
+   * once the products move, and leaving it in the list is one more wrong answer
+   * for the next person to pick.
+   *
+   * One transaction: products left pointing at a brand that had been deleted
+   * would violate the key, and half a merge is worse than none.
+   */
+  async mergeBrands(fromSlug: string, intoSlug: string) {
+    return this.database.transaction(async (tx) => {
+      const moved = await tx
+        .update(skus)
+        .set({ brand: intoSlug, updatedAt: new Date() })
+        .where(eq(skus.brand, fromSlug))
+        .returning({ id: skus.id });
+
+      await tx.delete(brands).where(eq(brands.slug, fromSlug));
+
+      return { moved: moved.length };
+    });
+  }
+
+  /** Whether some *other* product already answers to this code. */
+  async findBySkuCode(skuCode: string, excludingId: string | null) {
+    const [row] = await this.database
+      .select({ id: skus.id })
+      .from(skus)
+      .where(
+        excludingId === null
+          ? eq(skus.skuCode, skuCode)
+          : and(eq(skus.skuCode, skuCode), ne(skus.id, excludingId)),
+      );
+
+    return row ?? null;
+  }
+
+  async saveProduct(input: SaveProduct) {
+    const values = {
+      skuCode: input.skuCode,
+      name: input.name,
+      category: input.category,
+      brand: input.brand,
+      specification: input.specification,
+      unit: input.unit,
+      gstRateBp: input.gstRateBp,
+      imageUrl: input.imageUrl,
+      badge: input.badge,
+      deliveryTime: input.deliveryTime,
+      isQrVerified: input.isQrVerified,
+      isActive: input.isActive,
+      updatedAt: new Date(),
+    };
+
+    const saved =
+      input.id === null
+        ? await this.database.insert(skus).values(values).returning({ id: skus.id })
+        : await this.database
+            .update(skus)
+            .set(values)
+            .where(eq(skus.id, input.id))
+            .returning({ id: skus.id });
+
+    const id = saved[0]?.id;
+    if (id === undefined) return null;
+
+    // Read back through the same join the list uses, so a product looks the
+    // same the moment it is saved as it will on the next page load.
+    const [row] = await this.database
+      .select({ ...PRODUCT_COLUMNS, offerCount: sql<number>`0::int` })
+      .from(skus)
+      .innerJoin(categories, eq(categories.slug, skus.category))
+      .where(eq(skus.id, id));
+
+    return row ?? null;
+  }
+}

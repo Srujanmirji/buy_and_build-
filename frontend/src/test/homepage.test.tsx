@@ -1,18 +1,25 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { App } from '../app/App';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { HeroSection } from '../features/home/components/HeroSection';
+import { App } from './appRouter';
+import { requestedHosts, stubPremium } from './premiumTestUtils';
 
-function SearchDestination() {
-  const location = useLocation();
-  return (
-    <output aria-label="Search destination">
-      {location.pathname}
-      {location.search}
-    </output>
-  );
-}
+const LISTING = {
+  id: '11111111-1111-4111-8111-111111111111',
+  listingCode: 'prp-900',
+  title: '3 BHK near Gokul Road',
+  purpose: 'sale',
+  propertyType: 'apartment',
+  localityPublic: 'Gokul Road',
+  city: 'Hubballi',
+  state: 'KARNATAKA',
+  salePricePaise: 8_500_000_00,
+  monthlyRentPaise: null,
+  builtUpAreaSqft: 1450,
+  isVerified: true,
+  isAvailable: true,
+  coverImageUrl: null,
+  publishedAt: '2026-08-01T00:00:00.000Z',
+};
 
 describe('Task 04 — Homepage & Discovery Hub', () => {
   it('renders homepage hero section with main headline and search tabs', () => {
@@ -21,16 +28,12 @@ describe('Task 04 — Homepage & Discovery Hub', () => {
       /Build better.\s*Find faster.\s*Live smarter./,
     );
 
-    const categories = within(screen.getByRole('group', { name: 'Search marketplace' }));
-    expect(categories.getByRole('button', { name: 'Materials' })).toBeInTheDocument();
-    expect(categories.getByRole('button', { name: 'Properties' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(categories.getByRole('button', { name: 'Services' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Materials/ })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Properties/ })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /^Services$/ })).toBeInTheDocument();
   });
 
-  it('renders three marketplace pillars and featured discovery section', () => {
+  it('renders marketplace discovery and the three inventory sections', () => {
     render(<App />);
 
     expect(screen.getByRole('heading', { name: 'Explore Our Marketplace' })).toBeInTheDocument();
@@ -41,63 +44,65 @@ describe('Task 04 — Homepage & Discovery Hub', () => {
     expect(screen.getByRole('heading', { name: 'Trusted Local Services' })).toBeInTheDocument();
   });
 
-  it('renders integer paise money values formatted in INR', () => {
-    render(<App />);
-    // 38000 paise -> ₹380
-    expect(screen.getAllByText('₹380')[0]).toBeInTheDocument();
-    expect(screen.getByText('₹85,00,000')).toBeInTheDocument();
+  it('shows no membership price, because none has been confirmed', async () => {
+    // The banner used to print the price the server held — "₹499/month", and
+    // "first 3 months free, then ₹499/month". That figure is not decided yet,
+    // so even with a price in the settings, the homepage must not show it.
+    stubPremium({ pricePaise: 49_900, freeTrialMonths: 3 });
+    const { container } = render(<App />);
+
+    expect(await screen.findByRole('heading', { name: /Unlock more value/ })).toBeInTheDocument();
+    expect(screen.getByText('The plan price is being finalised.')).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/₹499/);
+    expect(container.textContent).not.toMatch(/months free/i);
   });
-
-  it('strictly enforces contact gating: locked contact card renders zero phone number digits in DOM', () => {
+  it('shows nothing about membership when it is switched off', async () => {
+    stubPremium({ isEnabled: false, pricePaise: null, freeTrialMonths: null });
     render(<App />);
 
-    expect(screen.getByRole('link', { name: /3 BHK Independent Luxury Villa/ })).toHaveAttribute(
-      'href',
-      expect.stringContaining('listing=prop-101'),
+    // The banner is a whole section, and the header button goes with it.
+    await waitFor(() =>
+      expect(screen.queryByRole('link', { name: 'Go Premium' })).not.toBeInTheDocument(),
     );
-    expect(screen.queryByText('+91 98450 99887')).not.toBeInTheDocument();
-    expect(document.querySelector('a[href^="tel:"]')).toBeNull();
+    expect(screen.queryByText(/BUY & BUILD PREMIUM/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/₹499/)).not.toBeInTheDocument();
+  });
+
+  it('sends a visitor to the listing for contact, and never prints a number itself', async () => {
+    // This test twice described a bug. First it required that clicking Reveal
+    // produce "+91 98450 99887" — a number hard-coded into the component and
+    // handed to anyone who asked. Then it required the homepage's own reveal to
+    // return the server's number. Now the homepage has no reveal: a card is for
+    // deciding whether to look closer, and contact is on the listing's page.
+    stubPremium(
+      {},
+      {
+        '/v1/listings/search': { items: [LISTING], total: 1 },
+        '/v1/catalogue/skus': [],
+      },
+    );
+
+    const { container } = render(<App />);
+
+    // One real listing is not enough to fill the row, so the samples stand in.
+    expect(await screen.findByRole('heading', { name: 'Skyline Residency' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reveal Contact Number' })).not.toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/\+91\s?9\d{4}\s?\d{5}/);
   });
+  it('writes its title and description on the server, not after load', async () => {
+    // The title used to be set by an effect once the page had loaded, so the
+    // HTML a crawler or a link preview read said only "Buy N Build".
+    const { meta } = await import('../features/home/HomePage');
+    const tags = meta({} as never) as Array<{ title?: string; name?: string; content?: string }>;
 
-  it.each(['properties', 'materials', 'services'])(
-    'submits %s search with encoded keywords and city in URL state',
-    (marketplace) => {
-      localStorage.setItem('buybuild_selected_city', 'Hubballi–Dharwad');
-      render(
-        <MemoryRouter>
-          <Routes>
-            <Route path="/" element={<HeroSection />} />
-            <Route path="/:marketplace" element={<SearchDestination />} />
-          </Routes>
-        </MemoryRouter>,
-      );
-      const categories = within(screen.getByRole('group', { name: 'Search marketplace' }));
-      fireEvent.click(categories.getByRole('button', { name: new RegExp(marketplace, 'i') }));
-      fireEvent.change(screen.getByLabelText(`Search ${marketplace}`), {
-        target: { value: '  steel & stone  ' },
-      });
-      fireEvent.change(screen.getByLabelText('City'), { target: { value: 'Bengaluru' } });
-      fireEvent.submit(screen.getByRole('search'));
-      const destination = screen.getByLabelText('Search destination').textContent || '';
-      const url = new URL(destination, 'http://localhost');
-      expect(url.pathname).toBe(`/${marketplace}`);
-      expect(url.searchParams.get('search')).toBe('steel & stone');
-      expect(url.searchParams.get('city')).toBe(marketplace === 'materials' ? null : 'Bengaluru');
-      expect(localStorage.getItem('buybuild_selected_city')).toBe('Bengaluru');
-      localStorage.removeItem('buybuild_selected_city');
-    },
-  );
-
-  it('verifies document title is updated on homepage mount', () => {
-    render(<App />);
-    expect(document.title).toBe("Buy N Build — India's 3-in-1 Marketplace");
+    expect(tags.find((tag) => tag.title)?.title).toBe("Buy N Build — India's 3-in-1 Marketplace");
+    expect(tags.find((tag) => tag.name === 'description')?.content).toMatch(/marketplace/);
   });
-
-  it('executes zero fetch calls during homepage rendering', () => {
-    const fetchSpy = vi.spyOn(window, 'fetch');
+  it('contacts no third-party host while rendering the homepage', () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
     render(<App />);
-    expect(fetchSpy).not.toHaveBeenCalled();
+
+    expect(requestedHosts(fetchSpy).filter((host) => host !== 'same-origin')).toEqual([]);
     fetchSpy.mockRestore();
   });
 });

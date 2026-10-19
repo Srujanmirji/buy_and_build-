@@ -25,7 +25,21 @@ import type { UserProfile } from '../features/auth/types';
 const STORAGE_KEY = 'buybuild_session_v1';
 const SESSION_CHANGED_EVENT = 'buybuild:session-changed';
 
-export type SessionRole = 'buyer' | 'admin';
+/**
+ * The account role, as the server issues it.
+ *
+ * This was `'buyer' | 'admin'` while those were the only two that existed.
+ * `agent` (referral agents) and `driver` (delivery staff) arrived later, and
+ * because `getSession` treats anything else as corrupt storage, one of them
+ * signing in got no session at all and no explanation.
+ */
+export type SessionRole = 'buyer' | 'agent' | 'admin' | 'driver';
+
+const ROLES: readonly SessionRole[] = ['buyer', 'agent', 'admin', 'driver'];
+
+function isRole(value: unknown): value is SessionRole {
+  return typeof value === 'string' && (ROLES as readonly string[]).includes(value);
+}
 
 export interface Session {
   user: UserProfile;
@@ -39,7 +53,7 @@ export function getSession(): Session | null {
     const parsed = JSON.parse(raw) as Session;
     // Storage is user-writable, so treat it as untrusted input rather than
     // assuming the shape survived intact.
-    if (!parsed?.user?.id || (parsed.role !== 'buyer' && parsed.role !== 'admin')) {
+    if (!parsed?.user?.id || !isRole(parsed.role)) {
       return null;
     }
     return parsed;
@@ -56,6 +70,51 @@ export function setSession(user: UserProfile, role: SessionRole = 'buyer'): void
     // for this page only, which is the safe direction to fail.
   }
   window.dispatchEvent(new Event(SESSION_CHANGED_EVENT));
+}
+
+/**
+ * Ends the session on the server, then locally.
+ *
+ * clearSession alone only forgets the browser's copy — the session cookie is
+ * HttpOnly and the server would still accept it, so "Sign Out" left the user
+ * signed in. The local clear happens whatever the request does: a network
+ * failure must not leave someone stuck in an account they asked to leave.
+ */
+export async function signOut(): Promise<void> {
+  try {
+    await fetch('/v1/auth/logout', { method: 'POST', credentials: 'include' });
+  } catch {
+    // Offline or the API is down. The server session outlives this, which is
+    // why it is also given a finite expiry.
+  } finally {
+    clearSession();
+  }
+}
+
+/**
+ * Discards the stored session if the server does not recognise it.
+ *
+ * The browser's copy is a plain localStorage object with no way to know whether
+ * the HttpOnly cookie beside it is still valid. When they disagree the app
+ * looks signed in and behaves signed out — a header with your name above a page
+ * of "Sign in to continue", which is worse than either state on its own. It
+ * happens after a session expires, after signing out in another tab, and
+ * whenever a stale test session is left behind.
+ *
+ * The server is the authority: a 401 clears the local copy so the app agrees
+ * with reality. Any other failure — offline, API down — leaves it alone, since
+ * an unreachable server is not evidence that the session ended.
+ */
+export async function verifyStoredSession(): Promise<void> {
+  if (!getSession()) return;
+
+  try {
+    const response = await fetch('/v1/auth/me', { credentials: 'include' });
+    if (response.status === 401) clearSession();
+  } catch {
+    // Offline. Keep what we have; the next privileged request will fail
+    // honestly on its own.
+  }
 }
 
 export function clearSession(): void {

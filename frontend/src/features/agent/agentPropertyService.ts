@@ -30,6 +30,16 @@ export const AgentPropertyService = {
     }
   },
 
+  /**
+   * Drops a local draft once it has been published to the server.
+   *
+   * Without this the agent keeps seeing a stale copy of something already live,
+   * and could edit and re-submit it as a duplicate listing.
+   */
+  deleteDraft(id: string): void {
+    this.saveProperties(this.loadProperties().filter((listing) => listing.id !== id));
+  },
+
   listProperties(filters?: PropertyFilterOptions): AgentPropertyListing[] {
     let list = this.loadProperties();
 
@@ -59,7 +69,7 @@ export const AgentPropertyService = {
           item.basicDetails.title.toLowerCase().includes(q) ||
           item.listingCode.toLowerCase().includes(q) ||
           item.location.localityPublic.toLowerCase().includes(q) ||
-          item.location.city.toLowerCase().includes(q)
+          item.location.city.toLowerCase().includes(q),
       );
     }
 
@@ -75,13 +85,17 @@ export const AgentPropertyService = {
           return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
         }
         if (filters.sortBy === 'price_low_high') {
-          const priceA = a.purpose === 'sale' ? a.pricing.salePricePaise || 0 : a.pricing.monthlyRentPaise || 0;
-          const priceB = b.purpose === 'sale' ? b.pricing.salePricePaise || 0 : b.pricing.monthlyRentPaise || 0;
+          const priceA =
+            a.purpose === 'sale' ? a.pricing.salePricePaise || 0 : a.pricing.monthlyRentPaise || 0;
+          const priceB =
+            b.purpose === 'sale' ? b.pricing.salePricePaise || 0 : b.pricing.monthlyRentPaise || 0;
           return priceA - priceB;
         }
         if (filters.sortBy === 'price_high_low') {
-          const priceA = a.purpose === 'sale' ? a.pricing.salePricePaise || 0 : a.pricing.monthlyRentPaise || 0;
-          const priceB = b.purpose === 'sale' ? b.pricing.salePricePaise || 0 : b.pricing.monthlyRentPaise || 0;
+          const priceA =
+            a.purpose === 'sale' ? a.pricing.salePricePaise || 0 : a.pricing.monthlyRentPaise || 0;
+          const priceB =
+            b.purpose === 'sale' ? b.pricing.salePricePaise || 0 : b.pricing.monthlyRentPaise || 0;
           return priceB - priceA;
         }
         if (filters.sortBy === 'most_enquiries') {
@@ -113,32 +127,27 @@ export const AgentPropertyService = {
         title: '',
         description: '',
         propertyCondition: 'ready_to_move',
-        constructionStatus: 'ready',
-        possessionStatus: 'Ready to Move',
+        possessionStatus: '',
       },
       location: {
         exactAddressPrivate: '',
         localityPublic: '',
-        city: 'Hyderabad',
-        state: 'Telangana',
+        // Blank, not a sample city: the agent fills in where the property is.
+        city: '',
+        state: '',
         pincode: '',
       },
       specifications: {
+        // No sample numbers. Everything filled in here is sent as a fact about
+        // a real property, so the draft starts with nothing said.
         propertyType: 'apartment',
-        bedrooms: 2,
-        bathrooms: 2,
-        balconies: 1,
-        builtUpAreaSqft: 1200,
         areaUnit: 'sqft',
-        furnishing: 'semi_furnished',
         parking: 'covered',
         ownershipType: 'freehold',
       },
-      amenities: ['Lift', 'Power Backup', 'Security', 'Parking'],
+      amenities: [],
       pricing: {
-        salePricePaise: purpose === 'sale' ? 500000000 : undefined,
-        monthlyRentPaise: purpose === 'rent' ? 2500000 : undefined,
-        isPriceNegotiable: true,
+        isPriceNegotiable: false,
       },
       media: {
         photos: [],
@@ -177,7 +186,6 @@ export const AgentPropertyService = {
   },
 
   async saveDraftListing(listing: AgentPropertyListing): Promise<AgentPropertyListing> {
-    await new Promise((r) => setTimeout(r, 200));
     const list = this.loadProperties();
     const idx = list.findIndex((item) => item.id === listing.id);
 
@@ -197,7 +205,6 @@ export const AgentPropertyService = {
   },
 
   async uploadMediaSimulation(file: File): Promise<PropertyMediaItem> {
-    await new Promise((r) => setTimeout(r, 400));
     const mockUrl = URL.createObjectURL(file);
     return {
       id: `img-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
@@ -209,7 +216,6 @@ export const AgentPropertyService = {
   },
 
   async submitListingForReview(id: string): Promise<AgentPropertyListing> {
-    await new Promise((r) => setTimeout(r, 500));
     const list = this.loadProperties();
     const idx = list.findIndex((item) => item.id === id);
     if (idx < 0) throw new Error('Listing not found');
@@ -280,7 +286,7 @@ export const AgentPropertyService = {
     const codeNum = Math.floor(1000 + Math.random() * 9000);
 
     const duplicate: AgentPropertyListing = {
-      ...JSON.parse(JSON.stringify(original)),
+      ...structuredClone(original),
       id: newId,
       listingCode: `PROP-2026-${codeNum}`,
       status: 'draft',

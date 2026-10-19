@@ -1,0 +1,359 @@
+import { BadRequestError, ConflictError, NotFoundError } from '../../src/http/app-error.js';
+import type { CatalogueRepository, ProductFilter } from './catalogue.repository.js';
+
+type Repository = Pick<
+  CatalogueRepository,
+  | 'findBySkuCode'
+  | 'findCategory'
+  | 'listActiveCategories'
+  | 'listAllCategories'
+  | 'listBrands'
+  | 'findBrand'
+  | 'saveBrand'
+  | 'mergeBrands'
+  | 'listProducts'
+  | 'countProductsNeedingAttention'
+  | 'setGstForProducts'
+  | 'saveCategory'
+  | 'saveProduct'
+>;
+
+const MAX_PAGE_SIZE = 200;
+const DEFAULT_PAGE_SIZE = 50;
+
+/** A query string is whatever somebody typed. Nothing here trusts its shape. */
+function toFilter(query: Record<string, unknown>): ProductFilter {
+  const status = query.status;
+  const needs = query.needs;
+  const asPositiveInt = (value: unknown, fallback: number, max: number) => {
+    const n = Number.parseInt(String(value ?? ''), 10);
+    return Number.isInteger(n) && n >= 1 ? Math.min(n, max) : fallback;
+  };
+
+  return {
+    q: text(query.q).slice(0, 120),
+    category: text(query.category) === '' ? null : text(query.category),
+    status: status === 'active' || status === 'retired' ? status : 'all',
+    needs: needs === 'brand' || needs === 'gst' ? needs : null,
+    page: asPositiveInt(query.page, 1, 100_000),
+    limit: asPositiveInt(query.limit, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE),
+  };
+}
+
+/** Trimmed, or nothing. An empty string is not an answer. */
+function text(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function optionalText(value: unknown): string | null {
+  const trimmed = text(value);
+  return trimmed === '' ? null : trimmed;
+}
+
+/**
+ * The product list, which the platform owns.
+ *
+ * Sellers price these; they cannot create one. That rule is enforced in the
+ * seller service, and this is the other half of it — the only door through
+ * which a product comes into existence at all. Before this module had a
+ * service, there was no door: the twelve seeded materials were inserted by
+ * hand and nothing in the codebase could add a thirteenth.
+ */
+export class CatalogueService {
+  constructor(private readonly repository: Repository) {}
+
+  /** The category menu a buyer sees. */
+  async categories() {
+    return this.repository.listActiveCategories();
+  }
+
+  /** Everything, retired included — an admin has to be able to bring one back. */
+  async allCategories() {
+    return this.repository.listAllCategories();
+  }
+
+  /**
+   * Adds a category or changes one that exists.
+   *
+   * The slug is permanent because products are stored against it: renaming a
+   * slug would orphan every product in it, so the display name is what
+   * changes and the slug is set once.
+   */
+  async saveCategory(input: unknown) {
+    const body = (input ?? {}) as Record<string, unknown>;
+    const slug = text(body.slug).toLowerCase();
+    const name = text(body.name);
+
+    if (!/^[a-z0-9_]{2,40}$/.test(slug)) {
+      throw new BadRequestError(
+        'INVALID_SLUG',
+        'A category key is 2 to 40 characters of lowercase letters, numbers and underscores.',
+      );
+    }
+    if (name.length < 2 || name.length > 60) {
+      throw new BadRequestError('INVALID_NAME', 'A category needs a name people will read.');
+    }
+
+    const sortOrder =
+      typeof body.sortOrder === 'number' && Number.isInteger(body.sortOrder)
+        ? body.sortOrder
+        : 0;
+
+    const saved = await this.repository.saveCategory({
+      slug,
+      name,
+      sortOrder,
+      isActive: body.isActive !== false,
+    });
+    if (saved === null) throw new NotFoundError('CATEGORY_NOT_SAVED', 'Could not save it.');
+
+    return saved;
+  }
+
+  /** Every brand, with how many products carry it. */
+  async brands() {
+    return this.repository.listBrands();
+  }
+
+  /**
+   * Renames a brand or retires it.
+   *
+   * The slug is never changed. Products reference it, and a URL somebody
+   * bookmarked references it too — the display name is the part that was wrong,
+   * and that is the part this fixes.
+   */
+  async saveBrand(input: unknown) {
+    const body = (input ?? {}) as Record<string, unknown>;
+    const slug = text(body.slug);
+    const name = text(body.name);
+
+    if (!/^[a-z0-9_]{2,60}$/.test(slug)) {
+      throw new BadRequestError('BRAND_SLUG_INVALID', 'A brand key is lowercase letters, numbers and underscores.');
+    }
+    if (name.length < 1 || name.length > 80) {
+      throw new BadRequestError('BRAND_NAME_INVALID', 'A brand name is between 1 and 80 characters.');
+    }
+
+    return this.repository.saveBrand({
+      slug,
+      name,
+      sortOrder: Number.isInteger(Number(body.sortOrder)) ? Number(body.sortOrder) : 0,
+      isActive: body.isActive !== false,
+    });
+  }
+
+  /**
+   * Folds one brand into another.
+   *
+   * The reason this exists: an import put JSW under six spellings, so
+   * twenty-nine products sat on six pages and a buyer browsing by brand found
+   * a sixth of the range each time. Which of those are really one brand is a
+   * judgement — JSW Steel and JSW Cement are different businesses to a buyer —
+   * so a person decides and this carries it out.
+   */
+  async mergeBrands(input: unknown) {
+    const body = (input ?? {}) as Record<string, unknown>;
+    const from = text(body.from);
+    const into = text(body.into);
+
+    if (from === '' || into === '') {
+      throw new BadRequestError('BRAND_MERGE_INCOMPLETE', 'Name both brands.');
+    }
+    if (from === into) {
+      throw new BadRequestError('BRAND_MERGE_SAME', 'A brand cannot be merged into itself.');
+    }
+
+    const [source, target] = await Promise.all([
+      this.repository.findBrand(from),
+      this.repository.findBrand(into),
+    ]);
+    if (source === null) throw new NotFoundError('BRAND_NOT_FOUND', `No brand "${from}".`);
+    if (target === null) throw new NotFoundError('BRAND_NOT_FOUND', `No brand "${into}".`);
+
+    const { moved } = await this.repository.mergeBrands(from, into);
+
+    return { moved, into: target.name };
+  }
+
+  /**
+   * One page of products, plus how much unfinished work is left overall.
+   *
+   * The two counts come from the whole catalogue rather than the page, because
+   * a badge that counts what is on screen tells somebody they are nearly done
+   * when they have five hundred rows to go.
+   */
+  async products(query: Record<string, unknown>) {
+    const filter = toFilter(query);
+    const [page, attention] = await Promise.all([
+      this.repository.listProducts(filter),
+      this.repository.countProductsNeedingAttention(),
+    ]);
+
+    return {
+      items: page.items,
+      total: page.total,
+      page: filter.page,
+      limit: filter.limit,
+      ...attention,
+    };
+  }
+
+  /**
+   * Sets one GST rate across a category or a named set of products.
+   *
+   * Refuses an unscoped call. "Every product" is one wrong click from taxing
+   * the whole catalogue at the wrong rate, and nothing on the screen undoes
+   * that.
+   */
+  async setGst(input: unknown) {
+    const body = (input ?? {}) as Record<string, unknown>;
+    const gstRateBp = Number(body.gstRateBp);
+
+    if (!Number.isInteger(gstRateBp) || gstRateBp < 0 || gstRateBp > 10_000) {
+      throw new BadRequestError('GST_RATE_INVALID', 'GST must be between 0 and 100 percent.');
+    }
+
+    const category = text(body.category);
+    const ids = Array.isArray(body.ids) ? body.ids.filter((id): id is string => typeof id === 'string') : [];
+
+    if (category === '' && ids.length === 0) {
+      throw new BadRequestError(
+        'GST_SCOPE_REQUIRED',
+        'Choose a category or select products first.',
+      );
+    }
+    if (category !== '' && ids.length > 0) {
+      throw new BadRequestError('GST_SCOPE_AMBIGUOUS', 'Choose a category or products, not both.');
+    }
+    if (ids.length > 500) {
+      throw new BadRequestError('GST_TOO_MANY', 'Five hundred products at a time.');
+    }
+
+    if (category !== '') {
+      const known = await this.repository.findCategory(category);
+      if (known === null) throw new NotFoundError('CATEGORY_NOT_FOUND', 'No such category.');
+    }
+
+    const updated = await this.repository.setGstForProducts(
+      gstRateBp,
+      category !== '' ? { category } : { ids },
+    );
+
+    return { updated };
+  }
+
+  /**
+   * Adds a product or changes one that exists.
+   *
+   * A product is never deleted, only retired. Orders reference it, and an
+   * invoice from March must go on naming what was actually bought — the same
+   * reason every order line already snapshots its own price and tax rate.
+   */
+  async saveProduct(input: unknown) {
+    const body = (input ?? {}) as Record<string, unknown>;
+    const id = typeof body.id === 'string' && body.id !== '' ? body.id : null;
+
+    const skuCode = text(body.skuCode).toLowerCase();
+    if (!/^[a-z0-9][a-z0-9_-]{1,39}$/.test(skuCode)) {
+      throw new BadRequestError(
+        'INVALID_SKU_CODE',
+        'A product code is 2 to 40 characters of letters, numbers, dashes and underscores.',
+      );
+    }
+
+    /**
+     * Refused rather than allowed to collide. The code is how a person finds a
+     * product, and two products answering to one code makes every later
+     * conversation about "mat-101" ambiguous.
+     */
+    const clash = await this.repository.findBySkuCode(skuCode, id);
+    if (clash !== null) {
+      throw new ConflictError('SKU_CODE_TAKEN', `Another product already uses ${skuCode}.`);
+    }
+
+    const name = text(body.name);
+    if (name.length < 3) throw new BadRequestError('INVALID_NAME', 'Give the product a name.');
+
+    /**
+     * The brand's slug, checked against the list.
+     *
+     * Free text is what split JSW across six pages in the first place. A brand
+     * that does not exist is refused with its name rather than left to the
+     * foreign key, which would surface as a raw database error on a screen
+     * where somebody is only trying to add a product.
+     */
+    const brand = text(body.brand).toLowerCase();
+    if (brand === '') throw new BadRequestError('INVALID_BRAND', 'Say who makes it.');
+
+    const knownBrand = await this.repository.findBrand(brand);
+    if (knownBrand === null) {
+      throw new BadRequestError(
+        'BRAND_NOT_FOUND',
+        `There is no brand "${brand}". Add it on the Brands tab first.`,
+      );
+    }
+
+    const unit = text(body.unit);
+    if (unit === '') {
+      throw new BadRequestError('INVALID_UNIT', 'Say how it is sold — bag, kg, sheet.');
+    }
+
+    const category = text(body.category).toLowerCase();
+    const found = await this.repository.findCategory(category);
+    if (found === null) {
+      throw new BadRequestError('CATEGORY_NOT_FOUND', `There is no category "${category}".`);
+    }
+
+    /**
+     * GST is a property of the goods, which is why it lives on the product and
+     * not on a seller's offer: cement is taxed at 28% and steel at 18%
+     * whoever sells them, and a seller must not be able to undercut a rival by
+     * declaring a lower rate.
+     */
+    const gstRateBp = body.gstRateBp;
+    if (
+      typeof gstRateBp !== 'number' ||
+      !Number.isInteger(gstRateBp) ||
+      gstRateBp < 0 ||
+      gstRateBp > 10_000
+    ) {
+      throw new BadRequestError(
+        'INVALID_GST_RATE',
+        'GST is whole basis points between 0 and 10000 — 2800 is 28%.',
+      );
+    }
+
+    /**
+     * An absolute URL or nothing. The seeded twelve store site-relative paths,
+     * which resolve on the website and are simply broken in the app — so a new
+     * product is not allowed to add another one.
+     */
+    const imageUrl = optionalText(body.imageUrl);
+    if (imageUrl !== null && !/^https?:\/\//i.test(imageUrl)) {
+      throw new BadRequestError(
+        'INVALID_IMAGE_URL',
+        'An image address has to start with https:// — a path like /cement.jpg only works on the website.',
+      );
+    }
+
+    const saved = await this.repository.saveProduct({
+      id,
+      skuCode,
+      name,
+      category,
+      brand,
+      specification: text(body.specification),
+      unit,
+      gstRateBp,
+      imageUrl,
+      badge: optionalText(body.badge),
+      deliveryTime: optionalText(body.deliveryTime),
+      isQrVerified: body.isQrVerified === true,
+      isActive: body.isActive !== false,
+    });
+
+    if (saved === null) throw new NotFoundError('PRODUCT_NOT_FOUND', 'No such product.');
+
+    return saved;
+  }
+}

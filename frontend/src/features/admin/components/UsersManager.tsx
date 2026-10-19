@@ -1,299 +1,234 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { AdminUser } from '@buybuild/contracts/types';
+import { fetchAdminUsers, setUserDisabled } from '../admin.api';
+
+/**
+ * Who is on the platform.
+ *
+ * This screen invented four accounts — USR-9982 and three siblings — with
+ * invented transaction volumes, and offered "Suspend Account" and "Message"
+ * buttons that did nothing. It also filtered by "sellers", which is not a role
+ * this platform has: they are buyer, agent and admin.
+ *
+ * Disabling is real and takes effect at once. `users.disabled_at` was already
+ * enforced in two places — sign-in refuses a disabled account, and so does
+ * every request on an existing session — so there was never a window where a
+ * disabled account kept working. Nothing could set it until now.
+ *
+ * Messaging is gone rather than reimplemented: there is no messaging system
+ * behind it, and a button that looks like it sends something is worse than no
+ * button.
+ */
+const ROLE_LABEL: Record<string, string> = {
+  buyer: 'Buyer',
+  // A referral agent, who earns per approved listing. Not delivery staff —
+  // that word was already taken when they arrived, so they are drivers.
+  agent: 'Referral agent',
+  admin: 'Admin',
+  driver: 'Driver',
+};
+
+const ROLE_FILTERS = [
+  { id: '', label: 'Everyone' },
+  { id: 'buyer', label: 'Buyers' },
+  { id: 'agent', label: 'Referral agents' },
+  { id: 'driver', label: 'Drivers' },
+  { id: 'admin', label: 'Admins' },
+];
 
 export function UsersManager() {
-  const [selectedUser, setSelectedUser] = useState('USR-9982');
-  const [userFilter, setUserFilter] = useState<'all' | 'buyers' | 'sellers'>('all');
+  const [users, setUsers] = useState<AdminUser[] | null>(null);
+  const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [role, setRole] = useState('');
+  const [busyId, setBusyId] = useState('');
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    // Re-runs on every keystroke of the filter; the query is indexed and the
+    // list is capped at 100, so this stays a cheap read.
+    fetchAdminUsers({ q: query, role })
+      .then((found) => {
+        if (!isCurrent) return;
+        setUsers(found);
+        setError('');
+      })
+      .catch((cause: unknown) => {
+        if (!isCurrent) return;
+        setError(cause instanceof Error ? cause.message : 'Could not load accounts.');
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [query, role]);
+
+  const toggleDisabled = async (user: AdminUser) => {
+    setBusyId(user.id);
+    setError('');
+    try {
+      await setUserDisabled(user.id, user.disabledAt === null);
+      setUsers(await fetchAdminUsers({ q: query, role }));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not change this account.');
+    } finally {
+      setBusyId('');
+    }
+  };
 
   return (
     <div className="space-y-6" data-testid="users-manager">
-      {/* Title & Top Action Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
-        <div>
-          <h2 className="font-heading font-extrabold text-3xl text-slate-900 tracking-tight">
-            User &amp; Seller Management
-          </h2>
-          <p className="text-xs text-slate-500 font-medium mt-1">
-            Manage platform participants, review histories, and enforce compliance.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            className="px-4 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
-          >
-            🎛️ Filters
-          </button>
-          <button
-            type="button"
-            className="px-4 py-2 bg-[#053A35] hover:bg-[#032924] text-white font-extrabold text-xs rounded-xl transition-colors shadow-xs cursor-pointer border-none"
-          >
-            Export Data
-          </button>
-        </div>
+      <div className="border-b border-slate-200 pb-4">
+        <h2 className="font-heading font-extrabold text-3xl text-slate-900 tracking-tight">
+          Accounts
+        </h2>
+        <p className="text-xs text-slate-500 font-medium mt-1">
+          Disabling an account signs it out immediately and refuses the next sign-in.
+        </p>
       </div>
 
-      {/* 4 Metric Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm space-y-2">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-            TOTAL USERS
-          </span>
-          <p className="font-heading font-black text-3xl text-slate-900">42,891</p>
-          <p className="text-xs font-bold text-emerald-700 flex items-center gap-1">
-            <span>↗</span>
-            <span>+2.4% this week</span>
-          </p>
+      {error && (
+        <div
+          role="alert"
+          className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
+        >
+          {error}
         </div>
+      )}
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm space-y-2">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-            ACTIVE SELLERS
-          </span>
-          <p className="font-heading font-black text-3xl text-slate-900">3,450</p>
-          <p className="text-xs font-bold text-emerald-700 flex items-center gap-1">
-            <span>↗</span>
-            <span>+1.1% this week</span>
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search by name or phone"
+          aria-label="Search accounts"
+          className="flex-1 min-w-[220px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none"
+        />
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm space-y-2">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-            FLAGGED ACCOUNTS
-          </span>
-          <p className="font-heading font-black text-3xl text-red-600">128</p>
-          <p className="text-xs font-bold text-amber-700 flex items-center gap-1">
-            <span>⚠️</span>
-            <span>Needs review</span>
-          </p>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm space-y-2">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-            SUSPENDED
-          </span>
-          <p className="font-heading font-black text-3xl text-slate-900">45</p>
-          <p className="text-xs font-bold text-slate-500 flex items-center gap-1">
-            <span>🚫</span>
-            <span>Last 30 days</span>
-          </p>
-        </div>
-      </div>
-
-      {/* Main 2-Column Section: Directory List Left + Detail Inspection Pane Right */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left Directory Panel */}
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 className="font-heading font-extrabold text-base text-slate-900">Directory</h3>
-
-            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold text-slate-700">
-              <button
-                type="button"
-                onClick={() => setUserFilter('all')}
-                className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
-                  userFilter === 'all'
-                    ? 'bg-white text-slate-900 font-extrabold shadow-xs'
-                    : 'text-slate-500'
-                }`}
-              >
-                All
-              </button>
-              <button
-                type="button"
-                onClick={() => setUserFilter('buyers')}
-                className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
-                  userFilter === 'buyers'
-                    ? 'bg-white text-slate-900 font-extrabold shadow-xs'
-                    : 'text-slate-500'
-                }`}
-              >
-                Buyers
-              </button>
-              <button
-                type="button"
-                onClick={() => setUserFilter('sellers')}
-                className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
-                  userFilter === 'sellers'
-                    ? 'bg-white text-slate-900 font-extrabold shadow-xs'
-                    : 'text-slate-500'
-                }`}
-              >
-                Sellers
-              </button>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            {/* User Row 1 */}
-            <div
-              onClick={() => setSelectedUser('USR-9982')}
-              className={`p-4 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-4 ${
-                selectedUser === 'USR-9982'
-                  ? 'bg-emerald-50/60 border-[#053A35] shadow-xs'
-                  : 'bg-white border-slate-200/80 hover:bg-slate-50'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-teal-100 text-teal-800 flex items-center justify-center font-black text-xs">
-                  RR
-                </div>
-                <div>
-                  <h4 className="font-bold text-slate-900 text-sm">Ramesh Reality Corp</h4>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded">
-                      Seller
-                    </span>
-                    <span className="text-[10px] text-slate-400 font-semibold">ID: USR-9982</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="text-right">
-                <span className="bg-emerald-100 text-emerald-800 text-[10px] font-black px-2.5 py-0.5 rounded-full border border-emerald-200">
-                  ● Active
-                </span>
-                <p className="text-[10px] text-slate-500 font-bold mt-1">4.8 ★ (142 Reviews)</p>
-              </div>
-            </div>
-
-            {/* User Row 2 */}
-            <div
-              onClick={() => setSelectedUser('USR-8741')}
-              className={`p-4 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-4 ${
-                selectedUser === 'USR-8741'
-                  ? 'bg-emerald-50/60 border-[#053A35] shadow-xs'
-                  : 'bg-white border-slate-200/80 hover:bg-slate-50'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-black text-xs">
-                  VS
-                </div>
-                <div>
-                  <h4 className="font-bold text-slate-900 text-sm">Vikram Singh</h4>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded">
-                      Buyer
-                    </span>
-                    <span className="text-[10px] text-slate-400 font-semibold">ID: USR-8741</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="text-right">
-                <span className="bg-red-100 text-red-700 text-[10px] font-black px-2.5 py-0.5 rounded-full border border-red-200">
-                  🚩 Flagged
-                </span>
-              </div>
-            </div>
-
-            {/* User Row 3 */}
-            <div
-              onClick={() => setSelectedUser('USR-5542')}
-              className={`p-4 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-4 ${
-                selectedUser === 'USR-5542'
-                  ? 'bg-emerald-50/60 border-[#053A35] shadow-xs'
-                  : 'bg-white border-slate-200/80 hover:bg-slate-50'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-black text-xs">
-                  BT
-                </div>
-                <div>
-                  <h4 className="font-bold text-slate-900 text-sm">BuildTech Solutions</h4>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded">
-                      Seller
-                    </span>
-                    <span className="text-[10px] text-slate-400 font-semibold">ID: USR-5542</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="text-right">
-                <span className="bg-slate-100 text-slate-600 text-[10px] font-black px-2.5 py-0.5 rounded-full border border-slate-300">
-                  🚫 Suspended
-                </span>
-                <p className="text-[10px] text-slate-500 font-bold mt-1">2.1 ★ (45 Reviews)</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Detail Inspection Pane */}
-        <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-6">
-          <div className="text-center space-y-3 border-b border-slate-100 pb-5">
-            <div className="w-20 h-20 rounded-full bg-[#053A35] text-white font-black text-2xl flex items-center justify-center mx-auto shadow-md">
-              RR
-            </div>
-            <div>
-              <h3 className="font-heading font-black text-xl text-slate-900">
-                Ramesh Reality Corp
-              </h3>
-              <p className="text-xs text-slate-500 font-medium">Joined Oct 2022 • Mumbai, India</p>
-            </div>
-            <div className="flex items-center justify-center gap-2">
-              <span className="bg-emerald-100 text-emerald-800 text-[10px] font-black px-3 py-1 rounded-full border border-emerald-200">
-                ✓ Verified Seller
-              </span>
-              <span className="bg-emerald-100 text-emerald-800 text-[10px] font-black px-3 py-1 rounded-full border border-emerald-200">
-                ● Active
-              </span>
-            </div>
-          </div>
-
-          {/* Platform Performance Widget */}
-          <div className="space-y-3">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-              PLATFORM PERFORMANCE
-            </span>
-            <div className="grid grid-cols-2 gap-3 text-center">
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
-                <span className="text-[10px] text-slate-400 font-bold block">Total Reveals</span>
-                <span className="text-base font-black text-slate-900">1,245</span>
-              </div>
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
-                <span className="text-[10px] text-slate-400 font-bold block">Est. Trans. Vol.</span>
-                <span className="text-base font-black text-[#053A35]">₹4.2Cr</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Compliance History Widget */}
-          <div className="space-y-2 border-t border-slate-100 pt-4">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-              COMPLIANCE HISTORY
-            </span>
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 space-y-1">
-              <p className="font-extrabold flex items-center gap-1">
-                <span>⚠️</span>
-                <span>Listing Description Misleading</span>
-              </p>
-              <p className="text-[11px] text-amber-800">
-                Reported by Buyer (USR-342) • 2 months ago
-              </p>
-            </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs font-bold">
+          {ROLE_FILTERS.map((filter) => (
             <button
+              key={filter.id}
               type="button"
-              className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl transition-colors cursor-pointer border border-slate-200"
+              onClick={() => setRole(filter.id)}
+              className={`px-3 py-1.5 rounded-full cursor-pointer transition-all border ${
+                role === filter.id
+                  ? 'bg-brand-ink text-white border-brand-ink'
+                  : 'bg-slate-100 text-slate-600 border-slate-200'
+              }`}
             >
-              Message
+              {filter.label}
             </button>
-            <button
-              type="button"
-              className="flex-1 py-2.5 bg-white hover:bg-red-50 text-red-600 border border-red-300 text-xs font-extrabold rounded-xl transition-colors cursor-pointer"
-            >
-              Suspend Account
-            </button>
-          </div>
+          ))}
         </div>
       </div>
+
+      {users === null && !error && (
+        <p role="status" className="py-16 text-center text-sm font-bold text-slate-500">
+          Loading accounts…
+        </p>
+      )}
+
+      {users?.length === 0 && (
+        <div className="py-16 text-center" data-testid="users-empty">
+          <p className="text-sm font-bold text-slate-700">No accounts match that.</p>
+        </div>
+      )}
+
+      {users && users.length > 0 && (
+        <div className="overflow-x-auto bg-white rounded-2xl border border-slate-200/90 shadow-sm">
+          <table className="w-full text-left text-xs">
+            <thead className="text-[10px] uppercase tracking-wider text-slate-400 font-bold border-b border-slate-100">
+              <tr>
+                <th className="px-5 py-3">Account</th>
+                <th className="px-5 py-3">Role</th>
+                <th className="px-5 py-3">Activity</th>
+                <th className="px-5 py-3">Joined</th>
+                <th className="px-5 py-3">Status</th>
+                <th className="px-5 py-3" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {users.map((user) => (
+                <tr key={user.id}>
+                  <td className="px-5 py-3">
+                    <p className="font-bold text-slate-900">{user.fullName ?? 'Unnamed'}</p>
+                    <p className="text-[11px] text-slate-500 font-semibold">{user.phone}</p>
+                    {user.city && (
+                      <p className="text-[11px] text-slate-400 font-medium">{user.city}</p>
+                    )}
+                  </td>
+                  <td className="px-5 py-3 font-semibold text-slate-700">
+                    {ROLE_LABEL[user.role] ?? user.role}
+                  </td>
+                  <td className="px-5 py-3 font-semibold text-slate-600">
+                    {user.listingCount + user.providerCount + user.orderCount === 0 ? (
+                      <span className="text-slate-400">Nothing yet</span>
+                    ) : (
+                      <ActivitySummary user={user} />
+                    )}
+                  </td>
+                  <td className="px-5 py-3 font-semibold text-slate-500">
+                    {new Date(user.createdAt).toLocaleDateString('en-IN')}
+                  </td>
+                  <td className="px-5 py-3">
+                    <StatusBadge user={user} />
+                  </td>
+                  <td className="px-5 py-3 text-right">
+                    <button
+                      type="button"
+                      onClick={() => void toggleDisabled(user)}
+                      disabled={busyId === user.id}
+                      className={`text-[11px] font-bold cursor-pointer bg-transparent border-none disabled:opacity-50 ${
+                        user.disabledAt === null
+                          ? 'text-slate-500 hover:text-rose-700'
+                          : 'text-emerald-700 hover:text-emerald-900'
+                      }`}
+                    >
+                      {user.disabledAt === null ? 'Disable' : 'Restore'}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
+  );
+}
+
+function ActivitySummary({ user }: { user: AdminUser }) {
+  const parts = [
+    user.listingCount > 0 && `${user.listingCount} listing${user.listingCount === 1 ? '' : 's'}`,
+    user.providerCount > 0 && `${user.providerCount} business${user.providerCount === 1 ? '' : 'es'}`,
+    user.orderCount > 0 && `${user.orderCount} order${user.orderCount === 1 ? '' : 's'}`,
+  ].filter(Boolean);
+
+  return <>{parts.join(' · ')}</>;
+}
+
+function StatusBadge({ user }: { user: AdminUser }) {
+  if (user.disabledAt !== null) {
+    return (
+      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black border bg-rose-50 text-rose-800 border-rose-200">
+        Disabled
+      </span>
+    );
+  }
+
+  if (!user.isOnboarded) {
+    return (
+      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black border bg-amber-50 text-amber-800 border-amber-200">
+        Onboarding
+      </span>
+    );
+  }
+
+  return (
+    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black border bg-emerald-50 text-emerald-800 border-emerald-200">
+      Active
+    </span>
   );
 }

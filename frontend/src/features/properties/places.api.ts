@@ -1,0 +1,41 @@
+import { zPlaceSummary, zPlaceSummaryLink } from '@buybuild/contracts/schemas';
+import type { PlaceSummary, PlaceSummaryLink } from '@buybuild/contracts/types';
+import { apiUrl } from '../../lib/apiOrigin';
+import { problemMessage } from '../../lib/problem';
+
+/**
+ * City and locality pages.
+ *
+ * Public and unauthenticated, like search: these are read by the server
+ * render, for strangers arriving from a search engine.
+ */
+export async function fetchPlaceCities(): Promise<PlaceSummaryLink[]> {
+  const response = await fetch(apiUrl('/v1/listings/places'));
+  const json: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) throw new Error(problemMessage(json, 'Could not load the cities.'));
+
+  const parsed = zPlaceSummaryLink.array().safeParse(json);
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** Null when the place has no page — too few listings, or no such place. */
+export async function fetchPlace(
+  citySlug: string,
+  localitySlug?: string,
+): Promise<PlaceSummary | null> {
+  const path = localitySlug
+    ? `/v1/listings/places/${encodeURIComponent(citySlug)}/${encodeURIComponent(localitySlug)}`
+    : `/v1/listings/places/${encodeURIComponent(citySlug)}`;
+
+  const response = await fetch(apiUrl(path));
+  if (response.status === 404) return null;
+
+  const json: unknown = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(problemMessage(json, 'Could not load this place.'));
+
+  const parsed = zPlaceSummary.safeParse(json);
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}

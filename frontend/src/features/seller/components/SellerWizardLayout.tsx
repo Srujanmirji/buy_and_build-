@@ -68,7 +68,7 @@ export function SellerWizardLayout({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
           {/* Left Column: Persistent Onboarding Progress Sidebar (Desktop) */}
-          <aside className="lg:col-span-1 bg-white rounded-2xl border border-slate-200 p-5 space-y-6 shadow-xs sticky top-24">
+          <aside className="lg:col-span-1 bg-white rounded-2xl border border-slate-200 p-5 space-y-6 shadow-sm sticky top-24">
             <div className="text-center space-y-2 border-b border-slate-100 pb-4">
               <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-900 mx-auto flex items-center justify-center text-xl font-black">
                 📋
@@ -100,7 +100,7 @@ export function SellerWizardLayout({
                     disabled={!isCompleted && !isActive}
                     className={`w-full p-2.5 rounded-xl text-xs font-bold flex items-center gap-3 transition-colors text-left ${
                       isActive
-                        ? 'bg-amber-500 text-slate-950 font-black shadow-sm'
+                        ? 'bg-amber-500 text-brand-ink font-black shadow-sm'
                         : isCompleted
                           ? 'bg-emerald-50 text-emerald-950 hover:bg-emerald-100 cursor-pointer'
                           : 'text-slate-400 cursor-not-allowed'
@@ -128,7 +128,7 @@ export function SellerWizardLayout({
           </aside>
 
           {/* Right Column: Active Step Form */}
-          <main className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs">
+          <main className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
             {children}
           </main>
         </div>

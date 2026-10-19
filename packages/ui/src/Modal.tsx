@@ -38,7 +38,7 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-xl max-w-lg w-full p-6 relative overflow-hidden"
+        className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest p-6 shadow-[0_28px_80px_rgba(9,38,52,0.2)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4 border-b border-outline-variant pb-3">

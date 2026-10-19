@@ -26,21 +26,24 @@ export const ContactPreferencesStep: React.FC<ContactPreferencesStepProps> = ({
   return (
     <form onSubmit={handleSubmit} className="space-y-6" data-testid="step-contact-preferences">
       <div className="border-b border-slate-200 pb-4">
-        <Badge variant="primary" className="bg-amber-500 text-slate-950 font-black mb-2">
+        <Badge variant="primary" className="bg-amber-500 text-brand-ink font-black mb-2">
           STEP 8 OF 9
         </Badge>
         <h2 className="font-heading font-black text-2xl text-slate-900">
           Contact Preferences &amp; Notification Settings
         </h2>
         <p className="text-xs text-slate-600 font-medium mt-1">
-          Configure how buyers connect with you. Note: Customer phone numbers are contact-gated based on Buy N Build membership rules.
+          Configure how buyers connect with you. Note: Customer phone numbers are contact-gated
+          based on Buy N Build membership rules.
         </p>
       </div>
 
       <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl space-y-1 text-xs text-amber-950">
         <strong className="font-bold block text-slate-900">🔒 Contact Gating Notice:</strong>
         <p className="leading-relaxed font-medium">
-          Buy N Build properties operate strictly via direct inquiry methods (Reveal Phone, Email Agent, Send Enquiry). Automatic visit scheduling, token payments, or appointment booking are never enabled.
+          Buy N Build properties operate strictly via direct inquiry methods (Reveal Phone, Email
+          Agent, Send Enquiry). Automatic visit scheduling, token payments, or appointment booking
+          are never enabled.
         </p>
       </div>
 
@@ -83,7 +86,9 @@ export const ContactPreferencesStep: React.FC<ContactPreferencesStepProps> = ({
 
           <label className="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
             <div>
-              <span className="text-xs font-bold text-slate-900 block">📥 In-Platform Enquiries</span>
+              <span className="text-xs font-bold text-slate-900 block">
+                📥 In-Platform Enquiries
+              </span>
               <span className="text-[11px] text-slate-500 font-medium">
                 Store leads in your Buy N Build Seller &amp; Agent Lead Management Console.
               </span>
@@ -100,7 +105,9 @@ export const ContactPreferencesStep: React.FC<ContactPreferencesStepProps> = ({
 
           <label className="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
             <div>
-              <span className="text-xs font-bold text-slate-900 block">💬 WhatsApp Contact (When Supported)</span>
+              <span className="text-xs font-bold text-slate-900 block">
+                💬 WhatsApp Contact (When Supported)
+              </span>
               <span className="text-[11px] text-slate-500 font-medium">
                 Allow buyers to initiate WhatsApp chat when supported by system configuration.
               </span>
@@ -205,7 +212,7 @@ export const ContactPreferencesStep: React.FC<ContactPreferencesStepProps> = ({
             type="submit"
             variant="primary"
             size="sm"
-            className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-slate-950 px-8 py-2.5 rounded-xl border-none shadow-md cursor-pointer"
+            className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink px-8 py-2.5 rounded-xl border-none shadow-md cursor-pointer"
           >
             Continue to Final Review →
           </Button>

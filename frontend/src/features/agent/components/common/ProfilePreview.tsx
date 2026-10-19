@@ -20,7 +20,7 @@ export const ProfilePreview: React.FC<ProfilePreviewProps> = ({ profile }) => {
             onClick={() => setDeviceMode('desktop')}
             className={`px-2.5 py-1 text-[10px] font-bold rounded cursor-pointer transition-colors ${
               deviceMode === 'desktop'
-                ? 'bg-white text-slate-900 shadow-2xs'
+                ? 'bg-white text-slate-900 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -31,7 +31,7 @@ export const ProfilePreview: React.FC<ProfilePreviewProps> = ({ profile }) => {
             onClick={() => setDeviceMode('mobile')}
             className={`px-2.5 py-1 text-[10px] font-bold rounded cursor-pointer transition-colors ${
               deviceMode === 'mobile'
-                ? 'bg-white text-slate-900 shadow-2xs'
+                ? 'bg-white text-slate-900 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -65,11 +65,6 @@ export const ProfilePreview: React.FC<ProfilePreviewProps> = ({ profile }) => {
               <h3 className="font-heading font-black text-slate-900 text-lg sm:text-xl">
                 {profile.displayName || 'Your Public Name'}
               </h3>
-              {profile.showPublicReraBadge && profile.publicReraNumber && (
-                <span className="bg-emerald-100 text-emerald-900 text-[10px] font-black px-2 py-0.5 rounded-full border border-emerald-300">
-                  ✓ RERA: {profile.publicReraNumber}
-                </span>
-              )}
             </div>
 
             <p className="text-xs font-bold text-amber-700 font-heading">
@@ -77,9 +72,7 @@ export const ProfilePreview: React.FC<ProfilePreviewProps> = ({ profile }) => {
             </p>
 
             {profile.agencyName && (
-              <p className="text-xs text-slate-500 font-medium">
-                🏢 {profile.agencyName}
-              </p>
+              <p className="text-xs text-slate-500 font-medium">🏢 {profile.agencyName}</p>
             )}
 
             <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-600 font-medium">
@@ -94,9 +87,7 @@ export const ProfilePreview: React.FC<ProfilePreviewProps> = ({ profile }) => {
         {profile.aboutBio && (
           <div className="py-4 border-b border-slate-100 space-y-1">
             <h4 className="text-xs font-bold text-slate-900">About Agent</h4>
-            <p className="text-xs text-slate-600 leading-relaxed font-medium">
-              {profile.aboutBio}
-            </p>
+            <p className="text-xs text-slate-600 leading-relaxed font-medium">{profile.aboutBio}</p>
           </div>
         )}
 
@@ -139,13 +130,13 @@ export const ProfilePreview: React.FC<ProfilePreviewProps> = ({ profile }) => {
         <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
           <button
             type="button"
-            className="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black py-2.5 px-4 rounded-xl shadow-xs cursor-pointer text-center"
+            className="flex-1 bg-amber-500 hover:bg-amber-600 text-brand-ink text-xs font-black py-2.5 px-4 rounded-xl shadow-sm cursor-pointer text-center"
           >
             📞 Reveal Phone Number
           </button>
           <button
             type="button"
-            className="flex-1 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2.5 px-4 rounded-xl shadow-xs cursor-pointer text-center"
+            className="flex-1 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2.5 px-4 rounded-xl shadow-sm cursor-pointer text-center"
           >
             ✉️ Email Agent
           </button>

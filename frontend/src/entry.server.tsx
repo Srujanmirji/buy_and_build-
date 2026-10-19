@@ -1,0 +1,89 @@
+import { PassThrough } from 'node:stream';
+import { randomUUID } from 'node:crypto';
+import { createReadableStreamFromReadable } from '@react-router/node';
+import { renderToPipeableStream } from 'react-dom/server';
+import { ServerRouter } from 'react-router';
+import type { EntryContext } from 'react-router';
+
+/** A render that has not finished by now is a failure, not a slow page. */
+const ABORT_AFTER_MS = 10_000;
+
+/**
+ * The hydration data React Router inlines is a `<script>`, which a strict
+ * policy must either allow by nonce or forbid. A nonce per request is the
+ * former: no 'unsafe-inline', and nothing but our own script runs.
+ *
+ * This replaces the static policy that used to live in vercel.json. Two
+ * Content-Security-Policy headers are intersected by the browser, so the
+ * policy must come from exactly one place.
+ */
+function contentSecurityPolicy(nonce: string): string {
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}'`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data: https:",
+    "connect-src 'self'",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
+}
+
+export default function handleRequest(
+  request: Request,
+  responseStatusCode: number,
+  responseHeaders: Headers,
+  routerContext: EntryContext,
+): Promise<Response> {
+  const nonce = randomUUID().replaceAll('-', '');
+
+  return new Promise((resolve, reject) => {
+    let didRenderFail = false;
+
+    const { pipe, abort } = renderToPipeableStream(
+      <ServerRouter context={routerContext} url={request.url} nonce={nonce} />,
+      {
+        nonce,
+        /**
+         * `onAllReady`, not `onShellReady`: a crawler reading the HTML must
+         * find the listings in it, and a streamed shell would hand it the
+         * fallback instead. These pages are small and edge-cached, so waiting
+         * for the whole document costs little.
+         */
+        onAllReady() {
+          const body = new PassThrough();
+
+          responseHeaders.set('Content-Type', 'text/html');
+          if (import.meta.env.PROD) {
+            responseHeaders.set('Content-Security-Policy', contentSecurityPolicy(nonce));
+          }
+
+          resolve(
+            new Response(createReadableStreamFromReadable(body), {
+              headers: responseHeaders,
+              status: didRenderFail ? 500 : responseStatusCode,
+            }),
+          );
+
+          pipe(body);
+        },
+        onShellError(error: unknown) {
+          reject(error instanceof Error ? error : new Error(String(error)));
+        },
+        onError(error: unknown) {
+          didRenderFail = true;
+          // The platform's log is the only sink the render server has — there
+          // is no pino here as there is in the API, and a swallowed render
+          // error is one nobody ever hears about.
+          // eslint-disable-next-line no-console
+          console.error(error);
+        },
+      },
+    );
+
+    setTimeout(abort, ABORT_AFTER_MS);
+  });
+}

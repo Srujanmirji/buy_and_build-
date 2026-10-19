@@ -8,14 +8,17 @@
   },
   "scripts": {
     "dev": "turbo dev",
+    "db:migrate": "pnpm --filter @buybuild/backend db:migrate",
     "typecheck": "turbo typecheck",
     "test": "turbo test",
     "lint": "turbo lint",
     "format:check": "prettier --check \"**/*.{ts,tsx,json,md,css}\"",
     "format:write": "prettier --write \"**/*.{ts,tsx,json,md,css}\"",
+    "gen:contracts": "openapi-ts",
     "build": "turbo build"
   },
   "devDependencies": {
+    "@hey-api/openapi-ts": "0.99.0",
     "prettier": "^3.4.2",
     "turbo": "^2.4.0"
   }

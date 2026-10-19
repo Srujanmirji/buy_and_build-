@@ -5,11 +5,13 @@ import { Button } from '@buybuild/ui/Button';
 import { formatINR } from '../../../lib/formatters';
 import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
 import { AgentPropertyService } from '../agentPropertyService';
+import { submitListing } from '../../listings/listings.api';
+import { toSubmitRequest } from '../listingSubmission';
 import type { AgentPropertyListing, PropertyTypeOption } from '../types';
 import { PrivacyBadge } from '../components/common/PrivacyBadge';
+import { DocumentUploadCard } from '../components/common/DocumentUploadCard';
 import { ReferralCodeInput } from '../../referral/components/ReferralCodeInput';
 import { DEMO_AGENT_CODE } from '../../referral/referralFixtures';
-import { DocumentUploadCard } from '../components/common/DocumentUploadCard';
 
 const STEPS = [
   { id: 1, name: 'Purpose & Type' },
@@ -39,6 +41,22 @@ const AMENITY_OPTIONS = [
   'Public Transport Access',
 ];
 
+/** A typed whole number, or unset when the box is empty — never a silent 0. */
+function wholeNumberOrUnset(raw: string): number | undefined {
+  const value = Number.parseInt(raw, 10);
+  return Number.isFinite(value) && value >= 0 ? value : undefined;
+}
+
+/** Rupees as typed, stored as integer paise; empty stays unset. */
+function paiseOrUnset(raw: string): number | undefined {
+  const rupees = Number.parseFloat(raw);
+  return Number.isFinite(rupees) && rupees >= 0 ? Math.round(rupees * 100) : undefined;
+}
+
+function rupeesOrBlank(paise: number | undefined): string {
+  return paise === undefined ? '' : String(Math.round(paise / 100));
+}
+
 export function AgentPropertyFormPage() {
   const params = useParams();
   const navigate = useNavigate();
@@ -52,11 +70,15 @@ export function AgentPropertyFormPage() {
   const [error, setError] = useState<string | null>(null);
 
   // Form input states
-  const [salePriceRupees, setSalePriceRupees] = useState<string>('16500000');
-  const [rentRupees, setRentRupees] = useState<string>('45000');
+  // Blank until typed: a sample price shown here was never saved, so the
+  // agent saw ₹1.65 Cr and the server received no price at all.
+  const [salePriceRupees, setSalePriceRupees] = useState<string>('');
+  const [rentRupees, setRentRupees] = useState<string>('');
 
   useEffect(() => {
-    document.title = listingId ? 'Edit Property Listing — Agent Workspace' : 'Add New Property — Agent Workspace';
+    document.title = listingId
+      ? 'Edit Property Listing — Agent Workspace'
+      : 'Add New Property — Agent Workspace';
 
     if (listingId) {
       const existing = AgentPropertyService.getPropertyById(listingId);
@@ -105,31 +127,51 @@ export function AgentPropertyFormPage() {
     });
   };
 
+  /**
+   * Publishes the listing.
+   *
+   * The draft lives in localStorage while it is being written — that is fine,
+   * it is one person's unfinished work on one device. Submitting is different:
+   * it puts the listing in front of buyers and can pay a referring agent, so it
+   * goes to the server.
+   *
+   * What is sent, and what is deliberately left out, is decided in
+   * toSubmitRequest. Floor plans, photos and contact preferences still have
+   * nowhere to live on the server and stay in the draft.
+   */
   const handleSubmitForReview = async () => {
     setError(null);
     setIsSubmitting(true);
     try {
-      await AgentPropertyService.submitListingForReview(listing.id);
+      const published = await submitListing(toSubmitRequest(listing));
+
+      // The draft has served its purpose; leaving it behind would show the
+      // agent a stale copy of something already live.
+      AgentPropertyService.deleteDraft(listing.id);
       setIsSubmitting(false);
-      navigate('/agent/listings');
+      navigate(`/agent/listings?published=${encodeURIComponent(published.listingCode)}`);
     } catch (err: unknown) {
       setIsSubmitting(false);
-      const msg = err instanceof Error ? err.message : 'Submission failed';
-      setError(msg);
+      setError(err instanceof Error ? err.message : 'Could not publish your listing.');
     }
   };
 
   return (
-    <AgentWorkspaceShell title={listingId ? `Edit Listing (${listing.listingCode})` : 'Create New Property Listing'} showAddPropertyButton={false}>
+    <AgentWorkspaceShell
+      title={listingId ? `Edit Listing (${listing.listingCode})` : 'Create New Property Listing'}
+      showAddPropertyButton={false}
+    >
       <div className="space-y-6" data-testid="agent-property-form">
         {/* Step Progress Header */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Badge variant="primary" className="bg-amber-500 text-slate-950 font-black">
+              <Badge variant="primary" className="bg-amber-500 text-brand-ink font-black">
                 STEP {currentStep} OF 10
               </Badge>
-              <span className="text-xs font-bold text-slate-800">{STEPS[currentStep - 1]?.name}</span>
+              <span className="text-xs font-bold text-slate-800">
+                {STEPS[currentStep - 1]?.name}
+              </span>
             </div>
             <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1">
               {isSaving ? '⏳' : '💾'} {saveStatus}
@@ -154,12 +196,18 @@ export function AgentPropertyFormPage() {
         {/* Step 1: Listing Purpose & Property Type */}
         {currentStep === 1 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
-            <h3 className="font-heading font-black text-lg text-slate-900">1. Listing Purpose &amp; Property Type</h3>
+            <h3 className="font-heading font-black text-lg text-slate-900">
+              1. Listing Purpose &amp; Property Type
+            </h3>
 
             <div className="space-y-2">
-              <label className="block text-xs font-bold text-slate-800">Listing Purpose <span className="text-red-500">*</span></label>
+              <label className="block text-xs font-bold text-slate-800">
+                Listing Purpose <span className="text-red-500">*</span>
+              </label>
               <div className="flex gap-4">
-                <label className={`flex-1 p-4 rounded-xl border-2 cursor-pointer transition-all ${listing.purpose === 'sale' ? 'border-amber-500 bg-amber-50/50 font-black text-slate-950' : 'border-slate-200'}`}>
+                <label
+                  className={`flex-1 p-4 rounded-xl border-2 cursor-pointer transition-all ${listing.purpose === 'sale' ? 'border-amber-500 bg-amber-50/50 font-black text-slate-950' : 'border-slate-200'}`}
+                >
                   <input
                     type="radio"
                     name="purpose"
@@ -169,7 +217,9 @@ export function AgentPropertyFormPage() {
                   />
                   🏷️ For Sale
                 </label>
-                <label className={`flex-1 p-4 rounded-xl border-2 cursor-pointer transition-all ${listing.purpose === 'rent' ? 'border-amber-500 bg-amber-50/50 font-black text-slate-950' : 'border-slate-200'}`}>
+                <label
+                  className={`flex-1 p-4 rounded-xl border-2 cursor-pointer transition-all ${listing.purpose === 'rent' ? 'border-amber-500 bg-amber-50/50 font-black text-slate-950' : 'border-slate-200'}`}
+                >
                   <input
                     type="radio"
                     name="purpose"
@@ -183,7 +233,9 @@ export function AgentPropertyFormPage() {
             </div>
 
             <div className="space-y-2 pt-2">
-              <label htmlFor="prop-type-select" className="block text-xs font-bold text-slate-800">Property Category <span className="text-red-500">*</span></label>
+              <label htmlFor="prop-type-select" className="block text-xs font-bold text-slate-800">
+                Property Category <span className="text-red-500">*</span>
+              </label>
               <select
                 id="prop-type-select"
                 value={listing.specifications.propertyType}
@@ -214,7 +266,9 @@ export function AgentPropertyFormPage() {
         {/* Step 2: Basic Details */}
         {currentStep === 2 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
-            <h3 className="font-heading font-black text-lg text-slate-900">2. Basic Property Details</h3>
+            <h3 className="font-heading font-black text-lg text-slate-900">
+              2. Basic Property Details
+            </h3>
 
             <div className="space-y-1.5">
               <label htmlFor="prop-title" className="block text-xs font-bold text-slate-800">
@@ -267,7 +321,9 @@ export function AgentPropertyFormPage() {
         {currentStep === 3 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
             <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
-              <h3 className="font-heading font-black text-lg text-slate-900">3. Location &amp; Address</h3>
+              <h3 className="font-heading font-black text-lg text-slate-900">
+                3. Location &amp; Address
+              </h3>
               <PrivacyBadge type="private" label="Private Address Protected" />
             </div>
 
@@ -345,23 +401,27 @@ export function AgentPropertyFormPage() {
         {/* Step 4: Specifications */}
         {currentStep === 4 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
-            <h3 className="font-heading font-black text-lg text-slate-900">4. Property Specifications</h3>
+            <h3 className="font-heading font-black text-lg text-slate-900">
+              4. Property Specifications
+            </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1.5">
-                <label htmlFor="spec-beds" className="block text-xs font-bold text-slate-800">Bedrooms (BHK)</label>
+                <label htmlFor="spec-beds" className="block text-xs font-bold text-slate-800">
+                  Bedrooms (BHK)
+                </label>
                 <input
                   id="spec-beds"
                   type="number"
                   min={0}
                   max={20}
-                  value={listing.specifications.bedrooms || 0}
+                  value={listing.specifications.bedrooms ?? ''}
                   onChange={(e) =>
                     handleAutoSave({
                       ...listing,
                       specifications: {
                         ...listing.specifications,
-                        bedrooms: parseInt(e.target.value) || 0,
+                        bedrooms: wholeNumberOrUnset(e.target.value),
                       },
                     })
                   }
@@ -370,19 +430,21 @@ export function AgentPropertyFormPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="spec-baths" className="block text-xs font-bold text-slate-800">Bathrooms</label>
+                <label htmlFor="spec-baths" className="block text-xs font-bold text-slate-800">
+                  Bathrooms
+                </label>
                 <input
                   id="spec-baths"
                   type="number"
                   min={0}
                   max={20}
-                  value={listing.specifications.bathrooms || 0}
+                  value={listing.specifications.bathrooms ?? ''}
                   onChange={(e) =>
                     handleAutoSave({
                       ...listing,
                       specifications: {
                         ...listing.specifications,
-                        bathrooms: parseInt(e.target.value) || 0,
+                        bathrooms: wholeNumberOrUnset(e.target.value),
                       },
                     })
                   }
@@ -391,18 +453,20 @@ export function AgentPropertyFormPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="spec-area" className="block text-xs font-bold text-slate-800">Built-Up Area (Sq.Ft)</label>
+                <label htmlFor="spec-area" className="block text-xs font-bold text-slate-800">
+                  Built-Up Area (Sq.Ft)
+                </label>
                 <input
                   id="spec-area"
                   type="number"
                   min={0}
-                  value={listing.specifications.builtUpAreaSqft || 0}
+                  value={listing.specifications.builtUpAreaSqft ?? ''}
                   onChange={(e) =>
                     handleAutoSave({
                       ...listing,
                       specifications: {
                         ...listing.specifications,
-                        builtUpAreaSqft: parseInt(e.target.value) || 0,
+                        builtUpAreaSqft: wholeNumberOrUnset(e.target.value),
                       },
                     })
                   }
@@ -410,13 +474,70 @@ export function AgentPropertyFormPage() {
                 />
               </div>
             </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label htmlFor="spec-furnishing" className="block text-xs font-bold text-slate-800">
+                  Furnishing
+                </label>
+                <select
+                  id="spec-furnishing"
+                  value={listing.specifications.furnishing ?? ''}
+                  onChange={(e) =>
+                    handleAutoSave({
+                      ...listing,
+                      specifications: {
+                        ...listing.specifications,
+                        furnishing: (e.target.value ||
+                          undefined) as AgentPropertyListing['specifications']['furnishing'],
+                      },
+                    })
+                  }
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
+                >
+                  <option value="">Not specified</option>
+                  <option value="unfurnished">Unfurnished</option>
+                  <option value="semi_furnished">Semi-furnished</option>
+                  <option value="fully_furnished">Fully furnished</option>
+                </select>
+              </div>
+
+              {listing.purpose === 'sale' && (
+                <div className="space-y-1.5">
+                  <label htmlFor="spec-possession" className="block text-xs font-bold text-slate-800">
+                    Possession
+                  </label>
+                  <select
+                    id="spec-possession"
+                    value={listing.basicDetails.constructionStatus ?? ''}
+                    onChange={(e) =>
+                      handleAutoSave({
+                        ...listing,
+                        basicDetails: {
+                          ...listing.basicDetails,
+                          constructionStatus: (e.target.value ||
+                            undefined) as AgentPropertyListing['basicDetails']['constructionStatus'],
+                        },
+                      })
+                    }
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
+                  >
+                    <option value="">Not specified</option>
+                    <option value="ready">Ready to move</option>
+                    <option value="under_construction">Under construction</option>
+                  </select>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
         {/* Step 5: Amenities */}
         {currentStep === 5 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
-            <h3 className="font-heading font-black text-lg text-slate-900">5. Amenities &amp; Facilities</h3>
+            <h3 className="font-heading font-black text-lg text-slate-900">
+              5. Amenities &amp; Facilities
+            </h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {AMENITY_OPTIONS.map((amenity) => {
                 const isSelected = listing.amenities.includes(amenity);
@@ -443,11 +564,16 @@ export function AgentPropertyFormPage() {
         {/* Step 6: Price and Rent */}
         {currentStep === 6 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
-            <h3 className="font-heading font-black text-lg text-slate-900">6. Pricing &amp; Financials</h3>
+            <h3 className="font-heading font-black text-lg text-slate-900">
+              6. Pricing &amp; Financials
+            </h3>
 
             {listing.purpose === 'sale' ? (
               <div className="space-y-2">
-                <label htmlFor="price-sale-input" className="block text-xs font-bold text-slate-800">
+                <label
+                  htmlFor="price-sale-input"
+                  className="block text-xs font-bold text-slate-800"
+                >
                   Total Sale Price (₹ Rupees) <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -500,23 +626,109 @@ export function AgentPropertyFormPage() {
                 </p>
               </div>
             )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {listing.purpose === 'rent' && (
+                <div className="space-y-1.5">
+                  <label htmlFor="price-deposit" className="block text-xs font-bold text-slate-800">
+                    Security deposit (₹)
+                  </label>
+                  <input
+                    id="price-deposit"
+                    type="number"
+                    min={0}
+                    value={rupeesOrBlank(listing.pricing.securityDepositPaise)}
+                    onChange={(e) =>
+                      handleAutoSave({
+                        ...listing,
+                        pricing: { ...listing.pricing, securityDepositPaise: paiseOrUnset(e.target.value) },
+                      })
+                    }
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
+                  />
+                </div>
+              )}
+
+              {listing.purpose === 'rent' && (
+                <div className="space-y-1.5">
+                  <label htmlFor="price-available" className="block text-xs font-bold text-slate-800">
+                    Available from
+                  </label>
+                  <input
+                    id="price-available"
+                    type="date"
+                    value={listing.pricing.availableFromDate ?? ''}
+                    onChange={(e) =>
+                      handleAutoSave({
+                        ...listing,
+                        pricing: { ...listing.pricing, availableFromDate: e.target.value || undefined },
+                      })
+                    }
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
+                  />
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <label htmlFor="price-maintenance" className="block text-xs font-bold text-slate-800">
+                  Maintenance per month (₹)
+                </label>
+                <input
+                  id="price-maintenance"
+                  type="number"
+                  min={0}
+                  value={rupeesOrBlank(listing.pricing.maintenanceChargesPaise)}
+                  onChange={(e) =>
+                    handleAutoSave({
+                      ...listing,
+                      pricing: { ...listing.pricing, maintenanceChargesPaise: paiseOrUnset(e.target.value) },
+                    })
+                  }
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
+                />
+              </div>
+            </div>
+
+            <label className="flex items-center gap-3 min-h-11 text-sm font-bold text-slate-800 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={listing.pricing.isPriceNegotiable}
+                onChange={(e) =>
+                  handleAutoSave({
+                    ...listing,
+                    pricing: { ...listing.pricing, isPriceNegotiable: e.target.checked },
+                  })
+                }
+                className="h-5 w-5 accent-brand-ink"
+              />
+              {listing.purpose === 'sale' ? 'Price is negotiable' : 'Rent is negotiable'}
+            </label>
           </div>
         )}
 
         {/* Step 7: Photos & Media */}
         {currentStep === 7 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
-            <h3 className="font-heading font-black text-lg text-slate-900">7. Photos &amp; Media Uploads</h3>
+            <h3 className="font-heading font-black text-lg text-slate-900">
+              7. Photos &amp; Media Uploads
+            </h3>
             <p className="text-xs text-slate-600 font-medium">
               High-resolution property photos increase buyer inquiries by up to 3x.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {listing.media.photos.map((img) => (
-                <div key={img.id} className="relative rounded-xl overflow-hidden border border-slate-200">
-                  <img src={img.url} alt={img.caption || 'Property'} className="w-full h-32 object-cover" />
+                <div
+                  key={img.id}
+                  className="relative rounded-xl overflow-hidden border border-slate-200"
+                >
+                  <img
+                    src={img.url}
+                    alt={img.caption || 'Property'}
+                    className="w-full h-32 object-cover"
+                  />
                   {img.isCover && (
-                    <span className="absolute top-2 left-2 bg-amber-500 text-slate-950 text-[9px] font-black px-2 py-0.5 rounded">
+                    <span className="absolute top-2 left-2 bg-amber-500 text-brand-ink text-[9px] font-black px-2 py-0.5 rounded">
                       COVER IMAGE
                     </span>
                   )}
@@ -554,7 +766,9 @@ export function AgentPropertyFormPage() {
         {currentStep === 8 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
             <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
-              <h3 className="font-heading font-black text-lg text-slate-900">8. Property Authorization</h3>
+              <h3 className="font-heading font-black text-lg text-slate-900">
+                8. Property Authorization
+              </h3>
               <PrivacyBadge type="private" label="Private Legal Docs" />
             </div>
 
@@ -589,7 +803,9 @@ export function AgentPropertyFormPage() {
         {/* Step 9: Contact Preferences */}
         {currentStep === 9 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
-            <h3 className="font-heading font-black text-lg text-slate-900">9. Inquirer Contact Preferences</h3>
+            <h3 className="font-heading font-black text-lg text-slate-900">
+              9. Inquirer Contact Preferences
+            </h3>
 
             <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs font-medium text-amber-950">
               🔒 Contact Gating: Buyers can only request Phone Reveals or send direct Messages.
@@ -610,7 +826,9 @@ export function AgentPropertyFormPage() {
                 }
                 className="w-4 h-4 accent-amber-500 rounded cursor-pointer"
               />
-              <span className="text-xs font-bold text-slate-800">Allow Phone Reveal to Subscribed Buyers</span>
+              <span className="text-xs font-bold text-slate-800">
+                Allow Phone Reveal to Subscribed Buyers
+              </span>
             </label>
           </div>
         )}
@@ -618,16 +836,31 @@ export function AgentPropertyFormPage() {
         {/* Step 10: Review & Submit */}
         {currentStep === 10 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
-            <h3 className="font-heading font-black text-lg text-slate-900">10. Review &amp; Submit Listing</h3>
+            <h3 className="font-heading font-black text-lg text-slate-900">
+              10. Review &amp; Submit Listing
+            </h3>
 
             <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 text-xs font-medium space-y-3">
-              <p>Title: <strong className="text-slate-900">{listing.basicDetails.title || 'Untitled'}</strong></p>
-              <p>Locality: <strong className="text-slate-900">{listing.location.localityPublic}, {listing.location.city}</strong></p>
-              <p>Price / Rent: <strong className="text-slate-900">
-                {listing.purpose === 'sale'
-                  ? formatINR(listing.pricing.salePricePaise || 0)
-                  : `${formatINR(listing.pricing.monthlyRentPaise || 0)}/mo`}
-              </strong></p>
+              <p>
+                Title:{' '}
+                <strong className="text-slate-900">
+                  {listing.basicDetails.title || 'Untitled'}
+                </strong>
+              </p>
+              <p>
+                Locality:{' '}
+                <strong className="text-slate-900">
+                  {listing.location.localityPublic}, {listing.location.city}
+                </strong>
+              </p>
+              <p>
+                Price / Rent:{' '}
+                <strong className="text-slate-900">
+                  {listing.purpose === 'sale'
+                    ? formatINR(listing.pricing.salePricePaise || 0)
+                    : `${formatINR(listing.pricing.monthlyRentPaise || 0)}/mo`}
+                </strong>
+              </p>
             </div>
 
             <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
@@ -644,7 +877,7 @@ export function AgentPropertyFormPage() {
                 size="sm"
                 isLoading={isSubmitting}
                 onClick={handleSubmitForReview}
-                className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-slate-950 px-6 py-2.5 rounded-xl cursor-pointer"
+                className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink px-6 py-2.5 rounded-xl cursor-pointer"
               >
                 Submit Listing for Moderation Review →
               </Button>
@@ -671,7 +904,7 @@ export function AgentPropertyFormPage() {
               variant="primary"
               size="sm"
               onClick={() => setCurrentStep((prev) => Math.min(10, prev + 1))}
-              className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-slate-950 px-6 py-2.5 rounded-xl cursor-pointer"
+              className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink px-6 py-2.5 rounded-xl cursor-pointer"
             >
               Next Step →
             </Button>
@@ -681,3 +914,6 @@ export function AgentPropertyFormPage() {
     </AgentWorkspaceShell>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default AgentPropertyFormPage;

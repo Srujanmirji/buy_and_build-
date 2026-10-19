@@ -1,0 +1,2 @@
+ALTER TABLE "identity"."otp_attempts" DROP CONSTRAINT "otp_attempts_phone_check";--> statement-breakpoint
+ALTER TABLE "identity"."otp_attempts" ADD CONSTRAINT "otp_attempts_phone_check" CHECK ("identity"."otp_attempts"."phone" ~ '^\+[1-9][0-9]{7,14}$');

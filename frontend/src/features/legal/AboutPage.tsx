@@ -18,7 +18,7 @@ const PILLARS: Pillar[] = [
     icon: '🏘️',
     title: 'Property',
     description:
-      'Homes, plots, and commercial space listed by owners, RERA-registered agents, and developers. Contact details stay gated until a genuine enquiry is made, which keeps listings free of broker spam.',
+      'Homes, plots, and commercial space listed by owners, verified agents, and developers. Contact details stay gated until a genuine enquiry is made, which keeps listings free of broker spam.',
     to: '/properties',
     linkLabel: 'Browse properties',
   },
@@ -82,7 +82,7 @@ export function AboutPage() {
 
   return (
     <div className="bg-surface min-h-screen">
-      <header className="bg-gradient-to-br from-[#053A35] via-teal-900 to-[#032924] text-white px-4 sm:px-6 lg:px-8 py-16">
+      <header className="bg-gradient-to-br from-brand-ink via-teal-900 to-slate-950 text-white px-4 sm:px-6 lg:px-8 py-16">
         <div className="max-w-container-max mx-auto">
           <span className="inline-block bg-emerald-800 text-emerald-200 font-bold text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full border border-emerald-700">
             About Buy N Build
@@ -192,3 +192,6 @@ export function AboutPage() {
     </div>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default AboutPage;

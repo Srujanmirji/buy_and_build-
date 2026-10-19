@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import { AgentService } from '../../agentService';
+import { signOut } from '../../../../lib/sessionStore';
 
 interface AgentWorkspaceShellProps {
   title: string;
@@ -19,7 +20,6 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
   const navigate = useNavigate();
   const application = AgentService.loadApplication();
   const agentName = application.account.fullLegalName || 'Real Estate Agent';
-  const isReraVerified = application.reraAgency?.hasReraRegistration;
 
   const isActive = (path: string) => location.pathname === path;
 
@@ -29,9 +29,12 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
       <header className="bg-slate-900 text-white sticky top-0 z-40 border-b border-slate-800 shadow-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <Link to="/agent/dashboard" className="flex items-center gap-2 font-heading font-black text-white text-base">
+            <Link
+              to="/agent/dashboard"
+              className="flex items-center gap-2 font-heading font-black text-white text-base"
+            >
               <span>Buy N Build</span>
-              <span className="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
+              <span className="bg-amber-500 text-brand-ink text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
                 WORKSPACE
               </span>
             </Link>
@@ -40,15 +43,12 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
 
             <div className="hidden sm:flex items-center gap-2">
               <span className="font-bold text-xs text-slate-200">{agentName}</span>
-              {isReraVerified ? (
-                <Badge variant="primary" className="bg-emerald-700 text-white text-[10px] font-black">
-                  ✓ VERIFIED RERA AGENT
-                </Badge>
-              ) : (
-                <Badge variant="neutral" className="bg-slate-800 text-amber-300 text-[10px] font-bold">
-                  VERIFIED SELLER
-                </Badge>
-              )}
+              <Badge
+                variant="primary"
+                className="bg-emerald-700 text-white text-[10px] font-black"
+              >
+                ✓ VERIFIED AGENT
+              </Badge>
             </div>
           </div>
 
@@ -58,7 +58,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
                 variant="primary"
                 size="sm"
                 onClick={() => navigate('/agent/listings/new')}
-                className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs px-4 py-2 rounded-xl shadow-md border-none cursor-pointer"
+                className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-4 py-2 rounded-xl shadow-md border-none cursor-pointer"
               >
                 + Add Property
               </Button>
@@ -84,7 +84,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
       <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Desktop Sidebar Navigation */}
         <aside className="hidden lg:block lg:col-span-3 space-y-6">
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-1">
+          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-1">
             <span className="text-[10px] font-black uppercase text-slate-400 px-3 block mb-2 tracking-wider">
               AGENT NAVIGATION
             </span>
@@ -93,7 +93,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
               to="/agent/dashboard"
               className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
                 isActive('/agent/dashboard')
-                  ? 'bg-amber-500 text-slate-950 shadow-xs font-black'
+                  ? 'bg-amber-500 text-brand-ink shadow-sm font-black'
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
@@ -104,7 +104,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
               to="/agent/listings"
               className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
                 location.pathname.startsWith('/agent/listings')
-                  ? 'bg-amber-500 text-slate-950 shadow-xs font-black'
+                  ? 'bg-amber-500 text-brand-ink shadow-sm font-black'
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
@@ -115,7 +115,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
               to="/agent/earnings"
               className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
                 isActive('/agent/earnings')
-                  ? 'bg-amber-500 text-slate-950 shadow-xs font-black'
+                  ? 'bg-amber-500 text-brand-ink shadow-sm font-black'
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
@@ -152,7 +152,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
             </div>
           </div>
 
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-1">
+          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-1">
             <span className="text-[10px] font-black uppercase text-slate-400 px-3 block mb-2 tracking-wider">
               ACCOUNT &amp; SUPPORT
             </span>
@@ -171,12 +171,19 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
               <span>📞</span> Help &amp; Support
             </Link>
 
-            <Link
-              to="/agent/login"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-rose-700 hover:bg-rose-50 transition-all"
+            {/*
+              Was a plain <Link>, which navigated and left the session intact —
+              hitting back put you straight back into the account.
+            */}
+            <button
+              type="button"
+              onClick={() => {
+                void signOut().then(() => navigate('/auth'));
+              }}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-rose-700 hover:bg-rose-50 transition-all cursor-pointer bg-transparent border-none text-left"
             >
-              <span>🚪</span> Sign Out
-            </Link>
+              <span aria-hidden="true">🚪</span> Sign Out
+            </button>
           </div>
         </aside>
 
@@ -206,7 +213,9 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
           <Link
             to="/agent/listings"
             className={`flex flex-col items-center gap-1 ${
-              location.pathname.startsWith('/agent/listings') ? 'text-amber-400 font-black' : 'text-slate-400'
+              location.pathname.startsWith('/agent/listings')
+                ? 'text-amber-400 font-black'
+                : 'text-slate-400'
             }`}
           >
             <span className="text-base">🏢</span>

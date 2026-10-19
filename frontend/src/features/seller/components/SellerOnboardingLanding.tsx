@@ -4,6 +4,7 @@ import { Card } from '@buybuild/ui/Card';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import type { SellingType } from '../types';
+import { SELLER_SUPPORT_EMAIL, SUPPORT_PHONE } from '../../../lib/contactDetails';
 
 interface SellerOnboardingLandingProps {
   onStartSelling: (selectedTypes: SellingType[]) => void;
@@ -72,19 +73,21 @@ export function SellerOnboardingLanding({
       </div>
 
       {/* Hero Section — Premium Dark Slate & Orange Brand Colors */}
-      <section className="relative bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-slate-950 text-white py-16 px-4 sm:px-6 lg:px-8 overflow-hidden">
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]" />
+      <section className="relative bg-gradient-to-br from-brand-ink via-slate-800 to-slate-950 text-white py-16 px-4 sm:px-6 lg:px-8 overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(#F9F9F9_1px,transparent_1px)] opacity-10 [background-size:16px_16px]" />
         <div className="max-w-5xl mx-auto text-center space-y-6 relative z-10">
           <span className="inline-block bg-amber-500/20 border border-amber-400/60 text-amber-300 font-extrabold text-xs uppercase tracking-widest px-4 py-1.5 rounded-full shadow-sm">
             VERIFIED CONSTRUCTION &amp; PROPERTY PLATFORM
           </span>
 
           <h1 className="font-heading font-black text-3xl sm:text-5xl lg:text-6xl text-white tracking-tight leading-tight max-w-4xl mx-auto">
-            Grow Your Business with <span className="text-amber-400 font-black">Buy &amp; Build</span>
+            Grow Your Business with{' '}
+            <span className="text-amber-400 font-black">Buy &amp; Build</span>
           </h1>
 
           <p className="text-slate-200 text-base sm:text-lg max-w-2xl mx-auto font-medium leading-relaxed">
-            Select whether you are registering as a General Marketplace Seller / Service Provider or a Verified Real Estate Agent.
+            Select whether you are registering as a General Marketplace Seller / Service Provider or
+            a Verified Real Estate Agent.
           </p>
 
           {/* Prominent Track Selection Cards */}
@@ -94,23 +97,28 @@ export function SellerOnboardingLanding({
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-3xl">📦 🛠️</span>
-                  <span className="bg-amber-400 text-slate-950 font-black text-[11px] px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
+                  <span className="bg-amber-400 text-brand-ink font-black text-[11px] px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
                     SELLER TRACK
                   </span>
                 </div>
                 <div>
-                  <h3 className="font-heading font-black text-xl text-white">Marketplace Seller / Provider</h3>
+                  <h3 className="font-heading font-black text-xl text-white">
+                    Marketplace Seller / Provider
+                  </h3>
                   <p className="text-xs text-slate-300 font-medium leading-relaxed mt-1">
-                    Sell construction materials (cement, steel), list owner properties, or offer local trade labor services.
+                    Sell construction materials (cement, steel), list owner properties, or offer
+                    local trade labor services.
                   </p>
                 </div>
               </div>
               <div className="pt-4 border-t border-slate-700/80 flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-amber-300">GSTIN / Identity Verification</span>
+                <span className="text-xs font-bold text-amber-300">
+                  GSTIN / Identity Verification
+                </span>
                 <button
                   type="button"
                   onClick={() => onStartSelling(selectedTypes)}
-                  className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-5 py-2.5 rounded-xl border-none shadow-md cursor-pointer shrink-0 transition-colors"
+                  className="bg-amber-500 hover:bg-amber-400 text-brand-ink font-black text-xs px-5 py-2.5 rounded-xl border-none shadow-md cursor-pointer shrink-0 transition-colors"
                 >
                   Start Seller Setup →
                 </button>
@@ -127,14 +135,19 @@ export function SellerOnboardingLanding({
                   </span>
                 </div>
                 <div>
-                  <h3 className="font-heading font-black text-xl text-white">Real Estate Agent / Broker</h3>
+                  <h3 className="font-heading font-black text-xl text-white">
+                    Real Estate Agent / Broker
+                  </h3>
                   <p className="text-xs text-slate-300 font-medium leading-relaxed mt-1">
-                    Independent brokers, agency owners, corporate developers, and team associates with RERA credentials.
+                    Independent brokers, agency owners, corporate developers, and authorized team
+                    associates.
                   </p>
                 </div>
               </div>
               <div className="pt-4 border-t border-slate-700/80 flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-emerald-300">RERA &amp; KYC Verification</span>
+                <span className="text-xs font-bold text-emerald-300">
+                  Identity &amp; KYC Verification
+                </span>
                 <Link
                   to="/agent"
                   className="bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs px-5 py-2.5 rounded-xl shadow-md cursor-pointer inline-flex items-center shrink-0 transition-colors"
@@ -372,7 +385,7 @@ export function SellerOnboardingLanding({
             variant="primary"
             size="lg"
             onClick={() => onStartSelling(selectedTypes)}
-            className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm px-8 py-3.5 shadow-md border-none"
+            className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-sm px-8 py-3.5 shadow-md border-none"
           >
             Start Onboarding Wizard →
           </Button>
@@ -415,7 +428,7 @@ export function SellerOnboardingLanding({
               },
             ].map((item) => (
               <div key={item.step} className="flex flex-col items-center text-center space-y-3">
-                <span className="w-12 h-12 rounded-full bg-amber-500 text-slate-950 font-black text-lg flex items-center justify-center shadow-sm">
+                <span className="w-12 h-12 rounded-full bg-amber-500 text-brand-ink font-black text-lg flex items-center justify-center shadow-sm">
                   {item.step}
                 </span>
                 <h3 className="font-heading font-bold text-base text-slate-900">{item.title}</h3>
@@ -523,10 +536,10 @@ export function SellerOnboardingLanding({
             <Button
               variant="primary"
               size="sm"
-              className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs px-5 py-2.5 shrink-0 border-none"
+              className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-5 py-2.5 shrink-0 border-none"
               onClick={() =>
                 alert(
-                  'Seller Support Helpline: +91 1800 123 4567\nEmail: seller-support@buybuild.in',
+                  `Email: ${SELLER_SUPPORT_EMAIL}${SUPPORT_PHONE ? `\nPhone: ${SUPPORT_PHONE}` : ''}`,
                 )
               }
             >

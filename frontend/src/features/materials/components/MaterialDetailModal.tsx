@@ -22,7 +22,7 @@ export function MaterialDetailModal({
 
   if (!sku) return null;
 
-  const totalPaise = sku.pricePaise * quantity;
+  const totalPaise = sku.pricePaise === null ? null : sku.pricePaise * quantity;
 
   const handleAdd = () => {
     onAddToCart(sku, quantity);
@@ -50,14 +50,14 @@ export function MaterialDetailModal({
 
         {/* Product Image & Key Metrics */}
         {sku.imageUrl && (
-          <div className="bg-[#F3F6F6] rounded-xl p-4 flex items-center justify-center h-48 relative border border-slate-200">
+          <div className="bg-surface rounded-xl p-4 flex items-center justify-center h-48 relative border border-slate-200">
             <img
               src={sku.imageUrl}
               alt={sku.name}
               className="max-h-40 object-contain drop-shadow-md"
             />
             {sku.deliveryTime && (
-              <span className="absolute bottom-3 left-3 bg-[#053A35] text-white text-xs font-extrabold px-3 py-1 rounded-full shadow-sm">
+              <span className="absolute bottom-3 left-3 bg-brand-ink text-white text-xs font-extrabold px-3 py-1 rounded-full shadow-sm">
                 {sku.deliveryTime}
               </span>
             )}
@@ -112,9 +112,9 @@ export function MaterialDetailModal({
             <span className="text-xs font-bold text-slate-600">Unit Direct Price:</span>
             <div className="flex items-baseline gap-2">
               <span className="text-xl font-black font-heading text-slate-900">
-                {formatINR(sku.pricePaise)}
+                {sku.pricePaise === null ? 'Price on request' : formatINR(sku.pricePaise)}
               </span>
-              {sku.mrpPaise && (
+              {sku.pricePaise !== null && sku.mrpPaise && (
                 <span className="text-xs text-slate-400 line-through font-semibold">
                   {formatINR(sku.mrpPaise)}
                 </span>
@@ -147,7 +147,9 @@ export function MaterialDetailModal({
 
           <div className="flex justify-between items-center pt-2 font-bold text-base border-t border-slate-200">
             <span className="text-slate-800">Total Payable:</span>
-            <span className="text-[#053A35] font-black text-2xl">{formatINR(totalPaise)}</span>
+            <span className="text-brand-ink font-black text-2xl">
+              {totalPaise === null ? 'On request' : formatINR(totalPaise)}
+            </span>
           </div>
         </div>
 

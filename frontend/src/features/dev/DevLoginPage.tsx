@@ -1,5 +1,5 @@
 import { Button } from '@buybuild/ui/Button';
-import { clearSession, getSession, setSession } from '../../lib/sessionStore';
+import { getSession, setSession, signOut } from '../../lib/sessionStore';
 import { AgentService } from '../agent/agentService';
 import type { UserProfile } from '../auth/types';
 
@@ -66,7 +66,7 @@ export function DevLoginPage() {
               setSession(DEMO_USER, 'buyer');
               window.location.href = '/agent/earnings';
             }}
-            className="w-full bg-amber-500 text-slate-950 font-black text-sm rounded-xl border-none"
+            className="w-full bg-amber-500 text-brand-ink font-black text-sm rounded-xl border-none"
           >
             Approved agent &rarr; referral earnings
           </Button>
@@ -75,7 +75,7 @@ export function DevLoginPage() {
             variant="outline"
             size="md"
             onClick={() => {
-              clearSession();
+              void signOut();
               window.location.href = '/dev-login';
             }}
             className="w-full font-bold text-sm rounded-xl text-rose-700 border-rose-300"
@@ -87,3 +87,6 @@ export function DevLoginPage() {
     </div>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default DevLoginPage;

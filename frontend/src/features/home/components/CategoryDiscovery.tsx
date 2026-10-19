@@ -1,56 +1,56 @@
 import { Link } from 'react-router';
-import { PropertyIcon } from '../../properties/components/PropertyIcon';
+import { MarketplaceIcon } from './MarketplaceIcon';
 
-const categories = [
+const MARKETPLACES = [
   {
     title: 'Properties',
-    description: 'Buy, rent or invest in residential & commercial spaces.',
-    to: '/properties',
+    detail: 'Buy, rent or invest in residential and commercial spaces.',
     image: '/hd_architectural_villa.jpg',
+    to: '/properties',
   },
   {
     title: 'Building Materials',
-    description: 'Construction essentials for every stage of your build.',
-    to: '/materials',
+    detail: 'Construction essentials from local suppliers.',
     image: '/ultratech_cement_bags.jpg',
+    to: '/materials',
   },
   {
     title: 'Local Services',
-    description: 'Connect with professionals for your next project.',
+    detail: 'Find professionals for your construction project.',
+    image: '/electrical_plumbing_works.jpg',
     to: '/services',
-    image: '/trade_contractor_banner.jpg',
   },
 ];
 
 export function CategoryDiscovery() {
   return (
-    <section
-      className="home-marketplaces"
-      aria-labelledby="home-marketplaces-heading"
-      id="marketplaces"
-    >
-      <div className="home-container home-marketplace-grid">
-        <div className="home-marketplace-intro">
-          <p className="home-eyebrow">Explore</p>
-          <h2 id="home-marketplaces-heading">
-            Explore Our
-            <br />
-            Marketplace
-          </h2>
-          <p>Everything you need to build, in one place.</p>
+    <section className="marketplace-section marketplace-explore" aria-labelledby="explore-heading">
+      <div className="marketplace-container marketplace-explore-layout">
+        <div className="marketplace-section-heading">
+          <div>
+            <p className="marketplace-section-label">Explore</p>
+            <h2 id="explore-heading">Explore Our Marketplace</h2>
+            <p>Everything you need to build, in one place.</p>
+          </div>
         </div>
-        {categories.map((category) => (
-          <Link key={category.to} to={category.to} className="home-category-card">
-            <img src={category.image} alt="" loading="lazy" width={400} height={220} />
-            <div>
-              <h3>{category.title}</h3>
-              <p>{category.description}</p>
-              <span className="home-circle-arrow">
-                <PropertyIcon name="arrow" />
-              </span>
-            </div>
-          </Link>
-        ))}
+        <div className="marketplace-category-grid">
+          {MARKETPLACES.map((item) => (
+            <Link to={item.to} key={item.title} className="marketplace-category-card">
+              <div className="marketplace-category-image">
+                <img src={item.image} alt="" width="600" height="360" loading="lazy" />
+              </div>
+              <div className="marketplace-category-content">
+                <div>
+                  <h3>{item.title}</h3>
+                  <p>{item.detail}</p>
+                </div>
+                <span className="marketplace-round-arrow">
+                  <MarketplaceIcon name="arrow" />
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
       </div>
     </section>
   );

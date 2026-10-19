@@ -1,64 +1,118 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@buybuild/ui/Button';
+import type { ReferralSummary } from '@buybuild/contracts/types';
 import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
-import { ReferralService } from '../../referral/referralService';
-import { DEMO_AGENT_CODE } from '../../referral/referralFixtures';
+import { fetchReferralSummary, requestWithdrawal } from '../../referral/referral.api';
 import { PAISE_PER_POINT, POINTS_PER_APPROVED_LISTING } from '../../referral/types';
-import type { WithdrawalRejection } from '../../referral/types';
 import { formatINR } from '../../../lib/formatters';
 
-const REJECTION_COPY: Record<WithdrawalRejection, string> = {
-  unknown_code: 'We could not find your referral account. Contact support.',
+/**
+ * Everything on this page is read from the server.
+ *
+ * It previously computed the balance from a localStorage ledger, which meant an
+ * agent could set their own balance in DevTools and then request a withdrawal
+ * against it. Balance, threshold and eligibility are now the database's answer;
+ * this file only renders it.
+ */
+type BlockedReason = NonNullable<ReferralSummary['withdrawalBlockedReason']>;
+
+const BLOCKED_COPY: Record<BlockedReason, string> = {
   agent_removed:
     'Your agent account has been removed from the referral programme. Your balance is preserved — contact support to settle it.',
   redemption_blocked:
     'Withdrawals are paused on your account by Buy N Build. You are still earning points. Contact support for details.',
   redemption_paused: 'Withdrawals are temporarily paused across the platform. Please try later.',
-  below_threshold: '', // rendered with numbers instead
+  below_threshold: '',
 };
 
 export function AgentEarningsPage() {
-  const agentCode = DEMO_AGENT_CODE;
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [summary, setSummary] = useState<ReferralSummary | null>(null);
+  const [loadError, setLoadError] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
+  const [isWorking, setIsWorking] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      setSummary(await fetchReferralSummary());
+      setLoadError('');
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'Could not load your earnings.');
+    }
+  }, []);
 
   useEffect(() => {
     document.title = 'Referral Earnings — Buy N Build';
-  }, []);
+    void load();
+  }, [load]);
 
-  const balancePoints = ReferralService.getBalancePoints(agentCode);
-  const lifetimePoints = ReferralService.getLifetimeEarnedPoints(agentCode);
-  const threshold = ReferralService.getSettings().withdrawalThresholdPoints;
-  const ledger = [...ReferralService.getLedger(agentCode)].reverse();
-  const withdrawals = [...ReferralService.getWithdrawals(agentCode)].reverse();
-  const gate = ReferralService.canWithdraw(agentCode);
-
-  const progressPct =
-    threshold > 0 ? Math.min(100, Math.round((Math.max(0, balancePoints) / threshold) * 100)) : 100;
-
-  const handleWithdraw = () => {
-    const result = ReferralService.requestWithdrawal(agentCode);
-    setNotice(
-      result.ok
-        ? `Withdrawal of ${formatINR(result.request.points * PAISE_PER_POINT)} requested. Buy N Build will process it to your registered bank account.`
-        : result.reason === 'below_threshold'
-          ? `You need ${formatINR((result.thresholdPoints - result.balancePoints) * PAISE_PER_POINT)} more before you can withdraw.`
-          : REJECTION_COPY[result.reason],
-    );
-    setRefreshKey((k) => k + 1);
+  const handleWithdraw = async () => {
+    setIsWorking(true);
+    setNotice(null);
+    try {
+      const request = await requestWithdrawal();
+      setNotice(
+        `Withdrawal of ${formatINR(request.points * PAISE_PER_POINT)} requested. Buy N Build will process it to your registered bank account.`,
+      );
+      // Re-read rather than adjusting locally: the ledger is the source of
+      // truth, and guessing the new balance here is how the two drift apart.
+      await load();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Could not request your withdrawal.');
+    } finally {
+      setIsWorking(false);
+    }
   };
 
   const handleCopy = () => {
-    void navigator.clipboard?.writeText(agentCode);
+    if (!summary) return;
+    void navigator.clipboard?.writeText(summary.agentCode);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2000);
   };
 
+  if (loadError) {
+    return (
+      <AgentWorkspaceShell title="Referral Earnings" showAddPropertyButton={false}>
+        <div
+          role="alert"
+          className="p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
+          data-testid="earnings-error"
+        >
+          {loadError}
+          <Button variant="outline" size="sm" onClick={() => void load()} className="ml-3 text-xs">
+            Try again
+          </Button>
+        </div>
+      </AgentWorkspaceShell>
+    );
+  }
+
+  if (!summary) {
+    return (
+      <AgentWorkspaceShell title="Referral Earnings" showAddPropertyButton={false}>
+        <div role="status" className="py-16 text-center text-sm font-bold text-slate-500">
+          Loading your earnings…
+        </div>
+      </AgentWorkspaceShell>
+    );
+  }
+
+  const progressPct =
+    summary.withdrawalThresholdPoints > 0
+      ? Math.min(
+          100,
+          Math.round(
+            (Math.max(0, summary.balancePoints) / summary.withdrawalThresholdPoints) * 100,
+          ),
+        )
+      : 100;
+
+  const shortfall = summary.withdrawalThresholdPoints - summary.balancePoints;
+
   return (
     <AgentWorkspaceShell title="Referral Earnings" showAddPropertyButton={false}>
-      <div key={refreshKey} className="space-y-6" data-testid="agent-earnings-page">
-        {/* Referral code */}
+      <div className="space-y-6" data-testid="agent-earnings-page">
         <section className="bg-slate-900 text-white rounded-2xl p-6 border border-slate-800">
           <p className="text-[10px] font-black uppercase tracking-wider text-amber-400">
             Your referral code
@@ -68,7 +122,7 @@ export function AgentEarningsPage() {
               data-testid="agent-referral-code"
               className="font-heading font-black text-2xl tracking-wide"
             >
-              {agentCode}
+              {summary.agentCode}
             </span>
             <Button
               variant="outline"
@@ -80,13 +134,14 @@ export function AgentEarningsPage() {
             </Button>
           </div>
           <p className="text-xs text-slate-400 mt-3 max-w-2xl leading-relaxed">
-            Share this with anyone listing a property or service. You earn{' '}
+            Share this with anyone listing a property or service. They enter it while posting, and
+            you earn{' '}
             <strong className="text-white">
               {POINTS_PER_APPROVED_LISTING} points (
               {formatINR(POINTS_PER_APPROVED_LISTING * PAISE_PER_POINT)})
             </strong>{' '}
-            for every listing of theirs that is approved — per listing, not per person. Points are
-            credited on approval, not on submission.
+            for every listing of theirs we approve — per listing, not per person. Your own listings
+            do not earn, and points are credited on approval rather than submission.
           </p>
         </section>
 
@@ -99,7 +154,6 @@ export function AgentEarningsPage() {
           </div>
         )}
 
-        {/* Balance */}
         <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="bg-white rounded-2xl border border-slate-200 p-5">
             <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
@@ -107,13 +161,13 @@ export function AgentEarningsPage() {
             </p>
             <p
               data-testid="balance-amount"
-              className={`font-heading font-black text-3xl mt-1 ${
-                balancePoints < 0 ? 'text-rose-700' : 'text-slate-900'
-              }`}
+              className="font-heading font-black text-3xl mt-1 text-slate-900"
             >
-              {formatINR(balancePoints * PAISE_PER_POINT)}
+              {formatINR(summary.balancePoints * PAISE_PER_POINT)}
             </p>
-            <p className="text-xs text-slate-500 font-semibold mt-1">{balancePoints} points</p>
+            <p className="text-xs text-slate-500 font-semibold mt-1">
+              {summary.balancePoints} points
+            </p>
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200 p-5">
@@ -121,10 +175,10 @@ export function AgentEarningsPage() {
               Lifetime earned
             </p>
             <p className="font-heading font-black text-3xl text-slate-900 mt-1">
-              {formatINR(lifetimePoints * PAISE_PER_POINT)}
+              {formatINR(summary.lifetimeEarnedPoints * PAISE_PER_POINT)}
             </p>
             <p className="text-xs text-slate-500 font-semibold mt-1">
-              {lifetimePoints / POINTS_PER_APPROVED_LISTING} approved referrals
+              {summary.approvedListings} approved listings
             </p>
           </div>
 
@@ -133,7 +187,7 @@ export function AgentEarningsPage() {
               Withdrawal threshold
             </p>
             <p className="font-heading font-black text-3xl text-slate-900 mt-1">
-              {formatINR(threshold * PAISE_PER_POINT)}
+              {formatINR(summary.withdrawalThresholdPoints * PAISE_PER_POINT)}
             </p>
             <div className="mt-2 h-2 bg-slate-100 rounded-full overflow-hidden">
               <div
@@ -144,42 +198,38 @@ export function AgentEarningsPage() {
           </div>
         </section>
 
-        {/* Withdraw */}
         <section className="bg-white rounded-2xl border border-slate-200 p-6">
           <h2 className="font-heading font-black text-lg text-slate-900">Withdraw</h2>
-          {gate.ok ? (
-            <p className="text-xs text-slate-600 font-medium mt-1">
-              You can withdraw {formatINR(balancePoints * PAISE_PER_POINT)} to your registered bank
-              account.
-            </p>
-          ) : (
-            <p className="text-xs text-slate-600 font-medium mt-1">
-              {gate.reason === 'below_threshold'
-                ? `Earn ${formatINR((gate.thresholdPoints - gate.balancePoints) * PAISE_PER_POINT)} more to unlock withdrawals.`
-                : REJECTION_COPY[gate.reason]}
-            </p>
-          )}
+          <p className="text-xs text-slate-600 font-medium mt-1">
+            {summary.canWithdraw
+              ? `You can withdraw ${formatINR(summary.balancePoints * PAISE_PER_POINT)} to your registered bank account.`
+              : summary.withdrawalBlockedReason === 'below_threshold'
+                ? `Earn ${formatINR(shortfall * PAISE_PER_POINT)} more to unlock withdrawals.`
+                : (summary.withdrawalBlockedReason &&
+                    BLOCKED_COPY[summary.withdrawalBlockedReason]) ||
+                  'Withdrawals are unavailable right now.'}
+          </p>
           <Button
             variant="primary"
             size="md"
-            disabled={!gate.ok}
-            onClick={handleWithdraw}
-            className="mt-4 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs px-6 rounded-xl border-none"
+            disabled={!summary.canWithdraw || isWorking}
+            isLoading={isWorking}
+            onClick={() => void handleWithdraw()}
+            className="mt-4 bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-6 rounded-xl border-none"
           >
             Request withdrawal
           </Button>
         </section>
 
-        {/* Ledger */}
         <section className="bg-white rounded-2xl border border-slate-200 p-6">
           <h2 className="font-heading font-black text-lg text-slate-900">Points history</h2>
-          {ledger.length === 0 ? (
+          {summary.ledger.length === 0 ? (
             <p className="text-xs text-slate-500 font-medium mt-3">
               No activity yet. Share your code to start earning.
             </p>
           ) : (
             <ul className="mt-3 divide-y divide-slate-100">
-              {ledger.map((entry) => (
+              {summary.ledger.map((entry) => (
                 <li key={entry.id} className="py-3 flex items-center justify-between gap-4">
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-slate-800">{entry.note}</p>
@@ -201,12 +251,11 @@ export function AgentEarningsPage() {
           )}
         </section>
 
-        {/* Withdrawals */}
-        {withdrawals.length > 0 && (
+        {summary.withdrawals.length > 0 && (
           <section className="bg-white rounded-2xl border border-slate-200 p-6">
             <h2 className="font-heading font-black text-lg text-slate-900">Withdrawal requests</h2>
             <ul className="mt-3 divide-y divide-slate-100">
-              {withdrawals.map((w) => (
+              {summary.withdrawals.map((w) => (
                 <li key={w.id} className="py-3 flex items-center justify-between gap-4">
                   <div>
                     <p className="text-xs font-bold text-slate-800">
@@ -237,3 +286,6 @@ export function AgentEarningsPage() {
     </AgentWorkspaceShell>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default AgentEarningsPage;

@@ -18,7 +18,10 @@ export function AgentSubmittedPage() {
   if (!application) return null;
 
   return (
-    <div className="bg-slate-50 min-h-screen py-16 px-4 sm:px-6 lg:px-8 flex justify-center" data-testid="agent-submitted-page">
+    <div
+      className="bg-slate-50 min-h-screen py-16 px-4 sm:px-6 lg:px-8 flex justify-center"
+      data-testid="agent-submitted-page"
+    >
       <div className="max-w-2xl w-full bg-white rounded-3xl border border-slate-200 p-8 sm:p-10 shadow-xl space-y-8 text-center">
         <div className="w-20 h-20 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center text-4xl font-black mx-auto shadow-sm">
           🎉
@@ -40,11 +43,17 @@ export function AgentSubmittedPage() {
         <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 text-left space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
             <div>
-              <span className="text-[10px] font-bold uppercase text-slate-400 block">REFERENCE NUMBER</span>
-              <span className="text-base font-black text-slate-900 font-mono">{application.referenceNumber}</span>
+              <span className="text-[10px] font-bold uppercase text-slate-400 block">
+                REFERENCE NUMBER
+              </span>
+              <span className="text-base font-black text-slate-900 font-mono">
+                {application.referenceNumber}
+              </span>
             </div>
             <div>
-              <span className="text-[10px] font-bold uppercase text-slate-400 block">SUBMISSION DATE</span>
+              <span className="text-[10px] font-bold uppercase text-slate-400 block">
+                SUBMISSION DATE
+              </span>
               <span className="text-xs font-bold text-slate-800">
                 {application.submittedAt
                   ? new Date(application.submittedAt).toLocaleDateString([], {
@@ -64,17 +73,17 @@ export function AgentSubmittedPage() {
             </div>
             <div>
               <span className="text-slate-500 block">Agent Category:</span>
-              <strong className="text-slate-900 capitalize">{application.agentType.replace(/_/g, ' ')}</strong>
+              <strong className="text-slate-900 capitalize">
+                {application.agentType.replace(/_/g, ' ')}
+              </strong>
             </div>
             <div>
               <span className="text-slate-500 block">Operating City:</span>
               <strong className="text-slate-900">{application.professional.primaryCity}</strong>
             </div>
             <div>
-              <span className="text-slate-500 block">RERA Registration:</span>
-              <strong className="text-slate-900 font-mono">
-                {application.reraAgency.reraRegistrationNumber || 'Submitted'}
-              </strong>
+              <span className="text-slate-500 block">Application Status:</span>
+              <strong className="text-slate-900 capitalize">{application.status}</strong>
             </div>
           </div>
         </div>
@@ -87,15 +96,21 @@ export function AgentSubmittedPage() {
           <ul className="space-y-2 text-xs font-semibold text-slate-700">
             <li className="flex items-start gap-2">
               <span className="text-emerald-700 font-bold">1.</span>
-              <span>Our compliance desk verifies uploaded Aadhaar, PAN, and State RERA certificates.</span>
+              <span>
+                Our compliance desk verifies uploaded identity and authorization documents.
+              </span>
             </li>
             <li className="flex items-start gap-2">
               <span className="text-emerald-700 font-bold">2.</span>
-              <span>If additional details are required, you will receive an SMS and email notification.</span>
+              <span>
+                If additional details are required, you will receive an SMS and email notification.
+              </span>
             </li>
             <li className="flex items-start gap-2">
               <span className="text-emerald-700 font-bold">3.</span>
-              <span>Upon approval, your Agent profile &amp; property listing access will be unlocked.</span>
+              <span>
+                Upon approval, your Agent profile &amp; property listing access will be unlocked.
+              </span>
             </li>
           </ul>
         </div>
@@ -106,7 +121,7 @@ export function AgentSubmittedPage() {
             type="button"
             variant="primary"
             onClick={() => navigate('/agent/application-status')}
-            className="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-slate-950 font-black px-6 py-3 rounded-xl text-xs shadow-md cursor-pointer"
+            className="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-brand-ink font-black px-6 py-3 rounded-xl text-xs shadow-md cursor-pointer"
           >
             View Application Status →
           </Button>
@@ -131,3 +146,6 @@ export function AgentSubmittedPage() {
     </div>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default AgentSubmittedPage;

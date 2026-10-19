@@ -1,5 +1,5 @@
 import { describe, test, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { PropertySponsoredBanner } from '../features/properties/components/PropertySponsoredBanner';
 import { PropertySidebarAd } from '../features/properties/components/PropertySidebarAd';
@@ -7,9 +7,43 @@ import { PropertiesPage } from '../features/properties/PropertiesPage';
 import { AuthPage } from '../features/auth/AuthPage';
 import {
   PROPERTY_SPONSORED_BANNERS,
+  PROPERTY_SPONSORED_LISTINGS,
   PROPERTY_SIDEBAR_ADS,
 } from '../features/properties/ads/propertyAdFixtures';
 import type { PropertyAdCampaign } from '../features/properties/ads/types';
+
+/**
+ * The page now renders listings from the server rather than from two
+ * hand-written cards, so these use a stubbed search. The rules being checked
+ * are unchanged: an ad may sit alongside the results but must never outrank or
+ * reorder them.
+ */
+vi.mock('../features/properties/listings.search', () => ({ searchListings: vi.fn() }));
+
+const listing = (id: string, title: string) => ({
+  id, listingCode: `PROP-2026-${id}`, title, description: '',
+  purpose: 'sale' as const, propertyType: 'apartment' as const,
+  localityPublic: 'Gokul Road', city: 'Hubballi', state: 'Karnataka', pincode: '580030',
+  bedrooms: 3, bathrooms: 2, builtUpAreaSqft: 1450,
+  salePricePaise: 7500000000, monthlyRentPaise: null, isVerified: true, isAvailable: true,
+  coverImageUrl: null, publishedAt: '2026-08-17T12:00:00.000Z',
+});
+
+const ORGANIC = [listing('000001', 'First organic listing'), listing('000002', 'Second organic listing')];
+
+async function renderPageWithResults() {
+  const { searchListings } = await import('../features/properties/listings.search');
+  vi.mocked(searchListings).mockResolvedValue({ items: ORGANIC, total: ORGANIC.length });
+  render(
+    <MemoryRouter initialEntries={['/properties']}>
+      <PropertiesPage />
+    </MemoryRouter>,
+  );
+  return screen.findByText('First organic listing');
+}
+
+/** The results, by their heading — the page sits inside the layout's <main>. */
+const resultsRegion = () => screen.getByRole('region', { name: /^Properties (for sale|to rent) in/ });
 
 describe('Properties Advertising System', () => {
   test('1. Sponsored banner appears on Properties page after Quick Filters', () => {
@@ -27,43 +61,51 @@ describe('Properties Advertising System', () => {
     expect(screen.getByText(activeBanner!.advertiserName)).toBeInTheDocument();
   });
 
-  test('2. Every advertisement has an accessible "Sponsored" or "Ad" disclosure', () => {
-    const activeBanner = PROPERTY_SPONSORED_BANNERS.find((b) => b.active)!;
-    const activeSidebar = PROPERTY_SIDEBAR_ADS.find((b) => b.active)!;
+  test('2. A paid advertisement says it is sponsored; our own promo says it is ours', () => {
+    const paid: PropertyAdCampaign = {
+      id: 'paid',
+      placement: 'results-banner',
+      advertiserName: 'A Real Developer',
+      disclosureLabel: 'Sponsored',
+      headline: 'Paid headline',
+      destination: '/properties',
+      active: true,
+    };
+    const ours = PROPERTY_SPONSORED_BANNERS.find((b) => b.active)!;
 
     render(
       <MemoryRouter>
-        <PropertySponsoredBanner campaign={activeBanner} />
-        <PropertySidebarAd campaign={activeSidebar} />
+        <PropertySponsoredBanner campaign={paid} />
+        <PropertySponsoredBanner campaign={ours} />
+        <PropertySidebarAd campaign={{ ...paid, id: 'side', placement: 'sidebar', disclosureLabel: 'Ad' }} />
       </MemoryRouter>,
     );
 
-    const bannerRegion = screen.getByRole('region', {
-      name: new RegExp(
-        `Sponsored property project advertisement by ${activeBanner.advertiserName}`,
-        'i',
-      ),
-    });
-    expect(bannerRegion).toBeInTheDocument();
-
-    const sidebarRegion = screen.getByRole('region', {
-      name: new RegExp(`Advertisement: ${activeSidebar.advertiserName}`, 'i'),
-    });
-    expect(sidebarRegion).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Sponsored by A Real Developer' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'From Buy N Build' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Advertisement: A Real Developer' })).toBeInTheDocument();
   });
 
-  test('3 & 4. Redesigned recommendations use existing records in source order', () => {
-    render(
-      <MemoryRouter initialEntries={['/properties']}>
-        <PropertiesPage />
-      </MemoryRouter>,
+  test('3. No sponsored listing is mixed into the results while none is sold', async () => {
+    expect(PROPERTY_SPONSORED_LISTINGS).toEqual([]);
+    await renderPageWithResults();
+
+    // Every level-3 heading in the results is a card; the first must be a real listing.
+    const headings = within(resultsRegion()).getAllByRole('heading', { level: 3 });
+    expect(headings[0]?.textContent).toContain('First organic listing');
+    expect(screen.queryByText(/Sponsored Listing/i)).not.toBeInTheDocument();
+  });
+
+  test('4. Organic listings keep the order the server returned', async () => {
+    await renderPageWithResults();
+
+    const titles = within(resultsRegion())
+      .getAllByRole('heading', { level: 3 })
+      .map((heading) => heading.textContent ?? '');
+
+    expect(titles.indexOf('First organic listing')).toBeLessThan(
+      titles.indexOf('Second organic listing'),
     );
-    const cards = screen.getAllByRole('article');
-    expect(cards).toHaveLength(4);
-    expect(cards[0]).toHaveTextContent('3 BHK Independent Luxury Villa');
-    expect(cards[1]).toHaveTextContent('Modern 2 BHK Gated Community Apartment');
-    expect(screen.getByText(/Demo inventory/)).toBeInTheDocument();
-    expect(screen.queryByText(/Exclusive pre-launch prices/)).not.toBeInTheDocument();
   });
 
   test('5. Inactive campaigns do not render', () => {
@@ -88,14 +130,13 @@ describe('Properties Advertising System', () => {
     expect(screen.queryByText('Should Never Render')).not.toBeInTheDocument();
   });
 
-  test('6 & 7. Unverified sample advertising claims are not published on the redesigned page', () => {
-    render(
-      <MemoryRouter initialEntries={['/properties']}>
-        <PropertiesPage />
-      </MemoryRouter>,
-    );
+  test('6 & 7. No sidebar ad and no invented market data beside the results', async () => {
+    expect(PROPERTY_SIDEBAR_ADS).toEqual([]);
+    await renderPageWithResults();
+
     expect(screen.queryByTestId('property-sidebar-ad')).not.toBeInTheDocument();
-    expect(screen.queryByText(/8.35%/)).not.toBeInTheDocument();
+    // The sidebar used to show Hyderabad price trends on every city's page.
+    expect(screen.queryByText(/HITEC City|Gachibowli|Price Trends|8\.35%/)).not.toBeInTheDocument();
   });
 
   test('8. Advertisement links are keyboard accessible', () => {
@@ -123,15 +164,18 @@ describe('Properties Advertising System', () => {
     expect(authContainer.querySelector('[data-testid="property-sidebar-ad"]')).toBeNull();
   });
 
-  test('10. No API or external tracking request is introduced', () => {
+  test('10. Advertising introduces no third-party request', async () => {
+    // The page does call our own search endpoint now — that is the point of it.
+    // What must not appear is a request to anyone else: ad networks and
+    // tracking pixels are exactly what this guards.
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
-    render(
-      <MemoryRouter initialEntries={['/properties']}>
-        <PropertiesPage />
-      </MemoryRouter>,
-    );
+    await renderPageWithResults();
 
-    expect(fetchSpy).not.toHaveBeenCalled();
+    const hosts = fetchSpy.mock.calls
+      .map(([input]) => String(input))
+      .filter((url) => /^https?:\/\//.test(url));
+
+    expect(hosts).toEqual([]);
     fetchSpy.mockRestore();
   });
 });

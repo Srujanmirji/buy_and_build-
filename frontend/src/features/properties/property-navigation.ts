@@ -16,7 +16,18 @@ export const BUYER_CATEGORIES = [
   'Articles & News',
 ];
 
-export function navigationContent(section: string, category: string, city: string) {
+interface NavLink {
+  label: string;
+  href: string;
+}
+
+interface NavContent {
+  title: string;
+  links: NavLink[];
+  popular: NavLink[];
+}
+
+export function navigationContent(section: string, category: string, city: string): NavContent {
   const search = (label: string, values: Record<string, string> = {}) => ({
     label,
     href: propertyUrl(city, values),
@@ -24,7 +35,7 @@ export function navigationContent(section: string, category: string, city: strin
   const link = (label: string, href: string) => ({ label, href });
   const guides = [
     link('Locality guides', propertyUrl(city) + '#localities'),
-    link('Property guides', propertyUrl(city) + '#insights'),
+    link('Browse by city and locality', '/properties/in'),
     link('Legal information', '/terms'),
     link('Help with property listings', '/support'),
   ];
@@ -63,18 +74,15 @@ export function navigationContent(section: string, category: string, city: strin
     return {
       title: `Homes to rent in ${city}`,
       links: [
-        search('Rent Apartments', { intent: 'rent', category: 'Apartment' }),
-        search('Independent Houses', { intent: 'rent', category: 'Villa' }),
-        search('Furnished Homes', { intent: 'rent', furnished: '1' }),
-        link(
-          'Popular Rental Locations',
-          '/properties?' + new URLSearchParams({ city, intent: 'rent' }) + '#localities',
-        ),
+        search('Rent Apartments', { tab: 'rent', type: 'apartment' }),
+        search('Independent Houses', { tab: 'rent', type: 'villa' }),
+        search('Furnished Homes', { tab: 'rent', furnishing: 'fully_furnished' }),
+        search('Available now', { tab: 'rent', available: 'now' }),
       ],
       popular: [
-        search(`Rental properties in ${city}`, { intent: 'rent' }),
-        search(`Owner-listed rentals in ${city}`, { intent: 'rent', owner: '1' }),
-        search(`Verified rentals in ${city}`, { intent: 'rent', verified: '1' }),
+        search(`Rental properties in ${city}`, { tab: 'rent' }),
+        search(`Owner-listed rentals in ${city}`, { tab: 'rent', owner: '1' }),
+        search(`Verified rentals in ${city}`, { tab: 'rent', verified: '1' }),
       ],
     };
   if (category === 'Popular Areas')
@@ -83,6 +91,7 @@ export function navigationContent(section: string, category: string, city: strin
       links: [
         link(`Localities in ${city}`, propertyUrl(city) + '#localities'),
         link('Explore Indian cities', '/properties#cities'),
+        link('Browse by city and locality', '/properties/in'),
       ],
       popular: [
         search(`Property in ${city}`),
@@ -91,17 +100,14 @@ export function navigationContent(section: string, category: string, city: strin
     };
   const categoryLinks =
     category === 'Land / Plot'
-      ? [search('Residential Plots', { intent: 'plots' })]
+      ? [search('Residential Plots', { tab: 'plots' })]
       : category === 'Commercial'
-        ? [
-            search('Buy Commercial Property', { intent: 'buy', category: 'Commercial' }),
-            search('Rent Commercial Property', { intent: 'rent', category: 'Commercial' }),
-          ]
+        ? [search('Buy Commercial Property', { tab: 'commercial' })]
         : [
-            search('Flats / Apartments', { category: 'Apartment' }),
-            search('Independent Houses / Villas', { category: 'Villa' }),
-            search('Residential Plots', { intent: 'plots' }),
-            search('Commercial Property', { intent: 'commercial' }),
+            search('Flats / Apartments', { type: 'apartment' }),
+            search('Independent Houses / Villas', { type: 'villa' }),
+            search('Residential Plots', { tab: 'plots' }),
+            search('Commercial Property', { tab: 'commercial' }),
           ];
   return {
     title: `Property types in ${city}`,
@@ -109,10 +115,10 @@ export function navigationContent(section: string, category: string, city: strin
     popular: [
       search(`Property in ${city}`),
       search(`Verified properties in ${city}`, { verified: '1' }),
-      search(`New residential projects in ${city}`, { intent: 'projects' }),
       search(`Ready-to-move homes in ${city}`, { possession: 'ready' }),
-      search(`Luxury residences in ${city}`, { budget: 'above-5cr' }),
-      search(`Affordable homes in ${city}`, { budget: 'under-50l' }),
+      search(`Under-construction homes in ${city}`, { possession: 'under_construction' }),
+      search(`Homes above ₹2.5 Cr in ${city}`, { budget: '2.5cr-plus' }),
+      search(`Homes under ₹50 Lac in ${city}`, { budget: 'under-50l' }),
       search(`Owner-listed properties in ${city}`, { owner: '1' }),
     ],
   };

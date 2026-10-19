@@ -5,3 +5,32 @@ packages:
   - 'packages/*'
 allowBuilds:
   esbuild: true
+  # A native resolver pulled in by eslint-config-expo. It needs its build step
+  # or eslint cannot resolve imports in the app package.
+  unrs-resolver: true
+
+# Metro, React Native's bundler, resolves modules by walking node_modules
+# directories and does not follow pnpm's isolated layout. Verified rather than
+# assumed: with the default linker, `expo export` dies on
+# `Cannot find module react-native/rn-get-polyfills` — a file that is installed
+# but not reachable by the path Metro expects.
+#
+# The setting is per-install, so it applies to the whole workspace. The
+# frontend and backend do not care about the layout; both were re-tested after
+# the change.
+#
+# pnpm 11 reads this here, not from .npmrc.
+nodeLinker: hoisted
+
+# One React, because nodeLinker: hoisted gives the workspace a single copy.
+#
+# Expo SDK 57 pins react 19.2.3. The frontend's `react-dom: ^19.0.0` resolved
+# to 19.2.8, and a react/react-dom mismatch is not a warning — it is 235
+# frontend tests failing on
+# `Cannot read properties of null (reading 'useSyncExternalStore')`.
+#
+# Pinned together so the app and the website cannot drift apart again. Raise
+# both at once, and only to a pair Expo supports.
+overrides:
+  react: 19.2.3
+  react-dom: 19.2.3

@@ -1,72 +1,103 @@
 import { Link } from 'react-router';
-import type { PropertyListing } from '../types';
-import { formatArea, formatINR } from '../../../lib/formatters';
+import type { PublicListing } from '@buybuild/contracts/types';
+import { availabilityLabel, estimateEmi } from '../../../lib/emi';
+import { formatArea, formatINR, formatPropertyPrice } from '../../../lib/formatters';
 import { PropertyIcon } from './PropertyIcon';
 
-const images = {
-  Villa: '/hd_architectural_villa.jpg',
-  Apartment: '/prestige_high_fields.jpg',
-  Plot: '/hero_house_bg.jpg',
-  Commercial: '/commercial_office_space.jpg',
+/**
+ * One listing on the marketplace, from the server.
+ *
+ * A buyer and a tenant ask different questions, so the card answers each. A
+ * sale is weighed by its rate and what it costs a month to own; a rental by
+ * what it costs to move in and when.
+ */
+interface PropertyCardProps {
+  listing: PublicListing;
+}
+
+const FURNISHING_LABEL: Record<string, string> = {
+  unfurnished: 'Unfurnished',
+  semi_furnished: 'Semi-furnished',
+  fully_furnished: 'Furnished',
 };
 
-export function PropertyCard({
-  property,
-  href,
-  saved,
-  onSave,
-}: {
-  property: PropertyListing;
-  href: string;
-  saved: boolean;
-  onSave: () => void;
-}) {
+export function PropertyCard({ listing }: PropertyCardProps) {
+  const href = `/properties/${listing.listingCode}`;
+  const isSale = listing.purpose === 'sale';
+  const pricePaise = isSale ? listing.salePricePaise : listing.monthlyRentPaise;
+  const perSqft =
+    isSale && listing.builtUpAreaSqft && pricePaise
+      ? Math.round(pricePaise / 100 / listing.builtUpAreaSqft)
+      : null;
+  const emi = isSale ? estimateEmi(pricePaise, listing.propertyType) : null;
+  const available = isSale ? null : availabilityLabel(listing.availableFrom);
+  const furnishing = listing.furnishing ? FURNISHING_LABEL[listing.furnishing] : undefined;
+
   return (
     <article className="property-card">
       <div className="property-card-photo">
         <Link to={href} tabIndex={-1} aria-hidden="true">
-          <img src={images[property.category]} alt="" loading="lazy" />
+          {listing.coverImageUrl ? (
+            <img src={listing.coverImageUrl} alt="" loading="lazy" />
+          ) : (
+            // A listing with no photo yet still belongs on the page — but not
+            // behind a stock photo that pretends to be it.
+            <span className="property-card-placeholder">
+              <PropertyIcon name={isSale ? 'home' : 'key'} />
+              No photo yet
+            </span>
+          )}
         </Link>
-        <span className="property-card-status">For {property.propertyType.toLowerCase()}</span>
-        <button
-          className="property-save-button"
-          type="button"
-          aria-label={`${saved ? 'Unsave' : 'Save'} ${property.title}`}
-          aria-pressed={saved}
-          onClick={onSave}
-        >
-          <PropertyIcon name="heart" />
-        </button>
-        <small>Illustrative image</small>
+        <span className="property-card-status">For {isSale ? 'sale' : 'rent'}</span>
       </div>
       <div className="property-card-body">
         <strong className="property-price">
-          {formatINR(property.pricePaise)}
-          {property.propertyType === 'Rent' && <small> / month</small>}
+          {pricePaise ? formatPropertyPrice(pricePaise) : 'Price on request'}
+          {!isSale && pricePaise ? <small>/month</small> : null}
         </strong>
+        <span className="property-card-costs">
+          {perSqft !== null && <span>₹{perSqft.toLocaleString('en-IN')} / sq.ft</span>}
+          {/* "Est." here, the assumptions on the listing page: arithmetic, not a lender's offer. */}
+          {emi && <span>Est. EMI {formatINR(emi.emiPaise)}/mo</span>}
+          {!isSale && listing.securityDepositPaise ? (
+            <span>Deposit {formatPropertyPrice(listing.securityDepositPaise)}</span>
+          ) : null}
+        </span>
         <h3>
-          <Link to={href}>{property.title}</Link>
+          <Link to={href}>{listing.title}</Link>
         </h3>
         <p>
           <PropertyIcon name="pin" />
-          {property.locality}, {property.city}
+          {listing.localityPublic}, {listing.city}
         </p>
         <div className="property-card-specs">
-          <span>
-            <PropertyIcon name="area" />
-            {formatArea(property.areaSqft)}
-          </span>
-          {property.bedrooms && (
+          {/* A tenant weighs rooms and furnishing; area would invite rent per square foot. */}
+          {isSale && listing.builtUpAreaSqft ? (
+            <span>
+              <PropertyIcon name="area" />
+              {formatArea(listing.builtUpAreaSqft)}
+            </span>
+          ) : null}
+          {listing.bedrooms != null && (
             <span>
               <PropertyIcon name="bed" />
-              {property.bedrooms} BHK
+              {listing.bedrooms} BHK
+            </span>
+          )}
+          {!isSale && furnishing && <span>{furnishing}</span>}
+          {available && (
+            <span>
+              <PropertyIcon name="clock" />
+              {available}
             </span>
           )}
         </div>
-        <div className="property-card-verification">
-          <PropertyIcon name={property.isVerified ? 'shield' : 'user'} />
-          {property.isVerified ? 'Sample verified listing' : `${property.ownerType} listing`}
-        </div>
+        {listing.isVerified && (
+          <div className="property-card-verification">
+            <PropertyIcon name="shield" />
+            Verified listing
+          </div>
+        )}
       </div>
     </article>
   );

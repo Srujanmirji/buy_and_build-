@@ -1,58 +1,28 @@
 import type { HomepageAdCampaign } from '../ads/types';
-import { Badge } from '@buybuild/ui/Badge';
-import { Button } from '@buybuild/ui/Button';
+import { MarketplaceIcon } from './MarketplaceIcon';
 
-interface HomepageHomeLoanAdProps {
-  campaign?: HomepageAdCampaign;
-}
-
-export function HomepageHomeLoanAd({ campaign }: HomepageHomeLoanAdProps) {
+export function HomepageHomeLoanAd({ campaign }: { campaign?: HomepageAdCampaign }) {
   if (!campaign || !campaign.active) return null;
-
   return (
     <section
-      role="region"
       aria-label={`Home Loan Advertisement by ${campaign.advertiserName}`}
-      className="my-6 bg-gradient-to-r from-[#053A35] via-teal-900 to-[#032924] rounded-2xl p-6 text-white shadow-sm border border-emerald-950"
+      className="marketplace-promo"
       data-testid="homepage-home-loan-ad"
     >
-      <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-        <div className="space-y-2 text-left flex-1">
-          <div className="flex items-center gap-2">
-            <Badge
-              variant="secondary"
-              shape="pill"
-              className="bg-amber-400 text-slate-950 text-[9px] uppercase font-black"
-            >
-              {campaign.disclosureLabel}
-            </Badge>
-            <span className="text-xs font-bold text-emerald-200">{campaign.advertiserName}</span>
-          </div>
-
-          <h4 className="font-heading font-black text-lg md:text-xl text-white leading-snug">
-            {campaign.headline}
-          </h4>
-
-          {campaign.supportingText && (
-            <p className="text-xs md:text-sm text-emerald-100/80 font-medium max-w-2xl leading-relaxed">
-              {campaign.supportingText}
-            </p>
-          )}
-        </div>
-
-        <a
-          href={campaign.destination}
-          className="w-full md:w-auto no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-amber-400"
-        >
-          <Button
-            variant="primary"
-            size="sm"
-            className="w-full md:w-auto bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs px-6 py-3 border-none"
-          >
-            {campaign.ctaLabel || 'Learn More'} →
-          </Button>
-        </a>
+      <div className="marketplace-promo-illustration" aria-hidden="true">
+        <MarketplaceIcon name="home" />
       </div>
+      <div className="marketplace-promo-copy">
+        <p className="marketplace-promo-label">
+          <span>{campaign.disclosureLabel}</span> · {campaign.advertiserName}
+        </p>
+        <h2>{campaign.headline}</h2>
+        {campaign.supportingText && <p>{campaign.supportingText}</p>}
+      </div>
+      <a href={campaign.destination} className="marketplace-button">
+        {campaign.ctaLabel || 'Learn More'}
+        <MarketplaceIcon name="arrow" />
+      </a>
     </section>
   );
 }

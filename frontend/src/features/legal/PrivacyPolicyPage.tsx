@@ -9,3 +9,6 @@ export function PrivacyPolicyPage() {
 
   return <LegalDocumentLayout document={PRIVACY_POLICY} />;
 }
+
+// Route module: the framework renders the default export for this path.
+export default PrivacyPolicyPage;

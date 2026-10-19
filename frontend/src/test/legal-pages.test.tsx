@@ -2,10 +2,10 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
-import { router } from '../routes/router';
+import { appRoutes } from './appRouter';
 
 function renderAt(path: string) {
-  const memoryRouter = createMemoryRouter(router.routes, { initialEntries: [path] });
+  const memoryRouter = createMemoryRouter(appRoutes, { initialEntries: [path] });
   return render(<RouterProvider router={memoryRouter} />);
 }
 
@@ -122,27 +122,24 @@ describe('Legal, About & Contact pages', () => {
   it('reaches every legal and company page from the footer on any route', () => {
     renderAt('/');
 
-    const legalNav = screen.getByRole('navigation', { name: 'Legal and company' });
+    const footer = screen.getByRole('contentinfo');
     const expected: [string, string][] = [
-      ['About Us', '/about'],
+      ['About', '/about'],
       ['Contact', '/contact'],
-      ['Support', '/support'],
-      ['Privacy Policy', '/privacy'],
-      ['Terms of Service', '/terms'],
+      ['Help and support', '/support'],
+      ['Privacy', '/privacy'],
+      ['Terms', '/terms'],
     ];
 
     for (const [name, href] of expected) {
-      expect(within(legalNav).getByRole('link', { name })).toHaveAttribute('href', href);
+      expect(within(footer).getByRole('link', { name })).toHaveAttribute('href', href);
     }
   });
 
   it('never points the footer privacy link at the account page', () => {
     renderAt('/');
 
-    const legalNav = screen.getByRole('navigation', { name: 'Legal and company' });
-    expect(within(legalNav).getByRole('link', { name: 'Privacy Policy' })).not.toHaveAttribute(
-      'href',
-      '/account',
-    );
+    const legalNav = screen.getByRole('navigation', { name: 'Legal' });
+    expect(within(legalNav).getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
   });
 });

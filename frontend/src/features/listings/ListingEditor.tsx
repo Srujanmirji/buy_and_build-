@@ -1,0 +1,274 @@
+import { useState } from 'react';
+import type { Listing, UpdateListingRequest } from '@buybuild/contracts/types';
+
+type PropertyType = NonNullable<UpdateListingRequest['propertyType']>;
+import { Button } from '@buybuild/ui/Button';
+import { Input } from '@buybuild/ui/Input';
+import { ListingDocuments } from './ListingDocuments';
+import { setListingAvailability, updateListing } from './listings.api';
+
+/**
+ * What a poster can do to their own listing after posting it.
+ *
+ * Until now the answer was nothing: a wrong price or a misspelt locality could
+ * only be fixed by posting the property again, and a sold flat stayed in search
+ * until an admin took it down.
+ *
+ * The form covers the fields this page already knows. Bedrooms, areas and
+ * amenities are editable through the API but are not loaded here — reading a
+ * listing back in full is its own endpoint, and not one this page has.
+ */
+interface ListingEditorProps {
+  listing: Listing;
+  onChanged: (listing: Listing) => void;
+}
+
+const PROPERTY_TYPES: readonly PropertyType[] = [
+  'apartment',
+  'villa',
+  'plot',
+  'commercial_office',
+  'commercial_shop',
+  'warehouse',
+  'industrial',
+  'agricultural',
+];
+
+/** Rupees in the field, integer paise on the wire. */
+function toPaise(rupees: string): number | undefined {
+  const value = Number(rupees);
+  return rupees.trim() !== '' && Number.isFinite(value) && value >= 0
+    ? Math.round(value * 100)
+    : undefined;
+}
+
+function toRupees(paise: number | null | undefined): string {
+  return paise === null || paise === undefined ? '' : String(paise / 100);
+}
+
+export function ListingEditor({ listing, onChanged }: ListingEditorProps) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const isForSale = listing.purpose === 'sale';
+  const isAvailable = listing.status !== 'unavailable';
+  // "Sold" and "rented" are the same state; which word applies comes from the
+  // listing's purpose, not from a second column.
+  const closedWord = isForSale ? 'sold' : 'rented';
+
+  const [form, setForm] = useState({
+    title: listing.title,
+    propertyType: listing.propertyType as PropertyType,
+    localityPublic: listing.localityPublic,
+    city: listing.city,
+    state: listing.state,
+    pincode: listing.pincode ?? '',
+    price: toRupees(isForSale ? listing.salePricePaise : listing.monthlyRentPaise),
+  });
+
+  const change = (field: keyof typeof form) => (value: string) =>
+    setForm((current) => ({ ...current, [field]: value }));
+
+  /** Only what actually changed: an edit should not rewrite untouched fields. */
+  function patchFrom(): UpdateListingRequest {
+    const patch: UpdateListingRequest = {};
+    if (form.title !== listing.title) patch.title = form.title.trim();
+    if (form.propertyType !== listing.propertyType) {
+      patch.propertyType = form.propertyType;
+    }
+    if (form.localityPublic !== listing.localityPublic) {
+      patch.localityPublic = form.localityPublic.trim();
+    }
+    if (form.city !== listing.city) patch.city = form.city.trim();
+    if (form.state !== listing.state) patch.state = form.state.trim();
+    if (form.pincode !== (listing.pincode ?? '')) patch.pincode = form.pincode.trim();
+
+    const paise = toPaise(form.price);
+    const current = isForSale ? listing.salePricePaise : listing.monthlyRentPaise;
+    if (paise !== undefined && paise !== current) {
+      if (isForSale) patch.salePricePaise = paise;
+      else patch.monthlyRentPaise = paise;
+    }
+
+    return patch;
+  }
+
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    const patch = patchFrom();
+
+    if (Object.keys(patch).length === 0) {
+      setIsEditing(false);
+      return;
+    }
+
+    setIsSaving(true);
+    setError('');
+    try {
+      const saved = await updateListing(listing.id, patch);
+      onChanged(saved);
+      setIsEditing(false);
+      setNotice('Saved. Our team looks at edited listings again before they count as reviewed.');
+    } catch (cause: unknown) {
+      setError(cause instanceof Error ? cause.message : 'Could not save your changes.');
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function changeAvailability(next: boolean) {
+    setIsSaving(true);
+    setError('');
+    try {
+      const saved = await setListingAvailability(listing.id, { isAvailable: next });
+      onChanged(saved);
+      setNotice(
+        next
+          ? 'Back on the market, and in search again.'
+          : `Marked ${closedWord}. It has left search; its page stays up and says so.`,
+      );
+    } catch (cause: unknown) {
+      setError(cause instanceof Error ? cause.message : 'Could not change this listing.');
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <div className="pt-3 mt-1 border-t border-slate-100 space-y-3">
+      {!isEditing && (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-xs"
+            onClick={() => {
+              setIsEditing(true);
+              setNotice('');
+            }}
+          >
+            Edit details
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-xs"
+            disabled={isSaving}
+            onClick={() => void changeAvailability(!isAvailable)}
+          >
+            {isAvailable ? `Mark as ${closedWord}` : 'Put back on the market'}
+          </Button>
+        </div>
+      )}
+
+      {notice && (
+        <p role="status" className="text-xs font-bold text-emerald-900">
+          {notice}
+        </p>
+      )}
+
+      {error && (
+        <p role="alert" className="text-xs font-bold text-rose-900">
+          {error}
+        </p>
+      )}
+
+      {isEditing && <ListingDocuments listingId={listing.id} />}
+
+      {isEditing && (
+        <form className="space-y-3" onSubmit={(event) => void save(event)}>
+          <Input
+            label="Title"
+            value={form.title}
+            onChange={(event) => change('title')(event.target.value)}
+            minLength={3}
+            maxLength={200}
+            required
+          />
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input
+              label={isForSale ? 'Asking price (₹)' : 'Monthly rent (₹)'}
+              type="number"
+              min={0}
+              step={1}
+              value={form.price}
+              onChange={(event) => change('price')(event.target.value)}
+            />
+
+            <div className="w-full">
+              <label
+                htmlFor={`property-type-${listing.id}`}
+                className="block text-sm font-semibold text-on-surface mb-1.5"
+              >
+                Property type
+              </label>
+              <select
+                id={`property-type-${listing.id}`}
+                className="h-12 min-h-[44px] w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-3 text-base text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+                value={form.propertyType}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    propertyType: event.target.value as PropertyType,
+                  }))
+                }
+              >
+                {PROPERTY_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {type.replace(/_/g, ' ')}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <Input
+              label="Locality"
+              value={form.localityPublic}
+              onChange={(event) => change('localityPublic')(event.target.value)}
+              required
+            />
+            <Input
+              label="City"
+              value={form.city}
+              onChange={(event) => change('city')(event.target.value)}
+              required
+            />
+            <Input
+              label="State"
+              value={form.state}
+              onChange={(event) => change('state')(event.target.value)}
+              required
+            />
+            <Input
+              label="Pincode"
+              value={form.pincode}
+              onChange={(event) => change('pincode')(event.target.value)}
+              inputMode="numeric"
+              pattern="[1-9][0-9]{5}"
+              helperText="Six digits"
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" variant="primary" size="sm" className="text-xs" disabled={isSaving}>
+              {isSaving ? 'Saving…' : 'Save changes'}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="text-xs"
+              onClick={() => setIsEditing(false)}
+              disabled={isSaving}
+            >
+              Cancel
+            </Button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

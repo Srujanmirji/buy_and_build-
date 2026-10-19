@@ -17,6 +17,7 @@ describe('Task 02 — Reusable UI Primitives', () => {
       const btn = screen.getByRole('button', { name: 'Click Me' });
       expect(btn).toBeInTheDocument();
       expect(btn).toHaveClass('bg-primary-container');
+      expect(btn).toHaveClass('text-on-primary-container');
     });
 
     it('renders loading state when isLoading is true', () => {
@@ -46,7 +47,7 @@ describe('Task 02 — Reusable UI Primitives', () => {
       render(<Badge variant="secondary">Premium</Badge>);
       const badge = screen.getByText('Premium');
       expect(badge).toBeInTheDocument();
-      expect(badge).toHaveClass('bg-secondary-container/20');
+      expect(badge).toHaveClass('bg-amber-50');
     });
   });
 
@@ -54,7 +55,7 @@ describe('Task 02 — Reusable UI Primitives', () => {
     it('renders card container with elevation shadow', () => {
       render(<Card>Card Content</Card>);
       const card = screen.getByText('Card Content');
-      expect(card).toHaveClass('shadow-[0px_4px_20px_rgba(16,29,45,0.05)]');
+      expect(card).toHaveClass('shadow-card');
     });
   });
 

@@ -3,14 +3,21 @@ import { Link } from 'react-router';
 import { PropertyIcon } from './PropertyIcon';
 import { propertyUrl } from '../property-search';
 
-const slides = [
+const slides: Array<{
+  title: string;
+  text: string;
+  image: string;
+  label: string;
+  name: string;
+  search: Record<string, string>;
+}> = [
   {
     title: 'A home for your next chapter.',
     text: 'Discover apartments with room for the life you want to build.',
     image: '/prestige_high_fields.jpg',
     label: 'Explore apartments',
     name: 'Apartment living',
-    category: 'Apartment',
+    search: { type: 'apartment' },
   },
   {
     title: 'More space. More possibility.',
@@ -18,7 +25,7 @@ const slides = [
     image: '/hd_architectural_villa.jpg',
     label: 'Explore independent homes',
     name: 'Independent homes',
-    category: 'Villa',
+    search: { type: 'villa' },
   },
   {
     title: 'Find the space to grow.',
@@ -26,7 +33,7 @@ const slides = [
     image: '/commercial_office_space.jpg',
     label: 'Explore commercial spaces',
     name: 'Commercial spaces',
-    category: 'Commercial',
+    search: { tab: 'commercial' },
   },
 ];
 
@@ -61,12 +68,7 @@ export function PropertyHeroCarousel({ city }: { city: string }) {
             <p>{slide.text}</p>
             <Link
               className="property-hero-explore"
-              to={
-                propertyUrl(city, {
-                  category: slide.category,
-                  intent: slide.category === 'Commercial' ? 'commercial' : 'buy',
-                }) + '#recommendations'
-              }
+              to={propertyUrl(city, slide.search) + '#recommendations'}
             >
               {slide.label}
               <PropertyIcon name="arrow" />

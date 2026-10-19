@@ -16,7 +16,6 @@ export function AgentPropertyPreviewPage() {
   const [listing, setListing] = useState<AgentPropertyListing | null>(null);
   const application = AgentService.loadApplication();
   const agentName = application.account.fullLegalName || 'Real Estate Agent';
-  const reraNum = application.reraAgency?.reraRegistrationNumber || 'Verified Agent';
 
   useEffect(() => {
     document.title = 'Property Listing Preview — Buy N Build';
@@ -35,8 +34,8 @@ export function AgentPropertyPreviewPage() {
         ? formatINR(listing.pricing.salePricePaise)
         : 'Price on Request'
       : listing.pricing.monthlyRentPaise
-      ? `${formatINR(listing.pricing.monthlyRentPaise)}/mo`
-      : 'Rent on Request';
+        ? `${formatINR(listing.pricing.monthlyRentPaise)}/mo`
+        : 'Rent on Request';
 
   const mainPhoto =
     listing.media.photos.find((p) => p.isCover)?.url ||
@@ -46,11 +45,13 @@ export function AgentPropertyPreviewPage() {
   return (
     <div className="min-h-screen bg-slate-50 pb-20" data-testid="agent-property-preview">
       {/* Top Preview Mode Banner */}
-      <div className="bg-amber-500 text-slate-950 px-4 py-3 sticky top-0 z-50 shadow-md">
+      <div className="bg-amber-500 text-brand-ink px-4 py-3 sticky top-0 z-50 shadow-md">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 text-xs font-black">
           <div className="flex items-center gap-2">
             <span className="text-base">👁️</span>
-            <span>PREVIEW MODE — This is a preview of your listing as seen by property buyers.</span>
+            <span>
+              PREVIEW MODE — This is a preview of your listing as seen by property buyers.
+            </span>
           </div>
 
           <div className="flex items-center gap-3">
@@ -77,8 +78,12 @@ export function AgentPropertyPreviewPage() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         {/* Main Photo Gallery */}
         <div className="rounded-3xl overflow-hidden border border-slate-200 shadow-md bg-slate-950 relative">
-          <img src={mainPhoto} alt={listing.basicDetails.title} className="w-full h-[400px] object-cover" />
-          <div className="absolute bottom-4 left-4 bg-slate-900/80 backdrop-blur-xs text-white text-xs font-bold px-3 py-1.5 rounded-xl border border-white/20">
+          <img
+            src={mainPhoto}
+            alt={listing.basicDetails.title}
+            className="w-full h-[400px] object-cover"
+          />
+          <div className="absolute bottom-4 left-4 bg-slate-900/80 backdrop-blur-sm text-white text-xs font-bold px-3 py-1.5 rounded-xl border border-white/20">
             📷 {listing.media.photos.length || 1} Property Photos
           </div>
         </div>
@@ -86,12 +91,15 @@ export function AgentPropertyPreviewPage() {
         {/* Title, Locality & Pricing Row */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-8 space-y-6">
-            <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-3 shadow-xs">
+            <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-3 shadow-sm">
               <div className="flex items-center gap-2">
-                <Badge variant="primary" className="bg-amber-500 text-slate-950 font-black uppercase">
+                <Badge variant="primary" className="bg-amber-500 text-brand-ink font-black uppercase">
                   FOR {listing.purpose.toUpperCase()}
                 </Badge>
-                <Badge variant="neutral" className="bg-slate-100 text-slate-800 font-bold uppercase">
+                <Badge
+                  variant="neutral"
+                  className="bg-slate-100 text-slate-800 font-bold uppercase"
+                >
                   {listing.specifications.propertyType.replace(/_/g, ' ')}
                 </Badge>
               </div>
@@ -103,40 +111,47 @@ export function AgentPropertyPreviewPage() {
               <p className="text-sm font-bold text-slate-600 flex items-center gap-1.5">
                 <span>📍</span>
                 <span>
-                  {listing.location.localityPublic}, {listing.location.city}, {listing.location.state}
+                  {listing.location.localityPublic}, {listing.location.city},{' '}
+                  {listing.location.state}
                 </span>
               </p>
 
-              <div className="pt-2 text-2xl font-black text-emerald-700">
-                {priceFormatted}
-              </div>
+              <div className="pt-2 text-2xl font-black text-emerald-700">{priceFormatted}</div>
             </div>
 
             {/* Property Key Specs */}
-            <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-4 shadow-xs">
+            <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-4 shadow-sm">
               <h3 className="font-heading font-bold text-base text-slate-900">Property Overview</h3>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-medium">
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                   <span className="text-slate-400 block text-[10px] uppercase">BEDROOMS</span>
-                  <strong className="text-slate-900 text-sm font-bold">{listing.specifications.bedrooms || 'N/A'} BHK</strong>
+                  <strong className="text-slate-900 text-sm font-bold">
+                    {listing.specifications.bedrooms || 'N/A'} BHK
+                  </strong>
                 </div>
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                   <span className="text-slate-400 block text-[10px] uppercase">BATHROOMS</span>
-                  <strong className="text-slate-900 text-sm font-bold">{listing.specifications.bathrooms || 'N/A'} Baths</strong>
+                  <strong className="text-slate-900 text-sm font-bold">
+                    {listing.specifications.bathrooms || 'N/A'} Baths
+                  </strong>
                 </div>
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                   <span className="text-slate-400 block text-[10px] uppercase">BUILT-UP AREA</span>
-                  <strong className="text-slate-900 text-sm font-bold">{listing.specifications.builtUpAreaSqft || 'N/A'} Sq.Ft</strong>
+                  <strong className="text-slate-900 text-sm font-bold">
+                    {listing.specifications.builtUpAreaSqft || 'N/A'} Sq.Ft
+                  </strong>
                 </div>
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                   <span className="text-slate-400 block text-[10px] uppercase">FURNISHING</span>
-                  <strong className="text-slate-900 text-sm font-bold capitalize">{listing.specifications.furnishing.replace('_', ' ')}</strong>
+                  <strong className="text-slate-900 text-sm font-bold capitalize">
+                    {listing.specifications.furnishing?.replace('_', ' ') ?? 'Not specified'}
+                  </strong>
                 </div>
               </div>
             </div>
 
             {/* Description */}
-            <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-3 shadow-xs">
+            <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-3 shadow-sm">
               <h3 className="font-heading font-bold text-base text-slate-900">Description</h3>
               <p className="text-xs text-slate-700 font-medium leading-relaxed whitespace-pre-line">
                 {listing.basicDetails.description || 'No description provided.'}
@@ -144,11 +159,16 @@ export function AgentPropertyPreviewPage() {
             </div>
 
             {/* Amenities */}
-            <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-3 shadow-xs">
-              <h3 className="font-heading font-bold text-base text-slate-900">Amenities &amp; Features</h3>
+            <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-3 shadow-sm">
+              <h3 className="font-heading font-bold text-base text-slate-900">
+                Amenities &amp; Features
+              </h3>
               <div className="flex flex-wrap gap-2">
                 {listing.amenities.map((amenity) => (
-                  <span key={amenity} className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold border border-slate-200">
+                  <span
+                    key={amenity}
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold border border-slate-200"
+                  >
                     ✓ {amenity}
                   </span>
                 ))}
@@ -164,8 +184,11 @@ export function AgentPropertyPreviewPage() {
                   LISTED BY VERIFIED AGENT
                 </span>
                 <h4 className="font-heading font-black text-lg text-slate-900">{agentName}</h4>
-                <Badge variant="primary" className="bg-emerald-700 text-white text-[10px] font-bold">
-                  ✓ VERIFIED RERA AGENT ({reraNum})
+                <Badge
+                  variant="primary"
+                  className="bg-emerald-700 text-white text-[10px] font-bold"
+                >
+                  ✓ VERIFIED AGENT
                 </Badge>
               </div>
 
@@ -173,7 +196,7 @@ export function AgentPropertyPreviewPage() {
               <div className="space-y-3 pt-2">
                 <Button
                   variant="primary"
-                  className="w-full bg-amber-500 text-slate-950 font-black py-3 rounded-xl text-xs cursor-pointer shadow-sm"
+                  className="w-full bg-amber-500 text-brand-ink font-black py-3 rounded-xl text-xs cursor-pointer shadow-sm"
                 >
                   📞 Reveal Phone Number
                 </Button>
@@ -201,3 +224,6 @@ export function AgentPropertyPreviewPage() {
     </div>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default AgentPropertyPreviewPage;

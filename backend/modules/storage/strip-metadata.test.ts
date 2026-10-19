@@ -1,0 +1,150 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { stripImageMetadata } from './strip-metadata.js';
+
+/** A marker that stands in for coordinates: if it survives, the address leaks. */
+const SECRET = Buffer.from('GPS 15.3647N 75.1240E', 'latin1');
+
+function segment(marker: number, payload: Buffer): Buffer {
+  const head = Buffer.from([0xff, marker, 0, 0]);
+  head.writeUInt16BE(payload.length + 2, 2);
+  return Buffer.concat([head, payload]);
+}
+
+/** An EXIF APP1 payload with an orientation tag and the secret after it. */
+function exifPayload(orientation: number, littleEndian: boolean): Buffer {
+  const tiff = Buffer.alloc(26);
+  tiff.write(littleEndian ? 'II' : 'MM', 0, 'latin1');
+  const u16 = (value: number, at: number) =>
+    littleEndian ? tiff.writeUInt16LE(value, at) : tiff.writeUInt16BE(value, at);
+  const u32 = (value: number, at: number) =>
+    littleEndian ? tiff.writeUInt32LE(value, at) : tiff.writeUInt32BE(value, at);
+  u16(42, 2);
+  u32(8, 4);
+  u16(1, 8);
+  u16(0x0112, 10);
+  u16(3, 12);
+  u32(1, 14);
+  u16(orientation, 18);
+  u32(0, 22);
+  return Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), tiff, SECRET]);
+}
+
+const SCAN_DATA = Buffer.from([0x12, 0x34, 0xff, 0x00, 0x56, 0xff, 0xd9]);
+
+function jpeg(exif: Buffer | null): Buffer {
+  return Buffer.concat([
+    Buffer.from([0xff, 0xd8]),
+    segment(0xe0, Buffer.from('JFIF\0\x01\x01', 'latin1')),
+    ...(exif ? [segment(0xe1, exif)] : []),
+    segment(0xe1, Buffer.concat([Buffer.from('http://ns.adobe.com/xap/1.0/\0', 'latin1'), SECRET])),
+    segment(0xfe, SECRET),
+    segment(0xdb, Buffer.alloc(65, 1)),
+    segment(0xda, Buffer.from([1, 1, 0, 0, 63, 0])),
+    SCAN_DATA,
+  ]);
+}
+
+test('a JPEG loses its EXIF, XMP and comment, and nothing that draws the picture', () => {
+  const out = stripImageMetadata(jpeg(exifPayload(1, true)), 'image/jpeg');
+
+  assert.equal(out.includes(SECRET), false);
+  assert.equal(out.includes(Buffer.from('Exif', 'latin1')), false);
+  // The quantisation table, the scan header and the compressed data are intact.
+  assert.equal(out.includes(segment(0xdb, Buffer.alloc(65, 1))), true);
+  assert.deepEqual(out.subarray(out.length - SCAN_DATA.length), SCAN_DATA);
+});
+
+test('a sideways phone photo keeps its orientation, and only that', () => {
+  for (const littleEndian of [true, false]) {
+    const out = stripImageMetadata(jpeg(exifPayload(6, littleEndian)), 'image/jpeg');
+
+    assert.equal(out.includes(SECRET), false);
+    // Rebuilt big-endian with one tag: Orientation (0x0112) = 6.
+    assert.equal(out.includes(Buffer.from([0x01, 0x12, 0x00, 0x03, 0, 0, 0, 1, 0x00, 0x06])), true);
+    assert.deepEqual(out.subarray(0, 2), Buffer.from([0xff, 0xd8]));
+    assert.deepEqual(out.subarray(2, 4), Buffer.from([0xff, 0xe1]));
+  }
+});
+
+test('an upright photo gets no EXIF back at all', () => {
+  const out = stripImageMetadata(jpeg(exifPayload(1, false)), 'image/jpeg');
+
+  assert.equal(out.includes(Buffer.from('Exif', 'latin1')), false);
+});
+
+function pngChunk(type: string, data: Buffer): Buffer {
+  const head = Buffer.alloc(8);
+  head.writeUInt32BE(data.length, 0);
+  head.write(type, 4, 'latin1');
+  return Buffer.concat([head, data, Buffer.alloc(4)]);
+}
+
+test('a PNG loses its EXIF and text chunks', () => {
+  const ihdr = pngChunk('IHDR', Buffer.alloc(13, 2));
+  const idat = pngChunk('IDAT', Buffer.from([9, 9, 9]));
+  const png = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    ihdr,
+    pngChunk('eXIf', SECRET),
+    pngChunk('iTXt', SECRET),
+    idat,
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+
+  const out = stripImageMetadata(png, 'image/png');
+
+  assert.equal(out.includes(SECRET), false);
+  assert.equal(out.includes(ihdr), true);
+  assert.equal(out.includes(idat), true);
+});
+
+function riffChunk(fourcc: string, data: Buffer): Buffer {
+  const head = Buffer.alloc(8);
+  head.write(fourcc, 0, 'latin1');
+  head.writeUInt32LE(data.length, 4);
+  return Buffer.concat([head, data, data.length % 2 ? Buffer.alloc(1) : Buffer.alloc(0)]);
+}
+
+test('a WebP loses its EXIF and XMP, says so in its header, and stays a valid RIFF', () => {
+  const vp8x = Buffer.alloc(10);
+  vp8x[0] = 0x08 | 0x04; // EXIF and XMP present
+  const picture = riffChunk('VP8 ', Buffer.from([1, 2, 3]));
+  const body = Buffer.concat([
+    riffChunk('VP8X', vp8x),
+    picture,
+    riffChunk('EXIF', SECRET),
+    riffChunk('XMP ', SECRET),
+  ]);
+  const header = Buffer.alloc(12);
+  header.write('RIFF', 0, 'latin1');
+  header.writeUInt32LE(body.length + 4, 4);
+  header.write('WEBP', 8, 'latin1');
+  const input = Buffer.concat([header, body]);
+
+  const out = stripImageMetadata(input, 'image/webp');
+
+  assert.equal(out.includes(SECRET), false);
+  assert.equal(out.includes(picture), true);
+  assert.equal(out.readUInt32LE(4), out.length - 8);
+  assert.equal(out[20]! & 0x0c, 0, 'VP8X still claims metadata it no longer has');
+  // The caller's bytes are not modified in place.
+  assert.equal(input[20], 0x0c);
+});
+
+test('a file that is not the type it claims is refused, not passed through', () => {
+  for (const type of ['image/jpeg', 'image/png', 'image/webp']) {
+    assert.throws(() => stripImageMetadata(Buffer.from('not an image at all'), type), {
+      code: 'IMAGE_UNREADABLE',
+    });
+  }
+});
+
+test('a truncated JPEG is refused', () => {
+  const whole = jpeg(exifPayload(6, true));
+
+  assert.throws(() => stripImageMetadata(whole.subarray(0, 30), 'image/jpeg'), {
+    code: 'IMAGE_UNREADABLE',
+  });
+});

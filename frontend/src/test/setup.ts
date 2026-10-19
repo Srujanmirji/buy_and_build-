@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
+import { resetPremiumCache } from '../lib/premium.api';
 
 /**
  * Let React Router's data router navigate under jsdom.
@@ -43,4 +44,9 @@ globalThis.Request = JsdomCompatRequest as unknown as typeof Request;
 
 afterEach(() => {
   cleanup();
+  // The premium store is module-level and would otherwise carry one test's
+  // answer into the next.
+  resetPremiumCache();
+  // A test that navigates leaves jsdom on that URL.
+  window.history.replaceState({}, '', '/');
 });

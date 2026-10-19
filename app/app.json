@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Buy & Build",
+    "slug": "buy-and-build",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "buynbuild",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "android": {
+      "package": "in.buynbuild.app",
+      "versionCode": 1,
+      "edgeToEdgeEnabled": true
+    },
+    "ios": {
+      "bundleIdentifier": "in.buynbuild.app",
+      "supportsTablet": false
+    },
+    "plugins": ["expo-router", "expo-secure-store"],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "apiBaseUrl": "http://localhost:4000"
+    }
+  }
+}

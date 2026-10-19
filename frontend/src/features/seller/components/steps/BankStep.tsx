@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Input } from '@buybuild/ui/Input';
 import { Button } from '@buybuild/ui/Button';
-import type { SellerBankForm, DocumentUpload } from '../../types';
+import type { SellerBankForm } from '../../types';
+import { DocumentUpload } from '../DocumentUpload';
 
 interface BankStepProps {
   initialData?: SellerBankForm;
@@ -10,28 +11,25 @@ interface BankStepProps {
   onSaveDraft: (data: SellerBankForm) => void;
 }
 
-const DEFAULT_BANK: SellerBankForm = {
-  accountHolderName: 'Sterling Building Materials LLP',
-  bankName: 'HDFC Bank',
-  accountNumber: '•••• •••• 8890',
-  confirmAccountNumber: '•••• •••• 8890',
-  ifscCode: 'HDFC0000123',
+/**
+ * A step opened without saved data starts empty.
+ *
+ * This held a mock application — a masked account number, an HDFC IFSC and
+ * a fake cancelled cheque — so a seller whose draft had not loaded saw
+ * somebody else's bank details pre-filled.
+ */
+const EMPTY_BANK: SellerBankForm = {
+  accountHolderName: '',
+  bankName: '',
+  accountNumber: '',
+  confirmAccountNumber: '',
+  ifscCode: '',
   accountType: 'Current',
-  documents: {
-    cancelledCheque: {
-      id: 'doc-bank-01',
-      name: 'Cancelled_Cheque_HDFC.pdf',
-      type: 'application/pdf',
-      sizeBytes: 980000,
-      status: 'completed',
-      progressPercent: 100,
-      uploadedAt: new Date().toISOString(),
-    },
-  },
+  documents: {},
 };
 
 export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepProps) {
-  const [formData, setFormData] = useState<SellerBankForm>(initialData || DEFAULT_BANK);
+  const [formData, setFormData] = useState<SellerBankForm>(initialData ?? EMPTY_BANK);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const validate = (): boolean => {
@@ -46,29 +44,8 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
     if (!formData.ifscCode || formData.ifscCode.length < 11) {
       errs.ifscCode = 'Valid 11-digit IFSC code is required (e.g. HDFC0000123)';
     }
-    if (!formData.documents.cancelledCheque) {
-      errs.cancelledCheque = 'Cancelled cheque or bank proof upload is required';
-    }
     setErrors(errs);
     return Object.keys(errs).length === 0;
-  };
-
-  const handleSimulateUpload = (file: File) => {
-    const mockDoc: DocumentUpload = {
-      id: `doc-${Date.now()}`,
-      name: file.name,
-      type: file.type,
-      sizeBytes: file.size,
-      status: 'completed',
-      progressPercent: 100,
-      uploadedAt: new Date().toISOString(),
-    };
-
-    setFormData((prev) => ({
-      ...prev,
-      documents: { cancelledCheque: mockDoc },
-    }));
-    setErrors((prev) => ({ ...prev, cancelledCheque: '' }));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -81,7 +58,7 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
   return (
     <form onSubmit={handleSubmit} className="space-y-6" data-testid="step-bank">
       <div className="border-b border-slate-200 pb-4">
-        <div className="flex items-center gap-2 text-xs font-bold text-[#053A35] mb-1">
+        <div className="flex items-center gap-2 text-xs font-bold text-brand-ink mb-1">
           <span>Step 5 of 6</span>
           <span>•</span>
           <span>Settlement Account Details</span>
@@ -194,63 +171,9 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
           </div>
         </div>
 
-        {/* Cancelled Cheque Upload */}
-        <div className="pt-2 border-t border-slate-100 space-y-2">
-          <label className="block text-xs font-bold text-slate-800">
-            Cancelled Cheque or Bank Passbook Proof *
-          </label>
-          {formData.documents.cancelledCheque ? (
-            <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-lg">📄</span>
-                <div>
-                  <p className="text-xs font-bold text-slate-900">
-                    {formData.documents.cancelledCheque.name}
-                  </p>
-                  <span className="text-[10px] text-emerald-700 font-semibold">
-                    ✓ Upload Complete
-                  </span>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    documents: {},
-                  }))
-                }
-                className="text-xs font-bold text-rose-600 hover:text-rose-800"
-              >
-                Remove
-              </button>
-            </div>
-          ) : (
-            <div className="p-6 border-2 border-dashed border-slate-300 rounded-xl text-center hover:border-amber-400 bg-slate-50/50">
-              <p className="text-xs font-semibold text-slate-600 mb-2">
-                Upload cancelled cheque copy
-              </p>
-              <input
-                type="file"
-                id="upload-cheque"
-                accept=".pdf,.jpg,.jpeg,.png"
-                onChange={(e) => {
-                  if (e.target.files?.[0]) handleSimulateUpload(e.target.files[0]);
-                }}
-                className="hidden"
-              />
-              <label
-                htmlFor="upload-cheque"
-                className="inline-block bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-lg cursor-pointer hover:bg-slate-800"
-              >
-                Browse File
-              </label>
-            </div>
-          )}
-          {errors.cancelledCheque && (
-            <p className="text-xs text-rose-600 font-semibold">{errors.cancelledCheque}</p>
-          )}
-        </div>
+        <DocumentUpload
+          kinds={[{ kind: 'bank_proof', label: 'Cancelled cheque or bank statement' }]}
+        />
       </div>
 
       <div className="flex items-center justify-between pt-6 border-t border-slate-200">
@@ -278,7 +201,7 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
             type="submit"
             variant="primary"
             size="sm"
-            className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-slate-950 px-6 border-none"
+            className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink px-6 border-none"
           >
             Continue to Review →
           </Button>

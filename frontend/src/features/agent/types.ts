@@ -18,15 +18,6 @@ export type ApplicationStatus =
   | 'temporarily_suspended'
   | 'reverification_required';
 
-export type ReraStatus =
-  | 'not_provided'
-  | 'submitted'
-  | 'under_review'
-  | 'verified'
-  | 'more_info_required'
-  | 'expired'
-  | 'rejected';
-
 export type DocumentState =
   | 'empty'
   | 'drag_over'
@@ -105,15 +96,7 @@ export interface AgentProfessionalData {
   preferredContactMethods: ('Reveal Phone' | 'Email Agent' | 'Send Enquiry' | 'WhatsApp')[];
 }
 
-export interface AgentReraAgencyData {
-  hasReraRegistration: boolean;
-  reraStatus: ReraStatus;
-  reraRegistrationNumber?: string;
-  reraStateAuthority?: string;
-  reraExpiryDate?: string;
-  reraDocument?: DocumentUploadMeta;
-
-  // Conditional Agency / Company Info
+export interface AgentAgencyData {
   agencyName?: string;
   businessType?: 'Sole Proprietorship' | 'Partnership' | 'PVT LTD' | 'LLP' | 'Corporate';
   registeredAddress?: string;
@@ -140,8 +123,6 @@ export interface AgentPublicProfileData {
   operatingLocations: string[];
   languages: string[];
   businessHours: string;
-  publicReraNumber?: string;
-  showPublicReraBadge: boolean;
   contactPreferences: ('Reveal Phone' | 'Email Agent' | 'Send Enquiry' | 'WhatsApp')[];
   websiteUrl?: string;
 }
@@ -171,7 +152,7 @@ export interface AgentApplication {
   personal: AgentPersonalData;
   identity: AgentIdentityData;
   professional: AgentProfessionalData;
-  reraAgency: AgentReraAgencyData;
+  agencyDetails: AgentAgencyData;
   publicProfile: AgentPublicProfileData;
   contactPreferences: AgentContactPreferencesData;
 
@@ -235,7 +216,8 @@ export interface AgentPropertyListing {
     description: string;
     projectOrBuildingName?: string;
     propertyCondition: 'new_launch' | 'under_construction' | 'ready_to_move' | 'resale';
-    constructionStatus: 'ready' | 'under_construction' | 'upcoming';
+    /** Unset until the agent says — a guess here would be published as fact. */
+    constructionStatus?: 'ready' | 'under_construction' | 'upcoming';
     possessionStatus: string;
     possessionDate?: string;
   };
@@ -260,7 +242,8 @@ export interface AgentPropertyListing {
     carpetAreaSqft?: number;
     plotAreaSqft?: number;
     areaUnit: 'sqft' | 'sqyd' | 'acres';
-    furnishing: 'unfurnished' | 'semi_furnished' | 'fully_furnished';
+    /** Unset until the agent says — a guess here would be published as fact. */
+    furnishing?: 'unfurnished' | 'semi_furnished' | 'fully_furnished';
     propertyAgeYears?: number;
     totalFloors?: number;
     propertyFloor?: number;
@@ -306,7 +289,7 @@ export interface AgentPropertyListing {
 
   contactPreferences: AgentContactPreferencesData;
 
-  /** Optional agent referral code quoted while posting. Paid on approval. */
+  /** Referral code quoted while posting. Paid on approval, first listing only. */
   referralCode?: string;
 
   moderation: {

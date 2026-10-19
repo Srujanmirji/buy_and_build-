@@ -1,17 +1,26 @@
-import { useEffect } from 'react';
+import type { MetaFunction } from 'react-router';
 import { HeroSection } from './components/HeroSection';
-import { CategoryDiscovery } from './components/CategoryDiscovery';
 import { FeaturedDiscovery } from './components/FeaturedDiscovery';
 import { PremiumBanner } from './components/PremiumBanner';
-import './home.css';
+import { CategoryDiscovery } from './components/CategoryDiscovery';
+
+/**
+ * The homepage's title, written on the server. It used to be set by an effect
+ * after the page loaded, so the HTML every crawler and link preview read said
+ * only "Buy N Build".
+ */
+export const meta: MetaFunction = () => [
+  { title: "Buy N Build — India's 3-in-1 Marketplace" },
+  {
+    name: 'description',
+    content:
+      'Properties for sale and rent, construction materials from local sellers, and trusted local tradespeople — in one marketplace.',
+  },
+];
 
 export function HomePage() {
-  useEffect(() => {
-    document.title = "Buy N Build — India's 3-in-1 Marketplace";
-  }, []);
-
   return (
-    <div className="home-page">
+    <div className="bnb-home">
       <HeroSection />
       <CategoryDiscovery />
       <FeaturedDiscovery />
@@ -19,3 +28,6 @@ export function HomePage() {
     </div>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default HomePage;

@@ -1,7 +1,37 @@
-import { describe, test, expect, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { AuthPage } from '../features/auth/AuthPage';
+
+vi.mock('../features/auth/onboarding.api', () => ({
+  completeOnboarding: vi.fn().mockResolvedValue({
+    onboardingRequired: false,
+    user: {
+      id: '33333333-3333-4333-8333-333333333333',
+      phone: '+919845012345',
+      fullName: 'Srujan User',
+      role: 'buyer',
+      buyerRole: 'home_builder',
+      isOnboarded: true,
+    },
+  }),
+}));
+
+vi.mock('../features/auth/otp-auth.api', () => ({
+  // Sign-in asks the server whether a code may be sent before sending one.
+  checkOtpAllowance: vi.fn().mockResolvedValue(undefined),
+  retryPhoneOtp: vi.fn().mockResolvedValue(undefined),
+  sendPhoneOtp: vi.fn().mockResolvedValue(undefined),
+  verifyPhoneOtp: vi.fn().mockResolvedValue({
+    onboardingRequired: true,
+    user: {
+      id: '11111111-1111-4111-8111-111111111111',
+      phone: '+919845012345',
+      role: 'buyer',
+      isOnboarded: false,
+    },
+  }),
+}));
 
 describe('User Login & Personalization Onboarding System', () => {
   beforeEach(() => {
@@ -9,7 +39,7 @@ describe('User Login & Personalization Onboarding System', () => {
     sessionStorage.clear();
   });
 
-  test('1. AuthPage renders Login Form tabs by default', () => {
+  test('1. AuthPage offers phone entry and nothing else', () => {
     render(
       <MemoryRouter initialEntries={['/auth']}>
         <AuthPage />
@@ -17,25 +47,26 @@ describe('User Login & Personalization Onboarding System', () => {
     );
 
     expect(screen.getByTestId('auth-page')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Mobile OTP/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Email/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Quick Demo/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Mobile number/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Send verification code/i })).toBeInTheDocument();
   });
 
-  test('2. Tab switching toggles between Mobile OTP, Email, and Quick Demo', () => {
+  // Each of these used to sign a fixture user straight in without an OTP, so
+  // they were three unauthenticated ways past the login. If any comes back,
+  // this fails.
+  test('2. No route into the app bypasses the OTP', () => {
     render(
       <MemoryRouter initialEntries={['/auth']}>
         <AuthPage />
       </MemoryRouter>,
     );
 
-    const emailTab = screen.getByRole('button', { name: /Email/i });
-    fireEvent.click(emailTab);
-    expect(screen.getByLabelText(/Email Address \*/i)).toBeInTheDocument();
-
-    const demoTab = screen.getByRole('button', { name: /Quick Demo/i });
-    fireEvent.click(demoTab);
-    expect(screen.getByText(/Individual Home Builder/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Quick Demo/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Email$/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Password/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Google/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /WhatsApp/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Individual Home Builder/i)).not.toBeInTheDocument();
   });
 
   test('3. Mobile OTP validation prevents invalid mobile numbers', () => {
@@ -48,13 +79,13 @@ describe('User Login & Personalization Onboarding System', () => {
     const phoneInput = screen.getByPlaceholderText(/98450 12345/i);
     fireEvent.change(phoneInput, { target: { value: '123' } });
 
-    const submitBtn = screen.getByRole('button', { name: /Send Verification OTP →/i });
+    const submitBtn = screen.getByRole('button', { name: /Send verification code/i });
     fireEvent.click(submitBtn);
 
     expect(screen.getByText(/Please enter a valid 10-digit mobile number/i)).toBeInTheDocument();
   });
 
-  test('4. Mobile OTP verification accepts valid 10-digit number and 123456 OTP code', () => {
+  test('4. Mobile OTP verification accepts a valid MSG91 verification', async () => {
     render(
       <MemoryRouter initialEntries={['/auth']}>
         <AuthPage />
@@ -64,37 +95,55 @@ describe('User Login & Personalization Onboarding System', () => {
     const phoneInput = screen.getByPlaceholderText(/98450 12345/i);
     fireEvent.change(phoneInput, { target: { value: '9845012345' } });
 
-    const sendOtpBtn = screen.getByRole('button', { name: /Send Verification OTP →/i });
+    const sendOtpBtn = screen.getByRole('button', { name: /Send verification code/i });
     fireEvent.click(sendOtpBtn);
 
-    expect(screen.getByText(/OTP Sent to \+91 9845012345/i)).toBeInTheDocument();
+    expect(await screen.findByText(/\+91 9845012345/i)).toBeInTheDocument();
 
-    const otpInput = screen.getByLabelText(/6-Digit OTP Code \*/i);
-    fireEvent.change(otpInput, { target: { value: '123456' } });
+    // Pasting the code into the first box fills all six and auto-submits, so
+    // there is no Verify click here by design.
+    fireEvent.change(screen.getByLabelText(/Digit 1/i), { target: { value: '123456' } });
 
-    const verifyBtn = screen.getByRole('button', { name: /Verify & Continue →/i });
-    fireEvent.click(verifyBtn);
-
-    expect(screen.getByTestId('user-onboarding-wizard')).toBeInTheDocument();
+    expect(await screen.findByTestId('otp-verified')).toBeInTheDocument();
+    expect(await screen.findByTestId('user-onboarding-wizard')).toBeInTheDocument();
   });
 
-  test('5. Quick Demo select signs in user and enters personalization onboarding', () => {
+  test('5. A returning, onboarded user skips the wizard entirely', async () => {
+    const { verifyPhoneOtp } = await import('../features/auth/otp-auth.api');
+    vi.mocked(verifyPhoneOtp).mockResolvedValueOnce({
+      onboardingRequired: false,
+      user: {
+        id: '22222222-2222-4222-8222-222222222222',
+        phone: '+919845012345',
+        fullName: 'Returning Buyer',
+        role: 'buyer',
+        isOnboarded: true,
+      },
+    });
+
     render(
       <MemoryRouter initialEntries={['/auth']}>
         <AuthPage />
       </MemoryRouter>,
     );
 
-    const demoTab = screen.getByRole('button', { name: /Quick Demo/i });
-    fireEvent.click(demoTab);
+    fireEvent.change(screen.getByLabelText(/Mobile number/i), {
+      target: { value: '9845012345' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Send verification code/i }));
 
-    const contractorBtn = screen.getByText(/Pro Contractor \/ Engineer/i);
-    fireEvent.click(contractorBtn);
+    // Pasting the whole code into the first box fills all six and auto-submits.
+    fireEvent.change(await screen.findByLabelText(/Digit 1/i), {
+      target: { value: '123456' },
+    });
 
-    expect(screen.getByTestId('auth-page')).toBeInTheDocument();
+    // Navigated away rather than shown the wizard.
+    await waitFor(() =>
+      expect(screen.queryByTestId('user-onboarding-wizard')).not.toBeInTheDocument(),
+    );
   });
 
-  test('6. UserOnboardingWizard advances through all 5 steps', () => {
+  test('6. UserOnboardingWizard advances through all 5 steps', async () => {
     render(
       <MemoryRouter initialEntries={['/auth?mode=onboarding']}>
         <AuthPage />
@@ -129,23 +178,48 @@ describe('User Login & Personalization Onboarding System', () => {
     const reviewBtn = screen.getByRole('button', { name: /Review & Complete →/i });
     fireEvent.click(reviewBtn);
 
-    // Step 5: Completion
-    expect(screen.getByText(/ONBOARDING COMPLETE!/i)).toBeInTheDocument();
+    // Step 5 only appears once the answers are actually saved server-side.
+    expect(await screen.findByText(/ONBOARDING COMPLETE!/i)).toBeInTheDocument();
     expect(screen.getByText(/Welcome to Buy & Build, Srujan User!/i)).toBeInTheDocument();
   });
 
-  test('7. Direct link to onboarding wizard via button link works', () => {
+  // The bug this guards: the wizard used to fabricate a user and report success
+  // without persisting anything, so is_onboarded stayed false in the database
+  // and the next sign-in put the user straight back through it.
+  test('8. Completion is not claimed when the server rejects the save', async () => {
+    const { completeOnboarding } = await import('../features/auth/onboarding.api');
+    vi.mocked(completeOnboarding).mockRejectedValueOnce(new Error('Your session has expired'));
+
+    render(
+      <MemoryRouter initialEntries={['/auth?mode=onboarding']}>
+        <AuthPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Continue →/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Continue →/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Continue →/i }));
+    fireEvent.change(screen.getByLabelText(/Full Legal Name \*/i), {
+      target: { value: 'Srujan User' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Review & Complete →/i }));
+
+    expect(await screen.findByText(/Your session has expired/i)).toBeInTheDocument();
+    expect(screen.queryByText(/ONBOARDING COMPLETE!/i)).not.toBeInTheDocument();
+  });
+
+  // Onboarding is only reachable after a verified sign-in now: there is nothing
+  // to personalise for someone we cannot identify.
+  test('7. The wizard is no longer reachable before signing in', () => {
     render(
       <MemoryRouter initialEntries={['/auth']}>
         <AuthPage />
       </MemoryRouter>,
     );
 
-    const wizardLink = screen.getByRole('button', {
-      name: /Start Buyer Personalization Wizard/i,
-    });
-    fireEvent.click(wizardLink);
-
-    expect(screen.getByTestId('user-onboarding-wizard')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Start Buyer Personalization Wizard/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId('user-onboarding-wizard')).not.toBeInTheDocument();
   });
 });

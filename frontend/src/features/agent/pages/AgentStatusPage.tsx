@@ -37,13 +37,19 @@ export function AgentStatusPage() {
   ];
 
   return (
-    <div className="bg-slate-50 min-h-screen py-12 px-4 sm:px-6 lg:px-8" data-testid="agent-status-page">
+    <div
+      className="bg-slate-50 min-h-screen py-12 px-4 sm:px-6 lg:px-8"
+      data-testid="agent-status-page"
+    >
       <div className="max-w-4xl mx-auto space-y-8">
         {/* Top Bar */}
         <div className="flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 font-heading font-black text-slate-900 text-lg">
+          <Link
+            to="/"
+            className="flex items-center gap-2 font-heading font-black text-slate-900 text-lg"
+          >
             <span>Buy N Build</span>
-            <span className="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
+            <span className="bg-amber-500 text-brand-ink text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
               AGENT CENTRE
             </span>
           </Link>
@@ -54,7 +60,7 @@ export function AgentStatusPage() {
         </div>
 
         {/* Status Simulator Bar for Testing */}
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-2">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2">
           <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
             TEST STATUS VARIANT SIMULATOR
           </span>
@@ -66,7 +72,7 @@ export function AgentStatusPage() {
                 onClick={() => handleSimulateStatus(item.status)}
                 className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   application.status === item.status
-                    ? 'bg-slate-900 text-white shadow-xs'
+                    ? 'bg-slate-900 text-white shadow-sm'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
@@ -101,22 +107,31 @@ export function AgentStatusPage() {
                   Welcome to Buy N Build Real Estate Agent Network!
                 </h2>
                 <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                  Your identity, RERA registration, and agent credentials have been approved. Your public agent profile and lead workspace are active.
+                  Your identity and agent credentials have been approved. Your public agent profile
+                  and lead workspace are active.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
                 <div className="bg-white p-4 rounded-xl border border-emerald-200 space-y-1">
                   <span className="text-xs font-bold text-slate-900 block">✓ Agent Profile</span>
-                  <span className="text-[11px] text-emerald-700 font-semibold">Enabled &amp; Public</span>
+                  <span className="text-[11px] text-emerald-700 font-semibold">
+                    Enabled &amp; Public
+                  </span>
                 </div>
                 <div className="bg-white p-4 rounded-xl border border-emerald-200 space-y-1">
-                  <span className="text-xs font-bold text-slate-900 block">✓ Property Listings</span>
-                  <span className="text-[11px] text-emerald-700 font-semibold">Listing Access Active</span>
+                  <span className="text-xs font-bold text-slate-900 block">
+                    ✓ Property Listings
+                  </span>
+                  <span className="text-[11px] text-emerald-700 font-semibold">
+                    Listing Access Active
+                  </span>
                 </div>
                 <div className="bg-white p-4 rounded-xl border border-emerald-200 space-y-1">
                   <span className="text-xs font-bold text-slate-900 block">✓ Lead Workspace</span>
-                  <span className="text-[11px] text-emerald-700 font-semibold">Direct Inquiry Enabled</span>
+                  <span className="text-[11px] text-emerald-700 font-semibold">
+                    Direct Inquiry Enabled
+                  </span>
                 </div>
               </div>
 
@@ -125,7 +140,7 @@ export function AgentStatusPage() {
                   type="button"
                   variant="primary"
                   onClick={() => alert('Opening Create First Property Listing Modal')}
-                  className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs px-5 py-2.5 rounded-xl cursor-pointer"
+                  className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-5 py-2.5 rounded-xl cursor-pointer"
                 >
                   ➕ Create First Property
                 </Button>
@@ -157,10 +172,14 @@ export function AgentStatusPage() {
                 Application Under Active Verification Review
               </h2>
               <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                Our compliance specialists are inspecting your submitted documents and verifying your State RERA certificate.
+                Our compliance specialists are inspecting your submitted identity and authorization
+                documents.
               </p>
               <div className="flex items-center gap-3 text-xs font-bold text-slate-700 pt-2">
-                <span>⏱️ Submitted: {new Date(application.submittedAt || Date.now()).toLocaleDateString()}</span>
+                <span>
+                  ⏱️ Submitted:{' '}
+                  {new Date(application.submittedAt || Date.now()).toLocaleDateString()}
+                </span>
                 <span>•</span>
                 <span>📩 Notification via SMS &amp; Email</span>
               </div>
@@ -173,13 +192,14 @@ export function AgentStatusPage() {
                 Action Required: Additional Information Requested
               </h2>
               <p className="text-xs text-slate-700 font-medium leading-relaxed">
-                Please re-upload a clearer copy of your RERA Agent Certificate to complete identity verification.
+                Please re-upload the requested identity or authorization document to complete
+                verification.
               </p>
               <Button
                 type="button"
                 variant="primary"
-                onClick={() => navigate('/agent/onboarding/rera-agency')}
-                className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs px-6 py-2.5 rounded-xl cursor-pointer"
+                onClick={() => navigate('/agent/onboarding/identity')}
+                className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-6 py-2.5 rounded-xl cursor-pointer"
               >
                 Update Documents &amp; Re-submit →
               </Button>
@@ -192,7 +212,8 @@ export function AgentStatusPage() {
                 Application Status: Not Approved
               </h2>
               <p className="text-xs text-slate-700 font-medium leading-relaxed">
-                Your application could not be verified with the provided documents. Please ensure all documents meet state RERA compliance standards.
+                Your application could not be verified with the provided documents. Please ensure
+                all documents are clear, current, and match the submitted information.
               </p>
               <Button
                 type="button"
@@ -217,7 +238,7 @@ export function AgentStatusPage() {
                 type="button"
                 variant="primary"
                 onClick={() => navigate('/agent/onboarding/agent-type')}
-                className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs px-6 py-2.5 rounded-xl cursor-pointer"
+                className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-6 py-2.5 rounded-xl cursor-pointer"
               >
                 Resume Application →
               </Button>
@@ -234,7 +255,9 @@ export function AgentStatusPage() {
               </div>
               <div>
                 <span className="text-slate-400 block text-[10px] uppercase">AGENT TYPE</span>
-                <strong className="text-slate-900 capitalize">{application.agentType.replace(/_/g, ' ')}</strong>
+                <strong className="text-slate-900 capitalize">
+                  {application.agentType.replace(/_/g, ' ')}
+                </strong>
               </div>
               <div>
                 <span className="text-slate-400 block text-[10px] uppercase">OPERATING CITY</span>
@@ -247,3 +270,6 @@ export function AgentStatusPage() {
     </div>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default AgentStatusPage;

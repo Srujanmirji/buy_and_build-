@@ -4,27 +4,16 @@
 
 @layer base {
   :root {
-    --color-surface: #f8fafb;
+    --color-surface: #f9f9f9;
     --color-surface-container: #ffffff;
-    --color-primary: #f59e0b;
-    --color-on-primary: #0f172a;
-    --color-text-primary: #101d2d;
-    --color-text-secondary: #3e4946;
-    --marketplace-surface: #ffffff;
-    --marketplace-background: #f7f9fa;
-    --marketplace-text: #0a2936;
-    --marketplace-muted: #5b7180;
-    --marketplace-brand: #ff5a00;
-    --marketplace-action: #bd4000;
-    --marketplace-brand-soft: #fff0e7;
-    --marketplace-border: #e8e8e6;
-    --marketplace-control-border: #71838e;
-    --marketplace-hero-shade:
-      linear-gradient(90deg, rgb(5 23 34 / 88%), rgb(5 23 34 / 70%) 45%, rgb(5 23 34 / 20%)),
-      linear-gradient(0deg, rgb(5 23 34 / 65%), transparent 65%);
-    --marketplace-hero-shade-mobile:
-      linear-gradient(90deg, rgb(5 23 34 / 88%), rgb(5 23 34 / 62%)),
-      linear-gradient(0deg, rgb(5 23 34 / 65%), transparent 65%);
+    --color-primary: #004e72;
+    --color-primary-hover: #006386;
+    --color-secondary: #092634;
+    --color-accent: #ff6e42;
+    --color-on-primary: #ffffff;
+    --color-text-primary: #092634;
+    --color-text-secondary: #49626e;
+    --color-border: #c5d4db;
   }
 
   html {
@@ -35,12 +24,53 @@
       sans-serif;
     color: var(--color-text-primary);
     background-color: var(--color-surface);
+    color-scheme: light;
+    scroll-behavior: smooth;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100vh;
+    background: var(--color-surface);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    color: #ffffff;
+    background: var(--color-primary);
   }
 
   /* Accessible visible focus indicator */
   :focus-visible {
-    outline: 2px solid #f59e0b;
-    outline-offset: 2px;
+    outline: 3px solid color-mix(in srgb, var(--color-primary) 72%, transparent);
+    outline-offset: 3px;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  img {
+    color: transparent;
+  }
+}
+
+@layer components {
+  .theme-panel {
+    border: 1px solid var(--color-border);
+    background: var(--color-surface-container);
+    box-shadow: 0 10px 30px rgba(9, 38, 52, 0.07);
   }
 }
 

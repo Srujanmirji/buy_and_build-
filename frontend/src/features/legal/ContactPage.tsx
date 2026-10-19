@@ -33,20 +33,25 @@ interface ContactChannel {
 }
 
 const CHANNELS: ContactChannel[] = [
-  {
-    id: 'phone',
-    icon: '📞',
-    label: 'Toll-free helpline',
-    value: SUPPORT_PHONE,
-    detail: '24/7, all India',
-    href: `tel:${SUPPORT_PHONE.replace(/\s/g, '')}`,
-  },
+  // Only once there is a real number someone answers.
+  ...(SUPPORT_PHONE
+    ? [
+        {
+          id: 'phone',
+          icon: '📞',
+          label: 'Phone',
+          value: SUPPORT_PHONE,
+          detail: 'Support line',
+          href: `tel:${SUPPORT_PHONE.replace(/\s/g, '')}`,
+        },
+      ]
+    : []),
   {
     id: 'email',
     icon: '✉️',
     label: 'Support email',
     value: SUPPORT_EMAIL,
-    detail: 'Average response under 2 hours',
+    detail: 'We reply by email',
     href: `mailto:${SUPPORT_EMAIL}`,
   },
   {
@@ -133,7 +138,7 @@ export function ContactPage() {
 
   return (
     <div className="bg-surface min-h-screen">
-      <header className="bg-gradient-to-br from-[#053A35] via-teal-900 to-[#032924] text-white px-4 sm:px-6 lg:px-8 py-12">
+      <header className="bg-gradient-to-br from-brand-ink via-teal-900 to-slate-950 text-white px-4 sm:px-6 lg:px-8 py-12">
         <div className="max-w-container-max mx-auto">
           <span className="inline-block bg-emerald-800 text-emerald-200 font-bold text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full border border-emerald-700">
             Contact
@@ -333,3 +338,6 @@ export function ContactPage() {
     </div>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default ContactPage;

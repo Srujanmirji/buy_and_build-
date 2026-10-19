@@ -1,50 +1,137 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { getStoredCity, setStoredCity } from '../../lib/locationStore';
+import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
+import type { ListingSearchResult } from '@buybuild/contracts/types';
+import { useUrlFilter } from '../../lib/useUrlFilter';
 import { useSession } from '../../lib/sessionStore';
-import { PROPERTY_LISTINGS } from './fixtures';
-import { filterProperties, propertyUrl } from './property-search';
-import { PropertyDetailModal } from './components/PropertyDetailModal';
-import { PropertyHeroCarousel } from './components/PropertyHeroCarousel';
-import { PropertySearchPanel } from './components/PropertySearchPanel';
+import { RouteErrorBoundary } from '../../app/RouteErrorBoundary';
+import { PUBLIC_PAGE_CACHE } from '../../lib/publicPageCache';
+import { DEFAULT_PLACE, placeLabel, useSelectedPlace } from '../../lib/locationStore';
+import {
+  activeFilterCount,
+  filterStateFromParams,
+  listingQueryFromParams,
+  tabFromParams,
+} from './propertyFilters';
+import { searchListings } from './listings.search';
 import { PropertyCard } from './components/PropertyCard';
 import { PropertyDiscovery } from './components/PropertyDiscovery';
+import { PropertyHeroCarousel } from './components/PropertyHeroCarousel';
 import { PropertyIcon } from './components/PropertyIcon';
+import { PropertySearchPanel } from './components/PropertySearchPanel';
+import { SponsoredPropertyListing } from './components/SponsoredPropertyListing';
+import { PROPERTY_SPONSORED_LISTINGS } from './ads/propertyAdFixtures';
 
-function PropertyRecommendations() {
-  const session = useSession();
-  const [params, setParams] = useSearchParams();
-  const storageKey = `buybuild_property_shortlist_${session?.user.id || 'guest'}`;
-  const [saved, setSaved] = useState<string[]>(() => {
-    try {
-      const value: unknown = JSON.parse(localStorage.getItem(storageKey) || '[]');
-      return Array.isArray(value)
-        ? value.filter(
-            (id): id is string =>
-              typeof id === 'string' && PROPERTY_LISTINGS.some((item) => item.id === id),
-          )
-        : [];
-    } catch {
-      return [];
-    }
-  });
-  const [saveError, setSaveError] = useState('');
-  const hasSearch = [...params.keys()].some(
-    (key) => !['listing', 'articles', 'saved'].includes(key),
+interface PropertiesLoaderData {
+  /** The query these results answer, so the browser knows not to repeat it. */
+  queryKey: string;
+  results: ListingSearchResult;
+}
+
+const SKELETON_CARDS = 4;
+
+/** Keys that narrow the results; any of them on means "matching your search". */
+const SEARCH_KEYS = ['q', 'budget', 'type'];
+
+/**
+ * The search, run on the server, so a crawler reads listings rather than an
+ * empty shell. The browser takes over from here: changing a filter writes the
+ * URL, and the search runs again.
+ *
+ * A failure is thrown rather than rendered. An outage should answer 500, not
+ * serve a cacheable page that says there are no properties.
+ */
+export async function loader({ request }: LoaderFunctionArgs): Promise<PropertiesLoaderData> {
+  // The server does not know where the visitor said they are — that lives in
+  // their browser — so it answers for the default place and the browser
+  // re-runs the search once it knows better.
+  const query = listingQueryFromParams(
+    new URL(request.url).searchParams,
+    placeLabel(DEFAULT_PLACE),
+    new Date(),
   );
-  const results = (
-    hasSearch ? filterProperties(PROPERTY_LISTINGS, params) : PROPERTY_LISTINGS
-  ).filter((item) => params.get('saved') !== '1' || saved.includes(item.id));
-  function save(id: string) {
-    const next = saved.includes(id) ? saved.filter((item) => item !== id) : [...saved, id];
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-      setSaved(next);
-      setSaveError('');
-    } catch {
-      setSaveError('Your shortlist could not be saved. Enable browser storage and try again.');
+
+  return { queryKey: JSON.stringify(query), results: await searchListings(query) };
+}
+
+export function headers() {
+  return { 'Cache-Control': PUBLIC_PAGE_CACHE };
+}
+
+export const meta: MetaFunction<typeof loader> = ({ data }) => {
+  const total = data?.results.total ?? 0;
+
+  return [
+    { title: 'Properties for sale and rent — Buy N Build' },
+    {
+      name: 'description',
+      content: total
+        ? `${total} propert${total === 1 ? 'y' : 'ies'} for sale and rent on Buy N Build. Filter by locality, budget, BHK and furnishing, and contact the owner.`
+        : 'Properties for sale and rent on Buy N Build. Filter by locality, budget, BHK and furnishing, and contact the owner.',
+    },
+  ];
+};
+
+/** The listings, in the order the server returned them, in all four states. */
+function PropertyResults({ loaderData }: { loaderData?: PropertiesLoaderData }) {
+  const session = useSession();
+  const place = useSelectedPlace();
+  const [params] = useSearchParams();
+  const [city] = useUrlFilter('city', placeLabel(place));
+  const [sortBy, setSortBy] = useUrlFilter('sort', 'Relevance');
+  const isRenting = tabFromParams(params) === 'rent';
+  const isFiltered =
+    activeFilterCount(filterStateFromParams(params)) > 0 ||
+    SEARCH_KEYS.some((key) => params.get(key));
+
+  const [results, setResults] = useState<ListingSearchResult>(
+    loaderData?.results ?? { items: [], total: 0 },
+  );
+  const [isLoading, setIsLoading] = useState(!loaderData);
+  const [loadError, setLoadError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+
+  /**
+   * The same derivation the loader used, from the same URL. Only the chosen
+   * place is not in it, and that is the one thing the server cannot know.
+   */
+  const queryKey = JSON.stringify(listingQueryFromParams(params, placeLabel(place), new Date()));
+
+  /** The server already ran this exact search, so the first render does not repeat it. */
+  const servedQueryKey = useRef(loaderData?.queryKey);
+
+  useEffect(() => {
+    if (servedQueryKey.current === queryKey) {
+      servedQueryKey.current = undefined;
+      return;
     }
-  }
+
+    let isCurrent = true;
+    setIsLoading(true);
+
+    searchListings(JSON.parse(queryKey) as ReturnType<typeof listingQueryFromParams>)
+      .then((found) => {
+        // Filters change faster than requests return; without this an earlier
+        // search can land after a later one and show the wrong list.
+        if (!isCurrent) return;
+        setResults(found);
+        setLoadError('');
+      })
+      .catch((error: unknown) => {
+        if (!isCurrent) return;
+        setLoadError(error instanceof Error ? error.message : 'Could not load listings.');
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [queryKey, attempt]);
+
+  const sponsoredListing = PROPERTY_SPONSORED_LISTINGS.find((campaign) => campaign.active);
+
   return (
     <section
       className="property-section property-recommendations"
@@ -55,62 +142,77 @@ function PropertyRecommendations() {
         <div className="property-section-heading">
           <div>
             <h2 id="property-results-title">
-              {params.get('saved') === '1'
-                ? 'Your saved properties'
-                : hasSearch
-                  ? 'Properties matching your search'
-                  : 'Recommended properties'}
+              {isFiltered
+                ? 'Properties matching your search'
+                : `Properties ${isRenting ? 'to rent' : 'for sale'} in ${city}`}
             </h2>
-            <p>
-              {hasSearch
-                ? `${results.length} matching sample ${results.length === 1 ? 'listing' : 'listings'}`
-                : 'Explore the available sample listings from Hubballi.'}
+            <p aria-live="polite">
+              {isLoading
+                ? 'Loading listings…'
+                : `Showing ${results.items.length} of ${results.total} published ${
+                    results.total === 1 ? 'listing' : 'listings'
+                  }`}
             </p>
           </div>
-          <Link className="property-text-link" to="/properties#recommendations">
-            {hasSearch || params.has('saved') ? 'Clear filters' : 'View all properties'}
-            <PropertyIcon name="arrow" />
-          </Link>
+          <label className="property-sort">
+            Sort
+            <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
+              <option value="Relevance">Newest</option>
+              <option value="PriceLowHigh">Price: low to high</option>
+              <option value="PriceHighLow">Price: high to low</option>
+            </select>
+          </label>
         </div>
-        <p className="property-data-note">
-          Demo inventory · Listings, verification badges and prices are samples, not live offers.
-        </p>
-        {saveError && (
-          <p className="property-error" role="alert">
-            {saveError}
-          </p>
-        )}
-        {results.length ? (
-          <div className="property-card-grid">
-            {results.map((property) => {
-              const next = new URLSearchParams(params);
-              next.set('listing', property.id);
-              return (
-                <PropertyCard
-                  key={property.id}
-                  property={property}
-                  href={`/properties?${next}`}
-                  saved={saved.includes(property.id)}
-                  onSave={() => save(property.id)}
-                />
-              );
-            })}
+
+        {isLoading && (
+          <div className="property-card-grid" role="status" aria-label="Loading listings">
+            {Array.from({ length: SKELETON_CARDS }, (_, index) => (
+              <div key={index} className="property-card-skeleton" />
+            ))}
           </div>
-        ) : (
-          <div className="property-empty" role="status">
+        )}
+
+        {!isLoading && loadError && (
+          <div className="property-error" role="alert" data-testid="listings-error">
+            <p>{loadError}</p>
+            <button
+              type="button"
+              className="property-outline-button"
+              onClick={() => setAttempt((count) => count + 1)}
+            >
+              Try again
+            </button>
+          </div>
+        )}
+
+        {!isLoading && !loadError && results.items.length === 0 && (
+          <div className="property-empty" role="status" data-testid="listings-empty">
             <PropertyIcon name="search" />
             <h3>No properties match this search yet.</h3>
-            <p>
-              {params.has('possession') ||
-              params.has('furnished') ||
-              ['projects', 'new-launch'].includes(params.get('intent') || '')
-                ? 'Possession, furnishing and project data are not connected yet. Try a city, property type or budget instead.'
-                : 'Try another city or remove a filter. The current sample inventory is in Hubballi.'}
-            </p>
-            <Link className="property-outline-button" to="/properties#recommendations">
-              Browse sample listings
-              <PropertyIcon name="arrow" />
-            </Link>
+            <p>Try another city, or remove a filter.</p>
+            {isFiltered && (
+              <Link
+                className="property-outline-button"
+                to={`/properties?city=${encodeURIComponent(city)}`}
+              >
+                Clear filters
+                <PropertyIcon name="arrow" />
+              </Link>
+            )}
+          </div>
+        )}
+
+        {!isLoading && !loadError && results.items.length > 0 && (
+          <div className="property-card-grid">
+            {results.items.map((listing, index) => (
+              <Fragment key={listing.id}>
+                <PropertyCard listing={listing} />
+                {/* After the first organic result, never before it. */}
+                {index === 0 && sponsoredListing && (
+                  <SponsoredPropertyListing campaign={sponsoredListing} />
+                )}
+              </Fragment>
+            ))}
           </div>
         )}
       </div>
@@ -123,26 +225,13 @@ function PropertyRecommendations() {
         </div>
         <p>
           {session
-            ? `Your account city: ${session.user.city}`
-            : 'Sign in to manage your Buy N Build account.'}
+            ? 'Manage your listings and account.'
+            : 'Sign in to contact owners and manage your listings.'}
         </p>
         <Link className="property-primary-button" to={session ? '/account' : '/auth'}>
           {session ? 'Go to my account' : 'Login / Register'}
         </Link>
         <ul>
-          <li>
-            <PropertyIcon name="heart" />
-            <button
-              type="button"
-              onClick={() => {
-                const next = new URLSearchParams();
-                next.set('saved', '1');
-                setParams(next);
-              }}
-            >
-              Saved on this device ({saved.length})
-            </button>
-          </li>
           <li>
             <PropertyIcon name="shield" />
             Contact details stay private
@@ -152,30 +241,25 @@ function PropertyRecommendations() {
             Refine and share your search
           </li>
           <li>
+            <PropertyIcon name="pin" />
+            <Link to="/properties/in">Browse by city and locality</Link>
+          </li>
+          <li>
             <PropertyIcon name="home" />
             <Link to="/seller">List your property</Link>
           </li>
         </ul>
-        <small>Property alerts and comparison are not available yet.</small>
       </aside>
     </section>
   );
 }
 
-export function PropertiesPage() {
-  const [params, setParams] = useSearchParams();
-  const session = useSession();
-  const city = params.get('city') || getStoredCity();
-  const urlCity = params.get('city');
-  const selectedProperty =
-    PROPERTY_LISTINGS.find((item) => item.id === params.get('listing')) || null;
-  const [contactMessage, setContactMessage] = useState('');
-  useEffect(() => {
-    document.title = 'Properties for Buy & Rent — Buy N Build';
-  }, []);
-  useEffect(() => {
-    if (urlCity) setStoredCity(urlCity);
-  }, [urlCity]);
+export function PropertiesPage({ loaderData }: { loaderData?: PropertiesLoaderData }) {
+  const place = useSelectedPlace();
+  // The city defaults to wherever the visitor has said they are. It stays in
+  // the URL so a filtered page is shareable; the default is not written there.
+  const [city] = useUrlFilter('city', placeLabel(place));
+
   return (
     <div data-testid="properties-page">
       <PropertyHeroCarousel city={city} />
@@ -183,33 +267,18 @@ export function PropertiesPage() {
         <PropertySearchPanel city={city} />
       </div>
       <div className="property-container property-discovery">
-        <PropertyRecommendations key={session?.user.id || 'guest'} />
+        <PropertyResults loaderData={loaderData} />
         <PropertyDiscovery city={city} />
       </div>
-      {params.has('listing') && !selectedProperty && (
-        <div className="property-container property-empty" role="alert">
-          This listing is not available.{' '}
-          <Link to={propertyUrl(city)}>Return to property search</Link>
-        </div>
-      )}
-      <PropertyDetailModal
-        property={selectedProperty}
-        isOpen={Boolean(selectedProperty)}
-        contactMessage={contactMessage}
-        onClose={() => {
-          const next = new URLSearchParams(params);
-          next.delete('listing');
-          setParams(next);
-          setContactMessage('');
-        }}
-        onRevealContact={() =>
-          setContactMessage(
-            session
-              ? 'Contact reveal is not connected yet. An authenticated server response is required before this contact can be shown.'
-              : 'Sign in to request contact access. Contact reveal requires an authenticated server response.',
-          )
-        }
-      />
     </div>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default PropertiesPage;
+
+/**
+ * A failure here renders inside the layout, not instead of it: the header and
+ * footer stay, so a visitor who hits an outage can go somewhere else.
+ */
+export { RouteErrorBoundary as ErrorBoundary };

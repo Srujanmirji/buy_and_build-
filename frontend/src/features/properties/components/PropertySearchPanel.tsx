@@ -1,29 +1,40 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { LocationPickerModal } from '../../../app/LocationPickerModal';
+import { budgetsFor } from '../budgetBands';
 import {
-  BUDGETS,
-  RENT_BUDGETS,
-  PROPERTY_CITIES,
-  SEARCH_TABS,
-  propertyCategory,
-  searchIntent,
-  canonicalSearch,
-} from '../property-search';
+  AVAILABILITY_OPTIONS,
+  BHK_OPTIONS,
+  FILTER_KEYS,
+  FURNISHING_OPTIONS,
+  POSSESSION_OPTIONS,
+  activeFilterCount,
+  filterStateFromParams,
+  tabFromParams,
+  toggleBhk,
+} from '../propertyFilters';
+import { HOME_TYPES, SEARCH_TABS } from '../property-search';
 import { PropertyIcon } from './PropertyIcon';
+
+/** Keys a tab change clears: each means something different, or nothing, on the other tab. */
+const TAB_SPECIFIC = ['type', 'budget', 'bhk', 'furnishing', 'possession', 'available'];
 
 export function PropertySearchPanel({ city }: { city: string }) {
   const [params] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [isLocationOpen, setIsLocationOpen] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(
-    Boolean(propertyCategory(params) || params.get('budget')),
+    Boolean(params.get('type') || params.get('budget')),
   );
-  const form = useRef<HTMLFormElement>(null);
-  const intent = searchIntent(params);
-  function update(values: Record<string, string>, showResults = true) {
-    const next = canonicalSearch(params);
-    next.set('city', city);
+  const tab = tabFromParams(params);
+  const isHome = tab === 'buy' || tab === 'rent';
+
+  /** Writes the search into the URL — the loader reads it from there. */
+  function update(values: Record<string, string>, showResults = true, clear: string[] = []) {
+    const next = new URLSearchParams(params);
+    for (const key of clear) next.delete(key);
     for (const [key, value] of Object.entries(values)) {
       if (value) next.set(key, value);
       else next.delete(key);
@@ -32,6 +43,35 @@ export function PropertySearchPanel({ city }: { city: string }) {
       preventScrollReset: !showResults,
     });
   }
+
+  const state = filterStateFromParams(params);
+  const activeCount = activeFilterCount(state);
+  const toggle = (key: string, value: string) =>
+    update({ [key]: params.get(key) === value ? '' : value });
+
+  const chips = [
+    ...(isHome
+      ? BHK_OPTIONS.map((option) => ({
+          label: option.label,
+          pressed: state.bhk.split(',').includes(option.value),
+          toggle: () => update({ bhk: toggleBhk(state.bhk, option.value) }),
+        }))
+      : []),
+    ...(tab === 'rent'
+      ? AVAILABILITY_OPTIONS.map((option) => ({
+          label: option.label,
+          pressed: state.available === option.value,
+          toggle: () => toggle('available', option.value),
+        }))
+      : POSSESSION_OPTIONS.map((option) => ({
+          label: option.label,
+          pressed: state.possession === option.value,
+          toggle: () => toggle('possession', option.value),
+        }))),
+    { label: 'Owner listings', pressed: state.ownerOnly, toggle: () => toggle('owner', '1') },
+    { label: 'Verified', pressed: state.verifiedOnly, toggle: () => toggle('verified', '1') },
+  ];
+
   return (
     <div className="property-search-wrap property-container">
       <section className="property-search-panel" aria-label="Find a property">
@@ -40,21 +80,8 @@ export function PropertySearchPanel({ city }: { city: string }) {
             <button
               key={id}
               type="button"
-              aria-pressed={intent === id}
-              onClick={() => {
-                const data = form.current ? new FormData(form.current) : null;
-                update(
-                  {
-                    city: String(data?.get('city') || city),
-                    q: String(data?.get('q') || ''),
-                    intent: id,
-                    category: '',
-                    possession: '',
-                    budget: '',
-                  },
-                  false,
-                );
-              }}
+              aria-pressed={tab === id}
+              onClick={() => update({ tab: id === 'buy' ? '' : id }, false, TAB_SPECIFIC)}
             >
               {label}
             </button>
@@ -66,31 +93,29 @@ export function PropertySearchPanel({ city }: { city: string }) {
         <form
           className="property-search-form"
           data-expanded={advancedOpen}
-          ref={form}
           key={location.search}
           onSubmit={(event) => {
             event.preventDefault();
             const data = new FormData(event.currentTarget);
             update({
-              city: String(data.get('city')),
-              q: String(data.get('q') || ''),
-              category: String(data.get('category') || ''),
+              city,
+              q: String(data.get('q') || '').trim(),
+              type: isHome ? String(data.get('type') || '') : '',
               budget: String(data.get('budget') || ''),
-              intent,
             });
           }}
         >
-          <label className="property-search-control">
-            <span>Location</span>
-            <span>
+          <div className="property-search-control">
+            <span id="property-search-location">Location</span>
+            <button
+              type="button"
+              aria-labelledby="property-search-location property-search-city"
+              onClick={() => setIsLocationOpen(true)}
+            >
               <PropertyIcon name="pin" />
-              <select name="city" defaultValue={city}>
-                {[...new Set([...PROPERTY_CITIES, city])].map((item) => (
-                  <option key={item}>{item}</option>
-                ))}
-              </select>
-            </span>
-          </label>
+              <span id="property-search-city">{city}</span>
+            </button>
+          </div>
           <label className="property-search-control property-query">
             <span>Locality, project or landmark</span>
             <span>
@@ -98,7 +123,7 @@ export function PropertySearchPanel({ city }: { city: string }) {
               <input
                 name="q"
                 type="search"
-                defaultValue={params.get('q') || params.get('search') || ''}
+                defaultValue={params.get('q') || ''}
                 placeholder="Locality or project"
               />
             </span>
@@ -119,28 +144,30 @@ export function PropertySearchPanel({ city }: { city: string }) {
             id="property-search-advanced"
             data-open={advancedOpen}
           >
+            {isHome && (
+              <label className="property-search-control">
+                <span>Property type</span>
+                <span>
+                  <PropertyIcon name="home" />
+                  <select name="type" defaultValue={params.get('type') || ''}>
+                    <option value="">All home types</option>
+                    {HOME_TYPES.map((type) => (
+                      <option key={type.value} value={type.value}>
+                        {type.label}
+                      </option>
+                    ))}
+                  </select>
+                </span>
+              </label>
+            )}
             <label className="property-search-control">
-              <span>Property type</span>
-              <span>
-                <PropertyIcon name="home" />
-                <select name="category" defaultValue={propertyCategory(params)}>
-                  <option value="">All property types</option>
-                  <option>Apartment</option>
-                  <option value="Villa">Independent house / Villa</option>
-                  <option>Plot</option>
-                  <option>Commercial</option>
-                </select>
-              </span>
-            </label>
-            <label className="property-search-control">
-              <span>Budget{intent === 'rent' ? ' (monthly)' : ''}</span>
+              <span>Budget{tab === 'rent' ? ' (monthly)' : ''}</span>
               <span>
                 <span aria-hidden="true">₹</span>
                 <select name="budget" defaultValue={params.get('budget') || ''}>
-                  <option value="">Any budget</option>
-                  {(intent === 'rent' ? RENT_BUDGETS : BUDGETS).map((budget) => (
-                    <option value={budget.id} key={budget.id}>
-                      {budget.label}
+                  {budgetsFor(tab === 'rent').map((band) => (
+                    <option value={band.id === 'all' ? '' : band.id} key={band.id}>
+                      {band.id === 'all' ? 'Any budget' : band.label}
                     </option>
                   ))}
                 </select>
@@ -173,35 +200,41 @@ export function PropertySearchPanel({ city }: { city: string }) {
         role="group"
         aria-label="Quick property filters"
       >
-        {[1, 2, 3, 4].map((bhk) => (
+        {/* First, not last: a filter switched on by a shared link may sit out of sight. */}
+        {activeCount > 0 && (
           <button
-            key={bhk}
             type="button"
-            aria-pressed={params.get('bhk') === String(bhk)}
-            onClick={() => update({ bhk: params.get('bhk') === String(bhk) ? '' : String(bhk) })}
+            className="property-clear-filters"
+            onClick={() => update({}, false, FILTER_KEYS)}
           >
-            {bhk === 4 ? '4+' : bhk} BHK
+            Clear filters ({activeCount})
+          </button>
+        )}
+        {chips.map((chip) => (
+          <button key={chip.label} type="button" aria-pressed={chip.pressed} onClick={chip.toggle}>
+            {chip.label}
           </button>
         ))}
-        {[
-          { key: 'possession', value: 'ready', label: 'Ready to Move' },
-          { key: 'possession', value: 'construction', label: 'Under Construction' },
-          { key: 'furnished', value: '1', label: 'Furnished' },
-          { key: 'owner', value: '1', label: 'Owner Listings' },
-          { key: 'verified', value: '1', label: 'Verified Properties' },
-        ].map((item) => (
-          <button
-            key={item.label}
-            type="button"
-            aria-pressed={params.get(item.key) === item.value}
-            onClick={() =>
-              update({ [item.key]: params.get(item.key) === item.value ? '' : item.value })
-            }
+        {isHome && (
+          <select
+            aria-label="Furnishing"
+            data-active={Boolean(state.furnishing)}
+            value={state.furnishing}
+            onChange={(event) => update({ furnishing: event.target.value })}
           >
-            {item.label}
-          </button>
-        ))}
+            {FURNISHING_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
+      <LocationPickerModal
+        isOpen={isLocationOpen}
+        onClose={() => setIsLocationOpen(false)}
+        onSelectCity={(next) => update({ city: next }, false)}
+      />
     </div>
   );
 }

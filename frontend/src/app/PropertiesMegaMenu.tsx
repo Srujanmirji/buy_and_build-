@@ -1,22 +1,32 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, type RefObject } from 'react';
 import { useNavigate } from 'react-router';
 
 interface PropertiesMegaMenuProps {
   selectedCity: string;
   isOpen: boolean;
   onClose: () => void;
+  triggerRef?: RefObject<HTMLButtonElement | null>;
 }
 
 type TabType = 'buy' | 'rent' | 'sell' | 'help';
 
-export function PropertiesMegaMenu({ selectedCity, isOpen, onClose }: PropertiesMegaMenuProps) {
+export function PropertiesMegaMenu({
+  selectedCity,
+  isOpen,
+  onClose,
+  triggerRef,
+}: PropertiesMegaMenuProps) {
   const [activeTab, setActiveTab] = useState<TabType>('buy');
   const menuRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(event.target as Node) &&
+        !triggerRef?.current?.contains(event.target as Node)
+      ) {
         onClose();
       }
     }
@@ -36,7 +46,7 @@ export function PropertiesMegaMenu({ selectedCity, isOpen, onClose }: Properties
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, triggerRef]);
 
   if (!isOpen) return null;
 
@@ -68,10 +78,10 @@ export function PropertiesMegaMenu({ selectedCity, isOpen, onClose }: Properties
                 type="button"
                 onMouseEnter={() => setActiveTab(tab.key)}
                 onClick={() => setActiveTab(tab.key)}
-                className={`flex items-center gap-1.5 px-4 py-2 rounded-t-lg text-sm font-extrabold transition-all cursor-pointer border-t-2 ${
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-t-lg text-sm font-extrabold transition-all cursor-pointer ${
                   isActive
-                    ? 'border-amber-500 bg-amber-50/60 text-amber-700 shadow-xs'
-                    : 'border-transparent text-slate-700 hover:text-amber-600 hover:bg-slate-50'
+                    ? 'bg-amber-50/60 text-amber-700 shadow-sm'
+                    : 'text-slate-700 hover:text-amber-600 hover:bg-slate-50'
                 }`}
               >
                 <span>{tab.label}</span>
@@ -220,7 +230,9 @@ export function PropertiesMegaMenu({ selectedCity, isOpen, onClose }: Properties
                   <button
                     type="button"
                     onClick={() =>
-                      handleItemClick('/properties?intent=buy&minPrice=500000000&maxPrice=1000000000')
+                      handleItemClick(
+                        '/properties?intent=buy&minPrice=500000000&maxPrice=1000000000',
+                      )
                     }
                     className="text-slate-600 hover:text-amber-600 hover:translate-x-0.5 transition-all text-left w-full cursor-pointer"
                   >
@@ -231,7 +243,9 @@ export function PropertiesMegaMenu({ selectedCity, isOpen, onClose }: Properties
                   <button
                     type="button"
                     onClick={() =>
-                      handleItemClick('/properties?intent=buy&minPrice=1000000000&maxPrice=1500000000')
+                      handleItemClick(
+                        '/properties?intent=buy&minPrice=1000000000&maxPrice=1500000000',
+                      )
                     }
                     className="text-slate-600 hover:text-amber-600 hover:translate-x-0.5 transition-all text-left w-full cursor-pointer"
                   >

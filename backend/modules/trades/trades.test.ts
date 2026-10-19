@@ -1,0 +1,138 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import type { TradesRepository } from './trades.repository.js';
+import { TradesService } from './trades.service.js';
+
+const ROW = {
+  id: '11111111-1111-4111-8111-111111111111',
+  listingCode: 'SRV-2026-000001',
+  businessName: 'Hubli Plumbing & Sanitary Works',
+  category: 'plumbers' as const,
+  about: '',
+  locality: 'Deshpande Nagar',
+  city: 'Hubballi',
+  pincode: '580029',
+  experienceYears: 12,
+  projectsCompleted: 300,
+  ratingSum: 192,
+  ratingCount: 40,
+  isVerified: false,
+  publishedAt: new Date('2026-08-18T10:00:00Z'),
+};
+
+function buildService(overrides: Record<string, unknown> = {}) {
+  const seen: { input?: Record<string, unknown> } = {};
+  const repository = {
+    async findByOwnerAndCategory() {
+      return null;
+    },
+    async create(input: Record<string, unknown>) {
+      seen.input = input;
+      return ROW;
+    },
+    async searchPublished() {
+      return { rows: [ROW], total: 1 };
+    },
+    async findPublishedByCode() {
+      return ROW;
+    },
+    ...overrides,
+  } as unknown as TradesRepository;
+
+  return { service: new TradesService(repository), seen };
+}
+
+test('the average rating is derived, and rounded to one decimal', async () => {
+  // 192/40 = 4.8. Storing an average lets it drift from the counts behind it.
+  const { service } = buildService();
+
+  const result = await service.search({});
+
+  assert.equal(result.items[0]?.averageRating, 4.8);
+});
+
+test('an unrated business reports no rating rather than zero', async () => {
+  // Zero renders as zero stars, which reads as "rated badly" rather than
+  // "nobody has rated them" — unfair to a business that just joined.
+  const { service } = buildService({
+    async searchPublished() {
+      return { rows: [{ ...ROW, ratingSum: 0, ratingCount: 0 }], total: 1 };
+    },
+  });
+
+  const result = await service.search({});
+
+  assert.equal(result.items[0]?.averageRating, null);
+});
+
+test('a business cannot list itself as verified or pre-rated', async () => {
+  // The failure this guards: a listing that claims a check nobody performed.
+  const { service, seen } = buildService();
+
+  await service.list(
+    {
+      businessName: 'Sneaky Trades',
+      category: 'plumbers',
+      locality: 'X',
+      city: 'Hubballi',
+      isVerified: true,
+      ratingSum: 5000,
+      ratingCount: 1000,
+      listingCode: 'SRV-2026-999999',
+    } as never,
+    'user-1',
+  );
+
+  const input = seen.input ?? {};
+  assert.equal('isVerified' in input, false, 'verification is not the applicant\'s to claim');
+  assert.equal('ratingSum' in input, false);
+  assert.equal('listingCode' in input, false, 'the code is generated, never supplied');
+  assert.equal(input.postedByUserId, 'user-1', 'owner comes from the session');
+});
+
+test('the owner comes from the session even when the body names someone else', async () => {
+  const { service, seen } = buildService();
+
+  await service.list(
+    {
+      businessName: 'X',
+      category: 'plumbers',
+      locality: 'X',
+      city: 'Hubballi',
+      postedByUserId: 'somebody-else',
+    } as never,
+    'user-1',
+  );
+
+  assert.equal(seen.input?.postedByUserId, 'user-1');
+});
+
+test('one business per person per trade', async () => {
+  // Without this, one account can fill the directory for a whole trade.
+  const { service } = buildService({
+    async findByOwnerAndCategory() {
+      return { listingCode: 'SRV-2026-000001' };
+    },
+  });
+
+  await assert.rejects(
+    () =>
+      service.list(
+        { businessName: 'Second one', category: 'plumbers', locality: 'X', city: 'Hubballi' },
+        'user-1',
+      ),
+    /already list a business in this trade/,
+  );
+});
+
+test('a listed business is not a verified one', async () => {
+  const { service } = buildService();
+
+  const listed = await service.list(
+    { businessName: 'X', category: 'plumbers', locality: 'X', city: 'Hubballi' },
+    'user-1',
+  );
+
+  assert.equal(listed.isVerified, false, 'publishing is not vouching');
+});

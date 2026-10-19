@@ -1,144 +1,195 @@
-import { useEffect, useState } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { CITIES_LIST, getStoredCity, setStoredCity } from '../../../lib/locationStore';
-import { PropertyIcon } from '../../properties/components/PropertyIcon';
-import { propertyUrl } from '../../properties/property-search';
+import { placeLabel, useSelectedPlace } from '../../../lib/locationStore';
+import { useUrlFilter } from '../../../lib/useUrlFilter';
+import { LocationPickerModal } from '../../../app/LocationPickerModal';
+import { MarketplaceIcon } from './MarketplaceIcon';
 
-const marketplaces = [
-  { id: 'properties', label: 'Properties', icon: 'home' },
-  { id: 'materials', label: 'Materials', icon: 'building' },
-  { id: 'services', label: 'Services', icon: 'key' },
-] as const;
+const MODES = ['properties', 'materials', 'services'] as const;
+type SearchMode = (typeof MODES)[number];
+const SEARCH = {
+  properties: {
+    label: 'Properties',
+    icon: 'home',
+    placeholder: 'Search flats, villas, plots…',
+    tags: [
+      { label: '2 BHK Flats', to: '/properties?bedrooms=2' },
+      { label: '3 BHK Flats', to: '/properties?bedrooms=3' },
+      { label: 'Villas', to: '/properties?q=villa' },
+      { label: 'Residential Plots', to: '/properties?tab=plots' },
+      { label: 'Commercial Spaces', to: '/properties?tab=commercial' },
+    ],
+  },
+  materials: {
+    label: 'Materials',
+    icon: 'box',
+    placeholder: 'Search cement, steel, plywood…',
+    tags: [
+      { label: 'Cement', to: '/materials?search=Cement' },
+      { label: 'TMT Steel', to: '/materials?search=Steel' },
+      { label: 'Plywood', to: '/materials?search=Plywood' },
+      { label: 'Paints', to: '/materials?search=Paint' },
+    ],
+  },
+  services: {
+    label: 'Services',
+    icon: 'tool',
+    placeholder: 'Search architects, plumbers, electricians…',
+    tags: [
+      { label: 'Architects', to: '/services?category=Architects' },
+      { label: 'Contractors', to: '/services?category=Contractors' },
+      { label: 'Electricians', to: '/services?category=Electricians' },
+      { label: 'Plumbers', to: '/services?category=Plumbers' },
+    ],
+  },
+} as const;
 
 export function HeroSection() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<(typeof marketplaces)[number]['id']>('properties');
-  const [query, setQuery] = useState('');
-  const [city, setCity] = useState(getStoredCity);
+  const [activeTab, setActiveTab] = useUrlFilter('marketplace', 'properties', MODES);
+  const [searchQuery, setSearchQuery] = useUrlFilter('q', '');
+  const place = useSelectedPlace();
+  const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
 
-  useEffect(() => {
-    const syncCity = () => setCity(getStoredCity());
-    window.addEventListener('buybuild:location-changed', syncCity);
-    return () => window.removeEventListener('buybuild:location-changed', syncCity);
-  }, []);
+  const changeTab = (mode: SearchMode) => setActiveTab(mode, { preventScrollReset: true });
+  const onTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const next =
+      event.key === 'ArrowRight'
+        ? (index + 1) % 3
+        : event.key === 'ArrowLeft'
+          ? (index + 2) % 3
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? 2
+              : null;
+    if (next === null) return;
+    event.preventDefault();
+    changeTab(MODES[next]);
+    document.getElementById(`marketplace-tab-${MODES[next]}`)?.focus();
+  };
 
   return (
-    <section className="home-hero" aria-labelledby="home-headline">
-      <div className="home-hero-scene">
-        <img src="/hero-architecture.png" alt="" fetchPriority="high" width={1536} height={1024} />
-        <div className="home-hero-fade" />
-        <div className="home-container home-hero-copy">
-          <p className="home-eyebrow">India&apos;s 3-in-1 construction marketplace</p>
-          <h1 id="home-headline">
+    <>
+      <section className="marketplace-hero" aria-labelledby="home-heading">
+        <img
+          className="marketplace-hero-art"
+          src="/hero-architecture.png"
+          alt="Contemporary villa with steel, cement, plywood and paint ready to build"
+          width="1536"
+          height="1024"
+          fetchPriority="high"
+        />
+        <div className="marketplace-hero-overlay" />
+        <div className="marketplace-container marketplace-hero-content">
+          <p className="marketplace-eyebrow">India’s 3-in-1 construction marketplace</p>
+          <h1 id="home-heading">
             Build better.
             <br />
             Find faster.
             <br />
             <span>Live smarter.</span>
           </h1>
-          <p className="home-hero-description">
+          <p className="marketplace-hero-description">
             Properties, construction materials and trusted local services — everything you need to
-            build a better, faster and smarter future.
+            build better, find faster and live smarter.
           </p>
         </div>
-      </div>
-      <div className="home-container home-search-wrap">
-        <div className="home-search-tabs" role="group" aria-label="Search marketplace">
-          {marketplaces.map((marketplace) => (
-            <button
-              key={marketplace.id}
-              type="button"
-              aria-pressed={activeTab === marketplace.id}
-              onClick={() => setActiveTab(marketplace.id)}
-            >
-              <PropertyIcon name={marketplace.icon} />
-              <span>{marketplace.label}</span>
-            </button>
-          ))}
-        </div>
-        <form
-          className="home-search-panel"
-          role="search"
-          aria-label="Marketplace search"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const params = new URLSearchParams({ search: query.trim() });
-            if (activeTab !== 'materials') params.set('city', city);
-            navigate(`/${activeTab}?${params}`);
-          }}
-        >
-          <div className="home-search-row">
-            <div className="home-search-field">
-              <PropertyIcon name="search" />
-              <label className="sr-only" htmlFor="home-search-query">
-                Search {activeTab}
-              </label>
-              <input
-                id="home-search-query"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={`Search ${activeTab === 'properties' ? 'locality, property or project' : activeTab === 'materials' ? 'cement, steel or building materials' : 'architects, plumbers or electricians'}...`}
-              />
-            </div>
-            <div className="home-search-field home-city-field">
-              <PropertyIcon name="pin" />
-              <label className="sr-only" htmlFor="home-search-city">
-                City
-              </label>
-              <select
-                id="home-search-city"
-                value={city}
-                onChange={(event) => {
-                  setCity(event.target.value);
-                  setStoredCity(event.target.value);
-                }}
+      </section>
+      <div className="marketplace-container marketplace-search-wrap">
+        <div className="marketplace-search-panel">
+          {/* One indicator that travels between tabs, rather than an underline
+              that vanishes from one and appears under the next: the eye follows
+              it to the new tab. CSS transitions retarget from the current
+              position, so a second click mid-slide redirects it smoothly. */}
+          <div
+            role="tablist"
+            aria-label="Search marketplace"
+            className="marketplace-search-tabs"
+            style={{ ['--active-tab' as string]: MODES.indexOf(activeTab) }}
+          >
+            {MODES.map((mode, index) => (
+              <button
+                key={mode}
+                id={`marketplace-tab-${mode}`}
+                type="button"
+                role="tab"
+                aria-controls="marketplace-search"
+                aria-selected={activeTab === mode}
+                tabIndex={activeTab === mode ? 0 : -1}
+                onClick={() => changeTab(mode)}
+                onKeyDown={(event) => onTabKey(event, index)}
               >
-                {CITIES_LIST.map((option) => (
-                  <option key={option.name} value={option.name}>
-                    {option.name}
-                  </option>
-                ))}
-              </select>
+                <MarketplaceIcon name={SEARCH[mode].icon} />
+                <span>{SEARCH[mode].label}</span>
+              </button>
+            ))}
+          </div>
+          <div
+            role="tabpanel"
+            id="marketplace-search"
+            aria-labelledby={`marketplace-tab-${activeTab}`}
+          >
+            <form
+              className="marketplace-search-fields"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const query = new URLSearchParams();
+                if (searchQuery.trim())
+                  query.set(activeTab === 'materials' ? 'search' : 'q', searchQuery.trim());
+                if (activeTab !== 'materials') query.set('city', placeLabel(place));
+                navigate(`/${activeTab}?${query}`);
+              }}
+            >
+              <div className="marketplace-search-input">
+                <label htmlFor="home-search-input">What are you looking for?</label>
+                <div>
+                  <MarketplaceIcon name="search" />
+                  <input
+                    id="home-search-input"
+                    value={searchQuery}
+                    onChange={(event) =>
+                      setSearchQuery(event.target.value, { preventScrollReset: true })
+                    }
+                    placeholder={SEARCH[activeTab].placeholder}
+                    type="search"
+                  />
+                </div>
+              </div>
+              <div className="marketplace-search-location">
+                <span id="home-location-label">
+                  {activeTab === 'materials' ? 'Delivery location' : 'Location'}
+                </span>
+                <button
+                  type="button"
+                  aria-labelledby="home-location-label home-location-value"
+                  onClick={() => setIsLocationModalOpen(true)}
+                >
+                  <MarketplaceIcon name="pin" />
+                  <span id="home-location-value">{placeLabel(place)}</span>
+                  <MarketplaceIcon name="chevron" />
+                </button>
+              </div>
+              <button type="submit" className="marketplace-button">
+                Search
+                <MarketplaceIcon name="arrow" />
+              </button>
+            </form>
+            <div className="marketplace-search-tags">
+              <span>Popular:</span>
+              {SEARCH[activeTab].tags.map((tag) => (
+                <Link key={tag.label} to={tag.to}>
+                  {tag.label}
+                </Link>
+              ))}
             </div>
-            <button className="home-button" type="submit">
-              Search <PropertyIcon name="arrow" />
-            </button>
           </div>
-          <div className="home-popular-links">
-            <strong>Popular:</strong>
-            {activeTab === 'properties' && (
-              <>
-                <Link to={propertyUrl(city, { bhk: '2' })}>2 BHK Flats</Link>
-                <Link to={propertyUrl(city, { bhk: '3' })}>3 BHK Homes</Link>
-                <Link to={propertyUrl(city, { category: 'Villa' })}>Villas</Link>
-                <Link to={propertyUrl(city, { intent: 'plots' })}>Residential Plots</Link>
-                <Link to={propertyUrl(city, { intent: 'commercial' })}>Commercial Spaces</Link>
-              </>
-            )}
-            {activeTab === 'materials' && (
-              <>
-                <Link to="/materials?search=Cement">Cement</Link>
-                <Link to="/materials?search=Steel">TMT Steel</Link>
-                <Link to="/materials?search=Plywood">Plywood</Link>
-                <Link to="/materials?search=Paints">Paints</Link>
-              </>
-            )}
-            <Link to={`/services?category=Architects&city=${encodeURIComponent(city)}`}>
-              {activeTab === 'services' ? 'Architects' : 'Interior Designers'}
-            </Link>
-            {activeTab === 'services' && (
-              <>
-                <Link to={`/services?category=Plumbers&city=${encodeURIComponent(city)}`}>
-                  Plumbers
-                </Link>
-                <Link to={`/services?category=Electricians&city=${encodeURIComponent(city)}`}>
-                  Electricians
-                </Link>
-              </>
-            )}
-          </div>
-        </form>
+        </div>
       </div>
-    </section>
+      <LocationPickerModal
+        isOpen={isLocationModalOpen}
+        onClose={() => setIsLocationModalOpen(false)}
+      />
+    </>
   );
 }

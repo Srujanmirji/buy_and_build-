@@ -1,11 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { App } from '../app/App';
-import { FoundationScreen } from '../app/FoundationScreen';
+import { App } from './appRouter';
 import { LoadingFallback } from '../app/LoadingFallback';
 import { ErrorBoundary } from '../app/ErrorBoundary';
 import { RouterProvider, createMemoryRouter } from 'react-router';
-import { router } from '../routes/router';
+import { appRoutes } from './appRouter';
+import { requestedHosts } from './premiumTestUtils';
 
 describe('Task 01 — Frontend Foundation', () => {
   it('renders application without crashing', () => {
@@ -15,20 +15,17 @@ describe('Task 01 — Frontend Foundation', () => {
     expect(h1s[0]).toHaveTextContent(/Build better|Buy N Build/);
   });
 
-  it('contains exactly one main landmark and one h1 on foundation screen component', () => {
-    render(<FoundationScreen />);
-    const h1s = screen.getAllByRole('heading', { level: 1 });
-    expect(h1s).toHaveLength(1);
-    expect(h1s[0]).toHaveTextContent('Buy N Build');
-  });
-
-  it('renders accessible unknown route not-found state', () => {
-    const memoryRouter = createMemoryRouter(router.routes, {
+  it('renders accessible unknown route not-found state', async () => {
+    const memoryRouter = createMemoryRouter(appRoutes, {
       initialEntries: ['/unknown-unconfirmed-route'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Page Not Found');
+    // The status comes from the catch-all route's loader now, so the screen
+    // arrives a tick after the first render rather than during it.
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+      'This page does not exist',
+    );
     expect(screen.getByRole('main')).toBeInTheDocument();
   });
 
@@ -52,17 +49,29 @@ describe('Task 01 — Frontend Foundation', () => {
       </ErrorBoundary>,
     );
 
-    const main = screen.getByRole('main');
-    expect(main).toHaveAttribute('aria-live', 'assertive');
+    // The boundary renders outside AppShell, so it must supply the landmark
+    // itself, and the error must still be announced assertively.
+    expect(screen.getByRole('main')).toBeInTheDocument();
+    expect(screen.getByTestId('error-unknown').parentElement).toHaveAttribute(
+      'aria-live',
+      'assertive',
+    );
     expect(screen.getByText('Something went wrong')).toBeInTheDocument();
 
     consoleError.mockRestore();
   });
 
-  it('does not execute direct API fetch requests on render', () => {
-    const fetchSpy = vi.spyOn(window, 'fetch');
+  // This asserted zero fetches until the shell had to ask whether premium
+  // membership is on sale — the header button and footer link cannot be hidden
+  // without asking. What it actually guards is that nothing third-party is
+  // contacted, which is still true.
+  it('contacts no third-party host on render', () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
     render(<App />);
-    expect(fetchSpy).not.toHaveBeenCalled();
+
+    expect(requestedHosts(fetchSpy)).toEqual(
+      requestedHosts(fetchSpy).map(() => 'same-origin'),
+    );
     fetchSpy.mockRestore();
   });
 });

@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { App } from '../app/App';
+import { App } from './appRouter';
 import { RouterProvider, createMemoryRouter } from 'react-router';
-import { router } from '../routes/router';
+import { appRoutes } from './appRouter';
+import { stubPremium } from './premiumTestUtils';
 
 describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
   it('renders application shell with all required accessibility landmarks', () => {
@@ -24,7 +25,7 @@ describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
 
   it('renders brand logo and primary navigation links in Header', () => {
     render(<App />);
-    const logos = screen.getAllByRole('link', { name: 'Buy N Build' });
+    const logos = screen.getAllByRole('link', { name: 'Buy N Build — home' });
     expect(logos.length).toBeGreaterThanOrEqual(1);
 
     expect(screen.getAllByRole('link', { name: 'Materials' }).length).toBeGreaterThanOrEqual(1);
@@ -32,10 +33,27 @@ describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
     expect(screen.getAllByRole('link', { name: 'Services' }).length).toBeGreaterThanOrEqual(1);
   });
 
-  it('renders location indicator and Go Premium button', () => {
+  it('renders location indicator and Go Premium button', async () => {
+    stubPremium();
     render(<App />);
-    expect(screen.getAllByText(/Hyderabad|Hubballi–Dharwad/).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByRole('link', { name: 'Go Premium', hidden: true })).toBeInTheDocument();
+
+    expect(screen.getAllByText('Dharwad').length).toBeGreaterThanOrEqual(1);
+    expect(await screen.findByRole('link', { name: 'Go Premium' })).toHaveAttribute(
+      'href',
+      '/account',
+    );
+  });
+
+  it('hides the Go Premium button when membership is switched off', async () => {
+    stubPremium({ isEnabled: false, pricePaise: null, freeTrialMonths: null });
+    render(<App />);
+
+    // The location indicator proves the header rendered — the button is absent
+    // because membership is off, not because the shell failed to mount.
+    expect(screen.getAllByText('Dharwad').length).toBeGreaterThanOrEqual(1);
+    await waitFor(() =>
+      expect(screen.queryByRole('link', { name: 'Go Premium' })).not.toBeInTheDocument(),
+    );
   });
 
   it('renders mobile bottom navigation bar with Home, Materials, Properties, Services, Account', () => {
@@ -43,17 +61,21 @@ describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
     const mobileNav = screen.getByRole('navigation', { name: 'Mobile Navigation' });
     expect(mobileNav).toBeInTheDocument();
 
-    expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Home/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Account/ })).toBeInTheDocument();
   });
 
-  it('renders unknown route within AppShell layout', () => {
-    const memoryRouter = createMemoryRouter(router.routes, {
+  it('renders unknown route within AppShell layout', async () => {
+    const memoryRouter = createMemoryRouter(appRoutes, {
       initialEntries: ['/non-existent-route'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Page Not Found');
+    // The status comes from the catch-all route's loader now, so the screen
+    // arrives a tick after the first render rather than during it.
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+      'This page does not exist',
+    );
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
   });
 });

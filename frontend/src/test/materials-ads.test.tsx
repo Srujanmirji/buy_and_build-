@@ -1,4 +1,4 @@
-import { describe, test, expect, vi } from 'vitest';
+import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { SponsoredBanner } from '../features/materials/components/SponsoredBanner';
@@ -14,6 +14,40 @@ import {
   FEATURED_BRAND_CAMPAIGNS,
 } from '../features/materials/ads/adFixtures';
 import type { AdCampaign } from '../features/materials/ads/types';
+
+vi.mock('../features/orders/orders.api', () => ({ fetchCatalogue: vi.fn() }));
+
+const sku = (skuCode: string, name: string, pricePaise: number) => ({
+  id: `uuid-${skuCode}`, offerId: `offer-${skuCode}`, skuCode, name,
+  category: 'cement' as const, categoryName: 'Cement & binders', brand: 'UltraTech', brandName: 'UltraTech',
+  specification: '50kg bag', pricePaise, mrpPaise: pricePaise + 4000, unit: 'bag',
+  gstRateBp: 2800, inStock: true, minOrderQty: 5, imageUrl: null, badge: null,
+  deliveryTime: null, isQrVerified: true, ratingCount: 10, averageRating: 4.8,
+});
+
+const CATALOGUE = [
+  sku('mat-101', 'UltraTech Super Cement (OPC 53 Grade)', 38000),
+  sku('mat-102', 'ACC Gold Water Shield Cement (50kg)', 41000),
+  sku('mat-104', 'CenturyPly Club Prime BWP Plywood (19mm)', 125000),
+];
+
+beforeEach(async () => {
+  const { fetchCatalogue } = await import('../features/orders/orders.api');
+  vi.mocked(fetchCatalogue).mockResolvedValue(CATALOGUE);
+});
+
+
+/** A paid campaign, as a real advertiser's would look. The live lists hold only our own promo. */
+const PAID: AdCampaign = {
+  id: 'paid',
+  placement: 'banner_below_categories',
+  advertiserName: 'A Real Brand',
+  label: 'Sponsored',
+  headline: 'Paid headline',
+  ctaText: 'Shop',
+  destinationUrl: '/materials',
+  isActive: true,
+};
 
 describe('Materials Advertising System', () => {
   test('1. Banner appears on Materials page after categories with valid content', () => {
@@ -31,54 +65,50 @@ describe('Materials Advertising System', () => {
     expect(screen.getByText(activeBanner!.advertiserName)).toBeInTheDocument();
   });
 
-  test('2. Banner contains an accessible "Sponsored" label', () => {
-    const activeBanner = SPONSORED_BANNERS.find((b) => b.isActive)!;
+  test('2. A paid banner says it is sponsored; our own promo says it is ours', () => {
+    const ours = SPONSORED_BANNERS.find((b) => b.isActive)!;
     render(
       <MemoryRouter>
-        <SponsoredBanner campaign={activeBanner} />
+        <SponsoredBanner campaign={PAID} />
+        <SponsoredBanner campaign={ours} />
       </MemoryRouter>,
     );
 
-    const region = screen.getByRole('region', {
-      name: new RegExp(`Sponsored advertisement by ${activeBanner.advertiserName}`, 'i'),
-    });
-    expect(region).toBeInTheDocument();
-    expect(screen.getAllByText('Sponsored').length).toBeGreaterThan(0);
+    expect(screen.getByRole('region', { name: 'Sponsored by A Real Brand' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'From Buy N Build' })).toBeInTheDocument();
   });
 
-  test('3. Sponsored product badge renders clearly on sponsored products', () => {
-    const activeSp = SPONSORED_PRODUCT_CAMPAIGNS.find((c) => c.isActive)!;
-    render(
-      <SponsoredProductBadge label={activeSp.label} advertiserName={activeSp.advertiserName} />,
-    );
+  test('3. A sponsored product badge renders clearly — and none is sold today', () => {
+    expect(SPONSORED_PRODUCT_CAMPAIGNS).toEqual([]);
+    render(<SponsoredProductBadge label={PAID.label} advertiserName={PAID.advertiserName} />);
+
     expect(screen.getByTestId('sponsored-product-badge')).toBeInTheDocument();
-    expect(screen.getByText(activeSp.label)).toBeInTheDocument();
+    expect(screen.getByText('Sponsored')).toBeInTheDocument();
   });
 
-  test('4. Sponsored-product insertion does not remove or reorder organic products', () => {
+  test('4. Sponsored-product insertion does not remove or reorder organic products', async () => {
     render(
       <MemoryRouter initialEntries={['/materials']}>
         <MaterialsPage />
       </MemoryRouter>,
     );
 
-    // Verify organic products exist in document
-    expect(screen.getByText(/UltraTech Super Cement/i)).toBeInTheDocument();
+    // Every product the server returned is still on the page, in its order.
+    expect(await screen.findByText(/UltraTech Super Cement/i)).toBeInTheDocument();
     expect(screen.getByText(/ACC Gold Water Shield Cement/i)).toBeInTheDocument();
     expect(screen.getByText(/CenturyPly Club Prime BWP Plywood/i)).toBeInTheDocument();
   });
 
-  test('5. Featured brands render correctly with active campaigns', () => {
+  test('5. Featured brands render for a real campaign, and none is shown today', () => {
+    expect(FEATURED_BRAND_CAMPAIGNS).toEqual([]);
     render(
       <MemoryRouter>
-        <FeaturedBrands campaigns={FEATURED_BRAND_CAMPAIGNS} />
+        <FeaturedBrands campaigns={[{ ...PAID, id: 'brand', placement: 'featured_brands' }]} />
       </MemoryRouter>,
     );
 
     expect(screen.getByTestId('featured-brands-section')).toBeInTheDocument();
-    expect(screen.getByText('Offers from Our Partners')).toBeInTheDocument();
-    expect(screen.getByText('UltraTech Cement Ltd')).toBeInTheDocument();
-    expect(screen.getByText('CenturyPly Industries')).toBeInTheDocument();
+    expect(screen.getByText('A Real Brand')).toBeInTheDocument();
   });
 
   test('6. Advertisement links are keyboard accessible', () => {
@@ -150,30 +180,33 @@ describe('Materials Advertising System', () => {
   });
 
   test('9. Mobile layouts render with responsive container classes without layout shift', () => {
-    const activeBanner = SPONSORED_BANNERS.find((b) => b.isActive)!;
     render(
       <MemoryRouter>
-        <SponsoredBanner campaign={activeBanner} />
-        <FeaturedBrands campaigns={FEATURED_BRAND_CAMPAIGNS} />
+        <SponsoredBanner campaign={PAID} />
+        <FeaturedBrands campaigns={[{ ...PAID, id: 'brand', placement: 'featured_brands' }]} />
       </MemoryRouter>,
     );
 
-    const bannerRegion = screen.getByTestId('sponsored-banner');
-    expect(bannerRegion.className).toContain('max-w-7xl');
-
-    const brandsSection = screen.getByTestId('featured-brands-section');
-    expect(brandsSection.className).toContain('max-w-7xl');
+    expect(screen.getByTestId('sponsored-banner').className).toContain('max-w-7xl');
+    expect(screen.getByTestId('featured-brands-section').className).toContain('max-w-7xl');
   });
 
-  test('10. No API or external tracking fetch request is executed', () => {
+  test('10. No third-party tracking request is executed', async () => {
+    // The page reads our own catalogue endpoint now — that is the point of it.
+    // What must not appear is a request to anyone else.
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     render(
       <MemoryRouter initialEntries={['/materials']}>
         <MaterialsPage />
       </MemoryRouter>,
     );
+    await screen.findByText(/UltraTech Super Cement/i);
 
-    expect(fetchSpy).not.toHaveBeenCalled();
+    const external = fetchSpy.mock.calls
+      .map(([input]) => String(input))
+      .filter((url) => /^https?:\/\//.test(url));
+
+    expect(external).toEqual([]);
     fetchSpy.mockRestore();
   });
 });

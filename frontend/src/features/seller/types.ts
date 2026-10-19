@@ -8,15 +8,26 @@ export type MaterialSubRole = 'Retailer' | 'Wholesaler' | 'Manufacturer' | 'Dist
 
 export type VerificationLevel = 'personal' | 'full';
 
+/**
+ * The server's own words, not this feature's.
+ *
+ * These used to be `under_review`, `personal_approved` and `full_approved` —
+ * none of which the API has ever sent. Only `more_info_required` and
+ * `rejected` overlapped, and a cast in SellerPage hid the rest, so an approved
+ * applicant's status screen rendered every branch false and showed nothing at
+ * all. Kept in step with `identity.application_status`.
+ */
 export type ApplicationStatus =
+  | 'not_started'
   | 'draft'
   | 'submitted'
-  | 'under_review'
+  | 'identity_review'
+  | 'professional_review'
   | 'more_info_required'
-  | 'personal_approved'
-  | 'full_approved'
+  | 'approved'
   | 'rejected'
-  | 'suspended';
+  | 'temporarily_suspended'
+  | 'reverification_required';
 
 export interface DocumentUpload {
   id: string;

@@ -17,61 +17,34 @@ export interface AdBanner {
   createdAt: string;
 }
 
+/**
+ * The one banner the materials page starts with: our own, honest about what
+ * the marketplace is. The old defaults promised "60 minutes" delivery "in
+ * Bangalore", QR-verified authenticity and an UltraTech clearance deal, with
+ * invented impression counts — none of it true.
+ */
 const DEFAULT_ADS: AdBanner[] = [
   {
-    id: 'ad-101',
-    title: 'Genuine Construction & Interior Materials Delivered in 60 Minutes.',
+    id: 'ad-house-materials',
+    title: 'Building materials from sellers near you',
     subtitle:
-      'Order UltraTech Cement, CenturyPly, Polycab Wires, Asian Paints, and Sinks directly to your site in Bangalore with QR-verified authenticity certificates.',
-    badgeText: '⚡ INSTANT SITE DELIVERY • 100% GENUINE MANUFACTURER CERTIFIED',
-    ctaText: 'Get Wholesale Quote',
-    ctaLink: '#quote',
-    bgType: 'video',
-    bgValue: '/Architectural_construction_time.mp4',
-    placement: 'materials_hero',
-    isActive: true,
-    impressions: 14200,
-    clicks: 1840,
-    advertiserName: 'Buy N Build Direct Factory',
-    createdAt: '2026-08-01',
-  },
-  {
-    id: 'ad-102',
-    title: 'UltraTech Super Cement Factory Direct Clearance Deal',
-    subtitle:
-      'Direct mill dispatch OPC 53 Grade bags delivered to site in under 60 minutes with QR code quality verification.',
-    badgeText: '🏭 DIRECT MILL DISPATCH • UP TO 15% OFF BULK ORDERS',
-    ctaText: 'Explore Cement Deals',
-    ctaLink: '#cement',
+      'Cement, steel, plywood, wiring and fittings, priced by local sellers and delivered to your site.',
+    badgeText: 'Buy N Build',
+    ctaText: 'Become a seller',
+    ctaLink: '/seller',
     bgType: 'image',
     bgValue: '/hero_house_bg.jpg',
     placement: 'materials_hero',
     isActive: true,
-    impressions: 8900,
-    clicks: 920,
-    advertiserName: 'UltraTech Cement India',
-    createdAt: '2026-08-03',
-  },
-  {
-    id: 'ad-103',
-    title: 'CenturyPly & Action TESA HDHMR Interior Materials',
-    subtitle:
-      'Boiling Water Proof BWP sheets and moisture resistant boards delivered same-day to contractors across Bangalore.',
-    badgeText: '🪵 100% BWP CERTIFIED • VIROKILL TECH INTEGRATED',
-    ctaText: 'View Plywood Catalog',
-    ctaLink: '#plywood',
-    bgType: 'gradient',
-    bgValue: 'from-[#053A35] via-[#042C28] to-[#021F1C]',
-    placement: 'materials_hero',
-    isActive: false,
-    impressions: 4300,
-    clicks: 410,
-    advertiserName: 'CenturyPly Official Hub',
-    createdAt: '2026-08-05',
+    impressions: 0,
+    clicks: 0,
+    advertiserName: 'Buy N Build',
+    createdAt: '2026-10-16',
   },
 ];
 
-const STORAGE_KEY = 'buybuild_admin_ads';
+// v2: the v1 defaults were fabricated; a new key drops the cached copies.
+const STORAGE_KEY = 'buybuild_admin_ads_v2';
 
 export function getStoredAds(): AdBanner[] {
   try {

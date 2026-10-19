@@ -14,10 +14,10 @@ export function Card({
   ...props
 }: CardProps) {
   const baseStyles =
-    'bg-surface-container-lowest rounded-xl border border-outline-variant shadow-[0px_4px_20px_rgba(16,29,45,0.05)] overflow-hidden';
+    'overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-card';
 
   const interactiveStyles = interactive
-    ? 'hover:shadow-[0px_8px_30px_rgba(16,29,45,0.1)] transition-shadow cursor-pointer'
+    ? 'cursor-pointer transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-1 hover:border-blue-200 hover:shadow-card-hover'
     : '';
 
   const paddingStyles = {

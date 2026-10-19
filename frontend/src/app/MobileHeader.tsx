@@ -1,72 +1,97 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import { getStoredCity } from '../lib/locationStore';
+import { placeLabel, useSelectedPlace } from '../lib/locationStore';
 import { LocationPickerModal } from './LocationPickerModal';
-import { HomeBrand } from '../features/home/components/HomeBrand';
-import { PropertyIcon } from '../features/properties/components/PropertyIcon';
+import { BrandLogo } from './BrandLogo';
+import { useSession } from '../lib/sessionStore';
+import { usePremium } from '../lib/premium.api';
+import { MarketplaceIcon } from '../features/home/components/MarketplaceIcon';
 
 export function MobileHeader() {
-  const isHome = useLocation().pathname === '/';
-  const [selectedCity, setSelectedCity] = useState(getStoredCity());
+  const selectedCity = placeLabel(useSelectedPlace());
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
-
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const location = useLocation();
+  const session = useSession();
+  const premium = usePremium();
   useEffect(() => {
-    const handleLocationEvent = (e: Event) => {
-      const customEvent = e as CustomEvent<string>;
-      if (customEvent.detail) {
-        setSelectedCity(customEvent.detail);
-      }
-    };
-    window.addEventListener('buybuild:location-changed', handleLocationEvent);
-    return () => {
-      window.removeEventListener('buybuild:location-changed', handleLocationEvent);
-    };
-  }, []);
+    setMenuOpen(false);
+  }, [location.pathname, location.search]);
 
   return (
     <header
-      data-site-header="mobile"
-      className="flex md:hidden sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm w-full px-4 h-14 items-center justify-between"
+      className="marketplace-mobile-header"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && menuOpen) {
+          setMenuOpen(false);
+          menuButton.current?.focus();
+        }
+      }}
     >
-      {isHome ? (
-        <HomeBrand />
-      ) : (
-        <Link
-          to="/"
-          className="text-lg font-black font-heading text-slate-900 tracking-tight flex items-center gap-2 whitespace-nowrap shrink-0"
-        >
-          <span className="w-7 h-7 rounded bg-amber-500 text-slate-950 flex items-center justify-center font-black text-xs shrink-0">
-            🏠
-          </span>
-          <span className="text-slate-900 font-extrabold whitespace-nowrap">Buy N Build</span>
-        </Link>
-      )}
-
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setIsLocationModalOpen(true)}
-          aria-label={`Current location: ${selectedCity}. Click to change or access location.`}
-          className="inline-flex items-center gap-1 px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-900 text-[11px] font-extrabold rounded-full border border-slate-200 cursor-pointer"
-        >
-          <span>{isHome ? <PropertyIcon name="pin" /> : '📍'}</span>
-          <span>{selectedCity}</span>
-          <span className="text-[9px] text-slate-400 font-black">↕</span>
-        </button>
-
-        <Link
-          to="/auth"
-          aria-label="Sign in"
-          className="p-1.5 text-slate-700 hover:bg-slate-100 rounded-full transition-colors font-bold text-xs"
-        >
-          {isHome ? <PropertyIcon name="user" /> : '🔑'}
-        </Link>
+      <div className="marketplace-mobile-header-content">
+        <BrandLogo compact />
+        <div className="marketplace-mobile-header-actions">
+          <button
+            className="marketplace-location-button"
+            type="button"
+            onClick={() => {
+              setMenuOpen(false);
+              setIsLocationModalOpen(true);
+            }}
+            aria-label={`Current location: ${selectedCity}. Click to change or access location.`}
+          >
+            <MarketplaceIcon name="pin" />
+            <span>{selectedCity}</span>
+          </button>
+          <Link
+            to={session ? '/account' : '/auth'}
+            aria-label={session ? 'My account' : 'Sign in'}
+            className="marketplace-icon-button"
+          >
+            <svg
+              aria-hidden="true"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              viewBox="0 0 24 24"
+            >
+              <circle cx="12" cy="8" r="3.5" />
+              <path d="M5 21c0-8 14-8 14 0" />
+            </svg>
+          </Link>
+          <button
+            ref={menuButton}
+            type="button"
+            className="marketplace-icon-button"
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-main-menu"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <MarketplaceIcon name={menuOpen ? 'close' : 'menu'} />
+          </button>
+        </div>
       </div>
-
+      {menuOpen && (
+        <nav
+          id="mobile-main-menu"
+          className="marketplace-mobile-menu"
+          aria-label="Mobile main navigation"
+        >
+          <Link to="/properties">Properties</Link>
+          <Link to="/materials">Materials</Link>
+          <Link to="/services">Services</Link>
+          <Link to="/seller">Become a Seller</Link>
+          {premium?.isEnabled && <Link to="/account">Get Premium</Link>}
+          <Link to="/support">Help &amp; support</Link>
+        </nav>
+      )}
       <LocationPickerModal
         isOpen={isLocationModalOpen}
         onClose={() => setIsLocationModalOpen(false)}
-        onSelectCity={(city) => setSelectedCity(city)}
       />
     </header>
   );

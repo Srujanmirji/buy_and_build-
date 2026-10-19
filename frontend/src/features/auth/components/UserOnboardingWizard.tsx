@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { signOut } from '../../../lib/sessionStore';
 import { Card } from '@buybuild/ui/Card';
 import { Button } from '@buybuild/ui/Button';
 import { Input } from '@buybuild/ui/Input';
 import { Badge } from '@buybuild/ui/Badge';
 import { BUYER_ROLE_DETAILS, CATEGORY_INTEREST_OPTIONS } from '../authFixtures';
+import { completeOnboarding } from '../onboarding.api';
 import type { BuyerRole, OnboardingWizardData, UserProfile } from '../types';
 
 interface UserOnboardingWizardProps {
@@ -31,6 +33,9 @@ export function UserOnboardingWizard({
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [savedProfile, setSavedProfile] = useState<UserProfile | null>(null);
 
   const toggleCategory = (catId: string) => {
     setFormData((prev) => {
@@ -63,44 +68,76 @@ export function UserOnboardingWizard({
   };
 
   const handleNext = () => {
-    if (validateStep(currentStep)) {
-      setCurrentStep((prev) => Math.min(prev + 1, 5));
+    if (!validateStep(currentStep)) return;
+    // Leaving step 4 is the save. Advancing first would show "onboarding
+    // complete" before anything was written, and then contradict it if the
+    // request failed.
+    if (currentStep === 4) {
+      void handleFinalSubmit();
+      return;
     }
+    setCurrentStep((prev) => Math.min(prev + 1, 5));
   };
 
   const handleBack = () => {
     setCurrentStep((prev) => Math.max(prev - 1, 1));
   };
 
-  const handleFinalSubmit = () => {
+  const handleFinalSubmit = async () => {
     if (!validateStep(4)) return;
 
-    const completedProfile: UserProfile = {
-      id: `user-${Date.now()}`,
-      name: formData.fullName || 'Verified Buyer',
-      phone: '+91 98450 12345',
-      email:
-        formData.email || `${formData.fullName.toLowerCase().replace(/\s+/g, '')}@buybuild.user`,
-      role: formData.role,
-      city: formData.city,
-      pincode: formData.pincode,
-      deliverySpeed: formData.deliverySpeed,
-      interestedCategories: formData.interestedCategories,
-      gstin: formData.gstin || undefined,
-      whatsappNotifications: formData.whatsappNotifications,
-      isOnboarded: true,
-      createdAt: new Date().toISOString(),
-    };
+    setSaveError('');
+    setIsSaving(true);
+    try {
+      // The server owns the identity. Previously this fabricated a user with
+      // `user-${Date.now()}` and a hardcoded phone number, which meant the
+      // profile the app went on to use was not the account that had just
+      // signed in.
+      const session = await completeOnboarding({
+        buyerRole: formData.role,
+        city: formData.city.trim(),
+        pincode: formData.pincode.trim(),
+        fullName: formData.fullName.trim(),
+        deliverySpeed: formData.deliverySpeed,
+        interestedCategories: formData.interestedCategories,
+        whatsappNotifications: formData.whatsappNotifications,
+        ...(formData.email.trim() ? { email: formData.email.trim() } : {}),
+        ...(formData.gstin.trim() ? { gstin: formData.gstin.trim().toUpperCase() } : {}),
+      });
 
-    onCompleteOnboarding(completedProfile);
+      const completedProfile: UserProfile = {
+        id: session.user.id,
+        name: session.user.fullName ?? formData.fullName,
+        phone: session.user.phone,
+        email: formData.email.trim(),
+        role: session.user.buyerRole ?? formData.role,
+        city: formData.city,
+        pincode: formData.pincode,
+        deliverySpeed: formData.deliverySpeed,
+        interestedCategories: formData.interestedCategories,
+        gstin: formData.gstin || undefined,
+        whatsappNotifications: formData.whatsappNotifications,
+        isOnboarded: session.user.isOnboarded,
+        createdAt: new Date().toISOString(),
+      };
+
+      setSavedProfile(completedProfile);
+      setCurrentStep(5);
+    } catch (error) {
+      setSaveError(
+        error instanceof Error ? error.message : 'Could not save your details. Please try again.',
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
     <div className="max-w-2xl mx-auto py-6" data-testid="user-onboarding-wizard">
       {/* Wizard Progress Indicator Header */}
-      <div className="mb-6 bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex items-center justify-between">
+      <div className="mb-6 bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <span className="w-9 h-9 rounded-full bg-amber-500 text-slate-950 font-black text-sm flex items-center justify-center shadow-xs">
+          <span className="w-9 h-9 rounded-full bg-amber-500 text-brand-ink font-black text-sm flex items-center justify-center shadow-sm">
             {currentStep}
           </span>
           <div>
@@ -113,12 +150,21 @@ export function UserOnboardingWizard({
           </div>
         </div>
 
+        {/*
+          Signs out rather than returning to the login form. The account exists
+          from the moment the OTP is verified, so "exit" without ending the
+          session left someone signed in but unfinished — bounced back here by
+          the onboarding gate from wherever they went next, with no way to
+          understand why.
+        */}
         <button
           type="button"
-          onClick={onBackToLogin}
+          onClick={() => {
+            void signOut().then(onBackToLogin);
+          }}
           className="text-xs font-bold text-slate-500 hover:text-slate-900 underline cursor-pointer"
         >
-          Exit to Login
+          Sign out instead
         </button>
       </div>
 
@@ -165,7 +211,7 @@ export function UserOnboardingWizard({
                           variant="neutral"
                           className={
                             isSelected
-                              ? 'bg-amber-500 text-slate-950 font-black text-[9px]'
+                              ? 'bg-amber-500 text-brand-ink font-black text-[9px]'
                               : 'bg-slate-100 text-slate-700 text-[9px] font-bold'
                           }
                         >
@@ -318,7 +364,7 @@ export function UserOnboardingWizard({
                     onClick={() => toggleCategory(item.id)}
                     className={`p-3 rounded-xl border text-xs font-extrabold text-left flex items-center gap-2 transition-all cursor-pointer ${
                       isSelected
-                        ? 'border-amber-500 bg-amber-500 text-slate-950 shadow-xs'
+                        ? 'border-amber-500 bg-amber-500 text-brand-ink shadow-sm'
                         : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
                     }`}
                   >
@@ -403,7 +449,7 @@ export function UserOnboardingWizard({
         {/* Step 5: Completion & Customized Gateway */}
         {currentStep === 5 && (
           <div className="space-y-6 text-center py-2">
-            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-800 text-3xl font-black mx-auto flex items-center justify-center shadow-xs">
+            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-800 text-3xl font-black mx-auto flex items-center justify-center shadow-sm">
               ✓
             </div>
 
@@ -461,8 +507,8 @@ export function UserOnboardingWizard({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
               <Button
                 variant="primary"
-                onClick={handleFinalSubmit}
-                className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs py-3 border-none shadow-sm"
+                onClick={() => savedProfile && onCompleteOnboarding(savedProfile)}
+                className="w-full bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs py-3 border-none shadow-sm"
               >
                 Go to Account Dashboard →
               </Button>
@@ -473,6 +519,15 @@ export function UserOnboardingWizard({
                 Explore Marketplace Home
               </a>
             </div>
+          </div>
+        )}
+
+        {saveError && currentStep < 5 && (
+          <div
+            role="alert"
+            className="mt-6 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-bold"
+          >
+            {saveError}
           </div>
         )}
 
@@ -494,7 +549,8 @@ export function UserOnboardingWizard({
               variant="primary"
               size="sm"
               onClick={handleNext}
-              className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs px-6 border-none shadow-xs"
+              isLoading={isSaving}
+              className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-6 border-none shadow-sm"
             >
               {currentStep === 4 ? 'Review & Complete →' : 'Continue →'}
             </Button>

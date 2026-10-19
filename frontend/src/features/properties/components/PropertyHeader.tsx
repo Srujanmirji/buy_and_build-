@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useSession } from '../../../lib/sessionStore';
-import { getStoredCity, setStoredCity } from '../../../lib/locationStore';
-import { PROPERTY_CITIES, propertyUrl, searchIntent, canonicalSearch } from '../property-search';
+import { placeLabel, useSelectedPlace } from '../../../lib/locationStore';
+import { LocationPickerModal } from '../../../app/LocationPickerModal';
+import { tabFromParams } from '../propertyFilters';
+import { propertyUrl } from '../property-search';
 import { BUYER_CATEGORIES, PROPERTY_NAV, navigationContent } from '../property-navigation';
 import { PropertyMegaMenu } from './PropertyMegaMenu';
 import { PropertyIcon } from './PropertyIcon';
@@ -25,7 +27,9 @@ export function PropertyHeader() {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const city = params.get('city') || getStoredCity();
+  const place = useSelectedPlace();
+  const city = params.get('city') || placeLabel(place);
+  const [isLocationOpen, setIsLocationOpen] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const [category, setCategory] = useState('Buy a Home');
   const [compact, setCompact] = useState(false);
@@ -69,11 +73,11 @@ export function PropertyHeader() {
     setMobileOpen(false);
   }
   function changeCity(value: string) {
-    setStoredCity(value);
     const next = new URLSearchParams(params);
     next.set('city', value);
-    next.delete('listing');
-    setParams(next);
+    // A listing page has no city filter to change, so go to the search.
+    if (location.pathname === '/properties') setParams(next);
+    else navigate(`/properties?${next}`);
     closeMenus();
   }
   function openMenu(value: string) {
@@ -158,11 +162,13 @@ export function PropertyHeader() {
           onSubmit={(event) => {
             event.preventDefault();
             const data = new FormData(event.currentTarget);
-            const next = canonicalSearch(params);
-            next.set('q', String(data.get('q') || ''));
-            next.set('intent', String(data.get('intent')));
+            const next = new URLSearchParams(params);
+            const q = String(data.get('q') || '').trim();
+            if (q) next.set('q', q);
+            else next.delete('q');
+            if (data.get('tab') === 'rent') next.set('tab', 'rent');
+            else next.delete('tab');
             next.set('city', city);
-            next.delete('listing');
             navigate(`/properties?${next}#recommendations`);
           }}
         >
@@ -171,8 +177,8 @@ export function PropertyHeader() {
           </label>
           <select
             id="compact-intent"
-            name="intent"
-            defaultValue={searchIntent(params) === 'rent' ? 'rent' : 'buy'}
+            name="tab"
+            defaultValue={tabFromParams(params) === 'rent' ? 'rent' : 'buy'}
           >
             <option value="buy">Buy</option>
             <option value="rent">Rent</option>
@@ -194,19 +200,16 @@ export function PropertyHeader() {
           <Link className="property-post-link" to="/seller">
             Post Property <span>Free</span>
           </Link>
-          <label className="property-header-city">
+          <button
+            type="button"
+            className="property-header-city"
+            aria-label={`Searching in ${city}. Change location`}
+            onClick={() => setIsLocationOpen(true)}
+          >
             <PropertyIcon name="pin" />
-            <span className="sr-only">Header location</span>
-            <select
-              aria-label="Header location"
-              value={city}
-              onChange={(event) => changeCity(event.target.value)}
-            >
-              {[...new Set([...PROPERTY_CITIES, city])].map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-          </label>
+            <span>{city}</span>
+            <PropertyIcon name="chevron" />
+          </button>
           <Link
             className="property-icon-button"
             to={session ? '/account' : '/auth'}
@@ -299,6 +302,11 @@ export function PropertyHeader() {
           </Link>
         </nav>
       </dialog>
+      <LocationPickerModal
+        isOpen={isLocationOpen}
+        onClose={() => setIsLocationOpen(false)}
+        onSelectCity={changeCity}
+      />
     </header>
   );
 }

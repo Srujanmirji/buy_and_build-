@@ -9,3 +9,31 @@ dist
 # Agent harness config — local tooling, not product code
 .agent/
 .claude/settings.local.json
+
+# India Post reference dataset — 23MB, re-downloadable, imported into Postgres once
+backend/india_post_offices.csv
+
+# Expo build output and generated native projects (see app/ARCHITECTURE.md)
+app/.expo/
+app/dist/
+app/android/*
+!app/android/README.md
+app/ios/*
+!app/ios/README.md
+
+# graphify knowledge graph — rebuildable from the repo with /graphify .
+graphify-out/
+
+# Competitor research workbooks — desk research, not source. See docs/research/README.md
+docs/research/*.xlsx
+
+# Uploaded files (local dev). Production uses a Railway volume.
+.storage/
+
+# React Router framework mode
+frontend/.react-router/
+frontend/build/
+frontend/.vercel/
+
+# Local database backups — never committed
+backend/.backups/

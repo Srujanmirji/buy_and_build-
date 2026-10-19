@@ -147,7 +147,7 @@ export function AbuseQueueView() {
                 </span>
               </div>
               <p className="text-xs text-slate-500 font-semibold mt-1">
-                Submitted by user <span className="text-[#053A35] font-bold">U-4991</span> on Oct
+                Submitted by user <span className="text-brand-ink font-bold">U-4991</span> on Oct
                 24, 2023
               </p>
             </div>
@@ -197,7 +197,7 @@ export function AbuseQueueView() {
 
               <div>
                 <span className="text-[10px] text-slate-400 font-bold uppercase block">Price</span>
-                <p className="font-black text-[#053A35] text-sm">₹68,000 / Ton</p>
+                <p className="font-black text-brand-ink text-sm">₹68,000 / Ton</p>
               </div>
             </div>
 
@@ -259,7 +259,7 @@ export function AbuseQueueView() {
             <button
               type="button"
               onClick={() => setReportAction('removed')}
-              className="px-5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-black rounded-xl transition-colors shadow-xs cursor-pointer border-none flex items-center gap-1.5"
+              className="px-5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-black rounded-xl transition-colors shadow-sm cursor-pointer border-none flex items-center gap-1.5"
             >
               <span>🚫</span>
               <span>Remove Listing</span>

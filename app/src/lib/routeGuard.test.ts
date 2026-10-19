@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { redirectFor } from './routeGuard.ts';
+
+const state = (over: Partial<Parameters<typeof redirectFor>[0]> = {}) => ({
+  isRestoring: false,
+  isSignedIn: false,
+  isOnboarded: false,
+  route: '',
+  ...over,
+});
+
+test('nobody is moved while the session is still being read', () => {
+  assert.equal(redirectFor(state({ isRestoring: true, isSignedIn: true })), null);
+});
+
+test('browsing signed out is allowed', () => {
+  assert.equal(redirectFor(state({ route: '' })), null);
+  assert.equal(redirectFor(state({ route: 'auth' })), null);
+});
+
+test('the screens that need an account send you to sign in', () => {
+  for (const route of ['onboarding', 'checkout', 'order', 'account', 'sell']) {
+    assert.equal(redirectFor(state({ route })), '/auth', route);
+  }
+});
+
+test('the cart is this phone\'s own until it is ordered', () => {
+  assert.equal(redirectFor(state({ route: 'cart' })), null);
+  assert.equal(redirectFor(state({ route: 'material' })), null);
+});
+
+test('an unfinished account is sent back to the wizard from everywhere', () => {
+  const unfinished = { isSignedIn: true, isOnboarded: false };
+
+  assert.equal(redirectFor(state({ ...unfinished, route: '' })), '/onboarding');
+  assert.equal(redirectFor(state({ ...unfinished, route: 'auth' })), '/onboarding');
+  assert.equal(redirectFor(state({ ...unfinished, route: 'materials' })), '/onboarding');
+});
+
+test('the wizard itself stays reachable, or the redirect chases its own tail', () => {
+  assert.equal(
+    redirectFor(state({ isSignedIn: true, isOnboarded: false, route: 'onboarding' })),
+    null,
+  );
+});
+
+test('a finished account leaves the screens that only led here', () => {
+  const done = { isSignedIn: true, isOnboarded: true };
+
+  assert.equal(redirectFor(state({ ...done, route: 'onboarding' })), '/');
+  assert.equal(redirectFor(state({ ...done, route: 'auth' })), '/');
+  assert.equal(redirectFor(state({ ...done, route: 'materials' })), null);
+});

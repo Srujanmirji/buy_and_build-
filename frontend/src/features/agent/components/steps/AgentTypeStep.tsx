@@ -29,8 +29,8 @@ const AGENT_TYPES: AgentTypeInfo[] = [
     badge: 'Most Popular',
     icon: '👤',
     whoItIsFor: 'Individual real estate brokers & independent consultants operating on their own.',
-    requiredVerification: 'Identity (Aadhaar/PAN) & Personal RERA Registration',
-    supportingDocuments: 'Government ID & RERA Certificate',
+    requiredVerification: 'Identity (Aadhaar/PAN) & Contact Verification',
+    supportingDocuments: 'Government ID & Address Proof',
     publicProfileAvailability: 'Full Individual Public Profile Enabled',
     teamManagementAvailability: 'Solo Profile Only',
   },
@@ -40,7 +40,7 @@ const AGENT_TYPES: AgentTypeInfo[] = [
     badge: 'Team Enabled',
     icon: '🏢',
     whoItIsFor: 'Founders, managing partners, and principal brokers running a real estate firm.',
-    requiredVerification: 'Company GSTIN/Trade License, RERA License & Owner KYC',
+    requiredVerification: 'Company GSTIN/Trade License & Owner KYC',
     supportingDocuments: 'Firm Registration, Owner PAN/Aadhaar & Office Lease',
     publicProfileAvailability: 'Agency Public Profile + Owner Representative',
     teamManagementAvailability: 'Full Team Management & Member Invites',
@@ -72,8 +72,9 @@ const AGENT_TYPES: AgentTypeInfo[] = [
     title: 'Developer Representative',
     badge: 'Corporate',
     icon: '🏙️',
-    whoItIsFor: 'Sales leads and official marketing executives representing real estate developers.',
-    requiredVerification: 'Corporate Employer Authorization & Project RERA Status',
+    whoItIsFor:
+      'Sales leads and official marketing executives representing real estate developers.',
+    requiredVerification: 'Corporate Employer Authorization & Project Assignment',
     supportingDocuments: 'Developer Auth Letter & Company ID Card',
     publicProfileAvailability: 'Verified Representative Badge on Developer Projects',
     teamManagementAvailability: 'Project Lead Console Only',
@@ -106,14 +107,15 @@ export const AgentTypeStep: React.FC<AgentTypeStepProps> = ({
   return (
     <form onSubmit={handleSubmit} className="space-y-6" data-testid="step-agent-type">
       <div className="border-b border-slate-200 pb-4">
-        <Badge variant="primary" className="bg-amber-500 text-slate-950 font-black mb-2">
+        <Badge variant="primary" className="bg-amber-500 text-brand-ink font-black mb-2">
           STEP 1 OF 9
         </Badge>
         <h2 className="font-heading font-black text-2xl text-slate-900">
           Select Your Real Estate Agent Profile Type
         </h2>
         <p className="text-xs text-slate-600 font-medium mt-1">
-          Choose the category that best describes your real estate practice. This configures required documents and public profile badges.
+          Choose the category that best describes your real estate practice. This configures
+          required documents and public profile badges.
         </p>
       </div>
 
@@ -170,7 +172,8 @@ export const AgentTypeStep: React.FC<AgentTypeStepProps> = ({
 
               {item.type === 'agency_team_member' && isSelected && (
                 <div className="mt-4 p-3 bg-amber-100/70 border border-amber-300 rounded-xl text-[11px] font-bold text-amber-950">
-                  ℹ️ Selecting Agency Team Member will require an authorization letter from your Agency Owner. It does not automatically grant administrative access.
+                  ℹ️ Selecting Agency Team Member will require an authorization letter from your
+                  Agency Owner. It does not automatically grant administrative access.
                 </div>
               )}
             </Card>
@@ -193,7 +196,7 @@ export const AgentTypeStep: React.FC<AgentTypeStepProps> = ({
           type="submit"
           variant="primary"
           size="sm"
-          className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-slate-950 px-8 py-2.5 rounded-xl border-none shadow-md cursor-pointer"
+          className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink px-8 py-2.5 rounded-xl border-none shadow-md cursor-pointer"
         >
           Continue to Account Details →
         </Button>

@@ -1,0 +1,129 @@
+import { and, desc, eq, sql } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+
+import { listingDocuments, listings } from './estate.schema.js';
+
+/** What a poster can be asked to show. Mirrors the table's check constraint. */
+export const DOCUMENT_KINDS = ['ownership_proof', 'agent_authorization'] as const;
+export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
+
+export function isDocumentKind(value: string): value is DocumentKind {
+  return (DOCUMENT_KINDS as readonly string[]).includes(value);
+}
+
+const SELECT_DOCUMENT = {
+  id: listingDocuments.id,
+  kind: listingDocuments.kind,
+  fileName: listingDocuments.fileName,
+  uploadedAt: listingDocuments.uploadedAt,
+};
+
+export class ListingDocumentsRepository {
+  constructor(private readonly database: NodePgDatabase) {}
+
+  async listForListing(listingId: string) {
+    return this.database
+      .select(SELECT_DOCUMENT)
+      .from(listingDocuments)
+      .where(eq(listingDocuments.listingId, listingId))
+      .orderBy(desc(listingDocuments.uploadedAt));
+  }
+
+  /**
+   * One document per kind per listing: a second ownership proof replaces the
+   * first rather than leaving a reviewer to guess which one counts.
+   *
+   * Returns the replaced file's key, if there was one, so the caller can
+   * delete the bytes after the row is safely pointing at the new file.
+   */
+  async put(input: {
+    fileName: string;
+    kind: DocumentKind;
+    listingId: string;
+    storageKey: string;
+  }): Promise<{ document: Awaited<ReturnType<ListingDocumentsRepository['listForListing']>>[number]; replacedKey: string | null }> {
+    return this.database.transaction(async (tx) => {
+      const [existing] = await tx
+        .select({ id: listingDocuments.id, storageKey: listingDocuments.storageKey })
+        .from(listingDocuments)
+        .where(
+          and(
+            eq(listingDocuments.listingId, input.listingId),
+            eq(listingDocuments.kind, input.kind),
+          ),
+        )
+        .for('update');
+
+      if (existing) {
+        const [updated] = await tx
+          .update(listingDocuments)
+          .set({
+            storageKey: input.storageKey,
+            fileName: input.fileName,
+            uploadedAt: new Date(),
+          })
+          .where(eq(listingDocuments.id, existing.id))
+          .returning(SELECT_DOCUMENT);
+
+        return { document: updated!, replacedKey: existing.storageKey };
+      }
+
+      const [inserted] = await tx
+        .insert(listingDocuments)
+        .values({
+          listingId: input.listingId,
+          kind: input.kind,
+          storageKey: input.storageKey,
+          fileName: input.fileName,
+        })
+        .returning(SELECT_DOCUMENT);
+
+      return { document: inserted!, replacedKey: null };
+    });
+  }
+
+  /** The file, with who posted the listing it belongs to — the access check. */
+  async findFile(documentId: string) {
+    const [row] = await this.database
+      .select({
+        storageKey: listingDocuments.storageKey,
+        fileName: listingDocuments.fileName,
+        postedByUserId: listings.postedByUserId,
+      })
+      .from(listingDocuments)
+      .innerJoin(listings, eq(listings.id, listingDocuments.listingId))
+      .where(eq(listingDocuments.id, documentId))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  async countForListing(listingId: string): Promise<number> {
+    const [row] = await this.database
+      .select({ value: sql<number>`count(*)::int` })
+      .from(listingDocuments)
+      .where(eq(listingDocuments.listingId, listingId));
+
+    return row?.value ?? 0;
+  }
+
+  /**
+   * The badge itself.
+   *
+   * Returns null when there is no such listing, so the caller answers 404
+   * rather than reporting a change that did not happen.
+   */
+  async setVerified(listingId: string, isVerified: boolean) {
+    const [row] = await this.database
+      .update(listings)
+      .set({ isVerified, updatedAt: new Date() })
+      .where(eq(listings.id, listingId))
+      .returning({
+        id: listings.id,
+        listingCode: listings.listingCode,
+        isVerified: listings.isVerified,
+      });
+
+    return row ?? null;
+  }
+}
