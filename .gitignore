@@ -34,3 +34,6 @@ docs/research/*.xlsx
 frontend/.react-router/
 frontend/build/
 frontend/.vercel/
+
+# Local database backups — never committed
+backend/.backups/
