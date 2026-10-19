@@ -16,7 +16,8 @@ export interface FeaturedProperty {
   title: string;
   locality: string;
   city: string;
-  pricePaise: number;
+  pricePaise: number | null;
+  bedrooms?: number | null;
   /** Null when the lister did not give one — shown as nothing, never 0. */
   areaSqft: number | null;
   propertyType: 'Buy' | 'Rent';
@@ -35,6 +36,7 @@ export interface FeaturedService {
   ratingSum: number;
   ratingCount: number;
   experienceYears: number;
+  isVerified: boolean;
   contactState: ContactState;
   ownerName: string;
   imageUrl?: string;

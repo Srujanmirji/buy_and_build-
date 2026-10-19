@@ -1,134 +1,23 @@
 import type { AdCampaign } from './types';
 
+/**
+ * One promo of our own. These slots used to carry UltraTech, CenturyPly,
+ * Polycab and Jindal as paying sponsors ("India's No. 1 Cement
+ * Manufacturer") — none of them advertise with Buy N Build.
+ */
 export const SPONSORED_BANNERS: AdCampaign[] = [
   {
-    id: 'banner-01',
+    id: 'materials-house-become-seller',
     placement: 'banner_below_categories',
-    advertiserName: 'UltraTech Direct',
-    label: 'Sponsored',
-    headline: 'Bulk Site Delivery Deals on Factory Fresh OPC 53 Grade Cement',
-    description:
-      'Get up to ₹30 OFF per 50kg bag on project orders over 50 bags. 60-minute express dispatch to site with QR verification.',
-    imageUrl: '/ultratech_cement_bags.jpg',
-    ctaText: 'Shop Bulk Deals',
-    destinationUrl: '/materials?search=UltraTech',
+    advertiserName: 'Buy N Build',
+    label: 'From Buy N Build',
+    headline: 'Sell cement, steel or fittings?',
+    description: 'Become a seller and reach buyers ordering for their sites in your area.',
+    ctaText: 'Become a seller',
+    destinationUrl: '/seller',
     isActive: true,
-  },
-  {
-    id: 'banner-02',
-    placement: 'banner_below_categories',
-    advertiserName: 'CenturyPly Official',
-    label: 'Ad',
-    headline: '100% Boiling Water Proof Plywood for Luxury Interiors',
-    description:
-      'ViroKill Technology integrated BWP 19mm sheets with lifetime warranty against borer & termite.',
-    imageUrl: '/centuryply_plywood.jpg',
-    ctaText: 'Explore CenturyPly',
-    destinationUrl: '/materials?search=CenturyPly',
-    isActive: false, // Inactive test campaign
   },
 ];
 
-export const SPONSORED_PRODUCT_CAMPAIGNS: AdCampaign[] = [
-  {
-    id: 'sp-product-01',
-    placement: 'sponsored_product',
-    advertiserName: 'Polycab Cables India',
-    label: 'Sponsored',
-    headline: 'Polycab Maxima FR Green Copper Wire (2.5 sq mm)',
-    description: '90m Coil • Flame Retardant Lead-Free Copper Wire',
-    imageUrl: '/electrical_plumbing_works.jpg',
-    ctaText: 'Add to Order',
-    destinationUrl: '/materials?search=Polycab',
-    isActive: true,
-    sponsoredProductId: 'mat-106',
-  },
-  {
-    id: 'sp-product-02',
-    placement: 'sponsored_product',
-    advertiserName: 'Jindal Panther',
-    label: 'Sponsored',
-    headline: 'Jindal Panther Fe550D TMT Steel Rebars (12mm)',
-    description: 'High Ductility Corrosion Resistant TMT Rods',
-    imageUrl: '/jindal_tmt_steel.jpg',
-    ctaText: 'View Rebars',
-    destinationUrl: '/materials?search=Jindal',
-    isActive: true,
-    sponsoredProductId: 'mat-108',
-  },
-  {
-    id: 'sp-product-03',
-    placement: 'sponsored_product',
-    advertiserName: 'Inactive Brand',
-    label: 'Ad',
-    headline: 'Inactive Sponsored Wire',
-    description: 'Should not render when isActive is false',
-    imageUrl: '/electrical_plumbing_works.jpg',
-    ctaText: 'Shop',
-    destinationUrl: '/materials',
-    isActive: false,
-  },
-];
-
-export const FEATURED_BRAND_CAMPAIGNS: AdCampaign[] = [
-  {
-    id: 'brand-01',
-    placement: 'featured_brands',
-    advertiserName: 'UltraTech Cement',
-    label: 'Sponsored',
-    headline: 'UltraTech Cement Ltd',
-    description: 'India’s No. 1 Cement Manufacturer',
-    imageUrl: '/ultratech_cement_studio.jpg',
-    ctaText: 'View Range',
-    destinationUrl: '/materials?search=UltraTech',
-    isActive: true,
-  },
-  {
-    id: 'brand-02',
-    placement: 'featured_brands',
-    advertiserName: 'CenturyPly',
-    label: 'Sponsored',
-    headline: 'CenturyPly Industries',
-    description: 'Boiling Water Proof & HDHMR Boards',
-    imageUrl: '/centuryply_plywood.jpg',
-    ctaText: 'View Plywood',
-    destinationUrl: '/materials?search=CenturyPly',
-    isActive: true,
-  },
-  {
-    id: 'brand-03',
-    placement: 'featured_brands',
-    advertiserName: 'Polycab Wires',
-    label: 'Sponsored',
-    headline: 'Polycab Wires & Cables',
-    description: 'Flame Retardant Electrical Solutions',
-    imageUrl: '/electrical_plumbing_works.jpg',
-    ctaText: 'View Wires',
-    destinationUrl: '/materials?search=Polycab',
-    isActive: true,
-  },
-  {
-    id: 'brand-04',
-    placement: 'featured_brands',
-    advertiserName: 'Jindal Panther',
-    label: 'Ad',
-    headline: 'Jindal Panther TMT Steel',
-    description: 'Fe550D Super Ductile Rebars',
-    imageUrl: '/jindal_tmt_steel.jpg',
-    ctaText: 'View Steel',
-    destinationUrl: '/materials?search=Jindal',
-    isActive: true,
-  },
-  {
-    id: 'brand-05',
-    placement: 'featured_brands',
-    advertiserName: 'Inactive Brand Campaign',
-    label: 'Sponsored',
-    headline: 'Hidden Brand',
-    description: 'Inactive campaign',
-    imageUrl: '/hero_house_bg.jpg',
-    ctaText: 'Shop',
-    destinationUrl: '/materials',
-    isActive: false,
-  },
-];
+export const SPONSORED_PRODUCT_CAMPAIGNS: AdCampaign[] = [];
+export const FEATURED_BRAND_CAMPAIGNS: AdCampaign[] = [];

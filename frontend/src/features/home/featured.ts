@@ -44,7 +44,8 @@ export function toFeaturedProperty(listing: PublicListing): FeaturedProperty {
     // Whichever price this listing actually has. A sale listing has no rent and
     // a rental has no sale price; showing zero for the missing one would read
     // as free.
-    pricePaise: listing.salePricePaise ?? listing.monthlyRentPaise ?? 0,
+    pricePaise: listing.salePricePaise ?? listing.monthlyRentPaise ?? null,
+    bedrooms: listing.bedrooms,
     areaSqft: listing.builtUpAreaSqft ?? null,
     propertyType: listing.purpose === 'rent' ? 'Rent' : 'Buy',
     isVerified: listing.isVerified,
@@ -52,7 +53,7 @@ export function toFeaturedProperty(listing: PublicListing): FeaturedProperty {
     // monthly reveals. `id` is the listing code because that is what the reveal
     // endpoint is addressed by.
     contactState: { status: 'locked' },
-    ownerName: 'Verified lister',
+    ownerName: listing.isVerified ? 'Verified lister' : 'Property lister',
     imageUrl: listing.coverImageUrl ?? undefined,
   };
 }
@@ -77,6 +78,7 @@ export function toFeaturedService(provider: PublicProvider): FeaturedService {
     ratingSum: (provider.averageRating ?? 0) * provider.ratingCount,
     ratingCount: provider.ratingCount,
     experienceYears: provider.experienceYears,
+    isVerified: provider.isVerified,
     contactState: { status: 'locked' },
     ownerName: provider.businessName,
   };

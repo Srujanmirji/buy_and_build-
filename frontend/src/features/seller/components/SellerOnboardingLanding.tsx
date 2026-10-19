@@ -539,7 +539,7 @@ export function SellerOnboardingLanding({
               className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-5 py-2.5 shrink-0 border-none"
               onClick={() =>
                 alert(
-                  `Seller Support Helpline: ${SUPPORT_PHONE}\nEmail: ${SELLER_SUPPORT_EMAIL}`,
+                  `Email: ${SELLER_SUPPORT_EMAIL}${SUPPORT_PHONE ? `\nPhone: ${SUPPORT_PHONE}` : ''}`,
                 )
               }
             >

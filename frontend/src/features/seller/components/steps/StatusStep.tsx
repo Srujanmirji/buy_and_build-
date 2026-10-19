@@ -158,7 +158,9 @@ export function StatusStep({ application, onUpdateInfo }: StatusStepProps) {
             variant="outline"
             size="sm"
             onClick={() =>
-              alert(`Support Helpline: ${SUPPORT_PHONE}\nEmail: ${SELLER_SUPPORT_EMAIL}`)
+              alert(
+                `Email: ${SELLER_SUPPORT_EMAIL}${SUPPORT_PHONE ? `\nPhone: ${SUPPORT_PHONE}` : ''}`,
+              )
             }
             className="text-xs font-bold"
           >

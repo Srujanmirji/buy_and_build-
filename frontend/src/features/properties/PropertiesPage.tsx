@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useUrlFilter } from '../../lib/useUrlFilter';
 import { budgetsFor, findBand } from './budgetBands';
 import { placeLabel, useSelectedPlace } from '../../lib/locationStore';
@@ -158,14 +158,11 @@ export function PropertiesPage() {
           {/* Left: Search & Filters */}
           <div className="flex-1 space-y-6">
             <div className="space-y-1">
-              <span className="bg-emerald-800/80 text-emerald-300 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full border border-emerald-700/60 inline-block">
-                🏠 VERIFIED REAL ESTATE MARKETPLACE
-              </span>
               <h2 className="font-heading font-black text-3xl md:text-4xl text-white tracking-tight pt-1">
-                Find your Dream Property in India
+                Properties in {selectedCity}
               </h2>
-              <p className="text-emerald-100/80 text-xs md:text-sm font-medium">
-                Explore 5,000+ verified apartments, villas, plots, and commercial projects
+              <p className="text-emerald-100/80 text-sm font-medium">
+                Homes, plots and commercial space, listed by owners, agents and builders.
               </p>
             </div>
 
@@ -315,7 +312,7 @@ export function PropertiesPage() {
       {/* Main 2-Column Section: Property Listings + Locality Insights Sidebar */}
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Column: Real Estate Listings Cards */}
-        <main className="lg:col-span-8 space-y-6">
+        <main className="lg:col-span-12 space-y-6">
           {/* Results Header Control Strip */}
           <div
             id="property-results"
@@ -404,20 +401,20 @@ export function PropertiesPage() {
               </div>
               <div className="space-y-1">
                 <h4 className="font-heading font-extrabold text-lg text-slate-900">
-                  Unlock 500+ Zero Brokerage Owner Listings
+                  Contact more owners each month
                 </h4>
-                <p className="text-xs text-slate-500 font-medium">
-                  Connect directly with verified property owners without paying any brokerage fees.
+                <p className="text-sm text-slate-600 font-medium">
+                  Free accounts see five contact numbers a month. Premium lifts that limit.
                 </p>
               </div>
             </div>
 
-            <button
-              type="button"
-              className="bg-amber-400 hover:bg-amber-500 text-brand-ink font-black text-xs px-6 py-3 rounded-xl transition-colors shadow-sm cursor-pointer border-none shrink-0"
+            <Link
+              to="/account"
+              className="bg-amber-400 hover:bg-amber-500 text-brand-ink font-black text-xs px-6 py-3 rounded-xl transition-colors shadow-sm no-underline shrink-0"
             >
-              👑 Get Premium Access
-            </button>
+              See Premium
+            </Link>
           </div>
           )}
 
@@ -428,73 +425,6 @@ export function PropertiesPage() {
           />
         </main>
 
-        {/* Right Column: Locality Trends & Home Loan Assistance Widgets */}
-        <aside className="lg:col-span-4 space-y-6">
-          {/* Widget 1: Locality Price Trends */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm space-y-4">
-            <div className="border-b border-slate-100 pb-3">
-              <h4 className="font-heading font-extrabold text-base text-slate-900 flex items-center gap-2">
-                <span>📊</span>
-                <span>Locality Price Trends</span>
-              </h4>
-              <p className="text-xs text-slate-500 font-medium mt-0.5">
-                Average property rates in {selectedCity}
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              {[
-                { locality: 'HITEC City', rate: '₹12,500 / sq.ft', change: '▲ 8.4% YoY' },
-                { locality: 'Gachibowli', rate: '₹10,200 / sq.ft', change: '▲ 6.2% YoY' },
-                { locality: 'Kondapur', rate: '₹9,400 / sq.ft', change: '▲ 9.1% YoY' },
-                { locality: 'Jubilee Hills', rate: '₹18,000 / sq.ft', change: '▲ 5.5% YoY' },
-              ].map((item) => (
-                <div
-                  key={item.locality}
-                  className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200/70 text-xs"
-                >
-                  <div>
-                    <span className="font-extrabold text-slate-900 block">{item.locality}</span>
-                    <span className="text-[10px] text-slate-500 font-medium">{item.rate}</span>
-                  </div>
-                  <span className="text-emerald-700 font-black text-[11px] bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">
-                    {item.change}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Widget 2: Pre-Approved Home Loans Assistance */}
-          <div className="bg-brand-ink rounded-2xl p-6 text-white shadow-sm space-y-4 border border-emerald-950">
-            <div className="space-y-1">
-              <span className="text-[10px] font-black tracking-widest text-emerald-300 uppercase block">
-                FINANCIAL SERVICES
-              </span>
-              <h4 className="font-heading font-black text-xl text-white">
-                Pre-Approved Home Loans
-              </h4>
-              <p className="text-xs text-emerald-100/80 font-medium">
-                Interest rates starting from{' '}
-                <span className="text-amber-400 font-bold">8.35% p.a.</span> with zero processing
-                fee.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              className="w-full py-3 bg-amber-400 hover:bg-amber-500 text-brand-ink font-black text-xs rounded-xl transition-colors shadow-sm cursor-pointer border-none text-center"
-            >
-              Check Eligibility →
-            </button>
-          </div>
-
-          {/* Desktop Sidebar Ad Placement (Shown below market insights on desktop) */}
-          <PropertySidebarAd
-            campaign={PROPERTY_SIDEBAR_ADS.find((b) => b.active)}
-            className="hidden lg:block"
-          />
-        </aside>
       </div>
 
       {/*

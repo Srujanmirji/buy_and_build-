@@ -1,3 +1,4 @@
+import type { AdCampaign } from './ads/types';
 import { useEffect, useMemo, useState } from 'react';
 import { useSelectedPlace } from '../../lib/locationStore';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -72,21 +73,20 @@ export function MaterialsPage() {
   const [currentAdIndex, setCurrentAdIndex] = useState(0);
   const cart = useCart();
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
-  const [deliveryPincode, setDeliveryPincode] = useState('560001');
-  const [deliverySlot, setDeliverySlot] = useState('60-Min Instant Express');
+  // Where the catalogue is priced for: the place the buyer chose in the header.
+  const deliveryPincode = place.pincode;
   const [wishlist, setWishlist] = useState<string[]>([]);
 
   // Filters State
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
-  const [deliveryFilter, setDeliveryFilter] = useState<string>('Any');
   const [inStockOnly, setInStockOnly] = useState(false);
   const [sortBy, setSortBy] = useState('Relevance');
 
   const searchQuery = searchParams.get('search') || '';
 
   useEffect(() => {
-    document.title = 'Buy N Build — 60 Min Construction Materials Delivery in Bangalore';
+    document.title = 'Construction Materials — Buy N Build';
   }, []);
 
   const toggleWishlist = (id: string) => {
@@ -128,7 +128,6 @@ export function MaterialsPage() {
   const clearAllFilters = () => {
     setSelectedCategory('All');
     setSelectedBrands([]);
-    setDeliveryFilter('Any');
     setInStockOnly(false);
     setSearchParams(new URLSearchParams());
   };
@@ -205,11 +204,6 @@ export function MaterialsPage() {
       return false;
     }
 
-    // Delivery Speed filter
-    if (deliveryFilter === 'Express' && !prod.deliveryTime?.includes('Express')) {
-      return false;
-    }
-
     // In Stock filter
     if (inStockOnly && !prod.inStock) {
       return false;
@@ -232,7 +226,6 @@ export function MaterialsPage() {
         ? a.pricePaise - b.pricePaise
         : b.pricePaise - a.pricePaise;
     }
-    if (sortBy === 'Rating') return (b.rating || 0) - (a.rating || 0);
     return 0;
   });
 
@@ -240,7 +233,7 @@ export function MaterialsPage() {
   const activeSponsoredCampaigns = SPONSORED_PRODUCT_CAMPAIGNS.filter((c) => c.isActive);
   const gridItems: Array<{
     isSponsored?: boolean;
-    adLabel?: 'Sponsored' | 'Ad';
+    adLabel?: AdCampaign['label'];
     advertiserName?: string;
     prod: ShelfItem;
   }> = [];
@@ -274,15 +267,6 @@ export function MaterialsPage() {
       {/* Hidden Accessible H1 for Automated Route Test Suite */}
       <h1 className="sr-only">Construction Materials Marketplace</h1>
 
-      {/* Top Banner Ribbon */}
-      <div className="bg-brand-green text-brand-cream text-xs font-black py-2 px-4 text-center tracking-wide flex items-center justify-center gap-2">
-        <span>⚡ 60-MINUTE EXPRESS DELIVERY IN BANGALORE</span>
-        <span className="hidden md:inline">•</span>
-        <span className="hidden md:inline">DIRECT MANUFACTURER WARRANTY</span>
-        <span className="hidden md:inline">•</span>
-        <span className="hidden md:inline">FACTORY DIRECT PRICES</span>
-      </div>
-
       {/* Primary Header & Search Bar */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 md:px-8 py-3 flex flex-col md:flex-row items-center justify-between gap-4">
@@ -295,17 +279,9 @@ export function MaterialsPage() {
             {/* Pincode Selector Pill */}
             <div className="flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-full border border-slate-200 text-xs">
               <span className="text-emerald-600 font-bold">📍</span>
-              <span className="font-bold text-slate-700">Delivering to:</span>
-              <input
-                type="text"
-                value={deliveryPincode}
-                onChange={(e) => setDeliveryPincode(e.target.value)}
-                maxLength={6}
-                className="w-16 bg-transparent font-black text-slate-900 text-xs focus:outline-none underline decoration-emerald-500 decoration-2"
-              />
-              <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
-                60 Min Active
-              </span>
+              <span className="font-bold text-slate-700">Prices for</span>
+              {/* Read-only: the place is chosen in the header, and the catalogue follows it. */}
+              <span className="font-black text-slate-900">{deliveryPincode}</span>
             </div>
           </div>
 
@@ -360,12 +336,12 @@ export function MaterialsPage() {
       {(() => {
         const fallbackAd = {
           id: 'ad-fallback',
-          title: 'Genuine Construction & Interior Materials Delivered in 60 Minutes.',
+          title: 'Building materials from sellers near you',
           subtitle:
-            'Order UltraTech Cement, CenturyPly, Polycab Wires, Asian Paints, and Sinks directly to your site in Bangalore with QR-verified authenticity certificates.',
-          badgeText: '⚡ INSTANT SITE DELIVERY',
-          ctaText: 'Get Wholesale Quote',
-          ctaLink: '#quote',
+            'Cement, steel, plywood, wiring and fittings, priced by local sellers and delivered to your site.',
+          badgeText: 'Buy N Build',
+          ctaText: 'Become a seller',
+          ctaLink: '/seller',
           bgType: 'gradient' as const,
           bgValue: 'from-brand-ink via-emerald-900 to-slate-950',
           advertiserName: 'Buy N Build Direct',
@@ -523,33 +499,6 @@ export function MaterialsPage() {
             </button>
           </div>
 
-          {/* Delivery Speed Filter */}
-          <div className="space-y-3 pb-4 border-b border-slate-100">
-            <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
-              Delivery Speed
-            </h3>
-            <div className="space-y-2 text-xs font-semibold text-slate-700">
-              {[
-                { id: 'Any', label: 'All Delivery Options' },
-                { id: 'Express', label: '⚡ 60-Minute Express Only' },
-              ].map((opt) => (
-                <label
-                  key={opt.id}
-                  className="flex items-center gap-2.5 cursor-pointer hover:text-slate-900"
-                >
-                  <input
-                    type="radio"
-                    name="deliverySpeed"
-                    checked={deliveryFilter === opt.id}
-                    onChange={() => setDeliveryFilter(opt.id)}
-                    className="w-4 h-4 text-brand-ink focus:ring-brand-ink"
-                  />
-                  <span>{opt.label}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
           {/* In Stock Only Switch */}
           <div className="pb-4 border-b border-slate-100">
             <label className="flex items-center justify-between cursor-pointer">
@@ -566,7 +515,7 @@ export function MaterialsPage() {
           {/* Brand Filter */}
           <div className="space-y-3">
             <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
-              Verified Brand
+              Brand
             </h3>
             <div className="space-y-2 text-xs font-semibold text-slate-700 max-h-60 overflow-y-auto pr-1">
               {availableBrands.map((brandName) => {
@@ -602,11 +551,10 @@ export function MaterialsPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-3xl border border-slate-200 shadow-sm">
             <div>
               <h3 className="font-heading font-black text-base text-slate-900">
-                Buy N Build Direct Material Catalog
+                Materials
               </h3>
               <p className="text-xs text-slate-500 font-semibold mt-0.5">
-                Showing {filteredProducts.length} verified products for {deliveryPincode}{' '}
-                (Bangalore)
+                Showing {filteredProducts.length} products priced for {deliveryPincode}
               </p>
             </div>
 
@@ -621,7 +569,6 @@ export function MaterialsPage() {
                 <option value="Relevance">Relevance</option>
                 <option value="PriceLowHigh">Price: Low to High</option>
                 <option value="PriceHighLow">Price: High to Low</option>
-                <option value="Rating">Highest Customer Rating</option>
               </select>
             </div>
           </div>
@@ -654,7 +601,7 @@ export function MaterialsPage() {
                 );
                 const gridItems: Array<{
                   isSponsored?: boolean;
-                  adLabel?: 'Sponsored' | 'Ad';
+                  adLabel?: AdCampaign['label'];
                   advertiserName?: string;
                   prod: ShelfItem;
                 }> = [];
@@ -697,13 +644,7 @@ export function MaterialsPage() {
                         <div className="absolute top-3 left-3 z-10">
                           <SponsoredProductBadge label={adLabel} advertiserName={advertiserName} />
                         </div>
-                      ) : (
-                        prod.badge && (
-                          <span className="absolute top-3 left-3 z-10 bg-brand-ink text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm">
-                            {prod.badge}
-                          </span>
-                        )
-                      )}
+                      ) : null}
 
                       <button
                         type="button"
@@ -744,13 +685,6 @@ export function MaterialsPage() {
                         </Link>
                       )}
 
-                      {/* QR Verified Badge Overlay */}
-                      {prod.qrVerified && (
-                        <span className="absolute bottom-2 right-2 bg-emerald-100/90 backdrop-blur-sm text-emerald-900 border border-emerald-300 text-[10px] font-black px-2 py-0.5 rounded-lg flex items-center gap-1">
-                          <span>🛡️</span>
-                          <span>Manufacturer Direct</span>
-                        </span>
-                      )}
                     </div>
 
                     {/* Card Details Body */}
@@ -760,15 +694,6 @@ export function MaterialsPage() {
                           <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
                             {prod.brand === 'Unbranded' ? prod.category : prod.brand}
                           </span>
-                          {prod.rating && (
-                            <span className="text-[11px] font-extrabold text-slate-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full flex items-center gap-1">
-                              <span>⭐</span>
-                              <span>{prod.rating}</span>
-                              <span className="text-slate-400 font-normal">
-                                ({prod.reviewCount})
-                              </span>
-                            </span>
-                          )}
                         </div>
 
                         <h3 className="font-heading font-black text-sm text-slate-900 leading-snug line-clamp-2">
@@ -828,10 +753,7 @@ export function MaterialsPage() {
                               {prod.sellerCount} sellers · compare prices
                             </span>
                           ) : (
-                            <>
-                              <span>⚡</span>
-                              <span>{prod.deliveryTime || 'Direct Depot Dispatch'}</span>
-                            </>
+                            <span className="text-slate-600">Delivered by the seller</span>
                           )}
                         </div>
 
@@ -925,7 +847,7 @@ export function MaterialsPage() {
               </button>
             </div>
 
-            {/* Free Delivery Progress Banner */}
+            {/* The platform's free-delivery rule; it matches what checkout charges. */}
             <div className="bg-emerald-50 border-b border-emerald-100 p-4 text-xs font-bold text-emerald-900 space-y-1.5">
               {remainingForFreeDelivery > 0 ? (
                 <p>
@@ -933,13 +855,10 @@ export function MaterialsPage() {
                   <span className="font-black text-brand-ink">
                     {formatINR(remainingForFreeDelivery)}
                   </span>{' '}
-                  more for <span className="underline">FREE 60-Min Express Delivery</span>!
+                  more for free delivery.
                 </p>
               ) : (
-                <p className="flex items-center gap-1 text-emerald-800">
-                  <span>🎉</span>
-                  <span>You qualified for FREE 60-Minute Express Site Delivery!</span>
-                </p>
+                <p className="text-emerald-800">Delivery is free on this order.</p>
               )}
               <div className="w-full bg-emerald-200 h-2 rounded-full overflow-hidden">
                 <div
@@ -1019,24 +938,6 @@ export function MaterialsPage() {
             {/* Drawer Footer & Checkout */}
             {cart.length > 0 && (
               <div className="p-5 border-t border-slate-200 bg-slate-50 space-y-4">
-                {/* Delivery Time Slot Selector */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-black text-slate-700 block">
-                    Choose Delivery Window:
-                  </label>
-                  <select
-                    value={deliverySlot}
-                    onChange={(e) => setDeliverySlot(e.target.value)}
-                    className="w-full bg-white border border-slate-300 rounded-xl p-2 text-xs font-bold text-slate-900 focus:outline-none"
-                  >
-                    <option value="60-Min Instant Express">
-                      ⚡ 60-Min Instant Express (560001)
-                    </option>
-                    <option value="Today by 5:00 PM">Today by 5:00 PM Slot</option>
-                    <option value="Tomorrow Morning 9 AM">Tomorrow Morning 9:00 AM</option>
-                  </select>
-                </div>
-
                 <div className="flex justify-between items-center text-base font-black text-slate-900 pt-1">
                   <span>Total Payable:</span>
                   <span className="text-brand-ink text-xl font-heading">

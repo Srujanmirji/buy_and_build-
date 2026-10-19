@@ -150,7 +150,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       bullets: [
         'Name: [GRIEVANCE OFFICER NAME]',
         `Email: ${GRIEVANCE_EMAIL}`,
-        `Phone: ${SUPPORT_PHONE}`,
+        ...(SUPPORT_PHONE ? [`Phone: ${SUPPORT_PHONE}`] : []),
         `Address: ${REGISTERED_ADDRESS}`,
         'Acknowledgement within 24 hours; resolution within 15 days.',
       ],

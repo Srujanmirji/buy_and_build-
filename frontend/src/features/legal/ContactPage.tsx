@@ -33,20 +33,25 @@ interface ContactChannel {
 }
 
 const CHANNELS: ContactChannel[] = [
-  {
-    id: 'phone',
-    icon: '📞',
-    label: 'Toll-free helpline',
-    value: SUPPORT_PHONE,
-    detail: '24/7, all India',
-    href: `tel:${SUPPORT_PHONE.replace(/\s/g, '')}`,
-  },
+  // Only once there is a real number someone answers.
+  ...(SUPPORT_PHONE
+    ? [
+        {
+          id: 'phone',
+          icon: '📞',
+          label: 'Phone',
+          value: SUPPORT_PHONE,
+          detail: 'Support line',
+          href: `tel:${SUPPORT_PHONE.replace(/\s/g, '')}`,
+        },
+      ]
+    : []),
   {
     id: 'email',
     icon: '✉️',
     label: 'Support email',
     value: SUPPORT_EMAIL,
-    detail: 'Average response under 2 hours',
+    detail: 'We reply by email',
     href: `mailto:${SUPPORT_EMAIL}`,
   },
   {

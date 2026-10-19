@@ -7,7 +7,7 @@ export type HomepageAdCampaign = {
     | 'featured-partner'
     | 'website-entry-popup';
   advertiserName: string;
-  disclosureLabel: 'Sponsored' | 'Ad';
+  disclosureLabel: 'Sponsored' | 'Ad' | 'From Buy N Build';
   headline: string;
   supportingText?: string;
   image?: string;

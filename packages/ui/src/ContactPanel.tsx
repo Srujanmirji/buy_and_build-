@@ -8,6 +8,8 @@ export interface ContactPanelProps {
   ownerName: string;
   ownerRole?: string;
   onReveal?: () => void;
+  variant?: 'default' | 'compact';
+  isRevealing?: boolean;
 }
 
 export function ContactPanel({
@@ -15,7 +17,38 @@ export function ContactPanel({
   ownerName,
   ownerRole = 'Listing Owner',
   onReveal,
+  variant = 'default',
+  isRevealing = false,
 }: ContactPanelProps) {
+  if (variant === 'compact') {
+    return (
+      <div className="contact-panel-compact" aria-busy={isRevealing}>
+        {contactState.status === 'locked' ? (
+          <>
+            <p>Contact details are private.</p>
+            <button type="button" onClick={onReveal} disabled={isRevealing}>
+              {isRevealing ? 'Revealing contact…' : 'Reveal Contact Number'}
+            </button>
+          </>
+        ) : (
+          <>
+            <p>{contactState.status === 'public' ? 'Public contact' : 'Contact unlocked'}</p>
+            <a
+              href={`tel:${contactState.phone}`}
+              aria-label={`Call ${ownerName}: ${contactState.phone}`}
+            >
+              {contactState.phone}
+            </a>
+            {contactState.status === 'unlocked' &&
+              contactState.revealQuotaRemaining !== undefined && (
+                <p>{contactState.revealQuotaRemaining} reveals remaining this month</p>
+              )}
+          </>
+        )}
+      </div>
+    );
+  }
+
   if (contactState.status === 'locked') {
     return (
       <div className="bg-surface-container-lowest p-6 rounded-2xl border border-outline-variant shadow-card text-center">
