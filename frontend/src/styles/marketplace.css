@@ -20,6 +20,17 @@
   --marketplace-dark-muted: #cfdae2;
   --marketplace-dark-border: #385363;
   --marketplace-shadow: 0 12px 36px rgb(10 41 54 / 7%);
+  /* A floating surface reads as thick by stacking three things: light on its
+     top edge, a tight contact shadow (it rests on something), and a wide soft
+     one (how far above the page it floats). One faint blur says none of it. */
+  --marketplace-shadow-floating:
+    inset 0 1px 0 rgb(255 255 255 / 90%),
+    0 1px 2px rgb(10 41 54 / 6%),
+    0 20px 48px -12px rgb(10 41 54 / 18%);
+  /* Fast out of the gate, long gentle settle, no overshoot — the curve iOS
+     uses for sheets. Critically damped: nothing here was thrown, so nothing
+     should bounce. */
+  --marketplace-ease-settle: cubic-bezier(0.32, 0.72, 0, 1);
   --marketplace-card-shadow: 0 2px 8px rgb(10 41 54 / 3%);
   --marketplace-card-hover: 0 6px 18px rgb(10 41 54 / 7%);
   --marketplace-font: 'Inter', system-ui, sans-serif;
@@ -153,7 +164,9 @@
   font-weight: 700;
   line-height: 1.4;
   text-decoration: none;
-  transition: background-color 160ms;
+  transition:
+    background-color 160ms,
+    transform 220ms var(--marketplace-ease-settle);
 }
 .marketplace-button:hover {
   background: var(--marketplace-orange-hover);
@@ -223,8 +236,10 @@
   margin-top: 1rem;
   font-size: var(--marketplace-display);
   font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.04em;
+  line-height: 1.02;
+  /* Large type wants negative tracking, but -0.04em packed the letters of
+     "Build better." into each other. -0.03em is tight and still legible. */
+  letter-spacing: -0.03em;
   text-wrap: initial;
 }
 /* No box behind the accent line. A white rectangle under one line read as a
@@ -238,6 +253,9 @@
   margin-top: 1.25rem;
   color: var(--marketplace-ink);
   font-size: var(--marketplace-body);
+  /* Body copy gets the looser leading the display line does not. */
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 .marketplace-search-wrap {
   position: relative;
@@ -248,13 +266,31 @@
   background: var(--marketplace-white);
   border: 1px solid var(--marketplace-border);
   border-radius: var(--marketplace-radius-panel);
-  box-shadow: var(--marketplace-shadow);
+  box-shadow: var(--marketplace-shadow-floating);
 }
 .marketplace-search-tabs {
+  /* One value for the strip's padding and the indicator's starting point, so a
+     breakpoint cannot move one without the other. */
+  --tabs-inset: 0.5rem;
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   border-bottom: 1px solid var(--marketplace-border);
-  padding-inline: 0.5rem;
+  padding-inline: var(--tabs-inset);
+}
+/* Exactly one tab wide, so moving it by its own width lands on the next tab;
+   the bar is drawn inset inside that width, where the old underline sat. */
+.marketplace-search-tabs::after {
+  position: absolute;
+  bottom: -1px;
+  left: var(--tabs-inset);
+  width: calc((100% - 2 * var(--tabs-inset)) / 3);
+  height: 3px;
+  content: '';
+  background: linear-gradient(var(--marketplace-orange), var(--marketplace-orange)) center /
+    calc(100% - 1rem) 100% no-repeat;
+  transform: translateX(calc(var(--active-tab, 0) * 100%));
+  transition: transform 300ms var(--marketplace-ease-settle);
 }
 .marketplace-search-tabs button {
   position: relative;
@@ -267,6 +303,7 @@
   color: var(--marketplace-muted);
   font-size: var(--marketplace-small);
   font-weight: 600;
+  transition: color 160ms;
 }
 .marketplace-search-tabs button svg {
   display: none;
@@ -274,14 +311,7 @@
 .marketplace-search-tabs button[aria-selected='true'] {
   color: var(--marketplace-orange-text);
 }
-.marketplace-search-tabs button[aria-selected='true']::after {
-  position: absolute;
-  bottom: 0;
-  inset-inline: 0.5rem;
-  height: 3px;
-  content: '';
-  background: var(--marketplace-orange);
-}
+
 .marketplace-search-fields {
   display: grid;
   gap: 0.75rem;
@@ -1104,9 +1134,9 @@
     --marketplace-gutter: 1.5rem;
   }
   .marketplace-search-tabs {
+    --tabs-inset: 1rem;
     display: flex;
     max-width: 40rem;
-    padding-inline: 1rem;
   }
   .marketplace-search-tabs button {
     flex: 1;
@@ -1255,4 +1285,53 @@ ul.discovery-grid > li > .marketplace-category-card {
   color: var(--marketplace-muted);
   font-size: var(--marketplace-caption);
   font-weight: 600;
+}
+
+/* ── Press feedback ────────────────────────────────────────────────────────
+   On the press, not the release: the thing pushes in the instant a finger
+   lands, so a tap feels like touching it rather than asking it. Hover alone
+   never showed on a phone. The release eases back on the settle curve; the
+   press itself is near-instant. Bigger surfaces push in less. */
+.bnb-home .marketplace-search-tabs button,
+.bnb-home .marketplace-search-location button,
+.bnb-home .marketplace-search-tags a,
+.bnb-home .marketplace-category-card,
+.bnb-home .discovery-card {
+  transition-property: transform, color, background-color, border-color, box-shadow;
+  transition-duration: 220ms;
+  transition-timing-function: var(--marketplace-ease-settle);
+}
+.bnb-home .marketplace-button:active,
+.bnb-home .marketplace-search-tabs button:active,
+.bnb-home .marketplace-search-location button:active,
+.bnb-home .marketplace-search-tags a:active {
+  transform: scale(0.97);
+  transition-duration: 60ms;
+}
+.bnb-home .marketplace-category-card:active,
+.bnb-home .discovery-card:active {
+  transform: scale(0.985);
+  transition-duration: 60ms;
+}
+
+/* The arrow leans toward where Search takes you. An extra on hover and press;
+   the arrow itself is always there, so nothing depends on seeing it move. */
+.bnb-home .marketplace-search-fields .marketplace-button svg {
+  transition: transform 220ms var(--marketplace-ease-settle);
+}
+.bnb-home .marketplace-search-fields .marketplace-button:hover svg,
+.bnb-home .marketplace-search-fields .marketplace-button:active svg {
+  transform: translateX(3px);
+}
+
+/* More contrast, asked for: solid edges instead of shadows doing the work. */
+@media (prefers-contrast: more) {
+  .marketplace-search-panel {
+    border-color: var(--marketplace-ink);
+    box-shadow: none;
+  }
+  .marketplace-search-input > div,
+  .marketplace-search-location button {
+    border-color: var(--marketplace-ink);
+  }
 }
