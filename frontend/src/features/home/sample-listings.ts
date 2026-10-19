@@ -67,7 +67,10 @@ export const SAMPLE_PROPERTIES: FeaturedProperty[] = [
     areaSqft: 2400,
     propertyType: 'Buy',
     isVerified: false,
-    imageUrl: '/hero_house_bg.jpg',
+    // The hero's own photograph. There are four real property photos for five
+    // places on this page, so one repeats; this one never shares the screen
+    // with the featured row, and the browser already has it from the hero.
+    imageUrl: '/hero-architecture.png',
     badge: 'New launch',
     href: '/properties',
     isSample: true,

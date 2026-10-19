@@ -95,7 +95,7 @@ export function PropertyDiscoveryCard({ item }: { item: FeaturedProperty }) {
           )}
         </div>
         {item.isSample && (
-          <p className="discovery-sample-note">Sample listing — real ones appear here as people list</p>
+          <p className="discovery-sample-note">Sample listing</p>
         )}
         <p role="status" className="marketplace-sr-only">
           {saveMessage}
