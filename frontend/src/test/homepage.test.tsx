@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { App } from './appRouter';
 import { requestedHosts, stubPremium } from './premiumTestUtils';
@@ -67,38 +67,27 @@ describe('Task 04 — Homepage & Discovery Hub', () => {
     expect(screen.queryByText(/₹499/)).not.toBeInTheDocument();
   });
 
-  it('reveals the number the server gives, never one of its own', async () => {
+  it('sends a visitor to the listing for contact, and never prints a number itself', async () => {
     // This test twice described a bug. First it required that clicking Reveal
     // produce "+91 98450 99887" — a number hard-coded into the component and
-    // handed to anyone who asked. Then, once that was removed, it required
-    // that reveal never work at all. Now there is an endpoint, and the only
-    // number that may appear is the one it returns.
+    // handed to anyone who asked. Then it required the homepage's own reveal to
+    // return the server's number. Now the homepage has no reveal: a card is for
+    // deciding whether to look closer, and contact is on the listing's page.
     stubPremium(
       {},
       {
         '/v1/listings/search': { items: [LISTING], total: 1 },
         '/v1/catalogue/skus': [],
-        '/v1/providers/search': { items: [], total: 0 },
-        '/v1/contact-reveals': {
-          subjectType: 'listing',
-          subjectCode: 'prp-900',
-          name: '3 BHK near Gokul Road',
-          phone: '+919812345678',
-          revealsRemaining: 4,
-          wasAlreadyRevealed: false,
-        },
       },
     );
 
-    render(<App />);
+    const { container } = render(<App />);
 
-    const revealBtn = (await screen.findAllByRole('button', { name: 'Reveal Contact Number' }))[0];
-    fireEvent.click(revealBtn);
-
-    expect(await screen.findByText('+919812345678')).toBeInTheDocument();
-    expect(screen.queryByText('+91 98450 99887')).not.toBeInTheDocument();
+    // One real listing is not enough to fill the row, so the samples stand in.
+    expect(await screen.findByRole('heading', { name: 'Skyline Residency' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reveal Contact Number' })).not.toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/\+91\s?9\d{4}\s?\d{5}/);
   });
-
   it('verifies document title is updated on homepage mount', async () => {
     render(<App />);
     // The title is set by an effect, so waiting for it is what the browser does

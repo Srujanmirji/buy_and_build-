@@ -1223,3 +1223,22 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Service categories reuse the explore card inside the discovery grid. The
+   list items stretch so every tile in a row is the same height. */
+ul.discovery-grid > li {
+  display: flex;
+  min-width: 0;
+}
+ul.discovery-grid > li > .marketplace-category-card {
+  flex: 1;
+}
+
+/* A stand-in listing says so, quietly: enough that nobody mistakes it for a
+   property they can enquire about, not so loud the row stops looking real. */
+.discovery-sample-note {
+  margin-top: 0.5rem;
+  color: var(--marketplace-muted);
+  font-size: var(--marketplace-caption);
+  font-weight: 600;
+}

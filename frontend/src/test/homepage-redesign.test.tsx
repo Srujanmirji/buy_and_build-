@@ -1,22 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
-import type { PublicListing, PublicProvider, Sku } from '@buybuild/contracts/types';
+import type { PublicListing, Sku } from '@buybuild/contracts/types';
 import { HeroSection } from '../features/home/components/HeroSection';
 import { FeaturedDiscovery } from '../features/home/components/FeaturedDiscovery';
 import { MobileHeader } from '../app/MobileHeader';
 import { Header } from '../app/Header';
 import { fetchCatalogue } from '../features/orders/orders.api';
 import { searchListings } from '../features/properties/listings.search';
-import { searchProviders } from '../features/services/providers.search';
-import { revealContact } from '../lib/reveals.api';
 import { getCart } from '../lib/cartStore';
 
 vi.mock('../features/orders/orders.api', () => ({ fetchCatalogue: vi.fn() }));
 vi.mock('../features/properties/listings.search', () => ({ searchListings: vi.fn() }));
-vi.mock('../features/services/providers.search', () => ({ searchProviders: vi.fn() }));
-vi.mock('../lib/reveals.api', () => ({ revealContact: vi.fn() }));
 
 const LISTING: PublicListing = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -85,7 +81,6 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(fetchCatalogue).mockResolvedValue([]);
   vi.mocked(searchListings).mockResolvedValue({ items: [], total: 0 });
-  vi.mocked(searchProviders).mockResolvedValue({ items: [], total: 0 });
 });
 
 describe('Redesigned homepage behavior', () => {
@@ -109,7 +104,7 @@ describe('Redesigned homepage behavior', () => {
     expect(screen.getByTestId('current-url')).toHaveTextContent('/services?q=plumber&city=Dharwad');
   });
 
-  it('requests four real properties and keeps their supplied images and prices', async () => {
+  it('features real listings once four of them have a photo, and keeps their images and prices', async () => {
     const items = Array.from({ length: 4 }, (_, index) => ({
       ...LISTING,
       id: `listing-${index}`,
@@ -121,40 +116,64 @@ describe('Redesigned homepage behavior', () => {
     renderDiscovery();
     const section = screen.getByRole('region', { name: 'Featured Properties' });
     await within(section).findByRole('heading', { name: items[3]!.title });
-    expect(searchListings).toHaveBeenCalledWith({ limit: 4 });
     expect(within(section).getAllByRole('article')).toHaveLength(4);
     expect(within(section).getByRole('img', { name: items[0]!.title })).toHaveAttribute(
       'src',
       '/listing-0.jpg',
     );
     expect(within(section).getAllByText('₹85 L')).toHaveLength(4);
+    // Real listings link to their own pages and carry no sample note.
+    expect(within(section).getByRole('link', { name: 'Listed property 0' })).toHaveAttribute(
+      'href',
+      '/properties/prp-0',
+    );
+    expect(within(section).queryByText(/Sample listing/)).not.toBeInTheDocument();
   });
 
-  it('shows supplied provider ratings and labels category imagery as illustrative', async () => {
-    const provider: PublicProvider = {
-      id: 'provider-id',
-      listingCode: 'srv-1',
-      businessName: 'Listed contractor',
-      category: 'contractors',
-      locality: 'Gokul Road',
-      city: 'Hubballi',
-      experienceYears: 5,
-      projectsCompleted: 10,
-      ratingCount: 2,
-      averageRating: 4.5,
-      isVerified: false,
-    };
-    vi.mocked(searchProviders).mockResolvedValue({ items: [provider], total: 1 });
+  it('shows the samples, labelled, until enough real listings have a photo', async () => {
+    // Three photographed listings and one without: not enough to fill the row.
+    const items = [
+      ...Array.from({ length: 3 }, (_, index) => ({
+        ...LISTING,
+        id: `listing-${index}`,
+        listingCode: `prp-${index}`,
+        title: `Listed property ${index}`,
+        coverImageUrl: `/listing-${index}.jpg`,
+      })),
+      { ...LISTING, title: 'Form submit end to end', coverImageUrl: null },
+    ];
+    vi.mocked(searchListings).mockResolvedValue({ items, total: 4 });
+    renderDiscovery();
+    const section = screen.getByRole('region', { name: 'Featured Properties' });
+
+    await within(section).findByRole('heading', { name: 'Skyline Residency' });
+    expect(within(section).getAllByRole('article')).toHaveLength(4);
+    expect(within(section).getAllByText(/Sample listing/)).toHaveLength(4);
+    // All samples or all real, never mixed — and nothing from the test data.
+    expect(within(section).queryByText('Listed property 0')).not.toBeInTheDocument();
+    expect(within(section).queryByText('Form submit end to end')).not.toBeInTheDocument();
+    // A sample leads to the real search, not to a listing that does not exist.
+    expect(within(section).getByRole('link', { name: 'Skyline Residency' })).toHaveAttribute(
+      'href',
+      '/properties',
+    );
+    expect(within(section).queryByRole('button', { name: /^Save / })).not.toBeInTheDocument();
+  });
+
+  it('offers the real service categories, with no rating anybody made up', () => {
     renderDiscovery();
     const section = screen.getByRole('region', { name: 'Trusted Local Services' });
-    await within(section).findByRole('heading', { name: provider.businessName });
-    expect(within(section).getByText('Service illustration')).toBeInTheDocument();
-    expect(
-      within(section).getByRole('img', { name: 'Contractor service illustration' }),
-    ).toBeInTheDocument();
-    expect(within(section).getByText(/4.5 \/ 5/)).toBeInTheDocument();
-    expect(within(section).getByText('(2 reviews)')).toBeInTheDocument();
-    expect(within(section).queryByText('Verified')).not.toBeInTheDocument();
+
+    expect(within(section).getByRole('link', { name: /Architects/ })).toHaveAttribute(
+      'href',
+      '/services?category=Architects',
+    );
+    for (const label of ['Contractors', 'Electricians', 'Plumbers']) {
+      expect(within(section).getByRole('link', { name: new RegExp(label) })).toBeInTheDocument();
+    }
+    // Nobody can review a business yet, so any rating here would be invented.
+    expect(within(section).queryByText(/reviews?\)/)).not.toBeInTheDocument();
+    expect(within(section).queryByText(/\/ 5/)).not.toBeInTheDocument();
   });
 
   it('shows a crossed-out material price only when the real MRP is higher', async () => {
@@ -173,11 +192,19 @@ describe('Redesigned homepage behavior', () => {
     renderDiscovery();
     expect(screen.getByRole('status', { name: 'Loading materials' })).toBeInTheDocument();
     expect(await screen.findByText('We couldn’t load materials.')).toBeInTheDocument();
-    expect(await screen.findByText('More properties are on the way.')).toBeInTheDocument();
-    expect(await screen.findByText('More services are on the way.')).toBeInTheDocument();
+    // An empty listings result is not an outage: the samples stand in.
+    expect(await screen.findByRole('heading', { name: 'Skyline Residency' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('heading', { name: CEMENT.name })).toBeInTheDocument();
     expect(vi.mocked(searchListings)).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows an outage as an outage, not as sample listings', async () => {
+    vi.mocked(searchListings).mockRejectedValue(new Error('offline'));
+    renderDiscovery();
+
+    expect(await screen.findByText('We couldn’t load properties.')).toBeInTheDocument();
+    expect(screen.queryByText('Skyline Residency')).not.toBeInTheDocument();
   });
 
   it('adds the real seller offer in minimum order quantities to the shared cart', async () => {
@@ -205,53 +232,20 @@ describe('Redesigned homepage behavior', () => {
     expect(getCart()).toEqual([]);
   });
 
-  it('keeps a contact absent until the authenticated reveal succeeds and prevents duplicate reveals', async () => {
-    const user = userEvent.setup();
-    vi.mocked(searchListings).mockResolvedValue({ items: [LISTING], total: 1 });
-    let complete: (value: Awaited<ReturnType<typeof revealContact>>) => void = () => {};
-    vi.mocked(revealContact).mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          complete = resolve;
-        }),
-    );
+  it('puts no contact number on a homepage card — that is on the listing page', async () => {
+    const items = Array.from({ length: 4 }, (_, index) => ({
+      ...LISTING,
+      id: `listing-${index}`,
+      listingCode: `prp-${index}`,
+      title: `Listed property ${index}`,
+      coverImageUrl: `/listing-${index}.jpg`,
+    }));
+    vi.mocked(searchListings).mockResolvedValue({ items, total: 4 });
     const { container } = renderDiscovery();
-    const reveal = await screen.findByRole('button', { name: 'Reveal Contact Number' });
-    expect(container.innerHTML).not.toContain('+919812345678');
-    expect(screen.queryByText('Verified')).not.toBeInTheDocument();
-    await user.click(reveal);
-    expect(screen.getByRole('button', { name: 'Revealing contact…' })).toBeDisabled();
-    complete({
-      subjectType: 'listing',
-      subjectCode: LISTING.listingCode,
-      name: LISTING.title,
-      phone: '+919812345678',
-      revealsRemaining: 4,
-      wasAlreadyRevealed: false,
-    });
-    expect(await screen.findByRole('link', { name: /Call .*919812345678/ })).toHaveAttribute(
-      'href',
-      'tel:+919812345678',
-    );
-    expect(vi.mocked(revealContact)).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(revealContact)).toHaveBeenCalledWith('listing', LISTING.listingCode);
-  });
 
-  it('redirects a signed-out contact request to sign in without disclosing a number', async () => {
-    const user = userEvent.setup();
-    vi.mocked(searchListings).mockResolvedValue({ items: [LISTING], total: 1 });
-    vi.mocked(revealContact).mockRejectedValue(new Error('Sign in to continue'));
-    render(
-      <MemoryRouter>
-        <FeaturedDiscovery />
-        <LocationEcho />
-      </MemoryRouter>,
-    );
-    await user.click(await screen.findByRole('button', { name: 'Reveal Contact Number' }));
-    await waitFor(() =>
-      expect(screen.getByTestId('current-url')).toHaveTextContent('/auth?redirect=%2F'),
-    );
-    expect(screen.queryByRole('link', { name: /Call / })).not.toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'Listed property 0' });
+    expect(screen.queryByRole('button', { name: 'Reveal Contact Number' })).not.toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/\+91\s?9\d{4}\s?\d{5}/);
   });
 
   it('opens mobile seller navigation and returns focus to its trigger on Escape', async () => {

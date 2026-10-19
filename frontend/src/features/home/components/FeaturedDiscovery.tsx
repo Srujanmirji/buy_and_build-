@@ -1,27 +1,40 @@
-import { useCallback, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
-import type { ContactState } from '@buybuild/ui/ContactPanel';
+import { useCallback, useState } from 'react';
+import { Link } from 'react-router';
 import { useSelectedPlace } from '../../../lib/locationStore';
-import { revealContact } from '../../../lib/reveals.api';
 import { fetchCatalogue } from '../../orders/orders.api';
 import { toMaterialSKU } from '../../materials/catalogue';
 import { searchListings } from '../../properties/listings.search';
-import { searchProviders } from '../../services/providers.search';
-import { toFeaturedProperty, toFeaturedService } from '../featured';
+import { toFeaturedProperty } from '../featured';
+import { SAMPLE_PROPERTIES, SAMPLES_RETIRE_AT } from '../sample-listings';
 import { useMarketplaceCollection } from '../use-marketplace-collection';
 import { DiscoverySection } from './DiscoverySection';
 import { PropertyDiscoveryCard } from './PropertyDiscoveryCard';
 import { MaterialDiscoveryCard } from './MaterialDiscoveryCard';
-import { ServiceDiscoveryCard } from './ServiceDiscoveryCard';
+import { ServiceCategories } from './ServiceCategories';
+
+/** How many live listings to look through for ones with a photo worth featuring. */
+const FEATURE_CANDIDATES = 24;
 
 export function FeaturedDiscovery() {
-  const navigate = useNavigate();
   const place = useSelectedPlace();
+
+  /**
+   * Real listings with a cover photo, or the samples until there are enough.
+   *
+   * All one or all the other, never mixed: a sample sitting beside a real
+   * listing invites a click on the one that leads nowhere. A failed request
+   * still shows its error — the samples stand in for an empty catalogue, not
+   * for an outage.
+   */
   const properties = useMarketplaceCollection(
-    useCallback(
-      async () => (await searchListings({ limit: 4 })).items.slice(0, 4).map(toFeaturedProperty),
-      [],
-    ),
+    useCallback(async () => {
+      const { items } = await searchListings({ limit: FEATURE_CANDIDATES });
+      const featurable = items.filter((listing) => listing.coverImageUrl);
+
+      return featurable.length >= SAMPLES_RETIRE_AT
+        ? featurable.slice(0, SAMPLES_RETIRE_AT).map(toFeaturedProperty)
+        : SAMPLE_PROPERTIES;
+    }, []),
   );
   const materials = useMarketplaceCollection(
     useCallback(
@@ -33,58 +46,10 @@ export function FeaturedDiscovery() {
       [place.pincode],
     ),
   );
-  const services = useMarketplaceCollection(
-    useCallback(
-      async () => (await searchProviders({})).items.slice(0, 4).map(toFeaturedService),
-      [],
-    ),
-  );
-  const [revealError, setRevealError] = useState('');
-  const [pending, setPending] = useState<string[]>([]);
-  const activeReveals = useRef(new Set<string>());
   const [cartMessage, setCartMessage] = useState('');
-
-  const reveal = async (
-    subjectType: 'listing' | 'provider',
-    subjectCode: string,
-    apply: (contact: ContactState) => void,
-  ) => {
-    const key = `${subjectType}:${subjectCode}`;
-    if (activeReveals.current.has(key)) return;
-    activeReveals.current.add(key);
-    setPending((current) => [...current, key]);
-    setRevealError('');
-    try {
-      const result = await revealContact(subjectType, subjectCode);
-      apply({
-        status: 'unlocked',
-        phone: result.phone,
-        revealQuotaRemaining: result.revealsRemaining,
-      });
-    } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'Could not reveal this contact.';
-      if (/sign in/i.test(message)) navigate('/auth?redirect=%2F');
-      else setRevealError(message);
-    } finally {
-      activeReveals.current.delete(key);
-      setPending((current) => current.filter((value) => value !== key));
-    }
-  };
 
   return (
     <>
-      {revealError && (
-        <div role="alert" className="marketplace-reveal-feedback">
-          <span>{revealError}</span>
-          <button
-            type="button"
-            aria-label="Dismiss contact error"
-            onClick={() => setRevealError('')}
-          >
-            Close
-          </button>
-        </div>
-      )}
       <DiscoverySection
         title="Featured Properties"
         description="Find your next home, investment or place to build."
@@ -95,14 +60,7 @@ export function FeaturedDiscovery() {
         retry={properties.retry}
       >
         {properties.items.map((item) => (
-          <PropertyDiscoveryCard
-            key={item.id}
-            item={item}
-            pending={pending.includes(`listing:${item.id}`)}
-            onReveal={(apply) => {
-              void reveal('listing', item.id, apply);
-            }}
-          />
+          <PropertyDiscoveryCard key={item.id} item={item} />
         ))}
       </DiscoverySection>
       <DiscoverySection
@@ -128,26 +86,7 @@ export function FeaturedDiscovery() {
           </div>
         </div>
       )}
-      <DiscoverySection
-        title="Trusted Local Services"
-        description="Find experienced professionals for your construction needs."
-        destination="/services"
-        kind="services"
-        status={services.status}
-        count={services.items.length}
-        retry={services.retry}
-      >
-        {services.items.map((item) => (
-          <ServiceDiscoveryCard
-            key={item.id}
-            item={item}
-            pending={pending.includes(`provider:${item.id}`)}
-            onReveal={(apply) => {
-              void reveal('provider', item.id, apply);
-            }}
-          />
-        ))}
-      </DiscoverySection>
+      <ServiceCategories />
     </>
   );
 }
