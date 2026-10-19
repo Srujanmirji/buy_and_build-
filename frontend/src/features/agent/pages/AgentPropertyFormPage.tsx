@@ -6,6 +6,7 @@ import { formatINR } from '../../../lib/formatters';
 import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
 import { AgentPropertyService } from '../agentPropertyService';
 import { submitListing } from '../../listings/listings.client';
+import { toSubmitRequest } from '../listingSubmission';
 import type { AgentPropertyListing, PropertyTypeOption } from '../types';
 import { PrivacyBadge } from '../components/common/PrivacyBadge';
 import { DocumentUploadCard } from '../components/common/DocumentUploadCard';
@@ -40,6 +41,22 @@ const AMENITY_OPTIONS = [
   'Public Transport Access',
 ];
 
+/** A typed whole number, or unset when the box is empty — never a silent 0. */
+function wholeNumberOrUnset(raw: string): number | undefined {
+  const value = Number.parseInt(raw, 10);
+  return Number.isFinite(value) && value >= 0 ? value : undefined;
+}
+
+/** Rupees as typed, stored as integer paise; empty stays unset. */
+function paiseOrUnset(raw: string): number | undefined {
+  const rupees = Number.parseFloat(raw);
+  return Number.isFinite(rupees) && rupees >= 0 ? Math.round(rupees * 100) : undefined;
+}
+
+function rupeesOrBlank(paise: number | undefined): string {
+  return paise === undefined ? '' : String(Math.round(paise / 100));
+}
+
 export function AgentPropertyFormPage() {
   const params = useParams();
   const navigate = useNavigate();
@@ -53,8 +70,10 @@ export function AgentPropertyFormPage() {
   const [error, setError] = useState<string | null>(null);
 
   // Form input states
-  const [salePriceRupees, setSalePriceRupees] = useState<string>('16500000');
-  const [rentRupees, setRentRupees] = useState<string>('45000');
+  // Blank until typed: a sample price shown here was never saved, so the
+  // agent saw ₹1.65 Cr and the server received no price at all.
+  const [salePriceRupees, setSalePriceRupees] = useState<string>('');
+  const [rentRupees, setRentRupees] = useState<string>('');
 
   useEffect(() => {
     document.title = listingId
@@ -116,36 +135,15 @@ export function AgentPropertyFormPage() {
    * it puts the listing in front of buyers and can pay a referring agent, so it
    * goes to the server.
    *
-   * Only the fields the API models are sent. The wizard collects a great deal
-   * more (floor plans, amenities, contact preferences) and those have nowhere
-   * to live yet; sending them would fail validation rather than store them.
+   * What is sent, and what is deliberately left out, is decided in
+   * toSubmitRequest. Floor plans, photos and contact preferences still have
+   * nowhere to live on the server and stay in the draft.
    */
   const handleSubmitForReview = async () => {
     setError(null);
     setIsSubmitting(true);
     try {
-      const published = await submitListing({
-        title: listing.basicDetails.title.trim(),
-        description: listing.basicDetails.description?.trim() || undefined,
-        purpose: listing.purpose,
-        propertyType: listing.specifications.propertyType,
-        localityPublic: listing.location.localityPublic.trim(),
-        city: listing.location.city.trim(),
-        state: listing.location.state.trim(),
-        relationship: listing.authorization.relationship,
-        ...(listing.location.pincode?.trim()
-          ? { pincode: listing.location.pincode.trim() }
-          : {}),
-        ...(listing.purpose === 'sale' && listing.pricing.salePricePaise
-          ? { salePricePaise: listing.pricing.salePricePaise }
-          : {}),
-        ...(listing.purpose === 'rent' && listing.pricing.monthlyRentPaise
-          ? { monthlyRentPaise: listing.pricing.monthlyRentPaise }
-          : {}),
-        ...(listing.referralCode?.trim()
-          ? { referralCode: listing.referralCode.trim().toUpperCase() }
-          : {}),
-      });
+      const published = await submitListing(toSubmitRequest(listing));
 
       // The draft has served its purpose; leaving it behind would show the
       // agent a stale copy of something already live.
@@ -417,13 +415,13 @@ export function AgentPropertyFormPage() {
                   type="number"
                   min={0}
                   max={20}
-                  value={listing.specifications.bedrooms || 0}
+                  value={listing.specifications.bedrooms ?? ''}
                   onChange={(e) =>
                     handleAutoSave({
                       ...listing,
                       specifications: {
                         ...listing.specifications,
-                        bedrooms: parseInt(e.target.value) || 0,
+                        bedrooms: wholeNumberOrUnset(e.target.value),
                       },
                     })
                   }
@@ -440,13 +438,13 @@ export function AgentPropertyFormPage() {
                   type="number"
                   min={0}
                   max={20}
-                  value={listing.specifications.bathrooms || 0}
+                  value={listing.specifications.bathrooms ?? ''}
                   onChange={(e) =>
                     handleAutoSave({
                       ...listing,
                       specifications: {
                         ...listing.specifications,
-                        bathrooms: parseInt(e.target.value) || 0,
+                        bathrooms: wholeNumberOrUnset(e.target.value),
                       },
                     })
                   }
@@ -462,19 +460,74 @@ export function AgentPropertyFormPage() {
                   id="spec-area"
                   type="number"
                   min={0}
-                  value={listing.specifications.builtUpAreaSqft || 0}
+                  value={listing.specifications.builtUpAreaSqft ?? ''}
                   onChange={(e) =>
                     handleAutoSave({
                       ...listing,
                       specifications: {
                         ...listing.specifications,
-                        builtUpAreaSqft: parseInt(e.target.value) || 0,
+                        builtUpAreaSqft: wholeNumberOrUnset(e.target.value),
                       },
                     })
                   }
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
                 />
               </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label htmlFor="spec-furnishing" className="block text-xs font-bold text-slate-800">
+                  Furnishing
+                </label>
+                <select
+                  id="spec-furnishing"
+                  value={listing.specifications.furnishing ?? ''}
+                  onChange={(e) =>
+                    handleAutoSave({
+                      ...listing,
+                      specifications: {
+                        ...listing.specifications,
+                        furnishing: (e.target.value ||
+                          undefined) as AgentPropertyListing['specifications']['furnishing'],
+                      },
+                    })
+                  }
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
+                >
+                  <option value="">Not specified</option>
+                  <option value="unfurnished">Unfurnished</option>
+                  <option value="semi_furnished">Semi-furnished</option>
+                  <option value="fully_furnished">Fully furnished</option>
+                </select>
+              </div>
+
+              {listing.purpose === 'sale' && (
+                <div className="space-y-1.5">
+                  <label htmlFor="spec-possession" className="block text-xs font-bold text-slate-800">
+                    Possession
+                  </label>
+                  <select
+                    id="spec-possession"
+                    value={listing.basicDetails.constructionStatus ?? ''}
+                    onChange={(e) =>
+                      handleAutoSave({
+                        ...listing,
+                        basicDetails: {
+                          ...listing.basicDetails,
+                          constructionStatus: (e.target.value ||
+                            undefined) as AgentPropertyListing['basicDetails']['constructionStatus'],
+                        },
+                      })
+                    }
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
+                  >
+                    <option value="">Not specified</option>
+                    <option value="ready">Ready to move</option>
+                    <option value="under_construction">Under construction</option>
+                  </select>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -573,6 +626,83 @@ export function AgentPropertyFormPage() {
                 </p>
               </div>
             )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {listing.purpose === 'rent' && (
+                <div className="space-y-1.5">
+                  <label htmlFor="price-deposit" className="block text-xs font-bold text-slate-800">
+                    Security deposit (₹)
+                  </label>
+                  <input
+                    id="price-deposit"
+                    type="number"
+                    min={0}
+                    value={rupeesOrBlank(listing.pricing.securityDepositPaise)}
+                    onChange={(e) =>
+                      handleAutoSave({
+                        ...listing,
+                        pricing: { ...listing.pricing, securityDepositPaise: paiseOrUnset(e.target.value) },
+                      })
+                    }
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
+                  />
+                </div>
+              )}
+
+              {listing.purpose === 'rent' && (
+                <div className="space-y-1.5">
+                  <label htmlFor="price-available" className="block text-xs font-bold text-slate-800">
+                    Available from
+                  </label>
+                  <input
+                    id="price-available"
+                    type="date"
+                    value={listing.pricing.availableFromDate ?? ''}
+                    onChange={(e) =>
+                      handleAutoSave({
+                        ...listing,
+                        pricing: { ...listing.pricing, availableFromDate: e.target.value || undefined },
+                      })
+                    }
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
+                  />
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <label htmlFor="price-maintenance" className="block text-xs font-bold text-slate-800">
+                  Maintenance per month (₹)
+                </label>
+                <input
+                  id="price-maintenance"
+                  type="number"
+                  min={0}
+                  value={rupeesOrBlank(listing.pricing.maintenanceChargesPaise)}
+                  onChange={(e) =>
+                    handleAutoSave({
+                      ...listing,
+                      pricing: { ...listing.pricing, maintenanceChargesPaise: paiseOrUnset(e.target.value) },
+                    })
+                  }
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
+                />
+              </div>
+            </div>
+
+            <label className="flex items-center gap-3 min-h-11 text-sm font-bold text-slate-800 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={listing.pricing.isPriceNegotiable}
+                onChange={(e) =>
+                  handleAutoSave({
+                    ...listing,
+                    pricing: { ...listing.pricing, isPriceNegotiable: e.target.checked },
+                  })
+                }
+                className="h-5 w-5 accent-brand-ink"
+              />
+              {listing.purpose === 'sale' ? 'Price is negotiable' : 'Rent is negotiable'}
+            </label>
           </div>
         )}
 

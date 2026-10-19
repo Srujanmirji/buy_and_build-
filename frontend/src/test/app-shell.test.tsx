@@ -25,7 +25,7 @@ describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
 
   it('renders brand logo and primary navigation links in Header', () => {
     render(<App />);
-    const logos = screen.getAllByRole('link', { name: 'Buy N Build' });
+    const logos = screen.getAllByRole('link', { name: 'Buy N Build — home' });
     expect(logos.length).toBeGreaterThanOrEqual(1);
 
     expect(screen.getAllByRole('link', { name: 'Materials' }).length).toBeGreaterThanOrEqual(1);
@@ -37,8 +37,11 @@ describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
     stubPremium();
     render(<App />);
 
-    expect(screen.getAllByText(/Hyderabad|Hubballi–Dharwad/).length).toBeGreaterThanOrEqual(1);
-    expect(await screen.findByRole('button', { name: 'Go Premium' })).toBeInTheDocument();
+    expect(screen.getAllByText('Dharwad').length).toBeGreaterThanOrEqual(1);
+    expect(await screen.findByRole('link', { name: 'Go Premium' })).toHaveAttribute(
+      'href',
+      '/account',
+    );
   });
 
   it('hides the Go Premium button when membership is switched off', async () => {
@@ -47,9 +50,9 @@ describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
 
     // The location indicator proves the header rendered — the button is absent
     // because membership is off, not because the shell failed to mount.
-    expect(screen.getAllByText(/Hyderabad|Hubballi–Dharwad/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Dharwad').length).toBeGreaterThanOrEqual(1);
     await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Go Premium' })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('link', { name: 'Go Premium' })).not.toBeInTheDocument(),
     );
   });
 

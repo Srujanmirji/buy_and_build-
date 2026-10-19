@@ -36,6 +36,19 @@ beforeEach(async () => {
   vi.mocked(fetchCatalogue).mockResolvedValue(CATALOGUE);
 });
 
+
+/** A paid campaign, as a real advertiser's would look. The live lists hold only our own promo. */
+const PAID: AdCampaign = {
+  id: 'paid',
+  placement: 'banner_below_categories',
+  advertiserName: 'A Real Brand',
+  label: 'Sponsored',
+  headline: 'Paid headline',
+  ctaText: 'Shop',
+  destinationUrl: '/materials',
+  isActive: true,
+};
+
 describe('Materials Advertising System', () => {
   test('1. Banner appears on Materials page after categories with valid content', () => {
     const activeBanner = SPONSORED_BANNERS.find((b) => b.isActive);
@@ -52,28 +65,25 @@ describe('Materials Advertising System', () => {
     expect(screen.getByText(activeBanner!.advertiserName)).toBeInTheDocument();
   });
 
-  test('2. Banner contains an accessible "Sponsored" label', () => {
-    const activeBanner = SPONSORED_BANNERS.find((b) => b.isActive)!;
+  test('2. A paid banner says it is sponsored; our own promo says it is ours', () => {
+    const ours = SPONSORED_BANNERS.find((b) => b.isActive)!;
     render(
       <MemoryRouter>
-        <SponsoredBanner campaign={activeBanner} />
+        <SponsoredBanner campaign={PAID} />
+        <SponsoredBanner campaign={ours} />
       </MemoryRouter>,
     );
 
-    const region = screen.getByRole('region', {
-      name: new RegExp(`Sponsored advertisement by ${activeBanner.advertiserName}`, 'i'),
-    });
-    expect(region).toBeInTheDocument();
-    expect(screen.getAllByText('Sponsored').length).toBeGreaterThan(0);
+    expect(screen.getByRole('region', { name: 'Sponsored by A Real Brand' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'From Buy N Build' })).toBeInTheDocument();
   });
 
-  test('3. Sponsored product badge renders clearly on sponsored products', () => {
-    const activeSp = SPONSORED_PRODUCT_CAMPAIGNS.find((c) => c.isActive)!;
-    render(
-      <SponsoredProductBadge label={activeSp.label} advertiserName={activeSp.advertiserName} />,
-    );
+  test('3. A sponsored product badge renders clearly — and none is sold today', () => {
+    expect(SPONSORED_PRODUCT_CAMPAIGNS).toEqual([]);
+    render(<SponsoredProductBadge label={PAID.label} advertiserName={PAID.advertiserName} />);
+
     expect(screen.getByTestId('sponsored-product-badge')).toBeInTheDocument();
-    expect(screen.getByText(activeSp.label)).toBeInTheDocument();
+    expect(screen.getByText('Sponsored')).toBeInTheDocument();
   });
 
   test('4. Sponsored-product insertion does not remove or reorder organic products', async () => {
@@ -89,17 +99,16 @@ describe('Materials Advertising System', () => {
     expect(screen.getByText(/CenturyPly Club Prime BWP Plywood/i)).toBeInTheDocument();
   });
 
-  test('5. Featured brands render correctly with active campaigns', () => {
+  test('5. Featured brands render for a real campaign, and none is shown today', () => {
+    expect(FEATURED_BRAND_CAMPAIGNS).toEqual([]);
     render(
       <MemoryRouter>
-        <FeaturedBrands campaigns={FEATURED_BRAND_CAMPAIGNS} />
+        <FeaturedBrands campaigns={[{ ...PAID, id: 'brand', placement: 'featured_brands' }]} />
       </MemoryRouter>,
     );
 
     expect(screen.getByTestId('featured-brands-section')).toBeInTheDocument();
-    expect(screen.getByText('Offers from Our Partners')).toBeInTheDocument();
-    expect(screen.getByText('UltraTech Cement Ltd')).toBeInTheDocument();
-    expect(screen.getByText('CenturyPly Industries')).toBeInTheDocument();
+    expect(screen.getByText('A Real Brand')).toBeInTheDocument();
   });
 
   test('6. Advertisement links are keyboard accessible', () => {
@@ -171,19 +180,15 @@ describe('Materials Advertising System', () => {
   });
 
   test('9. Mobile layouts render with responsive container classes without layout shift', () => {
-    const activeBanner = SPONSORED_BANNERS.find((b) => b.isActive)!;
     render(
       <MemoryRouter>
-        <SponsoredBanner campaign={activeBanner} />
-        <FeaturedBrands campaigns={FEATURED_BRAND_CAMPAIGNS} />
+        <SponsoredBanner campaign={PAID} />
+        <FeaturedBrands campaigns={[{ ...PAID, id: 'brand', placement: 'featured_brands' }]} />
       </MemoryRouter>,
     );
 
-    const bannerRegion = screen.getByTestId('sponsored-banner');
-    expect(bannerRegion.className).toContain('max-w-7xl');
-
-    const brandsSection = screen.getByTestId('featured-brands-section');
-    expect(brandsSection.className).toContain('max-w-7xl');
+    expect(screen.getByTestId('sponsored-banner').className).toContain('max-w-7xl');
+    expect(screen.getByTestId('featured-brands-section').className).toContain('max-w-7xl');
   });
 
   test('10. No third-party tracking request is executed', async () => {

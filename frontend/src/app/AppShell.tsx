@@ -16,7 +16,7 @@ export function AppShell() {
     // account must be caught wherever it tries to go, including routes added
     // later that nobody remembers to guard.
     <RequireOnboarding>
-      <div className="min-h-screen flex flex-col bg-surface text-on-surface antialiased max-w-full overflow-x-hidden pb-20 md:pb-0">
+      <div className="min-h-screen min-w-0 flex flex-col bg-surface text-on-surface antialiased max-w-full pb-20 md:pb-0">
         {/* A client-side navigation keeps the old scroll position, so moving from
           halfway down a listing page to a new one lands you halfway down that
           one. React Router's own component handles it, and unlike a

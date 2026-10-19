@@ -41,7 +41,7 @@ const TYPE_FOR = new Map([...EXTENSION_FOR].map(([type, ext]) => [ext, type]));
  * container here — one served from our own origin could read a logged-in
  * admin's session.
  */
-const FOLDERS = ['kyc', 'deliveries', 'products'] as const;
+const FOLDERS = ['kyc', 'deliveries', 'products', 'listings'] as const;
 export type StorageFolder = (typeof FOLDERS)[number];
 
 /** A phone photo is 2-4MB. Beyond this is a mistake or an attempt to fill the disk. */

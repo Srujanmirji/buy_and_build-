@@ -1,41 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
-import { Button } from '@buybuild/ui/Button';
 import { placeLabel, useSelectedPlace } from '../lib/locationStore';
 import { BrandLogo } from './BrandLogo';
 import { useSession } from '../lib/sessionStore';
 import { LocationPickerModal } from './LocationPickerModal';
 import { PropertiesMegaMenu } from './PropertiesMegaMenu';
 import { usePremium } from '../lib/premium.client';
-
-function LocationIcon() {
-  return (
-    <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24">
-      <path
-        d="M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0Z"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="1.8"
-      />
-      <circle cx="12" cy="10" r="2.2" stroke="currentColor" strokeWidth="1.8" />
-    </svg>
-  );
-}
-
-function ChevronIcon() {
-  return (
-    <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24">
-      <path
-        d="m7.5 9.5 4.5 4.5 4.5-4.5"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="1.8"
-      />
-    </svg>
-  );
-}
+import { MarketplaceIcon } from '../features/home/components/MarketplaceIcon';
 
 export function Header() {
   const premium = usePremium();
@@ -43,144 +14,69 @@ export function Header() {
   const selectedCity = placeLabel(useSelectedPlace());
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [isPropertiesMenuOpen, setIsPropertiesMenuOpen] = useState(false);
+  const propertiesTrigger = useRef<HTMLButtonElement>(null);
   const location = useLocation();
-
-
-  // Close mega menu on route change
   useEffect(() => {
     setIsPropertiesMenuOpen(false);
   }, [location.pathname, location.search]);
 
-  const navItems = [
-    { to: '/properties', label: 'Properties', isMegaMenu: true },
-    { to: '/materials', label: 'Materials', isMegaMenu: false },
-    { to: '/services', label: 'Services', isMegaMenu: false },
-    { to: '/seller', label: 'Become a Seller', isMegaMenu: false },
-  ];
-
   return (
     <header
+      className="marketplace-desktop-header"
       onMouseLeave={() => setIsPropertiesMenuOpen(false)}
-      className="relative sticky top-0 z-50 hidden w-full border-b border-outline-variant bg-white/95 backdrop-blur-xl md:flex"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') setIsPropertiesMenuOpen(false);
+      }}
     >
-      <div className="mx-auto flex h-[72px] w-full max-w-[1440px] items-center justify-between gap-8 px-8 lg:px-10 xl:px-14">
-        {/* Left: Brand */}
-        <div className="flex items-center gap-6 shrink-0">
-          <BrandLogo />
-        </div>
-
-        {/* Center: Primary Navigation Links */}
-        <nav
-          className="flex h-[72px] items-center gap-7 whitespace-nowrap lg:gap-10"
-          aria-label="Main Navigation"
-        >
-          {navItems.map((item) => {
-            if (item.isMegaMenu) {
-              return (
-                <div
-                  key={item.label}
-                  className="h-full flex items-center relative"
-                  onMouseEnter={() => setIsPropertiesMenuOpen(true)}
-                >
-                  <NavLink
-                    to={item.to}
-                    onClick={() => {
-                      // Toggle mega menu on click
-                      setIsPropertiesMenuOpen((prev) => !prev);
-                    }}
-                    className={({ isActive }) =>
-                      `flex h-full cursor-pointer items-center gap-1 border-b-2 px-1 text-sm font-semibold transition-colors ${
-                        isActive || isPropertiesMenuOpen
-                          ? 'border-primary font-bold text-primary'
-                          : 'border-transparent text-on-surface-variant hover:text-primary'
-                      }`
-                    }
-                  >
-                    <span>{item.label}</span>
-                    <ChevronIcon />
-                  </NavLink>
-                </div>
-              );
-            }
-
-            return (
-              <NavLink
-                key={item.label}
-                to={item.to}
-                className={({ isActive }) =>
-                  `flex h-full items-center border-b-2 px-1 text-sm font-semibold transition-colors ${
-                    isActive
-                      ? 'border-primary font-bold text-primary'
-                      : 'border-transparent text-on-surface-variant hover:text-primary'
-                  }`
-                }
-              >
-                {item.label}
-              </NavLink>
-            );
-          })}
+      <div className="marketplace-container marketplace-header-content">
+        <BrandLogo />
+        <nav className="marketplace-main-nav" aria-label="Main Navigation">
+          <div
+            className="marketplace-properties-nav"
+            onMouseEnter={() => setIsPropertiesMenuOpen(true)}
+          >
+            <NavLink to="/properties">Properties</NavLink>
+            <button
+              ref={propertiesTrigger}
+              type="button"
+              aria-label="Browse property categories"
+              aria-expanded={isPropertiesMenuOpen}
+              onClick={() => setIsPropertiesMenuOpen((open) => !open)}
+            >
+              <MarketplaceIcon name="chevron" />
+            </button>
+          </div>
+          <NavLink to="/materials">Materials</NavLink>
+          <NavLink to="/services">Services</NavLink>
+          <NavLink to="/seller">Become a Seller</NavLink>
         </nav>
-
-        {/* Right Actions: Location, Sign In, Get Premium */}
-        <div className="flex shrink-0 items-center gap-3 lg:gap-4">
-          {/* Location Selector Button */}
+        <div className="marketplace-header-actions">
           <button
             type="button"
+            className="marketplace-location-button"
             onClick={() => setIsLocationModalOpen(true)}
             aria-label={`Current location: ${selectedCity}. Click to change or access location.`}
-            className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-outline-variant bg-white px-3.5 text-xs font-bold text-on-surface transition-colors hover:border-primary-container/50 hover:text-primary lg:text-sm"
           >
-            <span className="text-primary">
-              <LocationIcon />
-            </span>
+            <MarketplaceIcon name="pin" />
             <span>{selectedCity}</span>
-            <ChevronIcon />
+            <MarketplaceIcon name="chevron" />
           </button>
-
-          {session ? (
-            <Link to="/account">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-sm font-semibold text-on-surface-variant hover:text-primary"
-              >
-                {session.user.name?.split(' ')[0] ?? 'Account'}
-              </Button>
-            </Link>
-          ) : (
-            <Link to="/auth">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-sm font-semibold text-on-surface-variant hover:text-primary"
-              >
-                Sign In
-              </Button>
-            </Link>
-          )}
-
-          {premium?.isEnabled && (
-          <Link to="/account">
-            <button
-              type="button"
-              aria-label="Go Premium"
-              className="min-h-[44px] cursor-pointer whitespace-nowrap rounded-xl bg-primary-container px-5 text-sm font-extrabold text-white shadow-[0_8px_20px_rgba(255,110,66,0.24)] transition-all hover:-translate-y-0.5 hover:bg-amber-600"
-            >
-              Get Premium
-            </button>
+          <Link className="marketplace-header-account" to={session ? '/account' : '/auth'}>
+            {session ? (session.user.name?.split(' ')[0] ?? 'Account') : 'Sign In'}
           </Link>
+          {premium?.isEnabled && (
+            <Link to="/account" className="marketplace-button" aria-label="Go Premium">
+              Get Premium
+            </Link>
           )}
         </div>
       </div>
-
-      {/* Properties Mega Dropdown Menu */}
       <PropertiesMegaMenu
+        triggerRef={propertiesTrigger}
         selectedCity={selectedCity}
         isOpen={isPropertiesMenuOpen}
         onClose={() => setIsPropertiesMenuOpen(false)}
       />
-
-      {/* Location Picker Modal */}
       <LocationPickerModal
         isOpen={isLocationModalOpen}
         onClose={() => setIsLocationModalOpen(false)}

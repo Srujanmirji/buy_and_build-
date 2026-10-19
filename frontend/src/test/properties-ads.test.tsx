@@ -58,40 +58,39 @@ describe('Properties Advertising System', () => {
     expect(screen.getByText(activeBanner!.advertiserName)).toBeInTheDocument();
   });
 
-  test('2. Every advertisement has an accessible "Sponsored" or "Ad" disclosure', () => {
-    const activeBanner = PROPERTY_SPONSORED_BANNERS.find((b) => b.active)!;
-    const activeSidebar = PROPERTY_SIDEBAR_ADS.find((b) => b.active)!;
+  test('2. A paid advertisement says it is sponsored; our own promo says it is ours', () => {
+    const paid: PropertyAdCampaign = {
+      id: 'paid',
+      placement: 'results-banner',
+      advertiserName: 'A Real Developer',
+      disclosureLabel: 'Sponsored',
+      headline: 'Paid headline',
+      destination: '/properties',
+      active: true,
+    };
+    const ours = PROPERTY_SPONSORED_BANNERS.find((b) => b.active)!;
 
     render(
       <MemoryRouter>
-        <PropertySponsoredBanner campaign={activeBanner} />
-        <PropertySidebarAd campaign={activeSidebar} />
+        <PropertySponsoredBanner campaign={paid} />
+        <PropertySponsoredBanner campaign={ours} />
+        <PropertySidebarAd campaign={{ ...paid, id: 'side', placement: 'sidebar', disclosureLabel: 'Ad' }} />
       </MemoryRouter>,
     );
 
-    const bannerRegion = screen.getByRole('region', {
-      name: new RegExp(
-        `Sponsored property project advertisement by ${activeBanner.advertiserName}`,
-        'i',
-      ),
-    });
-    expect(bannerRegion).toBeInTheDocument();
-
-    const sidebarRegion = screen.getByRole('region', {
-      name: new RegExp(`Advertisement: ${activeSidebar.advertiserName}`, 'i'),
-    });
-    expect(sidebarRegion).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Sponsored by A Real Developer' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'From Buy N Build' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Advertisement: A Real Developer' })).toBeInTheDocument();
   });
 
-  test('3. A sponsored listing never outranks the first organic result', async () => {
-    const activeSpListing = PROPERTY_SPONSORED_LISTINGS.find((c) => c.active)!;
+  test('3. No sponsored listing is mixed into the results while none is sold', async () => {
+    expect(PROPERTY_SPONSORED_LISTINGS).toEqual([]);
     await renderPageWithResults();
 
     const headings = within(screen.getByRole('main')).getAllByRole('heading', { level: 3 });
-    // Index 0 is the results section header; index 1 must be a real listing,
-    // not the advertiser's.
+    // Index 0 is the results section header; index 1 must be a real listing.
     expect(headings[1]?.textContent).toContain('First organic listing');
-    expect(screen.getByText(activeSpListing.headline)).toBeInTheDocument();
+    expect(screen.queryByText(/Sponsored Listing/i)).not.toBeInTheDocument();
   });
 
   test('4. Organic listings keep the order the server returned', async () => {
@@ -128,17 +127,13 @@ describe('Properties Advertising System', () => {
     expect(screen.queryByText('Should Never Render')).not.toBeInTheDocument();
   });
 
-  test('6 & 7. Sidebar advertisement appears below market insights on desktop and below results on mobile', () => {
-    const activeSidebar = PROPERTY_SIDEBAR_ADS.find((b) => b.active)!;
-    render(
-      <MemoryRouter initialEntries={['/properties']}>
-        <PropertiesPage />
-      </MemoryRouter>,
-    );
+  test('6 & 7. No sidebar ad and no invented market data beside the results', async () => {
+    expect(PROPERTY_SIDEBAR_ADS).toEqual([]);
+    await renderPageWithResults();
 
-    const sidebarAds = screen.getAllByTestId('property-sidebar-ad');
-    expect(sidebarAds.length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText(activeSidebar.headline).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('property-sidebar-ad')).not.toBeInTheDocument();
+    // The sidebar used to show Hyderabad price trends on every city's page.
+    expect(screen.queryByText(/HITEC City|Gachibowli|Price Trends|8\.35%/)).not.toBeInTheDocument();
   });
 
   test('8. Advertisement links are keyboard accessible', () => {

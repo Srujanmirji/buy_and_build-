@@ -303,7 +303,47 @@ export const zSubmitListingRequest = z.object({
     monthlyRentPaise: z.int().gte(0).optional(),
     referralCode: z.string().regex(/^[A-Z0-9]{4,16}$/).register(z.globalRegistry, {
         description: 'The agent code quoted while posting. Paid only on approval.'
-    }).optional()
+    }).optional(),
+    bedrooms: z.int().gte(0).lte(50).optional(),
+    bathrooms: z.int().gte(0).lte(50).optional(),
+    balconies: z.int().gte(0).lte(50).optional(),
+    builtUpAreaSqft: z.int().gte(1).lte(10000000).optional(),
+    carpetAreaSqft: z.int().gte(1).lte(10000000).optional(),
+    plotAreaSqft: z.int().gte(1).lte(100000000).optional(),
+    furnishing: z.enum([
+        'unfurnished',
+        'semi_furnished',
+        'fully_furnished'
+    ]).optional(),
+    propertyAgeYears: z.int().gte(0).lte(200).optional(),
+    totalFloors: z.int().gte(0).lte(200).optional(),
+    propertyFloor: z.int().gte(-5).lte(200).register(z.globalRegistry, {
+        description: '0 is the ground floor; negative numbers are basements.'
+    }).optional(),
+    facing: z.enum([
+        'north',
+        'south',
+        'east',
+        'west',
+        'north_east',
+        'north_west',
+        'south_east',
+        'south_west'
+    ]).optional(),
+    parking: z.enum([
+        'none',
+        'two_wheeler',
+        'four_wheeler',
+        'both'
+    ]).optional(),
+    amenities: z.array(z.string().min(1).max(60)).max(40).optional(),
+    maintenancePaise: z.int().gte(0).register(z.globalRegistry, {
+        description: 'Per month.'
+    }).optional(),
+    securityDepositPaise: z.int().gte(0).optional(),
+    isPriceNegotiable: z.boolean().optional(),
+    availableFrom: z.iso.date().optional(),
+    possessionStatus: z.enum(['ready', 'under_construction']).optional()
 });
 
 export const zListing = z.object({
@@ -365,6 +405,14 @@ export const zProblem = z.object({
     requestId: z.string().optional()
 });
 
+export const zListingPhoto = z.object({
+    id: z.uuid(),
+    url: z.string().register(z.globalRegistry, {
+        description: 'Where the image is served from — a path on this API.'
+    }),
+    isCover: z.boolean()
+});
+
 /**
  * A listing as shown to the public. Deliberately smaller than Listing — it carries no poster id, no exact address and no contact details.
  */
@@ -390,14 +438,94 @@ export const zPublicListing = z.object({
     pincode: z.string().nullish(),
     bedrooms: z.int().nullish(),
     bathrooms: z.int().nullish(),
+    balconies: z.int().nullish(),
     builtUpAreaSqft: z.int().nullish(),
+    carpetAreaSqft: z.int().nullish(),
+    plotAreaSqft: z.int().nullish(),
+    furnishing: z.enum([
+        'unfurnished',
+        'semi_furnished',
+        'fully_furnished'
+    ]).nullish(),
+    propertyAgeYears: z.int().nullish(),
+    totalFloors: z.int().nullish(),
+    propertyFloor: z.int().nullish(),
+    facing: z.string().nullish(),
+    parking: z.string().nullish(),
+    amenities: z.array(z.string()).optional(),
     salePricePaise: z.int().nullish(),
     monthlyRentPaise: z.int().nullish(),
+    maintenancePaise: z.int().nullish(),
+    securityDepositPaise: z.int().nullish(),
+    isPriceNegotiable: z.boolean().optional(),
+    availableFrom: z.iso.date().nullish(),
+    possessionStatus: z.enum(['ready', 'under_construction']).nullish(),
+    listedBy: z.enum([
+        'owner',
+        'agent',
+        'builder'
+    ]).register(z.globalRegistry, {
+        description: 'Who posted it, in a buyer\'s words. Never who they are.'
+    }).optional(),
     isVerified: z.boolean(),
     coverImageUrl: z.string().nullish(),
-    publishedAt: z.iso.datetime().nullable()
+    publishedAt: z.iso.datetime().nullable(),
+    photos: z.array(zListingPhoto).register(z.globalRegistry, {
+        description: 'Every photo, cover first. Present on the single-listing read only; search returns the cover alone, as coverImageUrl.'
+    }).optional()
 }).register(z.globalRegistry, {
     description: 'A listing as shown to the public. Deliberately smaller than Listing — it carries no poster id, no exact address and no contact details.'
+});
+
+export const zUpdateListingPhotoRequest = z.object({
+    isCover: z.literal(true).register(z.globalRegistry, {
+        description: 'Only `true` — a listing always has a cover while it has photos.'
+    })
+});
+
+export const zReportListingRequest = z.object({
+    reason: z.enum([
+        'listed_by_broker',
+        'sold_or_rented',
+        'wrong_info'
+    ]),
+    note: z.string().max(500).register(z.globalRegistry, {
+        description: 'Optional. Read by our team only, never by the poster.'
+    }).optional()
+});
+
+export const zListingReportReceipt = z.object({
+    status: z.enum(['received', 'already_reported'])
+});
+
+export const zReportedListingSummary = z.object({
+    listingId: z.uuid(),
+    listingCode: z.string(),
+    title: z.string(),
+    isHidden: z.boolean().register(z.globalRegistry, {
+        description: 'True once enough reports have taken it out of search.'
+    }),
+    openReports: z.int(),
+    reasons: z.object({
+        listed_by_broker: z.int(),
+        sold_or_rented: z.int(),
+        wrong_info: z.int()
+    }),
+    notes: z.array(z.string()),
+    firstReportedAt: z.iso.datetime()
+});
+
+export const zResolveListingReportsRequest = z.object({
+    decision: z.enum(['dismiss', 'take_down']),
+    reviewerFeedback: z.string().max(1000).register(z.globalRegistry, {
+        description: 'Required to take a listing down. The poster reads it.'
+    }).optional()
+});
+
+export const zResolveListingReportsResult = z.object({
+    listingCode: z.string(),
+    status: z.string(),
+    reportsClosed: z.int()
 });
 
 export const zListingSearchResult = z.object({
@@ -1336,6 +1464,24 @@ export const zSearchListingsQuery = z.object({
     q: z.string().max(120).register(z.globalRegistry, {
         description: 'Free text over the title and locality.'
     }).optional(),
+    minPricePaise: z.int().gte(0).register(z.globalRegistry, {
+        description: 'Matched against the sale price or the monthly rent, whichever the listing has.'
+    }).optional(),
+    maxPricePaise: z.int().gte(0).optional(),
+    bedrooms: z.string().regex(/^[1-4](,[1-4])*$/).register(z.globalRegistry, {
+        description: 'Comma-separated bedroom counts, e.g. `2,3`. `4` means four or more. A listing without a bedroom count matches none of them.'
+    }).optional(),
+    furnishing: z.string().max(60).register(z.globalRegistry, {
+        description: 'Comma-separated, e.g. `semi_furnished,fully_furnished`.'
+    }).optional(),
+    possession: z.enum(['ready', 'under_construction']).optional(),
+    listedBy: z.enum(['owner']).register(z.globalRegistry, {
+        description: '`owner` keeps only listings posted by the owner themselves.'
+    }).optional(),
+    verified: z.boolean().optional(),
+    availableBy: z.iso.date().register(z.globalRegistry, {
+        description: 'A date. Keeps listings available on or before it, and those that did not give a date. For "available now", send today.'
+    }).optional(),
     sort: z.enum([
         'recent',
         'price_low_high',
@@ -1357,6 +1503,94 @@ export const zGetPublicListingPath = z.object({
  * The listing.
  */
 export const zGetPublicListingResponse = zPublicListing;
+
+export const zListListingPhotosPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The photos.
+ */
+export const zListListingPhotosResponse = z.array(zListingPhoto).register(z.globalRegistry, {
+    description: 'The photos.'
+});
+
+export const zAddListingPhotoBody = z.string();
+
+export const zAddListingPhotoPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The stored photo.
+ */
+export const zAddListingPhotoResponse = zListingPhoto;
+
+export const zRemoveListingPhotoPath = z.object({
+    listingId: z.uuid(),
+    photoId: z.uuid()
+});
+
+/**
+ * Gone, along with the file behind it.
+ */
+export const zRemoveListingPhotoResponse = z.void().register(z.globalRegistry, {
+    description: 'Gone, along with the file behind it.'
+});
+
+export const zUpdateListingPhotoBody = zUpdateListingPhotoRequest;
+
+export const zUpdateListingPhotoPath = z.object({
+    listingId: z.uuid(),
+    photoId: z.uuid()
+});
+
+/**
+ * The listing's photos after the change, cover first.
+ */
+export const zUpdateListingPhotoResponse = z.array(zListingPhoto).register(z.globalRegistry, {
+    description: 'The listing\'s photos after the change, cover first.'
+});
+
+export const zGetListingPhotoFilePath = z.object({
+    photoId: z.uuid()
+});
+
+/**
+ * The image bytes.
+ */
+export const zGetListingPhotoFileResponse = z.string().register(z.globalRegistry, {
+    description: 'The image bytes.'
+});
+
+export const zReportListingBody = zReportListingRequest;
+
+export const zReportListingPath = z.object({
+    listingCode: z.string()
+});
+
+/**
+ * The report, received — or already on file.
+ */
+export const zReportListingResponse = zListingReportReceipt;
+
+/**
+ * The reported listings.
+ */
+export const zListReportedListingsResponse = z.array(zReportedListingSummary).register(z.globalRegistry, {
+    description: 'The reported listings.'
+});
+
+export const zResolveListingReportsBody = zResolveListingReportsRequest;
+
+export const zResolveListingReportsPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The reports are closed.
+ */
+export const zResolveListingReportsResponse = zResolveListingReportsResult;
 
 export const zSearchProvidersQuery = z.object({
     city: z.string().max(80).optional(),

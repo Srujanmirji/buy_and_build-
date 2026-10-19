@@ -601,6 +601,39 @@ paths:
           in: query
           description: Free text over the title and locality.
           schema: { type: string, maxLength: 120 }
+        - name: minPricePaise
+          in: query
+          description: Matched against the sale price or the monthly rent, whichever the listing has.
+          schema: { type: integer, minimum: 0 }
+        - name: maxPricePaise
+          in: query
+          schema: { type: integer, minimum: 0 }
+        - name: bedrooms
+          in: query
+          description: >-
+            Comma-separated bedroom counts, e.g. `2,3`. `4` means four or more.
+            A listing without a bedroom count matches none of them.
+          schema: { type: string, pattern: '^[1-4](,[1-4])*$' }
+        - name: furnishing
+          in: query
+          description: Comma-separated, e.g. `semi_furnished,fully_furnished`.
+          schema: { type: string, maxLength: 60 }
+        - name: possession
+          in: query
+          schema: { type: string, enum: [ready, under_construction] }
+        - name: listedBy
+          in: query
+          description: '`owner` keeps only listings posted by the owner themselves.'
+          schema: { type: string, enum: [owner] }
+        - name: verified
+          in: query
+          schema: { type: boolean }
+        - name: availableBy
+          in: query
+          description: >-
+            A date. Keeps listings available on or before it, and those that did
+            not give a date. For "available now", send today.
+          schema: { type: string, format: date }
         - name: sort
           in: query
           schema:
@@ -641,6 +674,257 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PublicListing'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/listings/{listingId}/photos:
+    get:
+      tags:
+        - Estate
+      operationId: listListingPhotos
+      summary: The photos on one of the signed-in account's own listings
+      description: >-
+        Cover first, then in upload order. Only the account that posted the
+        listing may read this list; anyone else gets a 404, so the endpoint does
+        not confirm the listing exists.
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The photos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ListingPhoto'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Estate
+      operationId: addListingPhoto
+      summary: Add one photo to the signed-in account's own listing
+      description: >-
+        The photo is the raw request body with a matching Content-Type. Location
+        and other metadata are stripped before it is stored — a photo's GPS would
+        otherwise publish the exact address the listing keeps private. The first
+        photo becomes the cover. At most 20 photos per listing.
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema: { type: string, format: binary }
+          image/png:
+            schema: { type: string, format: binary }
+          image/webp:
+            schema: { type: string, format: binary }
+      responses:
+        '201':
+          description: The stored photo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingPhoto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The listing already has 20 photos, or can no longer be edited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /v1/listings/{listingId}/photos/{photoId}:
+    patch:
+      tags:
+        - Estate
+      operationId: updateListingPhoto
+      summary: Make one photo the listing's cover
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: photoId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateListingPhotoRequest'
+      responses:
+        '200':
+          description: The listing's photos after the change, cover first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ListingPhoto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+        - Estate
+      operationId: removeListingPhoto
+      summary: Remove one photo; if it was the cover, the next photo takes over
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: photoId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204':
+          description: Gone, along with the file behind it.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/listings/photos/{photoId}:
+    get:
+      tags:
+        - Estate
+      operationId: getListingPhotoFile
+      summary: The image itself
+      description: >-
+        Public while the listing is published. Otherwise only the account that
+        posted it, or an admin, can see it; everyone else gets a 404.
+      security: []
+      parameters:
+        - name: photoId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The image bytes.
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+            image/webp:
+              schema: { type: string, format: binary }
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/listings/{listingCode}/reports:
+    post:
+      tags:
+        - Estate
+      operationId: reportListing
+      summary: Report a listing as not what it claims
+      description: >-
+        Signed in, so each report is a verified phone number rather than a
+        click. One open report per person per listing; reporting again changes
+        nothing. When three different people have open reports, the listing is
+        hidden from search until an admin checks it. The poster is never told
+        who reported it.
+      parameters:
+        - name: listingCode
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportListingRequest'
+      responses:
+        '201':
+          description: The report, received — or already on file.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingReportReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/listings/admin/reports:
+    get:
+      tags:
+        - Estate
+      operationId: listReportedListings
+      summary: Listings with open reports, most-reported first
+      responses:
+        '200':
+          description: The reported listings.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReportedListingSummary'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/listings/admin/{listingId}/reports/resolve:
+    post:
+      tags:
+        - Estate
+      operationId: resolveListingReports
+      summary: Close every open report on a listing with one decision
+      description: >-
+        `dismiss` puts a hidden listing back in search. `take_down` rejects it
+        and needs an explanation the poster will read.
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveListingReportsRequest'
+      responses:
+        '200':
+          description: The reports are closed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolveListingReportsResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -3046,6 +3330,42 @@ components:
           type: string
           pattern: '^[A-Z0-9]{4,16}$'
           description: The agent code quoted while posting. Paid only on approval.
+        bedrooms: { type: integer, minimum: 0, maximum: 50 }
+        bathrooms: { type: integer, minimum: 0, maximum: 50 }
+        balconies: { type: integer, minimum: 0, maximum: 50 }
+        builtUpAreaSqft: { type: integer, minimum: 1, maximum: 10000000 }
+        carpetAreaSqft: { type: integer, minimum: 1, maximum: 10000000 }
+        plotAreaSqft: { type: integer, minimum: 1, maximum: 100000000 }
+        furnishing:
+          type: string
+          enum: [unfurnished, semi_furnished, fully_furnished]
+        propertyAgeYears: { type: integer, minimum: 0, maximum: 200 }
+        totalFloors: { type: integer, minimum: 0, maximum: 200 }
+        propertyFloor:
+          type: integer
+          minimum: -5
+          maximum: 200
+          description: 0 is the ground floor; negative numbers are basements.
+        facing:
+          type: string
+          enum: [north, south, east, west, north_east, north_west, south_east, south_west]
+        parking:
+          type: string
+          enum: [none, two_wheeler, four_wheeler, both]
+        amenities:
+          type: array
+          maxItems: 40
+          items: { type: string, minLength: 1, maxLength: 60 }
+        maintenancePaise:
+          type: integer
+          minimum: 0
+          description: Per month.
+        securityDepositPaise: { type: integer, minimum: 0 }
+        isPriceNegotiable: { type: boolean }
+        availableFrom: { type: string, format: date }
+        possessionStatus:
+          type: string
+          enum: [ready, under_construction]
 
     Listing:
       type: object
@@ -3213,12 +3533,138 @@ components:
         pincode: { type: string, nullable: true }
         bedrooms: { type: integer, nullable: true }
         bathrooms: { type: integer, nullable: true }
+        balconies: { type: integer, nullable: true }
         builtUpAreaSqft: { type: integer, nullable: true }
+        carpetAreaSqft: { type: integer, nullable: true }
+        plotAreaSqft: { type: integer, nullable: true }
+        furnishing:
+          type: string
+          nullable: true
+          # null listed explicitly: the generator otherwise emits an optional
+          # enum that rejects the null a listing without furnishing returns.
+          enum: [unfurnished, semi_furnished, fully_furnished, null]
+        propertyAgeYears: { type: integer, nullable: true }
+        totalFloors: { type: integer, nullable: true }
+        propertyFloor: { type: integer, nullable: true }
+        facing: { type: string, nullable: true }
+        parking: { type: string, nullable: true }
+        amenities:
+          type: array
+          items: { type: string }
         salePricePaise: { type: integer, nullable: true }
         monthlyRentPaise: { type: integer, nullable: true }
+        maintenancePaise: { type: integer, nullable: true }
+        securityDepositPaise: { type: integer, nullable: true }
+        isPriceNegotiable: { type: boolean }
+        availableFrom: { type: string, format: date, nullable: true }
+        possessionStatus:
+          type: string
+          nullable: true
+          enum: [ready, under_construction, null]
+        listedBy:
+          type: string
+          enum: [owner, agent, builder]
+          description: Who posted it, in a buyer's words. Never who they are.
         isVerified: { type: boolean }
         coverImageUrl: { type: string, nullable: true }
         publishedAt: { type: string, format: date-time, nullable: true }
+        photos:
+          type: array
+          description: >-
+            Every photo, cover first. Present on the single-listing read only;
+            search returns the cover alone, as coverImageUrl.
+          items:
+            $ref: '#/components/schemas/ListingPhoto'
+
+    ListingPhoto:
+      type: object
+      additionalProperties: false
+      required: [id, url, isCover]
+      properties:
+        id: { type: string, format: uuid }
+        url:
+          type: string
+          description: Where the image is served from — a path on this API.
+        isCover: { type: boolean }
+
+    UpdateListingPhotoRequest:
+      type: object
+      additionalProperties: false
+      required: [isCover]
+      properties:
+        isCover:
+          type: boolean
+          enum: [true]
+          description: Only `true` — a listing always has a cover while it has photos.
+
+    ReportListingRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          enum: [listed_by_broker, sold_or_rented, wrong_info]
+        note:
+          type: string
+          maxLength: 500
+          description: Optional. Read by our team only, never by the poster.
+
+    ListingReportReceipt:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [received, already_reported]
+
+    ReportedListingSummary:
+      type: object
+      additionalProperties: false
+      required: [listingId, listingCode, title, isHidden, openReports, reasons, notes, firstReportedAt]
+      properties:
+        listingId: { type: string, format: uuid }
+        listingCode: { type: string }
+        title: { type: string }
+        isHidden:
+          type: boolean
+          description: True once enough reports have taken it out of search.
+        openReports: { type: integer }
+        reasons:
+          type: object
+          additionalProperties: false
+          required: [listed_by_broker, sold_or_rented, wrong_info]
+          properties:
+            listed_by_broker: { type: integer }
+            sold_or_rented: { type: integer }
+            wrong_info: { type: integer }
+        notes:
+          type: array
+          items: { type: string }
+        firstReportedAt: { type: string, format: date-time }
+
+    ResolveListingReportsRequest:
+      type: object
+      additionalProperties: false
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [dismiss, take_down]
+        reviewerFeedback:
+          type: string
+          maxLength: 1000
+          description: Required to take a listing down. The poster reads it.
+
+    ResolveListingReportsResult:
+      type: object
+      additionalProperties: false
+      required: [listingCode, status, reportsClosed]
+      properties:
+        listingCode: { type: string }
+        status: { type: string }
+        reportsClosed: { type: integer }
 
     ListingSearchResult:
       type: object

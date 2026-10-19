@@ -1,29 +1,31 @@
 import type { ServiceAdCampaign } from '../ads/types';
+import { Link } from 'react-router';
 import { Badge } from '@buybuild/ui/Badge';
-import { Button } from '@buybuild/ui/Button';
 
 interface ServiceSponsoredStripProps {
   campaigns: ServiceAdCampaign[];
-  onSelectCampaign?: (campaign: ServiceAdCampaign) => void;
 }
 
-export function ServiceSponsoredStrip({ campaigns, onSelectCampaign }: ServiceSponsoredStripProps) {
+const isOurOwn = (campaign: ServiceAdCampaign) => campaign.disclosureLabel === 'From Buy N Build';
+
+export function ServiceSponsoredStrip({ campaigns }: ServiceSponsoredStripProps) {
   const activeCampaigns = campaigns.filter((c) => c.active);
   if (activeCampaigns.length === 0) return null;
+  // The heading claims sponsorship, so it only appears when someone paid.
+  const hasSponsor = activeCampaigns.some((campaign) => !isOurOwn(campaign));
 
   return (
     <section
       role="region"
-      aria-label="Featured & Sponsored Trade Specialists"
+      aria-label={hasSponsor ? 'Sponsored trade specialists' : 'From Buy N Build'}
       className="max-w-7xl mx-auto px-4 md:px-8 pt-8"
       data-testid="service-sponsored-strip"
     >
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="font-heading font-extrabold text-sm text-slate-700 uppercase tracking-wider flex items-center gap-2">
-          <span>⭐</span>
-          <span>Featured &amp; Sponsored Trade Specialists</span>
+      {hasSponsor && (
+        <h3 className="font-heading font-extrabold text-sm text-slate-700 mb-3">
+          Sponsored trade specialists
         </h3>
-      </div>
+      )}
 
       <div className="flex md:grid md:grid-cols-3 gap-4 overflow-x-auto snap-x snap-mandatory scrollbar-none pb-2">
         {activeCampaigns.slice(0, 3).map((campaign) => (
@@ -73,14 +75,13 @@ export function ServiceSponsoredStrip({ campaigns, onSelectCampaign }: ServiceSp
             </div>
 
             <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => onSelectCampaign?.(campaign)}
-                className="w-full text-xs font-bold py-2 justify-center"
+              {/* A link to where the promo leads; the old button had no handler. */}
+              <Link
+                to={campaign.destination}
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand-ink px-4 text-xs font-bold text-white no-underline hover:bg-slate-950"
               >
-                View Profile →
-              </Button>
+                {campaign.ctaLabel ?? 'View profile'}
+              </Link>
             </div>
           </div>
         ))}

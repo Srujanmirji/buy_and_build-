@@ -112,7 +112,8 @@ export const notifications = notificationsSchema.table(
       'order_confirmed', 'order_received', 'order_dispatched', 'order_delivered',
       'order_delivered_seller', 'seller_application_approved',
       'seller_application_rejected', 'seller_application_more_info',
-      'support_replied', 'listing_approved', 'listing_rejected'
+      'support_replied', 'listing_approved', 'listing_rejected',
+      'listing_paused', 'listing_restored'
     )`),
     check('notifications_title_check', sql`length(btrim(${table.title})) between 1 and 80`),
     check('notifications_body_check', sql`length(${table.body}) between 1 and 240`),
@@ -194,6 +195,8 @@ the method names are the anchor.
 | `support_replied` | `support.repository` `respond`, status `answered` only | ticket's `user_id`. **Skip when null** — a signed-out visitor's ticket has no inbox | We answered your request | Request TKT-… has been answered. **Never the response note** — it is the admin's record of what was said, shown on no customer screen | `/support` | — |
 | `listing_approved` | `estate.repository` `setModerationResult` | `posted_by_user_id` | Your listing is live | *Listing title* | `/properties/PROP-…` — the website and the app both resolve the listing code | — |
 | `listing_rejected` | `setModerationResult` | `posted_by_user_id` | Listing not approved | The moderator's reason — the form requires it to be customer-safe | `/sell/listed`, where the app shows the note in full | — |
+| `listing_paused` | `listing-reports.repository` `report`, when the third different person reports it | `posted_by_user_id` | Listing paused for a check | *Listing title*, and that it is hidden from search. Never who reported it or why — the reporter is often a neighbour or tenant | `/sell/listed` | — |
+| `listing_restored` | `listing-reports.repository` `resolve`, when an admin dismisses the reports on a hidden listing | `posted_by_user_id` | Your listing is live again | *Listing title* | `/properties/PROP-…` | — |
 
 Notes that matter:
 

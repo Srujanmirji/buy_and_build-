@@ -12,7 +12,11 @@ export function SponsoredBanner({ campaign }: SponsoredBannerProps) {
   return (
     <section
       role="region"
-      aria-label={`Sponsored advertisement by ${campaign.advertiserName}`}
+      aria-label={
+        campaign.label === 'From Buy N Build'
+          ? 'From Buy N Build'
+          : `Sponsored by ${campaign.advertiserName}`
+      }
       className="my-6 max-w-7xl mx-auto px-4 md:px-8"
       data-testid="sponsored-banner"
     >

@@ -27,24 +27,20 @@ describe('Task 04 — Homepage & Discovery Hub', () => {
       /Build better.\s*Find faster.\s*Live smarter./,
     );
 
-    expect(screen.getByRole('tab', { name: /Order Materials/ })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Materials/ })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /Properties/ })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /Local Services/ })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /^Services$/ })).toBeInTheDocument();
   });
 
-  it('omits the marketplace pillars and renders the featured discovery section', () => {
+  it('renders marketplace discovery and the three inventory sections', () => {
     render(<App />);
 
-    expect(
-      screen.queryByRole('heading', { name: 'Three Marketplaces. One Platform.' }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Explore Our Marketplace' })).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Featured Building Materials' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Featured Property Listings' })).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: 'Verified Local Trade Professionals' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Featured Properties' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Trusted Local Services' })).toBeInTheDocument();
   });
 
   it('renders integer paise money values formatted in INR', async () => {
@@ -53,8 +49,8 @@ describe('Task 04 — Homepage & Discovery Hub', () => {
     stubPremium({ pricePaise: 49_900 });
     render(<App />);
 
-    // 38000 paise -> ₹380
-    expect(screen.getAllByText('₹380')[0]).toBeInTheDocument();
+    // 49900 paise from the server -> ₹499. (A hand-written "₹380" cement card
+    // used to sit on the homepage; it was invented and is gone.)
     expect(await screen.findByText(/₹499\/month/)).toBeInTheDocument();
   });
 
@@ -64,7 +60,7 @@ describe('Task 04 — Homepage & Discovery Hub', () => {
 
     // The banner is a whole section, and the header button goes with it.
     await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Go Premium' })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('link', { name: 'Go Premium' })).not.toBeInTheDocument(),
     );
     expect(screen.queryByText(/BUY & BUILD PREMIUM/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/₹499/)).not.toBeInTheDocument();
@@ -106,9 +102,7 @@ describe('Task 04 — Homepage & Discovery Hub', () => {
     render(<App />);
     // The title is set by an effect, so waiting for it is what the browser does
     // too — asserting synchronously only passed while nothing else set a title.
-    await waitFor(() =>
-      expect(document.title).toBe("Buy N Build — India's 3-in-1 Marketplace"),
-    );
+    await waitFor(() => expect(document.title).toBe("Buy N Build — India's 3-in-1 Marketplace"));
   });
 
   it('contacts no third-party host while rendering the homepage', () => {

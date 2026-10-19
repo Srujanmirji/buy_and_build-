@@ -265,20 +265,18 @@ export function SupportPage() {
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-12 space-y-16">
         {/* Support Channels Strip */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-4xl mx-auto">
+          {/* Hidden until there is a real number someone answers. */}
+          {SUPPORT_PHONE && (
           <Card className="p-6 flex items-center gap-5 bg-white border border-slate-200 shadow-sm hover:shadow-md hover:border-amber-400 transition-all rounded-2xl group">
             <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-3xl font-bold shrink-0 border border-amber-200/80 group-hover:scale-105 transition-transform">
               📞
             </div>
             <div className="space-y-0.5">
-              <span className="text-[10px] font-black uppercase text-amber-700 tracking-wider">
-                TOLL FREE HELPLINE
-              </span>
+              <span className="text-xs font-bold text-amber-800">Phone</span>
               <h3 className="font-bold text-slate-900 text-base font-heading">{SUPPORT_PHONE}</h3>
-              <p className="text-xs text-slate-500 font-medium">
-                Available 24/7 across all Indian cities
-              </p>
             </div>
           </Card>
+          )}
 
           <Card className="p-6 flex items-center gap-5 bg-white border border-slate-200 shadow-sm hover:shadow-md hover:border-emerald-500 transition-all rounded-2xl group">
             <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-3xl font-bold shrink-0 border border-emerald-200/80 group-hover:scale-105 transition-transform">
@@ -291,9 +289,7 @@ export function SupportPage() {
               <h3 className="font-bold text-slate-900 text-base font-heading">
                 {SUPPORT_EMAIL}
               </h3>
-              <p className="text-xs text-slate-500 font-medium">
-                Guaranteed response within 2 hours
-              </p>
+              <p className="text-xs text-slate-500 font-medium">We reply by email.</p>
             </div>
           </Card>
         </div>

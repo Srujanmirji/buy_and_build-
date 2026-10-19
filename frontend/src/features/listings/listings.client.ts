@@ -1,9 +1,20 @@
 import { problemMessage } from '../../lib/problem';
-import { zListing, zModerationResult } from '@buybuild/contracts/schemas';
+import {
+  zListing,
+  zListingReportReceipt,
+  zModerationResult,
+  zReportedListingSummary,
+  zResolveListingReportsResult,
+} from '@buybuild/contracts/schemas';
 import type {
   Listing,
+  ListingReportReceipt,
   ModerateListingRequest,
   ModerationResult,
+  ReportListingRequest,
+  ReportedListingSummary,
+  ResolveListingReportsRequest,
+  ResolveListingReportsResult,
   SubmitListingRequest,
 } from '@buybuild/contracts/types';
 /**
@@ -97,5 +108,60 @@ export function moderateListing(
     },
     zModerationResult,
     'Could not moderate this listing.',
+  );
+}
+
+/** A buyer reporting a listing. Signed in; the poster never learns who. */
+export function reportListing(
+  listingCode: string,
+  report: ReportListingRequest,
+): Promise<ListingReportReceipt> {
+  return request(
+    `/v1/listings/${encodeURIComponent(listingCode)}/reports`,
+    {
+      body: JSON.stringify(report),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+    },
+    zListingReportReceipt,
+    'Could not send your report.',
+  );
+}
+
+const zReportedListingArray = {
+  safeParse(value: unknown) {
+    if (!Array.isArray(value)) return { success: false as const };
+    const rows: ReportedListingSummary[] = [];
+    for (const item of value) {
+      const parsed = zReportedListingSummary.safeParse(item);
+      if (!parsed.success) return { success: false as const };
+      rows.push(parsed.data);
+    }
+    return { success: true as const, data: rows };
+  },
+};
+
+export function fetchReportedListings(): Promise<ReportedListingSummary[]> {
+  return request(
+    '/v1/listings/admin/reports',
+    {},
+    zReportedListingArray,
+    'Could not load reported listings.',
+  );
+}
+
+export function resolveListingReports(
+  listingId: string,
+  decision: ResolveListingReportsRequest,
+): Promise<ResolveListingReportsResult> {
+  return request(
+    `/v1/listings/admin/${encodeURIComponent(listingId)}/reports/resolve`,
+    {
+      body: JSON.stringify(decision),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+    },
+    zResolveListingReportsResult,
+    'Could not resolve these reports.',
   );
 }

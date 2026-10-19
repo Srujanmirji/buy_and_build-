@@ -1,12 +1,23 @@
 import type { Executor } from '../notifications/notifications.repository.js';
-import { and, asc, count, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { agents, ledgerEntries, settings } from '../referral/referral.schema.js';
 import { listingMedia, listings } from './estate.schema.js';
 
+type Furnishing = NonNullable<(typeof listings.furnishing.enumValues)[number]>;
+export type PossessionStatus = 'ready' | 'under_construction';
+
 export interface ListingSearch {
+  /** Exact counts; 4 means four or more. */
+  bedrooms?: number[];
+  /** YYYY-MM-DD. Listings with no date count as available. */
+  availableBy?: string;
   city?: string;
+  furnishing?: Furnishing[];
+  listedBy?: 'owner';
+  possession?: PossessionStatus;
+  verified?: boolean;
   limit?: number;
   /** Integer paise, matched against whichever price the listing carries. */
   maxPricePaise?: number;
@@ -17,7 +28,29 @@ export interface ListingSearch {
   sort?: 'recent' | 'price_low_high' | 'price_high_low';
 }
 
-export interface NewListing {
+/** What a poster may say about a property beyond the basics. All optional. */
+export interface ListingDetails {
+  amenities?: string[];
+  availableFrom?: string;
+  balconies?: number;
+  bathrooms?: number;
+  bedrooms?: number;
+  builtUpAreaSqft?: number;
+  carpetAreaSqft?: number;
+  facing?: string;
+  furnishing?: Furnishing;
+  isPriceNegotiable?: boolean;
+  maintenancePaise?: number;
+  parking?: string;
+  plotAreaSqft?: number;
+  possessionStatus?: PossessionStatus;
+  propertyAgeYears?: number;
+  propertyFloor?: number;
+  securityDepositPaise?: number;
+  totalFloors?: number;
+}
+
+export interface NewListing extends ListingDetails {
   city: string;
   description?: string;
   localityPublic: string;
@@ -67,9 +100,26 @@ const SELECT_PUBLIC = {
   pincode: listings.pincode,
   bedrooms: listings.bedrooms,
   bathrooms: listings.bathrooms,
+  balconies: listings.balconies,
   builtUpAreaSqft: listings.builtUpAreaSqft,
+  carpetAreaSqft: listings.carpetAreaSqft,
+  plotAreaSqft: listings.plotAreaSqft,
+  furnishing: listings.furnishing,
+  propertyAgeYears: listings.propertyAgeYears,
+  totalFloors: listings.totalFloors,
+  propertyFloor: listings.propertyFloor,
+  facing: listings.facing,
+  parking: listings.parking,
+  amenities: listings.amenities,
   salePricePaise: listings.salePricePaise,
   monthlyRentPaise: listings.monthlyRentPaise,
+  maintenancePaise: listings.maintenancePaise,
+  securityDepositPaise: listings.securityDepositPaise,
+  isPriceNegotiable: listings.isPriceNegotiable,
+  availableFrom: listings.availableFrom,
+  possessionStatus: listings.possessionStatus,
+  // Owner, agent or builder — read as a category, never as who posted it.
+  relationship: listings.relationship,
   isVerified: listings.isVerified,
   publishedAt: listings.publishedAt,
   // The cover photo, chosen by a partial unique index so a listing can only
@@ -134,6 +184,26 @@ export class EstateRepository {
           input.salePricePaise === undefined ? undefined : BigInt(input.salePricePaise),
         monthlyRentPaise:
           input.monthlyRentPaise === undefined ? undefined : BigInt(input.monthlyRentPaise),
+        maintenancePaise:
+          input.maintenancePaise === undefined ? undefined : BigInt(input.maintenancePaise),
+        securityDepositPaise:
+          input.securityDepositPaise === undefined ? undefined : BigInt(input.securityDepositPaise),
+        bedrooms: input.bedrooms,
+        bathrooms: input.bathrooms,
+        balconies: input.balconies,
+        builtUpAreaSqft: input.builtUpAreaSqft,
+        carpetAreaSqft: input.carpetAreaSqft,
+        plotAreaSqft: input.plotAreaSqft,
+        furnishing: input.furnishing,
+        propertyAgeYears: input.propertyAgeYears,
+        totalFloors: input.totalFloors,
+        propertyFloor: input.propertyFloor,
+        facing: input.facing,
+        parking: input.parking,
+        amenities: input.amenities,
+        isPriceNegotiable: input.isPriceNegotiable,
+        availableFrom: input.availableFrom,
+        possessionStatus: input.possessionStatus,
       })
       .returning(SELECT_LISTING);
 
@@ -187,6 +257,16 @@ export class EstateRepository {
         : undefined,
       filters.minPricePaise === undefined ? undefined : sql`${price} >= ${filters.minPricePaise}`,
       filters.maxPricePaise === undefined ? undefined : sql`${price} <= ${filters.maxPricePaise}`,
+      bedroomsMatch(filters.bedrooms),
+      filters.furnishing?.length ? inArray(listings.furnishing, filters.furnishing) : undefined,
+      filters.possession ? eq(listings.possessionStatus, filters.possession) : undefined,
+      filters.listedBy === 'owner' ? eq(listings.relationship, 'owner') : undefined,
+      filters.verified ? eq(listings.isVerified, true) : undefined,
+      // No date given means the poster did not restrict it — treated as
+      // available rather than hidden from every "available now" search.
+      filters.availableBy
+        ? or(isNull(listings.availableFrom), lte(listings.availableFrom, filters.availableBy))
+        : undefined,
     );
 
     const orderBy =
@@ -223,6 +303,134 @@ export class EstateRepository {
       .from(listings)
       .leftJoin(listingMedia, and(eq(listingMedia.listingId, listings.id), COVER_PHOTO_JOIN))
       .where(and(eq(listings.listingCode, listingCode), eq(listings.status, 'published')))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  // ── Photos ──────────────────────────────────────────────────────────────
+
+  /** Cover first, then in the order they were added. */
+  async listPhotos(listingId: string) {
+    return this.database
+      .select({ id: listingMedia.id, url: listingMedia.url, isCover: listingMedia.isCover })
+      .from(listingMedia)
+      .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, 'photo')))
+      .orderBy(desc(listingMedia.isCover), asc(listingMedia.sortOrder), asc(listingMedia.createdAt));
+  }
+
+  /** Who may change a listing's photos, and whether it can still be changed. */
+  async findListingOwner(listingId: string) {
+    const [row] = await this.database
+      .select({ postedByUserId: listings.postedByUserId, status: listings.status })
+      .from(listings)
+      .where(eq(listings.id, listingId))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  /**
+   * Adds a photo unless the listing is already full.
+   *
+   * The listing row is locked for the length of the insert, so two uploads
+   * arriving together cannot both see 19 photos and make 21, and cannot both
+   * decide they are the first and fight over the one-cover index.
+   */
+  async addPhoto(
+    input: {
+      contentType: string;
+      id: string;
+      listingId: string;
+      sizeBytes: number;
+      storageKey: string;
+      url: string;
+    },
+    maxPhotos: number,
+  ): Promise<{ added: true; isCover: boolean } | { added: false }> {
+    return this.database.transaction(async (tx) => {
+      await tx
+        .select({ id: listings.id })
+        .from(listings)
+        .where(eq(listings.id, input.listingId))
+        .for('update');
+
+      const existing = await tx
+        .select({ isCover: listingMedia.isCover, sortOrder: listingMedia.sortOrder })
+        .from(listingMedia)
+        .where(and(eq(listingMedia.listingId, input.listingId), eq(listingMedia.kind, 'photo')));
+
+      if (existing.length >= maxPhotos) return { added: false };
+
+      const isCover = !existing.some((photo) => photo.isCover);
+      const sortOrder = existing.reduce((highest, photo) => Math.max(highest, photo.sortOrder), -1) + 1;
+
+      await tx.insert(listingMedia).values({ ...input, kind: 'photo', isCover, sortOrder });
+
+      return { added: true, isCover };
+    });
+  }
+
+  /** False when the photo is not on this listing. */
+  async setCoverPhoto(listingId: string, photoId: string): Promise<boolean> {
+    return this.database.transaction(async (tx) => {
+      const [photo] = await tx
+        .select({ id: listingMedia.id })
+        .from(listingMedia)
+        .where(onListing(listingId, photoId));
+      if (!photo) return false;
+
+      // Unset first: the partial unique index allows one cover at a time,
+      // even for the instant between the two updates.
+      await tx
+        .update(listingMedia)
+        .set({ isCover: false })
+        .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.isCover, true)));
+      await tx.update(listingMedia).set({ isCover: true }).where(eq(listingMedia.id, photoId));
+      return true;
+    });
+  }
+
+  /**
+   * Deletes the row and hands back where its bytes are, for the caller to
+   * delete. If the cover went, the next photo in order becomes the cover —
+   * a listing with photos never shows none.
+   */
+  async removePhoto(listingId: string, photoId: string) {
+    return this.database.transaction(async (tx) => {
+      const [removed] = await tx
+        .delete(listingMedia)
+        .where(onListing(listingId, photoId))
+        .returning({ storageKey: listingMedia.storageKey, isCover: listingMedia.isCover });
+      if (!removed) return null;
+
+      if (removed.isCover) {
+        const [next] = await tx
+          .select({ id: listingMedia.id })
+          .from(listingMedia)
+          .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, 'photo')))
+          .orderBy(asc(listingMedia.sortOrder), asc(listingMedia.createdAt))
+          .limit(1);
+        if (next) {
+          await tx.update(listingMedia).set({ isCover: true }).where(eq(listingMedia.id, next.id));
+        }
+      }
+
+      return { storageKey: removed.storageKey };
+    });
+  }
+
+  /** Everything needed to decide whether to serve a photo, and what to serve. */
+  async findPhotoFile(photoId: string) {
+    const [row] = await this.database
+      .select({
+        storageKey: listingMedia.storageKey,
+        listingStatus: listings.status,
+        postedByUserId: listings.postedByUserId,
+      })
+      .from(listingMedia)
+      .innerJoin(listings, eq(listings.id, listingMedia.listingId))
+      .where(and(eq(listingMedia.id, photoId), eq(listingMedia.kind, 'photo')))
       .limit(1);
 
     return row ?? null;
@@ -356,6 +564,26 @@ export class EstateRepository {
       return { paid: false, reason: classifyAwardFailure(error) };
     }
   }
+}
+
+/** "2,3" is two or three bedrooms; 4 stands for four or more. */
+function bedroomsMatch(wanted: number[] | undefined) {
+  if (!wanted?.length) return undefined;
+
+  const exact = wanted.filter((count) => count < 4);
+  return or(
+    exact.length ? inArray(listings.bedrooms, exact) : undefined,
+    wanted.includes(4) ? gte(listings.bedrooms, 4) : undefined,
+  );
+}
+
+/** A photo, but only if it belongs to this listing — ids are not trusted alone. */
+function onListing(listingId: string, photoId: string) {
+  return and(
+    eq(listingMedia.id, photoId),
+    eq(listingMedia.listingId, listingId),
+    eq(listingMedia.kind, 'photo'),
+  );
 }
 
 /**

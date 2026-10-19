@@ -24,8 +24,12 @@ export const SUPPORT_EMAIL = 'support@buybuild.in';
 export const GRIEVANCE_EMAIL = 'grievance@buybuild.in';
 export const SELLER_SUPPORT_EMAIL = 'seller-support@buybuild.in';
 
-/** Placeholder. Reads as real; is not. */
-export const SUPPORT_PHONE = '+91 1800 123 4567';
+/**
+ * Null until the client gives a number that someone answers. Every place that
+ * shows a phone line hides it while this is null — 1800 123 4567 read like a
+ * working toll-free number and customers would have rung it.
+ */
+export const SUPPORT_PHONE: string | null = null;
 
 /** Placeholder, and visibly so — deliberately, so it cannot ship unnoticed. */
 export const REGISTERED_ADDRESS = '[REGISTERED ADDRESS — to be completed before launch]';

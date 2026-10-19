@@ -1,5 +1,4 @@
 import { Fragment, useEffect, useState } from 'react';
-import { Link } from 'react-router';
 import { useUrlFilter } from '../../lib/useUrlFilter';
 import { placeLabel, useSelectedPlace } from '../../lib/locationStore';
 import { LocationPickerModal } from '../../app/LocationPickerModal';
@@ -9,7 +8,6 @@ import { searchProviders } from './providers.search';
 import type { ProviderSearchResult } from '@buybuild/contracts/types';
 import { ServiceSponsoredStrip } from './components/ServiceSponsoredStrip';
 import { ServiceSidebarAd } from './components/ServiceSidebarAd';
-import { ServiceAdvertiseModal } from './components/ServiceAdvertiseModal';
 import {
   SERVICE_FEATURED_STRIP_ADS,
   SERVICE_SPONSORED_PROVIDERS,
@@ -29,7 +27,6 @@ export function ServicesPage() {
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useUrlFilter('q', '');
   const [activeCategory, setActiveCategory] = useUrlFilter('category', 'All');
-  const [activeTab, setActiveTab] = useUrlFilter('tab', 'all', ['all', 'today', 'rated'] as const);
 
   const sponsoredProvider = SERVICE_SPONSORED_PROVIDERS.find((campaign) => campaign.active);
 
@@ -45,9 +42,9 @@ export function ServicesPage() {
     city: selectedCity,
     q: searchQuery || undefined,
     category: activeCategory === 'All' ? undefined : activeCategory.toLowerCase(),
-    // The "Top rated" tab is a sort, not a filter — showing only five-star
-    // providers would hide everyone else rather than rank them.
-    sort: activeTab === 'rated' ? 'rating' : activeTab === 'today' ? 'recent' : 'rating',
+    // Newest first. There is no way to review a business yet, so any rating
+    // order would rank on numbers nobody earned.
+    sort: 'recent',
   };
   const queryKey = JSON.stringify(query);
 
@@ -75,7 +72,6 @@ export function ServicesPage() {
       isCurrent = false;
     };
   }, [queryKey]);
-  const [isAdvertiseModalOpen, setIsAdvertiseModalOpen] = useState(false);
 
   useEffect(() => {
     document.title = 'Local Services Directory — Buy N Build';
@@ -110,39 +106,15 @@ export function ServicesPage() {
       {/* Hidden Accessible H1 for Automated Test Suite */}
       <h1 className="sr-only">Local Services Directory</h1>
 
-      {/* Floating Right Side Action Tabs */}
-      <div className="fixed right-0 top-1/2 -translate-y-1/2 z-40 hidden lg:flex flex-col gap-2">
-        <button
-          type="button"
-          onClick={() => setIsAdvertiseModalOpen(true)}
-          aria-label="Advertise With Us"
-          className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-2 py-4 rounded-l-xl tracking-wider uppercase shadow-lg border-none cursor-pointer [writing-mode:vertical-rl]"
-        >
-          📢 Advertise With Us
-        </button>
-        {/* Had no onClick at all, so the one route onto the directory did nothing. */}
-        <Link
-          to="/services/list-your-business"
-          aria-label="List your business free"
-          className="bg-brand-ink hover:bg-slate-950 text-white font-black text-xs px-2 py-4 rounded-l-xl tracking-wider uppercase shadow-lg cursor-pointer [writing-mode:vertical-rl] no-underline"
-        >
-          📑 Free Listing
-        </Link>
-      </div>
-
       {/* Top Deep Forest Teal Hero Search Section (Buy N Build Unified Theme) */}
       <div className="bg-brand-ink text-white py-10 px-4 md:px-8 border-b border-emerald-950">
         <div className="max-w-7xl mx-auto space-y-6">
           <div className="space-y-1">
-            <span className="bg-emerald-800/80 text-emerald-300 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full border border-emerald-700/60 inline-block">
-              🛠️ VERIFIED TRADE SPECIALISTS &amp; SERVICES DIRECTORY
-            </span>
             <h2 className="font-heading font-black text-3xl md:text-4xl text-white tracking-tight pt-1">
-              Search across 50,000+ Trade Specialists
+              Trades and services in {selectedCity}
             </h2>
-            <p className="text-emerald-100/80 text-xs md:text-sm font-medium">
-              Connect directly with verified architects, plumbers, electricians, contractors, and
-              interior designers.
+            <p className="text-emerald-100/80 text-sm font-medium">
+              Plumbers, electricians, contractors and architects who work in your area.
             </p>
           </div>
 
@@ -172,7 +144,6 @@ export function ServicesPage() {
                 placeholder="Search for Architects, Electricians, Plumbers, Contractors..."
                 className="w-full bg-transparent text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none"
               />
-              <span className="text-slate-400 text-sm cursor-pointer hover:text-slate-600">🎙️</span>
             </div>
 
             {/* Search Action Button */}
@@ -196,110 +167,6 @@ export function ServicesPage() {
       <ServiceSponsoredStrip
         campaigns={SERVICE_FEATURED_STRIP_ADS}
       />
-
-      {/* Hero Category Banners Row */}
-      <div className="max-w-7xl mx-auto px-4 md:px-8 pt-8">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-          {/* Card 1: Main Offer Banner */}
-          <div className="md:col-span-4 bg-amber-50/90 rounded-2xl border border-amber-200/80 p-6 flex flex-col justify-between relative overflow-hidden min-h-[190px]">
-            <div className="space-y-2 max-w-[65%] z-10">
-              <span className="bg-amber-200/70 text-amber-900 text-[10px] font-black uppercase px-2 py-0.5 rounded">
-                Special Offer
-              </span>
-              <h3 className="font-heading font-black text-lg text-slate-900 leading-tight">
-                Get Construction &amp; Property Loans
-              </h3>
-              <p className="text-[11px] text-slate-600 font-medium">
-                At competitive interest rate starting from{' '}
-                <span className="font-bold text-amber-800">8.50% p.a.</span>
-              </p>
-            </div>
-
-            <div className="pt-4 z-10">
-              <button
-                type="button"
-                className="bg-brand-ink hover:bg-slate-950 text-white font-extrabold text-xs px-4 py-2 rounded-xl transition-colors shadow-sm cursor-pointer border-none"
-              >
-                Apply Now →
-              </button>
-            </div>
-
-            <div className="absolute right-0 bottom-0 w-36 h-full opacity-90 pointer-events-none">
-              <img
-                src="/trade_contractor_banner.jpg"
-                alt="Promo"
-                className="w-full h-full object-cover object-top"
-              />
-            </div>
-          </div>
-
-          {/* Card 2: B2B Quick Quotes */}
-          <div className="md:col-span-2 bg-brand-ink rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-sm border border-emerald-950">
-            <div>
-              <span className="font-black text-xl tracking-tight block">B2B</span>
-              <span className="text-xs font-semibold text-emerald-200 block">Quick Quotes</span>
-            </div>
-            <button
-              type="button"
-              className="bg-white/20 hover:bg-white/30 backdrop-blur-sm text-white text-[11px] font-bold px-3 py-1 rounded-lg self-start cursor-pointer border-none"
-            >
-              Explore &gt;
-            </button>
-          </div>
-
-          {/* Card 3: Repairs & Services */}
-          <div className="md:col-span-2 bg-slate-900 rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-sm">
-            <img
-              src="/repairs_technician_banner.jpg"
-              alt="Repairs"
-              className="absolute inset-0 w-full h-full object-cover opacity-40 mix-blend-overlay"
-            />
-            <div className="relative z-10">
-              <span className="text-[10px] font-black tracking-widest text-emerald-300 block uppercase">
-                REPAIRS &amp; SERVICES
-              </span>
-              <span className="font-extrabold text-sm leading-tight block mt-1">
-                Get Nearest Vendor
-              </span>
-            </div>
-            <span className="relative z-10 text-white font-bold text-lg">›</span>
-          </div>
-
-          {/* Card 4: Real Estate */}
-          <div className="md:col-span-2 bg-gradient-to-b from-brand-ink to-emerald-900 rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-sm">
-            <img
-              src="/lodha_bellevue.jpg"
-              alt="Real Estate"
-              className="absolute inset-0 w-full h-full object-cover opacity-40 mix-blend-overlay"
-            />
-            <div className="relative z-10">
-              <span className="text-[10px] font-black tracking-widest text-emerald-300 block uppercase">
-                REAL ESTATE
-              </span>
-              <span className="font-extrabold text-sm leading-tight block mt-1">Finest Agents</span>
-            </div>
-            <span className="relative z-10 text-white font-bold text-lg">›</span>
-          </div>
-
-          {/* Card 5: Contractors */}
-          <div className="md:col-span-2 bg-gradient-to-b from-emerald-800 to-teal-900 rounded-2xl p-4 text-white flex flex-col justify-between relative overflow-hidden min-h-[190px] shadow-sm">
-            <img
-              src="/trade_contractor_banner.jpg"
-              alt="Contractors"
-              className="absolute inset-0 w-full h-full object-cover opacity-40 mix-blend-overlay"
-            />
-            <div className="relative z-10">
-              <span className="text-[10px] font-black tracking-widest text-emerald-200 block uppercase">
-                CONTRACTORS
-              </span>
-              <span className="font-extrabold text-sm leading-tight block mt-1">
-                Contact Provider
-              </span>
-            </div>
-            <span className="relative z-10 text-white font-bold text-lg">›</span>
-          </div>
-        </div>
-      </div>
 
       {/* Iconic Category Grid (20 Items) */}
       <div className="max-w-7xl mx-auto px-4 md:px-8 pt-10">
@@ -343,47 +210,12 @@ export function ServicesPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 bg-white p-1 rounded-xl border border-slate-200 text-xs font-bold text-slate-700">
-            <button
-              type="button"
-              onClick={() => setActiveTab('all')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                activeTab === 'all'
-                  ? 'bg-brand-ink text-white font-extrabold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              All Specialists
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('today')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                activeTab === 'today'
-                  ? 'bg-brand-ink text-white font-extrabold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              📅 Available Today
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('rated')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                activeTab === 'rated'
-                  ? 'bg-brand-ink text-white font-extrabold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              ⭐ Top Rated
-            </button>
-          </div>
         </div>
 
         {/* Main 2-Column Section: Service Providers + Directory Sidebar */}
         <div id="provider-results" className="grid grid-cols-1 lg:grid-cols-12 gap-8 scroll-mt-24">
           {/* Directory Provider List */}
-          <main className="lg:col-span-8 space-y-6">
+          <main className="lg:col-span-12 space-y-6">
             {/* Providers, from the database. Previously three fixed cards. */}
             {isLoading && (
               <div role="status" className="py-16 text-center text-sm font-bold text-slate-500">
@@ -431,52 +263,10 @@ export function ServicesPage() {
             />
           </main>
 
-          {/* Directory Insights & Ad Sidebar */}
-          <aside className="lg:col-span-4 space-y-6">
-            {/* Widget: Directory Stats */}
-            <div className="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-sm space-y-4">
-              <div className="border-b border-slate-100 pb-3">
-                <h4 className="font-heading font-extrabold text-base text-slate-900 flex items-center gap-2">
-                  <span>📊</span>
-                  <span>Trade Verification Stats</span>
-                </h4>
-                <p className="text-xs text-slate-500 font-medium mt-0.5">
-                  Verified trade partners in {selectedCity}
-                </p>
-              </div>
-
-              <div className="space-y-3 text-xs">
-                <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200/70">
-                  <span className="font-bold text-slate-700">Verified Contractors</span>
-                  <span className="font-black text-brand-ink">1,240+</span>
-                </div>
-                <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200/70">
-                  <span className="font-bold text-slate-700">Licensed Electricians</span>
-                  <span className="font-black text-brand-ink">890+</span>
-                </div>
-                <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200/70">
-                  <span className="font-bold text-slate-700">Architectural Practices</span>
-                  <span className="font-black text-brand-ink">450+</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Desktop Sidebar Ad Placement (Shown below verified stats on desktop) */}
-            <ServiceSidebarAd
-              campaign={SERVICE_SIDEBAR_ADS.find((b) => b.active)}
-              className="hidden lg:block"
-            />
-          </aside>
         </div>
       </div>
 
       {/* Service Detail Modal */}
-
-      {/* Advertise With Us Modal */}
-      <ServiceAdvertiseModal
-        isOpen={isAdvertiseModalOpen}
-        onClose={() => setIsAdvertiseModalOpen(false)}
-      />
 
       {/*
         Choosing here updates the shared location as well as this page's filter,

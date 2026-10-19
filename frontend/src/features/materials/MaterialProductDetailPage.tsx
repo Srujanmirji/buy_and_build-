@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSelectedPlace } from '../../lib/locationStore';
-import { Link, Navigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { formatINR } from '../../lib/formatters';
 import { fetchCatalogue } from '../orders/orders.client';
 import { groupByProduct } from './grouping';
@@ -18,26 +18,6 @@ function CheckIcon({ className = 'h-4 w-4' }: IconProps) {
     <svg aria-hidden="true" className={className} fill="none" viewBox="0 0 24 24">
       <path
         d="m5 12.5 4.2 4.2L19 7"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="1.8"
-      />
-    </svg>
-  );
-}
-
-function ShieldIcon({ className = 'h-5 w-5' }: IconProps) {
-  return (
-    <svg aria-hidden="true" className={className} fill="none" viewBox="0 0 24 24">
-      <path
-        d="M12 3 5.5 5.8v5.4c0 4.4 2.7 7.8 6.5 9.8 3.8-2 6.5-5.4 6.5-9.8V5.8L12 3Z"
-        stroke="currentColor"
-        strokeLinejoin="round"
-        strokeWidth="1.8"
-      />
-      <path
-        d="m9.3 12 1.8 1.8 3.8-4"
         stroke="currentColor"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -88,7 +68,6 @@ function getSpecifications(product: MaterialSKU) {
     ['Pack / unit', product.unit],
     ['Specification', product.specification],
     ['Minimum order', `${product.minOrderQty} ${product.unit}(s)`],
-    ['Authenticity', product.qrVerified ? 'QR verified' : 'Supplier verified'],
     ['Stock status', product.inStock ? 'In stock' : 'Out of stock'],
   ];
 }
@@ -106,6 +85,7 @@ export function MaterialProductDetailPage() {
    * no detail page at all.
    */
   const place = useSelectedPlace();
+  const navigate = useNavigate();
   const [catalogue, setCatalogue] = useState<MaterialSKU[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -144,10 +124,7 @@ export function MaterialProductDetailPage() {
   const product = sellersOfThis?.offers[0];
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
-  const [deliveryPincode, setDeliveryPincode] = useState('500081');
-  const [deliveryChecked, setDeliveryChecked] = useState(false);
   const [isAdded, setIsAdded] = useState(false);
-  const [quoteRequested, setQuoteRequested] = useState(false);
   /** Which seller's line was just added, so only that row says so. */
   const [addedOfferId, setAddedOfferId] = useState<string | null>(null);
 
@@ -159,7 +136,6 @@ export function MaterialProductDetailPage() {
       setQuantity(product.minOrderQty);
       setActiveImage(0);
       setIsAdded(false);
-      setQuoteRequested(false);
     }
   }, [product]);
 
@@ -249,11 +225,6 @@ export function MaterialProductDetailPage() {
                   {product.name.trim().charAt(0).toUpperCase()}
                 </span>
               )}
-              {product.badge && (
-                <span className="absolute left-4 top-4 rounded-full bg-brand-ink px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.12em] text-white">
-                  {product.badge}
-                </span>
-              )}
             </div>
           </div>
 
@@ -264,17 +235,6 @@ export function MaterialProductDetailPage() {
             </h1>
 
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-bold">
-              {product.rating && (
-                <span className="text-on-surface">
-                  <span className="text-primary-container">★</span> {product.rating}{' '}
-                  <span className="font-medium text-on-surface-variant">({product.reviewCount} reviews)</span>
-                </span>
-              )}
-              {product.qrVerified && (
-                <span className="inline-flex items-center gap-1.5 text-brand-green">
-                  <ShieldIcon className="h-4 w-4" /> QR Verified Genuine
-                </span>
-              )}
               <span className={`inline-flex items-center gap-2 ${product.inStock ? 'text-brand-green' : 'text-error'}`}>
                 <span className="h-2 w-2 rounded-full bg-current" />
                 {product.inStock ? 'In Stock · Ready to ship' : 'Out of Stock'}
@@ -319,12 +279,12 @@ export function MaterialProductDetailPage() {
                   </dd>
                 </div>
                 <div>
-                  <dt className="font-medium text-on-surface-variant">Delivery to</dt>
-                  <dd className="mt-1 font-extrabold text-on-surface">Hyderabad</dd>
+                  <dt className="font-medium text-on-surface-variant">Prices for</dt>
+                  <dd className="mt-1 font-extrabold text-on-surface">{place.pincode}</dd>
                 </div>
                 <div>
                   <dt className="font-medium text-on-surface-variant">Delivery</dt>
-                  <dd className="mt-1 font-extrabold text-primary">{product.deliveryTime || 'Same day'}</dd>
+                  <dd className="mt-1 font-extrabold text-primary">By the seller</dd>
                 </div>
               </dl>
 
@@ -361,10 +321,12 @@ export function MaterialProductDetailPage() {
 
               <button
                 type="button"
-                onClick={() => setQuoteRequested(true)}
+                // Sent nothing anywhere: it changed its own label and the request
+                // was lost. Support is a real queue someone answers.
+                onClick={() => navigate(`/support?about=${encodeURIComponent(`Bulk quote: ${product.name}`)}`)}
                 className="mt-3 min-h-[48px] w-full rounded-xl border border-outline bg-transparent px-5 text-sm font-extrabold text-brand-ink transition-colors hover:border-primary hover:bg-primary-fixed/60"
               >
-                {quoteRequested ? 'Bulk Quote Requested ✓' : 'Request Bulk Quote'}
+                Ask for a bulk price
               </button>
 
               {/* Everyone selling this, cheapest first.
@@ -424,62 +386,8 @@ export function MaterialProductDetailPage() {
                   </ul>
                 </section>
               )}
-
-              <div className="mt-5 flex gap-2">
-                <label className="flex min-h-[44px] min-w-0 flex-1 items-center rounded-xl border border-outline-variant bg-white px-3">
-                  <span className="sr-only">Delivery pincode</span>
-                  <input
-                    value={deliveryPincode}
-                    onChange={(event) => {
-                      setDeliveryPincode(event.target.value.replace(/\D/g, '').slice(0, 6));
-                      setDeliveryChecked(false);
-                    }}
-                    inputMode="numeric"
-                    className="min-w-0 flex-1 bg-transparent text-sm font-bold text-on-surface outline-none"
-                  />
-                </label>
-                <button
-                  type="button"
-                  disabled={deliveryPincode.length !== 6}
-                  onClick={() => setDeliveryChecked(true)}
-                  className="rounded-xl border border-primary px-4 text-xs font-black text-primary transition-colors hover:bg-primary-fixed disabled:opacity-40"
-                >
-                  Check
-                </button>
-              </div>
-              {deliveryChecked && (
-                <p className="mt-2 text-xs font-bold text-brand-green">
-                  Delivery available to {deliveryPincode}. Express slot shown at checkout.
-                </p>
-              )}
-            </div>
-
-            <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] font-bold text-on-surface-variant sm:grid-cols-4">
-              {['100% Original', 'Authorized Dealer', 'GST Invoice', 'Secure Payments'].map((benefit) => (
-                <span key={benefit} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-surface-container-low px-2 py-2 text-center">
-                  <CheckIcon className="h-3.5 w-3.5 text-brand-green" /> {benefit}
-                </span>
-              ))}
             </div>
           </div>
-        </section>
-
-        <section className="mt-10 grid gap-5 rounded-2xl bg-brand-ink p-5 text-white shadow-card sm:grid-cols-3 sm:p-6">
-          {[
-            ['Verified Supplier', `${product.brand} authorized channel partner`],
-            ['QR Verified Genuine', 'Scan the seal on delivery to verify authenticity'],
-            ['Genuine Guarantee', 'Original products or a replacement at no extra cost'],
-          ].map(([title, description]) => (
-            <div key={title} className="flex gap-3 sm:border-r sm:border-white/15 sm:pr-5 last:border-0">
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-primary-container text-primary-fixed-dim">
-                <ShieldIcon />
-              </span>
-              <div>
-                <h2 className="text-sm font-extrabold text-white">{title}</h2>
-                <p className="mt-1 text-xs font-medium leading-5 text-cream-dim">{description}</p>
-              </div>
-            </div>
-          ))}
         </section>
 
         <nav aria-label="Product details sections" className="mt-8 flex gap-6 overflow-x-auto border-b border-outline-variant text-sm font-bold text-on-surface-variant">
@@ -488,8 +396,6 @@ export function MaterialProductDetailPage() {
             { label: 'Specifications', target: 'specifications' },
             { label: 'Applications', target: 'applications' },
             { label: 'Delivery & Returns', target: 'delivery-returns' },
-            { label: 'Authenticity', target: 'authenticity' },
-            { label: `Reviews (${product.reviewCount || 0})`, target: 'reviews' },
           ].map(({ label, target }, index) => (
             <a
               key={label}
@@ -556,11 +462,9 @@ export function MaterialProductDetailPage() {
             <h2 className="font-heading text-xl font-extrabold text-brand-ink">Delivery &amp; Returns</h2>
             <dl className="mt-4 space-y-4 text-sm">
               {[
-                ['Delivery options', 'Standard same-day and eligible express delivery'],
-                ['Delivery area', 'Hyderabad and surrounding serviceable areas'],
-                ['Tracking', 'Live order updates from depot to site'],
-                ['Returns', 'Defective or damaged products only'],
-                ['Damage reporting', 'Report within 24 hours for verification'],
+                ['Delivery', 'By the seller, to your site. The fee is shown at checkout.'],
+                ['Delivery area', `Sellers who deliver to ${place.pincode}`],
+                ['Problems', 'Damaged or wrong items: contact support from your order.'],
               ].map(([label, value]) => (
                 <div key={label} className="grid grid-cols-[120px_minmax(0,1fr)] gap-4">
                   <dt className="font-bold text-on-surface">{label}</dt>
@@ -570,48 +474,6 @@ export function MaterialProductDetailPage() {
             </dl>
           </section>
 
-          <section id="authenticity" className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6">
-            <h2 className="font-heading text-xl font-extrabold text-brand-ink">Authenticity Guarantee</h2>
-            <div className="mt-5 flex items-start gap-4">
-              <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary-fixed text-primary">
-                <ShieldIcon className="h-8 w-8" />
-              </span>
-              <ul className="space-y-3">
-                <li className="flex gap-2 text-sm font-medium text-on-surface-variant">
-                  <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> Scan the QR code on delivery to confirm the batch.
-                </li>
-                <li className="flex gap-2 text-sm font-medium text-on-surface-variant">
-                  <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> Tamper-evident manufacturer packaging.
-                </li>
-                <li className="flex gap-2 text-sm font-medium text-on-surface-variant">
-                  <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> GST invoice from a verified supplier.
-                </li>
-              </ul>
-            </div>
-          </section>
-
-          <section id="reviews" className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6">
-            <h2 className="font-heading text-xl font-extrabold text-brand-ink">Ratings &amp; Reviews</h2>
-            <div className="mt-4 flex items-end gap-3">
-              <span className="font-heading text-5xl font-black text-brand-ink">{product.rating || '—'}</span>
-              <span className="pb-1 text-sm font-bold text-primary-container">
-                ★★★★★
-                <span className="mt-1 block text-xs font-medium text-on-surface-variant">
-                  {product.reviewCount || 0} verified reviews
-                </span>
-              </span>
-            </div>
-            <div className="mt-5 space-y-3 border-t border-outline-variant pt-4">
-              <blockquote className="text-sm font-medium leading-6 text-on-surface-variant">
-                “Original sealed material, clear batch details and delivery was on time.”
-                <footer className="mt-1 text-xs font-extrabold text-on-surface">Ramesh Kumar · Verified buyer</footer>
-              </blockquote>
-              <blockquote className="border-t border-outline-variant pt-3 text-sm font-medium leading-6 text-on-surface-variant">
-                “Good site support and transparent pricing. Packaging arrived undamaged.”
-                <footer className="mt-1 text-xs font-extrabold text-on-surface">Suresh B. · Verified buyer</footer>
-              </blockquote>
-            </div>
-          </section>
         </div>
 
         <section className="mt-12" aria-labelledby="related-materials-heading">

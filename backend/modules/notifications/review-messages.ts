@@ -71,3 +71,34 @@ export function listingReviewed(
     link: '/sell/listed',
   };
 }
+
+/**
+ * Enough buyers reported a listing that it is hidden until someone checks it.
+ *
+ * Says neither who reported it nor why: naming a reason invites the poster to
+ * guess the reporter, and the reporter is often a neighbour or a tenant.
+ */
+export function listingPaused(listing: { postedByUserId: string; title: string }): NotificationInput {
+  return {
+    userId: listing.postedByUserId,
+    kind: 'listing_paused',
+    title: 'Listing paused for a check',
+    body: `Buyers reported "${listing.title}". It is hidden from search while our team checks it.`,
+    link: '/sell/listed',
+  };
+}
+
+/** The check found nothing wrong; the listing is live again. */
+export function listingRestored(listing: {
+  postedByUserId: string;
+  listingCode: string;
+  title: string;
+}): NotificationInput {
+  return {
+    userId: listing.postedByUserId,
+    kind: 'listing_restored',
+    title: 'Your listing is live again',
+    body: `We checked "${listing.title}" and it is back in search.`,
+    link: `/properties/${listing.listingCode}`,
+  };
+}

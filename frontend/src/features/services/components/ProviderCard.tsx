@@ -46,27 +46,6 @@ export function ProviderCard({ provider }: ProviderCardProps) {
           </h3>
 
           <div className="flex flex-wrap items-center gap-2.5 mt-1.5">
-            {/*
-              An unrated provider shows "New" rather than zero stars. Sending 0
-              would read as "rated badly" instead of "not rated yet", which is
-              an unfair thing to do to a business that just joined.
-            */}
-            {provider.averageRating === null || provider.averageRating === undefined ? (
-              <span className="bg-slate-200 text-slate-700 text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider">
-                New
-              </span>
-            ) : (
-              <>
-                <span className="bg-emerald-700 text-white text-xs font-black px-2 py-0.5 rounded flex items-center gap-1">
-                  <span>{provider.averageRating.toFixed(1)}</span>
-                  <span aria-hidden="true">★</span>
-                </span>
-                <span className="text-xs font-semibold text-slate-500">
-                  {provider.ratingCount} {provider.ratingCount === 1 ? 'rating' : 'ratings'}
-                </span>
-              </>
-            )}
-
             {provider.isVerified && (
               <span className="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
                 <span aria-hidden="true">✓</span>

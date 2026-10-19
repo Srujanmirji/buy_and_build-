@@ -17,7 +17,6 @@ import { FREE_DELIVERY_THRESHOLD_PAISE, priceCart } from '../orders/pricing';
 import type { Sku } from '@buybuild/contracts/types';
 
 const DELIVERY_SLOTS = [
-  '60-Min Instant Express',
   'Today, 2 PM – 6 PM',
   'Tomorrow, 8 AM – 12 PM',
   'Tomorrow, 2 PM – 6 PM',

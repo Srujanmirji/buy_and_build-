@@ -98,16 +98,6 @@ export function ProviderDetailPage() {
             </p>
           </div>
 
-          {provider.averageRating !== null && provider.averageRating !== undefined && (
-            <div className="text-right shrink-0">
-              <span className="font-heading font-black text-3xl text-on-surface block">
-                {provider.averageRating.toFixed(1)}★
-              </span>
-              <span className="text-xs text-on-surface-variant font-bold">
-                {provider.ratingCount} ratings
-              </span>
-            </div>
-          )}
         </div>
 
         <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-6">

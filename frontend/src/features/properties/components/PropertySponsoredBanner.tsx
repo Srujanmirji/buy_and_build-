@@ -12,7 +12,11 @@ export function PropertySponsoredBanner({ campaign }: PropertySponsoredBannerPro
   return (
     <section
       role="region"
-      aria-label={`Sponsored property project advertisement by ${campaign.advertiserName}`}
+      aria-label={
+        campaign.disclosureLabel === 'From Buy N Build'
+          ? 'From Buy N Build'
+          : `Sponsored by ${campaign.advertiserName}`
+      }
       className="my-6 max-w-7xl mx-auto px-4 md:px-8"
       data-testid="property-sponsored-banner"
     >
@@ -48,7 +52,7 @@ export function PropertySponsoredBanner({ campaign }: PropertySponsoredBannerPro
                 size="sm"
                 className="pointer-events-none text-xs font-bold px-4 py-2"
               >
-                View Project →
+                {campaign.ctaLabel ?? 'View project'} →
               </Button>
             </div>
           </div>

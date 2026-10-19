@@ -1,5 +1,7 @@
 import { useCallback } from 'react';
-import { useSearchParams } from 'react-router';
+import { useSearchParams, type NavigateOptions } from 'react-router';
+
+type FilterNavigationOptions = Pick<NavigateOptions, 'preventScrollReset'>;
 
 /**
  * A filter that lives in the URL instead of in React state.
@@ -25,29 +27,28 @@ import { useSearchParams } from 'react-router';
 export function useUrlFilter(
   key: string,
   fallback: string,
-): [string, (next: string) => void];
+): [string, (next: string, options?: FilterNavigationOptions) => void];
 export function useUrlFilter<T extends string>(
   key: string,
   fallback: T,
   allowed: readonly T[],
-): [T, (next: T) => void];
+): [T, (next: T, options?: FilterNavigationOptions) => void];
 // Without an allowed set the value is free-form and widens to string; with one
 // it narrows to that union, so a tab can only ever hold a tab's value.
 export function useUrlFilter(
   key: string,
   fallback: string,
   allowed?: readonly string[],
-): [string, (next: string) => void] {
+): [string, (next: string, options?: FilterNavigationOptions) => void] {
   const [params, setParams] = useSearchParams();
   const raw = params.get(key);
 
   // A URL is user-editable, so treat it as untrusted: an unrecognised value
   // falls back rather than putting the page into a state it cannot render.
-  const value =
-    raw !== null && (allowed === undefined || allowed.includes(raw)) ? raw : fallback;
+  const value = raw !== null && (allowed === undefined || allowed.includes(raw)) ? raw : fallback;
 
   const setValue = useCallback(
-    (next: string) => {
+    (next: string, options?: FilterNavigationOptions) => {
       setParams(
         (current) => {
           const updated = new URLSearchParams(current);
@@ -58,7 +59,7 @@ export function useUrlFilter(
           }
           return updated;
         },
-        { replace: true },
+        { replace: true, ...options },
       );
     },
     [fallback, key, setParams],
