@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea, formatPropertyPrice } from '../../../lib/formatters';
+import { availabilityLabel, estimateEmi } from '../../../lib/emi';
+import { formatArea, formatINR, formatPropertyPrice } from '../../../lib/formatters';
 
 /**
  * One listing on the marketplace.
@@ -14,6 +15,12 @@ interface PropertyCardProps {
 }
 
 /** A listing with no photo yet still belongs on the page. */
+const FURNISHING_LABEL: Record<string, string> = {
+  unfurnished: 'Unfurnished',
+  semi_furnished: 'Semi-furnished',
+  fully_furnished: 'Furnished',
+};
+
 const PLACEHOLDER_BY_TYPE: Record<string, string> = {
   apartment: '🏢',
   villa: '🏡',
@@ -27,11 +34,20 @@ const PLACEHOLDER_BY_TYPE: Record<string, string> = {
 
 export function PropertyCard({ listing }: PropertyCardProps) {
   const href = `/properties/${listing.listingCode}`;
-  const pricePaise = listing.purpose === 'sale' ? listing.salePricePaise : listing.monthlyRentPaise;
+  const isSale = listing.purpose === 'sale';
+  const pricePaise = isSale ? listing.salePricePaise : listing.monthlyRentPaise;
+  /**
+   * A buyer and a tenant ask different questions, so the card answers each.
+   * A sale is weighed by its rate and what it costs a month to own; a rental
+   * by what it costs to move in and when. Rent per square foot — which this
+   * card used to show for rentals too — answers neither.
+   */
   const perSqft =
-    listing.builtUpAreaSqft && pricePaise
+    isSale && listing.builtUpAreaSqft && pricePaise
       ? Math.round(pricePaise / 100 / listing.builtUpAreaSqft)
       : null;
+  const emi = isSale ? estimateEmi(pricePaise, listing.propertyType) : null;
+  const available = isSale ? null : availabilityLabel(listing.availableFrom);
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-12 hover:shadow-md transition-shadow">
@@ -81,25 +97,56 @@ export function PropertyCard({ listing }: PropertyCardProps) {
             <div className="text-right shrink-0">
               <span className="text-2xl font-black font-heading text-brand-ink block">
                 {pricePaise ? formatPropertyPrice(pricePaise) : 'Price on request'}
+                {!isSale && pricePaise ? (
+                  <span className="text-sm font-bold text-slate-600"> /month</span>
+                ) : null}
               </span>
               {perSqft !== null && (
-                <span className="text-[10px] text-slate-400 font-bold block">
+                <span className="text-xs text-slate-600 font-bold block">
                   ₹{perSqft.toLocaleString('en-IN')} / sq.ft
                 </span>
               )}
+              {/* "Est." on the card, and the assumptions on the listing page:
+                  this is arithmetic, not a lender's offer. */}
+              {emi && (
+                <span className="text-xs text-slate-600 font-bold block mt-0.5">
+                  Est. EMI {formatINR(emi.emiPaise)}/mo
+                </span>
+              )}
+              {!isSale && listing.securityDepositPaise ? (
+                <span className="text-xs text-slate-600 font-bold block">
+                  Deposit {formatPropertyPrice(listing.securityDepositPaise)}
+                </span>
+              ) : null}
             </div>
           </div>
 
           <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-slate-100 bg-slate-50/80 p-3 rounded-xl text-center">
-            <Fact label="Type" value={listing.propertyType.replace(/_/g, ' ')} />
-            <Fact
-              label="Built-up"
-              value={listing.builtUpAreaSqft ? formatArea(listing.builtUpAreaSqft) : '—'}
-            />
-            <Fact
-              label="Bedrooms"
-              value={listing.bedrooms === null ? '—' : `${listing.bedrooms} BHK`}
-            />
+            {isSale ? (
+              <>
+                <Fact label="Type" value={listing.propertyType.replace(/_/g, ' ')} />
+                <Fact
+                  label="Built-up"
+                  value={listing.builtUpAreaSqft ? formatArea(listing.builtUpAreaSqft) : '—'}
+                />
+                <Fact
+                  label="Bedrooms"
+                  value={listing.bedrooms == null ? '—' : `${listing.bedrooms} BHK`}
+                />
+              </>
+            ) : (
+              <>
+                <Fact
+                  label="Bedrooms"
+                  value={listing.bedrooms == null ? '—' : `${listing.bedrooms} BHK`}
+                />
+                <Fact
+                  label="Furnishing"
+                  value={listing.furnishing ? (FURNISHING_LABEL[listing.furnishing] ?? '—') : '—'}
+                />
+                <Fact label="Available" value={available ?? '—'} />
+              </>
+            )}
           </div>
         </div>
 

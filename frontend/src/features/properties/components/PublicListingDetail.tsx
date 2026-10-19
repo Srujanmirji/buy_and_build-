@@ -1,7 +1,13 @@
 import { Link } from 'react-router';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
-import { formatArea, formatPropertyPrice } from '../../../lib/formatters';
+import {
+  EMI_ASSUMED_ANNUAL_RATE_PERCENT,
+  EMI_ASSUMED_YEARS,
+  availabilityLabel,
+  estimateEmi,
+} from '../../../lib/emi';
+import { formatArea, formatINR, formatPropertyPrice } from '../../../lib/formatters';
 import { RevealContactCard } from '../../shared/RevealContactCard';
 import { ReportListing } from './ReportListing';
 
@@ -19,8 +25,15 @@ interface PublicListingDetailProps {
 }
 
 export function PublicListingDetail({ listing }: PublicListingDetailProps) {
-  const pricePaise = listing.purpose === 'sale' ? listing.salePricePaise : listing.monthlyRentPaise;
-  const closedWord = listing.purpose === 'sale' ? 'sold' : 'rented';
+  const isSale = listing.purpose === 'sale';
+  const pricePaise = isSale ? listing.salePricePaise : listing.monthlyRentPaise;
+  const closedWord = isSale ? 'sold' : 'rented';
+  const perSqft =
+    isSale && pricePaise && listing.builtUpAreaSqft
+      ? Math.round(pricePaise / 100 / listing.builtUpAreaSqft)
+      : null;
+  const emi = isSale ? estimateEmi(pricePaise, listing.propertyType) : null;
+  const available = isSale ? null : availabilityLabel(listing.availableFrom);
 
   return (
     <div className="bg-surface min-h-screen" data-testid="property-detail-page">
@@ -108,9 +121,53 @@ export function PublicListingDetail({ listing }: PublicListingDetailProps) {
           <Fact label="Bedrooms" value={listing.bedrooms === null ? '—' : `${listing.bedrooms}`} />
           <Fact
             label="Bathrooms"
-            value={listing.bathrooms === null ? '—' : `${listing.bathrooms}`}
+            value={listing.bathrooms == null ? '—' : `${listing.bathrooms}`}
           />
         </dl>
+
+        {/* What it costs, in the terms each kind of reader thinks in: a buyer
+            in rate and monthly outgoings, a tenant in move-in money and dates.
+            Only what the poster gave; nothing is filled in. */}
+        {isSale ? (
+          (perSqft !== null || emi) && (
+            <section aria-labelledby="listing-costs" className="mt-6">
+              <h2 id="listing-costs" className="font-heading font-black text-base text-on-surface">
+                What it costs
+              </h2>
+              <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3">
+                {perSqft !== null && (
+                  <Fact label="Price per sq ft" value={`₹${perSqft.toLocaleString('en-IN')}`} />
+                )}
+                {emi && <Fact label="Estimated EMI" value={`${formatINR(emi.emiPaise)}/month`} />}
+              </dl>
+              {emi && (
+                <p className="text-xs text-on-surface-variant font-semibold mt-2 max-w-prose">
+                  An estimate, not a loan offer: a {formatPropertyPrice(emi.loanPaise)} loan —{' '}
+                  {Math.round(emi.loanToValue * 100)}% of the price, the most the RBI lets a bank
+                  lend on a home at this price — at {EMI_ASSUMED_ANNUAL_RATE_PERCENT}% a year over{' '}
+                  {EMI_ASSUMED_YEARS} years. Your lender’s rate decides the real figure.
+                </p>
+              )}
+            </section>
+          )
+        ) : (
+          (listing.securityDepositPaise || listing.maintenancePaise || available) && (
+            <section aria-labelledby="listing-costs" className="mt-6">
+              <h2 id="listing-costs" className="font-heading font-black text-base text-on-surface">
+                Moving in
+              </h2>
+              <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3">
+                {listing.securityDepositPaise ? (
+                  <Fact label="Deposit" value={formatPropertyPrice(listing.securityDepositPaise)} />
+                ) : null}
+                {listing.maintenancePaise ? (
+                  <Fact label="Maintenance" value={`${formatINR(listing.maintenancePaise)}/month`} />
+                ) : null}
+                {available && <Fact label="Available" value={available} />}
+              </dl>
+            </section>
+          )
+        )}
 
         {listing.description && (
           <Card padding="none" className="p-5 mt-6">
