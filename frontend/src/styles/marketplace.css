@@ -7,6 +7,11 @@
   --marketplace-muted: #526575;
   --marketplace-orange: #ff5a00;
   --marketplace-orange-hover: #e64f00;
+  /* Orange text over a photograph. The brand orange measures 2.81:1 over the
+     hero image at its worst point — under the 3:1 minimum for large text —
+     and cannot reach it without washing the photo out. This shade is 3.44:1
+     on the same pixels and reads as the same orange. */
+  --marketplace-orange-on-photo: #e64f00;
   --marketplace-orange-text: #b83d00;
   --marketplace-peach: #fff0e7;
   --marketplace-border: #e5e9ed;
@@ -222,9 +227,11 @@
   letter-spacing: -0.04em;
   text-wrap: initial;
 }
+/* No box behind the accent line. A white rectangle under one line read as a
+   rendering fault cutting into the picture; contrast comes from the shade
+   instead — see --marketplace-orange-on-photo. */
 .marketplace-hero h1 span {
-  background: var(--marketplace-white);
-  color: var(--marketplace-orange);
+  color: var(--marketplace-orange-on-photo);
 }
 .marketplace-hero-description {
   max-width: 26rem;
@@ -891,10 +898,17 @@
   display: flex;
   align-items: center;
 }
+/* The arrow keeps a full 44px tap target, but the extra width grows into the
+   gap after it rather than back over the word — a negative margin on both
+   sides pressed the arrow against the "s" of Properties. */
 .marketplace-properties-nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
   min-height: 2.75rem;
   min-width: 2.75rem;
-  margin-inline: -0.5rem;
+  padding-left: 0.25rem;
+  margin-right: -1rem;
 }
 .marketplace-header-actions {
   display: flex;
