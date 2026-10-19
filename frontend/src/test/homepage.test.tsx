@@ -44,17 +44,18 @@ describe('Task 04 — Homepage & Discovery Hub', () => {
     expect(screen.getByRole('heading', { name: 'Trusted Local Services' })).toBeInTheDocument();
   });
 
-  it('renders integer paise money values formatted in INR', async () => {
-    // The membership price came from a hard-coded "₹499/month" in the banner.
-    // It now comes from the server, so the test has to say what the server says.
-    stubPremium({ pricePaise: 49_900 });
-    render(<App />);
+  it('shows no membership price, because none has been confirmed', async () => {
+    // The banner used to print the price the server held — "₹499/month", and
+    // "first 3 months free, then ₹499/month". That figure is not decided yet,
+    // so even with a price in the settings, the homepage must not show it.
+    stubPremium({ pricePaise: 49_900, freeTrialMonths: 3 });
+    const { container } = render(<App />);
 
-    // 49900 paise from the server -> ₹499. (A hand-written "₹380" cement card
-    // used to sit on the homepage; it was invented and is gone.)
-    expect(await screen.findByText(/₹499\/month/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Unlock more value/ })).toBeInTheDocument();
+    expect(screen.getByText('The plan price is being finalised.')).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/₹499/);
+    expect(container.textContent).not.toMatch(/months free/i);
   });
-
   it('shows nothing about membership when it is switched off', async () => {
     stubPremium({ isEnabled: false, pricePaise: null, freeTrialMonths: null });
     render(<App />);

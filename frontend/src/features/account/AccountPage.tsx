@@ -7,7 +7,6 @@ import { ProfileForm } from './components/ProfileForm';
 import { OrderHistory } from './components/OrderHistory';
 import { signOut } from '../../lib/sessionStore';
 import { usePremium } from '../../lib/premium.api';
-import { formatINR } from '../../lib/formatters';
 import { fetchContactReveals } from '../../lib/reveals.api';
 import type { ContactRevealSummary } from '@buybuild/contracts/types';
 
@@ -83,9 +82,9 @@ export function AccountPage() {
                 : `${reveals.revealsRemaining} of ${reveals.monthlyQuota} Reveals Remaining This Month`}
             </h2>
           </div>
-          {premium?.isEnabled && premium.pricePaise !== null && (
+          {premium?.isEnabled && (
             <Button variant="secondary">
-              Upgrade to Premium ({formatINR(premium.pricePaise)}/mo)
+              Upgrade to Premium
             </Button>
           )}
         </div>
