@@ -10,6 +10,21 @@
     --color-on-primary: #0f172a;
     --color-text-primary: #101d2d;
     --color-text-secondary: #3e4946;
+    --marketplace-surface: #ffffff;
+    --marketplace-background: #f7f9fa;
+    --marketplace-text: #0a2936;
+    --marketplace-muted: #5b7180;
+    --marketplace-brand: #ff5a00;
+    --marketplace-action: #bd4000;
+    --marketplace-brand-soft: #fff0e7;
+    --marketplace-border: #e8e8e6;
+    --marketplace-control-border: #71838e;
+    --marketplace-hero-shade:
+      linear-gradient(90deg, rgb(5 23 34 / 88%), rgb(5 23 34 / 70%) 45%, rgb(5 23 34 / 20%)),
+      linear-gradient(0deg, rgb(5 23 34 / 65%), transparent 65%);
+    --marketplace-hero-shade-mobile:
+      linear-gradient(90deg, rgb(5 23 34 / 88%), rgb(5 23 34 / 62%)),
+      linear-gradient(0deg, rgb(5 23 34 / 65%), transparent 65%);
   }
 
   html {

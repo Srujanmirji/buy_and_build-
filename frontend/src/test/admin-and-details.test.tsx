@@ -86,13 +86,13 @@ describe('Task 06 — Admin Portal & Detail Modal Experiences', () => {
     expect(screen.getByText('Technical Specifications')).toBeInTheDocument();
   });
 
-  it('opens PropertyDetailModal on /properties item click and supports contact reveal', () => {
+  it('opens the existing property detail from a listing link', () => {
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ['/properties'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
-    const viewSpecsBtn = screen.getAllByText('View Property Specifications →')[0];
+    const viewSpecsBtn = screen.getByRole('link', { name: '3 BHK Independent Luxury Villa' });
     fireEvent.click(viewSpecsBtn);
 
     expect(screen.getByTestId('property-detail-modal')).toBeInTheDocument();

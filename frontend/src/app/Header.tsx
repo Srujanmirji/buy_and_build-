@@ -5,6 +5,8 @@ import { getStoredCity } from '../lib/locationStore';
 import { useSession } from '../lib/sessionStore';
 import { LocationPickerModal } from './LocationPickerModal';
 import { PropertiesMegaMenu } from './PropertiesMegaMenu';
+import { HomeBrand } from '../features/home/components/HomeBrand';
+import { PropertyIcon } from '../features/properties/components/PropertyIcon';
 
 export function Header() {
   const session = useSession();
@@ -12,6 +14,7 @@ export function Header() {
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [isPropertiesMenuOpen, setIsPropertiesMenuOpen] = useState(false);
   const location = useLocation();
+  const isHome = location.pathname === '/';
 
   useEffect(() => {
     const handleLocationEvent = (e: Event) => {
@@ -40,24 +43,29 @@ export function Header() {
 
   return (
     <header
+      data-site-header="desktop"
       onMouseLeave={() => setIsPropertiesMenuOpen(false)}
       className="hidden md:flex sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm w-full relative"
     >
       <div className="max-w-7xl mx-auto px-6 h-16 w-full flex items-center justify-between gap-6">
         {/* Left: Brand */}
         <div className="flex items-center gap-6 shrink-0">
-          <Link
-            to="/"
-            aria-label="Buy N Build"
-            className="text-xl lg:text-2xl font-black font-heading text-slate-900 tracking-tight flex items-center gap-2.5 whitespace-nowrap shrink-0"
-          >
-            <span className="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-black text-lg shadow-sm shrink-0">
-              🏠
-            </span>
-            <span className="text-slate-900 font-extrabold whitespace-nowrap leading-none">
-              Buy N Build
-            </span>
-          </Link>
+          {isHome ? (
+            <HomeBrand />
+          ) : (
+            <Link
+              to="/"
+              aria-label="Buy N Build"
+              className="text-xl lg:text-2xl font-black font-heading text-slate-900 tracking-tight flex items-center gap-2.5 whitespace-nowrap shrink-0"
+            >
+              <span className="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-black text-lg shadow-sm shrink-0">
+                🏠
+              </span>
+              <span className="text-slate-900 font-extrabold whitespace-nowrap leading-none">
+                Buy N Build
+              </span>
+            </Link>
+          )}
         </div>
 
         {/* Center: Primary Navigation Links */}
@@ -123,42 +131,57 @@ export function Header() {
             aria-label={`Current location: ${selectedCity}. Click to change or access location.`}
             className="flex items-center gap-1.5 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 px-3.5 py-1.5 rounded-full border border-slate-200 transition-all cursor-pointer shadow-2xs"
           >
-            <span className="text-sm">📍</span>
+            <span className="text-sm">{isHome ? <PropertyIcon name="pin" /> : '📍'}</span>
             <span className="font-extrabold">{selectedCity}</span>
-            <span className="text-[10px] text-slate-400 font-black">↕</span>
+            <span aria-hidden="true" className="text-[10px] text-slate-400 font-black">
+              ⌄
+            </span>
           </button>
 
-          {session ? (
-            <Link to="/account">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-xs font-semibold text-slate-700 hover:text-slate-900"
-              >
-                {session.user.name.split(' ')[0]}
-              </Button>
-            </Link>
+          {isHome ? (
+            <>
+              <Link className="home-header-auth" to={session ? '/account' : '/auth'}>
+                {session ? session.user.name.split(' ')[0] : 'Sign In'}
+              </Link>
+              <Link className="home-button" to="/account" aria-label="Go Premium">
+                Get Premium
+              </Link>
+            </>
           ) : (
-            <Link to="/auth">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-xs font-semibold text-slate-700 hover:text-slate-900"
-              >
-                Sign In
-              </Button>
-            </Link>
-          )}
+            <>
+              {session ? (
+                <Link to="/account">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs font-semibold text-slate-700 hover:text-slate-900"
+                  >
+                    {session.user.name.split(' ')[0]}
+                  </Button>
+                </Link>
+              ) : (
+                <Link to="/auth">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs font-semibold text-slate-700 hover:text-slate-900"
+                  >
+                    Sign In
+                  </Button>
+                </Link>
+              )}
 
-          <Link to="/account">
-            <button
-              type="button"
-              aria-label="Go Premium"
-              className="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black px-4 py-2 rounded-full transition-colors shadow-xs cursor-pointer whitespace-nowrap"
-            >
-              Get Premium
-            </button>
-          </Link>
+              <Link to="/account">
+                <button
+                  type="button"
+                  aria-label="Go Premium"
+                  className="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black px-4 py-2 rounded-full transition-colors shadow-xs cursor-pointer whitespace-nowrap"
+                >
+                  Get Premium
+                </button>
+              </Link>
+            </>
+          )}
         </div>
       </div>
 

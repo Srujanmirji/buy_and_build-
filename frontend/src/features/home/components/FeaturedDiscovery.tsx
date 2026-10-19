@@ -1,451 +1,171 @@
-import { useState } from 'react';
 import { Link } from 'react-router';
-import { Card } from '@buybuild/ui/Card';
-import { Badge } from '@buybuild/ui/Badge';
-import { Button } from '@buybuild/ui/Button';
-import { ContactPanel } from '@buybuild/ui/ContactPanel';
-import { FEATURED_MATERIALS, FEATURED_PROPERTIES, FEATURED_SERVICES } from '../fixtures';
-import { formatINR, formatArea } from '../../../lib/formatters';
-import { HomepageHomeLoanAd } from './HomepageHomeLoanAd';
-import {
-  HOMEPAGE_PROPERTY_FINANCE_ADS,
-  HOMEPAGE_SPONSORED_DISCOVERY,
-} from '../ads/homepageAdFixtures';
+import { PROPERTY_LISTINGS } from '../../properties/fixtures';
+import { MATERIALS_CATALOG } from '../../materials/fixtures';
+import { SERVICE_PROVIDERS } from '../../services/fixtures';
+import { PropertyIcon } from '../../properties/components/PropertyIcon';
+import { formatArea, formatINR } from '../../../lib/formatters';
+
+const propertyImages = {
+  Villa: '/hd_architectural_villa.jpg',
+  Apartment: '/prestige_high_fields.jpg',
+  Commercial: '/commercial_office_space.jpg',
+  Plot: '/hero_house_bg.jpg',
+};
+const serviceImages = {
+  Architects: '/buildright_architects.jpg',
+  Plumbers: '/electrical_plumbing_works.jpg',
+  Electricians: '/ramesh_electrician.jpg',
+  Contractors: '/trade_contractor_banner.jpg',
+};
+const featuredMaterials = MATERIALS_CATALOG.filter((sku) =>
+  ['mat-101', 'mat-102', 'mat-103', 'mat-108'].includes(sku.id),
+);
 
 export function FeaturedDiscovery() {
-  const [propertiesState, setPropertiesState] = useState(FEATURED_PROPERTIES);
-  const [servicesState, setServicesState] = useState(FEATURED_SERVICES);
-
-  const handleRevealPropertyContact = (id: string) => {
-    setPropertiesState((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              contactState: {
-                status: 'unlocked',
-                phone: '+91 98450 99887',
-                revealQuotaRemaining: 3,
-              },
-            }
-          : item,
-      ),
-    );
-  };
-
-  const handleRevealServiceContact = (id: string) => {
-    setServicesState((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              contactState: {
-                status: 'unlocked',
-                phone: '+91 98860 11223',
-                revealQuotaRemaining: 3,
-              },
-            }
-          : item,
-      ),
-    );
-  };
-
   return (
-    <section className="py-16 px-4 sm:px-6 lg:px-8 bg-white border-t border-b border-slate-200 space-y-16">
-      <div className="max-w-7xl mx-auto space-y-8">
-        {/* Section Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div className="home-container home-featured-sections">
+      <p className="home-catalogue-note">
+        Explore the sample catalogue. Photos are illustrative; availability and prices are for
+        demonstration.
+      </p>
+      <section aria-labelledby="home-properties-heading">
+        <div className="home-section-header">
           <div>
-            <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Explore the Marketplace
-            </h2>
-            <p className="text-sm text-slate-500 font-medium mt-1">
-              Top rated items across our categories
-            </p>
+            <p className="home-eyebrow">Featured</p>
+            <h2 id="home-properties-heading">Featured Properties</h2>
+            <p>Discover homes, workspaces and land for your next chapter.</p>
           </div>
-
-          <Link
-            to="/properties"
-            className="text-xs font-extrabold text-slate-700 hover:text-slate-900 flex items-center gap-1"
-          >
-            <span>View All</span>
-            <span>→</span>
+          <Link className="home-text-link" to="/properties">
+            View all properties <PropertyIcon name="arrow" />
           </Link>
         </div>
-
-        {/* 3 Marketplace Cards Grid in Requested Order: Property 1st, Material 2nd, Service 3rd */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Card 1: Property */}
-          <Card className="p-0 overflow-hidden flex flex-col bg-white border border-slate-200 hover:shadow-lg transition-shadow">
-            <div className="relative h-48 w-full bg-slate-100 overflow-hidden">
-              <img
-                src="/prestige_high_fields.jpg"
-                alt="Prestige High Fields"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute top-3 left-3 flex gap-2">
-                <Badge
-                  variant="secondary"
-                  className="bg-slate-900/80 backdrop-blur-sm text-white font-bold text-[10px] uppercase tracking-wider"
-                >
-                  🏠 Property
-                </Badge>
-              </div>
-              <div className="absolute bottom-3 right-3">
-                <span className="bg-amber-500 text-slate-950 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded shadow">
-                  Verified
-                </span>
-              </div>
-            </div>
-
-            <div className="p-5 flex flex-col flex-1 justify-between space-y-4">
-              <div>
-                <h3 className="font-heading font-extrabold text-lg text-slate-900">
-                  Prestige High Fields
-                </h3>
-                <p className="text-xs text-slate-500 font-medium mt-1">
-                  📍 Gokul Road, Hubballi–Dharwad
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-                <div>
-                  <span className="text-lg font-black font-heading text-slate-900">₹1.8 Cr</span>
-                  <span className="text-xs text-slate-500 font-medium"> onwards</span>
-                </div>
-
-                <Link to="/properties">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-xs font-bold text-slate-800 hover:bg-slate-100"
-                  >
-                    View Details
-                  </Button>
-                </Link>
-              </div>
-            </div>
-          </Card>
-
-          {/* Card 2: Material */}
-          <Card className="p-0 overflow-hidden flex flex-col bg-white border border-slate-200 hover:shadow-lg transition-shadow">
-            <div className="relative h-48 w-full bg-slate-100 overflow-hidden">
-              <img
-                src="/ultratech_cement_bags.jpg"
-                alt="UltraTech Super Cement"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute top-3 left-3">
-                <Badge
-                  variant="primary"
-                  className="bg-slate-900/80 backdrop-blur-sm text-white font-bold text-[10px] uppercase tracking-wider"
-                >
-                  📦 Material
-                </Badge>
-              </div>
-            </div>
-
-            <div className="p-5 flex flex-col flex-1 justify-between space-y-4">
-              <div>
-                <h3 className="font-heading font-extrabold text-lg text-slate-900">
-                  UltraTech Super Cement
-                </h3>
-                <p className="text-xs text-slate-500 font-medium mt-1">50kg bag • OPC 53 Grade</p>
-              </div>
-
-              <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-                <div>
-                  <span className="text-xl font-black font-heading text-slate-900">₹380</span>
-                  <span className="text-xs text-slate-500 font-medium"> / bag</span>
-                </div>
-
-                <Link to="/materials">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-9 h-9 rounded-full p-0 flex items-center justify-center text-slate-800 border-slate-300 hover:bg-slate-100"
-                    title="Add to Cart"
-                  >
-                    🛒
-                  </Button>
-                </Link>
-              </div>
-            </div>
-          </Card>
-
-          {/* Card 3: Service */}
-          <Card className="p-0 overflow-hidden flex flex-col bg-white border border-slate-200 hover:shadow-lg transition-shadow">
-            <div className="relative h-48 w-full bg-slate-100 overflow-hidden">
-              <img
-                src="/buildright_architects.jpg"
-                alt="BuildRight Architects"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute top-3 left-3">
-                <Badge
-                  variant="secondary"
-                  className="bg-slate-900/80 backdrop-blur-sm text-white font-bold text-[10px] uppercase tracking-wider"
-                >
-                  🛠️ Service
-                </Badge>
-              </div>
-            </div>
-
-            <div className="p-5 flex flex-col flex-1 justify-between space-y-4">
-              <div>
-                <h3 className="font-heading font-extrabold text-lg text-slate-900">
-                  BuildRight Architects
-                </h3>
-                <p className="text-xs text-amber-600 font-extrabold mt-1">
-                  ⭐ 4.9 <span className="text-slate-500 font-medium">(124 reviews)</span>
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-                <span className="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded">
-                  Turnkey Contracting
-                </span>
-
-                <Link to="/services">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-xs font-bold text-slate-800 hover:bg-slate-100"
-                  >
-                    Book Consult
-                  </Button>
-                </Link>
-              </div>
-            </div>
-          </Card>
-        </div>
-      </div>
-
-      {/* Featured Items Suite with Images & Contact Panels */}
-      <div className="max-w-7xl mx-auto space-y-12 pt-8 border-t border-slate-100">
-        {/* Featured Properties Suite */}
-        <div>
-          <h3 className="font-heading text-xl font-bold text-slate-900 mb-6">
-            Featured Property Listings
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {propertiesState.map((prop) => (
-              <div key={prop.id} className="flex flex-col gap-4">
-                <Card className="p-0 overflow-hidden flex flex-col bg-white border border-slate-200">
-                  {prop.imageUrl && (
-                    <div className="relative h-52 w-full bg-slate-100 overflow-hidden">
-                      <img
-                        src={prop.imageUrl}
-                        alt={prop.title}
-                        className="w-full h-full object-cover"
-                      />
-                      <div className="absolute top-3 left-3">
-                        <Badge variant={prop.propertyType === 'Buy' ? 'primary' : 'neutral'}>
-                          For {prop.propertyType}
-                        </Badge>
-                      </div>
-                      <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm text-slate-900 px-2.5 py-1 rounded-full text-xs font-bold shadow-sm">
-                        📍 {prop.locality}, {prop.city}
-                      </div>
-                    </div>
-                  )}
-                  <div className="p-5 flex flex-col space-y-3">
-                    <h4 className="font-heading font-bold text-lg text-slate-900">{prop.title}</h4>
-                    <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs text-slate-500">
-                      <span className="font-medium">{formatArea(prop.areaSqft)}</span>
-                      <span className="font-extrabold text-slate-900 text-lg">
-                        {formatINR(prop.pricePaise)}
-                      </span>
-                    </div>
-                  </div>
-                </Card>
-
-                <ContactPanel
-                  contactState={prop.contactState}
-                  ownerName={prop.ownerName}
-                  ownerRole="Property Lister"
-                  onReveal={() => handleRevealPropertyContact(prop.id)}
+        <div className="home-card-grid">
+          {PROPERTY_LISTINGS.map((property) => (
+            <Link
+              key={property.id}
+              to={`/properties?listing=${property.id}&city=Hubballi%E2%80%93Dharwad&intent=${property.propertyType === 'Rent' ? 'rent' : 'buy'}`}
+              className="home-property-card"
+            >
+              <div className="home-property-photo">
+                <img
+                  src={propertyImages[property.category]}
+                  alt=""
+                  width={400}
+                  height={220}
+                  loading="lazy"
                 />
+                <span>For {property.propertyType === 'Rent' ? 'rent' : 'sale'}</span>
               </div>
-            ))}
-          </div>
-
-          {/* Placement 3: Compact Home Loan Advertisement (Near Properties Section) */}
-          <HomepageHomeLoanAd campaign={HOMEPAGE_PROPERTY_FINANCE_ADS.find((b) => b.active)} />
-        </div>
-
-        {/* Featured Materials Suite */}
-        <div>
-          <h3 className="font-heading text-xl font-bold text-slate-900 mb-6">
-            Featured Building Materials
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {FEATURED_MATERIALS.map((item) => (
-              <Card
-                key={item.id}
-                interactive
-                className="p-0 overflow-hidden flex flex-col h-full bg-white border border-slate-200"
-              >
-                {item.imageUrl && (
-                  <div className="relative h-44 w-full bg-slate-100 overflow-hidden">
-                    <img
-                      src={item.imageUrl}
-                      alt={item.name}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute top-3 left-3 flex gap-2">
-                      <Badge
-                        variant="neutral"
-                        className="bg-slate-900/80 backdrop-blur-sm text-white font-bold text-[10px]"
-                      >
-                        Material
-                      </Badge>
-                      {item.isSale && (
-                        <Badge
-                          variant="secondary"
-                          className="bg-amber-500 text-slate-950 font-black text-[10px]"
-                        >
-                          SALE
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-                )}
-                <div className="p-5 flex flex-col flex-1 justify-between space-y-4">
-                  <div>
-                    <h4 className="font-heading font-bold text-lg text-slate-900">{item.name}</h4>
-                    <p className="text-xs text-slate-500 mt-1">{item.specification}</p>
-                  </div>
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                    <div>
-                      <span className="text-xl font-bold font-heading text-slate-900">
-                        {formatINR(item.pricePaise)}
-                      </span>
-                      <span className="text-xs text-slate-500 font-normal"> /{item.unit}</span>
-                    </div>
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
-                    >
-                      Add to Cart
-                    </Button>
-                  </div>
+              <div className="home-property-body">
+                <h3>{property.title}</h3>
+                <p>
+                  <PropertyIcon name="pin" />
+                  {property.locality}, {property.city}
+                </p>
+                <strong>
+                  {formatINR(property.pricePaise)}
+                  {property.propertyType === 'Rent' && <small> / month</small>}
+                </strong>
+                <div className="home-property-specs">
+                  <span>
+                    <PropertyIcon name={property.bedrooms ? 'bed' : 'building'} />
+                    {property.bedrooms ? `${property.bedrooms} BHK` : property.category}
+                  </span>
+                  <span>
+                    <PropertyIcon name="area" />
+                    {formatArea(property.areaSqft)}
+                  </span>
                 </div>
-              </Card>
-            ))}
-
-            {/* Placement 2: Sponsored Discovery Card (Inserted inside Featured Discovery Grid) */}
-            {(() => {
-              const activeSpCard = HOMEPAGE_SPONSORED_DISCOVERY.find((c) => c.active);
-              if (!activeSpCard) return null;
-              return (
-                <Card
-                  data-testid="sponsored-discovery-card"
-                  interactive
-                  className="p-0 overflow-hidden flex flex-col h-full bg-white border border-amber-300/80 shadow-xs"
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+      <section aria-labelledby="home-materials-heading">
+        <div className="home-section-header">
+          <div>
+            <p className="home-eyebrow">Top materials</p>
+            <h2 id="home-materials-heading">Featured Building Materials</h2>
+            <p>The essentials for a strong foundation.</p>
+          </div>
+          <Link className="home-text-link" to="/materials">
+            View all materials <PropertyIcon name="arrow" />
+          </Link>
+        </div>
+        <div className="home-card-grid">
+          {featuredMaterials.map((sku) => (
+            <article key={sku.id} className="home-material-card">
+              <img src={sku.imageUrl} alt="" loading="lazy" width={140} height={180} />
+              <div>
+                <h3>
+                  <Link to={`/materials?search=${encodeURIComponent(sku.name)}`}>{sku.name}</Link>
+                </h3>
+                <p>
+                  Per {sku.unit} · Min. {sku.minOrderQty} {sku.unit}
+                  {sku.minOrderQty > 1 ? 's' : ''}
+                </p>
+                <strong>
+                  {formatINR(sku.pricePaise)} <del>{formatINR(sku.mrpPaise)}</del>
+                </strong>
+                <Link
+                  className="home-material-action"
+                  to={`/materials?search=${encodeURIComponent(sku.name)}`}
                 >
-                  <div className="relative h-44 w-full bg-slate-100 overflow-hidden">
-                    <img
-                      src={activeSpCard.image || '/ultratech_cement_bags.jpg'}
-                      alt={activeSpCard.headline}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute top-3 left-3 flex gap-2">
-                      <Badge
-                        variant="secondary"
-                        className="bg-amber-400 text-slate-950 font-black text-[10px] uppercase"
-                      >
-                        ⚡ {activeSpCard.disclosureLabel}
-                      </Badge>
-                    </div>
-                  </div>
-                  <div className="p-5 flex flex-col flex-1 justify-between space-y-4 text-left">
-                    <div>
-                      <span className="text-[10px] font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded uppercase tracking-wider block w-fit mb-1">
-                        By {activeSpCard.advertiserName}
-                      </span>
-                      <h4 className="font-heading font-bold text-lg text-slate-900">
-                        {activeSpCard.headline}
-                      </h4>
-                      <p className="text-xs text-slate-500 mt-1 line-clamp-2">
-                        {activeSpCard.supportingText}
-                      </p>
-                    </div>
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                      <a href={activeSpCard.destination} className="w-full">
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          className="w-full text-xs font-bold py-2 justify-center"
-                        >
-                          {activeSpCard.ctaLabel || 'Learn More'} →
-                        </Button>
-                      </a>
-                    </div>
-                  </div>
-                </Card>
-              );
-            })()}
-          </div>
+                  View material <PropertyIcon name="arrow" />
+                </Link>
+              </div>
+            </article>
+          ))}
         </div>
-
-        {/* Featured Local Services Suite */}
-        <div>
-          <h3 className="font-heading text-xl font-bold text-slate-900 mb-6">
-            Verified Local Trade Professionals
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {servicesState.map((srv) => {
-              const avgRating = (srv.ratingSum / srv.ratingCount).toFixed(1);
-              return (
-                <div key={srv.id} className="flex flex-col gap-4">
-                  <Card className="p-0 overflow-hidden flex flex-col bg-white border border-slate-200">
-                    {srv.imageUrl && (
-                      <div className="relative h-52 w-full bg-slate-100 overflow-hidden">
-                        <img
-                          src={srv.imageUrl}
-                          alt={srv.name}
-                          className="w-full h-full object-cover"
-                        />
-                        <div className="absolute top-3 left-3">
-                          <Badge
-                            variant="secondary"
-                            className="bg-emerald-700 text-white font-bold text-[10px]"
-                          >
-                            Verified Professional
-                          </Badge>
-                        </div>
-                        <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm text-slate-900 px-2.5 py-1 rounded-full text-xs font-bold shadow-sm">
-                          📍 {srv.locality}, {srv.city}
-                        </div>
-                      </div>
-                    )}
-                    <div className="p-5 flex flex-col space-y-2">
-                      <h4 className="font-heading font-bold text-lg text-slate-900">{srv.name}</h4>
-                      <p className="text-xs text-slate-500 font-medium">{srv.category}</p>
-                      <div className="flex items-center gap-3 text-xs text-slate-600 pt-2 border-t border-slate-100">
-                        <span className="font-extrabold text-amber-600">
-                          ⭐ {avgRating} ({srv.ratingCount}+ reviews)
-                        </span>
-                        <span>•</span>
-                        <span className="font-medium">{srv.experienceYears} Years Exp.</span>
-                      </div>
-                    </div>
-                  </Card>
-
-                  <ContactPanel
-                    contactState={srv.contactState}
-                    ownerName={srv.ownerName}
-                    ownerRole="Service Provider"
-                    onReveal={() => handleRevealServiceContact(srv.id)}
-                  />
-                </div>
-              );
-            })}
+      </section>
+      <section aria-labelledby="home-services-heading">
+        <div className="home-section-header">
+          <div>
+            <p className="home-eyebrow">Local expertise</p>
+            <h2 id="home-services-heading">Trusted Local Services</h2>
+            <p>Find professionals for your construction needs.</p>
           </div>
+          <Link className="home-text-link" to="/services">
+            View all services <PropertyIcon name="arrow" />
+          </Link>
         </div>
-      </div>
-    </section>
+        <div className="home-card-grid">
+          {SERVICE_PROVIDERS.map((provider) => (
+            <Link
+              key={provider.id}
+              className="home-service-card"
+              to={`/services?category=${encodeURIComponent(provider.category)}&city=Hubballi`}
+            >
+              <img
+                src={serviceImages[provider.category]}
+                alt=""
+                width={400}
+                height={180}
+                loading="lazy"
+              />
+              <div>
+                <h3>
+                  {provider.category === 'Architects'
+                    ? 'Architects & Designers'
+                    : provider.category === 'Contractors'
+                      ? 'Civil Contractors'
+                      : provider.category}
+                </h3>
+                <p>
+                  <span aria-hidden="true" className="home-star">
+                    ★
+                  </span>{' '}
+                  {(provider.ratingSum / provider.ratingCount).toFixed(1)}{' '}
+                  <span>({provider.ratingCount} sample reviews)</span>
+                </p>
+                <span className="home-circle-arrow">
+                  <PropertyIcon name="arrow" />
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+    </div>
   );
 }

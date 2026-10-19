@@ -4,6 +4,7 @@ import { AppShell } from '../app/AppShell';
 import { HomePage } from '../features/home/HomePage';
 import { MaterialsPage } from '../features/materials/MaterialsPage';
 import { PropertiesPage } from '../features/properties/PropertiesPage';
+import { PropertyLayout } from '../features/properties/PropertyLayout';
 import { ServicesPage } from '../features/services/ServicesPage';
 import { AuthPage } from '../features/auth/AuthPage';
 import { AgentWorkspaceGuard } from '../features/agent/components/layout/AgentWorkspaceGuard';
@@ -92,6 +93,11 @@ const AgentPropertyPreviewPage = lazy(() =>
 
 export const router = createBrowserRouter([
   {
+    path: '/properties',
+    element: <PropertyLayout />,
+    children: [{ index: true, element: <PropertiesPage /> }],
+  },
+  {
     path: '/',
     element: <AppShell />,
     children: [
@@ -102,10 +108,6 @@ export const router = createBrowserRouter([
       {
         path: 'materials',
         element: <MaterialsPage />,
-      },
-      {
-        path: 'properties',
-        element: <PropertiesPage />,
       },
       {
         path: 'services',
@@ -240,9 +242,7 @@ export const router = createBrowserRouter([
         ),
       },
       // Dev-only role switcher. Absent from production builds.
-      ...(import.meta.env.DEV
-        ? [{ path: 'dev-login', element: <DevLoginPage /> }]
-        : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev-login', element: <DevLoginPage /> }] : []),
       {
         path: '*',
         element: <NotFound />,

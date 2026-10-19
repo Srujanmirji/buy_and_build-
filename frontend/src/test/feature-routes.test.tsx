@@ -31,11 +31,15 @@ describe('Task 05 — Feature Routes & URL State Integration', () => {
     // Zero phone number leakage for locked contact (Suresh Kulkarni)
     expect(screen.queryByText('+91 98450 88776')).not.toBeInTheDocument();
 
-    const revealBtn = screen.getAllByRole('button', { name: 'Reveal Contact Number' })[0];
+    fireEvent.click(screen.getByRole('link', { name: '3 BHK Independent Luxury Villa' }));
+    const revealBtn = screen.getByRole('button', { name: 'Reveal Contact Number' });
     fireEvent.click(revealBtn);
 
-    // Unlocked phone number displays after explicit reveal action
-    expect(screen.getByText('+91 98450 88776')).toBeInTheDocument();
+    // The browser must never manufacture an unlocked contact.
+    expect(screen.queryByText('+91 98450 88776')).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Contact reveal requires an authenticated server response/),
+    ).toBeInTheDocument();
   });
 
   it('renders /services route with local trade professionals', () => {
@@ -46,6 +50,23 @@ describe('Task 05 — Feature Routes & URL State Integration', () => {
     render(<RouterProvider router={memoryRouter} />);
     expect(screen.getByRole('heading', { name: 'Local Services Directory' })).toBeInTheDocument();
     expect(screen.getByText('BuildRight Architects & Interior Designers')).toBeInTheDocument();
+  });
+
+  it('honours homepage service search links and shows an empty state for unmatched queries', () => {
+    const memoryRouter = createMemoryRouter(router.routes, {
+      initialEntries: ['/services?search=BuildRight&city=Hubballi&category=Architects'],
+    });
+    render(<RouterProvider router={memoryRouter} />);
+    expect(screen.getByText('1 sample providers match your search.')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'BuildRight Architects & Interior Designers' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Ramesh Kumar - Master Electrician')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Search service providers'), {
+      target: { value: 'no such provider' },
+    });
+    expect(screen.getByText('No matching service providers')).toBeInTheDocument();
+    expect(memoryRouter.state.location.search).toContain('search=no+such+provider');
   });
 
   it('renders /auth flow with phone input and OTP steps', () => {

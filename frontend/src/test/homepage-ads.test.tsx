@@ -52,18 +52,18 @@ describe('Homepage Advertising System & Entry Pop-up', () => {
     expect(screen.getAllByText('Ad').length).toBeGreaterThan(0);
   });
 
-  test('3. Sponsored discovery content is not displayed first in featured materials', () => {
+  test('3. Reference homepage uses organic catalogue cards without injected sponsored cards', () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <HomePage />
       </MemoryRouter>,
     );
 
-    const organicItem = screen.getAllByText('UltraTech Super Cement')[0];
-    const sponsoredCard = screen.getByTestId('sponsored-discovery-card');
+    const organicItem = screen.getByText('UltraTech Super Cement (OPC 53 Grade)');
+    const sponsoredCard = screen.queryByTestId('sponsored-discovery-card');
 
     expect(organicItem).toBeInTheDocument();
-    expect(sponsoredCard).toBeInTheDocument();
+    expect(sponsoredCard).not.toBeInTheDocument();
   });
 
   test('4. Organic items retain their original order', () => {
@@ -73,8 +73,8 @@ describe('Homepage Advertising System & Entry Pop-up', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getAllByText('Prestige High Fields')[0]).toBeInTheDocument();
-    expect(screen.getAllByText('UltraTech Super Cement')[0]).toBeInTheDocument();
+    expect(screen.getByText('3 BHK Independent Luxury Villa')).toBeInTheDocument();
+    expect(screen.getByText('UltraTech Super Cement (OPC 53 Grade)')).toBeInTheDocument();
   });
 
   test('5. Inactive campaigns do not render', () => {
@@ -99,29 +99,29 @@ describe('Homepage Advertising System & Entry Pop-up', () => {
     expect(screen.queryByText('Should Never Appear')).not.toBeInTheDocument();
   });
 
-  test('6 & 7. Home-loan advertisement appears near Properties section without unsupported financial claims', () => {
-    const activeFinance = HOMEPAGE_PROPERTY_FINANCE_ADS.find((b) => b.active)!;
+  test('6 & 7. Reference homepage omits finance placements and unsupported financial claims', () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <HomePage />
       </MemoryRouter>,
     );
 
-    expect(screen.getByTestId('homepage-home-loan-ad')).toBeInTheDocument();
-    expect(screen.getByText(activeFinance.headline)).toBeInTheDocument();
+    expect(screen.queryByTestId('homepage-home-loan-ad')).not.toBeInTheDocument();
     expect(screen.queryByText(/Guaranteed Approval/i)).not.toBeInTheDocument();
   });
 
-  test('8. Featured Partners renders near bottom of homepage', () => {
+  test('8. Reference homepage shows a compact membership section instead of partner ads', () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <HomePage />
       </MemoryRouter>,
     );
 
-    expect(screen.getByTestId('homepage-featured-partners')).toBeInTheDocument();
-    expect(screen.getByText('UltraTech Cement')).toBeInTheDocument();
-    expect(screen.getByText('Prestige Group')).toBeInTheDocument();
+    expect(screen.queryByTestId('homepage-featured-partners')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Explore Premium' })).toHaveAttribute(
+      'href',
+      '/account',
+    );
   });
 
   test('9. Entry Pop-up displays after 2 second delay on first homepage visit of session', () => {

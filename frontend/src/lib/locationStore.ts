@@ -48,6 +48,38 @@ export const CITIES_LIST: CityOption[] = [
     lng: 73.8567,
     popular: false,
   },
+  {
+    name: 'Delhi NCR',
+    state: 'Delhi',
+    pincode: '110001',
+    lat: 28.6139,
+    lng: 77.209,
+    popular: false,
+  },
+  {
+    name: 'Chennai',
+    state: 'Tamil Nadu',
+    pincode: '600001',
+    lat: 13.0827,
+    lng: 80.2707,
+    popular: false,
+  },
+  {
+    name: 'Kolkata',
+    state: 'West Bengal',
+    pincode: '700001',
+    lat: 22.5726,
+    lng: 88.3639,
+    popular: false,
+  },
+  {
+    name: 'Ahmedabad',
+    state: 'Gujarat',
+    pincode: '380001',
+    lat: 23.0225,
+    lng: 72.5714,
+    popular: false,
+  },
 ];
 
 const LOCATION_STORAGE_KEY = 'buybuild_selected_city';

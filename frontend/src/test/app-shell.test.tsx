@@ -35,7 +35,7 @@ describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
   it('renders location indicator and Go Premium button', () => {
     render(<App />);
     expect(screen.getAllByText(/Hyderabad|Hubballi–Dharwad/).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByRole('button', { name: 'Go Premium' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go Premium', hidden: true })).toBeInTheDocument();
   });
 
   it('renders mobile bottom navigation bar with Home, Materials, Properties, Services, Account', () => {
@@ -43,7 +43,7 @@ describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
     const mobileNav = screen.getByRole('navigation', { name: 'Mobile Navigation' });
     expect(mobileNav).toBeInTheDocument();
 
-    expect(screen.getByRole('link', { name: /Home/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Account/ })).toBeInTheDocument();
   });
 
