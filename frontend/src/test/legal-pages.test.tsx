@@ -2,10 +2,10 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
-import { router } from '../routes/router';
+import { appRoutes } from './appRouter';
 
 function renderAt(path: string) {
-  const memoryRouter = createMemoryRouter(router.routes, { initialEntries: [path] });
+  const memoryRouter = createMemoryRouter(appRoutes, { initialEntries: [path] });
   return render(<RouterProvider router={memoryRouter} />);
 }
 

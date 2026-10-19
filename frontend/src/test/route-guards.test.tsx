@@ -1,12 +1,12 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
-import { router } from '../routes/router';
+import { appRoutes } from './appRouter';
 import { clearSession } from '../lib/sessionStore';
 import { signInAsAdmin, signInAsBuyer } from './sessionTestUtils';
 
 /**
- * These drive the real route config from routes/router.tsx rather than a
+ * These drive the real route config from routes.ts rather than a
  * stand-in, so removing a guard there fails a test here.
  *
  * Data-router navigation under jsdom depends on the Request shim in setup.ts —
@@ -15,7 +15,7 @@ import { signInAsAdmin, signInAsBuyer } from './sessionTestUtils';
  * not just the rendered markup, so a regression in that shim surfaces here.
  */
 function renderRoute(path: string) {
-  const memoryRouter = createMemoryRouter(router.routes, { initialEntries: [path] });
+  const memoryRouter = createMemoryRouter(appRoutes, { initialEntries: [path] });
   render(<RouterProvider router={memoryRouter} />);
   return memoryRouter;
 }

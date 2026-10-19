@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSelectedPlace } from '../../lib/locationStore';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { formatINR } from '../../lib/formatters';
-import { fetchCatalogue } from '../orders/orders.client';
+import { fetchCatalogue } from '../orders/orders.api';
 import { groupByProduct } from './grouping';
 import { isBuyable } from './types';
 import { addToCart } from '../../lib/cartStore';
@@ -528,3 +528,6 @@ export function MaterialProductDetailPage() {
     </div>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default MaterialProductDetailPage;

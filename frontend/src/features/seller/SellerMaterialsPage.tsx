@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { SellerProductQuery } from './seller.client';
+import type { SellerProductQuery } from './seller.api';
 import type { SellerProduct, SellerWorkspace } from '@buybuild/contracts/types';
 import { formatINR } from '../../lib/formatters';
 import { useSession } from '../../lib/sessionStore';
@@ -9,7 +9,7 @@ import {
   saveSellerDelivery,
   saveSellerOffer,
   saveSellerPincodes,
-} from './seller.client';
+} from './seller.api';
 
 /** Rupees typed by a person into the integer paise the API takes. */
 function toPaise(text: string): number | null {
@@ -659,3 +659,6 @@ function ProductRow({
     </li>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default SellerMaterialsPage;

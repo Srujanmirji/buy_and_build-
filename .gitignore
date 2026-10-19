@@ -29,3 +29,11 @@ docs/research/*.xlsx
 
 # Uploaded files (local dev). Production uses a Railway volume.
 .storage/
+
+# React Router framework mode
+frontend/.react-router/
+frontend/build/
+frontend/.vercel/
+
+# Local database backups — never committed
+backend/.backups/

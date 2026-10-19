@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { acknowledgePremiumNotice, usePremium } from '../lib/premium.client';
+import { acknowledgePremiumNotice, usePremium } from '../lib/premium.api';
 import { formatINR } from '../lib/formatters';
 
 /**

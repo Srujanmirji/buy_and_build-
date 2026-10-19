@@ -8,7 +8,7 @@ import { MaterialProductDetailPage } from '../features/materials/MaterialProduct
  * kept a hard-coded copy, so a repriced product showed one number on the shelf
  * and another on its own page — with checkout billing a third.
  */
-vi.mock('../features/orders/orders.client', () => ({ fetchCatalogue: vi.fn() }));
+vi.mock('../features/orders/orders.api', () => ({ fetchCatalogue: vi.fn() }));
 
 const sku = (skuCode: string, name: string, pricePaise: number) => ({
   id: `uuid-${skuCode}`, skuCode, name, category: 'cement' as const, brand: 'UltraTech',
@@ -32,7 +32,7 @@ describe('Product detail page', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("shows the catalogue's price, which is the one checkout bills", async () => {
-    const { fetchCatalogue } = await import('../features/orders/orders.client');
+    const { fetchCatalogue } = await import('../features/orders/orders.api');
     vi.mocked(fetchCatalogue).mockResolvedValue([sku('mat-101', 'UltraTech Cement', 47500)] as never);
 
     renderAt('mat-101');
@@ -44,7 +44,7 @@ describe('Product detail page', () => {
 
   it('waits for the catalogue instead of bouncing straight back to the list', async () => {
     // Redirecting during the fetch would throw out anyone following a link.
-    const { fetchCatalogue } = await import('../features/orders/orders.client');
+    const { fetchCatalogue } = await import('../features/orders/orders.api');
     vi.mocked(fetchCatalogue).mockReturnValue(new Promise(() => {}));
 
     renderAt('mat-101');
@@ -54,7 +54,7 @@ describe('Product detail page', () => {
   });
 
   it('sends an unknown product back to the list', async () => {
-    const { fetchCatalogue } = await import('../features/orders/orders.client');
+    const { fetchCatalogue } = await import('../features/orders/orders.api');
     vi.mocked(fetchCatalogue).mockResolvedValue([sku('mat-101', 'UltraTech Cement', 38000)] as never);
 
     renderAt('mat-does-not-exist');

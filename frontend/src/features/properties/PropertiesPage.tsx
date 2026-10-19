@@ -1,12 +1,15 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { useUrlFilter } from '../../lib/useUrlFilter';
 import { budgetsFor, findBand } from './budgetBands';
-import { placeLabel, useSelectedPlace } from '../../lib/locationStore';
+import { RouteErrorBoundary } from '../../app/RouteErrorBoundary';
+import { PUBLIC_PAGE_CACHE } from '../../lib/publicPageCache';
+import { DEFAULT_PLACE, placeLabel, useSelectedPlace } from '../../lib/locationStore';
 import { LocationPickerModal } from '../../app/LocationPickerModal';
 import { PropertyCard } from './components/PropertyCard';
 import { PropertyFilterBar } from './components/PropertyFilterBar';
-import { apiFilters, type PropertyFilterState } from './propertyFilters';
+import { listingQueryFromParams, type PropertyFilterState } from './propertyFilters';
 import { SponsoredPropertyListing } from './components/SponsoredPropertyListing';
 import { searchListings } from './listings.search';
 import type { ListingSearchResult } from '@buybuild/contracts/types';
@@ -17,9 +20,57 @@ import {
   PROPERTY_SPONSORED_LISTINGS,
   PROPERTY_SIDEBAR_ADS,
 } from './ads/propertyAdFixtures';
-import { usePremium } from '../../lib/premium.client';
+import { usePremium } from '../../lib/premium.api';
 
-export function PropertiesPage() {
+interface PropertiesLoaderData {
+  /** The query these results answer, so the browser knows not to repeat it. */
+  queryKey: string;
+  results: ListingSearchResult;
+}
+
+/**
+ * The search, run on the server.
+ *
+ * Fetched raw, this page used to contain no listing text at all — a crawler
+ * saw an empty shell, which is what blocked every locality page we plan to
+ * build. The browser takes over from here: changing a filter writes the URL,
+ * and the loader runs again.
+ *
+ * A failure is thrown rather than rendered. An outage should answer 500, not
+ * serve a cacheable page that says there are no properties.
+ */
+export async function loader({ request }: LoaderFunctionArgs): Promise<PropertiesLoaderData> {
+  // The server does not know where the visitor said they are — that lives in
+  // their browser — so it answers for the default place and the browser
+  // re-runs the search once it knows better.
+  const query = listingQueryFromParams(
+    new URL(request.url).searchParams,
+    placeLabel(DEFAULT_PLACE),
+    new Date(),
+  );
+
+  return { queryKey: JSON.stringify(query), results: await searchListings(query) };
+}
+
+export function headers() {
+  return { 'Cache-Control': PUBLIC_PAGE_CACHE };
+}
+
+export const meta: MetaFunction<typeof loader> = ({ data }) => {
+  const total = data?.results.total ?? 0;
+
+  return [
+    { title: 'Properties for sale and rent — Buy N Build' },
+    {
+      name: 'description',
+      content: total
+        ? `${total} propert${total === 1 ? 'y' : 'ies'} for sale and rent on Buy N Build. Filter by locality, budget, BHK and furnishing, and contact the owner.`
+        : 'Properties for sale and rent on Buy N Build. Filter by locality, budget, BHK and furnishing, and contact the owner.',
+    },
+  ];
+};
+
+export function PropertiesPage({ loaderData }: { loaderData?: PropertiesLoaderData }) {
   const premium = usePremium();
 
   // Filters live in the URL, so a filtered page can be shared, bookmarked and
@@ -80,8 +131,10 @@ export function PropertiesPage() {
 
   const sponsoredListing = PROPERTY_SPONSORED_LISTINGS.find((campaign) => campaign.active);
 
-  const [results, setResults] = useState<ListingSearchResult>({ items: [], total: 0 });
-  const [isLoading, setIsLoading] = useState(true);
+  const [results, setResults] = useState<ListingSearchResult>(
+    loaderData?.results ?? { items: [], total: 0 },
+  );
+  const [isLoading, setIsLoading] = useState(!loaderData);
   const [loadError, setLoadError] = useState('');
   const [budgetId, setBudgetId] = useUrlFilter('budget', 'all');
 
@@ -94,29 +147,27 @@ export function PropertiesPage() {
   const budgets = budgetsFor(isRenting);
   const budget = findBand(budgets, budgetId);
 
-  const query = {
-    city: selectedCity,
-    minPricePaise: budget.minPricePaise,
-    maxPricePaise: budget.maxPricePaise,
-    q: searchQuery || undefined,
-    purpose: activePropertyTab === 'rent' ? 'rent' : 'sale',
-    propertyType:
-      activePropertyTab === 'plots'
-        ? 'plot'
-        : activePropertyTab === 'commercial'
-          ? 'commercial_office'
-          : undefined,
-    ...apiFilters(filterState, activePropertyTab, new Date()),
-    sort:
-      sortBy === 'PriceLowHigh'
-        ? 'price_low_high'
-        : sortBy === 'PriceHighLow'
-          ? 'price_high_low'
-          : 'recent',
-  };
+  /**
+   * The same derivation the loader used, from the same URL — see
+   * listingQueryFromParams. The filters are all in the URL already; only the
+   * chosen place is not, and that is the one thing the server cannot know.
+   */
+  const [searchParamsForQuery] = useSearchParams();
+  const query = listingQueryFromParams(searchParamsForQuery, placeLabel(place), new Date());
   const queryKey = JSON.stringify(query);
 
+  /**
+   * The server already ran this exact search, so the first render does not run
+   * it again. Anything else — a filter, a place, a different tab — does.
+   */
+  const servedQueryKey = useRef(loaderData?.queryKey);
+
   useEffect(() => {
+    if (servedQueryKey.current === queryKey) {
+      servedQueryKey.current = undefined;
+      return;
+    }
+
     let isCurrent = true;
     setIsLoading(true);
 
@@ -141,9 +192,6 @@ export function PropertiesPage() {
     };
   }, [queryKey]);
 
-  useEffect(() => {
-    document.title = 'Properties Marketplace — Buy N Build';
-  }, []);
 
 
 
@@ -162,7 +210,10 @@ export function PropertiesPage() {
                 Properties in {selectedCity}
               </h2>
               <p className="text-emerald-100/80 text-sm font-medium">
-                Homes, plots and commercial space, listed by owners, agents and builders.
+                Homes, plots and commercial space, listed by owners, agents and builders.{' '}
+                <Link to="/properties/in" className="font-bold text-white underline underline-offset-2">
+                  Browse by city and locality
+                </Link>
               </p>
             </div>
 
@@ -439,3 +490,13 @@ export function PropertiesPage() {
     </div>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default PropertiesPage;
+
+/**
+ * A failure here renders inside the shell, not instead of it: the header,
+ * footer and navigation stay, so a visitor who hits a dead listing can go
+ * somewhere else.
+ */
+export { RouteErrorBoundary as ErrorBoundary };

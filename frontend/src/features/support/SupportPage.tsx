@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router';
 import { Button } from '@buybuild/ui/Button';
 import { Card } from '@buybuild/ui/Card';
 import { Badge } from '@buybuild/ui/Badge';
-import { openSupportTicket } from './support.client';
+import { openSupportTicket } from './support.api';
 import { SUPPORT_EMAIL, SUPPORT_PHONE } from '../../lib/contactDetails';
 
 interface FAQArticle {
@@ -751,3 +751,6 @@ export function SupportPage() {
     </div>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default SupportPage;

@@ -11,7 +11,7 @@ import { ReviewStep } from './components/steps/ReviewStep';
 import { StatusStep } from './components/steps/StatusStep';
 import { EMPTY_SELLER_APPLICATION } from './emptyApplication';
 import { useSession } from '../../lib/sessionStore';
-import { fetchMySellerApplication, submitSellerApplication } from './seller.client';
+import { fetchMySellerApplication, submitSellerApplication } from './seller.api';
 import type {
   SellerApplication,
   SellingType,
@@ -340,3 +340,6 @@ export function SellerPage() {
     </SellerWizardLayout>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default SellerPage;

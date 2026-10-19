@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { AdminUser } from '@buybuild/contracts/types';
-import { fetchAdminUsers, setUserDisabled } from '../admin.client';
+import { fetchAdminUsers, setUserDisabled } from '../admin.api';
 
 /**
  * Who is on the platform.

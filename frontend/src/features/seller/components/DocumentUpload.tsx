@@ -4,7 +4,7 @@ import {
   fetchMyApplicationDocuments,
   removeApplicationDocument,
   uploadApplicationDocument,
-} from '../seller.client';
+} from '../seller.api';
 
 /**
  * The upload that replaced a lie.

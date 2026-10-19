@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { SellerApplicationCard } from './SellerApplicationCard';
-import * as client from '../admin.client';
+import * as client from '../admin.api';
 
 const document = (over: Record<string, unknown> = {}) => ({
   id: 'doc-1',

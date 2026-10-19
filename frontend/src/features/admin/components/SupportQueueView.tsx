@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { SupportTicket } from '@buybuild/contracts/types';
-import { fetchSupportTickets, respondToTicket } from '../admin.client';
+import { fetchSupportTickets, respondToTicket } from '../admin.api';
 
 /**
  * People waiting for an answer.

@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { AuthPage } from '../features/auth/AuthPage';
 
-vi.mock('../features/auth/onboarding.client', () => ({
+vi.mock('../features/auth/onboarding.api', () => ({
   completeOnboarding: vi.fn().mockResolvedValue({
     onboardingRequired: false,
     user: {
@@ -17,7 +17,7 @@ vi.mock('../features/auth/onboarding.client', () => ({
   }),
 }));
 
-vi.mock('../features/auth/otp-auth.client', () => ({
+vi.mock('../features/auth/otp-auth.api', () => ({
   // Sign-in asks the server whether a code may be sent before sending one.
   checkOtpAllowance: vi.fn().mockResolvedValue(undefined),
   retryPhoneOtp: vi.fn().mockResolvedValue(undefined),
@@ -109,7 +109,7 @@ describe('User Login & Personalization Onboarding System', () => {
   });
 
   test('5. A returning, onboarded user skips the wizard entirely', async () => {
-    const { verifyPhoneOtp } = await import('../features/auth/otp-auth.client');
+    const { verifyPhoneOtp } = await import('../features/auth/otp-auth.api');
     vi.mocked(verifyPhoneOtp).mockResolvedValueOnce({
       onboardingRequired: false,
       user: {
@@ -187,7 +187,7 @@ describe('User Login & Personalization Onboarding System', () => {
   // without persisting anything, so is_onboarded stayed false in the database
   // and the next sign-in put the user straight back through it.
   test('8. Completion is not claimed when the server rejects the save', async () => {
-    const { completeOnboarding } = await import('../features/auth/onboarding.client');
+    const { completeOnboarding } = await import('../features/auth/onboarding.api');
     vi.mocked(completeOnboarding).mockRejectedValueOnce(new Error('Your session has expired'));
 
     render(

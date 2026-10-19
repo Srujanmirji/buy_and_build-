@@ -1,6 +1,8 @@
 import { problemMessage } from '../../lib/problem';
 import {
   zListing,
+  zListingDocument,
+  zListingVerificationResult,
   zListingReportReceipt,
   zModerationResult,
   zReportedListingSummary,
@@ -8,6 +10,10 @@ import {
 } from '@buybuild/contracts/schemas';
 import type {
   Listing,
+  ListingDocument,
+  ListingVerificationResult,
+  SetListingAvailabilityRequest,
+  UpdateListingRequest,
   ListingReportReceipt,
   ModerateListingRequest,
   ModerationResult,
@@ -111,6 +117,43 @@ export function moderateListing(
   );
 }
 
+/**
+ * The poster's own correction.
+ *
+ * Only what is sent changes; everything else is left as it stands. An edited
+ * listing goes back into the moderation queue, which is why the status in the
+ * response is worth re-reading rather than assumed.
+ */
+export function updateListing(listingId: string, patch: UpdateListingRequest): Promise<Listing> {
+  return request(
+    `/v1/listings/${encodeURIComponent(listingId)}`,
+    {
+      body: JSON.stringify(patch),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'PATCH',
+    },
+    zListing,
+    'Could not save your changes.',
+  );
+}
+
+/** Sold or rented — or back on the market when a deal falls through. */
+export function setListingAvailability(
+  listingId: string,
+  body: SetListingAvailabilityRequest,
+): Promise<Listing> {
+  return request(
+    `/v1/listings/${encodeURIComponent(listingId)}/availability`,
+    {
+      body: JSON.stringify(body),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'PATCH',
+    },
+    zListing,
+    'Could not change this listing.',
+  );
+}
+
 /** A buyer reporting a listing. Signed in; the poster never learns who. */
 export function reportListing(
   listingCode: string,
@@ -164,4 +207,78 @@ export function resolveListingReports(
     zResolveListingReportsResult,
     'Could not resolve these reports.',
   );
+}
+
+// ── Ownership documents, and the badge they earn ─────────────────────────
+
+/** Where a reviewer or the poster opens one. Never public. */
+export function listingDocumentUrl(documentId: string): string {
+  return `/v1/listings/documents/${encodeURIComponent(documentId)}`;
+}
+
+export function fetchMyListingDocuments(listingId: string): Promise<ListingDocument[]> {
+  return requestList(
+    `/v1/listings/${encodeURIComponent(listingId)}/documents`,
+    'Could not load your documents.',
+  );
+}
+
+export function fetchListingDocumentsForReview(listingId: string): Promise<ListingDocument[]> {
+  return requestList(
+    `/v1/listings/admin/${encodeURIComponent(listingId)}/documents`,
+    'Could not load the documents.',
+  );
+}
+
+/** One file per kind: uploading again replaces what was there. */
+export function uploadListingDocument(
+  listingId: string,
+  kind: string,
+  file: File,
+): Promise<ListingDocument> {
+  return request(
+    `/v1/listings/${encodeURIComponent(listingId)}/documents/${encodeURIComponent(kind)}` +
+      `?name=${encodeURIComponent(file.name)}`,
+    { body: file, headers: { 'Content-Type': file.type }, method: 'PUT' },
+    zListingDocument,
+    'Could not upload that file.',
+  );
+}
+
+/**
+ * The badge. The server refuses to grant it to a listing with no document on
+ * file, which is what the badge means.
+ */
+export function setListingVerification(
+  listingId: string,
+  isVerified: boolean,
+): Promise<ListingVerificationResult> {
+  return request(
+    `/v1/listings/admin/${encodeURIComponent(listingId)}/verification`,
+    {
+      body: JSON.stringify({ isVerified }),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'PATCH',
+    },
+    zListingVerificationResult,
+    'Could not change this listing.',
+  );
+}
+
+/** A list response, parsed item by item so one bad row is still a failure. */
+async function requestList(path: string, fallback: string): Promise<ListingDocument[]> {
+  const response = await fetch(path, { credentials: 'include' });
+  const json: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) throw new Error(problemMessage(json, fallback));
+
+  const parsed = Array.isArray(json)
+    ? json.map((row) => zListingDocument.safeParse(row))
+    : [];
+
+  if (!Array.isArray(json) || parsed.some((row) => !row.success)) {
+    throw new Error('The server returned an unexpected response.');
+  }
+
+  return parsed.map((row) => row.data as ListingDocument);
 }

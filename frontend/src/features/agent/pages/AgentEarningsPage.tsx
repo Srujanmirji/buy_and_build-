@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@buybuild/ui/Button';
 import type { ReferralSummary } from '@buybuild/contracts/types';
 import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
-import { fetchReferralSummary, requestWithdrawal } from '../../referral/referral.client';
+import { fetchReferralSummary, requestWithdrawal } from '../../referral/referral.api';
 import { PAISE_PER_POINT, POINTS_PER_APPROVED_LISTING } from '../../referral/types';
 import { formatINR } from '../../../lib/formatters';
 
@@ -286,3 +286,6 @@ export function AgentEarningsPage() {
     </AgentWorkspaceShell>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default AgentEarningsPage;

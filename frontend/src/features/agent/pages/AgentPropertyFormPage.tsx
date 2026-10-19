@@ -5,7 +5,7 @@ import { Button } from '@buybuild/ui/Button';
 import { formatINR } from '../../../lib/formatters';
 import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
 import { AgentPropertyService } from '../agentPropertyService';
-import { submitListing } from '../../listings/listings.client';
+import { submitListing } from '../../listings/listings.api';
 import { toSubmitRequest } from '../listingSubmission';
 import type { AgentPropertyListing, PropertyTypeOption } from '../types';
 import { PrivacyBadge } from '../components/common/PrivacyBadge';
@@ -914,3 +914,6 @@ export function AgentPropertyFormPage() {
     </AgentWorkspaceShell>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default AgentPropertyFormPage;

@@ -3,7 +3,7 @@ import type {
   AdminOverview as AdminOverviewData,
   AuditEntry,
 } from '@buybuild/contracts/types';
-import { fetchAdminOverview, fetchAuditLog } from '../admin.client';
+import { fetchAdminOverview, fetchAuditLog } from '../admin.api';
 import { PAISE_PER_POINT } from '../../referral/types';
 import { formatINR } from '../../../lib/formatters';
 

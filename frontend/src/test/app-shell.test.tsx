@@ -1,8 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { App } from '../app/App';
+import { App } from './appRouter';
 import { RouterProvider, createMemoryRouter } from 'react-router';
-import { router } from '../routes/router';
+import { appRoutes } from './appRouter';
 import { stubPremium } from './premiumTestUtils';
 
 describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
@@ -65,13 +65,17 @@ describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
     expect(screen.getByRole('link', { name: /Account/ })).toBeInTheDocument();
   });
 
-  it('renders unknown route within AppShell layout', () => {
-    const memoryRouter = createMemoryRouter(router.routes, {
+  it('renders unknown route within AppShell layout', async () => {
+    const memoryRouter = createMemoryRouter(appRoutes, {
       initialEntries: ['/non-existent-route'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('This page does not exist');
+    // The status comes from the catch-all route's loader now, so the screen
+    // arrives a tick after the first render rather than during it.
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+      'This page does not exist',
+    );
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
   });
 });

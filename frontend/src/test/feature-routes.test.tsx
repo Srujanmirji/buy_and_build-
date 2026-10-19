@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
-import { router } from '../routes/router';
+import { appRoutes } from './appRouter';
 import { signInAsBuyer } from './sessionTestUtils';
 
-vi.mock('../features/auth/otp-auth.client', () => ({
+vi.mock('../features/auth/otp-auth.api', () => ({
   // Sign-in asks the server whether a code may be sent before sending one.
   // Leaving it out of this mock makes it undefined, and the send throws.
   checkOtpAllowance: vi.fn().mockResolvedValue(undefined),
@@ -21,9 +21,16 @@ vi.mock('../features/auth/otp-auth.client', () => ({
   }),
 }));
 
+// /properties is served by a route loader now, so the search is stubbed here
+// rather than left to reach a server that is not running.
+vi.mock('../features/properties/listings.search', () => ({
+  searchListings: vi.fn(),
+  fetchPublicListing: vi.fn(),
+}));
+
 // The account page reads orders too; a partial mock leaves fetchMyOrders
 // undefined and the component throws on render.
-vi.mock('../features/orders/orders.client', () => ({
+vi.mock('../features/orders/orders.api', () => ({
   fetchCatalogue: vi.fn(),
   fetchMyOrders: vi.fn(),
 }));
@@ -42,15 +49,27 @@ const CATALOGUE = [
   sku('mat-104', 'CenturyPly Club Prime BWP Plywood (19mm)', 125000),
 ];
 
+const LISTING = {
+  id: 'uuid-prop-1', listingCode: 'PROP-2026-000001', title: '3 BHK near Gokul Road',
+  description: '', purpose: 'sale' as const, propertyType: 'apartment' as const,
+  localityPublic: 'Gokul Road', city: 'Hubballi', state: 'Karnataka', pincode: '580030',
+  bedrooms: 3, bathrooms: 2, builtUpAreaSqft: 1450, salePricePaise: 7500000000,
+  monthlyRentPaise: null, isVerified: true, isAvailable: true, coverImageUrl: null,
+  publishedAt: '2026-08-17T12:00:00.000Z',
+};
+
 beforeEach(async () => {
-  const { fetchCatalogue, fetchMyOrders } = await import('../features/orders/orders.client');
+  const { fetchCatalogue, fetchMyOrders } = await import('../features/orders/orders.api');
   vi.mocked(fetchCatalogue).mockResolvedValue(CATALOGUE);
   vi.mocked(fetchMyOrders).mockResolvedValue([]);
+
+  const { searchListings } = await import('../features/properties/listings.search');
+  vi.mocked(searchListings).mockResolvedValue({ items: [LISTING], total: 1 });
 });
 
 describe('Task 05 — Feature Routes & URL State Integration', () => {
   it('renders /materials from the catalogue the server serves', async () => {
-    const memoryRouter = createMemoryRouter(router.routes, {
+    const memoryRouter = createMemoryRouter(appRoutes, {
       initialEntries: ['/materials'],
     });
 
@@ -69,15 +88,16 @@ describe('Task 05 — Feature Routes & URL State Integration', () => {
     // fixture's phone number in the list; the public search endpoint now sends
     // no contact details at all, so there is nothing there to leak and nothing
     // to reveal. Contact moved to the listing's own page, behind sign-in.
-    const memoryRouter = createMemoryRouter(router.routes, {
+    const memoryRouter = createMemoryRouter(appRoutes, {
       initialEntries: ['/properties'],
     });
 
     render(<RouterProvider router={memoryRouter} />);
 
     expect(
-      screen.getByRole('heading', { name: 'Properties for Buy & Rent' }),
+      await screen.findByRole('heading', { name: 'Properties for Buy & Rent' }),
     ).toBeInTheDocument();
+    expect(await screen.findByText('3 BHK near Gokul Road')).toBeInTheDocument();
     expect(screen.queryByText('+91 98450 88776')).not.toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/\+91\s?9\d{4}\s?\d{5}/);
   });
@@ -86,7 +106,7 @@ describe('Task 05 — Feature Routes & URL State Integration', () => {
     // The provider it used to assert on was a fixture rendered into hard-coded
     // markup; one card even showed a masked phone belonging to nobody. The
     // directory endpoint now sends no contact details at all.
-    const memoryRouter = createMemoryRouter(router.routes, {
+    const memoryRouter = createMemoryRouter(appRoutes, {
       initialEntries: ['/services'],
     });
 
@@ -98,7 +118,7 @@ describe('Task 05 — Feature Routes & URL State Integration', () => {
   });
 
   it('renders /auth flow with phone input and OTP steps', async () => {
-    const memoryRouter = createMemoryRouter(router.routes, {
+    const memoryRouter = createMemoryRouter(appRoutes, {
       initialEntries: ['/auth'],
     });
 
@@ -120,7 +140,7 @@ describe('Task 05 — Feature Routes & URL State Integration', () => {
     // /account is behind RequireAuth, and both routes are lazy-loaded.
     signInAsBuyer();
 
-    const memoryRouter1 = createMemoryRouter(router.routes, {
+    const memoryRouter1 = createMemoryRouter(appRoutes, {
       initialEntries: ['/account'],
     });
 
@@ -128,7 +148,7 @@ describe('Task 05 — Feature Routes & URL State Integration', () => {
     expect(await screen.findByRole('heading', { name: 'My Account' })).toBeInTheDocument();
     unmount();
 
-    const memoryRouter2 = createMemoryRouter(router.routes, {
+    const memoryRouter2 = createMemoryRouter(appRoutes, {
       initialEntries: ['/seller'],
     });
 

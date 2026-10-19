@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@buybuild/ui/Button';
 import type { SessionResponse } from '@buybuild/contracts/types';
 import type { SessionRole } from '../../../lib/sessionStore';
-import { checkOtpAllowance, retryPhoneOtp, sendPhoneOtp, verifyPhoneOtp } from '../otp-auth.client';
+import { checkOtpAllowance, retryPhoneOtp, sendPhoneOtp, verifyPhoneOtp } from '../otp-auth.api';
 import type { UserProfile } from '../types';
 import { OtpInput } from './OtpInput';
 

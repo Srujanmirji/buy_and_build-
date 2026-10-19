@@ -7,6 +7,11 @@
   --marketplace-muted: #526575;
   --marketplace-orange: #ff5a00;
   --marketplace-orange-hover: #e64f00;
+  /* Orange text over a photograph. The brand orange measures 2.81:1 over the
+     hero image at its worst point — under the 3:1 minimum for large text —
+     and cannot reach it without washing the photo out. This shade is 3.44:1
+     on the same pixels and reads as the same orange. */
+  --marketplace-orange-on-photo: #e64f00;
   --marketplace-orange-text: #b83d00;
   --marketplace-peach: #fff0e7;
   --marketplace-border: #e5e9ed;
@@ -15,6 +20,17 @@
   --marketplace-dark-muted: #cfdae2;
   --marketplace-dark-border: #385363;
   --marketplace-shadow: 0 12px 36px rgb(10 41 54 / 7%);
+  /* A floating surface reads as thick by stacking three things: light on its
+     top edge, a tight contact shadow (it rests on something), and a wide soft
+     one (how far above the page it floats). One faint blur says none of it. */
+  --marketplace-shadow-floating:
+    inset 0 1px 0 rgb(255 255 255 / 90%),
+    0 1px 2px rgb(10 41 54 / 6%),
+    0 20px 48px -12px rgb(10 41 54 / 18%);
+  /* Fast out of the gate, long gentle settle, no overshoot — the curve iOS
+     uses for sheets. Critically damped: nothing here was thrown, so nothing
+     should bounce. */
+  --marketplace-ease-settle: cubic-bezier(0.32, 0.72, 0, 1);
   --marketplace-card-shadow: 0 2px 8px rgb(10 41 54 / 3%);
   --marketplace-card-hover: 0 6px 18px rgb(10 41 54 / 7%);
   --marketplace-font: 'Inter', system-ui, sans-serif;
@@ -148,7 +164,9 @@
   font-weight: 700;
   line-height: 1.4;
   text-decoration: none;
-  transition: background-color 160ms;
+  transition:
+    background-color 160ms,
+    transform 220ms var(--marketplace-ease-settle);
 }
 .marketplace-button:hover {
   background: var(--marketplace-orange-hover);
@@ -218,19 +236,26 @@
   margin-top: 1rem;
   font-size: var(--marketplace-display);
   font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.04em;
+  line-height: 1.02;
+  /* Large type wants negative tracking, but -0.04em packed the letters of
+     "Build better." into each other. -0.03em is tight and still legible. */
+  letter-spacing: -0.03em;
   text-wrap: initial;
 }
+/* No box behind the accent line. A white rectangle under one line read as a
+   rendering fault cutting into the picture; contrast comes from the shade
+   instead — see --marketplace-orange-on-photo. */
 .marketplace-hero h1 span {
-  background: var(--marketplace-white);
-  color: var(--marketplace-orange);
+  color: var(--marketplace-orange-on-photo);
 }
 .marketplace-hero-description {
   max-width: 26rem;
   margin-top: 1.25rem;
   color: var(--marketplace-ink);
   font-size: var(--marketplace-body);
+  /* Body copy gets the looser leading the display line does not. */
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 .marketplace-search-wrap {
   position: relative;
@@ -241,13 +266,31 @@
   background: var(--marketplace-white);
   border: 1px solid var(--marketplace-border);
   border-radius: var(--marketplace-radius-panel);
-  box-shadow: var(--marketplace-shadow);
+  box-shadow: var(--marketplace-shadow-floating);
 }
 .marketplace-search-tabs {
+  /* One value for the strip's padding and the indicator's starting point, so a
+     breakpoint cannot move one without the other. */
+  --tabs-inset: 0.5rem;
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   border-bottom: 1px solid var(--marketplace-border);
-  padding-inline: 0.5rem;
+  padding-inline: var(--tabs-inset);
+}
+/* Exactly one tab wide, so moving it by its own width lands on the next tab;
+   the bar is drawn inset inside that width, where the old underline sat. */
+.marketplace-search-tabs::after {
+  position: absolute;
+  bottom: -1px;
+  left: var(--tabs-inset);
+  width: calc((100% - 2 * var(--tabs-inset)) / 3);
+  height: 3px;
+  content: '';
+  background: linear-gradient(var(--marketplace-orange), var(--marketplace-orange)) center /
+    calc(100% - 1rem) 100% no-repeat;
+  transform: translateX(calc(var(--active-tab, 0) * 100%));
+  transition: transform 300ms var(--marketplace-ease-settle);
 }
 .marketplace-search-tabs button {
   position: relative;
@@ -260,6 +303,7 @@
   color: var(--marketplace-muted);
   font-size: var(--marketplace-small);
   font-weight: 600;
+  transition: color 160ms;
 }
 .marketplace-search-tabs button svg {
   display: none;
@@ -267,14 +311,7 @@
 .marketplace-search-tabs button[aria-selected='true'] {
   color: var(--marketplace-orange-text);
 }
-.marketplace-search-tabs button[aria-selected='true']::after {
-  position: absolute;
-  bottom: 0;
-  inset-inline: 0.5rem;
-  height: 3px;
-  content: '';
-  background: var(--marketplace-orange);
-}
+
 .marketplace-search-fields {
   display: grid;
   gap: 0.75rem;
@@ -510,10 +547,20 @@
   overflow-wrap: anywhere;
 }
 .discovery-card-body h3 a {
+  position: relative;
   display: block;
-  min-height: 2.75rem;
   color: var(--marketplace-ink);
   text-decoration: none;
+}
+/* A 44px tap target that takes no room in the card. Making the link itself
+   44px tall did the same for a finger but left an empty line under every
+   one-line title. This layer reaches into the body padding above and the
+   space below instead, and the place it reaches over goes to the same page. */
+.discovery-card-body h3 a::after {
+  position: absolute;
+  inset: calc((100% - 2.75rem) / 2) 0;
+  min-height: 2.75rem;
+  content: '';
 }
 .discovery-card-body h3 a:hover {
   text-decoration: underline;
@@ -891,10 +938,17 @@
   display: flex;
   align-items: center;
 }
+/* The arrow keeps a full 44px tap target, but the extra width grows into the
+   gap after it rather than back over the word — a negative margin on both
+   sides pressed the arrow against the "s" of Properties. */
 .marketplace-properties-nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
   min-height: 2.75rem;
   min-width: 2.75rem;
-  margin-inline: -0.5rem;
+  padding-left: 0.25rem;
+  margin-right: -1rem;
 }
 .marketplace-header-actions {
   display: flex;
@@ -1090,9 +1144,9 @@
     --marketplace-gutter: 1.5rem;
   }
   .marketplace-search-tabs {
+    --tabs-inset: 1rem;
     display: flex;
     max-width: 40rem;
-    padding-inline: 1rem;
   }
   .marketplace-search-tabs button {
     flex: 1;
@@ -1158,8 +1212,32 @@
     padding-block: 4rem 7.5rem;
   }
   .marketplace-hero-art {
-    object-position: right 28%;
+    /* The whole photograph, never a crop of it. Stretched to the window's
+       width, a 3:2 photo in a ~475px hero lost a third of its height: the
+       roof met the header and the house looked zoomed in. Sized to the hero's
+       height at its own shape instead, it shows the whole house, sits on the
+       right, and is never enlarged — the hero is far shorter than the photo's
+       1024px. */
+    left: auto;
+    right: 0;
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    aspect-ratio: 1536 / 1024;
+    object-position: right bottom;
+    /* Its left edge melts into the page behind the headline, and its bottom
+       edge into the page beside the search panel, so no hard corner of
+       photograph pokes out where the panel overlaps it. */
+    -webkit-mask-image:
+      linear-gradient(to right, transparent, #000 30%),
+      linear-gradient(to top, transparent, #000 22%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to right, transparent, #000 30%),
+      linear-gradient(to top, transparent, #000 22%);
+    mask-composite: intersect;
   }
+
   .marketplace-search-wrap {
     margin-top: -5.5rem;
   }
@@ -1221,5 +1299,73 @@
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Service categories reuse the explore card inside the discovery grid. The
+   list items stretch so every tile in a row is the same height. */
+ul.discovery-grid > li {
+  display: flex;
+  min-width: 0;
+}
+ul.discovery-grid > li > .marketplace-category-card {
+  flex: 1;
+}
+
+/* A stand-in listing says so, quietly: enough that nobody mistakes it for a
+   property they can enquire about, not so loud the row stops looking real. */
+.discovery-sample-note {
+  margin-top: 0.5rem;
+  color: var(--marketplace-muted);
+  font-size: var(--marketplace-caption);
+  font-weight: 600;
+}
+
+/* ── Press feedback ────────────────────────────────────────────────────────
+   On the press, not the release: the thing pushes in the instant a finger
+   lands, so a tap feels like touching it rather than asking it. Hover alone
+   never showed on a phone. The release eases back on the settle curve; the
+   press itself is near-instant. Bigger surfaces push in less. */
+.bnb-home .marketplace-search-tabs button,
+.bnb-home .marketplace-search-location button,
+.bnb-home .marketplace-search-tags a,
+.bnb-home .marketplace-category-card,
+.bnb-home .discovery-card {
+  transition-property: transform, color, background-color, border-color, box-shadow;
+  transition-duration: 220ms;
+  transition-timing-function: var(--marketplace-ease-settle);
+}
+.bnb-home .marketplace-button:active,
+.bnb-home .marketplace-search-tabs button:active,
+.bnb-home .marketplace-search-location button:active,
+.bnb-home .marketplace-search-tags a:active {
+  transform: scale(0.97);
+  transition-duration: 60ms;
+}
+.bnb-home .marketplace-category-card:active,
+.bnb-home .discovery-card:active {
+  transform: scale(0.985);
+  transition-duration: 60ms;
+}
+
+/* The arrow leans toward where Search takes you. An extra on hover and press;
+   the arrow itself is always there, so nothing depends on seeing it move. */
+.bnb-home .marketplace-search-fields .marketplace-button svg {
+  transition: transform 220ms var(--marketplace-ease-settle);
+}
+.bnb-home .marketplace-search-fields .marketplace-button:hover svg,
+.bnb-home .marketplace-search-fields .marketplace-button:active svg {
+  transform: translateX(3px);
+}
+
+/* More contrast, asked for: solid edges instead of shadows doing the work. */
+@media (prefers-contrast: more) {
+  .marketplace-search-panel {
+    border-color: var(--marketplace-ink);
+    box-shadow: none;
+  }
+  .marketplace-search-input > div,
+  .marketplace-search-location button {
+    border-color: var(--marketplace-ink);
   }
 }

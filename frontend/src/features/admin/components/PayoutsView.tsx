@@ -5,7 +5,7 @@ import {
   fetchPayoutsDue,
   fetchSellerBalances,
   savePayoutHoldDays,
-} from '../admin.client';
+} from '../admin.api';
 import { formatINR } from '../../../lib/formatters';
 
 /**

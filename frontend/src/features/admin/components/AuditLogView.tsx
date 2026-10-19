@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { AuditEntry } from '@buybuild/contracts/types';
-import { fetchAuditLog } from '../admin.client';
+import { fetchAuditLog } from '../admin.api';
 
 /**
  * What admins have actually done.

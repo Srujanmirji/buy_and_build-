@@ -1,7 +1,13 @@
 import { Link } from 'react-router';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
-import { formatArea, formatPropertyPrice } from '../../../lib/formatters';
+import {
+  EMI_ASSUMED_ANNUAL_RATE_PERCENT,
+  EMI_ASSUMED_YEARS,
+  availabilityLabel,
+  estimateEmi,
+} from '../../../lib/emi';
+import { formatArea, formatINR, formatPropertyPrice } from '../../../lib/formatters';
 import { RevealContactCard } from '../../shared/RevealContactCard';
 import { ReportListing } from './ReportListing';
 
@@ -19,7 +25,15 @@ interface PublicListingDetailProps {
 }
 
 export function PublicListingDetail({ listing }: PublicListingDetailProps) {
-  const pricePaise = listing.purpose === 'sale' ? listing.salePricePaise : listing.monthlyRentPaise;
+  const isSale = listing.purpose === 'sale';
+  const pricePaise = isSale ? listing.salePricePaise : listing.monthlyRentPaise;
+  const closedWord = isSale ? 'sold' : 'rented';
+  const perSqft =
+    isSale && pricePaise && listing.builtUpAreaSqft
+      ? Math.round(pricePaise / 100 / listing.builtUpAreaSqft)
+      : null;
+  const emi = isSale ? estimateEmi(pricePaise, listing.propertyType) : null;
+  const available = isSale ? null : availabilityLabel(listing.availableFrom);
 
   return (
     <div className="bg-surface min-h-screen" data-testid="property-detail-page">
@@ -42,6 +56,23 @@ export function PublicListingDetail({ listing }: PublicListingDetailProps) {
           )}
         </div>
 
+        {/* A listing the poster has closed keeps its page — people have shared
+            this URL and search engines have indexed it — but it says plainly
+            that the property is gone, and offers no contact to chase. */}
+        {!listing.isAvailable && (
+          <p
+            role="status"
+            className="mt-6 rounded-2xl border border-outline-variant bg-surface-container px-5 py-4 text-sm font-bold text-on-surface"
+          >
+            This property has been {closedWord}. It is no longer listed, and the owner is not
+            taking enquiries.{' '}
+            <Link to="/properties" className="underline">
+              See what else is available
+            </Link>
+            .
+          </p>
+        )}
+
         <div className="flex flex-wrap items-start justify-between gap-4 mt-6">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -52,7 +83,12 @@ export function PublicListingDetail({ listing }: PublicListingDetailProps) {
                 {listing.purpose === 'sale' ? 'For sale' : 'For rent'}
               </span>
               {listing.isVerified && (
-                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                <span
+                  className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800"
+                  // A badge that does not say what it checked is decoration.
+                  // Our team cannot grant this without opening a document.
+                  title="Our team has seen a document showing who owns this property"
+                >
                   Verified
                 </span>
               )}
@@ -60,6 +96,11 @@ export function PublicListingDetail({ listing }: PublicListingDetailProps) {
             <h1 className="font-heading font-black text-2xl sm:text-3xl text-on-surface mt-2">
               {listing.title}
             </h1>
+            {listing.isVerified && (
+              <p className="text-xs font-bold text-emerald-900 mt-1.5">
+                Ownership checked: our team has seen a document showing who owns this property.
+              </p>
+            )}
             <p className="text-sm text-on-surface-variant font-semibold mt-1">
               📍 {listing.localityPublic}, {listing.city}, {listing.state}
               {listing.pincode ? ` — ${listing.pincode}` : ''}
@@ -80,9 +121,53 @@ export function PublicListingDetail({ listing }: PublicListingDetailProps) {
           <Fact label="Bedrooms" value={listing.bedrooms === null ? '—' : `${listing.bedrooms}`} />
           <Fact
             label="Bathrooms"
-            value={listing.bathrooms === null ? '—' : `${listing.bathrooms}`}
+            value={listing.bathrooms == null ? '—' : `${listing.bathrooms}`}
           />
         </dl>
+
+        {/* What it costs, in the terms each kind of reader thinks in: a buyer
+            in rate and monthly outgoings, a tenant in move-in money and dates.
+            Only what the poster gave; nothing is filled in. */}
+        {isSale ? (
+          (perSqft !== null || emi) && (
+            <section aria-labelledby="listing-costs" className="mt-6">
+              <h2 id="listing-costs" className="font-heading font-black text-base text-on-surface">
+                What it costs
+              </h2>
+              <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3">
+                {perSqft !== null && (
+                  <Fact label="Price per sq ft" value={`₹${perSqft.toLocaleString('en-IN')}`} />
+                )}
+                {emi && <Fact label="Estimated EMI" value={`${formatINR(emi.emiPaise)}/month`} />}
+              </dl>
+              {emi && (
+                <p className="text-xs text-on-surface-variant font-semibold mt-2 max-w-prose">
+                  An estimate, not a loan offer: a {formatPropertyPrice(emi.loanPaise)} loan —{' '}
+                  {Math.round(emi.loanToValue * 100)}% of the price, the most the RBI lets a bank
+                  lend on a home at this price — at {EMI_ASSUMED_ANNUAL_RATE_PERCENT}% a year over{' '}
+                  {EMI_ASSUMED_YEARS} years. Your lender’s rate decides the real figure.
+                </p>
+              )}
+            </section>
+          )
+        ) : (
+          (listing.securityDepositPaise || listing.maintenancePaise || available) && (
+            <section aria-labelledby="listing-costs" className="mt-6">
+              <h2 id="listing-costs" className="font-heading font-black text-base text-on-surface">
+                Moving in
+              </h2>
+              <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3">
+                {listing.securityDepositPaise ? (
+                  <Fact label="Deposit" value={formatPropertyPrice(listing.securityDepositPaise)} />
+                ) : null}
+                {listing.maintenancePaise ? (
+                  <Fact label="Maintenance" value={`${formatINR(listing.maintenancePaise)}/month`} />
+                ) : null}
+                {available && <Fact label="Available" value={available} />}
+              </dl>
+            </section>
+          )
+        )}
 
         {listing.description && (
           <Card padding="none" className="p-5 mt-6">
@@ -93,12 +178,14 @@ export function PublicListingDetail({ listing }: PublicListingDetailProps) {
           </Card>
         )}
 
-        <RevealContactCard
-          subjectType="listing"
-          subjectCode={listing.listingCode}
-          redirectTo={`/properties/${listing.listingCode}#contact`}
-          heading="Contact the seller"
-        />
+        {listing.isAvailable && (
+          <RevealContactCard
+            subjectType="listing"
+            subjectCode={listing.listingCode}
+            redirectTo={`/properties/${listing.listingCode}#contact`}
+            heading="Contact the seller"
+          />
+        )}
 
         <ReportListing listingCode={listing.listingCode} />
       </div>

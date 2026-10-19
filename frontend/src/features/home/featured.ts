@@ -1,5 +1,5 @@
-import type { PublicListing, PublicProvider, Sku } from '@buybuild/contracts/types';
-import type { FeaturedMaterial, FeaturedProperty, FeaturedService } from './types';
+import type { PublicListing, Sku } from '@buybuild/contracts/types';
+import type { FeaturedMaterial, FeaturedProperty } from './types';
 
 /**
  * What the homepage shows, taken from what is actually on the platform.
@@ -49,37 +49,10 @@ export function toFeaturedProperty(listing: PublicListing): FeaturedProperty {
     areaSqft: listing.builtUpAreaSqft ?? null,
     propertyType: listing.purpose === 'rent' ? 'Rent' : 'Buy',
     isVerified: listing.isVerified,
-    // Locked until the person asks and the server agrees to spend one of their
-    // monthly reveals. `id` is the listing code because that is what the reveal
-    // endpoint is addressed by.
-    contactState: { status: 'locked' },
-    ownerName: listing.isVerified ? 'Verified lister' : 'Property lister',
     imageUrl: listing.coverImageUrl ?? undefined,
-  };
-}
-
-/** "contractors" is a database enum, not something to show a person. */
-const CATEGORY_LABEL: Record<PublicProvider['category'], string> = {
-  architects: 'Architect',
-  plumbers: 'Plumber',
-  electricians: 'Electrician',
-  contractors: 'Contractor',
-};
-
-export function toFeaturedService(provider: PublicProvider): FeaturedService {
-  return {
-    id: provider.listingCode,
-    name: provider.businessName,
-    category: CATEGORY_LABEL[provider.category],
-    locality: provider.locality,
-    city: provider.city,
-    // The card divides sum by count to get an average, so a provider nobody has
-    // rated must report zero of both and be rendered as unrated, not 0.0 stars.
-    ratingSum: (provider.averageRating ?? 0) * provider.ratingCount,
-    ratingCount: provider.ratingCount,
-    experienceYears: provider.experienceYears,
-    isVerified: provider.isVerified,
-    contactState: { status: 'locked' },
-    ownerName: provider.businessName,
+    badge: listing.purpose === 'rent' ? 'For rent' : 'For sale',
+    // Contact is on the listing's own page, behind sign-in and the monthly
+    // allowance — not on a card in a carousel.
+    href: `/properties/${encodeURIComponent(listing.listingCode)}`,
   };
 }
