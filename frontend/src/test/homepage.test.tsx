@@ -89,13 +89,15 @@ describe('Task 04 — Homepage & Discovery Hub', () => {
     expect(screen.queryByRole('button', { name: 'Reveal Contact Number' })).not.toBeInTheDocument();
     expect(container.textContent).not.toMatch(/\+91\s?9\d{4}\s?\d{5}/);
   });
-  it('verifies document title is updated on homepage mount', async () => {
-    render(<App />);
-    // The title is set by an effect, so waiting for it is what the browser does
-    // too — asserting synchronously only passed while nothing else set a title.
-    await waitFor(() => expect(document.title).toBe("Buy N Build — India's 3-in-1 Marketplace"));
-  });
+  it('writes its title and description on the server, not after load', async () => {
+    // The title used to be set by an effect once the page had loaded, so the
+    // HTML a crawler or a link preview read said only "Buy N Build".
+    const { meta } = await import('../features/home/HomePage');
+    const tags = meta({} as never) as Array<{ title?: string; name?: string; content?: string }>;
 
+    expect(tags.find((tag) => tag.title)?.title).toBe("Buy N Build — India's 3-in-1 Marketplace");
+    expect(tags.find((tag) => tag.name === 'description')?.content).toMatch(/marketplace/);
+  });
   it('contacts no third-party host while rendering the homepage', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     render(<App />);

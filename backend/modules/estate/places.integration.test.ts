@@ -182,3 +182,30 @@ test('a place page carries no seller detail', async () => {
     assert.equal(key in listing, false, `${key} must never reach a public page`);
   }
 });
+
+test('the sitemap lists published listings and the places that have pages, nothing that 404s', async () => {
+  const { places, post, estate, poster } = await setup();
+
+  for (let i = 0; i < 3; i += 1) await post({ localityPublic: 'Vidyanagar' });
+  const sold = await post({ localityPublic: 'Keshwapur' });
+  await estate.setAvailability(sold.id, poster, { isAvailable: false });
+  await post({ city: 'Belagavi', localityPublic: 'Tilakwadi' });
+
+  const sitemap = await places.sitemap();
+
+  // Four live listings; the sold one keeps its page but leaves the sitemap,
+  // since the sitemap is for pages worth a crawler's time.
+  assert.equal(sitemap.listings.length, 4);
+  assert.ok(!sitemap.listings.some((row) => row.listingCode === sold.listingCode));
+  assert.ok(sitemap.listings.every((row) => !Number.isNaN(Date.parse(row.updatedAt))));
+
+  // Hubballi and Vidyanagar have pages. Keshwapur (one listing, now sold),
+  // Belagavi and Tilakwadi (one each) do not, so they are not listed.
+  assert.deepEqual(
+    sitemap.places.map((row) => [row.citySlug, row.localitySlug]).sort(),
+    [
+      ['hubballi', null],
+      ['hubballi', 'vidyanagar'],
+    ],
+  );
+});

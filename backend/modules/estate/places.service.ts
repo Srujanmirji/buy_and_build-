@@ -1,4 +1,4 @@
-import type { PlaceSummary, PlaceSummaryLink } from '@buybuild/contracts/types';
+import type { PlaceSummary, PlaceSummaryLink, Sitemap } from '@buybuild/contracts/types';
 
 import { NotFoundError } from '../../src/http/app-error.js';
 import { toPublicListing } from './estate.service.js';
@@ -6,8 +6,16 @@ import type { PlacesRepository } from './places.repository.js';
 
 type Repository = Pick<
   PlacesRepository,
-  'listCities' | 'listListings' | 'listLocalities' | 'summarise'
+  | 'listCities'
+  | 'listListings'
+  | 'listLocalities'
+  | 'listSitemapListings'
+  | 'listSitemapPlaces'
+  | 'summarise'
 >;
+
+/** Leaves room in one 50,000-URL sitemap file for places and static pages. */
+const SITEMAP_LISTING_LIMIT = 45_000;
 
 /**
  * How many live listings a place needs before it gets a page.
@@ -35,6 +43,38 @@ const LISTINGS_ON_PAGE = 24;
  */
 export class PlacesService {
   constructor(private readonly repository: Repository) {}
+
+  /**
+   * What the website's sitemap lists: the URLs a crawler should know about,
+   * and when each last changed. Nothing here is a page that answers 404.
+   */
+  async sitemap(): Promise<Sitemap> {
+    const [listingRows, places] = await Promise.all([
+      this.repository.listSitemapListings(SITEMAP_LISTING_LIMIT),
+      this.repository.listSitemapPlaces(MIN_LISTINGS_FOR_PAGE),
+    ]);
+
+    const iso = (value: Date | string) => new Date(value).toISOString();
+
+    return {
+      listings: listingRows.map((row) => ({
+        listingCode: row.listingCode,
+        updatedAt: iso(row.updatedAt),
+      })),
+      places: [
+        ...places.cities.map((row) => ({
+          citySlug: row.citySlug,
+          localitySlug: null,
+          updatedAt: iso(row.updatedAt),
+        })),
+        ...places.localities.map((row) => ({
+          citySlug: row.citySlug,
+          localitySlug: row.localitySlug,
+          updatedAt: iso(row.updatedAt),
+        })),
+      ],
+    };
+  }
 
   async cities(): Promise<PlaceSummaryLink[]> {
     return this.repository.listCities(MIN_LISTINGS_FOR_PAGE);

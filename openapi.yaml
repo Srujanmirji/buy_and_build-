@@ -758,6 +758,24 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/listings/sitemap:
+    get:
+      tags:
+        - Listings
+      operationId: getSitemap
+      summary: Every public listing and place page, for the website's sitemap
+      description: >-
+        Published listings, and the cities and localities with enough live
+        listings to have a page — the same threshold the pages use, so nothing
+        here answers 404.
+      responses:
+        '200':
+          description: The URLs, and when each last changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sitemap'
+
   /v1/listings/places:
     get:
       tags:
@@ -3842,6 +3860,31 @@ components:
       properties:
         listingCode: { type: string }
         isVerified: { type: boolean }
+
+    Sitemap:
+      type: object
+      additionalProperties: false
+      required: [listings, places]
+      properties:
+        listings:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [listingCode, updatedAt]
+            properties:
+              listingCode: { type: string }
+              updatedAt: { type: string, format: date-time }
+        places:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [citySlug, localitySlug, updatedAt]
+            properties:
+              citySlug: { type: string }
+              localitySlug: { type: string, nullable: true, description: Null for a city page. }
+              updatedAt: { type: string, format: date-time }
 
     PlaceSummaryLink:
       type: object

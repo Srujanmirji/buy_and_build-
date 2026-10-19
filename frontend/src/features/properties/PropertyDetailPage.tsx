@@ -2,6 +2,7 @@ import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { RouteErrorBoundary } from '../../app/RouteErrorBoundary';
 import { PUBLIC_PAGE_CACHE } from '../../lib/publicPageCache';
+import { breadcrumbs } from '../../seo/breadcrumbs';
 import { formatArea, formatPropertyPrice } from '../../lib/formatters';
 import { fetchPublicListing } from './listings.search';
 import { PublicListingDetail } from './components/PublicListingDetail';
@@ -95,6 +96,11 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
       ? [{ property: 'og:image', content: new URL(listing.coverImageUrl, canonicalUrl).toString() }]
       : []),
     { name: 'twitter:card', content: listing.coverImageUrl ? 'summary_large_image' : 'summary' },
+    breadcrumbs([
+      { name: 'Buy N Build', url: `${new URL(canonicalUrl).origin}/` },
+      { name: 'Properties', url: `${new URL(canonicalUrl).origin}/properties` },
+      { name: listing.title, url: canonicalUrl },
+    ]),
   ];
 };
 

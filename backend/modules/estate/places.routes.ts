@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { NotFoundError } from '../../src/http/app-error.js';
 import type { PlacesService } from './places.service.js';
 
-type Places = Pick<PlacesService, 'cities' | 'city' | 'locality'>;
+type Places = Pick<PlacesService, 'cities' | 'city' | 'locality' | 'sitemap'>;
 
 /** What places.repository.ts produces. Anything else is not a place. */
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -22,6 +22,11 @@ function slugParam(value: string | undefined): string {
  */
 export function createPlacesRouter(places: Places): Router {
   const router = Router();
+
+  /** For the website's /sitemap.xml. Public, like everything it lists. */
+  router.get('/sitemap', async (_request, response) => {
+    response.status(200).json(await places.sitemap());
+  });
 
   router.get('/places', async (_request, response) => {
     response.status(200).json(await places.cities());

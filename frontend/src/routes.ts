@@ -9,6 +9,10 @@ import { type RouteConfig, index, layout, route } from '@react-router/dev/routes
  * browser, so they render nothing until hydration — see RequireAuthLayout.
  */
 export default [
+  // Resource routes: a file each, outside the shell, no page around them.
+  route('robots.txt', 'seo/robots.ts'),
+  route('sitemap.xml', 'seo/sitemap.ts'),
+
   layout('app/AppShell.tsx', [
     index('features/home/HomePage.tsx'),
 

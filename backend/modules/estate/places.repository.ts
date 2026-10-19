@@ -112,4 +112,47 @@ export class PlacesRepository {
       .orderBy(desc(listings.publishedAt))
       .limit(limit);
   }
+
+  // ── The sitemap ──────────────────────────────────────────────────────────
+
+  /**
+   * Every published listing's code and when it last changed.
+   *
+   * ponytail: one sitemap file holds 50,000 URLs. Past ~45,000 listings this
+   * needs to become a sitemap index of several files.
+   */
+  async listSitemapListings(limit: number) {
+    return this.database
+      .select({ listingCode: listings.listingCode, updatedAt: listings.updatedAt })
+      .from(listings)
+      .where(IS_LIVE)
+      .orderBy(desc(listings.updatedAt))
+      .limit(limit);
+  }
+
+  /**
+   * Every city and locality with a page, and when one of its listings last
+   * changed — the same threshold the pages themselves use, so the sitemap
+   * never lists a URL that answers 404.
+   */
+  async listSitemapPlaces(minimumListings: number) {
+    const lastChange = sql<Date>`max(${listings.updatedAt})`;
+
+    const [cities, localities] = await Promise.all([
+      this.database
+        .select({ citySlug: CITY_SLUG, updatedAt: lastChange })
+        .from(listings)
+        .where(and(IS_LIVE, sql`${CITY_SLUG} <> ''`))
+        .groupBy(CITY_SLUG)
+        .having(sql`count(*) >= ${minimumListings}`),
+      this.database
+        .select({ citySlug: CITY_SLUG, localitySlug: LOCALITY_SLUG, updatedAt: lastChange })
+        .from(listings)
+        .where(and(IS_LIVE, sql`${CITY_SLUG} <> ''`, sql`${LOCALITY_SLUG} <> ''`))
+        .groupBy(CITY_SLUG, LOCALITY_SLUG)
+        .having(sql`count(*) >= ${minimumListings}`),
+    ]);
+
+    return { cities, localities };
+  }
 }

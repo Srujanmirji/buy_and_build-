@@ -4,6 +4,7 @@ import type { PlaceSummary } from '@buybuild/contracts/types';
 import { RouteErrorBoundary } from '../../app/RouteErrorBoundary';
 import { formatINR } from '../../lib/formatters';
 import { PUBLIC_PAGE_CACHE } from '../../lib/publicPageCache';
+import { breadcrumbs } from '../../seo/breadcrumbs';
 import { PropertyCard } from './components/PropertyCard';
 import { fetchPlace } from './places.api';
 
@@ -76,6 +77,15 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
     { property: 'og:title', content: title },
     { property: 'og:description', content: description },
     { property: 'og:url', content: canonicalUrl },
+    breadcrumbs([
+      { name: 'Buy N Build', url: `${new URL(canonicalUrl).origin}/` },
+      { name: 'Property by city', url: `${new URL(canonicalUrl).origin}/properties/in` },
+      {
+        name: place.city,
+        url: `${new URL(canonicalUrl).origin}/properties/in/${place.citySlug}`,
+      },
+      ...(place.locality ? [{ name: place.locality, url: canonicalUrl }] : []),
+    ]),
   ];
 };
 

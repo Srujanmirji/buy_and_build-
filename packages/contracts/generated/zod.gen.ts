@@ -455,6 +455,18 @@ export const zListingVerificationResult = z.object({
     isVerified: z.boolean()
 });
 
+export const zSitemap = z.object({
+    listings: z.array(z.object({
+        listingCode: z.string(),
+        updatedAt: z.iso.datetime()
+    })),
+    places: z.array(z.object({
+        citySlug: z.string(),
+        localitySlug: z.string().nullable(),
+        updatedAt: z.iso.datetime()
+    }))
+});
+
 export const zPlaceSummaryLink = z.object({
     name: z.string(),
     slug: z.string(),
@@ -1638,6 +1650,11 @@ export const zSetListingVerificationPath = z.object({
  * The listing's standing.
  */
 export const zSetListingVerificationResponse = zListingVerificationResult;
+
+/**
+ * The URLs, and when each last changed.
+ */
+export const zGetSitemapResponse = zSitemap;
 
 /**
  * The cities.

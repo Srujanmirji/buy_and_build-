@@ -77,6 +77,25 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/properties/PROP-0
 404, not 200 and not a redirect to `/properties`. A dead listing that answers 200
 is a soft 404, and a redirect tells a crawler the listing moved to the list.
 
+## What crawlers are given
+
+- **`/robots.txt`** (`src/seo/robots.ts`) opens the public site, closes
+  private screens and the filtered `/properties?...` search, and points at
+  the sitemap.
+- **`/sitemap.xml`** (`src/seo/sitemap.ts`) is generated from
+  `GET /v1/listings/sitemap`: static pages, every published listing, and every
+  place page that meets the same three-listing threshold the pages use — so
+  nothing in it answers 404. If the API is down it answers 503, not an empty
+  file. One file holds 50,000 URLs; past ~45,000 listings it needs to become a
+  sitemap index.
+- **Breadcrumbs** (`src/seo/breadcrumbs.ts`) on listing and place pages, as
+  `application/ld+json` through React Router's `meta`. React Router escapes
+  `<`, `>` and `&` inside it, and a data block is never executed, so the script
+  policy does not apply to it.
+- `RealEstateListing` markup is deliberately absent: no search engine shows
+  anything for it, and schema.org does not define price or address on it, so
+  it would be markup with nothing to gain and errors to show.
+
 ## Two things worth knowing
 
 **`*.client.ts` is a reserved name now.** Framework mode strips any module named
@@ -91,10 +110,6 @@ the file had no way to allow a nonce.
 
 ## Not done here
 
-- **schema.org `RealEstateListing` / `BreadcrumbList`.** JSON-LD is a `<script>`,
-  so it needs the request's nonce to reach a component. Worth doing with the
-  sitemap, as one SEO piece.
-- **A sitemap generated from the database**, and a `robots.txt` that points at it.
 - **Purging a listing's cached page when it changes.** It expires in ten minutes
   (`publicPageCache.ts`); a seller editing a listing waits that long to see it
   from a cold cache.

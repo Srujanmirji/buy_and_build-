@@ -363,6 +363,21 @@ export type ListingVerificationResult = {
     isVerified: boolean;
 };
 
+export type Sitemap = {
+    listings: Array<{
+        listingCode: string;
+        updatedAt: string;
+    }>;
+    places: Array<{
+        citySlug: string;
+        /**
+         * Null for a city page.
+         */
+        localitySlug: string | null;
+        updatedAt: string;
+    }>;
+};
+
 export type PlaceSummaryLink = {
     name: string;
     slug: string;
@@ -2146,6 +2161,22 @@ export type SetListingVerificationResponses = {
 };
 
 export type SetListingVerificationResponse = SetListingVerificationResponses[keyof SetListingVerificationResponses];
+
+export type GetSitemapData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/listings/sitemap';
+};
+
+export type GetSitemapResponses = {
+    /**
+     * The URLs, and when each last changed.
+     */
+    200: Sitemap;
+};
+
+export type GetSitemapResponse = GetSitemapResponses[keyof GetSitemapResponses];
 
 export type ListPlacesData = {
     body?: never;

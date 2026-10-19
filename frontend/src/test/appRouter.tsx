@@ -28,7 +28,7 @@ function WithLoaderData({ Component }: { Component: ComponentType<{ loaderData?:
 // Only where routes.ts points: a wider glob would pull in the test files
 // themselves and register every suite inside whichever one imported this.
 const modules = import.meta.glob(
-  ['../app/**/*.{ts,tsx}', '../features/**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}'],
+  ['../app/**/*.{ts,tsx}', '../features/**/*.{ts,tsx}', '../seo/**/*.ts', '!../**/*.test.{ts,tsx}'],
   { eager: true },
 ) as Record<
   string,
