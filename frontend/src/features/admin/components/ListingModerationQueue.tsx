@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Listing } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
-import { fetchModerationQueue, moderateListing } from '../../listings/listings.client';
+import { ListingVerification } from './ListingVerification';
+import { fetchModerationQueue, moderateListing } from '../../listings/listings.api';
 import { PAISE_PER_POINT } from '../../referral/types';
 import { formatINR } from '../../../lib/formatters';
 
@@ -174,6 +175,8 @@ export function ListingModerationQueue() {
                     {price ? formatINR(price) : 'No price given'} · submitted{' '}
                     {new Date(item.createdAt).toLocaleDateString('en-IN')}
                   </p>
+
+                  <ListingVerification listingId={item.id} isVerified={item.isVerified} />
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">

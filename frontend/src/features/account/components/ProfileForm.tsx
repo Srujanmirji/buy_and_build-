@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { UpdateProfileRequest, UserProfile } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
 import { Button } from '@buybuild/ui/Button';
-import { fetchProfile, updateProfile } from '../profile.client';
+import { fetchProfile, updateProfile } from '../profile.api';
 
 /**
  * Where a signed-in user edits their own details.

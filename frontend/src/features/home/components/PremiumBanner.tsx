@@ -1,13 +1,18 @@
 import { Link } from 'react-router';
-import { usePremium } from '../../../lib/premium.client';
-import { formatINR } from '../../../lib/formatters';
+import { usePremium } from '../../../lib/premium.api';
 import { MarketplaceIcon } from './MarketplaceIcon';
 
+/**
+ * What Premium is, without what it costs.
+ *
+ * The membership price is not confirmed yet, so no price is shown — not the
+ * monthly figure, and not the free-months offer, which only means something
+ * with a price after it. The admin settings still hold the price for the day
+ * it is decided; this banner says nothing about it until then.
+ */
 export function PremiumBanner() {
   const premium = usePremium();
-  if (premium === null || !premium.isEnabled || premium.pricePaise === null) return null;
-  const priceLabel = `${formatINR(premium.pricePaise)}/month`;
-  const hasFreeMonths = (premium.freeTrialMonths ?? 0) > 0;
+  if (premium === null || !premium.isEnabled) return null;
   return (
     <div className="marketplace-container marketplace-premium-wrap">
       <section className="marketplace-premium" aria-labelledby="premium-heading">
@@ -19,7 +24,7 @@ export function PremiumBanner() {
               <br />
               on your construction journey.
             </h2>
-            <p>Explore membership and review the current offer in your account.</p>
+            <p>See what membership includes in your account.</p>
             <Link to="/account" className="marketplace-button">
               Get Premium
             </Link>
@@ -27,17 +32,13 @@ export function PremiumBanner() {
           <div className="marketplace-premium-benefits">
             <div>
               <MarketplaceIcon name="layers" />
-              <h3>Current membership</h3>
-              <p>{priceLabel}</p>
+              <h3>More contact numbers</h3>
+              <p>Free accounts see five a month. Premium lifts that limit.</p>
             </div>
             <div>
               <MarketplaceIcon name="check" />
-              <h3>{hasFreeMonths ? 'Introductory offer' : 'Plan details'}</h3>
-              <p>
-                {hasFreeMonths
-                  ? `First ${premium.freeTrialMonths} months free, then ${priceLabel}`
-                  : 'Review your offer in your account'}
-              </p>
+              <h3>Pricing</h3>
+              <p>The plan price is being finalised.</p>
             </div>
             <div>
               <MarketplaceIcon name="phone" />

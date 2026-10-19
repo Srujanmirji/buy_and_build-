@@ -2,9 +2,9 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('./support.client');
+vi.mock('./support.api');
 
-import { openSupportTicket } from './support.client';
+import { openSupportTicket } from './support.api';
 import { SupportPage } from './SupportPage';
 
 function fillAndSubmit() {

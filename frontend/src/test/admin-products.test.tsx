@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { ProductsView } from '../features/admin/components/ProductsView';
-import * as client from '../features/admin/admin.client';
+import * as client from '../features/admin/admin.api';
 
 const CATEGORIES = [
   { slug: 'cement', name: 'Cement & binders', sortOrder: 10, isActive: true },

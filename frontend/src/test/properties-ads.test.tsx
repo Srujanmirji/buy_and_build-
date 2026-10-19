@@ -25,7 +25,7 @@ const listing = (id: string, title: string) => ({
   purpose: 'sale' as const, propertyType: 'apartment' as const,
   localityPublic: 'Gokul Road', city: 'Hubballi', state: 'Karnataka', pincode: '580030',
   bedrooms: 3, bathrooms: 2, builtUpAreaSqft: 1450,
-  salePricePaise: 7500000000, monthlyRentPaise: null, isVerified: true,
+  salePricePaise: 7500000000, monthlyRentPaise: null, isVerified: true, isAvailable: true,
   coverImageUrl: null, publishedAt: '2026-08-17T12:00:00.000Z',
 });
 

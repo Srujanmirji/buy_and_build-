@@ -5,7 +5,7 @@ import { BrandLogo } from './BrandLogo';
 import { useSession } from '../lib/sessionStore';
 import { LocationPickerModal } from './LocationPickerModal';
 import { PropertiesMegaMenu } from './PropertiesMegaMenu';
-import { usePremium } from '../lib/premium.client';
+import { usePremium } from '../lib/premium.api';
 import { MarketplaceIcon } from '../features/home/components/MarketplaceIcon';
 
 export function Header() {

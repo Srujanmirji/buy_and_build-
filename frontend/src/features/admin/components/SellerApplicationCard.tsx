@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ApplicationDocument, SellerApplicationReview } from '@buybuild/contracts/types';
-import { fetchApplicationDocuments } from '../admin.client';
+import { fetchApplicationDocuments } from '../admin.api';
 
 /**
  * The scans behind this application, and the only way to open one.

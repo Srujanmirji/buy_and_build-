@@ -7,7 +7,7 @@ import {
   saveProduct,
   setGstForProducts,
   type ProductQuery,
-} from '../admin.client';
+} from '../admin.api';
 
 const PAGE_SIZE = 50;
 

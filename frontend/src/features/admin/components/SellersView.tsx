@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { AdminSeller } from '@buybuild/contracts/types';
-import { fetchSellers, setSellerCommission } from '../admin.client';
+import { fetchSellers, setSellerCommission } from '../admin.api';
 
 /**
  * Every seller, and whether each is actually trading.

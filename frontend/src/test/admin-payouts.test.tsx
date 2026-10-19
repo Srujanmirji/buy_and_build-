@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { PayoutsView } from '../features/admin/components/PayoutsView';
-import * as client from '../features/admin/admin.client';
+import * as client from '../features/admin/admin.api';
 
 const balance = (over: Record<string, unknown> = {}) => ({
   sellerId: 'seller-1',

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { revealContact } from '../../lib/reveals.client';
+import { revealContact } from '../../lib/reveals.api';
 import { useSession } from '../../lib/sessionStore';
 
 interface RevealContactCardProps {

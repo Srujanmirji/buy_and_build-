@@ -43,3 +43,6 @@ export function ErrorPage() {
 
   return <ErrorState kind={effectiveKind} />;
 }
+
+// Route module: the framework renders the default export for this path.
+export default ErrorPage;

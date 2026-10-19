@@ -282,6 +282,10 @@ export type SubmitListingRequest = {
 export type Listing = {
     id: string;
     listingCode: string;
+    /**
+     * Granted only after a reviewer has opened an ownership document — see PATCH /v1/listings/admin/{listingId}/verification.
+     */
+    isVerified: boolean;
     title: string;
     purpose: 'sale' | 'rent';
     propertyType: string;
@@ -295,6 +299,109 @@ export type Listing = {
     referralCode?: string | null;
     reviewerFeedback?: string | null;
     createdAt: string;
+};
+
+/**
+ * Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.
+ */
+export type UpdateListingRequest = {
+    title?: string;
+    description?: string;
+    propertyType?: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural';
+    localityPublic?: string;
+    city?: string;
+    state?: string;
+    pincode?: string;
+    salePricePaise?: number;
+    monthlyRentPaise?: number;
+    bedrooms?: number;
+    bathrooms?: number;
+    balconies?: number;
+    builtUpAreaSqft?: number;
+    carpetAreaSqft?: number;
+    plotAreaSqft?: number;
+    furnishing?: 'unfurnished' | 'semi_furnished' | 'fully_furnished';
+    propertyAgeYears?: number;
+    totalFloors?: number;
+    /**
+     * 0 is the ground floor; negative numbers are basements.
+     */
+    propertyFloor?: number;
+    facing?: 'north' | 'south' | 'east' | 'west' | 'north_east' | 'north_west' | 'south_east' | 'south_west';
+    parking?: 'none' | 'two_wheeler' | 'four_wheeler' | 'both';
+    amenities?: Array<string>;
+    /**
+     * Per month.
+     */
+    maintenancePaise?: number;
+    securityDepositPaise?: number;
+    isPriceNegotiable?: boolean;
+    availableFrom?: string;
+    possessionStatus?: 'ready' | 'under_construction';
+};
+
+export type SetListingAvailabilityRequest = {
+    /**
+     * False once the property is sold or rented. True puts it back in search, for the sale that fell through.
+     */
+    isAvailable: boolean;
+};
+
+export type ListingDocument = {
+    id: string;
+    kind: 'ownership_proof' | 'agent_authorization';
+    fileName: string;
+    uploadedAt: string;
+};
+
+export type SetListingVerificationRequest = {
+    isVerified: boolean;
+};
+
+export type ListingVerificationResult = {
+    listingCode: string;
+    isVerified: boolean;
+};
+
+export type PlaceSummaryLink = {
+    name: string;
+    slug: string;
+    /**
+     * Live listings there.
+     */
+    total: number;
+};
+
+/**
+ * A city or a locality, worked out from its live listings and nothing else. Every number is computed; none is written by hand.
+ */
+export type PlaceSummary = {
+    city: string;
+    citySlug: string;
+    /**
+     * Null on a city page.
+     */
+    locality: string | null;
+    localitySlug: string | null;
+    total: number;
+    saleCount: number;
+    rentCount: number;
+    /**
+     * Median asking price per square foot of built-up area, across sales that gave one. Null until enough do — a median of two listings is an anecdote.
+     */
+    medianPricePerSqftPaise: number | null;
+    /**
+     * Median monthly rent. Null until there are enough rentals.
+     */
+    medianMonthlyRentPaise: number | null;
+    /**
+     * The newest live listings there.
+     */
+    listings: Array<PublicListing>;
+    /**
+     * On a city page, its localities that have pages. On a locality page, the other localities in the same city that do.
+     */
+    localities: Array<PlaceSummaryLink>;
 };
 
 export type ModerateListingRequest = {
@@ -341,6 +448,10 @@ export type Problem = {
 export type PublicListing = {
     id: string;
     listingCode: string;
+    /**
+     * False once the poster marks it sold or rented. The page stays readable and says so; search leaves it out.
+     */
+    isAvailable: boolean;
     title: string;
     description?: string;
     purpose: 'sale' | 'rent';
@@ -1792,6 +1903,320 @@ export type SubmitListingResponses = {
 };
 
 export type SubmitListingResponse = SubmitListingResponses[keyof SubmitListingResponses];
+
+export type UpdateListingData = {
+    body: UpdateListingRequest;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}';
+};
+
+export type UpdateListingErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type UpdateListingError = UpdateListingErrors[keyof UpdateListingErrors];
+
+export type UpdateListingResponses = {
+    /**
+     * The listing, as it now stands.
+     */
+    200: Listing;
+};
+
+export type UpdateListingResponse = UpdateListingResponses[keyof UpdateListingResponses];
+
+export type SetListingAvailabilityData = {
+    body: SetListingAvailabilityRequest;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/availability';
+};
+
+export type SetListingAvailabilityErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type SetListingAvailabilityError = SetListingAvailabilityErrors[keyof SetListingAvailabilityErrors];
+
+export type SetListingAvailabilityResponses = {
+    /**
+     * The listing, as it now stands.
+     */
+    200: Listing;
+};
+
+export type SetListingAvailabilityResponse = SetListingAvailabilityResponses[keyof SetListingAvailabilityResponses];
+
+export type GetListingDocumentData = {
+    body?: never;
+    path: {
+        documentId: string;
+    };
+    query?: never;
+    url: '/v1/listings/documents/{documentId}';
+};
+
+export type GetListingDocumentErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetListingDocumentError = GetListingDocumentErrors[keyof GetListingDocumentErrors];
+
+export type GetListingDocumentResponses = {
+    /**
+     * The file.
+     */
+    200: Blob | File;
+};
+
+export type GetListingDocumentResponse = GetListingDocumentResponses[keyof GetListingDocumentResponses];
+
+export type ListMyListingDocumentsData = {
+    body?: never;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/documents';
+};
+
+export type ListMyListingDocumentsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ListMyListingDocumentsError = ListMyListingDocumentsErrors[keyof ListMyListingDocumentsErrors];
+
+export type ListMyListingDocumentsResponses = {
+    /**
+     * The documents on file, newest first.
+     */
+    200: Array<ListingDocument>;
+};
+
+export type ListMyListingDocumentsResponse = ListMyListingDocumentsResponses[keyof ListMyListingDocumentsResponses];
+
+export type UploadListingDocumentData = {
+    body: Blob | File;
+    path: {
+        listingId: string;
+        kind: 'ownership_proof' | 'agent_authorization';
+    };
+    query?: {
+        /**
+         * The file's name, as the poster sees it.
+         */
+        name?: string;
+    };
+    url: '/v1/listings/{listingId}/documents/{kind}';
+};
+
+export type UploadListingDocumentErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type UploadListingDocumentError = UploadListingDocumentErrors[keyof UploadListingDocumentErrors];
+
+export type UploadListingDocumentResponses = {
+    /**
+     * The stored document.
+     */
+    200: ListingDocument;
+};
+
+export type UploadListingDocumentResponse = UploadListingDocumentResponses[keyof UploadListingDocumentResponses];
+
+export type ListListingDocumentsForReviewData = {
+    body?: never;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/admin/{listingId}/documents';
+};
+
+export type ListListingDocumentsForReviewErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListListingDocumentsForReviewError = ListListingDocumentsForReviewErrors[keyof ListListingDocumentsForReviewErrors];
+
+export type ListListingDocumentsForReviewResponses = {
+    /**
+     * The documents on file.
+     */
+    200: Array<ListingDocument>;
+};
+
+export type ListListingDocumentsForReviewResponse = ListListingDocumentsForReviewResponses[keyof ListListingDocumentsForReviewResponses];
+
+export type SetListingVerificationData = {
+    body: SetListingVerificationRequest;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/admin/{listingId}/verification';
+};
+
+export type SetListingVerificationErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type SetListingVerificationError = SetListingVerificationErrors[keyof SetListingVerificationErrors];
+
+export type SetListingVerificationResponses = {
+    /**
+     * The listing's standing.
+     */
+    200: ListingVerificationResult;
+};
+
+export type SetListingVerificationResponse = SetListingVerificationResponses[keyof SetListingVerificationResponses];
+
+export type ListPlacesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/listings/places';
+};
+
+export type ListPlacesResponses = {
+    /**
+     * The cities.
+     */
+    200: Array<PlaceSummaryLink>;
+};
+
+export type ListPlacesResponse = ListPlacesResponses[keyof ListPlacesResponses];
+
+export type GetCityPlaceData = {
+    body?: never;
+    path: {
+        citySlug: string;
+    };
+    query?: never;
+    url: '/v1/listings/places/{citySlug}';
+};
+
+export type GetCityPlaceErrors = {
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetCityPlaceError = GetCityPlaceErrors[keyof GetCityPlaceErrors];
+
+export type GetCityPlaceResponses = {
+    /**
+     * The city.
+     */
+    200: PlaceSummary;
+};
+
+export type GetCityPlaceResponse = GetCityPlaceResponses[keyof GetCityPlaceResponses];
+
+export type GetLocalityPlaceData = {
+    body?: never;
+    path: {
+        citySlug: string;
+        localitySlug: string;
+    };
+    query?: never;
+    url: '/v1/listings/places/{citySlug}/{localitySlug}';
+};
+
+export type GetLocalityPlaceErrors = {
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetLocalityPlaceError = GetLocalityPlaceErrors[keyof GetLocalityPlaceErrors];
+
+export type GetLocalityPlaceResponses = {
+    /**
+     * The locality.
+     */
+    200: PlaceSummary;
+};
+
+export type GetLocalityPlaceResponse = GetLocalityPlaceResponses[keyof GetLocalityPlaceResponses];
 
 export type GetModerationQueueData = {
     body?: never;

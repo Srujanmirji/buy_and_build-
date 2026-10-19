@@ -11,7 +11,7 @@ import { AgentPropertyService } from '../features/agent/agentPropertyService';
 import { setSession } from '../lib/sessionStore';
 
 // The listings page reads from the API now; in jsdom nothing answers it.
-vi.mock('../features/listings/listings.client', () => ({
+vi.mock('../features/listings/listings.api', () => ({
   fetchMyListings: vi.fn(),
   submitListing: vi.fn(),
 }));
@@ -21,7 +21,7 @@ vi.mock('../features/listings/listings.client', () => ({
  * agent. It used to read localStorage, which is why these tests set an
  * application status — that no longer opens anything.
  */
-vi.mock('../features/agent/agent.client', () => ({ fetchAgentStanding: vi.fn() }));
+vi.mock('../features/agent/agent.api', () => ({ fetchAgentStanding: vi.fn() }));
 
 const APPROVED = {
   isAgent: true, isApproved: true, isRemoved: false,
@@ -43,6 +43,7 @@ const SERVER_LISTING = {
   monthlyRentPaise: null,
   referralCode: null,
   reviewerFeedback: null,
+  isVerified: false,
   createdAt: '2026-08-17T12:00:00.000Z',
 };
 
@@ -51,7 +52,7 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
     localStorage.clear();
     // A signed-in account, and a server that says it is an approved agent.
     setSession({ id: 'user-1', name: 'Rajesh Kumar', isOnboarded: true } as never, 'buyer');
-    const { fetchAgentStanding } = await import('../features/agent/agent.client');
+    const { fetchAgentStanding } = await import('../features/agent/agent.api');
     vi.mocked(fetchAgentStanding).mockResolvedValue(APPROVED);
     AgentService.forceStatus('approved');
   });
@@ -80,7 +81,7 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
     // Setting a localStorage status no longer opens anything; the server
     // decides, and here it says the application is still waiting.
     AgentService.forceStatus('submitted');
-    const { fetchAgentStanding } = await import('../features/agent/agent.client');
+    const { fetchAgentStanding } = await import('../features/agent/agent.api');
     vi.mocked(fetchAgentStanding).mockResolvedValue({
       isAgent: true, isApproved: false, isRemoved: false,
       agentCode: null, agentName: null,
@@ -109,7 +110,7 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
   it('will not open the workspace for a browser that just claims to be an agent', async () => {
     // The old guard read localStorage, so one key in DevTools was enough.
     AgentService.forceStatus('approved');
-    const { fetchAgentStanding } = await import('../features/agent/agent.client');
+    const { fetchAgentStanding } = await import('../features/agent/agent.api');
     vi.mocked(fetchAgentStanding).mockResolvedValue({
       isAgent: false, isApproved: false, isRemoved: false,
       agentCode: null, agentName: null,
@@ -157,7 +158,7 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
   });
 
   it('shows the listings the server actually has', async () => {
-    const { fetchMyListings } = await import('../features/listings/listings.client');
+    const { fetchMyListings } = await import('../features/listings/listings.api');
     vi.mocked(fetchMyListings).mockResolvedValue([SERVER_LISTING]);
 
     render(
@@ -185,12 +186,13 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
   it('tells a seller why their listing was taken down', async () => {
     // Without the reviewer's note the listing simply vanishes and the seller
     // has no idea what to fix.
-    const { fetchMyListings } = await import('../features/listings/listings.client');
+    const { fetchMyListings } = await import('../features/listings/listings.api');
     vi.mocked(fetchMyListings).mockResolvedValue([
       {
         ...SERVER_LISTING,
         status: 'rejected',
         reviewerFeedback: 'Photos do not match the address',
+        isVerified: false,
       },
     ]);
 
@@ -213,7 +215,7 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
   });
 
   it('surfaces a load failure instead of showing an empty portfolio', async () => {
-    const { fetchMyListings } = await import('../features/listings/listings.client');
+    const { fetchMyListings } = await import('../features/listings/listings.api');
     vi.mocked(fetchMyListings).mockRejectedValue(new Error('Your session has expired'));
 
     render(

@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { BrandsView } from '../features/admin/components/BrandsView';
-import * as client from '../features/admin/admin.client';
+import * as client from '../features/admin/admin.api';
 
 const brand = (over: Record<string, unknown> = {}) => ({
   slug: 'jsw',

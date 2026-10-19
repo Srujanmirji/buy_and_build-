@@ -9,7 +9,7 @@ import { CheckoutPage } from '../features/materials/CheckoutPage';
  * someone to paying, these are the behaviours worth pinning: it must never send
  * a price, and it must never lose the basket on a failed request.
  */
-vi.mock('../features/orders/orders.client', () => ({
+vi.mock('../features/orders/orders.api', () => ({
   fetchCatalogue: vi.fn(),
   placeOrder: vi.fn(),
 }));
@@ -48,7 +48,7 @@ describe('Checkout', () => {
     // The failure this guards: a body that can carry a price is a body that can
     // name its own.
     const user = userEvent.setup();
-    const { fetchCatalogue, placeOrder } = await import('../features/orders/orders.client');
+    const { fetchCatalogue, placeOrder } = await import('../features/orders/orders.api');
     vi.mocked(fetchCatalogue).mockResolvedValue([CEMENT] as never);
     vi.mocked(placeOrder).mockResolvedValue({ orderCode: 'BNB-2026-000001' } as never);
     seedCart();
@@ -65,7 +65,7 @@ describe('Checkout', () => {
 
   it('shows the reference the server returned, not one it invented', async () => {
     const user = userEvent.setup();
-    const { fetchCatalogue, placeOrder } = await import('../features/orders/orders.client');
+    const { fetchCatalogue, placeOrder } = await import('../features/orders/orders.api');
     vi.mocked(fetchCatalogue).mockResolvedValue([CEMENT] as never);
     vi.mocked(placeOrder).mockResolvedValue({ orderCode: 'BNB-2026-424242' } as never);
     seedCart();
@@ -79,7 +79,7 @@ describe('Checkout', () => {
   it('keeps the basket when placing the order fails', async () => {
     // Clearing first would lose the cart and leave nothing to retry with.
     const user = userEvent.setup();
-    const { fetchCatalogue, placeOrder } = await import('../features/orders/orders.client');
+    const { fetchCatalogue, placeOrder } = await import('../features/orders/orders.api');
     vi.mocked(fetchCatalogue).mockResolvedValue([CEMENT] as never);
     vi.mocked(placeOrder).mockRejectedValue(new Error('Sign in to continue'));
     seedCart();
@@ -93,7 +93,7 @@ describe('Checkout', () => {
   });
 
   it('shows the price that will be billed when the cart has gone stale', async () => {
-    const { fetchCatalogue } = await import('../features/orders/orders.client');
+    const { fetchCatalogue } = await import('../features/orders/orders.api');
     vi.mocked(fetchCatalogue).mockResolvedValue([CEMENT] as never);
     seedCart(30000); // the cart says ₹300; the catalogue says ₹380
 
@@ -106,7 +106,7 @@ describe('Checkout', () => {
   });
 
   it('will not submit while prices are still loading', async () => {
-    const { fetchCatalogue } = await import('../features/orders/orders.client');
+    const { fetchCatalogue } = await import('../features/orders/orders.api');
     vi.mocked(fetchCatalogue).mockReturnValue(new Promise(() => {})); // never resolves
     seedCart();
 

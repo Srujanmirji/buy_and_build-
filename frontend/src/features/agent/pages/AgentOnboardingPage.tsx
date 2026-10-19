@@ -202,3 +202,6 @@ export function AgentOnboardingPage() {
     </AgentOnboardingLayout>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default AgentOnboardingPage;

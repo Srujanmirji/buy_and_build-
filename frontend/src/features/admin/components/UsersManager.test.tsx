@@ -1,9 +1,9 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('../admin.client');
+vi.mock('../admin.api');
 
-import { fetchAdminUsers, setUserDisabled } from '../admin.client';
+import { fetchAdminUsers, setUserDisabled } from '../admin.api';
 import { UsersManager } from './UsersManager';
 
 const USER = {

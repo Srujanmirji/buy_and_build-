@@ -4,7 +4,7 @@ import { useSelectedPlace } from '../../lib/locationStore';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Skeleton } from '@buybuild/ui/Skeleton';
 import { EmptyState } from '@buybuild/ui/EmptyState';
-import { fetchCatalogue } from '../orders/orders.client';
+import { fetchCatalogue } from '../orders/orders.api';
 import { toMaterialSKU } from './catalogue';
 import { groupByProduct } from './grouping';
 import { isBuyable, type BuyableSKU, type MaterialSKU } from './types';
@@ -972,3 +972,6 @@ export function MaterialsPage() {
     </div>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default MaterialsPage;

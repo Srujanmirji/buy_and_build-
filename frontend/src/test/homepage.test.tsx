@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { App } from '../app/App';
+import { App } from './appRouter';
 import { requestedHosts, stubPremium } from './premiumTestUtils';
 
 const LISTING = {
@@ -16,6 +16,7 @@ const LISTING = {
   monthlyRentPaise: null,
   builtUpAreaSqft: 1450,
   isVerified: true,
+  isAvailable: true,
   coverImageUrl: null,
   publishedAt: '2026-08-01T00:00:00.000Z',
 };
@@ -43,17 +44,18 @@ describe('Task 04 — Homepage & Discovery Hub', () => {
     expect(screen.getByRole('heading', { name: 'Trusted Local Services' })).toBeInTheDocument();
   });
 
-  it('renders integer paise money values formatted in INR', async () => {
-    // The membership price came from a hard-coded "₹499/month" in the banner.
-    // It now comes from the server, so the test has to say what the server says.
-    stubPremium({ pricePaise: 49_900 });
-    render(<App />);
+  it('shows no membership price, because none has been confirmed', async () => {
+    // The banner used to print the price the server held — "₹499/month", and
+    // "first 3 months free, then ₹499/month". That figure is not decided yet,
+    // so even with a price in the settings, the homepage must not show it.
+    stubPremium({ pricePaise: 49_900, freeTrialMonths: 3 });
+    const { container } = render(<App />);
 
-    // 49900 paise from the server -> ₹499. (A hand-written "₹380" cement card
-    // used to sit on the homepage; it was invented and is gone.)
-    expect(await screen.findByText(/₹499\/month/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Unlock more value/ })).toBeInTheDocument();
+    expect(screen.getByText('The plan price is being finalised.')).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/₹499/);
+    expect(container.textContent).not.toMatch(/months free/i);
   });
-
   it('shows nothing about membership when it is switched off', async () => {
     stubPremium({ isEnabled: false, pricePaise: null, freeTrialMonths: null });
     render(<App />);
@@ -66,38 +68,27 @@ describe('Task 04 — Homepage & Discovery Hub', () => {
     expect(screen.queryByText(/₹499/)).not.toBeInTheDocument();
   });
 
-  it('reveals the number the server gives, never one of its own', async () => {
+  it('sends a visitor to the listing for contact, and never prints a number itself', async () => {
     // This test twice described a bug. First it required that clicking Reveal
     // produce "+91 98450 99887" — a number hard-coded into the component and
-    // handed to anyone who asked. Then, once that was removed, it required
-    // that reveal never work at all. Now there is an endpoint, and the only
-    // number that may appear is the one it returns.
+    // handed to anyone who asked. Then it required the homepage's own reveal to
+    // return the server's number. Now the homepage has no reveal: a card is for
+    // deciding whether to look closer, and contact is on the listing's page.
     stubPremium(
       {},
       {
         '/v1/listings/search': { items: [LISTING], total: 1 },
         '/v1/catalogue/skus': [],
-        '/v1/providers/search': { items: [], total: 0 },
-        '/v1/contact-reveals': {
-          subjectType: 'listing',
-          subjectCode: 'prp-900',
-          name: '3 BHK near Gokul Road',
-          phone: '+919812345678',
-          revealsRemaining: 4,
-          wasAlreadyRevealed: false,
-        },
       },
     );
 
-    render(<App />);
+    const { container } = render(<App />);
 
-    const revealBtn = (await screen.findAllByRole('button', { name: 'Reveal Contact Number' }))[0];
-    fireEvent.click(revealBtn);
-
-    expect(await screen.findByText('+919812345678')).toBeInTheDocument();
-    expect(screen.queryByText('+91 98450 99887')).not.toBeInTheDocument();
+    // One real listing is not enough to fill the row, so the samples stand in.
+    expect(await screen.findByRole('heading', { name: 'Skyline Residency' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reveal Contact Number' })).not.toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/\+91\s?9\d{4}\s?\d{5}/);
   });
-
   it('verifies document title is updated on homepage mount', async () => {
     render(<App />);
     // The title is set by an effect, so waiting for it is what the browser does

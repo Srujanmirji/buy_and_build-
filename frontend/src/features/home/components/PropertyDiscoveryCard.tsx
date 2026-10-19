@@ -1,6 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { ContactPanel, type ContactState } from '@buybuild/ui/ContactPanel';
 import type { FeaturedProperty } from '../types';
 import { formatPropertyPrice, formatArea } from '../../../lib/formatters';
 import { MarketplaceImage } from './MarketplaceImage';
@@ -15,27 +14,31 @@ function readSaved(): string[] {
   }
 }
 
-export function PropertyDiscoveryCard({
-  item,
-  onReveal,
-  pending,
-}: {
-  item: FeaturedProperty;
-  onReveal: (apply: (state: ContactState) => void) => void;
-  pending: boolean;
-}) {
-  const [contact, setContact] = useState(item.contactState);
-  const [saved, setSaved] = useState(() => readSaved().includes(item.id));
+/**
+ * One property on the homepage: photo, what it is, where, and the price.
+ *
+ * Contact lives on the listing's own page, behind sign-in and the monthly
+ * allowance. A carousel card is for deciding whether to look closer.
+ */
+export function PropertyDiscoveryCard({ item }: { item: FeaturedProperty }) {
+  // Read after hydration, not during render: the server cannot see
+  // localStorage, so asking there would send every card out unsaved and then
+  // flip the ones that were.
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    setSaved(readSaved().includes(item.id));
+  }, [item.id]);
   const [saveMessage, setSaveMessage] = useState('');
   return (
     <article className="discovery-card">
       <div className="discovery-card-photo">
-        <Link to={`/properties/${encodeURIComponent(item.id)}`} aria-label={`View ${item.title}`}>
+        <Link to={item.href} aria-label={`View ${item.title}`}>
           <MarketplaceImage src={item.imageUrl} alt={item.title} />
         </Link>
-        <span className="discovery-photo-badge">
-          For {item.propertyType === 'Buy' ? 'sale' : 'rent'}
-        </span>
+        <span className="discovery-photo-badge">{item.badge}</span>
+        {/* Saving a stand-in listing would save nothing anyone can come back to. */}
+        {!item.isSample && (
         <button
           type="button"
           className="discovery-save"
@@ -60,10 +63,11 @@ export function PropertyDiscoveryCard({
         >
           <MarketplaceIcon name="heart" />
         </button>
+        )}
       </div>
       <div className="discovery-card-body">
         <h3>
-          <Link to={`/properties/${encodeURIComponent(item.id)}`}>{item.title}</Link>
+          <Link to={item.href}>{item.title}</Link>
         </h3>
         <p className="discovery-location">
           <MarketplaceIcon name="pin" />
@@ -90,21 +94,12 @@ export function PropertyDiscoveryCard({
             </span>
           )}
         </div>
+        {item.isSample && (
+          <p className="discovery-sample-note">Sample listing</p>
+        )}
         <p role="status" className="marketplace-sr-only">
           {saveMessage}
         </p>
-      </div>
-      <div className="discovery-contact" aria-busy={pending}>
-        <ContactPanel
-          variant="compact"
-          isRevealing={pending}
-          contactState={contact}
-          ownerName={item.ownerName}
-          ownerRole="Property Lister"
-          onReveal={() => {
-            if (!pending) onReveal(setContact);
-          }}
-        />
       </div>
     </article>
   );

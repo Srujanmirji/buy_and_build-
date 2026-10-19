@@ -5,7 +5,7 @@ import { Button } from '@buybuild/ui/Button';
 import { Input } from '@buybuild/ui/Input';
 import { Badge } from '@buybuild/ui/Badge';
 import { BUYER_ROLE_DETAILS, CATEGORY_INTEREST_OPTIONS } from '../authFixtures';
-import { completeOnboarding } from '../onboarding.client';
+import { completeOnboarding } from '../onboarding.api';
 import type { BuyerRole, OnboardingWizardData, UserProfile } from '../types';
 
 interface UserOnboardingWizardProps {

@@ -35,3 +35,6 @@ export function AgentLoginPage() {
 
   return <Navigate to={`/auth?redirect=${encodeURIComponent(safeRedirect)}`} replace />;
 }
+
+// Route module: the framework renders the default export for this path.
+export default AgentLoginPage;

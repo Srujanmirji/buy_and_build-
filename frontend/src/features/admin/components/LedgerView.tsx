@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { AdminLedger } from '@buybuild/contracts/types';
-import { fetchAdminLedger } from '../admin.client';
+import { fetchAdminLedger } from '../admin.api';
 import { formatINR } from '../../../lib/formatters';
 
 /**

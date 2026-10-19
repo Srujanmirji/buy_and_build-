@@ -17,7 +17,10 @@ export function RouteErrorBoundary() {
   let kind: ErrorKind = 'unknown';
   if (isRouteErrorResponse(error)) {
     kind = errorKindForStatus(error.status);
-  } else if (!navigator.onLine) {
+    // `navigator` exists in Node too, without `onLine`, so this asks for a
+  // definite false rather than anything falsy — otherwise every error raised
+  // on the server would tell the visitor they are offline.
+  } else if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     // A thrown fetch on a dead connection is an offline problem, not a bug.
     kind = 'offline';
   } else if (error instanceof TypeError && /fetch|network/i.test(error.message)) {

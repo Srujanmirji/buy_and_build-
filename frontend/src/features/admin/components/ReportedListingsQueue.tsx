@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ReportedListingSummary } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
-import { fetchReportedListings, resolveListingReports } from '../../listings/listings.client';
+import { fetchReportedListings, resolveListingReports } from '../../listings/listings.api';
 
 const REASON_LABELS: Record<keyof ReportedListingSummary['reasons'], string> = {
   listed_by_broker: 'Listed by a broker',

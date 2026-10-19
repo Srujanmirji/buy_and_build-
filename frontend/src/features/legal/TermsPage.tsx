@@ -9,3 +9,6 @@ export function TermsPage() {
 
   return <LegalDocumentLayout document={TERMS_OF_SERVICE} />;
 }
+
+// Route module: the framework renders the default export for this path.
+export default TermsPage;

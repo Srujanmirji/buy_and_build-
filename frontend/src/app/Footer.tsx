@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { openCookieSettings } from './StorageNotice';
 import { FOOTER_COLUMNS } from './footerLinks';
-import { usePremium } from '../lib/premium.client';
+import { usePremium } from '../lib/premium.api';
 import { BrandLogo } from './BrandLogo';
 
 const LEGAL_LINK =

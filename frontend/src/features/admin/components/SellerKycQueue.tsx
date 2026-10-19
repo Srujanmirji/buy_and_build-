@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { KycApplication, SellerApplicationReview } from '@buybuild/contracts/types';
-import { fetchKycQueue, fetchSellerApplications, reviewSellerApplication } from '../admin.client';
+import { fetchKycQueue, fetchSellerApplications, reviewSellerApplication } from '../admin.api';
 import { SellerApplicationCard } from './SellerApplicationCard';
 
 /**

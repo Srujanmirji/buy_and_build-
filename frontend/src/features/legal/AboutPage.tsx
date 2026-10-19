@@ -192,3 +192,6 @@ export function AboutPage() {
     </div>
   );
 }
+
+// Route module: the framework renders the default export for this path.
+export default AboutPage;

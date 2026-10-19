@@ -1,3 +1,4 @@
+import { apiUrl } from '../../lib/apiOrigin';
 import { problemMessage } from '../../lib/problem';
 import { zListingSearchResult, zPublicListing } from '@buybuild/contracts/schemas';
 import type { ListingSearchResult, PublicListing } from '@buybuild/contracts/types';
@@ -33,7 +34,7 @@ export async function searchListings(filters: ListingFilters): Promise<ListingSe
     if (value !== undefined && value !== '') params.set(key, String(value));
   }
 
-  const response = await fetch(`/v1/listings/search?${params}`);
+  const response = await fetch(apiUrl(`/v1/listings/search?${params}`));
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
@@ -47,7 +48,7 @@ export async function searchListings(filters: ListingFilters): Promise<ListingSe
 
 /** One published listing, by its code. Null when there is no such listing. */
 export async function fetchPublicListing(listingCode: string): Promise<PublicListing | null> {
-  const response = await fetch(`/v1/listings/public/${encodeURIComponent(listingCode)}`);
+  const response = await fetch(apiUrl(`/v1/listings/public/${encodeURIComponent(listingCode)}`));
   if (response.status === 404) return null;
 
   const json: unknown = await response.json().catch(() => null);

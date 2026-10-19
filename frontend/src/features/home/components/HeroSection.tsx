@@ -98,7 +98,16 @@ export function HeroSection() {
       </section>
       <div className="marketplace-container marketplace-search-wrap">
         <div className="marketplace-search-panel">
-          <div role="tablist" aria-label="Search marketplace" className="marketplace-search-tabs">
+          {/* One indicator that travels between tabs, rather than an underline
+              that vanishes from one and appears under the next: the eye follows
+              it to the new tab. CSS transitions retarget from the current
+              position, so a second click mid-slide redirects it smoothly. */}
+          <div
+            role="tablist"
+            aria-label="Search marketplace"
+            className="marketplace-search-tabs"
+            style={{ ['--active-tab' as string]: MODES.indexOf(activeTab) }}
+          >
             {MODES.map((mode, index) => (
               <button
                 key={mode}

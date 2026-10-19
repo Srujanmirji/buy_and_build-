@@ -47,7 +47,18 @@ export function openCookieSettings(): void {
 }
 
 export function StorageNotice() {
-  const [isBannerVisible, setIsBannerVisible] = useState(() => getCookieConsent() === null);
+  /**
+   * Hidden until the browser says otherwise.
+   *
+   * Consent lives in localStorage, which the server render cannot read, so
+   * asking during render would put the banner in the HTML for everyone — shown
+   * to visitors who have already answered, and indexed as part of the page.
+   */
+  const [isBannerVisible, setIsBannerVisible] = useState(false);
+
+  useEffect(() => {
+    setIsBannerVisible(getCookieConsent() === null);
+  }, []);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [analytics, setAnalytics] = useState(false);
   const [marketing, setMarketing] = useState(false);

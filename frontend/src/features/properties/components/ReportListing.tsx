@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import type { ReportListingRequest } from '@buybuild/contracts/types';
-import { reportListing } from '../../listings/listings.client';
+import { reportListing } from '../../listings/listings.api';
 import { useSession } from '../../../lib/sessionStore';
 
 const REASONS: { value: ReportListingRequest['reason']; label: string; hint: string }[] = [

@@ -15,7 +15,7 @@ import {
 } from '../features/materials/ads/adFixtures';
 import type { AdCampaign } from '../features/materials/ads/types';
 
-vi.mock('../features/orders/orders.client', () => ({ fetchCatalogue: vi.fn() }));
+vi.mock('../features/orders/orders.api', () => ({ fetchCatalogue: vi.fn() }));
 
 const sku = (skuCode: string, name: string, pricePaise: number) => ({
   id: `uuid-${skuCode}`, offerId: `offer-${skuCode}`, skuCode, name,
@@ -32,7 +32,7 @@ const CATALOGUE = [
 ];
 
 beforeEach(async () => {
-  const { fetchCatalogue } = await import('../features/orders/orders.client');
+  const { fetchCatalogue } = await import('../features/orders/orders.api');
   vi.mocked(fetchCatalogue).mockResolvedValue(CATALOGUE);
 });
 

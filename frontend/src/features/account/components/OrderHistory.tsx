@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Order } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
-import { fetchMyOrders } from '../../orders/orders.client';
+import { fetchMyOrders } from '../../orders/orders.api';
 import { formatINR } from '../../../lib/formatters';
 
 /**

@@ -1,4 +1,9 @@
-import { zModerateListingRequest, zSubmitListingRequest } from '@buybuild/contracts/schemas';
+import {
+  zModerateListingRequest,
+  zSetListingAvailabilityRequest,
+  zSubmitListingRequest,
+  zUpdateListingRequest,
+} from '@buybuild/contracts/schemas';
 import { Router } from 'express';
 
 import { BadRequestError } from '../../src/http/app-error.js';
@@ -8,7 +13,14 @@ import type { EstateService } from './estate.service.js';
 
 type Estate = Pick<
   EstateService,
-  'findPublic' | 'listMine' | 'moderate' | 'moderationQueue' | 'search' | 'submit'
+  | 'findPublic'
+  | 'listMine'
+  | 'moderate'
+  | 'moderationQueue'
+  | 'search'
+  | 'setAvailability'
+  | 'submit'
+  | 'update'
 >;
 type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
 
@@ -95,6 +107,34 @@ export function createEstateRouter(estate: Estate, identity: Identity): Router {
     const user = await identity.requireUser(readSessionToken(request));
 
     response.status(200).json(await estate.listMine(user.id));
+  });
+
+  /**
+   * The poster's own edit. Declared after '/admin/...' so neither shadows the
+   * other, and after '/' so my-listings keeps its own route.
+   */
+  router.patch('/:listingId', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    const parsed = zUpdateListingRequest.safeParse(request.body);
+
+    if (!parsed.success) {
+      throw new BadRequestError('INVALID_REQUEST_BODY', 'Request body is not a valid listing edit');
+    }
+
+    response.status(200).json(await estate.update(request.params.listingId, user.id, parsed.data));
+  });
+
+  router.patch('/:listingId/availability', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    const parsed = zSetListingAvailabilityRequest.safeParse(request.body);
+
+    if (!parsed.success) {
+      throw new BadRequestError('INVALID_REQUEST_BODY', 'isAvailable must be true or false');
+    }
+
+    response
+      .status(200)
+      .json(await estate.setAvailability(request.params.listingId, user.id, parsed.data));
   });
 
   router.get('/admin/queue', async (request, response) => {

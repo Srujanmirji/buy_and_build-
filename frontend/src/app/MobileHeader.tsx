@@ -4,7 +4,7 @@ import { placeLabel, useSelectedPlace } from '../lib/locationStore';
 import { LocationPickerModal } from './LocationPickerModal';
 import { BrandLogo } from './BrandLogo';
 import { useSession } from '../lib/sessionStore';
-import { usePremium } from '../lib/premium.client';
+import { usePremium } from '../lib/premium.api';
 import { MarketplaceIcon } from '../features/home/components/MarketplaceIcon';
 
 export function MobileHeader() {
