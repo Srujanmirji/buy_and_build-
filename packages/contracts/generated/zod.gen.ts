@@ -364,6 +364,78 @@ export const zListing = z.object({
     createdAt: z.iso.datetime()
 });
 
+/**
+ * Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.
+ */
+export const zUpdateListingRequest = z.object({
+    title: z.string().min(3).max(200).optional(),
+    description: z.string().max(5000).optional(),
+    propertyType: z.enum([
+        'apartment',
+        'villa',
+        'plot',
+        'commercial_office',
+        'commercial_shop',
+        'warehouse',
+        'industrial',
+        'agricultural'
+    ]).optional(),
+    localityPublic: z.string().min(1).max(160).optional(),
+    city: z.string().min(1).max(120).optional(),
+    state: z.string().min(1).max(120).optional(),
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
+    salePricePaise: z.int().gte(0).optional(),
+    monthlyRentPaise: z.int().gte(0).optional(),
+    bedrooms: z.int().gte(0).lte(50).optional(),
+    bathrooms: z.int().gte(0).lte(50).optional(),
+    balconies: z.int().gte(0).lte(50).optional(),
+    builtUpAreaSqft: z.int().gte(1).lte(10000000).optional(),
+    carpetAreaSqft: z.int().gte(1).lte(10000000).optional(),
+    plotAreaSqft: z.int().gte(1).lte(100000000).optional(),
+    furnishing: z.enum([
+        'unfurnished',
+        'semi_furnished',
+        'fully_furnished'
+    ]).optional(),
+    propertyAgeYears: z.int().gte(0).lte(200).optional(),
+    totalFloors: z.int().gte(0).lte(200).optional(),
+    propertyFloor: z.int().gte(-5).lte(200).register(z.globalRegistry, {
+        description: '0 is the ground floor; negative numbers are basements.'
+    }).optional(),
+    facing: z.enum([
+        'north',
+        'south',
+        'east',
+        'west',
+        'north_east',
+        'north_west',
+        'south_east',
+        'south_west'
+    ]).optional(),
+    parking: z.enum([
+        'none',
+        'two_wheeler',
+        'four_wheeler',
+        'both'
+    ]).optional(),
+    amenities: z.array(z.string().min(1).max(60)).max(40).optional(),
+    maintenancePaise: z.int().gte(0).register(z.globalRegistry, {
+        description: 'Per month.'
+    }).optional(),
+    securityDepositPaise: z.int().gte(0).optional(),
+    isPriceNegotiable: z.boolean().optional(),
+    availableFrom: z.iso.date().optional(),
+    possessionStatus: z.enum(['ready', 'under_construction']).optional()
+}).register(z.globalRegistry, {
+    description: 'Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.'
+});
+
+export const zSetListingAvailabilityRequest = z.object({
+    isAvailable: z.boolean().register(z.globalRegistry, {
+        description: 'False once the property is sold or rented. True puts it back in search, for the sale that fell through.'
+    })
+});
+
 export const zModerateListingRequest = z.object({
     decision: z.enum(['approve', 'reject']).register(z.globalRegistry, {
         description: '`approve` keeps the live listing and pays the referring agent. `reject` takes it down.'
@@ -419,6 +491,9 @@ export const zListingPhoto = z.object({
 export const zPublicListing = z.object({
     id: z.uuid(),
     listingCode: z.string(),
+    isAvailable: z.boolean().register(z.globalRegistry, {
+        description: 'False once the poster marks it sold or rented. The page stays readable and says so; search leaves it out.'
+    }),
     title: z.string(),
     description: z.string().optional(),
     purpose: z.enum(['sale', 'rent']),
@@ -1429,6 +1504,28 @@ export const zSubmitListingBody = zSubmitListingRequest;
  * The listing was submitted.
  */
 export const zSubmitListingResponse = zListing;
+
+export const zUpdateListingBody = zUpdateListingRequest;
+
+export const zUpdateListingPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The listing, as it now stands.
+ */
+export const zUpdateListingResponse = zListing;
+
+export const zSetListingAvailabilityBody = zSetListingAvailabilityRequest;
+
+export const zSetListingAvailabilityPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The listing, as it now stands.
+ */
+export const zSetListingAvailabilityResponse = zListing;
 
 /**
  * Live listings nobody has checked yet, oldest first. Nothing here is hidden from users; this is post-moderation.

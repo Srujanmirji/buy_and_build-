@@ -50,6 +50,19 @@ export interface ListingDetails {
   totalFloors?: number;
 }
 
+/** What a poster may correct after posting. Every field optional. */
+export interface ListingEdit extends ListingDetails {
+  city?: string;
+  description?: string;
+  localityPublic?: string;
+  monthlyRentPaise?: number;
+  pincode?: string;
+  propertyType?: (typeof listings.propertyType.enumValues)[number];
+  salePricePaise?: number;
+  state?: string;
+  title?: string;
+}
+
 export interface NewListing extends ListingDetails {
   city: string;
   description?: string;
@@ -121,6 +134,9 @@ const SELECT_PUBLIC = {
   // Owner, agent or builder — read as a category, never as who posted it.
   relationship: listings.relationship,
   isVerified: listings.isVerified,
+  // Published or unavailable — the detail page reads this to say whether the
+  // property is still going. Search never asks: it selects published only.
+  status: listings.status,
   publishedAt: listings.publishedAt,
   // The cover photo, chosen by a partial unique index so a listing can only
   // ever have one. Left-joined, so a listing with no photos still appears.
@@ -302,7 +318,15 @@ export class EstateRepository {
       .select(SELECT_PUBLIC)
       .from(listings)
       .leftJoin(listingMedia, and(eq(listingMedia.listingId, listings.id), COVER_PHOTO_JOIN))
-      .where(and(eq(listings.listingCode, listingCode), eq(listings.status, 'published')))
+      .where(
+        and(
+          eq(listings.listingCode, listingCode),
+          // A sold listing keeps its page. It left search the moment it was
+          // marked, but the URL has been shared and indexed, and a 404 there
+          // tells a reader nothing about what happened.
+          inArray(listings.status, ['published', 'unavailable']),
+        ),
+      )
       .limit(1);
 
     return row ?? null;
@@ -432,6 +456,102 @@ export class EstateRepository {
       .innerJoin(listings, eq(listings.id, listingMedia.listingId))
       .where(and(eq(listingMedia.id, photoId), eq(listingMedia.kind, 'photo')))
       .limit(1);
+
+    return row ?? null;
+  }
+
+  /**
+   * One of the caller's own listings, with the fields an edit is checked
+   * against.
+   *
+   * An edit arrives as a patch, so "is the carpet area smaller than the
+   * built-up area" can only be answered against the merged result — which
+   * means reading what is stored before writing over it.
+   */
+  async findOwned(listingId: string, userId: string) {
+    const [row] = await this.database
+      .select({
+        id: listings.id,
+        status: listings.status,
+        purpose: listings.purpose,
+        salePricePaise: listings.salePricePaise,
+        monthlyRentPaise: listings.monthlyRentPaise,
+        builtUpAreaSqft: listings.builtUpAreaSqft,
+        carpetAreaSqft: listings.carpetAreaSqft,
+        propertyFloor: listings.propertyFloor,
+        totalFloors: listings.totalFloors,
+      })
+      .from(listings)
+      .where(and(eq(listings.id, listingId), eq(listings.postedByUserId, userId)))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  /**
+   * The poster's own correction.
+   *
+   * `reviewedAt` is cleared, which puts an already-reviewed listing back in the
+   * moderation queue: a reviewer approved the words they read, not the
+   * listing's name, so a listing edited afterwards has not been reviewed. The
+   * referral award is paid at most once per listing, so this cannot pay twice.
+   */
+  async updateOwned(listingId: string, userId: string, patch: ListingEdit) {
+    const paise = (value: number | undefined) =>
+      value === undefined ? undefined : BigInt(value);
+
+    const [row] = await this.database
+      .update(listings)
+      .set({
+        title: patch.title,
+        description: patch.description,
+        propertyType: patch.propertyType,
+        localityPublic: patch.localityPublic,
+        city: patch.city,
+        state: patch.state,
+        pincode: patch.pincode,
+        salePricePaise: paise(patch.salePricePaise),
+        monthlyRentPaise: paise(patch.monthlyRentPaise),
+        maintenancePaise: paise(patch.maintenancePaise),
+        securityDepositPaise: paise(patch.securityDepositPaise),
+        bedrooms: patch.bedrooms,
+        bathrooms: patch.bathrooms,
+        balconies: patch.balconies,
+        builtUpAreaSqft: patch.builtUpAreaSqft,
+        carpetAreaSqft: patch.carpetAreaSqft,
+        plotAreaSqft: patch.plotAreaSqft,
+        furnishing: patch.furnishing,
+        propertyAgeYears: patch.propertyAgeYears,
+        totalFloors: patch.totalFloors,
+        propertyFloor: patch.propertyFloor,
+        facing: patch.facing,
+        parking: patch.parking,
+        amenities: patch.amenities,
+        isPriceNegotiable: patch.isPriceNegotiable,
+        availableFrom: patch.availableFrom,
+        possessionStatus: patch.possessionStatus,
+        reviewedAt: null,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(listings.id, listingId), eq(listings.postedByUserId, userId)))
+      .returning(SELECT_LISTING);
+
+    return row ?? null;
+  }
+
+  /**
+   * Sold or rented, and back again.
+   *
+   * One state for both words: which one a buyer reads comes from the listing's
+   * purpose. `publishedAt` is left as it was — the listing was published then,
+   * and a relist is not a new publication.
+   */
+  async setAvailability(listingId: string, userId: string, isAvailable: boolean) {
+    const [row] = await this.database
+      .update(listings)
+      .set({ status: isAvailable ? 'published' : 'unavailable', updatedAt: new Date() })
+      .where(and(eq(listings.id, listingId), eq(listings.postedByUserId, userId)))
+      .returning(SELECT_LISTING);
 
     return row ?? null;
   }

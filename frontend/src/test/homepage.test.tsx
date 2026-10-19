@@ -16,6 +16,7 @@ const LISTING = {
   monthlyRentPaise: null,
   builtUpAreaSqft: 1450,
   isVerified: true,
+  isAvailable: true,
   coverImageUrl: null,
   publishedAt: '2026-08-01T00:00:00.000Z',
 };

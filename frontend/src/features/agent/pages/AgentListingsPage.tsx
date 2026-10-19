@@ -4,6 +4,7 @@ import type { Listing } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
 import { fetchMyListings } from '../../listings/listings.api';
+import { ListingEditor } from '../../listings/ListingEditor';
 import { formatINR } from '../../../lib/formatters';
 
 /**
@@ -17,6 +18,7 @@ import { formatINR } from '../../../lib/formatters';
  */
 const STATUS_STYLE: Record<string, string> = {
   published: 'bg-emerald-100 text-emerald-800',
+  unavailable: 'bg-slate-200 text-slate-700',
   rejected: 'bg-rose-100 text-rose-800',
   paused: 'bg-amber-100 text-amber-900',
   archived: 'bg-slate-200 text-slate-700',
@@ -24,6 +26,7 @@ const STATUS_STYLE: Record<string, string> = {
 
 const STATUS_LABEL: Record<string, string> = {
   published: 'Live',
+  unavailable: 'Sold or rented',
   rejected: 'Taken down',
   paused: 'Paused',
   archived: 'Archived',
@@ -175,6 +178,20 @@ export function AgentListingsPage() {
                     <p className="text-xs font-bold text-rose-900 bg-rose-50 border border-rose-200 rounded-lg p-3 mt-2">
                       Taken down: {listing.reviewerFeedback}
                     </p>
+                  )}
+
+                  {/* Nothing more can be done with a listing an admin took
+                      down, which is also what the API says. */}
+                  {listing.status !== 'rejected' && listing.status !== 'archived' && (
+                    <ListingEditor
+                      listing={listing}
+                      onChanged={(saved) =>
+                        setListings(
+                          (current) =>
+                            current?.map((item) => (item.id === saved.id ? saved : item)) ?? null,
+                        )
+                      }
+                    />
                   )}
                 </li>
               );

@@ -297,6 +297,52 @@ export type Listing = {
     createdAt: string;
 };
 
+/**
+ * Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.
+ */
+export type UpdateListingRequest = {
+    title?: string;
+    description?: string;
+    propertyType?: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural';
+    localityPublic?: string;
+    city?: string;
+    state?: string;
+    pincode?: string;
+    salePricePaise?: number;
+    monthlyRentPaise?: number;
+    bedrooms?: number;
+    bathrooms?: number;
+    balconies?: number;
+    builtUpAreaSqft?: number;
+    carpetAreaSqft?: number;
+    plotAreaSqft?: number;
+    furnishing?: 'unfurnished' | 'semi_furnished' | 'fully_furnished';
+    propertyAgeYears?: number;
+    totalFloors?: number;
+    /**
+     * 0 is the ground floor; negative numbers are basements.
+     */
+    propertyFloor?: number;
+    facing?: 'north' | 'south' | 'east' | 'west' | 'north_east' | 'north_west' | 'south_east' | 'south_west';
+    parking?: 'none' | 'two_wheeler' | 'four_wheeler' | 'both';
+    amenities?: Array<string>;
+    /**
+     * Per month.
+     */
+    maintenancePaise?: number;
+    securityDepositPaise?: number;
+    isPriceNegotiable?: boolean;
+    availableFrom?: string;
+    possessionStatus?: 'ready' | 'under_construction';
+};
+
+export type SetListingAvailabilityRequest = {
+    /**
+     * False once the property is sold or rented. True puts it back in search, for the sale that fell through.
+     */
+    isAvailable: boolean;
+};
+
 export type ModerateListingRequest = {
     /**
      * `approve` keeps the live listing and pays the referring agent. `reject` takes it down.
@@ -341,6 +387,10 @@ export type Problem = {
 export type PublicListing = {
     id: string;
     listingCode: string;
+    /**
+     * False once the poster marks it sold or rented. The page stays readable and says so; search leaves it out.
+     */
+    isAvailable: boolean;
     title: string;
     description?: string;
     purpose: 'sale' | 'rent';
@@ -1792,6 +1842,76 @@ export type SubmitListingResponses = {
 };
 
 export type SubmitListingResponse = SubmitListingResponses[keyof SubmitListingResponses];
+
+export type UpdateListingData = {
+    body: UpdateListingRequest;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}';
+};
+
+export type UpdateListingErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type UpdateListingError = UpdateListingErrors[keyof UpdateListingErrors];
+
+export type UpdateListingResponses = {
+    /**
+     * The listing, as it now stands.
+     */
+    200: Listing;
+};
+
+export type UpdateListingResponse = UpdateListingResponses[keyof UpdateListingResponses];
+
+export type SetListingAvailabilityData = {
+    body: SetListingAvailabilityRequest;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/availability';
+};
+
+export type SetListingAvailabilityErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type SetListingAvailabilityError = SetListingAvailabilityErrors[keyof SetListingAvailabilityErrors];
+
+export type SetListingAvailabilityResponses = {
+    /**
+     * The listing, as it now stands.
+     */
+    200: Listing;
+};
+
+export type SetListingAvailabilityResponse = SetListingAvailabilityResponses[keyof SetListingAvailabilityResponses];
 
 export type GetModerationQueueData = {
     body?: never;

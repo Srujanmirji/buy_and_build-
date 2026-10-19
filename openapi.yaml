@@ -508,6 +508,86 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
 
+  /v1/listings/{listingId}:
+    patch:
+      tags:
+        - Listings
+      operationId: updateListing
+      summary: Correct a listing you posted
+      description: >-
+        The poster's own edit. Purpose, relationship and referral code are not
+        editable: the first two change what the listing legally is, and the
+        third is what an agent is paid on.
+
+        A listing that was already reviewed goes back into the moderation queue,
+        because "approved" describes what a reviewer read, not the listing's
+        name. The referral award is paid once per listing either way.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateListingRequest'
+      responses:
+        '200':
+          description: The listing, as it now stands.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/listings/{listingId}/availability:
+    patch:
+      tags:
+        - Listings
+      operationId: setListingAvailability
+      summary: Mark a listing sold or rented, or put it back
+      description: >-
+        Sold and rented are the same state — the listing is no longer available
+        — and which word a buyer reads comes from its purpose. It leaves search
+        immediately; its own page stays up and says so, because a URL people
+        have shared and search engines have indexed should not become a 404 the
+        moment a deal closes.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetListingAvailabilityRequest'
+      responses:
+        '200':
+          description: The listing, as it now stands.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /v1/listings/admin/queue:
     get:
       tags:
@@ -3421,6 +3501,79 @@ components:
           type: string
           format: date-time
 
+    UpdateListingRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: >-
+        Every field optional; whatever is sent replaces what is stored. Absent
+        fields are left alone, so this cannot blank a field by omission.
+      properties:
+        title: { type: string, minLength: 3, maxLength: 200 }
+        description: { type: string, maxLength: 5000 }
+        propertyType:
+          type: string
+          enum:
+            - apartment
+            - villa
+            - plot
+            - commercial_office
+            - commercial_shop
+            - warehouse
+            - industrial
+            - agricultural
+        localityPublic: { type: string, minLength: 1, maxLength: 160 }
+        city: { type: string, minLength: 1, maxLength: 120 }
+        state: { type: string, minLength: 1, maxLength: 120 }
+        pincode: { type: string, pattern: '^[1-9][0-9]{5}$' }
+        salePricePaise: { type: integer, minimum: 0 }
+        monthlyRentPaise: { type: integer, minimum: 0 }
+        bedrooms: { type: integer, minimum: 0, maximum: 50 }
+        bathrooms: { type: integer, minimum: 0, maximum: 50 }
+        balconies: { type: integer, minimum: 0, maximum: 50 }
+        builtUpAreaSqft: { type: integer, minimum: 1, maximum: 10000000 }
+        carpetAreaSqft: { type: integer, minimum: 1, maximum: 10000000 }
+        plotAreaSqft: { type: integer, minimum: 1, maximum: 100000000 }
+        furnishing:
+          type: string
+          enum: [unfurnished, semi_furnished, fully_furnished]
+        propertyAgeYears: { type: integer, minimum: 0, maximum: 200 }
+        totalFloors: { type: integer, minimum: 0, maximum: 200 }
+        propertyFloor:
+          type: integer
+          minimum: -5
+          maximum: 200
+          description: 0 is the ground floor; negative numbers are basements.
+        facing:
+          type: string
+          enum: [north, south, east, west, north_east, north_west, south_east, south_west]
+        parking:
+          type: string
+          enum: [none, two_wheeler, four_wheeler, both]
+        amenities:
+          type: array
+          maxItems: 40
+          items: { type: string, minLength: 1, maxLength: 60 }
+        maintenancePaise: { type: integer, minimum: 0, description: Per month. }
+        securityDepositPaise: { type: integer, minimum: 0 }
+        isPriceNegotiable: { type: boolean }
+        availableFrom: { type: string, format: date }
+        possessionStatus:
+          type: string
+          enum: [ready, under_construction]
+
+    SetListingAvailabilityRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - isAvailable
+      properties:
+        isAvailable:
+          type: boolean
+          description: >-
+            False once the property is sold or rented. True puts it back in
+            search, for the sale that fell through.
+
     ModerateListingRequest:
       type: object
       additionalProperties: false
@@ -3517,10 +3670,16 @@ components:
         - city
         - state
         - isVerified
+        - isAvailable
         - publishedAt
       properties:
         id: { type: string, format: uuid }
         listingCode: { type: string }
+        isAvailable:
+          type: boolean
+          description: >-
+            False once the poster marks it sold or rented. The page stays
+            readable and says so; search leaves it out.
         title: { type: string }
         description: { type: string }
         purpose: { type: string, enum: [sale, rent] }

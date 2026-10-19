@@ -8,6 +8,8 @@ import {
 } from '@buybuild/contracts/schemas';
 import type {
   Listing,
+  SetListingAvailabilityRequest,
+  UpdateListingRequest,
   ListingReportReceipt,
   ModerateListingRequest,
   ModerationResult,
@@ -108,6 +110,43 @@ export function moderateListing(
     },
     zModerationResult,
     'Could not moderate this listing.',
+  );
+}
+
+/**
+ * The poster's own correction.
+ *
+ * Only what is sent changes; everything else is left as it stands. An edited
+ * listing goes back into the moderation queue, which is why the status in the
+ * response is worth re-reading rather than assumed.
+ */
+export function updateListing(listingId: string, patch: UpdateListingRequest): Promise<Listing> {
+  return request(
+    `/v1/listings/${encodeURIComponent(listingId)}`,
+    {
+      body: JSON.stringify(patch),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'PATCH',
+    },
+    zListing,
+    'Could not save your changes.',
+  );
+}
+
+/** Sold or rented — or back on the market when a deal falls through. */
+export function setListingAvailability(
+  listingId: string,
+  body: SetListingAvailabilityRequest,
+): Promise<Listing> {
+  return request(
+    `/v1/listings/${encodeURIComponent(listingId)}/availability`,
+    {
+      body: JSON.stringify(body),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'PATCH',
+    },
+    zListing,
+    'Could not change this listing.',
   );
 }
 

@@ -31,6 +31,7 @@ const LISTING: PublicListing = {
   builtUpAreaSqft: 1450,
   bedrooms: 3,
   isVerified: false,
+  isAvailable: true,
   coverImageUrl: null,
   publishedAt: null,
 };
