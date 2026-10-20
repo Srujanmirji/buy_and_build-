@@ -1,13 +1,14 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { AgentIntroPage } from '../routes/AgentIntroPage';
-import { AgentLoginPage } from '../routes/AgentLoginPage';
+import { AgentLoginPage } from '../../auth/routes/AgentLoginPage';
 import { AgentOnboardingPage } from '../routes/AgentOnboardingPage';
 import { AgentSubmittedPage } from '../routes/AgentSubmittedPage';
 import { AgentStatusPage } from '../routes/AgentStatusPage';
 import { AgentService } from '../agent.service';
-import { clearSession, setSession } from '../../../shared/stores/session.store';
+import { clearSession, getSession, setSession } from '../../../shared/stores/session.store';
+import * as otp from '../../auth/otp-auth.api';
 
 describe('Real Estate Agent Onboarding Journey', () => {
   beforeEach(() => {
@@ -44,6 +45,50 @@ describe('Real Estate Agent Onboarding Journey', () => {
     expect(screen.getByRole('heading', { name: /agent \/ promoter login/i })).toBeInTheDocument();
     expect(screen.queryByText('CUSTOMER SIGN IN')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /customer login/i })).toHaveAttribute('href', '/auth');
+  });
+
+  it.each([
+    ['/agent/login', '/agent/dashboard'],
+    ['/agent/login?redirect=%2Fagent%2Fearnings', '/agent/earnings'],
+    ['/agent/login?redirect=%2F%5Cevil.com', '/agent/dashboard'],
+  ])('signing in at %s stores the agent session and lands on %s', async (entry, landing) => {
+    vi.spyOn(otp, 'checkOtpAllowance').mockResolvedValue({ allowed: true } as never);
+    vi.spyOn(otp, 'sendPhoneOtp').mockResolvedValue(undefined as never);
+    vi.spyOn(otp, 'verifyPhoneOtp').mockResolvedValue({
+      user: { id: 'u1', phone: '+919876543210', fullName: 'Asha Rao', role: 'agent', buyerRole: null, isOnboarded: true },
+      onboardingRequired: false,
+      token: null,
+    } as never);
+
+    const { container } = render(
+      <MemoryRouter initialEntries={[entry]}>
+        <Routes>
+          <Route path="/agent/login" element={<AgentLoginPage />} />
+          <Route path="/agent/dashboard" element={<div>LANDED /agent/dashboard</div>} />
+          <Route path="/agent/earnings" element={<div>LANDED /agent/earnings</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(container.querySelector('#phoneInput') as HTMLInputElement, {
+      target: { value: '9876543210' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /send verification code/i }));
+    const boxes = await waitFor(() => {
+      const found = container.querySelectorAll('input[inputmode="numeric"]');
+      if (found.length < 6) throw new Error('otp inputs not rendered yet');
+      return found;
+    });
+    '123456'.split('').forEach((digit, i) => {
+      const box = boxes[i + (boxes.length > 6 ? 1 : 0)] as HTMLInputElement | undefined;
+      if (box) fireEvent.change(box, { target: { value: digit } });
+    });
+
+    expect(await screen.findByText(`LANDED ${landing}`, {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(getSession()?.user.name).toBe('Asha Rao');
+    expect(getSession()?.role).toBe('agent');
+    vi.restoreAllMocks();
+    clearSession();
   });
 
   it('an agent already signed in skips the portal and goes to the workspace', () => {

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
-import { LoginForm } from '../../auth/components/LoginForm';
+import { LoginForm } from '../components/LoginForm';
+import { safeRedirect } from '../../../shared/lib/safe-redirect';
 import { setSession, useSession, type SessionRole } from '../../../shared/stores/session.store';
 import type { UserProfile } from '../../../shared/types/auth';
 
@@ -26,11 +27,9 @@ export function AgentLoginPage() {
     document.title = 'Agent / Promoter Login — Buy N Build';
   }, []);
 
-  // Only same-site paths are honoured; an absolute URL here would be an open
-  // redirect out of the app.
-  const requested = searchParams.get('redirect');
-  const destination =
-    requested && requested.startsWith('/') && !requested.startsWith('//') ? requested : AGENT_HOME;
+  // Only same-site paths are honoured; see safeRedirect for the ones that look
+  // same-site and are not.
+  const destination = safeRedirect(searchParams.get('redirect')) ?? AGENT_HOME;
 
   if (session) return <Navigate to={destination} replace />;
 
