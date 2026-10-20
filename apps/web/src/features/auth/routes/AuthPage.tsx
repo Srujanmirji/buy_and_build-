@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router';
 import { LoginForm } from '../components/LoginForm';
 import { UserOnboardingWizard } from '../components/UserOnboardingWizard';
+import { safeRedirect as safeRedirectPath } from '../../../shared/lib/safe-redirect';
 import { setSession, type SessionRole } from '../../../shared/stores/session.store';
 import type { UserProfile, BuyerRole } from '../../../shared/types/auth';
 
@@ -51,11 +52,7 @@ export function AuthPage() {
   // Where RequireAuth sent the visitor from, so sign-in returns them there.
   // Only same-site paths are honoured — an absolute URL here would be an open
   // redirect straight out of the app.
-  const redirectParam = searchParams.get('redirect');
-  const safeRedirect =
-    redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')
-      ? redirectParam
-      : null;
+  const safeRedirect = safeRedirectPath(searchParams.get('redirect'));
 
   // New account -> onboarding. Returning account -> straight on with it.
   // `replace` on both so the back button cannot land anyone on a sign-in page

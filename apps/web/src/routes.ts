@@ -47,7 +47,7 @@ export default [
     route('contact', 'features/legal/routes/ContactPage.tsx'),
 
     route('agent', 'features/agent/routes/AgentIntroPage.tsx'),
-    route('agent/login', 'features/agent/routes/AgentLoginPage.tsx'),
+    route('agent/login', 'features/auth/routes/AgentLoginPage.tsx'),
     route('agent/onboarding', 'features/agent/routes/AgentOnboardingPage.tsx'),
     route('agent/onboarding/:stepId', 'features/agent/routes/AgentOnboardingPage.tsx', {
       id: 'agent-onboarding-step',
