@@ -4,6 +4,7 @@ import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import { AgentService } from '../agentService';
 import type { AgentApplication } from '../types';
+import { MarketplaceIcon } from '../../home/components/MarketplaceIcon';
 
 export function AgentSubmittedPage() {
   const navigate = useNavigate();
@@ -23,8 +24,8 @@ export function AgentSubmittedPage() {
       data-testid="agent-submitted-page"
     >
       <div className="max-w-2xl w-full bg-white rounded-3xl border border-slate-200 p-8 sm:p-10 shadow-xl space-y-8 text-center">
-        <div className="w-20 h-20 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center text-4xl font-black mx-auto shadow-sm">
-          🎉
+        <div className="w-20 h-20 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center font-black mx-auto shadow-sm">
+          <MarketplaceIcon name="check" className="h-10 w-10" />
         </div>
 
         <div className="space-y-2">
@@ -39,7 +40,6 @@ export function AgentSubmittedPage() {
           </p>
         </div>
 
-        {/* Reference & Details Card */}
         <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 text-left space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
             <div>
@@ -88,10 +88,9 @@ export function AgentSubmittedPage() {
           </div>
         </div>
 
-        {/* What Happens Next Guide */}
         <div className="text-left bg-emerald-50/50 p-6 rounded-2xl border border-emerald-200 space-y-3">
           <h3 className="font-heading font-bold text-sm text-slate-900 flex items-center gap-2">
-            <span>⚙️</span> What Happens Next?
+            <MarketplaceIcon name="sliders" className="h-4 w-4 shrink-0" /> What Happens Next?
           </h3>
           <ul className="space-y-2 text-xs font-semibold text-slate-700">
             <li className="flex items-start gap-2">
@@ -115,7 +114,6 @@ export function AgentSubmittedPage() {
           </ul>
         </div>
 
-        {/* Actions */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
           <Button
             type="button"

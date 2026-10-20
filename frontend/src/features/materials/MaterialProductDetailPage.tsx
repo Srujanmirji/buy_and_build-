@@ -8,6 +8,7 @@ import { isBuyable } from './types';
 import { addToCart } from '../../lib/cartStore';
 import { toMaterialSKU } from './catalogue';
 import type { MaterialSKU } from './types';
+import { MarketplaceIcon } from '../home/components/MarketplaceIcon';
 
 interface IconProps {
   className?: string;
@@ -315,7 +316,14 @@ export function MaterialProductDetailPage() {
                   onClick={() => setIsAdded(true)}
                   className="min-h-[48px] rounded-xl bg-brand-ink px-6 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-brand-green disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {isAdded ? `${quantity} ${product.unit}(s) Added ✓` : 'Add to Order'}
+                  {isAdded ? (
+                    <>
+                      {quantity} {product.unit}(s) Added{' '}
+                      <MarketplaceIcon name="check" className="inline h-4 w-4 align-text-bottom" />
+                    </>
+                  ) : (
+                    'Add to Order'
+                  )}
                 </button>
               </div>
 
@@ -378,7 +386,17 @@ export function MaterialProductDetailPage() {
                               }}
                               className="min-h-[44px] rounded-xl border border-outline px-4 text-xs font-extrabold text-brand-ink transition-colors hover:border-primary disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                              {addedOfferId === candidate.offerId ? 'Added ✓' : 'Add'}
+                              {addedOfferId === candidate.offerId ? (
+                                <>
+                                  Added{' '}
+                                  <MarketplaceIcon
+                                    name="check"
+                                    className="inline h-3.5 w-3.5 align-text-bottom"
+                                  />
+                                </>
+                              ) : (
+                                'Add'
+                              )}
                             </button>
                           </div>
                         </li>

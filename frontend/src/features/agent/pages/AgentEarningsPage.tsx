@@ -5,6 +5,7 @@ import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
 import { fetchReferralSummary, requestWithdrawal } from '../../referral/referral.api';
 import { PAISE_PER_POINT, POINTS_PER_APPROVED_LISTING } from '../../referral/types';
 import { formatINR } from '../../../lib/formatters';
+import { MarketplaceIcon } from '../../home/components/MarketplaceIcon';
 
 /**
  * Everything on this page is read from the server.
@@ -130,7 +131,14 @@ export function AgentEarningsPage() {
               onClick={handleCopy}
               className="text-xs font-bold border-slate-600 text-slate-200 hover:bg-slate-800"
             >
-              {copied ? '✓ Copied' : 'Copy code'}
+              {copied ? (
+                <>
+                  <MarketplaceIcon name="check" className="mr-1 h-3.5 w-3.5" />
+                  Copied
+                </>
+              ) : (
+                'Copy code'
+              )}
             </Button>
           </div>
           <p className="text-xs text-slate-400 mt-3 max-w-2xl leading-relaxed">

@@ -68,7 +68,6 @@ export function PropertiesMegaMenu({
       className="absolute top-full left-0 right-0 w-full bg-white border-b border-slate-200 shadow-xl z-50 transition-all duration-200 animate-in fade-in slide-in-from-top-2"
     >
       <div className="max-w-7xl mx-auto px-6 py-4">
-        {/* Interactive Hover Sub-Navigation Tabs Bar */}
         <div className="flex items-center gap-4 border-b border-slate-100 pb-3 mb-6 overflow-x-auto scrollbar-none">
           {tabs.map((tab) => {
             const isActive = activeTab === tab.key;
@@ -91,10 +90,8 @@ export function PropertiesMegaMenu({
           })}
         </div>
 
-        {/* Tab Contents */}
         {activeTab === 'buy' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8">
-            {/* Popular Choices */}
             <div>
               <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
                 Popular Choices
@@ -148,7 +145,6 @@ export function PropertiesMegaMenu({
               </ul>
             </div>
 
-            {/* Property Types */}
             <div>
               <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
                 Property Types
@@ -211,7 +207,6 @@ export function PropertiesMegaMenu({
               </ul>
             </div>
 
-            {/* Budget */}
             <div>
               <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
                 Budget
@@ -264,7 +259,6 @@ export function PropertiesMegaMenu({
               </ul>
             </div>
 
-            {/* Explore */}
             <div>
               <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
                 Explore
@@ -309,7 +303,6 @@ export function PropertiesMegaMenu({
               </ul>
             </div>
 
-            {/* Buying Tools */}
             <div>
               <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
                 Buying Tools
@@ -349,7 +342,6 @@ export function PropertiesMegaMenu({
 
         {activeTab === 'rent' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8">
-            {/* Popular Choices */}
             <div>
               <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
                 Popular Choices
@@ -394,7 +386,6 @@ export function PropertiesMegaMenu({
               </ul>
             </div>
 
-            {/* Property Types */}
             <div>
               <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
                 Property Types
@@ -439,7 +430,6 @@ export function PropertiesMegaMenu({
               </ul>
             </div>
 
-            {/* Budget */}
             <div>
               <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
                 Budget
@@ -488,7 +478,6 @@ export function PropertiesMegaMenu({
               </ul>
             </div>
 
-            {/* Explore */}
             <div>
               <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
                 Explore

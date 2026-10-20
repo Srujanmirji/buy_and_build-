@@ -7,6 +7,7 @@ import { formatINR } from '../../../lib/formatters';
 import { AgentPropertyService } from '../agentPropertyService';
 import { AgentService } from '../agentService';
 import type { AgentPropertyListing } from '../types';
+import { MarketplaceIcon } from '../../home/components/MarketplaceIcon';
 
 export function AgentPropertyPreviewPage() {
   const params = useParams();
@@ -44,11 +45,10 @@ export function AgentPropertyPreviewPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-20" data-testid="agent-property-preview">
-      {/* Top Preview Mode Banner */}
       <div className="bg-amber-500 text-brand-ink px-4 py-3 sticky top-0 z-50 shadow-md">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 text-xs font-black">
           <div className="flex items-center gap-2">
-            <span className="text-base">👁️</span>
+            <MarketplaceIcon name="eye" className="h-4 w-4 shrink-0" />
             <span>
               PREVIEW MODE — This is a preview of your listing as seen by property buyers.
             </span>
@@ -76,7 +76,6 @@ export function AgentPropertyPreviewPage() {
       </div>
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {/* Main Photo Gallery */}
         <div className="rounded-3xl overflow-hidden border border-slate-200 shadow-md bg-slate-950 relative">
           <img
             src={mainPhoto}
@@ -84,11 +83,10 @@ export function AgentPropertyPreviewPage() {
             className="w-full h-[400px] object-cover"
           />
           <div className="absolute bottom-4 left-4 bg-slate-900/80 backdrop-blur-sm text-white text-xs font-bold px-3 py-1.5 rounded-xl border border-white/20">
-            📷 {listing.media.photos.length || 1} Property Photos
+            <MarketplaceIcon name="camera" className="inline h-3.5 w-3.5 align-text-bottom" /> {listing.media.photos.length || 1} Property Photos
           </div>
         </div>
 
-        {/* Title, Locality & Pricing Row */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-8 space-y-6">
             <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-3 shadow-sm">
@@ -109,7 +107,7 @@ export function AgentPropertyPreviewPage() {
               </h1>
 
               <p className="text-sm font-bold text-slate-600 flex items-center gap-1.5">
-                <span>📍</span>
+                <MarketplaceIcon name="pin" className="h-4 w-4 shrink-0" />
                 <span>
                   {listing.location.localityPublic}, {listing.location.city},{' '}
                   {listing.location.state}
@@ -119,7 +117,6 @@ export function AgentPropertyPreviewPage() {
               <div className="pt-2 text-2xl font-black text-emerald-700">{priceFormatted}</div>
             </div>
 
-            {/* Property Key Specs */}
             <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-4 shadow-sm">
               <h3 className="font-heading font-bold text-base text-slate-900">Property Overview</h3>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-medium">
@@ -150,7 +147,6 @@ export function AgentPropertyPreviewPage() {
               </div>
             </div>
 
-            {/* Description */}
             <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-3 shadow-sm">
               <h3 className="font-heading font-bold text-base text-slate-900">Description</h3>
               <p className="text-xs text-slate-700 font-medium leading-relaxed whitespace-pre-line">
@@ -158,7 +154,6 @@ export function AgentPropertyPreviewPage() {
               </p>
             </div>
 
-            {/* Amenities */}
             <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-3 shadow-sm">
               <h3 className="font-heading font-bold text-base text-slate-900">
                 Amenities &amp; Features
@@ -169,14 +164,13 @@ export function AgentPropertyPreviewPage() {
                     key={amenity}
                     className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold border border-slate-200"
                   >
-                    ✓ {amenity}
+                    <MarketplaceIcon name="check" className="inline h-3.5 w-3.5 align-text-bottom" /> {amenity}
                   </span>
                 ))}
               </div>
             </div>
           </div>
 
-          {/* Right Contact Panel Preview */}
           <div className="lg:col-span-4 space-y-6">
             <Card className="p-6 bg-white border border-slate-200 rounded-3xl space-y-5 shadow-md">
               <div className="space-y-2 border-b border-slate-100 pb-4">
@@ -188,29 +182,28 @@ export function AgentPropertyPreviewPage() {
                   variant="primary"
                   className="bg-emerald-700 text-white text-[10px] font-bold"
                 >
-                  ✓ VERIFIED AGENT
+                  <MarketplaceIcon name="check" className="inline h-3.5 w-3.5 align-text-bottom" /> VERIFIED AGENT
                 </Badge>
               </div>
 
-              {/* Allowed Contact Actions */}
               <div className="space-y-3 pt-2">
                 <Button
                   variant="primary"
                   className="w-full bg-amber-500 text-brand-ink font-black py-3 rounded-xl text-xs cursor-pointer shadow-sm"
                 >
-                  📞 Reveal Phone Number
+                  <MarketplaceIcon name="phone" className="inline h-3.5 w-3.5 align-text-bottom" /> Reveal Phone Number
                 </Button>
                 <Button
                   variant="outline"
                   className="w-full text-slate-900 font-bold py-3 rounded-xl text-xs"
                 >
-                  ✉️ Send Email Enquiry
+                  <MarketplaceIcon name="mail" className="inline h-3.5 w-3.5 align-text-bottom" /> Send Email Enquiry
                 </Button>
                 <Button
                   variant="outline"
                   className="w-full text-emerald-800 border-emerald-300 bg-emerald-50 font-bold py-3 rounded-xl text-xs"
                 >
-                  💬 WhatsApp Inquirer
+                  <MarketplaceIcon name="message" className="inline h-3.5 w-3.5 align-text-bottom" /> WhatsApp Inquirer
                 </Button>
               </div>
 

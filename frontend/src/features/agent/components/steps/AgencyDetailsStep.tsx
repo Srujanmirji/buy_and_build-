@@ -3,6 +3,7 @@ import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import type { AgentAgencyData, AgentType, DocumentUploadMeta } from '../../types';
 import { DocumentUploadCard } from '../common/DocumentUploadCard';
+import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
 
 interface AgencyDetailsStepProps {
   agentType: AgentType;
@@ -47,7 +48,7 @@ export const AgencyDetailsStep: React.FC<AgencyDetailsStepProps> = ({
 
       {error && (
         <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold rounded-xl">
-          ⚠️ {error}
+          <MarketplaceIcon name="alert" className="inline h-3.5 w-3.5 align-text-bottom" /> {error}
         </div>
       )}
 

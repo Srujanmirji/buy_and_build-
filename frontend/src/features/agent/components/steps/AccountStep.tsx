@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import type { AgentAccountData } from '../../types';
+import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
 
 interface AccountStepProps {
   initialData: AgentAccountData;
@@ -59,7 +60,7 @@ export const AccountStep: React.FC<AccountStepProps> = ({
 
       {error && (
         <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold rounded-xl">
-          ⚠️ {error}
+          <MarketplaceIcon name="alert" className="inline h-3.5 w-3.5 align-text-bottom" /> {error}
         </div>
       )}
 
@@ -86,7 +87,8 @@ export const AccountStep: React.FC<AccountStepProps> = ({
             </label>
             {formData.isMobileVerified ? (
               <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
-                ✓ Verified
+                <MarketplaceIcon name="check" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                Verified
               </span>
             ) : (
               <span className="text-[10px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
@@ -111,7 +113,8 @@ export const AccountStep: React.FC<AccountStepProps> = ({
             </label>
             {formData.isEmailVerified ? (
               <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
-                ✓ Verified
+                <MarketplaceIcon name="check" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                Verified
               </span>
             ) : (
               <span className="text-[10px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">

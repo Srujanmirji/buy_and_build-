@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import type { AgentContactPreferencesData } from '../../types';
+import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
 
 interface ContactPreferencesStepProps {
   initialData: AgentContactPreferencesData;
@@ -39,7 +40,10 @@ export const ContactPreferencesStep: React.FC<ContactPreferencesStepProps> = ({
       </div>
 
       <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl space-y-1 text-xs text-amber-950">
-        <strong className="font-bold block text-slate-900">🔒 Contact Gating Notice:</strong>
+        <strong className="font-bold block text-slate-900">
+          <MarketplaceIcon name="lock" className="inline h-3.5 w-3.5 align-text-bottom" /> Contact
+          Gating Notice:
+        </strong>
         <p className="leading-relaxed font-medium">
           Buy N Build properties operate strictly via direct inquiry methods (Reveal Phone, Email
           Agent, Send Enquiry). Automatic visit scheduling, token payments, or appointment booking
@@ -47,7 +51,6 @@ export const ContactPreferencesStep: React.FC<ContactPreferencesStepProps> = ({
         </p>
       </div>
 
-      {/* Allowed Customer Contact Methods */}
       <div className="space-y-4 bg-white p-6 rounded-2xl border border-slate-200">
         <h3 className="font-heading font-bold text-base text-slate-900">
           Allowed Customer Contact Methods
@@ -56,7 +59,10 @@ export const ContactPreferencesStep: React.FC<ContactPreferencesStepProps> = ({
         <div className="space-y-3">
           <label className="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
             <div>
-              <span className="text-xs font-bold text-slate-900 block">📞 Reveal Phone Number</span>
+              <span className="text-xs font-bold text-slate-900 block">
+                <MarketplaceIcon name="phone" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                Reveal Phone Number
+              </span>
               <span className="text-[11px] text-slate-500 font-medium">
                 Subscribed buyers can click "Reveal Phone" to access your verified hotline.
               </span>
@@ -71,7 +77,10 @@ export const ContactPreferencesStep: React.FC<ContactPreferencesStepProps> = ({
 
           <label className="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
             <div>
-              <span className="text-xs font-bold text-slate-900 block">✉️ Email Enquiries</span>
+              <span className="text-xs font-bold text-slate-900 block">
+                <MarketplaceIcon name="mail" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                Email Enquiries
+              </span>
               <span className="text-[11px] text-slate-500 font-medium">
                 Receive buyer project requirements directly in your agent email inbox.
               </span>
@@ -87,7 +96,8 @@ export const ContactPreferencesStep: React.FC<ContactPreferencesStepProps> = ({
           <label className="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
             <div>
               <span className="text-xs font-bold text-slate-900 block">
-                📥 In-Platform Enquiries
+                <MarketplaceIcon name="mail" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                In-Platform Enquiries
               </span>
               <span className="text-[11px] text-slate-500 font-medium">
                 Store leads in your Buy N Build Seller &amp; Agent Lead Management Console.
@@ -106,7 +116,8 @@ export const ContactPreferencesStep: React.FC<ContactPreferencesStepProps> = ({
           <label className="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
             <div>
               <span className="text-xs font-bold text-slate-900 block">
-                💬 WhatsApp Contact (When Supported)
+                <MarketplaceIcon name="message" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                WhatsApp Contact (When Supported)
               </span>
               <span className="text-[11px] text-slate-500 font-medium">
                 Allow buyers to initiate WhatsApp chat when supported by system configuration.
@@ -122,7 +133,6 @@ export const ContactPreferencesStep: React.FC<ContactPreferencesStepProps> = ({
         </div>
       </div>
 
-      {/* Preferred Contact Hours */}
       <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-4">
         <h3 className="font-heading font-bold text-base text-slate-900">Preferred Contact Hours</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -154,7 +164,6 @@ export const ContactPreferencesStep: React.FC<ContactPreferencesStepProps> = ({
         </div>
       </div>
 
-      {/* Lead Notifications */}
       <div className="space-y-3 bg-white p-6 rounded-2xl border border-slate-200">
         <h3 className="font-heading font-bold text-base text-slate-900">
           Notification Preferences

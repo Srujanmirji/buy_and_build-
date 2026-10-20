@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { AgentPublicProfileData } from '../../types';
+import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
 
 interface ProfilePreviewProps {
   profile: AgentPublicProfileData;
@@ -12,7 +13,7 @@ export const ProfilePreview: React.FC<ProfilePreviewProps> = ({ profile }) => {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h4 className="font-heading font-bold text-slate-900 text-sm flex items-center gap-2">
-          <span>👁️</span> Public Profile Live Preview
+          <MarketplaceIcon name="eye" className="h-4 w-4 shrink-0" /> Public Profile Live Preview
         </h4>
         <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
           <button
@@ -24,7 +25,8 @@ export const ProfilePreview: React.FC<ProfilePreviewProps> = ({ profile }) => {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            🖥️ Desktop
+            <MarketplaceIcon name="monitor" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+            Desktop
           </button>
           <button
             type="button"
@@ -35,7 +37,8 @@ export const ProfilePreview: React.FC<ProfilePreviewProps> = ({ profile }) => {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            📱 Mobile (390px)
+            <MarketplaceIcon name="mobile" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+            Mobile (390px)
           </button>
         </div>
       </div>
@@ -54,8 +57,8 @@ export const ProfilePreview: React.FC<ProfilePreviewProps> = ({ profile }) => {
                 className="w-full h-full object-cover"
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center text-slate-400 font-bold text-2xl">
-                👤
+              <div className="w-full h-full flex items-center justify-center text-slate-400 font-bold">
+                <MarketplaceIcon name="user" className="h-7 w-7" />
               </div>
             )}
           </div>
@@ -72,18 +75,26 @@ export const ProfilePreview: React.FC<ProfilePreviewProps> = ({ profile }) => {
             </p>
 
             {profile.agencyName && (
-              <p className="text-xs text-slate-500 font-medium">🏢 {profile.agencyName}</p>
+              <p className="text-xs text-slate-500 font-medium">
+                <MarketplaceIcon name="building" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                {profile.agencyName}
+              </p>
             )}
 
             <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-600 font-medium">
-              <span>⭐ {profile.experienceYears}+ Years Experience</span>
+              <span>
+                <MarketplaceIcon name="star" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                {profile.experienceYears}+ Years Experience
+              </span>
               <span>•</span>
-              <span>🕒 {profile.businessHours || 'Mon - Sat: 09:00 AM - 07:00 PM'}</span>
+              <span>
+                <MarketplaceIcon name="clock" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                {profile.businessHours || 'Mon - Sat: 09:00 AM - 07:00 PM'}
+              </span>
             </div>
           </div>
         </div>
 
-        {/* Bio */}
         {profile.aboutBio && (
           <div className="py-4 border-b border-slate-100 space-y-1">
             <h4 className="text-xs font-bold text-slate-900">About Agent</h4>
@@ -91,7 +102,6 @@ export const ProfilePreview: React.FC<ProfilePreviewProps> = ({ profile }) => {
           </div>
         )}
 
-        {/* Specializations & Locations */}
         <div className="py-4 space-y-3">
           {profile.specializations.length > 0 && (
             <div className="space-y-1">
@@ -118,7 +128,8 @@ export const ProfilePreview: React.FC<ProfilePreviewProps> = ({ profile }) => {
                     key={loc}
                     className="bg-slate-100 text-slate-800 text-[10px] font-semibold px-2 py-0.5 rounded-md border border-slate-200"
                   >
-                    📍 {loc}
+                    <MarketplaceIcon name="pin" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                    {loc}
                   </span>
                 ))}
               </div>
@@ -132,13 +143,15 @@ export const ProfilePreview: React.FC<ProfilePreviewProps> = ({ profile }) => {
             type="button"
             className="flex-1 bg-amber-500 hover:bg-amber-600 text-brand-ink text-xs font-black py-2.5 px-4 rounded-xl shadow-sm cursor-pointer text-center"
           >
-            📞 Reveal Phone Number
+            <MarketplaceIcon name="phone" className="inline h-3.5 w-3.5 align-text-bottom" /> Reveal
+            Phone Number
           </button>
           <button
             type="button"
             className="flex-1 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2.5 px-4 rounded-xl shadow-sm cursor-pointer text-center"
           >
-            ✉️ Email Agent
+            <MarketplaceIcon name="mail" className="inline h-3.5 w-3.5 align-text-bottom" /> Email
+            Agent
           </button>
         </div>
       </div>

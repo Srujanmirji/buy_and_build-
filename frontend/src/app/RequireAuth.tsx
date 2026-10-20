@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { useSession, type SessionRole } from '../lib/sessionStore';
+import { MarketplaceIcon } from '../features/home/components/MarketplaceIcon';
 
 interface RequireAuthProps {
   children: ReactNode;
@@ -32,8 +33,8 @@ export function RequireAuth({ children, role }: RequireAuthProps) {
           role="alert"
           className="max-w-md w-full bg-surface-container-lowest rounded-3xl border border-error-container p-8 text-center space-y-3"
         >
-          <div className="w-14 h-14 bg-error-container text-on-error-container rounded-full flex items-center justify-center text-2xl mx-auto">
-            🔒
+          <div className="w-14 h-14 bg-error-container text-on-error-container rounded-full flex items-center justify-center mx-auto">
+            <MarketplaceIcon name="lock" className="h-7 w-7" />
           </div>
           <h1 className="font-heading font-black text-xl text-on-surface">Not authorised</h1>
           <p className="text-sm text-on-surface-variant leading-relaxed">

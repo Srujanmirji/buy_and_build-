@@ -9,6 +9,7 @@ import type {
   ServiceSubRole,
   MaterialSubRole,
 } from '../../types';
+import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
 
 interface SellingTypeStepProps {
   initialData: SellerSellingTypeForm;
@@ -56,13 +57,11 @@ export function SellingTypeStep({
 
       {error && (
         <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold rounded-xl">
-          ⚠️ {error}
+          <MarketplaceIcon name="alert" className="inline h-3.5 w-3.5 align-text-bottom" /> {error}
         </div>
       )}
 
-      {/* 3 Selectable Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Card 1: Materials */}
         <Card
           interactive
           onClick={() => toggleType('materials')}
@@ -74,7 +73,7 @@ export function SellingTypeStep({
         >
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-2xl">📦</span>
+              <MarketplaceIcon name="box" className="h-7 w-7 text-amber-600" />
               <input
                 type="checkbox"
                 checked={formData.selectedTypes.includes('materials')}
@@ -102,7 +101,6 @@ export function SellingTypeStep({
           </div>
         </Card>
 
-        {/* Card 2: Properties */}
         <Card
           interactive
           onClick={() => toggleType('properties')}
@@ -114,7 +112,7 @@ export function SellingTypeStep({
         >
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-2xl">🏢</span>
+              <MarketplaceIcon name="building" className="h-7 w-7 text-amber-600" />
               <input
                 type="checkbox"
                 checked={formData.selectedTypes.includes('properties')}
@@ -137,7 +135,6 @@ export function SellingTypeStep({
           </div>
         </Card>
 
-        {/* Card 3: Services */}
         <Card
           interactive
           onClick={() => toggleType('services')}
@@ -149,7 +146,7 @@ export function SellingTypeStep({
         >
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-2xl">🛠️</span>
+              <MarketplaceIcon name="tool" className="h-7 w-7 text-amber-600" />
               <input
                 type="checkbox"
                 checked={formData.selectedTypes.includes('services')}
@@ -175,9 +172,7 @@ export function SellingTypeStep({
         </Card>
       </div>
 
-      {/* Sub-Role Configuration Options */}
       <div className="space-y-6 pt-4 border-t border-slate-200">
-        {/* Properties Sub-Role */}
         {formData.selectedTypes.includes('properties') && (
           <div className="space-y-2">
             <label className="block text-xs font-bold text-slate-800">
@@ -204,7 +199,11 @@ export function SellingTypeStep({
               <div className="mt-3 p-4 bg-emerald-50 border border-emerald-300 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
                 <div className="space-y-0.5">
                   <span className="font-bold text-slate-900 block">
-                    🏢 Real Estate Agent / Broker Verification Track
+                    <MarketplaceIcon
+                      name="building"
+                      className="mr-1 inline h-4 w-4 align-text-bottom"
+                    />
+                    Real Estate Agent / Broker Verification Track
                   </span>
                   <p className="text-slate-600 font-medium">
                     Real Estate Agents receive dedicated identity verification, agent badges, and a
@@ -222,7 +221,6 @@ export function SellingTypeStep({
           </div>
         )}
 
-        {/* Services Sub-Role */}
         {formData.selectedTypes.includes('services') && (
           <div className="space-y-2">
             <label className="block text-xs font-bold text-slate-800">
@@ -253,7 +251,6 @@ export function SellingTypeStep({
           </div>
         )}
 
-        {/* Materials Sub-Role */}
         {formData.selectedTypes.includes('materials') && (
           <div className="space-y-2">
             <label className="block text-xs font-bold text-slate-800">Material Supply Type</label>

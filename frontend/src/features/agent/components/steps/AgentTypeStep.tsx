@@ -3,6 +3,8 @@ import { Card } from '@buybuild/ui/Card';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import type { AgentType } from '../../types';
+import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
+import { type MarketplaceIconName } from '../../../home/components/MarketplaceIcon';
 
 interface AgentTypeStepProps {
   initialType: AgentType;
@@ -14,7 +16,7 @@ interface AgentTypeInfo {
   type: AgentType;
   title: string;
   badge: string;
-  icon: string;
+  icon: MarketplaceIconName;
   whoItIsFor: string;
   requiredVerification: string;
   supportingDocuments: string;
@@ -27,7 +29,7 @@ const AGENT_TYPES: AgentTypeInfo[] = [
     type: 'independent_agent',
     title: 'Independent Agent',
     badge: 'Most Popular',
-    icon: '👤',
+    icon: 'user',
     whoItIsFor: 'Individual real estate brokers & independent consultants operating on their own.',
     requiredVerification: 'Identity (Aadhaar/PAN) & Contact Verification',
     supportingDocuments: 'Government ID & Address Proof',
@@ -38,7 +40,7 @@ const AGENT_TYPES: AgentTypeInfo[] = [
     type: 'agency_owner',
     title: 'Agency Owner / Principal Broker',
     badge: 'Team Enabled',
-    icon: '🏢',
+    icon: 'building',
     whoItIsFor: 'Founders, managing partners, and principal brokers running a real estate firm.',
     requiredVerification: 'Company GSTIN/Trade License & Owner KYC',
     supportingDocuments: 'Firm Registration, Owner PAN/Aadhaar & Office Lease',
@@ -49,7 +51,7 @@ const AGENT_TYPES: AgentTypeInfo[] = [
     type: 'agency_team_member',
     title: 'Agency Team Member / Associate',
     badge: 'Approval Needed',
-    icon: '👥',
+    icon: 'users',
     whoItIsFor: 'Licensed brokers and associates working under a registered agency firm.',
     requiredVerification: 'Personal Identity KYC & Agency Authorization Letter',
     supportingDocuments: 'ID Proof & Authorization Letter from Agency Owner',
@@ -60,7 +62,7 @@ const AGENT_TYPES: AgentTypeInfo[] = [
     type: 'property_consultant',
     title: 'Property Consultant / Advisory',
     badge: 'Advisory Role',
-    icon: '📊',
+    icon: 'chart',
     whoItIsFor: 'Real estate advisors specializing in high-value investment portfolios.',
     requiredVerification: 'Personal KYC & Professional Certification',
     supportingDocuments: 'ID Proof & Advisory Experience Credential',
@@ -71,7 +73,7 @@ const AGENT_TYPES: AgentTypeInfo[] = [
     type: 'developer_representative',
     title: 'Developer Representative',
     badge: 'Corporate',
-    icon: '🏙️',
+    icon: 'building',
     whoItIsFor:
       'Sales leads and official marketing executives representing real estate developers.',
     requiredVerification: 'Corporate Employer Authorization & Project Assignment',
@@ -83,7 +85,7 @@ const AGENT_TYPES: AgentTypeInfo[] = [
     type: 'builder_representative',
     title: 'Builder Representative',
     badge: 'Construction',
-    icon: '🏗️',
+    icon: 'crane',
     whoItIsFor: 'Direct sales managers representing home builders and township developers.',
     requiredVerification: 'Builder Authorization Letter & Company Verification',
     supportingDocuments: 'Corporate Authorization & Builder License',
@@ -135,7 +137,7 @@ export const AgentTypeStep: React.FC<AgentTypeStepProps> = ({
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <span className="text-3xl">{item.icon}</span>
+                    <MarketplaceIcon name={item.icon} className="h-8 w-8 shrink-0 text-amber-600" />
                     <div>
                       <h3 className="font-heading font-bold text-base text-slate-900">
                         {item.title}
@@ -160,11 +162,23 @@ export const AgentTypeStep: React.FC<AgentTypeStepProps> = ({
 
                 <div className="space-y-1.5 pt-3 border-t border-slate-100 text-xs">
                   <div className="flex items-start gap-1.5">
-                    <span className="text-emerald-700 font-bold">✓ Verification:</span>
+                    <span className="text-emerald-700 font-bold">
+                      <MarketplaceIcon
+                        name="check"
+                        className="inline h-3.5 w-3.5 align-text-bottom"
+                      />{' '}
+                      Verification:
+                    </span>
                     <span className="text-slate-700">{item.requiredVerification}</span>
                   </div>
                   <div className="flex items-start gap-1.5">
-                    <span className="text-amber-700 font-bold">📄 Documents:</span>
+                    <span className="text-amber-700 font-bold">
+                      <MarketplaceIcon
+                        name="file"
+                        className="inline h-3.5 w-3.5 align-text-bottom"
+                      />{' '}
+                      Documents:
+                    </span>
                     <span className="text-slate-700">{item.supportingDocuments}</span>
                   </div>
                 </div>

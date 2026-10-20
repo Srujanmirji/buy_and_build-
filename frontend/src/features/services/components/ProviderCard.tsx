@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import type { PublicProvider } from '@buybuild/contracts/types';
+import { type MarketplaceIconName, MarketplaceIcon } from '../../home/components/MarketplaceIcon';
 
 /**
  * One provider in the directory.
@@ -21,11 +22,11 @@ const CATEGORY_LABEL: Record<string, string> = {
   contractors: 'Contractor',
 };
 
-const CATEGORY_ICON: Record<string, string> = {
-  architects: '📐',
-  plumbers: '🚰',
-  electricians: '💡',
-  contractors: '🏗️',
+const CATEGORY_ICON: Record<string, MarketplaceIconName> = {
+  architects: 'ruler',
+  plumbers: 'droplet',
+  electricians: 'zap',
+  contractors: 'crane',
 };
 
 export function ProviderCard({ provider }: ProviderCardProps) {
@@ -34,9 +35,10 @@ export function ProviderCard({ provider }: ProviderCardProps) {
   return (
     <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 hover:shadow-md transition-shadow grid grid-cols-1 md:grid-cols-12 gap-5">
       <div className="md:col-span-4 relative h-48 md:h-full min-h-[180px] rounded-xl overflow-hidden bg-slate-100 flex items-center justify-center">
-        <span aria-hidden="true" className="text-5xl">
-          {CATEGORY_ICON[provider.category] ?? '🔧'}
-        </span>
+        <MarketplaceIcon
+          name={CATEGORY_ICON[provider.category] ?? 'tool'}
+          className="h-12 w-12 text-slate-400"
+        />
       </div>
 
       <div className="md:col-span-8 flex flex-col justify-between space-y-3">
@@ -48,14 +50,15 @@ export function ProviderCard({ provider }: ProviderCardProps) {
           <div className="flex flex-wrap items-center gap-2.5 mt-1.5">
             {provider.isVerified && (
               <span className="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
-                <span aria-hidden="true">✓</span>
+                <MarketplaceIcon name="check" className="h-3 w-3" />
                 <span>Verified</span>
               </span>
             )}
           </div>
 
           <p className="text-xs text-slate-500 font-medium mt-2">
-            📍 {provider.locality}, {provider.city}
+            <MarketplaceIcon name="pin" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+            {provider.locality}, {provider.city}
           </p>
 
           <div className="flex flex-wrap gap-1.5 mt-3">

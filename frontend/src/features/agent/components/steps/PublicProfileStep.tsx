@@ -3,6 +3,7 @@ import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import type { AgentPublicProfileData } from '../../types';
 import { ProfilePreview } from '../common/ProfilePreview';
+import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
 
 interface PublicProfileStepProps {
   initialData: AgentPublicProfileData;
@@ -55,12 +56,11 @@ export const PublicProfileStep: React.FC<PublicProfileStepProps> = ({
 
       {error && (
         <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold rounded-xl">
-          ⚠️ {error}
+          <MarketplaceIcon name="alert" className="inline h-3.5 w-3.5 align-text-bottom" /> {error}
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left Side Inputs */}
         <div className="lg:col-span-6 space-y-5">
           <div className="space-y-1.5">
             <label htmlFor="pub-photo" className="block text-xs font-bold text-slate-800">
@@ -135,7 +135,6 @@ export const PublicProfileStep: React.FC<PublicProfileStepProps> = ({
 
         </div>
 
-        {/* Right Side Live Profile Preview */}
         <div className="lg:col-span-6 bg-slate-50 p-6 rounded-2xl border border-slate-200">
           <ProfilePreview profile={formData} />
         </div>

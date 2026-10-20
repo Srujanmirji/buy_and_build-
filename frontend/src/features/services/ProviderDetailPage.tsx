@@ -5,6 +5,7 @@ import type { PublicProvider } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
 import { zPublicProvider } from '@buybuild/contracts/schemas';
 import { RevealContactCard } from '../shared/RevealContactCard';
+import { MarketplaceIcon } from '../home/components/MarketplaceIcon';
 
 /**
  * One provider's page.
@@ -93,7 +94,8 @@ export function ProviderDetailPage() {
               {provider.businessName}
             </h1>
             <p className="text-sm text-on-surface-variant font-semibold mt-1">
-              📍 {provider.locality}, {provider.city}
+              <MarketplaceIcon name="pin" className="inline h-4 w-4 align-text-bottom" />{' '}
+              {provider.locality}, {provider.city}
               {provider.pincode ? ` — ${provider.pincode}` : ''}
             </p>
           </div>

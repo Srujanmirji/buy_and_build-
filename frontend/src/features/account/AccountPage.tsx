@@ -64,7 +64,6 @@ export function AccountPage() {
 
       <OrderHistory />
 
-      {/* Plan Status Card */}
       <Card>
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
@@ -90,7 +89,6 @@ export function AccountPage() {
         </div>
       </Card>
 
-      {/* Contact Reveal History Ledger */}
       <div>
         <h2 className="font-heading font-bold text-xl text-on-surface mb-4">
           Recent Contact Reveals

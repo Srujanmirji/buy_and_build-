@@ -1,5 +1,6 @@
 import { Button } from '@buybuild/ui/Button';
 import { ERROR_CONTENT, type ErrorKind } from './errorContent';
+import { MarketplaceIcon } from '../features/home/components/MarketplaceIcon';
 
 interface ErrorStateProps {
   kind: ErrorKind;
@@ -60,8 +61,8 @@ export function ErrorState({ kind, detail, onRetry }: ErrorStateProps) {
             className="absolute bottom-12 right-8 h-3 w-20 rounded-full bg-primary-container"
           />
 
-          <span className="relative inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-3xl shadow-sm sm:h-16 sm:w-16 sm:text-4xl">
-            {content.icon}
+          <span className="relative inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15 bg-white/10 shadow-sm sm:h-16 sm:w-16">
+            <MarketplaceIcon name={content.icon} className="h-7 w-7 sm:h-8 sm:w-8" />
           </span>
 
           <div className="relative mt-12">

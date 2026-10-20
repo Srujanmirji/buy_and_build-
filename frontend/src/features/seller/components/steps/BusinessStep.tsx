@@ -73,14 +73,12 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Main Business Info Form */}
         <div className="lg:col-span-2 space-y-6">
           <div className="p-5 bg-white rounded-xl border border-slate-200 space-y-4">
             <h3 className="font-heading font-bold text-sm text-slate-900 border-b border-slate-100 pb-2">
               Business Information
             </h3>
 
-            {/* Business Name */}
             <div>
               <label htmlFor="businessName" className="block text-xs font-bold text-slate-800 mb-1">
                 Business Name *
@@ -96,7 +94,6 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
               )}
             </div>
 
-            {/* Business Type & GSTIN */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label
@@ -136,7 +133,6 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
               </div>
             </div>
 
-            {/* Business Email & Mobile */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label
@@ -171,7 +167,6 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
             </div>
           </div>
 
-          {/* Location Details Card */}
           <div className="p-5 bg-white rounded-xl border border-slate-200 space-y-4">
             <h3 className="font-heading font-bold text-sm text-slate-900 border-b border-slate-100 pb-2">
               Location Details

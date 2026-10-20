@@ -5,6 +5,8 @@ import type { SessionRole } from '../../../lib/sessionStore';
 import { checkOtpAllowance, retryPhoneOtp, sendPhoneOtp, verifyPhoneOtp } from '../otp-auth.api';
 import type { UserProfile } from '../types';
 import { OtpInput } from './OtpInput';
+import { MarketplaceIcon } from '../../home/components/MarketplaceIcon';
+import { type MarketplaceIconName } from '../../home/components/MarketplaceIcon';
 
 interface LoginFormProps {
   /** `isNewUser` decides whether the caller sends them to onboarding. */
@@ -22,10 +24,10 @@ const RESEND_COOLDOWN_SECONDS = 30;
 /** Shown in sequence while the round trip to MSG91 is in flight. */
 const VERIFY_STAGES = ['Checking your code…', 'Confirming with MSG91…', 'Opening your account…'];
 
-const TRUST_POINTS = [
-  { icon: '🏗️', title: 'Materials in 60 minutes', copy: 'Cement, steel and fittings to your site.' },
-  { icon: '🏠', title: 'Verified property listings', copy: 'Owners and agents we have checked.' },
-  { icon: '🔧', title: 'Trusted local trades', copy: 'Rated plumbers, electricians, contractors.' },
+const TRUST_POINTS: { icon: MarketplaceIconName; title: string; copy: string }[] = [
+  { icon: 'crane', title: 'Materials in 60 minutes', copy: 'Cement, steel and fittings to your site.' },
+  { icon: 'home', title: 'Verified property listings', copy: 'Owners and agents we have checked.' },
+  { icon: 'tool', title: 'Trusted local trades', copy: 'Rated plumbers, electricians, contractors.' },
 ];
 
 function toUserProfile(session: SessionResponse): UserProfile {
@@ -189,9 +191,7 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
               className="flex gap-3 animate-fade-up"
               style={{ animationDelay: `${120 + index * 90}ms` }}
             >
-              <span aria-hidden="true" className="text-xl leading-none mt-0.5">
-                {point.icon}
-              </span>
+              <MarketplaceIcon name={point.icon} className="mt-0.5 h-5 w-5 shrink-0" />
               <div>
                 <p className="text-sm font-bold text-white">{point.title}</p>
                 <p className="text-xs text-secondary-fixed-dim mt-0.5 leading-relaxed">
@@ -207,7 +207,6 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
         </p>
       </aside>
 
-      {/* Form panel */}
       <div className="p-7 sm:p-10 flex flex-col justify-center min-h-[30rem]">
         {isVerified ? (
           <div className="text-center animate-pop-in" data-testid="otp-verified">
@@ -216,9 +215,7 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
                 aria-hidden="true"
                 className="absolute inset-0 rounded-full bg-primary-container/30 animate-ring-pulse"
               />
-              <span className="relative flex items-center justify-center w-20 h-20 rounded-full bg-primary-container text-on-primary-container text-3xl font-black">
-                ✓
-              </span>
+              <span className="relative flex items-center justify-center w-20 h-20 rounded-full bg-primary-container text-on-primary-container font-black"><MarketplaceIcon name="check" className="h-8 w-8" /></span>
             </div>
             <h1 className="font-heading font-black text-2xl text-on-surface mt-6">Verified</h1>
             <p className="text-sm text-on-surface-variant mt-2">Taking you through…</p>
@@ -260,7 +257,7 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
                 role="alert"
                 className="mt-5 p-3 rounded-xl bg-error-container border border-error/30 text-on-error-container text-xs font-bold flex items-start gap-2 animate-fade-up"
               >
-                <span aria-hidden="true">⚠️</span>
+                <MarketplaceIcon name="alert" className="h-4 w-4 shrink-0" />
                 <span>{error}</span>
               </div>
             )}

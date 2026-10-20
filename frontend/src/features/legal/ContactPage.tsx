@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 import { Card } from '@buybuild/ui/Card';
 import { Button } from '@buybuild/ui/Button';
 import { SUPPORT_EMAIL, GRIEVANCE_EMAIL, SUPPORT_PHONE } from './legalContent';
+import { MarketplaceIcon } from '../home/components/MarketplaceIcon';
+import { type MarketplaceIconName } from '../home/components/MarketplaceIcon';
 
 type EnquiryTopic =
   | 'material_order'
@@ -25,7 +27,7 @@ const TOPIC_OPTIONS: { value: EnquiryTopic; label: string }[] = [
 
 interface ContactChannel {
   id: string;
-  icon: string;
+  icon: MarketplaceIconName;
   label: string;
   value: string;
   detail: string;
@@ -38,7 +40,7 @@ const CHANNELS: ContactChannel[] = [
     ? [
         {
           id: 'phone',
-          icon: '📞',
+          icon: 'phone' as const,
           label: 'Phone',
           value: SUPPORT_PHONE,
           detail: 'Support line',
@@ -48,7 +50,7 @@ const CHANNELS: ContactChannel[] = [
     : []),
   {
     id: 'email',
-    icon: '✉️',
+    icon: 'mail',
     label: 'Support email',
     value: SUPPORT_EMAIL,
     detail: 'We reply by email',
@@ -56,7 +58,7 @@ const CHANNELS: ContactChannel[] = [
   },
   {
     id: 'grievance',
-    icon: '🛡️',
+    icon: 'shield',
     label: 'Grievance officer',
     value: GRIEVANCE_EMAIL,
     detail: 'Acknowledged in 24 hours, resolved within 15 days',
@@ -160,9 +162,7 @@ export function ContactPage() {
           {CHANNELS.map((channel) => (
             <Card key={channel.id} padding="sm">
               <div className="flex gap-3">
-                <span aria-hidden="true" className="text-xl">
-                  {channel.icon}
-                </span>
+                <MarketplaceIcon name={channel.icon} className="h-5 w-5 shrink-0 text-primary" />
                 <div className="min-w-0">
                   <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">
                     {channel.label}
@@ -210,7 +210,8 @@ export function ContactPage() {
                 className="mt-4 p-5 rounded-xl bg-emerald-50 border border-emerald-200"
               >
                 <p className="font-heading font-black text-base text-emerald-900">
-                  ✓ Your enquiry has been recorded
+                  <MarketplaceIcon name="check" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                  Your enquiry has been recorded
                 </p>
                 <p className="text-sm text-emerald-800 mt-2 leading-relaxed">
                   Quote reference <strong>{reference}</strong> when you follow up. Our help desk

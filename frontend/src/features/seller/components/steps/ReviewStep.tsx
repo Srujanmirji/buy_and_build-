@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '@buybuild/ui/Button';
 import { Modal } from '@buybuild/ui/Modal';
 import type { SellerApplication } from '../../types';
+import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
 
 interface ReviewStepProps {
   application: SellerApplication;
@@ -51,18 +52,16 @@ export function ReviewStep({
 
       {error && (
         <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold rounded-xl">
-          ⚠️ {error}
+          <MarketplaceIcon name="alert" className="inline h-3.5 w-3.5 align-text-bottom" /> {error}
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left 2 Columns: Summary Cards */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Card 1: Account & Identity */}
           <div className="p-5 bg-white rounded-xl border border-slate-200 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2 font-heading font-bold text-sm text-slate-900">
-                <span>👤</span>
+                <MarketplaceIcon name="user" className="h-4 w-4" />
                 <span>Account &amp; Identity</span>
               </div>
               <button
@@ -70,7 +69,8 @@ export function ReviewStep({
                 onClick={() => onEditStep(1)}
                 className="text-xs font-extrabold text-amber-700 hover:text-amber-900 flex items-center gap-1"
               >
-                ✏️ Edit
+                <MarketplaceIcon name="edit" className="h-3.5 w-3.5" />
+                Edit
               </button>
             </div>
 
@@ -96,12 +96,11 @@ export function ReviewStep({
             </div>
           </div>
 
-          {/* Card 2: Business Profile (if Materials selected) */}
           {isMaterialsSelected && application.business && (
             <div className="p-5 bg-white rounded-xl border border-slate-200 space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2 font-heading font-bold text-sm text-slate-900">
-                  <span>🏢</span>
+                  <MarketplaceIcon name="building" className="h-4 w-4" />
                   <span>Business Profile</span>
                 </div>
                 <button
@@ -109,7 +108,8 @@ export function ReviewStep({
                   onClick={() => onEditStep(4)}
                   className="text-xs font-extrabold text-amber-700 hover:text-amber-900 flex items-center gap-1"
                 >
-                  ✏️ Edit
+                  <MarketplaceIcon name="edit" className="h-3.5 w-3.5" />
+                  Edit
                 </button>
               </div>
 
@@ -136,12 +136,11 @@ export function ReviewStep({
             </div>
           )}
 
-          {/* Card 3: Bank Details (if Materials selected) */}
           {isMaterialsSelected && application.bank && (
             <div className="p-5 bg-white rounded-xl border border-slate-200 space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2 font-heading font-bold text-sm text-slate-900">
-                  <span>🏛️</span>
+                  <MarketplaceIcon name="bank" className="h-4 w-4" />
                   <span>Bank Details</span>
                 </div>
                 <button
@@ -149,7 +148,8 @@ export function ReviewStep({
                   onClick={() => onEditStep(5)}
                   className="text-xs font-extrabold text-amber-700 hover:text-amber-900 flex items-center gap-1"
                 >
-                  ✏️ Edit
+                  <MarketplaceIcon name="edit" className="h-3.5 w-3.5" />
+                  Edit
                 </button>
               </div>
 
@@ -179,7 +179,6 @@ export function ReviewStep({
           )}
         </div>
 
-        {/* Right Column: Final Confirmation Box */}
         <div>
           <div className="p-5 bg-white rounded-xl border border-slate-200 space-y-5 sticky top-24">
             <h3 className="font-heading font-bold text-sm text-slate-900 border-b border-slate-100 pb-2">
@@ -250,7 +249,6 @@ export function ReviewStep({
         </Button>
       </div>
 
-      {/* Confirmation Dialog Modal */}
       <Modal
         isOpen={confirmModalOpen}
         onClose={() => setConfirmModalOpen(false)}
