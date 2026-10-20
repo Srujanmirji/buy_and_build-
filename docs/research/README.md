@@ -138,7 +138,7 @@ only visible when somebody read the actual rows.
   decision, not a typo to fix.
 - **GST is right for cement only.** 70 cement rows are 2800; the other 531 sit on the
   1800 default because nobody has confirmed the real rates. See the open GST item in
-  the root `TASKS.md` — this import makes it urgent rather than theoretical.
+  `docs/product/TASKS.md` — this import makes it urgent rather than theoretical.
 - **Some survivors are not sellable products.** "Caustic Soda" and "Bitumen VG-30"
   landed in cement; "Black Galaxy" and "Botticino Marble" are stone names. The review
   pass is where those die.
@@ -152,4 +152,4 @@ human approves every row before a customer sees it. The provenance supports noth
 stronger.
 
 There is also no GST or HSN data in either workbook, so the open "GST rates need
-confirming" item in the root `TASKS.md` is untouched by them.
+confirming" item in `docs/product/TASKS.md` is untouched by them.
