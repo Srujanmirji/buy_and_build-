@@ -1,6 +1,5 @@
 import { Button } from '@buybuild/ui/Button';
 import { getSession, setSession, signOut } from '../../../shared/stores/session.store';
-import { AgentService } from '../../agent/agent.service';
 import type { UserProfile } from '../../../shared/types/auth';
 
 /**
@@ -61,8 +60,8 @@ export function DevLoginPage() {
             variant="primary"
             size="md"
             onClick={() => {
-              // The agent workspace gates on application status, not session.
-              AgentService.forceStatus('approved');
+              // The workspace asks the server, so this only opens it for an
+              // account that is an approved agent in the local database.
               setSession(DEMO_USER, 'buyer');
               window.location.href = '/agent/earnings';
             }}

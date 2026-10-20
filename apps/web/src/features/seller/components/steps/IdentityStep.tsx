@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Input } from '@buybuild/ui/Input';
 import { Button } from '@buybuild/ui/Button';
 import type { SellerIdentityForm } from '../../types';
-import { DocumentUpload } from '../DocumentUpload';
+import { DocumentUpload } from '../../../../shared/components/DocumentUpload';
+import { SELLER_DOCUMENTS } from '../../seller.api';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface IdentityStepProps {
@@ -185,6 +186,7 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
       </div>
 
       <DocumentUpload
+          api={SELLER_DOCUMENTS}
         kinds={[
           { kind: 'aadhaar', label: 'Aadhaar card copy' },
           { kind: 'pan', label: 'PAN card copy' },

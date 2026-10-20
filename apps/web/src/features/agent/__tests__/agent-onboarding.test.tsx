@@ -1,18 +1,35 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { AgentIntroPage } from '../routes/AgentIntroPage';
 import { AgentLoginPage } from '../../auth/routes/AgentLoginPage';
 import { AgentOnboardingPage } from '../routes/AgentOnboardingPage';
 import { AgentSubmittedPage } from '../routes/AgentSubmittedPage';
 import { AgentStatusPage } from '../routes/AgentStatusPage';
-import { AgentService } from '../agent.service';
 import { clearSession, getSession, setSession } from '../../../shared/stores/session.store';
 import * as otp from '../../auth/otp-auth.api';
+
+function signIn() {
+  setSession({ id: 'user-1', name: 'Asha Rao', isOnboarded: true } as never, 'buyer');
+}
+
+/** Answers each path with its JSON; anything else is a 404. */
+function respondWith(routes: Record<string, unknown>) {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const path = new URL(String(input), 'http://localhost').pathname;
+    if (path in routes) return new Response(JSON.stringify(routes[path]), { status: 200 });
+    return new Response(JSON.stringify({ title: 'Not found' }), { status: 404 });
+  });
+}
 
 describe('Real Estate Agent Onboarding Journey', () => {
   beforeEach(() => {
     localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    clearSession();
   });
 
   it('renders Agent Intro Page (/agent) with hero section and CTA buttons', () => {
@@ -123,7 +140,89 @@ describe('Real Estate Agent Onboarding Journey', () => {
     clearSession();
   });
 
-  it('renders Step 1 (Agent Type) in Onboarding Shell with 6 subtype options', () => {
+  it('starts empty: no invented applicant, and Aadhaar and PAN can actually be typed', async () => {
+    signIn();
+    respondWith({ '/v1/agent-applications/mine': { referenceNumber: 'BNB-AGENT-2026-100001', status: 'draft', agentType: 'independent_agent', primaryCity: null, submittedAt: null, reviewerFeedback: null }, '/v1/agent-applications/documents': [] });
+
+    render(
+      <MemoryRouter initialEntries={['/agent/onboarding/details']}>
+        <Routes>
+          <Route path="/agent/onboarding/:stepId" element={<AgentOnboardingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    // The account's own name, not the fixture's "Rajesh Kumar Sharma".
+    const name = (await screen.findByLabelText(/Full name/i)) as HTMLInputElement;
+    expect(name.value).toBe('Asha Rao');
+    expect(screen.queryByText(/Rajesh/i)).not.toBeInTheDocument();
+    expect((screen.getByLabelText(/City you work in/i) as HTMLInputElement).value).toBe('');
+
+    fireEvent.change(screen.getByLabelText(/City you work in/i), { target: { value: 'Dharwad' } });
+    fireEvent.click(screen.getByRole('button', { name: /Continue to identity/i }));
+
+    const aadhaar = (await screen.findByLabelText(/Aadhaar number/i)) as HTMLInputElement;
+    expect(aadhaar.readOnly).toBe(false);
+    expect(aadhaar.value).toBe('');
+    fireEvent.change(aadhaar, { target: { value: '234567890123' } });
+    expect(aadhaar.value).toBe('2345 6789 0123');
+  });
+
+  const scan = (kind: string) => ({
+    id: `00000000-0000-4000-8000-00000000000${kind === 'pan' ? 2 : 1}`,
+    kind,
+    contentType: 'application/pdf',
+    sizeBytes: 1000,
+    originalName: `${kind}.pdf`,
+    uploadedAt: '2026-10-20T10:00:00.000Z',
+  });
+
+  it.each([
+    ['no scans', [], /Upload your Aadhaar card and PAN card/i],
+    ['only the Aadhaar scan', [scan('aadhaar')], /Upload your PAN card to continue/i],
+    ['only the PAN scan', [scan('pan')], /Upload your Aadhaar card to continue/i],
+  ])('will not move past identity with %s on the server', async (_label, documents, message) => {
+    signIn();
+    respondWith({ '/v1/agent-applications/mine': { referenceNumber: 'BNB-AGENT-2026-100001', status: 'draft', agentType: 'independent_agent', primaryCity: null, submittedAt: null, reviewerFeedback: null }, '/v1/agent-applications/documents': documents });
+
+    render(
+      <MemoryRouter initialEntries={['/agent/onboarding/details']}>
+        <Routes>
+          <Route path="/agent/onboarding/:stepId" element={<AgentOnboardingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(await screen.findByLabelText(/City you work in/i), { target: { value: 'Dharwad' } });
+    fireEvent.click(screen.getByRole('button', { name: /Continue to identity/i }));
+    fireEvent.change(await screen.findByLabelText(/Aadhaar number/i), { target: { value: '234567890123' } });
+    fireEvent.change(screen.getByLabelText(/^PAN$/i), { target: { value: 'ABCDE1234F' } });
+    fireEvent.click(screen.getByRole('button', { name: /Review application/i }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.queryByTestId('step-review')).not.toBeInTheDocument();
+  });
+
+  it('a submitted applicant is sent to the status page, not back into the form', async () => {
+    signIn();
+    respondWith({ '/v1/agent-applications/mine': { referenceNumber: 'BNB-AGENT-2026-100001', status: 'submitted', agentType: 'independent_agent', primaryCity: 'Dharwad', submittedAt: '2026-10-20T10:00:00.000Z', reviewerFeedback: null } });
+
+    render(
+      <MemoryRouter initialEntries={['/agent/onboarding/agent-type']}>
+        <Routes>
+          <Route path="/agent/onboarding/:stepId" element={<AgentOnboardingPage />} />
+          <Route path="/agent/application-status" element={<div>STATUS PAGE</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('STATUS PAGE')).toBeInTheDocument();
+  });
+
+  it('renders Step 1 (Agent Type) with the 6 agent kinds', async () => {
+    signIn();
+    respondWith({ '/v1/agent-applications/mine': null });
+
     render(
       <MemoryRouter initialEntries={['/agent/onboarding/agent-type']}>
         <Routes>
@@ -133,46 +232,16 @@ describe('Real Estate Agent Onboarding Journey', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: /Select Your Real Estate Agent Profile Type/i }),
+      await screen.findByRole('heading', { name: /Select Your Real Estate Agent Profile Type/i }),
     ).toBeInTheDocument();
-
     expect(screen.getByText('Independent Agent')).toBeInTheDocument();
     expect(screen.getByText('Agency Owner / Principal Broker')).toBeInTheDocument();
-    expect(screen.getByText('Agency Team Member / Associate')).toBeInTheDocument();
   });
 
-  it('masks Aadhaar and PAN numbers in Identity Step (Step 4)', () => {
-    render(
-      <MemoryRouter initialEntries={['/agent/onboarding/identity']}>
-        <Routes>
-          <Route path="/agent/onboarding/:stepId" element={<AgentOnboardingPage />} />
-        </Routes>
-      </MemoryRouter>,
-    );
+  it('shows the server reference on the submitted page', async () => {
+    signIn();
+    respondWith({ '/v1/agent-applications/mine': { referenceNumber: 'BNB-AGENT-2026-100001', status: 'submitted', agentType: 'independent_agent', primaryCity: 'Dharwad', submittedAt: '2026-10-20T10:00:00.000Z', reviewerFeedback: null } });
 
-    const aadhaarInput = screen.getByLabelText(/Aadhaar Number \(Masked\)/i) as HTMLInputElement;
-    const panInput = screen.getByLabelText(/PAN Number \(Masked\)/i) as HTMLInputElement;
-
-    expect(aadhaarInput.value).toContain('••••');
-    expect(panInput.value).toContain('••••');
-  });
-
-  it('prohibits visit scheduling and appointment booking in Contact Preferences (Step 8)', () => {
-    render(
-      <MemoryRouter initialEntries={['/agent/onboarding/contact-preferences']}>
-        <Routes>
-          <Route path="/agent/onboarding/:stepId" element={<AgentOnboardingPage />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByText(/Reveal Phone Number/i)).toBeInTheDocument();
-    expect(screen.getByText(/Email Enquiries/i)).toBeInTheDocument();
-    expect(screen.queryByLabelText(/Enable appointment booking/i)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/Enable visit scheduling/i)).not.toBeInTheDocument();
-  });
-
-  it('renders Submitted Page (/agent/application-submitted) with reference ID', () => {
     render(
       <MemoryRouter initialEntries={['/agent/application-submitted']}>
         <Routes>
@@ -181,13 +250,14 @@ describe('Real Estate Agent Onboarding Journey', () => {
       </MemoryRouter>,
     );
 
-    expect(
-      screen.getByRole('heading', { name: /Real Estate Agent Application Received/i }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/AGT-2026-88412/i)).toBeInTheDocument();
+    expect(await screen.findByText('BNB-AGENT-2026-100001')).toBeInTheDocument();
+    expect(screen.queryByText(/AGT-2026-88412/)).not.toBeInTheDocument();
   });
 
-  it('renders Status Page (/agent/application-status) and simulates status variants', () => {
+  it('the status page shows what the server says and has no status simulator', async () => {
+    signIn();
+    respondWith({ '/v1/agent-applications/mine': { referenceNumber: 'BNB-AGENT-2026-100001', status: 'more_info_required', agentType: 'independent_agent', primaryCity: 'Dharwad', submittedAt: '2026-10-20T10:00:00.000Z', reviewerFeedback: 'The PAN scan is blurred.' } });
+
     render(
       <MemoryRouter initialEntries={['/agent/application-status']}>
         <Routes>
@@ -196,23 +266,9 @@ describe('Real Estate Agent Onboarding Journey', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('heading', { name: /Agent Application Status/i })).toBeInTheDocument();
-
-    const approvedBtn = screen.getByRole('button', { name: 'Approved' });
-    fireEvent.click(approvedBtn);
-
-    expect(
-      screen.getByText(/Welcome to Buy N Build Real Estate Agent Network!/i),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Create First Property/i })).toBeInTheDocument();
-  });
-
-  it('persists draft data in localStorage via AgentService', async () => {
-    const app = AgentService.loadApplication();
-    app.account.fullLegalName = 'Test Agent Name';
-    await AgentService.saveDraft(app);
-
-    const reloaded = AgentService.loadApplication();
-    expect(reloaded.account.fullLegalName).toBe('Test Agent Name');
+    expect(await screen.findByText('The PAN scan is blurred.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Update your application/i })).toBeInTheDocument();
+    expect(screen.queryByText(/SIMULATOR/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Approved' })).not.toBeInTheDocument();
   });
 });

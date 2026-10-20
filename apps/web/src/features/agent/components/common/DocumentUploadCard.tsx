@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import type { DocumentUploadMeta } from '../../types';
-import { AgentService } from '../../agent.service';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface DocumentUploadCardProps {
@@ -10,6 +9,30 @@ interface DocumentUploadCardProps {
   documentMeta?: DocumentUploadMeta;
   onUploadSuccess: (meta: DocumentUploadMeta) => void;
   onRemove: () => void;
+}
+
+/**
+ * Not an upload. Nothing leaves the browser.
+ *
+ * ponytail: only the property listing form still uses this card, for the
+ * owner authorization letter — the agent KYC wizard moved to real uploads.
+ * Point it at storage when listing authorization documents get a table.
+ */
+function simulateUpload(fileName: string, fileSizeBytes: number): Promise<DocumentUploadMeta> {
+  if (fileSizeBytes > 10 * 1024 * 1024) {
+    return Promise.reject(new Error('File exceeds maximum size limit of 10 MB'));
+  }
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      resolve({
+        fileId: `doc_${Math.floor(100000 + Math.random() * 900000)}`,
+        fileName,
+        fileSize: `${(fileSizeBytes / (1024 * 1024)).toFixed(1)} MB`,
+        uploadedAt: new Date().toISOString(),
+        status: 'uploaded',
+      });
+    }, 700);
+  });
 }
 
 export const DocumentUploadCard: React.FC<DocumentUploadCardProps> = ({
@@ -29,7 +52,7 @@ export const DocumentUploadCard: React.FC<DocumentUploadCardProps> = ({
     setIsUploading(true);
 
     try {
-      const result = await AgentService.simulateUpload(file.name, file.size);
+      const result = await simulateUpload(file.name, file.size);
       onUploadSuccess(result);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Upload failed';

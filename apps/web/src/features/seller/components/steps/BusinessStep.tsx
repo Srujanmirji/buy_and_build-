@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Input } from '@buybuild/ui/Input';
 import { Button } from '@buybuild/ui/Button';
 import type { SellerBusinessForm } from '../../types';
-import { DocumentUpload } from '../DocumentUpload';
+import { DocumentUpload } from '../../../../shared/components/DocumentUpload';
+import { SELLER_DOCUMENTS } from '../../seller.api';
 
 interface BusinessStepProps {
   initialData?: SellerBusinessForm;
@@ -212,6 +213,7 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
         </div>
 
         <DocumentUpload
+          api={SELLER_DOCUMENTS}
           kinds={[
             { kind: 'gst_certificate', label: 'GST registration certificate' },
             { kind: 'business_proof', label: 'Business registration proof' },

@@ -1,79 +1,13 @@
-import { useEffect, useState } from 'react';
-import type { ApplicationDocument, SellerApplicationReview } from '@buybuild/contracts/types';
+import type { SellerApplicationReview } from '@buybuild/contracts/types';
 import { fetchApplicationDocuments } from '../admin.api';
+import { ApplicationDocuments, DECIDED, DecisionPanel, type Decision } from './ApplicationReview';
 
-/**
- * The scans behind this application, and the only way to open one.
- *
- * Fetched per card rather than with the queue: a reviewer opens a handful of
- * these a day, and pulling every document for every pending application to
- * render a list nobody has scrolled to is work for nothing.
- *
- * The links go to an admin-only endpoint that streams the file. Nothing here
- * holds the bytes — an Aadhaar card sitting in a React state tree is a copy
- * nobody decided to make.
- */
-function ApplicationDocuments({ applicationId }: { applicationId: string }) {
-  const [documents, setDocuments] = useState<ApplicationDocument[] | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let isCurrent = true;
-
-    fetchApplicationDocuments(applicationId)
-      .then((rows) => isCurrent && setDocuments(rows))
-      .catch(() => isCurrent && setFailed(true));
-
-    return () => {
-      isCurrent = false;
-    };
-  }, [applicationId]);
-
-  if (failed) {
-    return (
-      <p role="alert" className="text-[11px] font-bold text-rose-700 mt-1.5">
-        Could not load the documents for this application.
-      </p>
-    );
-  }
-
-  if (documents === null) {
-    return <p className="text-[11px] text-slate-400 font-medium mt-1.5">Loading documents…</p>;
-  }
-
-  if (documents.length === 0) {
-    return (
-      <p className="text-[11px] text-amber-700 font-bold mt-1.5" data-testid="no-documents">
-        No documents uploaded — this cannot be verified yet.
-      </p>
-    );
-  }
-
-  return (
-    <ul className="flex flex-wrap gap-2 mt-2" data-testid="application-documents">
-      {documents.map((document) => (
-        <li key={document.id}>
-          <a
-            href={`/v1/admin/seller-applications/documents/${document.id}/file`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-200 px-2.5 text-[11px] font-bold text-slate-700 underline"
-          >
-            {DOCUMENT_LABELS[document.kind] ?? document.kind}
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
-}
+const sellerFileUrl = (documentId: string) =>
+  `/v1/admin/seller-applications/documents/${documentId}/file`;
 
 interface SellerApplicationCardProps {
   application: SellerApplicationReview;
-  onDecide: (
-    id: string,
-    decision: 'approved' | 'rejected' | 'more_info_required',
-    feedback: string,
-  ) => Promise<void>;
+  onDecide: (id: string, decision: Decision, feedback: string) => Promise<void>;
 }
 
 /**
@@ -86,36 +20,8 @@ interface SellerApplicationCardProps {
  * Identity numbers appear as their last four digits because that is all the
  * server holds; the PAN it does hold is never sent here.
  */
-const DECIDED: Record<string, string> = {
-  approved: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  rejected: 'bg-rose-50 text-rose-800 border-rose-200',
-  more_info_required: 'bg-amber-50 text-amber-900 border-amber-200',
-};
-
-/** The wizard's own wording, so a reviewer sees what the applicant was asked for. */
-const DOCUMENT_LABELS: Record<string, string> = {
-  aadhaar: 'Aadhaar card',
-  pan: 'PAN card',
-  address_proof: 'Address proof',
-  gst_certificate: 'GST certificate',
-  business_proof: 'Business proof',
-  bank_proof: 'Cancelled cheque',
-};
-
 export function SellerApplicationCard({ application, onDecide }: SellerApplicationCardProps) {
-  const [feedback, setFeedback] = useState('');
-  const [isDeciding, setIsDeciding] = useState(false);
-
   const isOpen = application.status === 'submitted';
-
-  const decide = async (decision: 'approved' | 'rejected' | 'more_info_required') => {
-    setIsDeciding(true);
-    try {
-      await onDecide(application.id, decision, feedback);
-    } finally {
-      setIsDeciding(false);
-    }
-  };
 
   return (
     <li className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
@@ -155,54 +61,15 @@ export function SellerApplicationCard({ application, onDecide }: SellerApplicati
               ? ` · submitted ${new Date(application.submittedAt).toLocaleDateString('en-IN')}`
               : ''}
           </p>
-          <ApplicationDocuments applicationId={application.id} />
+          <ApplicationDocuments
+            applicationId={application.id}
+            load={fetchApplicationDocuments}
+            fileUrl={sellerFileUrl}
+          />
         </div>
       </div>
 
-      {isOpen && (
-        <div className="pt-3 border-t border-slate-100 space-y-2">
-          <label
-            htmlFor={`feedback-${application.id}`}
-            className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block"
-          >
-            Reason (required to reject or ask for more)
-          </label>
-          <input
-            id={`feedback-${application.id}`}
-            value={feedback}
-            onChange={(event) => setFeedback(event.target.value)}
-            placeholder="What the applicant needs to fix"
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none"
-          />
-
-          <div className="flex flex-wrap gap-2 pt-1">
-            <button
-              type="button"
-              disabled={isDeciding}
-              onClick={() => void decide('approved')}
-              className="px-4 py-2 bg-brand-ink hover:bg-slate-950 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl cursor-pointer border-none"
-            >
-              Approve
-            </button>
-            <button
-              type="button"
-              disabled={isDeciding}
-              onClick={() => void decide('more_info_required')}
-              className="px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-60 text-slate-700 font-bold text-xs rounded-xl cursor-pointer"
-            >
-              Ask for more
-            </button>
-            <button
-              type="button"
-              disabled={isDeciding}
-              onClick={() => void decide('rejected')}
-              className="px-4 py-2 bg-white border border-rose-300 hover:bg-rose-50 disabled:opacity-60 text-rose-700 font-bold text-xs rounded-xl cursor-pointer"
-            >
-              Reject
-            </button>
-          </div>
-        </div>
-      )}
+      {isOpen && <DecisionPanel applicationId={application.id} onDecide={onDecide} />}
     </li>
   );
 }

@@ -93,7 +93,7 @@ export function AdminPage() {
 
   const navMenuItems: { id: AdminTab; label: string; icon: MarketplaceIconName; badge?: string }[] = [
     { id: 'overview', label: 'Dashboard', icon: 'grid' },
-    { id: 'kyc', label: 'Seller KYC', icon: 'shield', badge: badge(overview?.pendingKycCount) },
+    { id: 'kyc', label: 'KYC', icon: 'shield', badge: badge(overview?.pendingKycCount) },
     { id: 'moderation', label: 'Listings', icon: 'file', badge: badge(overview?.awaitingReview) },
     { id: 'products', label: 'Products', icon: 'box' },
     { id: 'brands', label: 'Brands', icon: 'tag' },

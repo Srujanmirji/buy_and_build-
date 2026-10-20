@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Input } from '@buybuild/ui/Input';
 import { Button } from '@buybuild/ui/Button';
 import type { SellerBankForm } from '../../types';
-import { DocumentUpload } from '../DocumentUpload';
+import { DocumentUpload } from '../../../../shared/components/DocumentUpload';
+import { SELLER_DOCUMENTS } from '../../seller.api';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface BankStepProps {
@@ -170,6 +171,7 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
         </div>
 
         <DocumentUpload
+          api={SELLER_DOCUMENTS}
           kinds={[{ kind: 'bank_proof', label: 'Cancelled cheque or bank statement' }]}
         />
       </div>

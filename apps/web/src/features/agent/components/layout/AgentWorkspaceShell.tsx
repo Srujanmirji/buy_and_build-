@@ -2,8 +2,7 @@ import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
-import { AgentService } from '../../agent.service';
-import { signOut } from '../../../../shared/stores/session.store';
+import { signOut, useSession } from '../../../../shared/stores/session.store';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface AgentWorkspaceShellProps {
@@ -19,8 +18,9 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
 }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const application = AgentService.loadApplication();
-  const agentName = application.account.fullLegalName || 'Real Estate Agent';
+  // The signed-in account's own name. This used to come from the fake
+  // application draft, so every agent's workspace greeted "Rajesh Kumar Sharma".
+  const agentName = useSession()?.user.name || 'Agent';
 
   const isActive = (path: string) => location.pathname === path;
 

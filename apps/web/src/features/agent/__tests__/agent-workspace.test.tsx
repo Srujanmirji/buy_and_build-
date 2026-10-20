@@ -7,7 +7,6 @@ import { createDraft, saveDraft } from '../agent-drafts.store';
 import { AgentListingsPage } from '../routes/AgentListingsPage';
 import { AgentPropertyFormPage } from '../routes/AgentPropertyFormPage';
 import { AgentPropertyPreviewPage } from '../routes/AgentPropertyPreviewPage';
-import { AgentService } from '../agent.service';
 import { setSession } from '../../../shared/stores/session.store';
 
 // The listings page reads from the API now; in jsdom nothing answers it.
@@ -57,7 +56,6 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
     setSession({ id: 'user-1', name: 'Rajesh Kumar', isOnboarded: true } as never, 'buyer');
     const { fetchAgentStanding } = await import('../agent.api');
     vi.mocked(fetchAgentStanding).mockResolvedValue(APPROVED);
-    AgentService.forceStatus('approved');
     const { fetchMyListings } = await import('../../../shared/api/listings.api');
     vi.mocked(fetchMyListings).mockResolvedValue([]);
   });
@@ -83,9 +81,7 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
   });
 
   it('sends an account that is not an approved agent somewhere it can act', async () => {
-    // Setting a localStorage status no longer opens anything; the server
-    // decides, and here it says the application is still waiting.
-    AgentService.forceStatus('submitted');
+    // The server decides, and here it says the application is still waiting.
     const { fetchAgentStanding } = await import('../agent.api');
     vi.mocked(fetchAgentStanding).mockResolvedValue({
       isAgent: true,
@@ -117,7 +113,7 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
 
   it('will not open the workspace for a browser that just claims to be an agent', async () => {
     // The old guard read localStorage, so one key in DevTools was enough.
-    AgentService.forceStatus('approved');
+    localStorage.setItem('buybuild_agent_application_v2', JSON.stringify({ status: 'approved' }));
     const { fetchAgentStanding } = await import('../agent.api');
     vi.mocked(fetchAgentStanding).mockResolvedValue({
       isAgent: false,

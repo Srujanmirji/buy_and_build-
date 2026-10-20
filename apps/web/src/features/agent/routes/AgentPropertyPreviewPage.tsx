@@ -5,9 +5,9 @@ import { Button } from '@buybuild/ui/Button';
 import { Card } from '@buybuild/ui/Card';
 import { formatINR } from '@buybuild/utils/formatters';
 import { getDraft } from '../agent-drafts.store';
-import { AgentService } from '../agent.service';
 import type { AgentPropertyListing } from '../types';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { useSession } from '../../../shared/stores/session.store';
 
 export function AgentPropertyPreviewPage() {
   const params = useParams();
@@ -15,8 +15,7 @@ export function AgentPropertyPreviewPage() {
   const listingId = params.listingId || '';
 
   const [listing, setListing] = useState<AgentPropertyListing | null>(null);
-  const application = AgentService.loadApplication();
-  const agentName = application.account.fullLegalName || 'Real Estate Agent';
+  const agentName = useSession()?.user.name || 'Agent';
 
   useEffect(() => {
     document.title = 'Property Listing Preview — Buy N Build';

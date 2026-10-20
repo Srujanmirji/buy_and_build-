@@ -25,6 +25,7 @@ export function createApp(
   sellerRouter?: Router,
   supportRouter?: Router,
   deliveryRouter?: Router,
+  agentApplicationsRouter?: Router,
 ): Express {
   const app = express();
 
@@ -116,6 +117,10 @@ export function createApp(
 
   if (supportRouter) {
     app.use('/v1/support', supportRouter);
+  }
+
+  if (agentApplicationsRouter) {
+    app.use('/v1/agent-applications', agentApplicationsRouter);
   }
 
   app.use((request, _response, next) => {

@@ -769,7 +769,7 @@ export const zSupportTicket = z.object({
 });
 
 /**
- * One scan behind a seller application. Metadata only — the bytes live in storage and come back through the admin file endpoint.
+ * One scan behind a seller or agent application. Metadata only — the bytes live in storage and come back through the admin file endpoint.
  */
 export const zApplicationDocument = z.object({
     id: z.uuid(),
@@ -788,7 +788,68 @@ export const zApplicationDocument = z.object({
     }),
     uploadedAt: z.iso.datetime()
 }).register(z.globalRegistry, {
-    description: 'One scan behind a seller application. Metadata only — the bytes live in storage and come back through the admin file endpoint.'
+    description: 'One scan behind a seller or agent application. Metadata only — the bytes live in storage and come back through the admin file endpoint.'
+});
+
+export const zAgentApplicationType = z.enum([
+    'independent_agent',
+    'agency_owner',
+    'agency_team_member',
+    'property_consultant',
+    'developer_representative',
+    'builder_representative'
+]);
+
+export const zAgentApplicationStatus = z.object({
+    referenceNumber: z.string(),
+    status: z.string(),
+    agentType: zAgentApplicationType,
+    primaryCity: z.string().nullable(),
+    submittedAt: z.iso.datetime().nullable(),
+    reviewerFeedback: z.string().nullable()
+});
+
+export const zSubmitAgentApplicationRequest = z.object({
+    agentType: zAgentApplicationType.optional(),
+    details: z.object({
+        fullName: z.string(),
+        displayName: z.string().optional(),
+        primaryCity: z.string(),
+        agencyName: z.string().optional(),
+        yearsOfExperience: z.int().optional()
+    }),
+    identity: z.object({
+        aadhaarNumber: z.string(),
+        panNumber: z.string()
+    }).register(z.globalRegistry, {
+        description: 'The full Aadhaar is sent so it can be checked; only its last four are kept.'
+    }),
+    declarations: z.object({
+        informationAccurate: z.boolean(),
+        termsAgreed: z.boolean()
+    })
+});
+
+export const zAgentApplicationReview = z.object({
+    id: z.uuid(),
+    referenceNumber: z.string(),
+    agentType: zAgentApplicationType,
+    status: z.string(),
+    primaryCity: z.string().nullable(),
+    aadhaarLast4: z.string().nullable(),
+    panLast4: z.string().nullable(),
+    displayName: z.string().nullable(),
+    applicantName: z.string().nullable(),
+    applicantPhone: z.string(),
+    submittedAt: z.iso.datetime().nullable()
+});
+
+export const zAgentApplicationDecision = z.object({
+    id: z.uuid(),
+    referenceNumber: z.string(),
+    status: z.string(),
+    reviewerFeedback: z.string().nullable(),
+    agentCode: z.string().nullable()
 });
 
 export const zSellerApplicationStatus = z.object({
@@ -2042,6 +2103,121 @@ export const zDeliverOrderResponse = z.object({
 }).register(z.globalRegistry, {
     description: 'Delivered.'
 });
+
+/**
+ * The application, or null
+ */
+export const zGetMyAgentApplicationResponse = z.union([
+    zAgentApplicationStatus,
+    z.record(z.string(), z.unknown())
+]).nullable();
+
+export const zStartAgentApplicationBody = z.object({
+    agentType: zAgentApplicationType
+});
+
+/**
+ * The application
+ */
+export const zStartAgentApplicationResponse = zAgentApplicationStatus;
+
+export const zSubmitAgentApplicationBody = zSubmitAgentApplicationRequest;
+
+/**
+ * The submitted application
+ */
+export const zSubmitAgentApplicationResponse = zAgentApplicationStatus;
+
+/**
+ * What has been uploaded so far, metadata only
+ */
+export const zListMyAgentApplicationDocumentsResponse = z.array(zApplicationDocument).register(z.globalRegistry, {
+    description: 'What has been uploaded so far, metadata only'
+});
+
+/**
+ * The file itself, as the raw body, with a matching Content-Type.
+ */
+export const zUploadAgentApplicationDocumentBody = z.string().register(z.globalRegistry, {
+    description: 'The file itself, as the raw body, with a matching Content-Type.'
+});
+
+export const zUploadAgentApplicationDocumentPath = z.object({
+    kind: z.enum([
+        'aadhaar',
+        'pan',
+        'address_proof'
+    ])
+});
+
+export const zUploadAgentApplicationDocumentQuery = z.object({
+    name: z.string().register(z.globalRegistry, {
+        description: 'The file\'s name on the applicant\'s machine, shown to the reviewer.'
+    }).optional()
+});
+
+/**
+ * The stored document
+ */
+export const zUploadAgentApplicationDocumentResponse = zApplicationDocument;
+
+export const zRemoveAgentApplicationDocumentPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Removed
+ */
+export const zRemoveAgentApplicationDocumentResponse = z.void().register(z.globalRegistry, {
+    description: 'Removed'
+});
+
+/**
+ * Oldest first. PAN as its last four only.
+ */
+export const zListAgentApplicationsForReviewResponse = z.array(zAgentApplicationReview).register(z.globalRegistry, {
+    description: 'Oldest first. PAN as its last four only.'
+});
+
+export const zListAgentApplicationDocumentsForReviewPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * The documents, metadata only
+ */
+export const zListAgentApplicationDocumentsForReviewResponse = z.array(zApplicationDocument).register(z.globalRegistry, {
+    description: 'The documents, metadata only'
+});
+
+export const zReadAgentApplicationDocumentPath = z.object({
+    documentId: z.uuid()
+});
+
+/**
+ * The file, with nosniff and no-store
+ */
+export const zReadAgentApplicationDocumentResponse = z.string().register(z.globalRegistry, {
+    description: 'The file, with nosniff and no-store'
+});
+
+export const zReviewAgentApplicationBody = z.object({
+    decision: z.enum([
+        'approved',
+        'rejected',
+        'more_info_required'
+    ]),
+    feedback: z.string().optional()
+});
+
+export const zReviewAgentApplicationPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * The decided application
+ */
+export const zReviewAgentApplicationResponse = zAgentApplicationDecision;
 
 /**
  * The seller, his pincodes and his offers.

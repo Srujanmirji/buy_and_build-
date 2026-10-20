@@ -1,7 +1,14 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
-import { DocumentUpload } from '../components/DocumentUpload';
+import { DocumentUpload } from '../../../shared/components/DocumentUpload';
 import * as client from '../seller.api';
+
+// Through the namespace, so the spies each test installs are the ones called.
+const API = {
+  list: () => client.fetchMyApplicationDocuments(),
+  upload: (kind: string, file: File) => client.uploadApplicationDocument(kind, file),
+  remove: (id: string) => client.removeApplicationDocument(id),
+};
 
 const KINDS = [
   { kind: 'aadhaar', label: 'Aadhaar card copy' },
@@ -30,7 +37,7 @@ describe('sending a document with the application', () => {
     vi.spyOn(client, 'fetchMyApplicationDocuments').mockResolvedValue([]);
     const upload = vi.spyOn(client, 'uploadApplicationDocument').mockResolvedValue(stored() as never);
 
-    render(<DocumentUpload kinds={KINDS} />);
+    render(<DocumentUpload kinds={KINDS} api={API} />);
     await screen.findByText(/Documents/i);
 
     pick(/aadhaar card copy/i, new File(['x'], 'aadhaar.pdf', { type: 'application/pdf' }));
@@ -42,7 +49,7 @@ describe('sending a document with the application', () => {
   test('what was already sent shows on arrival, so nobody uploads it twice', async () => {
     vi.spyOn(client, 'fetchMyApplicationDocuments').mockResolvedValue([stored()] as never);
 
-    render(<DocumentUpload kinds={KINDS} />);
+    render(<DocumentUpload kinds={KINDS} api={API} />);
 
     expect(await screen.findByText(/aadhaar\.pdf/)).toBeInTheDocument();
     expect(screen.getByText(/not sent yet/i)).toBeInTheDocument();
@@ -54,7 +61,7 @@ describe('sending a document with the application', () => {
     vi.spyOn(client, 'fetchMyApplicationDocuments').mockResolvedValue([]);
     const upload = vi.spyOn(client, 'uploadApplicationDocument');
 
-    render(<DocumentUpload kinds={KINDS} />);
+    render(<DocumentUpload kinds={KINDS} api={API} />);
     await screen.findByText(/Documents/i);
 
     const huge = new File(['x'], 'big.pdf', { type: 'application/pdf' });
@@ -71,7 +78,7 @@ describe('sending a document with the application', () => {
       new Error('That file is not a PDF or an image.'),
     );
 
-    render(<DocumentUpload kinds={KINDS} />);
+    render(<DocumentUpload kinds={KINDS} api={API} />);
     await screen.findByText(/Documents/i);
 
     pick(/aadhaar card copy/i, new File(['x'], 'notes.txt', { type: 'text/plain' }));
@@ -84,7 +91,7 @@ describe('sending a document with the application', () => {
     vi.spyOn(client, 'fetchMyApplicationDocuments').mockResolvedValue([stored()] as never);
     const remove = vi.spyOn(client, 'removeApplicationDocument').mockResolvedValue(undefined);
 
-    render(<DocumentUpload kinds={KINDS} />);
+    render(<DocumentUpload kinds={KINDS} api={API} />);
     fireEvent.click(await screen.findByRole('button', { name: /remove/i }));
 
     await waitFor(() => expect(remove).toHaveBeenCalledWith('doc-1'));
@@ -96,7 +103,7 @@ describe('sending a document with the application', () => {
     // their PAN card as their Aadhaar.
     vi.spyOn(client, 'fetchMyApplicationDocuments').mockResolvedValue([]);
 
-    render(<DocumentUpload kinds={KINDS} />);
+    render(<DocumentUpload kinds={KINDS} api={API} />);
     await screen.findByText(/Documents/i);
 
     expect(screen.getByLabelText(/aadhaar card copy/i)).toHaveAttribute('type', 'file');

@@ -42,14 +42,16 @@ part — a list without one just becomes a pile.
    ships before launch — the honest interim is to remove the tabs rather than
    leave screens that look operational.
 
-6. **[ ] Agent workspace on localStorage.** Also still shows invented identity
-   numbers: its own IdentityStep falls back to `•••• •••• 4821` and
-   `•••••4821•` when the fields are empty. Left alone deliberately — the whole
-   workspace is due to be replaced, and patching it piecemeal is churn on code
-   that is going. Eleven files. Nine pages of KYC,
-   listings and earnings that vanish when a browser clears storage.
-   `identity.agent_applications` is built and waiting. _Parked by the client._
-   _Note: store Aadhaar last-4 only — never the full number._
+6. **[~] Agent workspace.** _Unparked 2026-10-20 — the client wants agents,
+   who are paid, kept apart from customers, who are not._ Done: a separate agent /
+   promoter login (`/agent/login`); the KYC wizard cut from nine fake steps to four
+   real ones that save to `identity.agent_applications` with real Aadhaar and PAN
+   scans; an admin review in the KYC tab whose approval creates the paid
+   `referral.agents` row and its referral code. Aadhaar is stored as its last four
+   digits only. Still missing: the property listing form's step 8 authorization
+   letter upload is simulated (`DocumentUploadCard`), and the form passes a
+   hard-coded `DEMO_AGENT_CODE` as the agent's own code; agents' payout bank
+   details are never collected, so `referral.agents.payout_*` stays empty.
 
 
 ---

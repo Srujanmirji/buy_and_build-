@@ -59,6 +59,9 @@ import { createOrdersRouter } from './modules/orders/orders.routes.js';
 import { OrdersRepository } from './modules/orders/orders.repository.js';
 import { OrdersService } from './modules/orders/orders.service.js';
 import { EstateService } from './modules/estate/listings/listings.service.js';
+import { AgentApplicationsRepository } from './modules/referral/agent-applications.repository.js';
+import { createAgentApplicationsRouter } from './modules/referral/agent-applications.routes.js';
+import { AgentApplicationsService } from './modules/referral/agent-applications.service.js';
 import { ReferralRepository } from './modules/referral/referral.repository.js';
 import { createReferralRouter } from './modules/referral/referral.routes.js';
 import { ReferralService } from './modules/referral/referral.service.js';
@@ -249,6 +252,15 @@ createApp(
   createDeliveryRouter(
     new DeliveryService(new DeliveryRepository(database), payoutsRepository, notificationsService),
     identityService,
+  ),
+  createAgentApplicationsRouter(
+    new AgentApplicationsService(
+      new AgentApplicationsRepository(database),
+      storage,
+      notificationsService,
+    ),
+    identityService,
+    auditRepository,
   ),
 ).listen(
   port,
