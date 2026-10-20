@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Button } from '@buybuild/ui/Button';
 import type { AgentApplication } from '../../types';
-import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
+import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 export interface StepDefinition {
   id: string;

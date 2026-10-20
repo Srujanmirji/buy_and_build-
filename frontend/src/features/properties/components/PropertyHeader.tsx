@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { useSession } from '../../../lib/sessionStore';
-import { placeLabel, useSelectedPlace } from '../../../lib/locationStore';
-import { LocationPickerModal } from '../../../app/LocationPickerModal';
-import { tabFromParams } from '../propertyFilters';
+import { useSession } from '../../../shared/stores/session.store';
+import { placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
+import { LocationPickerModal } from '../../../shared/components/LocationPickerModal';
+import { tabFromParams } from '../property-filters';
 import { propertyUrl } from '../property-search';
 import { BUYER_CATEGORIES, PROPERTY_NAV, navigationContent } from '../property-navigation';
 import { PropertyMegaMenu } from './PropertyMegaMenu';

@@ -1,9 +1,9 @@
 import { Link } from 'react-router';
-import { addToCart, useCart } from '../../../lib/cartStore';
-import { formatINR } from '../../../lib/formatters';
-import { isBuyable, type MaterialSKU } from '../../materials/types';
+import { addToCart, useCart } from '../../../shared/stores/cart.store';
+import { formatINR } from '../../../shared/lib/formatters';
+import { isBuyable, type MaterialSKU } from '../../../shared/types/materials';
 import { MarketplaceImage } from './MarketplaceImage';
-import { MarketplaceIcon } from './MarketplaceIcon';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 export function MaterialDiscoveryCard({
   item,

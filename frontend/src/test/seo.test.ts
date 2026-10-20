@@ -2,8 +2,8 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import type { PlaceSummary, PublicListing } from '@buybuild/contracts/types';
 import * as robots from '../seo/robots';
 import * as sitemap from '../seo/sitemap';
-import * as detailPage from '../features/properties/PropertyDetailPage';
-import * as placePage from '../features/properties/PlacePage';
+import * as detailPage from '../features/properties/routes/PropertyDetailPage';
+import * as placePage from '../features/properties/routes/PlacePage';
 
 /**
  * What crawlers are told: what they may read, every page worth reading, and

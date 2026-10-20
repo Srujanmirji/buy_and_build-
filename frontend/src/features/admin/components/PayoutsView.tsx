@@ -6,7 +6,7 @@ import {
   fetchSellerBalances,
   savePayoutHoldDays,
 } from '../admin.api';
-import { formatINR } from '../../../lib/formatters';
+import { formatINR } from '../../../shared/lib/formatters';
 
 /**
  * What the platform owes its sellers, and when it may leave.

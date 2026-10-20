@@ -23,14 +23,14 @@ vi.mock('../features/auth/otp-auth.api', () => ({
 
 // /properties is served by a route loader now, so the search is stubbed here
 // rather than left to reach a server that is not running.
-vi.mock('../features/properties/listings.search', () => ({
+vi.mock('../shared/api/listings-search.api', () => ({
   searchListings: vi.fn(),
   fetchPublicListing: vi.fn(),
 }));
 
 // The account page reads orders too; a partial mock leaves fetchMyOrders
 // undefined and the component throws on render.
-vi.mock('../features/orders/orders.api', () => ({
+vi.mock('../shared/api/orders.api', () => ({
   fetchCatalogue: vi.fn(),
   fetchMyOrders: vi.fn(),
 }));
@@ -59,11 +59,11 @@ const LISTING = {
 };
 
 beforeEach(async () => {
-  const { fetchCatalogue, fetchMyOrders } = await import('../features/orders/orders.api');
+  const { fetchCatalogue, fetchMyOrders } = await import('../shared/api/orders.api');
   vi.mocked(fetchCatalogue).mockResolvedValue(CATALOGUE);
   vi.mocked(fetchMyOrders).mockResolvedValue([]);
 
-  const { searchListings } = await import('../features/properties/listings.search');
+  const { searchListings } = await import('../shared/api/listings-search.api');
   vi.mocked(searchListings).mockResolvedValue({ items: [LISTING], total: 1 });
 });
 

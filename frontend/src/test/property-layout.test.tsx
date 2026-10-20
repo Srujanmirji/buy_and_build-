@@ -2,9 +2,9 @@ import { describe, expect, test, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { appRoutes } from './appRouter';
-import { listingQueryFromParams } from '../features/properties/propertyFilters';
+import { listingQueryFromParams } from '../features/properties/property-filters';
 
-vi.mock('../features/properties/listings.search', () => ({
+vi.mock('../shared/api/listings-search.api', () => ({
   searchListings: vi.fn().mockResolvedValue({ items: [], total: 0 }),
   fetchPublicListing: vi.fn(),
 }));

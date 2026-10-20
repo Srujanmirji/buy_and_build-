@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { signOut } from '../../../lib/sessionStore';
+import { signOut } from '../../../shared/stores/session.store';
 import { Card } from '@buybuild/ui/Card';
 import { Button } from '@buybuild/ui/Button';
 import { Input } from '@buybuild/ui/Input';
 import { Badge } from '@buybuild/ui/Badge';
-import { BUYER_ROLE_DETAILS, CATEGORY_INTEREST_OPTIONS } from '../authFixtures';
+import { BUYER_ROLE_DETAILS, CATEGORY_INTEREST_OPTIONS } from '../auth.fixtures';
 import { completeOnboarding } from '../onboarding.api';
-import type { BuyerRole, OnboardingWizardData, UserProfile } from '../types';
-import { MarketplaceIcon } from '../../home/components/MarketplaceIcon';
+import type { BuyerRole, OnboardingWizardData, UserProfile } from '../../../shared/types/auth';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 interface UserOnboardingWizardProps {
   initialRole?: BuyerRole;

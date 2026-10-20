@@ -95,7 +95,7 @@ screen → feature hook (TanStack Query) → src/lib/api.ts → backend
 - **The token** is read from `expo-secure-store` and attached as
   `Authorization: Bearer <token>`. The app never uses cookies.
 - **Failures** are RFC 9457 problem documents. Read `detail` — it is the
-  sentence written for a person. The website's `src/lib/problem.ts` is the
+  sentence written for a person. The website's `src/shared/api/problem.ts` is the
   reference implementation.
 - **Responses are parsed** with the generated Zod schema before use.
 

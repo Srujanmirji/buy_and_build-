@@ -200,7 +200,7 @@ Every failure is an RFC 9457 problem document:
 - Never show `type`, `status` or `requestId` to a driver. `requestId` goes in the
   console, for support.
 
-Use `problemMessage` from `frontend/src/lib/problem.ts`. Do not write a fourth copy of
+Use `problemMessage` from `frontend/src/shared/api/problem.ts`. Do not write a fourth copy of
 that helper — the codebase already deleted three.
 
 ---

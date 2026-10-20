@@ -1,0 +1,161 @@
+import { useSyncExternalStore } from 'react';
+import type { UserProfile } from '../types/auth';
+
+/**
+ * Single source of truth for "who is signed in".
+ *
+ * Before this existed, three flows each kept their own idea of authentication:
+ * AuthPage held the user in local state that was discarded on navigation,
+ * Header always rendered a static "Sign In", and the route guards had nothing
+ * to read. Everything now reads from here.
+ *
+ * SECURITY — read before relying on this for anything:
+ * This is a *client-side convenience only*. It decides what the UI renders,
+ * never what a user is permitted to do. Anyone can edit localStorage or call
+ * the router directly, so treating this as an access control mechanism would
+ * be a mistake. Real enforcement belongs on the server: every privileged
+ * endpoint must re-check identity and role, and privileged data must never be
+ * sent to a client that has not been authorised server-side.
+ *
+ * When the backend lands, the session should move to an httpOnly cookie the
+ * JS here cannot read, and this module should shrink to a cache of whatever
+ * `GET /me` returns.
+ */
+
+const STORAGE_KEY = 'buybuild_session_v1';
+const SESSION_CHANGED_EVENT = 'buybuild:session-changed';
+
+/**
+ * The account role, as the server issues it.
+ *
+ * This was `'buyer' | 'admin'` while those were the only two that existed.
+ * `agent` (referral agents) and `driver` (delivery staff) arrived later, and
+ * because `getSession` treats anything else as corrupt storage, one of them
+ * signing in got no session at all and no explanation.
+ */
+export type SessionRole = 'buyer' | 'agent' | 'admin' | 'driver';
+
+const ROLES: readonly SessionRole[] = ['buyer', 'agent', 'admin', 'driver'];
+
+function isRole(value: unknown): value is SessionRole {
+  return typeof value === 'string' && (ROLES as readonly string[]).includes(value);
+}
+
+export interface Session {
+  user: UserProfile;
+  role: SessionRole;
+}
+
+export function getSession(): Session | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Session;
+    // Storage is user-writable, so treat it as untrusted input rather than
+    // assuming the shape survived intact.
+    if (!parsed?.user?.id || !isRole(parsed.role)) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function setSession(user: UserProfile, role: SessionRole = 'buyer'): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ user, role }));
+  } catch {
+    // Storage unavailable (private mode, quota); the session stays in-memory
+    // for this page only, which is the safe direction to fail.
+  }
+  window.dispatchEvent(new Event(SESSION_CHANGED_EVENT));
+}
+
+/**
+ * Ends the session on the server, then locally.
+ *
+ * clearSession alone only forgets the browser's copy — the session cookie is
+ * HttpOnly and the server would still accept it, so "Sign Out" left the user
+ * signed in. The local clear happens whatever the request does: a network
+ * failure must not leave someone stuck in an account they asked to leave.
+ */
+export async function signOut(): Promise<void> {
+  try {
+    await fetch('/v1/auth/logout', { method: 'POST', credentials: 'include' });
+  } catch {
+    // Offline or the API is down. The server session outlives this, which is
+    // why it is also given a finite expiry.
+  } finally {
+    clearSession();
+  }
+}
+
+/**
+ * Discards the stored session if the server does not recognise it.
+ *
+ * The browser's copy is a plain localStorage object with no way to know whether
+ * the HttpOnly cookie beside it is still valid. When they disagree the app
+ * looks signed in and behaves signed out — a header with your name above a page
+ * of "Sign in to continue", which is worse than either state on its own. It
+ * happens after a session expires, after signing out in another tab, and
+ * whenever a stale test session is left behind.
+ *
+ * The server is the authority: a 401 clears the local copy so the app agrees
+ * with reality. Any other failure — offline, API down — leaves it alone, since
+ * an unreachable server is not evidence that the session ended.
+ */
+export async function verifyStoredSession(): Promise<void> {
+  if (!getSession()) return;
+
+  try {
+    const response = await fetch('/v1/auth/me', { credentials: 'include' });
+    if (response.status === 401) clearSession();
+  } catch {
+    // Offline. Keep what we have; the next privileged request will fail
+    // honestly on its own.
+  }
+}
+
+export function clearSession(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore storage errors — the event below still updates the UI.
+  }
+  window.dispatchEvent(new Event(SESSION_CHANGED_EVENT));
+}
+
+function subscribe(onChange: () => void): () => void {
+  window.addEventListener(SESSION_CHANGED_EVENT, onChange);
+  // `storage` fires when another tab signs in or out, so all tabs agree.
+  window.addEventListener('storage', onChange);
+  return () => {
+    window.removeEventListener(SESSION_CHANGED_EVENT, onChange);
+    window.removeEventListener('storage', onChange);
+  };
+}
+
+// Cached so getSnapshot returns a stable reference between changes —
+// useSyncExternalStore loops forever if it gets a fresh object each call.
+let cachedRaw: string | null = null;
+let cachedSession: Session | null = null;
+
+function getSnapshot(): Session | null {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(STORAGE_KEY);
+  } catch {
+    raw = null;
+  }
+  if (raw !== cachedRaw) {
+    cachedRaw = raw;
+    cachedSession = getSession();
+  }
+  return cachedSession;
+}
+
+/** Subscribe a component to the current session. */
+export function useSession(): Session | null {
+  return useSyncExternalStore(subscribe, getSnapshot, () => null);
+}

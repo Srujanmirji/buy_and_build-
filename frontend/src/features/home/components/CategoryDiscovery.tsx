@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { MarketplaceIcon } from './MarketplaceIcon';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 const MARKETPLACES = [
   {

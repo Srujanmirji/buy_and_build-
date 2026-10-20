@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { ReportListing } from '../features/properties/components/ReportListing';
 import { ReportedListingsQueue } from '../features/admin/components/ReportedListingsQueue';
-import { clearSession } from '../lib/sessionStore';
+import { clearSession } from '../shared/stores/session.store';
 import { signInAsBuyer } from './sessionTestUtils';
 
 /**
@@ -12,13 +12,13 @@ import { signInAsBuyer } from './sessionTestUtils';
  * the hiding are server rules, tested against the database; these check the
  * screens say and send the right things.
  */
-vi.mock('../features/listings/listings.api', () => ({
+vi.mock('../shared/api/listings.api', () => ({
   reportListing: vi.fn(),
   fetchReportedListings: vi.fn(),
   resolveListingReports: vi.fn(),
 }));
 
-const client = () => import('../features/listings/listings.api');
+const client = () => import('../shared/api/listings.api');
 
 function renderReport() {
   render(

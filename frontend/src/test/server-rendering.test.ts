@@ -1,9 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { listingQueryFromParams } from '../features/properties/propertyFilters';
-import * as propertiesPage from '../features/properties/PropertiesPage';
-import * as detailPage from '../features/properties/PropertyDetailPage';
-import * as notFound from '../app/not-found';
+import { listingQueryFromParams } from '../features/properties/property-filters';
+import * as propertiesPage from '../features/properties/routes/PropertiesPage';
+import * as detailPage from '../features/properties/routes/PropertyDetailPage';
+import * as notFound from '../app/errors/not-found';
 
 /**
  * What the server does before it writes any HTML.
@@ -13,7 +13,7 @@ import * as notFound from '../app/not-found';
  * answers with, and the title and canonical link a crawler or a shared link
  * reads.
  */
-vi.mock('../features/properties/listings.search', () => ({
+vi.mock('../shared/api/listings-search.api', () => ({
   searchListings: vi.fn(),
   fetchPublicListing: vi.fn(),
 }));
@@ -40,7 +40,7 @@ function request(url: string): Request {
 
 beforeEach(async () => {
   const { searchListings, fetchPublicListing } = await import(
-    '../features/properties/listings.search'
+    '../shared/api/listings-search.api'
   );
   vi.mocked(searchListings).mockResolvedValue({ items: [LISTING], total: 1 });
   vi.mocked(fetchPublicListing).mockResolvedValue(LISTING);
@@ -100,7 +100,7 @@ describe('the search read from a URL', () => {
 
 describe('the properties page on the server', () => {
   it('runs the URL’s own search and says which one it ran', async () => {
-    const { searchListings } = await import('../features/properties/listings.search');
+    const { searchListings } = await import('../shared/api/listings-search.api');
 
     const data = await propertiesPage.loader({
       request: request('https://buynbuild.app/properties?city=Dharwad&tab=rent'),
@@ -147,7 +147,7 @@ describe('one listing on the server', () => {
   });
 
   it('answers 404 for a listing that is not published, rather than redirecting', async () => {
-    const { fetchPublicListing } = await import('../features/properties/listings.search');
+    const { fetchPublicListing } = await import('../shared/api/listings-search.api');
     vi.mocked(fetchPublicListing).mockResolvedValue(null);
 
     const thrown = await detailPage

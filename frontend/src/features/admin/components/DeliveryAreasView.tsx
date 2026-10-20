@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { DeliveryArea } from '@buybuild/contracts/types';
 import { clearDeliveryArea, fetchDeliveryAreas, setDeliveryArea } from '../admin.api';
-import { formatINR } from '../../../lib/formatters';
+import { formatINR } from '../../../shared/lib/formatters';
 
 /**
  * Where we deliver, and what it costs.

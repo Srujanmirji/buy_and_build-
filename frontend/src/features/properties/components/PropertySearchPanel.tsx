@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
-import { LocationPickerModal } from '../../../app/LocationPickerModal';
-import { budgetsFor } from '../budgetBands';
+import { LocationPickerModal } from '../../../shared/components/LocationPickerModal';
+import { budgetsFor } from '../budget-bands';
 import {
   AVAILABILITY_OPTIONS,
   BHK_OPTIONS,
@@ -12,7 +12,7 @@ import {
   filterStateFromParams,
   tabFromParams,
   toggleBhk,
-} from '../propertyFilters';
+} from '../property-filters';
 import { HOME_TYPES, SEARCH_TABS } from '../property-search';
 import { PropertyIcon } from './PropertyIcon';
 

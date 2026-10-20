@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@buybuild/ui/Button';
 import type { SessionResponse } from '@buybuild/contracts/types';
-import type { SessionRole } from '../../../lib/sessionStore';
+import type { SessionRole } from '../../../shared/stores/session.store';
 import { checkOtpAllowance, retryPhoneOtp, sendPhoneOtp, verifyPhoneOtp } from '../otp-auth.api';
-import type { UserProfile } from '../types';
+import type { UserProfile } from '../../../shared/types/auth';
 import { OtpInput } from './OtpInput';
-import { MarketplaceIcon } from '../../home/components/MarketplaceIcon';
-import { type MarketplaceIconName } from '../../home/components/MarketplaceIcon';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 
 interface LoginFormProps {
   /** `isNewUser` decides whether the caller sends them to onboarding. */

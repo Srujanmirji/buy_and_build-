@@ -9,7 +9,7 @@ import type {
   ServiceSubRole,
   MaterialSubRole,
 } from '../../types';
-import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
+import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface SellingTypeStepProps {
   initialData: SellerSellingTypeForm;

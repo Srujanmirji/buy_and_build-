@@ -1,9 +1,9 @@
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
-import { useSelectedPlace } from '../../../lib/locationStore';
-import { fetchCatalogue } from '../../orders/orders.api';
-import { toMaterialSKU } from '../../materials/catalogue';
-import { searchListings } from '../../properties/listings.search';
+import { useSelectedPlace } from '../../../shared/stores/location.store';
+import { fetchCatalogue } from '../../../shared/api/orders.api';
+import { toMaterialSKU } from '../../../shared/lib/catalogue';
+import { searchListings } from '../../../shared/api/listings-search.api';
 import { toFeaturedProperty } from '../featured';
 import { SAMPLE_PROPERTIES, SAMPLES_RETIRE_AT } from '../sample-listings';
 import { useMarketplaceCollection } from '../use-marketplace-collection';

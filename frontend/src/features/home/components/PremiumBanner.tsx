@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
-import { usePremium } from '../../../lib/premium.api';
-import { MarketplaceIcon } from './MarketplaceIcon';
+import { usePremium } from '../../../shared/api/premium.api';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 /**
  * What Premium is, without what it costs.

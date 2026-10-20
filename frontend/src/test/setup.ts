@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
-import { resetPremiumCache } from '../lib/premium.api';
+import { resetPremiumCache } from '../shared/api/premium.api';
 
 /**
  * Let React Router's data router navigate under jsdom.

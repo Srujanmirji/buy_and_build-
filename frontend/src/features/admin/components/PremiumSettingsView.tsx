@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AdminPremium } from '@buybuild/contracts/types';
 import { fetchAdminPremium, saveAdminPremium } from '../admin.api';
-import { formatINR } from '../../../lib/formatters';
+import { formatINR } from '../../../shared/lib/formatters';
 
 /**
  * What membership costs, and whether it is on sale at all.

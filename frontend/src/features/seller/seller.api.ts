@@ -1,4 +1,4 @@
-import { problemFrom } from '../../lib/problem';
+import { problemFrom } from '../../shared/api/problem';
 import {
   zApplicationDocument,
   zSellerProductPage,

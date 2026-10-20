@@ -3,8 +3,8 @@ import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import type { AgentApplication } from '../../types';
 import { PrivacyBadge } from '../common/PrivacyBadge';
-import { AgentService } from '../../agentService';
-import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
+import { AgentService } from '../../agent.service';
+import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface ReviewStepProps {
   application: AgentApplication;

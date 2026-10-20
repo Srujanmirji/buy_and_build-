@@ -3,8 +3,8 @@ import { Card } from '@buybuild/ui/Card';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import type { AgentType } from '../../types';
-import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
-import { type MarketplaceIconName } from '../../../home/components/MarketplaceIcon';
+import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
+import { type MarketplaceIconName } from '../../../../shared/components/MarketplaceIcon';
 
 interface AgentTypeStepProps {
   initialType: AgentType;

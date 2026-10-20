@@ -5,14 +5,14 @@ import { MemoryRouter, useLocation } from 'react-router';
 import type { PublicListing, Sku } from '@buybuild/contracts/types';
 import { HeroSection } from '../features/home/components/HeroSection';
 import { FeaturedDiscovery } from '../features/home/components/FeaturedDiscovery';
-import { MobileHeader } from '../app/MobileHeader';
-import { Header } from '../app/Header';
-import { fetchCatalogue } from '../features/orders/orders.api';
-import { searchListings } from '../features/properties/listings.search';
-import { getCart } from '../lib/cartStore';
+import { MobileHeader } from '../app/layouts/MobileHeader';
+import { Header } from '../app/layouts/Header';
+import { fetchCatalogue } from '../shared/api/orders.api';
+import { searchListings } from '../shared/api/listings-search.api';
+import { getCart } from '../shared/stores/cart.store';
 
-vi.mock('../features/orders/orders.api', () => ({ fetchCatalogue: vi.fn() }));
-vi.mock('../features/properties/listings.search', () => ({ searchListings: vi.fn() }));
+vi.mock('../shared/api/orders.api', () => ({ fetchCatalogue: vi.fn() }));
+vi.mock('../shared/api/listings-search.api', () => ({ searchListings: vi.fn() }));
 
 const LISTING: PublicListing = {
   id: '11111111-1111-4111-8111-111111111111',

@@ -3,14 +3,14 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { Listing, PublicListing } from '@buybuild/contracts/types';
-import { ListingEditor } from '../features/listings/ListingEditor';
+import { ListingEditor } from '../features/agent/components/ListingEditor';
 import { PublicListingDetail } from '../features/properties/components/PublicListingDetail';
 
 /**
  * What a poster can do to their own listing, and what a buyer sees once they
  * have done it.
  */
-vi.mock('../features/listings/listings.api', () => ({
+vi.mock('../shared/api/listings.api', () => ({
   updateListing: vi.fn(),
   setListingAvailability: vi.fn(),
   // The editor and the review queue also load a listing's documents now.
@@ -78,7 +78,7 @@ beforeEach(() => {
 describe('a poster correcting their own listing', () => {
   it('sends only the fields they actually changed', async () => {
     const user = userEvent.setup();
-    const { updateListing } = await import('../features/listings/listings.api');
+    const { updateListing } = await import('../shared/api/listings.api');
     vi.mocked(updateListing).mockResolvedValue({ ...LISTING, title: 'Renamed' });
 
     const { onChanged } = renderEditor();
@@ -95,7 +95,7 @@ describe('a poster correcting their own listing', () => {
 
   it('sends the price as integer paise, not rupees', async () => {
     const user = userEvent.setup();
-    const { updateListing } = await import('../features/listings/listings.api');
+    const { updateListing } = await import('../shared/api/listings.api');
     vi.mocked(updateListing).mockResolvedValue(LISTING);
 
     renderEditor();
@@ -113,7 +113,7 @@ describe('a poster correcting their own listing', () => {
 
   it('asks the server for nothing when nothing changed', async () => {
     const user = userEvent.setup();
-    const { updateListing } = await import('../features/listings/listings.api');
+    const { updateListing } = await import('../shared/api/listings.api');
 
     renderEditor();
     await user.click(screen.getByRole('button', { name: 'Edit details' }));
@@ -124,7 +124,7 @@ describe('a poster correcting their own listing', () => {
 
   it('says so when the server refuses the edit', async () => {
     const user = userEvent.setup();
-    const { updateListing } = await import('../features/listings/listings.api');
+    const { updateListing } = await import('../shared/api/listings.api');
     vi.mocked(updateListing).mockRejectedValue(new Error('Carpet area is larger than built-up'));
 
     renderEditor();
@@ -156,7 +156,7 @@ describe('marking a listing sold or rented', () => {
 
   it('closes the listing and says where it went', async () => {
     const user = userEvent.setup();
-    const { setListingAvailability } = await import('../features/listings/listings.api');
+    const { setListingAvailability } = await import('../shared/api/listings.api');
     vi.mocked(setListingAvailability).mockResolvedValue({ ...LISTING, status: 'unavailable' });
 
     const { onChanged } = renderEditor();
@@ -171,7 +171,7 @@ describe('marking a listing sold or rented', () => {
 
   it('offers to put a closed listing back on the market', async () => {
     const user = userEvent.setup();
-    const { setListingAvailability } = await import('../features/listings/listings.api');
+    const { setListingAvailability } = await import('../shared/api/listings.api');
     vi.mocked(setListingAvailability).mockResolvedValue(LISTING);
 
     renderEditor({ ...LISTING, status: 'unavailable' });

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import cityImages from '../city-images.json';
-import { SALE_BUDGETS } from '../budgetBands';
+import { SALE_BUDGETS } from '../budget-bands';
 import { propertyUrl } from '../property-search';
 import { PropertyIcon } from './PropertyIcon';
 

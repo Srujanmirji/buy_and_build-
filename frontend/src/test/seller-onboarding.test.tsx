@@ -1,9 +1,9 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { SellerPage } from '../features/seller/SellerPage';
-import { Header } from '../app/Header';
-import { setSession } from '../lib/sessionStore';
+import { SellerPage } from '../features/seller/routes/SellerPage';
+import { Header } from '../app/layouts/Header';
+import { setSession } from '../shared/stores/session.store';
 import * as sellerClient from '../features/seller/seller.api';
 
 describe('Seller Onboarding UI/UX & Compliance System', () => {

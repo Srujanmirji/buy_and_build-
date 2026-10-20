@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MarketplaceIcon } from './MarketplaceIcon';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 /** Missing imagery is explicit; a stock photograph must never pose as a real listing. */
 export function MarketplaceImage({

@@ -1,4 +1,4 @@
-import { problemMessage } from '../../lib/problem';
+import { problemMessage } from '../../shared/api/problem';
 import { zSessionResponse } from '@buybuild/contracts/schemas';
 import type { SessionResponse, VerifyMsg91AccessTokenRequest } from '@buybuild/contracts/types';
 

@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { App } from './appRouter';
-import { LoadingFallback } from '../app/LoadingFallback';
-import { RouteErrorBoundary } from '../app/RouteErrorBoundary';
+import { LoadingFallback } from '../shared/components/LoadingFallback';
+import { RouteErrorBoundary } from '../shared/components/RouteErrorBoundary';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { appRoutes } from './appRouter';
 import { requestedHosts } from './premiumTestUtils';

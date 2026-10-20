@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router';
 import type { AgentStanding } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { fetchAgentStanding } from '../../agent.api';
-import { useSession } from '../../../../lib/sessionStore';
+import { useSession } from '../../../../shared/stores/session.store';
 
 /**
  * Who may open the agent workspace.

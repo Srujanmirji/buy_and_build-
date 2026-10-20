@@ -1,6 +1,6 @@
 import { Outlet } from 'react-router';
-import { LoadingFallback } from '../../../../app/LoadingFallback';
-import { useIsHydrated } from '../../../../lib/useIsHydrated';
+import { LoadingFallback } from '../../../../shared/components/LoadingFallback';
+import { useIsHydrated } from '../../../../shared/hooks/use-is-hydrated';
 import { AgentWorkspaceGuard } from './AgentWorkspaceGuard';
 
 /**

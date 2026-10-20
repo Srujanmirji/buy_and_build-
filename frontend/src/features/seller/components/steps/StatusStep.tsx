@@ -1,10 +1,10 @@
 import { Link } from 'react-router';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
-import { SELLER_SUPPORT_EMAIL, SUPPORT_PHONE } from '../../../../lib/contactDetails';
+import { SELLER_SUPPORT_EMAIL, SUPPORT_PHONE } from '../../../../shared/lib/contact-details';
 import type { SellerApplication } from '../../types';
-import { describeApplication } from '../../applicationState';
-import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
+import { describeApplication } from '../../application-state';
+import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface StatusStepProps {
   application: SellerApplication;

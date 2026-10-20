@@ -2,9 +2,9 @@ import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
-import { AgentService } from '../../agentService';
-import { signOut } from '../../../../lib/sessionStore';
-import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
+import { AgentService } from '../../agent.service';
+import { signOut } from '../../../../shared/stores/session.store';
+import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface AgentWorkspaceShellProps {
   title: string;

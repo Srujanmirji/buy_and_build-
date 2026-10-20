@@ -18,8 +18,8 @@ away from).
 | The server render, and the per-request CSP nonce | `frontend/src/entry.server.tsx` |
 | Hydration | `frontend/src/entry.client.tsx` |
 | The route table (what `routes/router.tsx` used to be) | `frontend/src/routes.ts` |
-| Where `/v1` is, per side | `frontend/src/lib/apiOrigin.ts` |
-| How long the edge may hold a public page | `frontend/src/lib/publicPageCache.ts` |
+| Where `/v1` is, per side | `frontend/src/shared/api/api-origin.ts` |
+| How long the edge may hold a public page | `frontend/src/shared/lib/public-page-cache.ts` |
 
 Route components are the default export of the page file. Three layouts —
 `RequireAuthLayout`, `RequireAdminLayout`, `AgentWorkspaceLayout` — replace the

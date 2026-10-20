@@ -1,0 +1,284 @@
+import { problemMessage } from './problem';
+import {
+  zListing,
+  zListingDocument,
+  zListingVerificationResult,
+  zListingReportReceipt,
+  zModerationResult,
+  zReportedListingSummary,
+  zResolveListingReportsResult,
+} from '@buybuild/contracts/schemas';
+import type {
+  Listing,
+  ListingDocument,
+  ListingVerificationResult,
+  SetListingAvailabilityRequest,
+  UpdateListingRequest,
+  ListingReportReceipt,
+  ModerateListingRequest,
+  ModerationResult,
+  ReportListingRequest,
+  ReportedListingSummary,
+  ResolveListingReportsRequest,
+  ResolveListingReportsResult,
+  SubmitListingRequest,
+} from '@buybuild/contracts/types';
+/**
+ * Property listings, read from and written to the server.
+ *
+ * Replaces the localStorage listing store. That mattered beyond tidiness: the
+ * moderation queue is where the ₹400 referral award is spent, and an approval
+ * that only existed in one browser could neither pay an agent nor be seen by
+ * anyone else.
+ */
+async function request<T>(
+  path: string,
+  init: RequestInit,
+  schema: { safeParse: (value: unknown) => { success: boolean; data?: T } },
+  fallback: string,
+): Promise<T> {
+  const response = await fetch(path, { credentials: 'include', ...init });
+  const json: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(problemMessage(json, fallback));
+  }
+
+  const parsed = schema.safeParse(json);
+  if (!parsed.success || parsed.data === undefined) {
+    throw new Error('The server returned an unexpected response.');
+  }
+  return parsed.data;
+}
+
+/**
+ * Validates an array by validating each element.
+ *
+ * Hand-rolled rather than importing zod here: the frontend does not depend on
+ * it, it only arrives transitively through the contracts package, and reaching
+ * for a phantom dependency is how a build breaks later for no visible reason.
+ */
+const zListingArray = {
+  safeParse(value: unknown) {
+    if (!Array.isArray(value)) return { success: false as const };
+    const listings: Listing[] = [];
+    for (const item of value) {
+      const parsed = zListing.safeParse(item);
+      if (!parsed.success) return { success: false as const };
+      listings.push(parsed.data);
+    }
+    return { success: true as const, data: listings };
+  },
+};
+
+export function submitListing(listing: SubmitListingRequest): Promise<Listing> {
+  return request(
+    '/v1/listings',
+    {
+      body: JSON.stringify(listing),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+    },
+    zListing,
+    'Could not submit your listing.',
+  );
+}
+
+export function fetchMyListings(): Promise<Listing[]> {
+  return request('/v1/listings', {}, zListingArray, 'Could not load your listings.');
+}
+
+export function fetchModerationQueue(): Promise<Listing[]> {
+  return request(
+    '/v1/listings/admin/queue',
+    {},
+    zListingArray,
+    'Could not load the moderation queue.',
+  );
+}
+
+/**
+ * Approving is a spending decision: the response reports whether the referring
+ * agent was paid, and why not when they were not.
+ */
+export function moderateListing(
+  listingId: string,
+  decision: ModerateListingRequest,
+): Promise<ModerationResult> {
+  return request(
+    `/v1/listings/admin/${encodeURIComponent(listingId)}/moderate`,
+    {
+      body: JSON.stringify(decision),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'PATCH',
+    },
+    zModerationResult,
+    'Could not moderate this listing.',
+  );
+}
+
+/**
+ * The poster's own correction.
+ *
+ * Only what is sent changes; everything else is left as it stands. An edited
+ * listing goes back into the moderation queue, which is why the status in the
+ * response is worth re-reading rather than assumed.
+ */
+export function updateListing(listingId: string, patch: UpdateListingRequest): Promise<Listing> {
+  return request(
+    `/v1/listings/${encodeURIComponent(listingId)}`,
+    {
+      body: JSON.stringify(patch),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'PATCH',
+    },
+    zListing,
+    'Could not save your changes.',
+  );
+}
+
+/** Sold or rented — or back on the market when a deal falls through. */
+export function setListingAvailability(
+  listingId: string,
+  body: SetListingAvailabilityRequest,
+): Promise<Listing> {
+  return request(
+    `/v1/listings/${encodeURIComponent(listingId)}/availability`,
+    {
+      body: JSON.stringify(body),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'PATCH',
+    },
+    zListing,
+    'Could not change this listing.',
+  );
+}
+
+/** A buyer reporting a listing. Signed in; the poster never learns who. */
+export function reportListing(
+  listingCode: string,
+  report: ReportListingRequest,
+): Promise<ListingReportReceipt> {
+  return request(
+    `/v1/listings/${encodeURIComponent(listingCode)}/reports`,
+    {
+      body: JSON.stringify(report),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+    },
+    zListingReportReceipt,
+    'Could not send your report.',
+  );
+}
+
+const zReportedListingArray = {
+  safeParse(value: unknown) {
+    if (!Array.isArray(value)) return { success: false as const };
+    const rows: ReportedListingSummary[] = [];
+    for (const item of value) {
+      const parsed = zReportedListingSummary.safeParse(item);
+      if (!parsed.success) return { success: false as const };
+      rows.push(parsed.data);
+    }
+    return { success: true as const, data: rows };
+  },
+};
+
+export function fetchReportedListings(): Promise<ReportedListingSummary[]> {
+  return request(
+    '/v1/listings/admin/reports',
+    {},
+    zReportedListingArray,
+    'Could not load reported listings.',
+  );
+}
+
+export function resolveListingReports(
+  listingId: string,
+  decision: ResolveListingReportsRequest,
+): Promise<ResolveListingReportsResult> {
+  return request(
+    `/v1/listings/admin/${encodeURIComponent(listingId)}/reports/resolve`,
+    {
+      body: JSON.stringify(decision),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+    },
+    zResolveListingReportsResult,
+    'Could not resolve these reports.',
+  );
+}
+
+// ── Ownership documents, and the badge they earn ─────────────────────────
+
+/** Where a reviewer or the poster opens one. Never public. */
+export function listingDocumentUrl(documentId: string): string {
+  return `/v1/listings/documents/${encodeURIComponent(documentId)}`;
+}
+
+export function fetchMyListingDocuments(listingId: string): Promise<ListingDocument[]> {
+  return requestList(
+    `/v1/listings/${encodeURIComponent(listingId)}/documents`,
+    'Could not load your documents.',
+  );
+}
+
+export function fetchListingDocumentsForReview(listingId: string): Promise<ListingDocument[]> {
+  return requestList(
+    `/v1/listings/admin/${encodeURIComponent(listingId)}/documents`,
+    'Could not load the documents.',
+  );
+}
+
+/** One file per kind: uploading again replaces what was there. */
+export function uploadListingDocument(
+  listingId: string,
+  kind: string,
+  file: File,
+): Promise<ListingDocument> {
+  return request(
+    `/v1/listings/${encodeURIComponent(listingId)}/documents/${encodeURIComponent(kind)}` +
+      `?name=${encodeURIComponent(file.name)}`,
+    { body: file, headers: { 'Content-Type': file.type }, method: 'PUT' },
+    zListingDocument,
+    'Could not upload that file.',
+  );
+}
+
+/**
+ * The badge. The server refuses to grant it to a listing with no document on
+ * file, which is what the badge means.
+ */
+export function setListingVerification(
+  listingId: string,
+  isVerified: boolean,
+): Promise<ListingVerificationResult> {
+  return request(
+    `/v1/listings/admin/${encodeURIComponent(listingId)}/verification`,
+    {
+      body: JSON.stringify({ isVerified }),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'PATCH',
+    },
+    zListingVerificationResult,
+    'Could not change this listing.',
+  );
+}
+
+/** A list response, parsed item by item so one bad row is still a failure. */
+async function requestList(path: string, fallback: string): Promise<ListingDocument[]> {
+  const response = await fetch(path, { credentials: 'include' });
+  const json: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) throw new Error(problemMessage(json, fallback));
+
+  const parsed = Array.isArray(json)
+    ? json.map((row) => zListingDocument.safeParse(row))
+    : [];
+
+  if (!Array.isArray(json) || parsed.some((row) => !row.success)) {
+    throw new Error('The server returned an unexpected response.');
+  }
+
+  return parsed.map((row) => row.data as ListingDocument);
+}

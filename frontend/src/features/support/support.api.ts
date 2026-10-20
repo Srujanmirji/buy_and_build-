@@ -1,6 +1,6 @@
 import { zSupportTicketReceipt } from '@buybuild/contracts/schemas';
 import type { SupportTicketReceipt } from '@buybuild/contracts/types';
-import { problemMessage } from '../../lib/problem';
+import { problemMessage } from '../../shared/api/problem';
 
 export interface NewTicket {
   name: string;

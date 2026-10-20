@@ -3,7 +3,7 @@ import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import type { AgentPublicProfileData } from '../../types';
 import { ProfilePreview } from '../common/ProfilePreview';
-import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
+import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface PublicProfileStepProps {
   initialData: AgentPublicProfileData;
