@@ -4,6 +4,7 @@ import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import { AgentService } from '../../agentService';
 import { signOut } from '../../../../lib/sessionStore';
+import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
 
 interface AgentWorkspaceShellProps {
   title: string;
@@ -25,7 +26,6 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col" data-testid="agent-workspace-shell">
-      {/* Top Header Strip */}
       <header className="bg-slate-900 text-white sticky top-0 z-40 border-b border-slate-800 shadow-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
@@ -47,7 +47,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
                 variant="primary"
                 className="bg-emerald-700 text-white text-[10px] font-black"
               >
-                ✓ VERIFIED AGENT
+                <MarketplaceIcon name="check" className="inline h-3.5 w-3.5 align-text-bottom" /> VERIFIED AGENT
               </Badge>
             </div>
           </div>
@@ -68,7 +68,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
               to="/agent/onboarding/public-profile"
               className="text-xs font-bold text-slate-300 hover:text-white px-2 py-1 rounded-lg hover:bg-slate-800 transition-colors hidden sm:inline"
             >
-              👁️ Profile Preview
+              <MarketplaceIcon name="eye" className="inline h-3.5 w-3.5 align-text-bottom" /> Profile Preview
             </Link>
 
             <Link
@@ -82,7 +82,6 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
       </header>
 
       <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Desktop Sidebar Navigation */}
         <aside className="hidden lg:block lg:col-span-3 space-y-6">
           <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-1">
             <span className="text-[10px] font-black uppercase text-slate-400 px-3 block mb-2 tracking-wider">
@@ -97,7 +96,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
-              <span>📊</span> Overview
+              <MarketplaceIcon name="chart" className="h-4 w-4 shrink-0" /> Overview
             </Link>
 
             <Link
@@ -108,7 +107,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
-              <span>🏢</span> Property Listings
+              <MarketplaceIcon name="building" className="h-4 w-4 shrink-0" /> Property Listings
             </Link>
 
             <Link
@@ -119,19 +118,19 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
-              <span>💰</span> Referral Earnings
+              <MarketplaceIcon name="rupee" className="h-4 w-4 shrink-0" /> Referral Earnings
             </Link>
 
             {/* Unimplemented / Disabled Links */}
             <div className="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-400 bg-slate-50 cursor-not-allowed">
-              <span className="flex items-center gap-3">📥 Buyer Leads</span>
+              <span className="flex items-center gap-3"><MarketplaceIcon name="mail" className="inline h-3.5 w-3.5 align-text-bottom" /> Buyer Leads</span>
               <span className="text-[9px] font-black bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded">
                 Coming Next
               </span>
             </div>
 
             <div className="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-400 bg-slate-50 cursor-not-allowed">
-              <span className="flex items-center gap-3">📅 Follow-ups</span>
+              <span className="flex items-center gap-3"><MarketplaceIcon name="calendar" className="inline h-3.5 w-3.5 align-text-bottom" /> Follow-ups</span>
               <span className="text-[9px] font-black bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded">
                 Coming Next
               </span>
@@ -141,11 +140,11 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
               to="/agent/onboarding/public-profile"
               className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition-all"
             >
-              <span>👤</span> Public Profile
+              <MarketplaceIcon name="user" className="h-4 w-4 shrink-0" /> Public Profile
             </Link>
 
             <div className="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-400 bg-slate-50 cursor-not-allowed">
-              <span className="flex items-center gap-3">👥 Agency Team</span>
+              <span className="flex items-center gap-3"><MarketplaceIcon name="users" className="inline h-3.5 w-3.5 align-text-bottom" /> Agency Team</span>
               <span className="text-[9px] font-black bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded">
                 Agency Only
               </span>
@@ -161,14 +160,14 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
               to="/account"
               className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition-all"
             >
-              <span>⚙️</span> Account Settings
+              <MarketplaceIcon name="sliders" className="h-4 w-4 shrink-0" /> Account Settings
             </Link>
 
             <Link
               to="/support"
               className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition-all"
             >
-              <span>📞</span> Help &amp; Support
+              <MarketplaceIcon name="phone" className="h-4 w-4 shrink-0" /> Help &amp; Support
             </Link>
 
             {/*
@@ -182,12 +181,11 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
               }}
               className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-rose-700 hover:bg-rose-50 transition-all cursor-pointer bg-transparent border-none text-left"
             >
-              <span aria-hidden="true">🚪</span> Sign Out
+              <MarketplaceIcon name="logout" className="h-4 w-4 shrink-0" /> Sign Out
             </button>
           </div>
         </aside>
 
-        {/* Main Content Pane */}
         <main className="lg:col-span-9 space-y-6">
           <div className="flex items-center justify-between border-b border-slate-200 pb-4">
             <h1 className="font-heading font-black text-2xl text-slate-900">{title}</h1>
@@ -197,7 +195,6 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation Bar */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-slate-900 border-t border-slate-800 text-white z-40 px-2 py-2">
         <div className="flex items-center justify-around text-[10px] font-bold">
           <Link
@@ -206,7 +203,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
               isActive('/agent/dashboard') ? 'text-amber-400 font-black' : 'text-slate-400'
             }`}
           >
-            <span className="text-base">📊</span>
+            <MarketplaceIcon name="chart" className="h-4 w-4 shrink-0" />
             <span>Overview</span>
           </Link>
 
@@ -218,7 +215,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
                 : 'text-slate-400'
             }`}
           >
-            <span className="text-base">🏢</span>
+            <MarketplaceIcon name="building" className="h-4 w-4 shrink-0" />
             <span>Listings</span>
           </Link>
 
@@ -228,7 +225,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
               isActive('/agent/earnings') ? 'text-amber-400 font-black' : 'text-slate-400'
             }`}
           >
-            <span className="text-base">💰</span>
+            <MarketplaceIcon name="rupee" className="h-4 w-4 shrink-0" />
             <span>Earnings</span>
           </Link>
 
@@ -236,7 +233,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
             to="/agent/onboarding/public-profile"
             className="flex flex-col items-center gap-1 text-slate-400 hover:text-white"
           >
-            <span className="text-base">👤</span>
+            <MarketplaceIcon name="user" className="h-4 w-4 shrink-0" />
             <span>Profile</span>
           </Link>
 
@@ -244,7 +241,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
             to="/support"
             className="flex flex-col items-center gap-1 text-slate-400 hover:text-white"
           >
-            <span className="text-base">💬</span>
+            <MarketplaceIcon name="message" className="h-4 w-4 shrink-0" />
             <span>Support</span>
           </Link>
         </div>

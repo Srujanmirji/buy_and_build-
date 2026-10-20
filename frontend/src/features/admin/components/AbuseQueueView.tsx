@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { MarketplaceIcon } from '../../home/components/MarketplaceIcon';
 
 export function AbuseQueueView() {
   const [selectedReportId, setSelectedReportId] = useState('REP-88902');
@@ -8,7 +9,6 @@ export function AbuseQueueView() {
 
   return (
     <div className="space-y-6" data-testid="abuse-queue">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
           <h2 className="font-heading font-extrabold text-3xl text-slate-900 tracking-tight">
@@ -20,16 +20,13 @@ export function AbuseQueueView() {
         </div>
 
         <span className="bg-red-100 text-red-700 text-xs font-extrabold px-3 py-1.5 rounded-full border border-red-200 self-start sm:self-auto flex items-center gap-1.5">
-          <span>●</span>
+          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-current" />
           <span>12 High Priority</span>
         </span>
       </div>
 
-      {/* Main 2-Column Grid (Abuse Reports Cards Left + Report Detail Inspector Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left Column: Abuse Reports Queue List */}
         <div className="lg:col-span-5 space-y-4">
-          {/* Card 1 (Active / Selected) */}
           <div
             onClick={() => setSelectedReportId('REP-88902')}
             className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-3 ${
@@ -40,7 +37,7 @@ export function AbuseQueueView() {
           >
             <div className="flex items-center justify-between">
               <span className="bg-red-50 text-red-700 text-[10px] font-black px-2.5 py-0.5 rounded-full border border-red-200 flex items-center gap-1">
-                <span>⚠️</span>
+                <MarketplaceIcon name="alert" className="h-3.5 w-3.5 shrink-0" />
                 <span>High Severity</span>
               </span>
               <span className="text-[11px] text-slate-400 font-semibold">2h ago</span>
@@ -57,14 +54,16 @@ export function AbuseQueueView() {
             </div>
 
             <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono">
-              <span>🏷️ LST-9982</span>
+              <span className="flex items-center gap-1">
+                <MarketplaceIcon name="tag" className="h-3.5 w-3.5 shrink-0" />
+                LST-9982
+              </span>
               <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded">
                 Fraud
               </span>
             </div>
           </div>
 
-          {/* Card 2 */}
           <div
             onClick={() => setSelectedReportId('REP-44120')}
             className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-3 ${
@@ -75,7 +74,7 @@ export function AbuseQueueView() {
           >
             <div className="flex items-center justify-between">
               <span className="bg-amber-100 text-amber-900 text-[10px] font-black px-2.5 py-0.5 rounded-full border border-amber-200 flex items-center gap-1">
-                <span>⚠️</span>
+                <MarketplaceIcon name="alert" className="h-3.5 w-3.5 shrink-0" />
                 <span>Medium Severity</span>
               </span>
               <span className="text-[11px] text-slate-400 font-semibold">4h ago</span>
@@ -92,14 +91,16 @@ export function AbuseQueueView() {
             </div>
 
             <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono">
-              <span>🏷️ LST-4412</span>
+              <span className="flex items-center gap-1">
+                <MarketplaceIcon name="tag" className="h-3.5 w-3.5 shrink-0" />
+                LST-4412
+              </span>
               <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded">
                 Category
               </span>
             </div>
           </div>
 
-          {/* Card 3 */}
           <div
             onClick={() => setSelectedReportId('REP-11090')}
             className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-3 ${
@@ -110,7 +111,7 @@ export function AbuseQueueView() {
           >
             <div className="flex items-center justify-between">
               <span className="bg-slate-100 text-slate-700 text-[10px] font-black px-2.5 py-0.5 rounded-full border border-slate-200 flex items-center gap-1">
-                <span>⚙️</span>
+                <MarketplaceIcon name="sliders" className="h-3.5 w-3.5 shrink-0" />
                 <span>Low Severity</span>
               </span>
               <span className="text-[11px] text-slate-400 font-semibold">1d ago</span>
@@ -125,7 +126,10 @@ export function AbuseQueueView() {
             </div>
 
             <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono">
-              <span>👤 USR-1109</span>
+              <span className="flex items-center gap-1">
+                <MarketplaceIcon name="user" className="h-3.5 w-3.5 shrink-0" />
+                USR-1109
+              </span>
               <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded">
                 Stock
               </span>
@@ -133,9 +137,7 @@ export function AbuseQueueView() {
           </div>
         </div>
 
-        {/* Right Column: Report Detail Inspection Pane (Matching Screen 1) */}
         <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-6">
-          {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
               <div className="flex items-center gap-2">
@@ -156,17 +158,15 @@ export function AbuseQueueView() {
               type="button"
               className="px-3.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs rounded-xl border border-slate-200 transition-colors cursor-pointer flex items-center gap-1.5 self-start sm:self-auto"
             >
-              <span>↗</span>
+              <MarketplaceIcon name="arrow" className="h-3.5 w-3.5 -rotate-45" />
               <span>View Listing</span>
             </button>
           </div>
 
-          {/* 2-Column Split: Original Listing Left vs User Report Right */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Sub-Card 1: Original Listing */}
             <div className="border border-slate-200/80 rounded-xl p-4 space-y-3 bg-slate-50/40">
               <h4 className="font-heading font-extrabold text-xs text-slate-900 flex items-center gap-1.5 border-b border-slate-200/60 pb-2">
-                <span>📑</span>
+                <MarketplaceIcon name="file" className="h-3.5 w-3.5 shrink-0" />
                 <span>Original Listing</span>
               </h4>
 
@@ -191,7 +191,7 @@ export function AbuseQueueView() {
                 <span className="text-[10px] text-slate-400 font-bold uppercase block">Seller</span>
                 <p className="font-bold text-xs text-slate-800 flex items-center gap-1">
                   <span>Raj Steel Distributors</span>
-                  <span className="text-emerald-700 text-xs">✓</span>
+                  <MarketplaceIcon name="check" className="h-3.5 w-3.5 text-emerald-700" />
                 </p>
               </div>
 
@@ -201,10 +201,9 @@ export function AbuseQueueView() {
               </div>
             </div>
 
-            {/* Sub-Card 2: User's Report */}
             <div className="border border-red-200 rounded-xl p-4 space-y-3 bg-red-50/20">
               <h4 className="font-heading font-extrabold text-xs text-red-800 flex items-center gap-1.5 border-b border-red-200/60 pb-2">
-                <span>❗</span>
+                <MarketplaceIcon name="alert" className="h-3.5 w-3.5 shrink-0" />
                 <span>User&apos;s Report</span>
               </h4>
 
@@ -238,7 +237,6 @@ export function AbuseQueueView() {
             </div>
           </div>
 
-          {/* Action Buttons Bar */}
           <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
             <button
               type="button"
@@ -261,14 +259,15 @@ export function AbuseQueueView() {
               onClick={() => setReportAction('removed')}
               className="px-5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-black rounded-xl transition-colors shadow-sm cursor-pointer border-none flex items-center gap-1.5"
             >
-              <span>🚫</span>
+              <MarketplaceIcon name="ban" className="h-3.5 w-3.5 shrink-0" />
               <span>Remove Listing</span>
             </button>
           </div>
 
           {reportAction !== 'pending' && (
             <p className="text-xs text-emerald-800 font-bold text-center bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
-              ✓ Action taken: Report set to {reportAction.toUpperCase()}
+              <MarketplaceIcon name="check" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+              Action taken: Report set to {reportAction.toUpperCase()}
             </p>
           )}
         </div>

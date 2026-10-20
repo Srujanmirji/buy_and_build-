@@ -77,7 +77,6 @@ export function AgentOnboardingPage() {
       onSaveDraft={handleSaveDraft}
       onExit={() => navigate('/agent')}
     >
-      {/* Step 1: Agent Type */}
       {activeStepId === 'agent-type' && (
         <AgentTypeStep
           initialType={application.agentType}
@@ -90,7 +89,6 @@ export function AgentOnboardingPage() {
         />
       )}
 
-      {/* Step 2: Account Information */}
       {activeStepId === 'account' && (
         <AccountStep
           initialData={application.account}
@@ -104,7 +102,6 @@ export function AgentOnboardingPage() {
         />
       )}
 
-      {/* Step 3: Personal Information */}
       {activeStepId === 'personal' && (
         <PersonalStep
           initialData={application.personal}
@@ -118,7 +115,6 @@ export function AgentOnboardingPage() {
         />
       )}
 
-      {/* Step 4: Identity Verification (KYC) */}
       {activeStepId === 'identity' && (
         <IdentityStep
           initialData={application.identity}
@@ -132,7 +128,6 @@ export function AgentOnboardingPage() {
         />
       )}
 
-      {/* Step 5: Professional Details */}
       {activeStepId === 'professional' && (
         <ProfessionalStep
           initialData={application.professional}
@@ -146,7 +141,6 @@ export function AgentOnboardingPage() {
         />
       )}
 
-      {/* Step 6: Agency Details */}
       {activeStepId === 'agency-details' && (
         <AgencyDetailsStep
           agentType={application.agentType}
@@ -161,7 +155,6 @@ export function AgentOnboardingPage() {
         />
       )}
 
-      {/* Step 7: Public Profile Setup */}
       {activeStepId === 'public-profile' && (
         <PublicProfileStep
           initialData={application.publicProfile}
@@ -175,7 +168,6 @@ export function AgentOnboardingPage() {
         />
       )}
 
-      {/* Step 8: Contact Preferences */}
       {activeStepId === 'contact-preferences' && (
         <ContactPreferencesStep
           initialData={application.contactPreferences}
@@ -189,7 +181,6 @@ export function AgentOnboardingPage() {
         />
       )}
 
-      {/* Step 9: Review & Submit */}
       {activeStepId === 'review' && (
         <ReviewStep
           application={application}

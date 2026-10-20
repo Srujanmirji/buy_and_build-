@@ -7,6 +7,7 @@ import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
 import { AgentService } from '../agentService';
 import { AgentPropertyService } from '../agentPropertyService';
 import type { AgentPropertyListing } from '../types';
+import { MarketplaceIcon } from '../../home/components/MarketplaceIcon';
 
 export function AgentDashboardPage() {
   const navigate = useNavigate();
@@ -49,7 +50,10 @@ export function AgentDashboardPage() {
     return (
       <AgentWorkspaceShell title="Agent Workspace Overview">
         <div className="p-6 bg-rose-50 border border-rose-200 rounded-2xl text-center space-y-4">
-          <p className="text-sm font-bold text-rose-700">⚠️ {error}</p>
+          <p className="text-sm font-bold text-rose-700">
+            <MarketplaceIcon name="alert" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+            {error}
+          </p>
           <Button
             size="sm"
             variant="outline"
@@ -76,7 +80,6 @@ export function AgentDashboardPage() {
   return (
     <AgentWorkspaceShell title="Agent Workspace Overview">
       <div className="space-y-8" data-testid="agent-dashboard">
-        {/* Welcome Banner */}
         <div className="bg-gradient-to-r from-brand-ink via-brand-green-dark to-slate-950 text-white p-6 sm:p-8 rounded-3xl shadow-lg relative overflow-hidden space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 relative z-10">
             <div className="space-y-1">
@@ -118,14 +121,13 @@ export function AgentDashboardPage() {
           </div>
         </div>
 
-        {/* New-Agent Empty Dashboard State */}
         {isNewAgent ? (
           <Card
             className="p-8 bg-white border border-slate-200 rounded-3xl shadow-sm space-y-6 text-center"
             data-testid="dashboard-new-agent-empty"
           >
-            <div className="w-16 h-16 bg-amber-100 text-amber-800 rounded-full flex items-center justify-center text-3xl font-bold mx-auto">
-              🏢
+            <div className="w-16 h-16 bg-amber-100 text-amber-800 rounded-full flex items-center justify-center font-bold mx-auto">
+              <MarketplaceIcon name="building" className="h-8 w-8" />
             </div>
 
             <div className="space-y-2 max-w-md mx-auto">
@@ -190,7 +192,6 @@ export function AgentDashboardPage() {
           </Card>
         ) : (
           <>
-            {/* KPI Metric Cards Grid */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <Card className="p-5 bg-white border border-slate-200 rounded-2xl space-y-2 shadow-sm">
                 <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
@@ -254,7 +255,8 @@ export function AgentDashboardPage() {
               <Card className="p-6 bg-white border border-slate-200 rounded-2xl space-y-3 shadow-sm">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <h3 className="font-heading font-bold text-base text-slate-900 flex items-center gap-2">
-                    <span>📩</span> Direct Buyer Inquiries
+                    <MarketplaceIcon name="mail" className="h-4 w-4 shrink-0" /> Direct Buyer
+                    Inquiries
                   </h3>
                   <Badge
                     variant="neutral"
@@ -281,7 +283,8 @@ export function AgentDashboardPage() {
               <Card className="p-6 bg-white border border-slate-200 rounded-2xl space-y-3 shadow-sm">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <h3 className="font-heading font-bold text-base text-slate-900 flex items-center gap-2">
-                    <span>📋</span> Property Availability Reminders
+                    <MarketplaceIcon name="file" className="h-4 w-4 shrink-0" /> Property
+                    Availability Reminders
                   </h3>
                   <Badge variant="neutral" className="text-[10px]">
                     Active
@@ -300,7 +303,6 @@ export function AgentDashboardPage() {
               </Card>
             </div>
 
-            {/* Quick Operational Actions Grid */}
             <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4 shadow-sm">
               <h3 className="font-heading font-bold text-base text-slate-900">
                 Workspace Quick Actions
@@ -312,7 +314,8 @@ export function AgentDashboardPage() {
                   onClick={() => navigate('/agent/listings/new')}
                   className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-4 py-2.5 rounded-xl cursor-pointer"
                 >
-                  ➕ Add New Property
+                  <MarketplaceIcon name="plus" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                  Add New Property
                 </Button>
                 <Button
                   variant="outline"
@@ -320,7 +323,8 @@ export function AgentDashboardPage() {
                   onClick={() => navigate('/agent/listings')}
                   className="text-xs font-bold"
                 >
-                  📋 Manage All Listings
+                  <MarketplaceIcon name="file" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                  Manage All Listings
                 </Button>
                 <Button
                   variant="outline"
@@ -328,13 +332,15 @@ export function AgentDashboardPage() {
                   onClick={() => navigate('/agent/onboarding/public-profile')}
                   className="text-xs font-bold"
                 >
-                  ✏️ Edit Public Profile
+                  <MarketplaceIcon name="edit" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                  Edit Public Profile
                 </Button>
                 <Link
                   to="/support"
                   className="text-xs font-bold text-slate-700 border border-slate-300 px-4 py-2.5 rounded-xl hover:bg-slate-50 transition-colors"
                 >
-                  📞 Contact Support
+                  <MarketplaceIcon name="phone" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                  Contact Support
                 </Link>
               </div>
             </div>

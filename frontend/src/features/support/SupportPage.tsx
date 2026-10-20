@@ -5,6 +5,7 @@ import { Card } from '@buybuild/ui/Card';
 import { Badge } from '@buybuild/ui/Badge';
 import { openSupportTicket } from './support.api';
 import { SUPPORT_EMAIL, SUPPORT_PHONE } from '../../lib/contactDetails';
+import { MarketplaceIcon } from '../home/components/MarketplaceIcon';
 
 interface FAQArticle {
   id: string;
@@ -194,9 +195,7 @@ export function SupportPage() {
 
   return (
     <div className="bg-slate-50 min-h-screen pb-24" data-testid="support-page">
-      {/* Premium Hero Search Banner */}
       <div className="relative bg-gradient-to-br from-brand-ink via-brand-green-dark to-slate-950 text-white py-20 px-4 md:px-8 border-b border-emerald-950 overflow-hidden">
-        {/* Subtle Background Pattern Elements */}
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(#F9F9F9_1px,transparent_1px)] opacity-10 [background-size:16px_16px]" />
         <div className="absolute -top-24 -right-24 w-96 h-96 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -206,7 +205,7 @@ export function SupportPage() {
             variant="primary"
             className="bg-emerald-800/90 text-emerald-200 border-emerald-700/80 px-3.5 py-1 text-xs font-bold tracking-wide uppercase"
           >
-            🛡️ 24/7 BUY N BUILD HELP DESK
+            <MarketplaceIcon name="shield" className="inline h-3.5 w-3.5 align-text-bottom" /> 24/7 BUY N BUILD HELP DESK
           </Badge>
           <h1 className="font-heading font-black text-3xl sm:text-4xl md:text-5xl tracking-tight leading-tight">
             How can we assist your build today?
@@ -216,7 +215,6 @@ export function SupportPage() {
             directly to our specialist team.
           </p>
 
-          {/* Search Bar */}
           <div className="relative max-w-2xl mx-auto pt-4">
             <div className="relative">
               <input
@@ -226,9 +224,7 @@ export function SupportPage() {
                 placeholder="Search for articles, orders, GST invoices, or listing help..."
                 className="w-full pl-12 pr-24 py-4 rounded-xl text-slate-900 bg-white shadow-2xl focus:outline-none focus:ring-4 focus:ring-amber-500/40 font-medium text-sm md:text-base placeholder:text-slate-400 border border-emerald-800/40"
               />
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xl pointer-events-none">
-                🔍
-              </span>
+              <MarketplaceIcon name="search" className="h-5 w-5 shrink-0 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               {searchQuery ? (
                 <button
                   type="button"
@@ -244,7 +240,6 @@ export function SupportPage() {
               )}
             </div>
 
-            {/* Quick Search Tags */}
             <div className="flex items-center justify-center gap-2 flex-wrap mt-4 text-xs">
               <span className="text-emerald-200/80 font-bold text-[11px]">Popular Tags:</span>
               {quickSearchTags.map((tag) => (
@@ -263,14 +258,11 @@ export function SupportPage() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-12 space-y-16">
-        {/* Support Channels Strip */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-4xl mx-auto">
           {/* Hidden until there is a real number someone answers. */}
           {SUPPORT_PHONE && (
           <Card className="p-6 flex items-center gap-5 bg-white border border-slate-200 shadow-sm hover:shadow-md hover:border-amber-400 transition-all rounded-2xl group">
-            <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-3xl font-bold shrink-0 border border-amber-200/80 group-hover:scale-105 transition-transform">
-              📞
-            </div>
+            <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold shrink-0 border border-amber-200/80 group-hover:scale-105 transition-transform"><MarketplaceIcon name="phone" className="h-8 w-8" /></div>
             <div className="space-y-0.5">
               <span className="text-xs font-bold text-amber-800">Phone</span>
               <h3 className="font-bold text-slate-900 text-base font-heading">{SUPPORT_PHONE}</h3>
@@ -279,9 +271,7 @@ export function SupportPage() {
           )}
 
           <Card className="p-6 flex items-center gap-5 bg-white border border-slate-200 shadow-sm hover:shadow-md hover:border-emerald-500 transition-all rounded-2xl group">
-            <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-3xl font-bold shrink-0 border border-emerald-200/80 group-hover:scale-105 transition-transform">
-              ✉️
-            </div>
+            <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold shrink-0 border border-emerald-200/80 group-hover:scale-105 transition-transform"><MarketplaceIcon name="mail" className="h-8 w-8" /></div>
             <div className="space-y-0.5">
               <span className="text-[10px] font-black uppercase text-emerald-700 tracking-wider">
                 EMAIL ASSISTANCE
@@ -294,7 +284,6 @@ export function SupportPage() {
           </Card>
         </div>
 
-        {/* Bento Grid Categories */}
         <div className="space-y-6">
           <div className="text-center max-w-xl mx-auto space-y-1">
             <h2 className="font-heading font-black text-2xl md:text-3xl text-slate-900 tracking-tight">
@@ -306,16 +295,13 @@ export function SupportPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {/* Bento Card 1 */}
             <button
               type="button"
               onClick={() => setSelectedCategory('Orders & Delivery')}
               className="text-left bg-white border border-slate-200 hover:border-emerald-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all duration-200 group cursor-pointer flex flex-col justify-between"
             >
               <div className="space-y-4">
-                <div className="w-12 h-12 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center text-2xl font-bold border border-teal-200 group-hover:scale-110 transition-transform">
-                  📦
-                </div>
+                <div className="w-12 h-12 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-bold border border-teal-200 group-hover:scale-110 transition-transform"><MarketplaceIcon name="box" className="h-7 w-7" /></div>
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <h3 className="font-bold text-slate-900 text-base font-heading group-hover:text-emerald-700 transition-colors">
@@ -335,16 +321,13 @@ export function SupportPage() {
               </span>
             </button>
 
-            {/* Bento Card 2 */}
             <button
               type="button"
               onClick={() => setSelectedCategory('Payments & Pricing')}
               className="text-left bg-white border border-slate-200 hover:border-amber-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all duration-200 group cursor-pointer flex flex-col justify-between"
             >
               <div className="space-y-4">
-                <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-2xl font-bold border border-amber-200 group-hover:scale-110 transition-transform">
-                  💳
-                </div>
+                <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold border border-amber-200 group-hover:scale-110 transition-transform"><MarketplaceIcon name="card" className="h-7 w-7" /></div>
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <h3 className="font-bold text-slate-900 text-base font-heading group-hover:text-amber-700 transition-colors">
@@ -364,16 +347,13 @@ export function SupportPage() {
               </span>
             </button>
 
-            {/* Bento Card 3 */}
             <button
               type="button"
               onClick={() => setSelectedCategory('Seller Help')}
               className="text-left bg-white border border-slate-200 hover:border-sky-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all duration-200 group cursor-pointer flex flex-col justify-between"
             >
               <div className="space-y-4">
-                <div className="w-12 h-12 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center text-2xl font-bold border border-sky-200 group-hover:scale-110 transition-transform">
-                  🏪
-                </div>
+                <div className="w-12 h-12 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center font-bold border border-sky-200 group-hover:scale-110 transition-transform"><MarketplaceIcon name="building" className="h-7 w-7" /></div>
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <h3 className="font-bold text-slate-900 text-base font-heading group-hover:text-sky-700 transition-colors">
@@ -394,16 +374,13 @@ export function SupportPage() {
               </span>
             </button>
 
-            {/* Bento Card 4 */}
             <button
               type="button"
               onClick={() => setSelectedCategory('Account & Security')}
               className="text-left bg-white border border-slate-200 hover:border-purple-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all duration-200 group cursor-pointer flex flex-col justify-between"
             >
               <div className="space-y-4">
-                <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center text-2xl font-bold border border-purple-200 group-hover:scale-110 transition-transform">
-                  🛡️
-                </div>
+                <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center font-bold border border-purple-200 group-hover:scale-110 transition-transform"><MarketplaceIcon name="shield" className="h-7 w-7" /></div>
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <h3 className="font-bold text-slate-900 text-base font-heading group-hover:text-purple-700 transition-colors">
@@ -425,7 +402,6 @@ export function SupportPage() {
           </div>
         </div>
 
-        {/* Knowledge Base & FAQs Accordion Section */}
         <div className="space-y-6">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200 pb-4">
             <div>
@@ -438,7 +414,6 @@ export function SupportPage() {
               </p>
             </div>
 
-            {/* Category Filter Chips */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
               {categories.map((cat) => (
                 <button
@@ -457,7 +432,6 @@ export function SupportPage() {
             </div>
           </div>
 
-          {/* Articles Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {filteredArticles.length > 0 ? (
               filteredArticles.map((article) => {
@@ -514,7 +488,7 @@ export function SupportPage() {
               })
             ) : (
               <div className="col-span-full py-16 text-center bg-white rounded-2xl border border-dashed border-slate-300 space-y-3">
-                <div className="text-3xl">🔎</div>
+                <MarketplaceIcon name="search" className="h-8 w-8 shrink-0 mx-auto" />
                 <p className="text-slate-600 text-sm font-bold">
                   No help articles found matching "{searchQuery}".
                 </p>
@@ -537,7 +511,6 @@ export function SupportPage() {
           </div>
         </div>
 
-        {/* Contact Support Form Container */}
         <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-lg max-w-4xl mx-auto space-y-8 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-40 h-40 bg-amber-500/5 rounded-full blur-2xl pointer-events-none" />
 
@@ -564,9 +537,7 @@ export function SupportPage() {
 
           {ticketSuccess ? (
             <div className="bg-gradient-to-br from-emerald-50 to-teal-50/50 border border-emerald-200 rounded-2xl p-8 text-center space-y-5 animate-in fade-in zoom-in-95 duration-200">
-              <div className="w-16 h-16 bg-emerald-500 text-white rounded-full flex items-center justify-center text-3xl font-black mx-auto shadow-md">
-                ✓
-              </div>
+              <div className="w-16 h-16 bg-emerald-500 text-white rounded-full flex items-center justify-center font-black mx-auto shadow-md"><MarketplaceIcon name="check" className="h-8 w-8" /></div>
               <div className="space-y-2">
                 <Badge variant="primary" className="bg-emerald-600 text-white border-emerald-700">
                   TICKET CONFIRMED
@@ -616,7 +587,6 @@ export function SupportPage() {
                 </div>
               )}
 
-              {/* Priority Toggle Pill Selector */}
               <div className="flex items-center gap-3">
                 <span className="text-xs font-bold text-slate-700">Ticket Priority:</span>
                 <div className="flex items-center gap-2">

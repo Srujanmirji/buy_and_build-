@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Badge } from '@buybuild/ui/Badge';
 import { Card } from '@buybuild/ui/Card';
+import { MarketplaceIcon } from '../../home/components/MarketplaceIcon';
 
 export function AgentIntroPage() {
   const navigate = useNavigate();
@@ -13,7 +14,6 @@ export function AgentIntroPage() {
 
   return (
     <div className="bg-slate-50 min-h-screen pb-20" data-testid="agent-intro-page">
-      {/* Top Header Strip */}
       <div className="bg-white border-b border-slate-200 py-3 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -45,7 +45,6 @@ export function AgentIntroPage() {
         </div>
       </div>
 
-      {/* Hero Section */}
       <div className="bg-gradient-to-br from-brand-ink via-brand-green-dark to-slate-950 text-white py-20 px-4 md:px-8 border-b border-emerald-950 relative overflow-hidden">
         <div className="max-w-5xl mx-auto text-center space-y-6 relative z-10">
           <Badge
@@ -83,11 +82,10 @@ export function AgentIntroPage() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-16 space-y-16">
-        {/* Core Value Pillars */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <Card className="p-6 bg-white border border-slate-200 rounded-2xl space-y-3">
-            <div className="w-12 h-12 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center text-2xl font-bold">
-              🏢
+            <div className="w-12 h-12 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center font-bold">
+              <MarketplaceIcon name="building" className="h-7 w-7" />
             </div>
             <h3 className="font-heading font-bold text-lg text-slate-900">
               Direct Contact-Gated Leads
@@ -99,8 +97,8 @@ export function AgentIntroPage() {
           </Card>
 
           <Card className="p-6 bg-white border border-slate-200 rounded-2xl space-y-3">
-            <div className="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-2xl font-bold">
-              🛡️
+            <div className="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
+              <MarketplaceIcon name="shield" className="h-7 w-7" />
             </div>
             <h3 className="font-heading font-bold text-lg text-slate-900">
               Verified Agent Profiles
@@ -112,8 +110,8 @@ export function AgentIntroPage() {
           </Card>
 
           <Card className="p-6 bg-white border border-slate-200 rounded-2xl space-y-3">
-            <div className="w-12 h-12 rounded-xl bg-sky-100 text-sky-800 flex items-center justify-center text-2xl font-bold">
-              💼
+            <div className="w-12 h-12 rounded-xl bg-sky-100 text-sky-800 flex items-center justify-center font-bold">
+              <MarketplaceIcon name="briefcase" className="h-7 w-7" />
             </div>
             <h3 className="font-heading font-bold text-lg text-slate-900">
               Unified Account Access
@@ -125,7 +123,6 @@ export function AgentIntroPage() {
           </Card>
         </div>
 
-        {/* Verification Overview & Document Checklist */}
         <div className="bg-white rounded-3xl border border-slate-200 p-8 shadow-sm space-y-8">
           <div className="border-b border-slate-100 pb-4">
             <h2 className="font-heading font-black text-2xl text-slate-900">
@@ -140,27 +137,28 @@ export function AgentIntroPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="space-y-4">
               <h3 className="font-heading font-bold text-base text-slate-900 flex items-center gap-2">
-                <span>📋</span> Required Document Checklist
+                <MarketplaceIcon name="file" className="h-4 w-4 shrink-0" /> Required Document
+                Checklist
               </h3>
               <ul className="space-y-2.5 text-xs font-semibold text-slate-700">
                 <li className="flex items-center gap-2">
-                  <span className="text-emerald-600 font-bold">✓</span>
+                  <MarketplaceIcon name="check" className="h-4 w-4 shrink-0 text-emerald-600" />
                   <span>Government Photo ID (Aadhaar Card or Passport)</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <span className="text-emerald-600 font-bold">✓</span>
+                  <MarketplaceIcon name="check" className="h-4 w-4 shrink-0 text-emerald-600" />
                   <span>PAN Card for Identity &amp; Tax Compliance</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <span className="text-emerald-600 font-bold">✓</span>
+                  <MarketplaceIcon name="check" className="h-4 w-4 shrink-0 text-emerald-600" />
                   <span>Agency Authorization Letter (when applicable)</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <span className="text-emerald-600 font-bold">✓</span>
+                  <MarketplaceIcon name="check" className="h-4 w-4 shrink-0 text-emerald-600" />
                   <span>Agency Authorization Letter (For Agency Team Members)</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <span className="text-emerald-600 font-bold">✓</span>
+                  <MarketplaceIcon name="check" className="h-4 w-4 shrink-0 text-emerald-600" />
                   <span>Proof of Registered Business Office Address</span>
                 </li>
               </ul>
@@ -168,7 +166,7 @@ export function AgentIntroPage() {
 
             <div className="space-y-4">
               <h3 className="font-heading font-bold text-base text-slate-900 flex items-center gap-2">
-                <span>⚙️</span> How Onboarding Works
+                <MarketplaceIcon name="sliders" className="h-4 w-4 shrink-0" /> How Onboarding Works
               </h3>
               <ol className="space-y-3 text-xs font-semibold text-slate-700 list-decimal list-inside">
                 <li>Select Agent Subtype (Independent, Agency Owner, Associate, etc.)</li>
@@ -182,7 +180,6 @@ export function AgentIntroPage() {
           </div>
         </div>
 
-        {/* FAQs */}
         <div className="space-y-6">
           <h2 className="font-heading font-black text-2xl text-slate-900">
             Frequently Asked Questions

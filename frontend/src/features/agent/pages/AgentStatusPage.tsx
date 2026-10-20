@@ -6,6 +6,7 @@ import { Badge } from '@buybuild/ui/Badge';
 import { AgentService } from '../agentService';
 import { StatusBadge } from '../components/common/StatusBadge';
 import type { AgentApplication, ApplicationStatus } from '../types';
+import { MarketplaceIcon } from '../../home/components/MarketplaceIcon';
 
 export function AgentStatusPage() {
   const navigate = useNavigate();
@@ -42,7 +43,6 @@ export function AgentStatusPage() {
       data-testid="agent-status-page"
     >
       <div className="max-w-4xl mx-auto space-y-8">
-        {/* Top Bar */}
         <div className="flex items-center justify-between">
           <Link
             to="/"
@@ -82,7 +82,6 @@ export function AgentStatusPage() {
           </div>
         </div>
 
-        {/* Main Status Container */}
         <Card className="p-8 bg-white border border-slate-200 rounded-3xl shadow-lg space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 pb-6">
             <div className="space-y-1">
@@ -96,12 +95,12 @@ export function AgentStatusPage() {
             <StatusBadge status={application.status} />
           </div>
 
-          {/* Conditional Status Content */}
           {application.status === 'approved' && (
             <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 space-y-6">
               <div className="space-y-2">
                 <Badge variant="primary" className="bg-emerald-700 text-white font-black">
-                  ✅ VERIFICATION APPROVED &amp; ACTIVE
+                  <MarketplaceIcon name="check" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                  VERIFICATION APPROVED &amp; ACTIVE
                 </Badge>
                 <h2 className="font-heading font-bold text-xl text-slate-900">
                   Welcome to Buy N Build Real Estate Agent Network!
@@ -114,21 +113,37 @@ export function AgentStatusPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
                 <div className="bg-white p-4 rounded-xl border border-emerald-200 space-y-1">
-                  <span className="text-xs font-bold text-slate-900 block">✓ Agent Profile</span>
+                  <span className="text-xs font-bold text-slate-900 block">
+                    <MarketplaceIcon
+                      name="check"
+                      className="inline h-3.5 w-3.5 align-text-bottom"
+                    />{' '}
+                    Agent Profile
+                  </span>
                   <span className="text-[11px] text-emerald-700 font-semibold">
                     Enabled &amp; Public
                   </span>
                 </div>
                 <div className="bg-white p-4 rounded-xl border border-emerald-200 space-y-1">
                   <span className="text-xs font-bold text-slate-900 block">
-                    ✓ Property Listings
+                    <MarketplaceIcon
+                      name="check"
+                      className="inline h-3.5 w-3.5 align-text-bottom"
+                    />{' '}
+                    Property Listings
                   </span>
                   <span className="text-[11px] text-emerald-700 font-semibold">
                     Listing Access Active
                   </span>
                 </div>
                 <div className="bg-white p-4 rounded-xl border border-emerald-200 space-y-1">
-                  <span className="text-xs font-bold text-slate-900 block">✓ Lead Workspace</span>
+                  <span className="text-xs font-bold text-slate-900 block">
+                    <MarketplaceIcon
+                      name="check"
+                      className="inline h-3.5 w-3.5 align-text-bottom"
+                    />{' '}
+                    Lead Workspace
+                  </span>
                   <span className="text-[11px] text-emerald-700 font-semibold">
                     Direct Inquiry Enabled
                   </span>
@@ -142,7 +157,8 @@ export function AgentStatusPage() {
                   onClick={() => alert('Opening Create First Property Listing Modal')}
                   className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs px-5 py-2.5 rounded-xl cursor-pointer"
                 >
-                  ➕ Create First Property
+                  <MarketplaceIcon name="plus" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                  Create First Property
                 </Button>
                 <Button
                   type="button"
@@ -177,11 +193,14 @@ export function AgentStatusPage() {
               </p>
               <div className="flex items-center gap-3 text-xs font-bold text-slate-700 pt-2">
                 <span>
-                  ⏱️ Submitted:{' '}
-                  {new Date(application.submittedAt || Date.now()).toLocaleDateString()}
+                  <MarketplaceIcon name="clock" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                  Submitted: {new Date(application.submittedAt || Date.now()).toLocaleDateString()}
                 </span>
                 <span>•</span>
-                <span>📩 Notification via SMS &amp; Email</span>
+                <span>
+                  <MarketplaceIcon name="mail" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                  Notification via SMS &amp; Email
+                </span>
               </div>
             </div>
           )}
@@ -245,7 +264,6 @@ export function AgentStatusPage() {
             </div>
           )}
 
-          {/* Application Summary Box */}
           <div className="border-t border-slate-100 pt-6 space-y-3">
             <h3 className="font-bold text-slate-900 text-sm">Submitted Application Summary</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-slate-600 font-medium bg-slate-50 p-4 rounded-xl">

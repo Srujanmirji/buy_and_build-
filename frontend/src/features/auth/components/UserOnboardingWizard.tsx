@@ -7,6 +7,7 @@ import { Badge } from '@buybuild/ui/Badge';
 import { BUYER_ROLE_DETAILS, CATEGORY_INTEREST_OPTIONS } from '../authFixtures';
 import { completeOnboarding } from '../onboarding.api';
 import type { BuyerRole, OnboardingWizardData, UserProfile } from '../types';
+import { MarketplaceIcon } from '../../home/components/MarketplaceIcon';
 
 interface UserOnboardingWizardProps {
   initialRole?: BuyerRole;
@@ -134,7 +135,6 @@ export function UserOnboardingWizard({
 
   return (
     <div className="max-w-2xl mx-auto py-6" data-testid="user-onboarding-wizard">
-      {/* Wizard Progress Indicator Header */}
       <div className="mb-6 bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center justify-between">
         <div className="flex items-center gap-3">
           <span className="w-9 h-9 rounded-full bg-amber-500 text-brand-ink font-black text-sm flex items-center justify-center shadow-sm">
@@ -168,9 +168,7 @@ export function UserOnboardingWizard({
         </button>
       </div>
 
-      {/* Main Form Card */}
       <Card className="p-6 sm:p-8 shadow-xl border border-slate-200 bg-white text-left">
-        {/* Step 1: Role Selection */}
         {currentStep === 1 && (
           <div className="space-y-6">
             <div className="space-y-1">
@@ -206,7 +204,7 @@ export function UserOnboardingWizard({
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-3xl">{item.icon}</span>
+                        <MarketplaceIcon name={item.icon} className="h-8 w-8 text-amber-600" />
                         <Badge
                           variant="neutral"
                           className={
@@ -239,7 +237,6 @@ export function UserOnboardingWizard({
           </div>
         )}
 
-        {/* Step 2: Location & Delivery Preferences */}
         {currentStep === 2 && (
           <div className="space-y-6">
             <div className="space-y-1">
@@ -329,7 +326,6 @@ export function UserOnboardingWizard({
           </div>
         )}
 
-        {/* Step 3: Categories of Interest */}
         {currentStep === 3 && (
           <div className="space-y-6">
             <div className="space-y-1">
@@ -368,9 +364,11 @@ export function UserOnboardingWizard({
                         : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
                     }`}
                   >
-                    <span>{item.icon}</span>
+                    <MarketplaceIcon name={item.icon} className="h-4 w-4 shrink-0" />
                     <span className="flex-1 truncate">{item.label}</span>
-                    {isSelected && <span className="font-black text-slate-950">✓</span>}
+                    {isSelected && (
+                      <MarketplaceIcon name="check" className="h-4 w-4 shrink-0 text-slate-950" />
+                    )}
                   </button>
                 );
               })}
@@ -378,7 +376,6 @@ export function UserOnboardingWizard({
           </div>
         )}
 
-        {/* Step 4: Personal Profile & Contact */}
         {currentStep === 4 && (
           <div className="space-y-6">
             <div className="space-y-1">
@@ -446,11 +443,10 @@ export function UserOnboardingWizard({
           </div>
         )}
 
-        {/* Step 5: Completion & Customized Gateway */}
         {currentStep === 5 && (
           <div className="space-y-6 text-center py-2">
-            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-800 text-3xl font-black mx-auto flex items-center justify-center shadow-sm">
-              ✓
+            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-800 font-black mx-auto flex items-center justify-center shadow-sm">
+              <MarketplaceIcon name="check" className="h-8 w-8" />
             </div>
 
             <div className="space-y-2">
@@ -472,7 +468,6 @@ export function UserOnboardingWizard({
               </p>
             </div>
 
-            {/* Summary Box */}
             <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-left space-y-3 text-xs">
               <div className="flex items-center justify-between border-b border-amber-200/60 pb-2">
                 <span className="font-extrabold text-amber-950">Buyer Role:</span>
@@ -503,7 +498,6 @@ export function UserOnboardingWizard({
               </div>
             </div>
 
-            {/* Gateway Navigation Actions */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
               <Button
                 variant="primary"
@@ -531,7 +525,6 @@ export function UserOnboardingWizard({
           </div>
         )}
 
-        {/* Wizard Controls Footer (For Steps 1-4) */}
         {currentStep < 5 && (
           <div className="flex items-center justify-between pt-6 border-t border-slate-200 mt-6">
             <Button

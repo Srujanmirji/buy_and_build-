@@ -18,6 +18,7 @@ import { BrandsView } from './components/BrandsView';
 import { LedgerView } from './components/LedgerView';
 import { ReferralAdminView } from './components/ReferralAdminView';
 import { AbuseQueueView } from './components/AbuseQueueView';
+import { type MarketplaceIconName, MarketplaceIcon } from '../home/components/MarketplaceIcon';
 
 type AdminTab =
   | 'overview'
@@ -90,33 +91,31 @@ export function AdminPage() {
    */
   const badge = (n: number | undefined) => (n && n > 0 ? String(n) : undefined);
 
-  const navMenuItems = [
-    { id: 'overview' as AdminTab, label: 'Dashboard', icon: '🎛️' },
-    { id: 'kyc' as AdminTab, label: 'Seller KYC', icon: '🛡️', badge: badge(overview?.pendingKycCount) },
-    { id: 'moderation' as AdminTab, label: 'Listings', icon: '📑', badge: badge(overview?.awaitingReview) },
-    { id: 'products' as AdminTab, label: 'Products', icon: '📦' },
-    { id: 'brands' as AdminTab, label: 'Brands', icon: '🏷️' },
-    { id: 'sellers' as AdminTab, label: 'Sellers', icon: '🏪' },
-    { id: 'users' as AdminTab, label: 'Users', icon: '👥' },
-    { id: 'ledger' as AdminTab, label: 'Ledger', icon: '💳' },
-    { id: 'payouts' as AdminTab, label: 'Seller payouts', icon: '🏦' },
-    { id: 'referrals' as AdminTab, label: 'Referrals', icon: '💰' },
-    { id: 'abuse' as AdminTab, label: 'Abuse Queue', icon: '⚠️' },
-    { id: 'localities' as AdminTab, label: 'Delivery areas', icon: '🚚' },
-    { id: 'support' as AdminTab, label: 'Support', icon: '🎧' },
-    { id: 'premium' as AdminTab, label: 'Premium', icon: '👑' },
-    { id: 'audit' as AdminTab, label: 'Audit Log', icon: '📜' },
+  const navMenuItems: { id: AdminTab; label: string; icon: MarketplaceIconName; badge?: string }[] = [
+    { id: 'overview', label: 'Dashboard', icon: 'grid' },
+    { id: 'kyc', label: 'Seller KYC', icon: 'shield', badge: badge(overview?.pendingKycCount) },
+    { id: 'moderation', label: 'Listings', icon: 'file', badge: badge(overview?.awaitingReview) },
+    { id: 'products', label: 'Products', icon: 'box' },
+    { id: 'brands', label: 'Brands', icon: 'tag' },
+    { id: 'sellers', label: 'Sellers', icon: 'building' },
+    { id: 'users', label: 'Users', icon: 'users' },
+    { id: 'ledger', label: 'Ledger', icon: 'card' },
+    { id: 'payouts', label: 'Seller payouts', icon: 'bank' },
+    { id: 'referrals', label: 'Referrals', icon: 'rupee' },
+    { id: 'abuse', label: 'Abuse Queue', icon: 'alert' },
+    { id: 'localities', label: 'Delivery areas', icon: 'truck' },
+    { id: 'support', label: 'Support', icon: 'headset' },
+    { id: 'premium', label: 'Premium', icon: 'crown' },
+    { id: 'audit', label: 'Audit Log', icon: 'file' },
   ];
 
   return (
     <div className="bg-surface min-h-screen flex text-slate-800" data-testid="admin-page">
-      {/* Left Sidebar Operations Portal Shell */}
       <aside className="w-64 bg-white border-r border-slate-200 flex flex-col justify-between shrink-0 hidden md:flex sticky top-0 h-screen z-30">
         <div className="p-5 space-y-6">
-          {/* Logo & Portal Branding */}
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-brand-ink text-white flex items-center justify-center font-black text-lg shadow-sm">
-              🏢
+              <MarketplaceIcon name="building" className="h-5 w-5" />
             </div>
             <div>
               <h1 className="font-heading font-black text-base text-brand-ink leading-tight">
@@ -126,7 +125,6 @@ export function AdminPage() {
             </div>
           </div>
 
-          {/* Navigation Links */}
           <nav className="space-y-1" aria-label="Admin Navigation">
             {navMenuItems.map((item) => {
               const isActive = currentTab === item.id;
@@ -142,7 +140,7 @@ export function AdminPage() {
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
-                    <span className="text-sm">{item.icon}</span>
+                    <MarketplaceIcon name={item.icon} className="h-4 w-4 shrink-0" />
                     <span>{item.label}</span>
                   </div>
                   {item.badge && (
@@ -167,15 +165,13 @@ export function AdminPage() {
             onClick={() => handleTabChange('support')}
             className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-brand-ink font-extrabold text-xs rounded-xl transition-colors cursor-pointer border border-slate-200 flex items-center justify-center gap-2"
           >
-            <span>🎧</span>
+            <MarketplaceIcon name="headset" className="h-4 w-4" />
             <span>Support Ticket</span>
           </button>
         </div>
       </aside>
 
-      {/* Main Operations Portal Workspace */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Header Bar */}
         <header className="bg-white border-b border-slate-200 h-16 px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
           <div className="flex items-center gap-4 flex-1">
             <span className="font-heading font-extrabold text-base text-brand-ink">Ops Portal</span>
@@ -186,7 +182,6 @@ export function AdminPage() {
           
         </header>
 
-        {/* Main Content Workspace Panes */}
         <main className="p-6 md:p-8 flex-1">
           {currentTab === 'overview' && (
             <AdminOverview

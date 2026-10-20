@@ -3,6 +3,7 @@ import { Input } from '@buybuild/ui/Input';
 import { Button } from '@buybuild/ui/Button';
 import type { SellerBankForm } from '../../types';
 import { DocumentUpload } from '../DocumentUpload';
+import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
 
 interface BankStepProps {
   initialData?: SellerBankForm;
@@ -71,7 +72,7 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
       </div>
 
       <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200 text-emerald-950 text-xs font-semibold flex items-center gap-3">
-        <span className="text-base shrink-0">🔒</span>
+        <MarketplaceIcon name="lock" className="h-4 w-4 shrink-0" />
         <p>
           Your bank details are used only for eligible seller settlements and will be reviewed
           securely by Buy &amp; Build compliance.
@@ -79,7 +80,6 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
       </div>
 
       <div className="p-5 bg-white rounded-xl border border-slate-200 space-y-4">
-        {/* Account Holder Name */}
         <div>
           <label
             htmlFor="accountHolderName"
@@ -99,7 +99,6 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
           )}
         </div>
 
-        {/* Bank Name & IFSC Code */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label htmlFor="bankName" className="block text-xs font-bold text-slate-800 mb-1">
@@ -132,7 +131,6 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
           </div>
         </div>
 
-        {/* Account Number & Confirm Account Number */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label htmlFor="accountNumber" className="block text-xs font-bold text-slate-800 mb-1">

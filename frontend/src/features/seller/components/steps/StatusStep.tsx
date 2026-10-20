@@ -4,6 +4,7 @@ import { Button } from '@buybuild/ui/Button';
 import { SELLER_SUPPORT_EMAIL, SUPPORT_PHONE } from '../../../../lib/contactDetails';
 import type { SellerApplication } from '../../types';
 import { describeApplication } from '../../applicationState';
+import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
 
 interface StatusStepProps {
   application: SellerApplication;
@@ -41,7 +42,7 @@ export function StatusStep({ application, onUpdateInfo }: StatusStepProps) {
       <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-8 max-w-3xl mx-auto text-left shadow-sm">
         <div className="text-center space-y-3">
           <div className="w-16 h-16 rounded-full bg-slate-100 text-slate-900 mx-auto flex items-center justify-center text-2xl font-black shadow-inner">
-            {state.icon}
+            <MarketplaceIcon name={state.icon} className="h-7 w-7" />
           </div>
 
           {/* Only when there is one. An invented reference is worse than none:
@@ -86,7 +87,7 @@ export function StatusStep({ application, onUpdateInfo }: StatusStepProps) {
                           : 'bg-slate-200 text-slate-500'
                     }`}
                   >
-                    {isDone ? '✓' : step}
+                    {isDone ? <MarketplaceIcon name="check" className="h-4 w-4" /> : step}
                   </div>
                   <span className="text-xs font-bold text-slate-900 block">{label}</span>
                   {/* Said only where it is known: a date under a step nobody
@@ -164,7 +165,8 @@ export function StatusStep({ application, onUpdateInfo }: StatusStepProps) {
             }
             className="text-xs font-bold"
           >
-            🎧 Contact Support
+            <MarketplaceIcon name="headset" className="mr-1.5 h-4 w-4" />
+            Contact Support
           </Button>
         </div>
       </div>

@@ -5,6 +5,7 @@ import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import type { SellingType } from '../types';
 import { SELLER_SUPPORT_EMAIL, SUPPORT_PHONE } from '../../../lib/contactDetails';
+import { MarketplaceIcon } from '../../home/components/MarketplaceIcon';
 
 interface SellerOnboardingLandingProps {
   onStartSelling: (selectedTypes: SellingType[]) => void;
@@ -51,7 +52,6 @@ export function SellerOnboardingLanding({
 
   return (
     <div className="w-full bg-slate-50 min-h-screen pb-16" data-testid="seller-landing">
-      {/* Sleek Sub-Header Strip (No Header Duplication) */}
       <div className="bg-slate-900 text-slate-300 border-b border-slate-800 px-4 sm:px-6 lg:px-8 py-2.5">
         <div className="max-w-7xl mx-auto flex items-center justify-between text-xs">
           <div className="flex items-center gap-2">
@@ -72,7 +72,6 @@ export function SellerOnboardingLanding({
         </div>
       </div>
 
-      {/* Hero Section — Premium Dark Slate & Orange Brand Colors */}
       <section className="relative bg-gradient-to-br from-brand-ink via-slate-800 to-slate-950 text-white py-16 px-4 sm:px-6 lg:px-8 overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(#F9F9F9_1px,transparent_1px)] opacity-10 [background-size:16px_16px]" />
         <div className="max-w-5xl mx-auto text-center space-y-6 relative z-10">
@@ -90,13 +89,14 @@ export function SellerOnboardingLanding({
             a Verified Real Estate Agent.
           </p>
 
-          {/* Prominent Track Selection Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-6 text-left max-w-4xl mx-auto">
-            {/* Track 1: Marketplace Seller */}
             <div className="bg-slate-900/90 border-2 border-amber-400 p-6 rounded-3xl space-y-4 shadow-2xl hover:border-amber-300 transition-all flex flex-col justify-between">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-3xl">📦 🛠️</span>
+                  <span className="flex gap-2 text-amber-300">
+                    <MarketplaceIcon name="box" className="h-8 w-8" />
+                    <MarketplaceIcon name="tool" className="h-8 w-8" />
+                  </span>
                   <span className="bg-amber-400 text-brand-ink font-black text-[11px] px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
                     SELLER TRACK
                   </span>
@@ -125,11 +125,13 @@ export function SellerOnboardingLanding({
               </div>
             </div>
 
-            {/* Track 2: Real Estate Agent */}
             <div className="bg-slate-900/90 border-2 border-emerald-400 p-6 rounded-3xl space-y-4 shadow-2xl hover:border-emerald-300 transition-all flex flex-col justify-between">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-3xl">🏢 💼</span>
+                  <span className="flex gap-2 text-emerald-300">
+                    <MarketplaceIcon name="building" className="h-8 w-8" />
+                    <MarketplaceIcon name="briefcase" className="h-8 w-8" />
+                  </span>
                   <span className="bg-emerald-400 text-slate-950 font-black text-[11px] px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
                     REAL ESTATE AGENT TRACK
                   </span>
@@ -168,29 +170,27 @@ export function SellerOnboardingLanding({
             </button>
           </div>
 
-          {/* Trust Row */}
           <div className="pt-10 border-t border-slate-800/80 grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-bold text-slate-200 max-w-4xl mx-auto">
             <div className="flex items-center justify-center gap-2 bg-slate-800/90 py-2.5 px-3 rounded-xl border border-slate-700">
-              <span>🔒</span>
+              <MarketplaceIcon name="lock" className="h-4 w-4 shrink-0" />
               <span>Secure Verification</span>
             </div>
             <div className="flex items-center justify-center gap-2 bg-slate-800/90 py-2.5 px-3 rounded-xl border border-slate-700">
-              <span>📍</span>
+              <MarketplaceIcon name="pin" className="h-4 w-4 shrink-0" />
               <span>Local Customer Reach</span>
             </div>
             <div className="flex items-center justify-center gap-2 bg-slate-800/90 py-2.5 px-3 rounded-xl border border-slate-700">
-              <span>📋</span>
+              <MarketplaceIcon name="file" className="h-4 w-4 shrink-0" />
               <span>Simple Listing Management</span>
             </div>
             <div className="flex items-center justify-center gap-2 bg-slate-800/90 py-2.5 px-3 rounded-xl border border-slate-700">
-              <span>📊</span>
+              <MarketplaceIcon name="chart" className="h-4 w-4 shrink-0" />
               <span>Dedicated Dashboard</span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Selling Options Selector Section */}
       <section className="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-8">
         <div className="text-center space-y-2">
           <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-slate-900">
@@ -202,9 +202,7 @@ export function SellerOnboardingLanding({
           </p>
         </div>
 
-        {/* 3 Selectable Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Card 1: Materials */}
           <Card
             interactive
             onClick={() => toggleType('materials')}
@@ -216,7 +214,7 @@ export function SellerOnboardingLanding({
           >
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-3xl">📦</span>
+                <MarketplaceIcon name="box" className="h-8 w-8 text-amber-600" />
                 <input
                   type="checkbox"
                   checked={selectedTypes.includes('materials')}
@@ -243,9 +241,18 @@ export function SellerOnboardingLanding({
               </div>
 
               <ul className="space-y-1.5 text-xs text-slate-700 font-semibold border-t border-slate-100 pt-3">
-                <li className="flex items-center gap-2">✓ Catalogue &amp; Bulk Ordering</li>
-                <li className="flex items-center gap-2">✓ Inventory Sync &amp; Orders</li>
-                <li className="flex items-center gap-2">✓ Delivery Zone Controls</li>
+                <li className="flex items-center gap-2">
+                  <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  Catalogue &amp; Bulk Ordering
+                </li>
+                <li className="flex items-center gap-2">
+                  <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  Inventory Sync &amp; Orders
+                </li>
+                <li className="flex items-center gap-2">
+                  <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  Delivery Zone Controls
+                </li>
               </ul>
             </div>
 
@@ -256,7 +263,6 @@ export function SellerOnboardingLanding({
             </div>
           </Card>
 
-          {/* Card 2: Properties */}
           <Card
             interactive
             onClick={() => toggleType('properties')}
@@ -268,7 +274,7 @@ export function SellerOnboardingLanding({
           >
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-3xl">🏢</span>
+                <MarketplaceIcon name="building" className="h-8 w-8 text-amber-600" />
                 <input
                   type="checkbox"
                   checked={selectedTypes.includes('properties')}
@@ -297,9 +303,18 @@ export function SellerOnboardingLanding({
               </div>
 
               <ul className="space-y-1.5 text-xs text-slate-700 font-semibold border-t border-slate-100 pt-3">
-                <li className="flex items-center gap-2">✓ Verified Buyer Lead Unlocks</li>
-                <li className="flex items-center gap-2">✓ Zero Broker Spam Protection</li>
-                <li className="flex items-center gap-2">✓ Direct Enquiry Routing</li>
+                <li className="flex items-center gap-2">
+                  <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  Verified Buyer Lead Unlocks
+                </li>
+                <li className="flex items-center gap-2">
+                  <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  Zero Broker Spam Protection
+                </li>
+                <li className="flex items-center gap-2">
+                  <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  Direct Enquiry Routing
+                </li>
               </ul>
             </div>
 
@@ -317,7 +332,6 @@ export function SellerOnboardingLanding({
             </div>
           </Card>
 
-          {/* Card 3: Services */}
           <Card
             interactive
             onClick={() => toggleType('services')}
@@ -329,7 +343,7 @@ export function SellerOnboardingLanding({
           >
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-3xl">🛠️</span>
+                <MarketplaceIcon name="tool" className="h-8 w-8 text-amber-600" />
                 <input
                   type="checkbox"
                   checked={selectedTypes.includes('services')}
@@ -356,9 +370,18 @@ export function SellerOnboardingLanding({
               </div>
 
               <ul className="space-y-1.5 text-xs text-slate-700 font-semibold border-t border-slate-100 pt-3">
-                <li className="flex items-center gap-2">✓ Local Trade Portfolio Showcase</li>
-                <li className="flex items-center gap-2">✓ Verified Rating &amp; Review Badges</li>
-                <li className="flex items-center gap-2">✓ Direct Customer Call Leads</li>
+                <li className="flex items-center gap-2">
+                  <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  Local Trade Portfolio Showcase
+                </li>
+                <li className="flex items-center gap-2">
+                  <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  Verified Rating &amp; Review Badges
+                </li>
+                <li className="flex items-center gap-2">
+                  <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  Direct Customer Call Leads
+                </li>
               </ul>
             </div>
 
@@ -370,7 +393,6 @@ export function SellerOnboardingLanding({
           </Card>
         </div>
 
-        {/* Dynamic Verification Alert Notice */}
         <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs font-semibold flex items-center gap-3">
           <span className="text-base shrink-0">ℹ️</span>
           <p>
@@ -392,7 +414,6 @@ export function SellerOnboardingLanding({
         </div>
       </section>
 
-      {/* How It Works Section */}
       <section className="py-16 px-4 sm:px-6 lg:px-8 bg-white border-t border-b border-slate-200">
         <div className="max-w-7xl mx-auto space-y-12">
           <div className="text-center space-y-2">
@@ -439,7 +460,6 @@ export function SellerOnboardingLanding({
         </div>
       </section>
 
-      {/* Benefits Section */}
       <section className="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-12">
         <div className="text-center space-y-2">
           <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-slate-900">
@@ -452,7 +472,7 @@ export function SellerOnboardingLanding({
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <Card className="p-6 space-y-3">
-            <span className="text-3xl">📍</span>
+            <MarketplaceIcon name="pin" className="h-8 w-8 text-brand-ink" />
             <h3 className="font-heading font-bold text-base text-slate-900">
               Reach Relevant Local Buyers
             </h3>
@@ -463,7 +483,7 @@ export function SellerOnboardingLanding({
           </Card>
 
           <Card className="p-6 space-y-3">
-            <span className="text-3xl">🔒</span>
+            <MarketplaceIcon name="lock" className="h-8 w-8 text-brand-ink" />
             <h3 className="font-heading font-bold text-base text-slate-900">
               Build Trust Through Verification
             </h3>
@@ -474,7 +494,7 @@ export function SellerOnboardingLanding({
           </Card>
 
           <Card className="p-6 space-y-3">
-            <span className="text-3xl">📊</span>
+            <MarketplaceIcon name="chart" className="h-8 w-8 text-brand-ink" />
             <h3 className="font-heading font-bold text-base text-slate-900">
               Manage Everything in One Place
             </h3>
@@ -486,7 +506,6 @@ export function SellerOnboardingLanding({
         </div>
       </section>
 
-      {/* Help & FAQ Section */}
       <section id="help" className="py-16 px-4 sm:px-6 lg:px-8 bg-white border-t border-slate-200">
         <div className="max-w-4xl mx-auto space-y-10">
           <div className="text-center space-y-2">

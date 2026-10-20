@@ -10,6 +10,7 @@ import {
 import { formatArea, formatINR, formatPropertyPrice } from '../../../lib/formatters';
 import { RevealContactCard } from '../../shared/RevealContactCard';
 import { ReportListing } from './ReportListing';
+import { MarketplaceIcon } from '../../home/components/MarketplaceIcon';
 
 /**
  * The detail page for a listing that came from the database.
@@ -50,9 +51,7 @@ export function PublicListingDetail({ listing }: PublicListingDetailProps) {
               className="w-full h-full object-cover"
             />
           ) : (
-            <span aria-hidden="true" className="text-6xl">
-              🏠
-            </span>
+            <MarketplaceIcon name="home" className="h-16 w-16 text-slate-400" />
           )}
         </div>
 
@@ -102,7 +101,7 @@ export function PublicListingDetail({ listing }: PublicListingDetailProps) {
               </p>
             )}
             <p className="text-sm text-on-surface-variant font-semibold mt-1">
-              📍 {listing.localityPublic}, {listing.city}, {listing.state}
+              <MarketplaceIcon name="pin" className="inline h-3.5 w-3.5 align-text-bottom" /> {listing.localityPublic}, {listing.city}, {listing.state}
               {listing.pincode ? ` — ${listing.pincode}` : ''}
             </p>
           </div>

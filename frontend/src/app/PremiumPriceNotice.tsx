@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { acknowledgePremiumNotice, usePremium } from '../lib/premium.api';
 import { formatINR } from '../lib/formatters';
+import { MarketplaceIcon } from '../features/home/components/MarketplaceIcon';
 
 /**
  * Tells a signed-in member that membership now costs something different.
@@ -37,7 +38,7 @@ export function PremiumPriceNotice() {
     >
       <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs sm:text-sm font-bold text-amber-900">
-          <span aria-hidden="true">👑</span> Premium membership has {hasRisen ? 'gone up' : 'come down'}{' '}
+          <MarketplaceIcon name="crown" className="h-4 w-4 shrink-0" /> Premium membership has {hasRisen ? 'gone up' : 'come down'}{' '}
           from {formatINR(notice.previousPricePaise)} to {formatINR(notice.pricePaise)} per month.
         </p>
         <button

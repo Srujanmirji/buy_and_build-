@@ -1,3 +1,5 @@
+import type { MarketplaceIconName } from '../features/home/components/MarketplaceIcon';
+
 /**
  * Every error the user can land on, and exactly what we tell them.
  *
@@ -22,7 +24,7 @@ export type ErrorKind =
 export interface ErrorContent {
   /** Shown as a small badge. Omitted where an HTTP code would mislead. */
   code?: string;
-  icon: string;
+  icon: MarketplaceIconName;
   title: string;
   body: string;
   /** Whether a retry could plausibly succeed. Drives the Try again button. */
@@ -34,7 +36,7 @@ export interface ErrorContent {
 export const ERROR_CONTENT: Record<ErrorKind, ErrorContent> = {
   not_found: {
     code: '404',
-    icon: '🧭',
+    icon: 'compass',
     title: 'This page does not exist',
     body: 'The link may be broken, or the listing may have been removed by its owner. Nothing is wrong with your account.',
     isRetryable: false,
@@ -42,7 +44,7 @@ export const ERROR_CONTENT: Record<ErrorKind, ErrorContent> = {
 
   server_error: {
     code: '500',
-    icon: '🔧',
+    icon: 'tool',
     title: 'Something broke on our side',
     body: 'Our server hit a problem while handling your request. This is our fault, not yours, and the team is alerted automatically.',
     isRetryable: true,
@@ -51,7 +53,7 @@ export const ERROR_CONTENT: Record<ErrorKind, ErrorContent> = {
 
   server_busy: {
     code: '503',
-    icon: '⏳',
+    icon: 'clock',
     title: 'Our servers are busy right now',
     body: 'More people are using Buy N Build than usual. This normally clears within a minute.',
     isRetryable: true,
@@ -59,7 +61,7 @@ export const ERROR_CONTENT: Record<ErrorKind, ErrorContent> = {
   },
 
   server_unreachable: {
-    icon: '🔌',
+    icon: 'zap',
     title: 'We cannot reach our servers',
     body: 'The request timed out before our server answered. This is usually a temporary network problem between you and us.',
     isRetryable: true,
@@ -67,14 +69,14 @@ export const ERROR_CONTENT: Record<ErrorKind, ErrorContent> = {
   },
 
   maintenance: {
-    icon: '🛠️',
+    icon: 'tool',
     title: 'Buy N Build is down for maintenance',
     body: 'We are upgrading the platform and will be back shortly. Planned maintenance is announced in advance on our support page.',
     isRetryable: true,
   },
 
   offline: {
-    icon: '📶',
+    icon: 'wifi',
     title: 'You are offline',
     body: 'Your device has no internet connection. Check your mobile data or Wi-Fi, then try again.',
     isRetryable: true,
@@ -83,7 +85,7 @@ export const ERROR_CONTENT: Record<ErrorKind, ErrorContent> = {
 
   forbidden: {
     code: '403',
-    icon: '🔒',
+    icon: 'lock',
     title: 'You do not have access to this',
     body: 'This page belongs to another account, or needs a role your account does not have. If you believe this is wrong, contact support.',
     isRetryable: false,
@@ -91,14 +93,14 @@ export const ERROR_CONTENT: Record<ErrorKind, ErrorContent> = {
 
   unauthorized: {
     code: '401',
-    icon: '👤',
+    icon: 'user',
     title: 'Please sign in to continue',
     body: 'You need to be signed in to view this page. Your session may simply have expired.',
     isRetryable: false,
   },
 
   unknown: {
-    icon: '⚠️',
+    icon: 'alert',
     title: 'Something went wrong',
     body: 'An unexpected problem stopped this page from loading. Retrying often clears it.',
     isRetryable: true,
