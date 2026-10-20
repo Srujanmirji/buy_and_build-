@@ -291,7 +291,7 @@ disagreeing.
 
 ## The API
 
-Contract-first, as always: `openapi.yaml`, then `pnpm gen:contracts`.
+Contract-first, as always: `packages/contracts/openapi.yaml`, then `pnpm gen:contracts`.
 
 | | |
 |---|---|

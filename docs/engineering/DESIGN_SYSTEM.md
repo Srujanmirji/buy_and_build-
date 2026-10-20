@@ -2,7 +2,7 @@
 
 ## Design Tokens & Palette
 
-Defined in `frontend/tailwind.config.js`, which is the source of truth. Four supplied
+Defined in `apps/web/tailwind.config.js`, which is the source of truth. Four supplied
 brand colours anchor a crisp light theme: off-white ground, navy text and structure,
 blue interaction states, and orange calls to action.
 

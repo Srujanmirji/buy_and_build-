@@ -26,7 +26,7 @@ Read `AGENTS.md` and `ARCHITECTURE.md` first. Every task ends with `pnpm lint` p
 
 ## 2. Contract layer
 
-- [x] 2.1 `openapi.yaml` skeleton: info, servers, security schemes, error responses
+- [x] 2.1 `packages/contracts/openapi.yaml` skeleton: info, servers, security schemes, error responses
 - [ ] 2.2 Pagination, sorting and filter conventions defined once and reused
 - [x] 2.3 `pnpm gen:contracts` generating Zod schemas + types into `packages/contracts`
 - [~] 2.4 Request validation middleware driven by the generated schemas — every route validates with the generated Zod schema, but per-route rather than as middleware
@@ -428,7 +428,7 @@ platform's ₹380. Two bugs came out of it that 184 passing tests had not.
 
 ## 12. The order lifecycle the client described
 
-Agreed 2026-09-06 over WhatsApp; see [DECISIONS.md](../DECISIONS.md) for the
+Agreed 2026-09-06 over WhatsApp; see [DECISIONS.md](../../docs/architecture/DECISIONS.md) for the
 model and the reasoning. **None of this is started.** Two answers are still
 missing and one of them decides whether money can move at all.
 

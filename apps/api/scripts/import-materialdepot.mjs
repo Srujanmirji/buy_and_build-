@@ -47,7 +47,7 @@ const NEW_BRANDS = [
 ];
 
 const rows = parseCsv(fs.readFileSync(CSV, 'utf8'));
-const url = fs.readFileSync('backend/.env', 'utf8').match(/DATABASE_URL=(.*)/)[1].trim();
+const url = fs.readFileSync('apps/api/.env', 'utf8').match(/DATABASE_URL=(.*)/)[1].trim();
 const client = new Client({ connectionString: url });
 await client.connect();
 await client.query('BEGIN');

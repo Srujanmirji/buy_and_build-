@@ -30,7 +30,7 @@ jobs:
 
       # --frozen-lockfile fails if pnpm-lock.yaml disagrees with the
       # package.json files, which is what catches a lockfile someone forgot
-      # to commit — exactly the break we hit after the frontend/ rename.
+      # to commit — exactly the break we hit after the apps/web/ rename.
       - name: Install
         run: pnpm install --frozen-lockfile
 

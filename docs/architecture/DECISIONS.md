@@ -9,7 +9,7 @@ Write an entry when you make a choice someone (including the AI, including futur
 ## 2026-09-10 — Reversed: driver screens go in the Expo app after all
 
 **Decision:** The two driver screens are built in the existing Expo app under
-`app/src/app/driver/`, not as a PWA route on the website. **This overturns the
+`apps/mobile/src/app/driver/`, not as a PWA route on the website. **This overturns the
 2026-09-07 entry below, which stays for the reasoning.**
 
 **Who decided:** the client, directly.
@@ -108,7 +108,7 @@ in the background at all; that would be a native app.
 
 **Decision:** Photographs are written to a persistent volume on the existing
 Railway service, behind a three-function module (`save`, `read`, `remove`) in
-`backend/src/platform/storage/`. Not S3, not R2, not Supabase, and not a `bytea`
+`apps/api/src/platform/storage/`. Not S3, not R2, not Supabase, and not a `bytea`
 column.
 
 **Why:** no new vendor, no new account, no card, and no decision needed from the
@@ -303,10 +303,10 @@ seller yet, which is the information needed to recruit one.
 ## 2026-08-22 — One React Native codebase, Android first
 
 **Decision:** The mobile app is React Native via Expo — **one** codebase in
-`app/src/`, shipped to both platforms. Android goes to the Play Store first;
+`apps/mobile/src/`, shipped to both platforms. Android goes to the Play Store first;
 iOS follows once it is live.
 
-`app/android/` and `app/ios/` exist, but they are native build output that
+`apps/mobile/android/` and `apps/mobile/ios/` exist, but they are native build output that
 `expo prebuild` generates from `app.json`, plus per-platform store notes. **No
 screen, component or API call goes in either.** Native configuration is changed
 in `app.json` or through an Expo config plugin — an edit made directly to a
@@ -315,7 +315,7 @@ generated file is silently lost the next time anyone prebuilds.
 **Why Expo:** the API is contract-first, so the app imports the same
 `@buybuild/contracts` types the website uses and stops compiling when an
 endpoint changes shape. That is what makes a second client affordable. A
-separate Swift app would need Swift types generated from `openapi.yaml` and
+separate Swift app would need Swift types generated from `packages/contracts/openapi.yaml` and
 would not get Android at all.
 
 **Why Android first:** the client asked for it. It is also cheaper ($25 once
@@ -420,10 +420,10 @@ invisible until someone finds an XSS.
 ## 2026-08-22 — One React Native codebase, Android first
 
 **Decision:** The mobile app is React Native via Expo — **one** codebase in
-`app/src/`, shipped to both platforms. Android goes to the Play Store first;
+`apps/mobile/src/`, shipped to both platforms. Android goes to the Play Store first;
 iOS follows once it is live.
 
-`app/android/` and `app/ios/` exist, but they are native build output that
+`apps/mobile/android/` and `apps/mobile/ios/` exist, but they are native build output that
 `expo prebuild` generates from `app.json`, plus per-platform store notes. **No
 screen, component or API call goes in either.**
 
@@ -437,7 +437,7 @@ requirement to implement Sign in with Apple.
 
 **Also:** both store accounts belong to the **client**, not the developer. The
 account holder is the publisher, accepts the developer agreement, and receives
-anything sold inside the app. See `app/android/README.md`.
+anything sold inside the app. See `apps/mobile/android/README.md`.
 
 **Rejected:** two hand-written apps, one per platform — it would throw away the
 reason for choosing React Native.

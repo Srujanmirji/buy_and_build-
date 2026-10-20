@@ -333,7 +333,7 @@ export const sellerApplicationDocuments = identitySchema.table(
       .references(() => sellerApplications.id, { onDelete: 'cascade' }),
     /** Which of the wizard's asks this answers. */
     kind: text('kind').notNull(),
-    /** Opaque outside the storage module — see backend/src/platform/storage. */
+    /** Opaque outside the storage module — see apps/api/src/platform/storage. */
     storageKey: text('storage_key').notNull(),
     contentType: text('content_type').notNull(),
     sizeBytes: integer('size_bytes').notNull(),

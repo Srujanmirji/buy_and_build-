@@ -1,7 +1,7 @@
 # Driver screens — the API
 
-Base path `/v1/delivery`. Mounted in `backend/src/app.ts:110`.
-Source of truth is `openapi.yaml` from line 933; types and validators are generated —
+Base path `/v1/delivery`. Mounted in `apps/api/src/app.ts:110`.
+Source of truth is `packages/contracts/openapi.yaml` from line 933; types and validators are generated —
 never hand-write them.
 
 ```bash
@@ -25,7 +25,7 @@ a second account. Anything else gets `403 NOT_A_DRIVER`.
 calls it. **It does not accept a driver today**, and that is the one backend change
 Phase 1 needs.
 
-`CompleteOnboardingRequest` in `openapi.yaml:2508` requires `buyerRole`, `city`,
+`CompleteOnboardingRequest` in `packages/contracts/openapi.yaml:2508` requires `buyerRole`, `city`,
 `pincode` and `fullName`. A driver has an answer to exactly one of those. "Building a
 home" is not a thing a delivery driver is doing at work, and inventing a
 `buyerRole: 'driver'` value would put staff into buyer segmentation and every report
@@ -200,21 +200,21 @@ Every failure is an RFC 9457 problem document:
 - Never show `type`, `status` or `requestId` to a driver. `requestId` goes in the
   console, for support.
 
-Use `problemMessage` from `frontend/src/shared/api/problem.ts`. Do not write a fourth copy of
+Use `problemMessage` from `apps/web/src/shared/api/problem.ts`. Do not write a fourth copy of
 that helper — the codebase already deleted three.
 
 ---
 
 ## Photos — the endpoint is not built, the storage under it is
 
-**The storage module shipped on 2026-09-10.** `backend/src/platform/storage/` — do not
+**The storage module shipped on 2026-09-10.** `apps/api/src/platform/storage/` — do not
 build a second one, and read
 [ARCHITECTURE.md](ARCHITECTURE.md#this-is-built--do-not-build-a-second-one) before you
 start. The `deliveries` folder already exists.
 
 **What you are building is the endpoint above it**, and there is a working example of
 exactly this shape in production: the seller KYC document upload in
-`backend/src/modules/seller/`. Same problem — a private file, uploaded by one person, read
+`apps/api/src/modules/seller/`. Same problem — a private file, uploaded by one person, read
 by another, guarded on both sides. Copy it.
 
 ### What the client asked for

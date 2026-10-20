@@ -11,7 +11,7 @@ desktop monitor.
 ## Design direction
 
 **Do not invent a palette.** Match the app's existing screens — read
-`app/src/app/order/[code].tsx` and reuse what is there. The web design system in
+`apps/mobile/src/app/order/[code].tsx` and reuse what is there. The web design system in
 `docs/engineering/DESIGN_SYSTEM.md` is the same brand and worth reading for intent (off-white `#F9F9F9`
 ground, navy `#092634` text and structure, blue `#004E72` interaction, orange `#FF6E42`
 for the primary action only), but the app is the source of truth for how those land in
@@ -35,7 +35,7 @@ generously spaced. Everything around it stays quiet.
 
 ---
 
-## Screen 0 — First run · `/driver/welcome` (`app/src/app/driver/welcome.tsx`)
+## Screen 0 — First run · `/driver/welcome` (`apps/mobile/src/app/driver/welcome.tsx`)
 
 Shown once, the first time a driver signs in. It exists for two reasons, and the
 second one matters more than the first.
@@ -111,7 +111,7 @@ driver yet** — the one backend change Phase 1 needs, and it is small. See
 [API.md](API.md#onboarding-a-driver). Read the returned user back into the session:
 the guard reads `isOnboarded` off the user, and the one that comes back is what closes
 this screen, not the one you sent. The buyer screen already does this correctly at
-`app/src/app/onboarding.tsx:61` — copy that, including the comment.
+`apps/mobile/src/app/onboarding.tsx:61` — copy that, including the comment.
 
 ### States
 
@@ -124,7 +124,7 @@ this screen, not the one you sent. The buyer screen already does this correctly 
 
 ---
 
-## Screen 1 — Job list · `/driver` (`app/src/app/driver/index.tsx`)
+## Screen 1 — Job list · `/driver` (`apps/mobile/src/app/driver/index.tsx`)
 
 ### Layout
 
@@ -325,7 +325,7 @@ Match the existing app suite — the app has 27 tests already; read them before 
 yours. Query by role and label rather than test id, which keeps the tests and the
 accessibility honest together.
 
-The highest-value test is not a screen test. `redirectFor` in `app/src/lib/routeGuard.ts`
+The highest-value test is not a screen test. `redirectFor` in `apps/mobile/src/lib/routeGuard.ts`
 is a pure function with no renderer, and it decides whether a driver ever reaches these
 screens at all — extend `routeGuard.test.ts` first, before any UI exists.
 
@@ -338,4 +338,4 @@ Worth a test each:
 - A non-driver hitting `/driver` is refused
 
 Do not test that the server enforces roles by mocking the client. That is
-`backend/src/modules/delivery/delivery.test.ts`, and it already covers it.
+`apps/api/src/modules/delivery/delivery.test.ts`, and it already covers it.

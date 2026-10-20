@@ -3,26 +3,33 @@
 ## Repo structure
 
 ```
-frontend/       React 19 + Vite web app          [built]
-backend/        Express API + domain modules     [empty — not started]
-app/            React Native (Expo) mobile       [empty — not started]
+apps/
+  web/          React Router 7 website, server-rendered on Vercel   (@buybuild/frontend)
+  api/          Express API, modular monolith, on Railway           (@buybuild/backend)
+  mobile/       Expo (React Native) app, Android first              (@buybuild/app)
 packages/
-  ui/           Web-only primitives              [built]
-  config/       eslint, tsconfig, tailwind preset [built]
+  contracts/    openapi.yaml + the types and Zod schemas generated from it
+  ui/           web-only primitives
+  config/       eslint, tsconfig, tailwind preset
+docs/
+  product/      PRD, roadmap and tasks
+  architecture/ this file, routes, API contracts, decisions, SSR, notifications
+  engineering/  testing, security, design system
+  driver-app/   driver tooling
+  research/     competitor research
 ```
 
-Planned but not yet created: `packages/contracts` (Zod schemas + types generated from
-`openapi.yaml`), `packages/sdk` (typed API client shared by frontend and app), and
-`packages/utils` (formatters, money helpers — currently living in `frontend/src/lib`).
+Package names kept their original names when the folders moved, so the Railway and
+Vercel build commands, which filter by package name, did not change.
 
-**Rule:** a new backend domain gets a new folder under `backend/src/modules/`. A new UI feature
-gets a new folder under `frontend/src/features/`. Nothing goes in `packages/` unless at
+**Rule:** a new backend domain gets a new folder under `apps/api/src/modules/`. A new UI feature
+gets a new folder under `apps/web/src/features/`. Nothing goes in `packages/` unless at
 least two consumers use it.
 
 ## Backend layout
 
 ```
-backend/
+apps/api/
   src/
     main.ts              composition root: builds repositories, services, routers
     app.ts               the Express app and middleware order
@@ -64,7 +71,7 @@ Breaking any of these needs a DECISIONS.md entry.
 ## Frontend structure
 
 ```
-frontend/src/
+apps/web/src/
   root.tsx  entry.client.tsx  entry.server.tsx
   routes.ts            the route table: names files, holds no code
   app/                 the frame around every page
@@ -138,18 +145,18 @@ Query hooks live next to the screen that uses them, not in a global file. If you
 
 ## Where things go
 
-| Thing                      | Location                                                              |
-| -------------------------- | --------------------------------------------------------------------- |
-| New API endpoint           | `backend/src/modules/[x]/[x].routes.ts` + `.service.ts`               |
-| New DB table               | `backend/src/modules/[x]/[x].schema.ts` + a Drizzle migration         |
-| New screen                 | `frontend/src/features/[x]/routes/` + an entry in `routes.ts`         |
-| Shared button, input, card | `packages/ui/`                                                        |
-| API request/response type  | **Never hand-written** — `pnpm gen:contracts`                         |
-| View model / form shape    | `features/[x]/types.ts`, or `shared/types/` once two features use it  |
-| Money or date formatter    | `packages/utils/`                                                     |
-| Code two features need     | `frontend/src/shared/`                                                |
-| One-off helper             | Next to the file that uses it                                         |
-| Background job             | `backend/src/modules/[x]/[x].jobs.ts`, registered in `backend/worker` |
+| Thing                      | Location                                                                |
+| -------------------------- | ----------------------------------------------------------------------- |
+| New API endpoint           | `apps/api/src/modules/[x]/[x].routes.ts` + `.service.ts`                |
+| New DB table               | `apps/api/src/modules/[x]/[x].schema.ts` + a Drizzle migration          |
+| New screen                 | `apps/web/src/features/[x]/routes/` + an entry in `routes.ts`           |
+| Shared button, input, card | `packages/ui/`                                                          |
+| API request/response type  | **Never hand-written** — `pnpm gen:contracts`                           |
+| View model / form shape    | `features/[x]/types.ts`, or `shared/types/` once two features use it    |
+| Money or date formatter    | `packages/utils/`                                                       |
+| Code two features need     | `apps/web/src/shared/`                                                  |
+| One-off helper             | Next to the file that uses it                                           |
+| Background job             | `apps/api/src/modules/[x]/[x].jobs.ts`, registered in `apps/api/worker` |
 
 ## Cross-cutting
 

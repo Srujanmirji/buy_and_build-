@@ -23,7 +23,7 @@ pnpm dev              # all apps
 pnpm test             # vitest
 pnpm lint             # eslint + prettier + tsc --noEmit
 pnpm db:migrate       # drizzle-kit migrate
-pnpm gen:contracts    # regenerate types from openapi.yaml
+pnpm gen:contracts    # regenerate types from packages/contracts/openapi.yaml
 ```
 
 Always run `pnpm lint` before saying a task is done.
@@ -34,16 +34,16 @@ Always run `pnpm lint` before saying a task is done.
 - Files `kebab-case.ts`, components `PascalCase.tsx`, DB columns `snake_case`.
 - Modules only touch their own DB schema. No cross-schema JOINs except FKs to `identity.users`. Cross-module access goes through a service interface.
 - No barrel files (`index.ts` re-exports) — they break tree-shaking.
-- Types come from `packages/contracts`, generated from `openapi.yaml`. Never hand-write an API type.
+- Types come from `packages/contracts`, generated from `packages/contracts/openapi.yaml`. Never hand-write an API type.
 - Every list surface ships four states: loading skeleton, empty, error, populated.
 
 ## Rules
 
 - Do not add a new dependency without asking first.
-- Do not edit `packages/contracts/generated/`, `backend/db/migrations/meta/`, or any `*.gen.ts`.
+- Do not edit `packages/contracts/generated/`, `apps/api/db/migrations/meta/`, or any `*.gen.ts`.
 - Do not refactor code you weren't asked to touch.
 - If a task is ambiguous, ask instead of guessing.
-- Match the style of `backend/src/modules/estate/listings/listings.service.ts` — that file is the reference.
+- Match the style of `apps/api/src/modules/estate/listings/listings.service.ts` — that file is the reference.
 - Match the style of `packages/ui/src/Button.tsx` for all React components.
 - No `any`. No `@ts-ignore`. No `console.log` in committed code.
 

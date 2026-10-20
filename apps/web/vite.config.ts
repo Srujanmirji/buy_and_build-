@@ -13,7 +13,7 @@ import path from 'node:path';
  * component tests carry on untouched.
  */
 export default defineConfig({
-  envDir: '..',
+  envDir: '../..',
   plugins: process.env.VITEST ? [react()] : [reactRouter()],
   resolve: {
     alias: {
