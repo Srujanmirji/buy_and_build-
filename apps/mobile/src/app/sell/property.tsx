@@ -13,7 +13,7 @@ import type { SubmitListingRequest } from '@buybuild/contracts/types';
 import { submitListing } from '@/features/estate/estate.client';
 import { ChoiceGroup } from '@/features/forms/ChoiceGroup';
 import type { Choice } from '@/features/forms/ChoiceGroup';
-import { parseRupeesToPaise } from '@/lib/money';
+import { parseRupeesToPaise } from '@buybuild/utils/formatters';
 
 type Relationship = SubmitListingRequest['relationship'];
 type Purpose = SubmitListingRequest['purpose'];

@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { Button } from '@buybuild/ui/Button';
 import { Card } from '@buybuild/ui/Card';
 import { EmptyState } from '@buybuild/ui/EmptyState';
-import { formatINR } from '../../../shared/lib/formatters';
+import { formatINR } from '@buybuild/utils/formatters';
 import { clearCart, removeFromCart, setQuantity, useCart } from '../../../shared/stores/cart.store';
 import {
   confirmOrderPayment,

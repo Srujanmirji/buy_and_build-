@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import type { PlaceSummary } from '@buybuild/contracts/types';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
-import { formatINR } from '../../../shared/lib/formatters';
+import { formatINR } from '@buybuild/utils/formatters';
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { breadcrumbs } from '../../../shared/lib/breadcrumbs';
 import { PropertyCard } from '../components/PropertyCard';

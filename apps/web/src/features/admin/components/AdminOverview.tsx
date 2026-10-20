@@ -5,7 +5,7 @@ import type {
 } from '@buybuild/contracts/types';
 import { fetchAdminOverview, fetchAuditLog } from '../admin.api';
 import { PAISE_PER_POINT } from '../../../shared/types/referral';
-import { formatINR } from '../../../shared/lib/formatters';
+import { formatINR } from '@buybuild/utils/formatters';
 import { type MarketplaceIconName, MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 interface AdminOverviewProps {

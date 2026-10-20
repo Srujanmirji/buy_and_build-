@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import { Card } from '@buybuild/ui/Card';
-import { formatINR } from '../../../shared/lib/formatters';
+import { formatINR } from '@buybuild/utils/formatters';
 import { AgentPropertyService } from '../agent-property.service';
 import { AgentService } from '../agent.service';
 import type { AgentPropertyListing } from '../types';

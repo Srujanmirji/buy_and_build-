@@ -4,7 +4,7 @@ import type { ReferralSummary } from '@buybuild/contracts/types';
 import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
 import { fetchReferralSummary, requestWithdrawal } from '../../../shared/api/referral.api';
 import { PAISE_PER_POINT, POINTS_PER_APPROVED_LISTING } from '../../../shared/types/referral';
-import { formatINR } from '../../../shared/lib/formatters';
+import { formatINR } from '@buybuild/utils/formatters';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 /**

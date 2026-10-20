@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@buybuild/contracts": "workspace:*",
+    "@buybuild/utils": "workspace:*",
     "@tanstack/react-query": "^5.101.4",
     "expo": "^57.0.15",
     "expo-constants": "~57.0.13",

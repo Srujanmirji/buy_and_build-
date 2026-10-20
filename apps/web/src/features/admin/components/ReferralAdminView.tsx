@@ -8,7 +8,7 @@ import {
   updateReferralSettings,
 } from '../../../shared/api/referral.api';
 import { PAISE_PER_POINT } from '../../../shared/types/referral';
-import { formatINR } from '../../../shared/lib/formatters';
+import { formatINR } from '@buybuild/utils/formatters';
 
 /**
  * The referral programme, as the database holds it.

@@ -14,7 +14,7 @@ import { useCart } from '@/features/cart/cartStore';
 import { PINCODE_NOT_SERVICEABLE, placeOrder } from '@/features/orders/orders.client';
 import { ApiError } from '@/lib/api';
 import { useCatalogue } from '@/features/catalogue/useCatalogue';
-import { formatPaise } from '@/lib/money';
+import { formatINR } from '@buybuild/utils/formatters';
 import { useSession } from '@/lib/sessionContext';
 
 /** The website's four, so an order placed on either reads the same in the console. */
@@ -164,10 +164,10 @@ export default function Checkout() {
       ))}
 
       <View style={styles.summary}>
-        <Row label="Subtotal" value={formatPaise(totals.subtotalPaise)} />
-        <Row label="GST" value={formatPaise(totals.gstPaise)} />
+        <Row label="Subtotal" value={formatINR(totals.subtotalPaise)} />
+        <Row label="GST" value={formatINR(totals.gstPaise)} />
         <Row label="Delivery" value="Quoted when you place the order" />
-        <Row label="Estimated total" value={formatPaise(totals.totalPaise)} strong />
+        <Row label="Estimated total" value={formatINR(totals.totalPaise)} strong />
         <Text style={styles.muted}>
           Delivery is priced per pincode, so the final total is the one on the next screen.
         </Text>

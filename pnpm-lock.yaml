@@ -67,6 +67,9 @@ importers:
       '@buybuild/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@buybuild/utils':
+        specifier: workspace:*
+        version: link:../../packages/utils
       '@tanstack/react-query':
         specifier: ^5.101.4
         version: 5.101.4(react@19.2.3)
@@ -125,6 +128,9 @@ importers:
       '@buybuild/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@buybuild/utils':
+        specifier: workspace:*
+        version: link:../../packages/utils
       '@react-router/node':
         specifier: ^7.18.4
         version: 7.18.4(react-router@7.18.2(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(typescript@5.9.3)
@@ -232,6 +238,15 @@ importers:
         version: 9.39.5(jiti@2.7.0)(supports-color@8.1.1)
       typescript:
         specifier: ^5.7.3
+        version: 5.9.3
+
+  packages/utils:
+    devDependencies:
+      '@buybuild/config':
+        specifier: workspace:*
+        version: link:../config
+      typescript:
+        specifier: ^5.9.3
         version: 5.9.3
 
 packages:

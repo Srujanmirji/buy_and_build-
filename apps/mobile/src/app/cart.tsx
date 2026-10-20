@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { priceCart } from '@/features/cart/cart';
 import { useCart } from '@/features/cart/cartStore';
 import { useCatalogue } from '@/features/catalogue/useCatalogue';
-import { formatPaise } from '@/lib/money';
+import { formatINR } from '@buybuild/utils/formatters';
 
 /**
  * What is in the basket, priced from the catalogue.
@@ -50,10 +50,10 @@ export default function Cart() {
               <Text style={styles.brand}>{sku.brand}</Text>
               <Text style={styles.name}>{sku.name}</Text>
               <Text style={styles.muted}>
-                {formatPaise(sku.pricePaise)} per {sku.unit} · {sku.gstRateBp / 100}% GST
+                {formatINR(sku.pricePaise)} per {sku.unit} · {sku.gstRateBp / 100}% GST
               </Text>
             </View>
-            <Text style={styles.lineTotal}>{formatPaise(subtotalPaise)}</Text>
+            <Text style={styles.lineTotal}>{formatINR(subtotalPaise)}</Text>
           </View>
 
           <View style={styles.quantityRow}>
@@ -102,9 +102,9 @@ export default function Cart() {
 
       {totals.lines.length > 0 && (
         <View style={styles.summary}>
-          <Line label="Subtotal" value={formatPaise(totals.subtotalPaise)} />
-          <Line label="GST" value={formatPaise(totals.gstPaise)} />
-          <Line label="Total before delivery" value={formatPaise(totals.totalPaise)} strong />
+          <Line label="Subtotal" value={formatINR(totals.subtotalPaise)} />
+          <Line label="GST" value={formatINR(totals.gstPaise)} />
+          <Line label="Total before delivery" value={formatINR(totals.totalPaise)} strong />
           <Text style={styles.muted}>
             Delivery is quoted at checkout — it depends on the pincode, and some are not served
             at all.

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { acknowledgePremiumNotice, usePremium } from '../api/premium.api';
-import { formatINR } from '../lib/formatters';
+import { formatINR } from '@buybuild/utils/formatters';
 import { MarketplaceIcon } from './MarketplaceIcon';
 
 /**
