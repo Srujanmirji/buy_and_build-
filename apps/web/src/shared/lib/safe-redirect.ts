@@ -23,5 +23,9 @@ export function safeRedirect(raw: string | null | undefined): string | null {
 
   const url = new URL(raw, BASE);
   if (url.origin !== BASE) return null;
-  return url.pathname + url.search + url.hash;
+
+  // Dot segments are resolved above, so `/.//evil.com` comes out as
+  // `//evil.com` — same origin here, another site once the router uses it.
+  const path = url.pathname + url.search + url.hash;
+  return /^\/(?![/\\])/.test(path) ? path : null;
 }

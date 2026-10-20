@@ -17,5 +17,8 @@ describe('safeRedirect', () => {
     '/%09/evil.com',
     '/%2F/evil.com',
     '/%E0%A4%A',
+    '/.//evil.com',
+    '/a/..//evil.com',
+    '/%2e//evil.com',
   ])('refuses %s', (value) => expect(safeRedirect(value)).toBeNull());
 });
