@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { AgentPropertyService } from '../agent-property.service';
+import { createDraft } from '../agent-drafts.store';
 import { toSubmitRequest } from '../listing-submission';
 import type { AgentPropertyListing } from '../types';
 
@@ -10,7 +10,7 @@ import type { AgentPropertyListing } from '../types';
  * property.
  */
 function draft(purpose: 'sale' | 'rent'): AgentPropertyListing {
-  const blank = AgentPropertyService.createDraft(purpose);
+  const blank = createDraft(purpose);
   return {
     ...blank,
     basicDetails: { ...blank.basicDetails, title: '  3 BHK near Vidyanagar  ' },
@@ -31,7 +31,7 @@ const sent = (listing: AgentPropertyListing) =>
 
 describe('a new draft starts with nothing said', () => {
   test('no sample city, size, price or amenities', () => {
-    const blank = AgentPropertyService.createDraft('sale');
+    const blank = createDraft('sale');
 
     expect(blank.location.city).toBe('');
     expect(blank.specifications.bedrooms).toBeUndefined();

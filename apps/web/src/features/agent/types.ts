@@ -308,18 +308,3 @@ export interface AgentPropertyListing {
   createdAt: string;
   updatedAt: string;
 }
-
-export interface PropertyFilterOptions {
-  status?: ListingStatus | 'all';
-  purpose?: ListingPurpose | 'all';
-  propertyType?: PropertyTypeOption | 'all';
-  locality?: string;
-  searchQuery?: string;
-  sortBy?:
-    | 'recently_updated'
-    | 'oldest_updated'
-    | 'newest_created'
-    | 'price_low_high'
-    | 'price_high_low'
-    | 'most_enquiries';
-}
