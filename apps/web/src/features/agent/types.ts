@@ -36,97 +36,6 @@ export interface DocumentUploadMeta {
   errorMessage?: string;
 }
 
-export type PropertySpecialization =
-  | 'Residential Sale'
-  | 'Residential Rent'
-  | 'Commercial Sale'
-  | 'Commercial Rent'
-  | 'Land and Plots'
-  | 'New Projects'
-  | 'Luxury Properties'
-  | 'Industrial Property'
-  | 'Agricultural Land';
-
-export interface AgentAccountData {
-  fullLegalName: string;
-  mobileNumber: string;
-  isMobileVerified: boolean;
-  emailAddress: string;
-  isEmailVerified: boolean;
-  // No password field here by design: AgentService.saveDraft() persists this
-  // whole object to localStorage, so a credential on this type would be
-  // written to disk in plaintext. Agent auth goes through the OTP flow.
-  preferredLanguage: string;
-  termsAccepted: boolean;
-  privacyAccepted: boolean;
-}
-
-export interface AgentPersonalData {
-  fullLegalName: string;
-  dateOfBirth: string; // ISO YYYY-MM-DD
-  profilePhotoUrl?: string;
-  profilePhotoMeta?: DocumentUploadMeta;
-  residentialAddress: string;
-  city: string;
-  state: string;
-  pincode: string;
-  communicationLanguage: string;
-}
-
-export interface AgentIdentityData {
-  aadhaarNumber: string; // Masked for display: •••• •••• 4821
-  panNumber: string; // Masked for display: •••••4821•
-  aadhaarDocument?: DocumentUploadMeta;
-  panDocument?: DocumentUploadMeta;
-  addressProofDocument?: DocumentUploadMeta;
-  profilePhotoStatus: 'empty' | 'uploaded' | 'verified';
-}
-
-export interface AgentProfessionalData {
-  publicDisplayName: string;
-  professionalHeadline: string;
-  yearsOfExperience: number;
-  specializations: PropertySpecialization[];
-  propertiesHandled: string; // e.g. "50+"
-  languagesSpoken: string[];
-  primaryCity: string;
-  localitiesServed: string[];
-  businessHoursStart: string; // e.g. "09:00"
-  businessHoursEnd: string; // e.g. "19:00"
-  preferredContactMethods: ('Reveal Phone' | 'Email Agent' | 'Send Enquiry' | 'WhatsApp')[];
-}
-
-export interface AgentAgencyData {
-  agencyName?: string;
-  businessType?: 'Sole Proprietorship' | 'Partnership' | 'PVT LTD' | 'LLP' | 'Corporate';
-  registeredAddress?: string;
-  officeAddress?: string;
-  businessPhone?: string;
-  businessEmail?: string;
-  websiteUrl?: string;
-  agencyLogoUrl?: string;
-  companyRegistrationNumber?: string;
-  authorizedRepresentativeName?: string;
-  authorizationDocument?: DocumentUploadMeta;
-  teamSize?: string;
-  locationsServed?: string[];
-}
-
-export interface AgentPublicProfileData {
-  photoUrl?: string;
-  displayName: string;
-  headline: string;
-  aboutBio: string;
-  agencyName?: string;
-  experienceYears: number;
-  specializations: PropertySpecialization[];
-  operatingLocations: string[];
-  languages: string[];
-  businessHours: string;
-  contactPreferences: ('Reveal Phone' | 'Email Agent' | 'Send Enquiry' | 'WhatsApp')[];
-  websiteUrl?: string;
-}
-
 export interface AgentContactPreferencesData {
   allowPhoneReveal: boolean;
   allowEmailEnquiries: boolean;
@@ -137,33 +46,6 @@ export interface AgentContactPreferencesData {
   notifyNewLeads: boolean;
   notifyFollowUpReminders: boolean;
   notifyListingStatus: boolean;
-}
-
-export interface AgentApplication {
-  id: string;
-  referenceNumber: string;
-  agentType: AgentType;
-  status: ApplicationStatus;
-  createdAt: string;
-  updatedAt: string;
-  submittedAt?: string;
-
-  account: AgentAccountData;
-  personal: AgentPersonalData;
-  identity: AgentIdentityData;
-  professional: AgentProfessionalData;
-  agencyDetails: AgentAgencyData;
-  publicProfile: AgentPublicProfileData;
-  contactPreferences: AgentContactPreferencesData;
-
-  declarations: {
-    informationAccurate: boolean;
-    documentsAuthorized: boolean;
-    organizationAuthorized: boolean;
-    propertyAccurate: boolean;
-    termsAgreed: boolean;
-    consentReview: boolean;
-  };
 }
 
 // Property Workspace Domain Types

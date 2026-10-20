@@ -47,7 +47,7 @@ export function SellersView() {
         {/* An empty list is the true answer, and a more useful one than an
             invented backlog: nobody has been approved yet. */}
         <p className="text-sm text-on-surface-variant">
-          No sellers yet. Approving a seller application in Seller KYC creates one.
+          No sellers yet. Approving a seller application in KYC creates one.
         </p>
       </div>
     );

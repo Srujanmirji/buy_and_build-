@@ -12,6 +12,7 @@ import type {
   SellerApplicationStatus,
   SellerWorkspace,
 } from '@buybuild/contracts/types';
+import type { DocumentApi } from '../../shared/components/DocumentUpload';
 import type { SellerApplication } from './types';
 
 /**
@@ -219,3 +220,10 @@ export async function removeApplicationDocument(id: string): Promise<void> {
 
   if (!response.ok) throw await problemFrom(response, 'Could not remove that document.');
 }
+
+/** The seller application's scans, for the shared DocumentUpload. */
+export const SELLER_DOCUMENTS: DocumentApi = {
+  list: fetchMyApplicationDocuments,
+  upload: uploadApplicationDocument,
+  remove: removeApplicationDocument,
+};

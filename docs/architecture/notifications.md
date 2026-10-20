@@ -112,7 +112,8 @@ export const notifications = notificationsSchema.table(
       'order_confirmed', 'order_received', 'order_dispatched', 'order_delivered',
       'order_delivered_seller', 'seller_application_approved',
       'seller_application_rejected', 'seller_application_more_info',
-      'support_replied', 'listing_approved', 'listing_rejected',
+      'agent_application_approved', 'agent_application_rejected',
+      'agent_application_more_info', 'support_replied', 'listing_approved', 'listing_rejected',
       'listing_paused', 'listing_restored'
     )`),
     check('notifications_title_check', sql`length(btrim(${table.title})) between 1 and 80`),
@@ -192,6 +193,9 @@ the method names are the anchor.
 | `seller_application_approved` | `seller.repository` `review` | applicant | You can start selling | Your application BNB-SELLER-… is approved. | `/seller` | — |
 | `seller_application_rejected` | `review` | applicant | Application not approved | The reviewer's feedback, trimmed to fit. | `/sell` | — |
 | `seller_application_more_info` | `review` | applicant | We need a little more | The reviewer's feedback, trimmed to fit. | `/sell` | — |
+| `agent_application_approved` | `agent-applications.repository` `review` | applicant | You are a Buy N Build agent | Application BNB-AGENT-… is approved. Post properties and earn… | `/agent/dashboard` | — |
+| `agent_application_rejected` | `review` | applicant | Agent application not approved | The reviewer's feedback, trimmed to fit. | `/agent/application-status` | — |
+| `agent_application_more_info` | `review` | applicant | We need a little more | The reviewer's feedback, trimmed to fit. | `/agent/application-status` | — |
 | `support_replied` | `support.repository` `respond`, status `answered` only | ticket's `user_id`. **Skip when null** — a signed-out visitor's ticket has no inbox | We answered your request | Request TKT-… has been answered. **Never the response note** — it is the admin's record of what was said, shown on no customer screen | `/support` | — |
 | `listing_approved` | `estate.repository` `setModerationResult` | `posted_by_user_id` | Your listing is live | *Listing title* | `/properties/PROP-…` — the website and the app both resolve the listing code | — |
 | `listing_rejected` | `setModerationResult` | `posted_by_user_id` | Listing not approved | The moderator's reason — the form requires it to be customer-safe | `/sell/listed`, where the app shows the note in full | — |

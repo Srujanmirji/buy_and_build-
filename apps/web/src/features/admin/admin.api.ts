@@ -6,11 +6,11 @@ import {
   zAuditEntry,
   zAdminLedger,
   zAdminUser,
+  zAgentApplicationReview,
   zSellerApplicationReview,
   zSupportTicket,
   zAdminPremium,
   zDeliveryArea,
-  zKycApplication,
   zAdminSeller,
   zAdminBrand,
   zAdminProduct,
@@ -36,13 +36,13 @@ import type {
   AdminSeller,
   AdminLedger,
   AdminUser,
+  AgentApplicationReview,
   SellerApplicationReview,
   SupportTicket,
   AdminOverview,
   AdminPremium,
   AuditEntry,
   DeliveryArea,
-  KycApplication,
 } from '@buybuild/contracts/types';
 
 /**
@@ -63,27 +63,6 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
   const parsed = zAdminOverview.safeParse(json);
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
-}
-
-
-/** Applications waiting on a decision. PAN arrives already masked. */
-export async function fetchKycQueue(): Promise<KycApplication[]> {
-  const response = await fetch('/v1/admin/kyc-queue', { credentials: 'include' });
-  const json: unknown = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    throw new Error(problemMessage(json, 'Could not load the queue.'));
-  }
-
-  if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');
-
-  const applications: KycApplication[] = [];
-  for (const entry of json) {
-    const parsed = zKycApplication.safeParse(entry);
-    if (!parsed.success) throw new Error('The server returned an unexpected response.');
-    applications.push(parsed.data);
-  }
-  return applications;
 }
 
 
@@ -242,6 +221,46 @@ export async function reviewSellerApplication(
   });
 
   if (!response.ok) throw await problemFrom(response, 'Could not record that decision.');
+}
+
+export async function fetchAgentApplications(): Promise<AgentApplicationReview[]> {
+  const response = await fetch('/v1/agent-applications/admin', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load agent applications.');
+
+  const parsed = zAgentApplicationReview.array().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** Approval creates the paid referral agent, with its code, on the server. */
+export async function reviewAgentApplication(
+  id: string,
+  decision: 'approved' | 'rejected' | 'more_info_required',
+  feedback: string,
+): Promise<void> {
+  const response = await fetch(`/v1/agent-applications/admin/${encodeURIComponent(id)}/review`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ decision, feedback }),
+  });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not record that decision.');
+}
+
+/** Metadata only; the file opens from the admin-only endpoint in a new tab. */
+export async function fetchAgentApplicationDocuments(
+  applicationId: string,
+): Promise<ApplicationDocument[]> {
+  const response = await fetch(
+    `/v1/agent-applications/admin/${encodeURIComponent(applicationId)}/documents`,
+    { credentials: 'include' },
+  );
+  if (!response.ok) throw await problemFrom(response, 'Could not load the documents.');
+
+  const parsed = zApplicationDocument.array().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
 }
 
 export async function fetchSupportTickets(): Promise<SupportTicket[]> {

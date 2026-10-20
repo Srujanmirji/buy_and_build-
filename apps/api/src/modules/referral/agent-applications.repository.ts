@@ -1,0 +1,309 @@
+import { and, asc, eq, sql } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+
+import {
+  agentApplicationDocuments,
+  agentApplications,
+  users,
+} from '../identity/identity.schema.js';
+import type { Executor } from '../notifications/notifications.repository.js';
+import { agents } from './referral.schema.js';
+
+type AgentType = (typeof agentApplications.$inferInsert)['agentType'];
+
+export interface NewAgentApplication {
+  userId: string;
+  referenceNumber: string;
+  agentType: AgentType;
+  aadhaarLast4: string | null;
+  panNumber: string | null;
+  primaryCity: string | null;
+  wizardData: Record<string, unknown>;
+  submittedAt: Date;
+}
+
+export type AgentDecision = 'approved' | 'rejected' | 'more_info_required';
+
+const DOCUMENT_COLUMNS = {
+  id: agentApplicationDocuments.id,
+  kind: agentApplicationDocuments.kind,
+  contentType: agentApplicationDocuments.contentType,
+  sizeBytes: agentApplicationDocuments.sizeBytes,
+  originalName: agentApplicationDocuments.originalName,
+  uploadedAt: agentApplicationDocuments.uploadedAt,
+};
+
+/** No 0/O or 1/I: agents read these codes aloud to the people they refer. */
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+/**
+ * A new referral code, BNB plus six characters.
+ *
+ * ponytail: random with no retry — 32^6 is about a billion codes, so a clash
+ * fails one approval (a 500 the admin can retry), not a payout. Add a retry
+ * loop if agent numbers ever reach the hundreds of thousands.
+ */
+export function newAgentCode(random: () => number = Math.random): string {
+  let suffix = '';
+  for (let i = 0; i < 6; i += 1) {
+    suffix += CODE_ALPHABET[Math.floor(random() * CODE_ALPHABET.length)];
+  }
+  return `BNB${suffix}`;
+}
+
+/**
+ * Agent applications, and the agent an approval creates.
+ *
+ * In the referral module rather than identity because approval writes
+ * `referral.agents` — the row that gets paid — and that has to happen in the
+ * same transaction as the decision.
+ */
+export class AgentApplicationsRepository {
+  constructor(private readonly database: NodePgDatabase) {}
+
+  async findForUser(userId: string) {
+    const [row] = await this.database
+      .select()
+      .from(agentApplications)
+      .where(eq(agentApplications.userId, userId))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  /**
+   * Opens the account's application, or changes its agent type. The status is
+   * left alone, so this never pulls a submitted application back to draft.
+   */
+  async saveDraft(input: { userId: string; agentType: AgentType; referenceNumber: string }) {
+    const [row] = await this.database
+      .insert(agentApplications)
+      .values({ ...input, status: 'draft' })
+      .onConflictDoUpdate({
+        target: agentApplications.userId,
+        set: { agentType: input.agentType, updatedAt: new Date() },
+      })
+      .returning();
+
+    return row;
+  }
+
+  /** One application per account, replaced on resubmission — as for sellers. */
+  async submit(input: NewAgentApplication) {
+    const [row] = await this.database
+      .insert(agentApplications)
+      .values({ ...input, status: 'submitted' })
+      .onConflictDoUpdate({
+        target: agentApplications.userId,
+        set: {
+          agentType: input.agentType,
+          aadhaarLast4: input.aadhaarLast4,
+          panNumber: input.panNumber,
+          primaryCity: input.primaryCity,
+          wizardData: input.wizardData,
+          status: 'submitted',
+          submittedAt: input.submittedAt,
+          // A resubmission is not yet re-reviewed.
+          reviewerFeedback: null,
+          reviewedBy: null,
+          reviewedAt: null,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+
+    return row;
+  }
+
+  async findById(id: string) {
+    const [row] = await this.database
+      .select({
+        id: agentApplications.id,
+        userId: agentApplications.userId,
+        referenceNumber: agentApplications.referenceNumber,
+        status: agentApplications.status,
+      })
+      .from(agentApplications)
+      .where(eq(agentApplications.id, id))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  async listDocuments(applicationId: string) {
+    return this.database
+      .select(DOCUMENT_COLUMNS)
+      .from(agentApplicationDocuments)
+      .where(eq(agentApplicationDocuments.applicationId, applicationId))
+      .orderBy(asc(agentApplicationDocuments.kind));
+  }
+
+  /** Saves a document, returning the storage key of whatever it replaced. */
+  async saveDocument(input: {
+    applicationId: string;
+    kind: string;
+    storageKey: string;
+    contentType: string;
+    sizeBytes: number;
+    originalName: string;
+  }) {
+    return this.database.transaction(async (tx) => {
+      const [previous] = await tx
+        .select({ storageKey: agentApplicationDocuments.storageKey })
+        .from(agentApplicationDocuments)
+        .where(
+          and(
+            eq(agentApplicationDocuments.applicationId, input.applicationId),
+            eq(agentApplicationDocuments.kind, input.kind),
+          ),
+        )
+        .limit(1);
+
+      const [row] = await tx
+        .insert(agentApplicationDocuments)
+        .values(input)
+        .onConflictDoUpdate({
+          target: [agentApplicationDocuments.applicationId, agentApplicationDocuments.kind],
+          set: {
+            storageKey: input.storageKey,
+            contentType: input.contentType,
+            sizeBytes: input.sizeBytes,
+            originalName: input.originalName,
+            uploadedAt: sql`now()`,
+          },
+        })
+        .returning(DOCUMENT_COLUMNS);
+
+      return { document: row, replacedKey: previous?.storageKey ?? null };
+    });
+  }
+
+  async findDocument(id: string) {
+    const [row] = await this.database
+      .select({
+        id: agentApplicationDocuments.id,
+        applicationId: agentApplicationDocuments.applicationId,
+        kind: agentApplicationDocuments.kind,
+        storageKey: agentApplicationDocuments.storageKey,
+        contentType: agentApplicationDocuments.contentType,
+        originalName: agentApplicationDocuments.originalName,
+      })
+      .from(agentApplicationDocuments)
+      .where(eq(agentApplicationDocuments.id, id))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  async removeDocument(id: string) {
+    const [row] = await this.database
+      .delete(agentApplicationDocuments)
+      .where(eq(agentApplicationDocuments.id, id))
+      .returning({ storageKey: agentApplicationDocuments.storageKey });
+
+    return row?.storageKey ?? null;
+  }
+
+  /** Waiting on a decision. PAN goes out as its last four only. */
+  async listForReview(limit = 100) {
+    return this.database
+      .select({
+        id: agentApplications.id,
+        referenceNumber: agentApplications.referenceNumber,
+        agentType: agentApplications.agentType,
+        status: agentApplications.status,
+        primaryCity: agentApplications.primaryCity,
+        aadhaarLast4: agentApplications.aadhaarLast4,
+        panLast4: sql<string | null>`right(${agentApplications.panNumber}, 4)`,
+        displayName: sql<
+          string | null
+        >`${agentApplications.wizardData} -> 'professional' ->> 'publicDisplayName'`,
+        applicantName: users.fullName,
+        applicantPhone: users.phone,
+        submittedAt: agentApplications.submittedAt,
+      })
+      .from(agentApplications)
+      .innerJoin(users, eq(agentApplications.userId, users.id))
+      .where(sql`${agentApplications.status} not in ('draft', 'approved', 'rejected')`)
+      .orderBy(asc(agentApplications.submittedAt))
+      .limit(limit);
+  }
+
+  /**
+   * Records the decision, and on approval creates the agent it grants.
+   *
+   * One transaction: an approved application with no agent behind it is an
+   * account told it can earn that cannot, and the referral code it would be
+   * paid through does not exist.
+   *
+   * Approving twice is safe. An existing agent row keeps its code — codes are
+   * already printed on listings — and is only marked approved; a removal an
+   * admin made stays made.
+   */
+  async review(
+    input: {
+      id: string;
+      status: AgentDecision;
+      reviewerFeedback: string | null;
+      reviewedBy: string;
+      newCode: string;
+    },
+    alsoInTransaction?: (
+      tx: Executor,
+      reviewed: { userId: string; referenceNumber: string; reviewerFeedback: string | null },
+    ) => Promise<void>,
+  ) {
+    return this.database.transaction(async (tx) => {
+      const [row] = await tx
+        .update(agentApplications)
+        .set({
+          status: input.status,
+          reviewerFeedback: input.reviewerFeedback,
+          reviewedBy: input.reviewedBy,
+          reviewedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(eq(agentApplications.id, input.id))
+        .returning({
+          id: agentApplications.id,
+          userId: agentApplications.userId,
+          referenceNumber: agentApplications.referenceNumber,
+          status: agentApplications.status,
+          reviewerFeedback: agentApplications.reviewerFeedback,
+          wizardData: agentApplications.wizardData,
+        });
+
+      if (row === undefined) return null;
+      if (alsoInTransaction) await alsoInTransaction(tx, row);
+      if (row.status !== 'approved') return { ...row, agentCode: null };
+
+      const [user] = await tx
+        .select({ fullName: users.fullName })
+        .from(users)
+        .where(eq(users.id, row.userId));
+
+      const professional = (row.wizardData as { professional?: { publicDisplayName?: unknown } })
+        .professional;
+      const displayName =
+        typeof professional?.publicDisplayName === 'string'
+          ? professional.publicDisplayName.trim()
+          : '';
+
+      const [agent] = await tx
+        .insert(agents)
+        .values({
+          code: input.newCode,
+          userId: row.userId,
+          agentName: displayName || user?.fullName || row.referenceNumber,
+          isApproved: true,
+        })
+        .onConflictDoUpdate({
+          target: agents.userId,
+          set: { isApproved: true, updatedAt: new Date() },
+        })
+        .returning({ code: agents.code });
+
+      return { ...row, agentCode: agent?.code ?? null };
+    });
+  }
+}

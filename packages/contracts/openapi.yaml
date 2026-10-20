@@ -1766,6 +1766,293 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
 
+  /v1/agent-applications/mine:
+    get:
+      operationId: getMyAgentApplication
+      summary: The signed-in account's agent application, if there is one
+      tags: [agent]
+      responses:
+        '200':
+          description: The application, or null
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/AgentApplicationStatus'
+                  - type: object
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/agent-applications/draft:
+    put:
+      operationId: startAgentApplication
+      summary: Open an agent application, or change its agent type
+      description: >-
+        The wizard's first step, so documents have an application to belong
+        to. Never moves a submitted application back to draft.
+      tags: [agent]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [agentType]
+              properties:
+                agentType:
+                  $ref: '#/components/schemas/AgentApplicationType'
+      responses:
+        '200':
+          description: The application
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentApplicationStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          description: The application is being reviewed, or is already approved
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/agent-applications:
+    post:
+      operationId: submitAgentApplication
+      summary: Submit the agent application for review
+      description: >-
+        Requires the Aadhaar and PAN scans to be uploaded first. Only the last
+        four Aadhaar digits are stored; the status is always set by the server.
+      tags: [agent]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitAgentApplicationRequest'
+      responses:
+        '201':
+          description: The submitted application
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentApplicationStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The application is being reviewed, or is already approved
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/agent-applications/documents:
+    get:
+      operationId: listMyAgentApplicationDocuments
+      summary: The scans on the signed-in account's own agent application
+      tags: [agent]
+      responses:
+        '200':
+          description: What has been uploaded so far, metadata only
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApplicationDocument'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/agent-applications/documents/{kind}:
+    put:
+      operationId: uploadAgentApplicationDocument
+      summary: Upload one scan, replacing any previous one of the same kind
+      tags: [agent]
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [aadhaar, pan, address_proof]
+        - name: name
+          in: query
+          required: false
+          description: The file's name on the applicant's machine, shown to the reviewer.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        description: The file itself, as the raw body, with a matching Content-Type.
+        content:
+          image/jpeg:
+            schema: { type: string, format: binary }
+          image/png:
+            schema: { type: string, format: binary }
+          image/webp:
+            schema: { type: string, format: binary }
+          application/pdf:
+            schema: { type: string, format: binary }
+      responses:
+        '200':
+          description: The stored document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDocument'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          description: The application is being reviewed, or is already approved
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/agent-applications/documents/{id}:
+    delete:
+      operationId: removeAgentApplicationDocument
+      summary: Remove one of the signed-in account's own scans
+      tags: [agent]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204':
+          description: Removed
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The application is being reviewed, or is already approved
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/agent-applications/admin:
+    get:
+      operationId: listAgentApplicationsForReview
+      summary: Agent applications waiting on a decision
+      tags: [admin]
+      responses:
+        '200':
+          description: Oldest first. PAN as its last four only.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AgentApplicationReview'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/agent-applications/admin/{id}/documents:
+    get:
+      operationId: listAgentApplicationDocumentsForReview
+      summary: The scans on one agent application
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The documents, metadata only
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApplicationDocument'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/agent-applications/admin/documents/{documentId}/file:
+    get:
+      operationId: readAgentApplicationDocument
+      summary: The bytes of one agent application document
+      tags: [admin]
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The file, with nosniff and no-store
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+            image/webp:
+              schema: { type: string, format: binary }
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/agent-applications/admin/{id}/review:
+    post:
+      operationId: reviewAgentApplication
+      summary: Approve, reject, or ask an agent applicant for more
+      description: >-
+        Approval creates the referral agent — the account that earns per
+        approved listing — with a new referral code, in the same transaction.
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [approved, rejected, more_info_required]
+                feedback:
+                  type: string
+      responses:
+        '200':
+          description: The decided application
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentApplicationDecision'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The application has not been submitted
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /v1/seller/me:
     get:
       operationId: getSellerWorkspace
@@ -4369,7 +4656,7 @@ components:
     ApplicationDocument:
       type: object
       description: >-
-        One scan behind a seller application. Metadata only — the bytes live in
+        One scan behind a seller or agent application. Metadata only — the bytes live in
         storage and come back through the admin file endpoint.
       required: [id, kind, contentType, sizeBytes, originalName, uploadedAt]
       properties:
@@ -4390,6 +4677,122 @@ components:
         uploadedAt:
           type: string
           format: date-time
+    AgentApplicationType:
+      type: string
+      enum:
+        [independent_agent, agency_owner, agency_team_member, property_consultant,
+         developer_representative, builder_representative]
+    AgentApplicationStatus:
+      type: object
+      required: [referenceNumber, status, agentType, primaryCity, submittedAt, reviewerFeedback]
+      properties:
+        referenceNumber:
+          type: string
+        status:
+          type: string
+        agentType:
+          $ref: '#/components/schemas/AgentApplicationType'
+        primaryCity:
+          type: string
+          nullable: true
+        submittedAt:
+          type: string
+          format: date-time
+          nullable: true
+        reviewerFeedback:
+          type: string
+          nullable: true
+    SubmitAgentApplicationRequest:
+      type: object
+      required: [details, identity, declarations]
+      properties:
+        agentType:
+          $ref: '#/components/schemas/AgentApplicationType'
+        details:
+          type: object
+          required: [fullName, primaryCity]
+          properties:
+            fullName:
+              type: string
+            displayName:
+              type: string
+            primaryCity:
+              type: string
+            agencyName:
+              type: string
+            yearsOfExperience:
+              type: integer
+        identity:
+          type: object
+          required: [aadhaarNumber, panNumber]
+          description: The full Aadhaar is sent so it can be checked; only its last four are kept.
+          properties:
+            aadhaarNumber:
+              type: string
+            panNumber:
+              type: string
+        declarations:
+          type: object
+          required: [informationAccurate, termsAgreed]
+          properties:
+            informationAccurate:
+              type: boolean
+            termsAgreed:
+              type: boolean
+    AgentApplicationReview:
+      type: object
+      required:
+        [id, referenceNumber, agentType, status, primaryCity, aadhaarLast4, panLast4,
+         displayName, applicantName, applicantPhone, submittedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        referenceNumber:
+          type: string
+        agentType:
+          $ref: '#/components/schemas/AgentApplicationType'
+        status:
+          type: string
+        primaryCity:
+          type: string
+          nullable: true
+        aadhaarLast4:
+          type: string
+          nullable: true
+        panLast4:
+          type: string
+          nullable: true
+        displayName:
+          type: string
+          nullable: true
+        applicantName:
+          type: string
+          nullable: true
+        applicantPhone:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+          nullable: true
+    AgentApplicationDecision:
+      type: object
+      required: [id, referenceNumber, status, reviewerFeedback, agentCode]
+      properties:
+        id:
+          type: string
+          format: uuid
+        referenceNumber:
+          type: string
+        status:
+          type: string
+        reviewerFeedback:
+          type: string
+          nullable: true
+        agentCode:
+          type: string
+          nullable: true
+          description: The referral code the approval created or kept; null otherwise.
     SellerApplicationStatus:
       type: object
       required: [referenceNumber, status, sellerTypes, businessName, submittedAt, reviewerFeedback]

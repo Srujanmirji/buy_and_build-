@@ -9,7 +9,7 @@ import { type MarketplaceIconName } from '../../../../shared/components/Marketpl
 interface AgentTypeStepProps {
   initialType: AgentType;
   onNext: (selectedType: AgentType) => void;
-  onSaveDraft: () => void;
+  isSubmitting: boolean;
 }
 
 interface AgentTypeInfo {
@@ -97,7 +97,7 @@ const AGENT_TYPES: AgentTypeInfo[] = [
 export const AgentTypeStep: React.FC<AgentTypeStepProps> = ({
   initialType,
   onNext,
-  onSaveDraft,
+  isSubmitting,
 }) => {
   const [selectedType, setSelectedType] = useState<AgentType>(initialType);
 
@@ -110,7 +110,7 @@ export const AgentTypeStep: React.FC<AgentTypeStepProps> = ({
     <form onSubmit={handleSubmit} className="space-y-6" data-testid="step-agent-type">
       <div className="border-b border-slate-200 pb-4">
         <Badge variant="primary" className="bg-amber-500 text-brand-ink font-black mb-2">
-          STEP 1 OF 9
+          STEP 1 OF 4
         </Badge>
         <h2 className="font-heading font-black text-2xl text-slate-900">
           Select Your Real Estate Agent Profile Type
@@ -151,6 +151,7 @@ export const AgentTypeStep: React.FC<AgentTypeStepProps> = ({
                     type="radio"
                     name="agentType"
                     checked={isSelected}
+                    aria-label={item.title}
                     onChange={() => setSelectedType(item.type)}
                     className="w-5 h-5 accent-amber-500 cursor-pointer"
                   />
@@ -186,7 +187,8 @@ export const AgentTypeStep: React.FC<AgentTypeStepProps> = ({
 
               {item.type === 'agency_team_member' && isSelected && (
                 <div className="mt-4 p-3 bg-amber-100/70 border border-amber-300 rounded-xl text-[11px] font-bold text-amber-950">
-                  ℹ️ Selecting Agency Team Member will require an authorization letter from your
+                  <MarketplaceIcon name="alert" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                  Selecting Agency Team Member will require an authorization letter from your
                   Agency Owner. It does not automatically grant administrative access.
                 </div>
               )}
@@ -195,24 +197,15 @@ export const AgentTypeStep: React.FC<AgentTypeStepProps> = ({
         })}
       </div>
 
-      <div className="flex items-center justify-between pt-6 border-t border-slate-200">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onSaveDraft}
-          className="text-xs font-bold"
-        >
-          Save Draft
-        </Button>
-
+      <div className="flex items-center justify-end pt-6 border-t border-slate-200">
         <Button
           type="submit"
           variant="primary"
           size="sm"
-          className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink px-8 py-2.5 rounded-xl border-none shadow-md cursor-pointer"
+          isLoading={isSubmitting}
+          className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink px-8 py-2.5 rounded-xl border-none shadow-md cursor-pointer min-h-[44px]"
         >
-          Continue to Account Details →
+          Continue to your details →
         </Button>
       </div>
     </form>

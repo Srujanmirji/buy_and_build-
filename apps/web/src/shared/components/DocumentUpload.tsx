@@ -1,10 +1,5 @@
 import { useEffect, useState } from 'react';
 import type { ApplicationDocument } from '@buybuild/contracts/types';
-import {
-  fetchMyApplicationDocuments,
-  removeApplicationDocument,
-  uploadApplicationDocument,
-} from '../seller.api';
 
 /**
  * The upload that replaced a lie.
@@ -19,15 +14,29 @@ import {
  * matter are the ones that used to be faked: uploading is visible, a failure
  * says what went wrong, and nothing claims success until the server has said so.
  */
+/** Where the files go — the seller and the agent applications each pass their own. */
+export interface DocumentApi {
+  list: () => Promise<ApplicationDocument[]>;
+  upload: (kind: string, file: File) => Promise<ApplicationDocument>;
+  remove: (id: string) => Promise<void>;
+}
+
 interface DocumentUploadProps {
   /** Which scans this step asks for, in the order the step asks for them. */
   kinds: { kind: string; label: string }[];
+  api: DocumentApi;
+  /** Told whenever the set of stored documents changes. */
+  onDocumentsChange?: (documents: ApplicationDocument[]) => void;
 }
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf';
 const MAX_BYTES = 8 * 1024 * 1024;
 
-export function DocumentUpload({ kinds }: DocumentUploadProps) {
+export function DocumentUpload({
+  kinds,
+  api,
+  onDocumentsChange,
+}: DocumentUploadProps) {
   const [documents, setDocuments] = useState<ApplicationDocument[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState('');
@@ -35,7 +44,8 @@ export function DocumentUpload({ kinds }: DocumentUploadProps) {
   useEffect(() => {
     let isCurrent = true;
 
-    fetchMyApplicationDocuments()
+    api
+      .list()
       .then((rows) => isCurrent && setDocuments(rows))
       .catch((cause: unknown) => {
         if (isCurrent) {
@@ -47,7 +57,11 @@ export function DocumentUpload({ kinds }: DocumentUploadProps) {
     return () => {
       isCurrent = false;
     };
-  }, []);
+  }, [api]);
+
+  useEffect(() => {
+    onDocumentsChange?.(documents);
+  }, [documents, onDocumentsChange]);
 
   if (isLoading) {
     return <p className="text-xs text-on-surface-variant">Checking what you have sent…</p>;
@@ -74,6 +88,7 @@ export function DocumentUpload({ kinds }: DocumentUploadProps) {
             key={kind}
             kind={kind}
             label={label}
+            api={api}
             document={documents.find((d) => d.kind === kind) ?? null}
             onChanged={(next) =>
               setDocuments((current) => [...current.filter((d) => d.kind !== kind), ...next])
@@ -88,11 +103,13 @@ export function DocumentUpload({ kinds }: DocumentUploadProps) {
 function DocumentRow({
   kind,
   label,
+  api,
   document,
   onChanged,
 }: {
   kind: string;
   label: string;
+  api: DocumentApi;
   document: ApplicationDocument | null;
   onChanged: (next: ApplicationDocument[]) => void;
 }) {
@@ -114,7 +131,8 @@ function DocumentRow({
 
     setIsBusy(true);
     setFailure('');
-    uploadApplicationDocument(kind, file)
+    api
+      .upload(kind, file)
       .then((saved) => onChanged([saved]))
       .catch((cause: unknown) =>
         setFailure(cause instanceof Error ? cause.message : 'Could not upload that.'),
@@ -169,7 +187,8 @@ function DocumentRow({
             type="button"
             onClick={() => {
               setIsBusy(true);
-              removeApplicationDocument(document.id)
+              api
+                .remove(document.id)
                 .then(() => onChanged([]))
                 .catch((cause: unknown) =>
                   setFailure(cause instanceof Error ? cause.message : 'Could not remove that.'),

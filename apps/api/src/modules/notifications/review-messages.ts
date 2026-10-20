@@ -37,6 +37,31 @@ export function sellerApplicationReviewed(
   };
 }
 
+export function agentApplicationReviewed(
+  status: 'approved' | 'rejected' | 'more_info_required',
+  application: { userId: string; referenceNumber: string; reviewerFeedback: string | null },
+): NotificationInput {
+  const feedback = application.reviewerFeedback?.trim() || null;
+
+  if (status === 'approved') {
+    return {
+      userId: application.userId,
+      kind: 'agent_application_approved',
+      title: 'You are a Buy N Build agent',
+      body: `Application ${application.referenceNumber} is approved. Post properties and earn on every approved listing.`,
+      link: '/agent/dashboard',
+    };
+  }
+
+  return {
+    userId: application.userId,
+    kind: status === 'rejected' ? 'agent_application_rejected' : 'agent_application_more_info',
+    title: status === 'rejected' ? 'Agent application not approved' : 'We need a little more',
+    body: feedback ?? `Application ${application.referenceNumber} needs your attention.`,
+    link: '/agent/application-status',
+  };
+}
+
 /** Says a request was answered — not what the admin wrote down about it. */
 export function supportAnswered(ticket: { userId: string; ticketCode: string }): NotificationInput {
   return {

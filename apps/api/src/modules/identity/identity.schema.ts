@@ -228,6 +228,39 @@ export const agentApplications = identitySchema.table(
 );
 
 /**
+ * The scans on an agent application, one per kind.
+ *
+ * The same shape and limits as seller documents, and stored in the same `kyc`
+ * folder. Kept as its own table so a foreign key can say which application a
+ * file belongs to, rather than a nullable pair of columns.
+ */
+export const agentApplicationDocuments = identitySchema.table(
+  'agent_application_documents',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    applicationId: uuid('application_id')
+      .notNull()
+      .references(() => agentApplications.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    /** Opaque outside the storage module — see apps/api/src/platform/storage. */
+    storageKey: text('storage_key').notNull(),
+    contentType: text('content_type').notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    /** Shown to the reviewer, never used to build a path. */
+    originalName: text('original_name').notNull(),
+    uploadedAt: timestamp('uploaded_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      'agent_application_documents_kind_check',
+      sql`${table.kind} in ('aadhaar','pan','address_proof')`,
+    ),
+    check('agent_application_documents_size_check', sql`${table.sizeBytes} between 1 and 8388608`),
+    uniqueIndex('agent_application_documents_one_per_kind').on(table.applicationId, table.kind),
+  ],
+);
+
+/**
  * Someone applying to sell on the platform.
  *
  * The seven-step wizard has always ended by setting a React state field to

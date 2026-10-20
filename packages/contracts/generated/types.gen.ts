@@ -661,7 +661,7 @@ export type SupportTicket = {
 };
 
 /**
- * One scan behind a seller application. Metadata only — the bytes live in storage and come back through the admin file endpoint.
+ * One scan behind a seller or agent application. Metadata only — the bytes live in storage and come back through the admin file endpoint.
  */
 export type ApplicationDocument = {
     id: string;
@@ -673,6 +673,64 @@ export type ApplicationDocument = {
      */
     originalName: string;
     uploadedAt: string;
+};
+
+export type AgentApplicationType = 'independent_agent' | 'agency_owner' | 'agency_team_member' | 'property_consultant' | 'developer_representative' | 'builder_representative';
+
+export type AgentApplicationStatus = {
+    referenceNumber: string;
+    status: string;
+    agentType: AgentApplicationType;
+    primaryCity: string | null;
+    submittedAt: string | null;
+    reviewerFeedback: string | null;
+};
+
+export type SubmitAgentApplicationRequest = {
+    agentType?: AgentApplicationType;
+    details: {
+        fullName: string;
+        displayName?: string;
+        primaryCity: string;
+        agencyName?: string;
+        yearsOfExperience?: number;
+    };
+    /**
+     * The full Aadhaar is sent so it can be checked; only its last four are kept.
+     */
+    identity: {
+        aadhaarNumber: string;
+        panNumber: string;
+    };
+    declarations: {
+        informationAccurate: boolean;
+        termsAgreed: boolean;
+    };
+};
+
+export type AgentApplicationReview = {
+    id: string;
+    referenceNumber: string;
+    agentType: AgentApplicationType;
+    status: string;
+    primaryCity: string | null;
+    aadhaarLast4: string | null;
+    panLast4: string | null;
+    displayName: string | null;
+    applicantName: string | null;
+    applicantPhone: string;
+    submittedAt: string | null;
+};
+
+export type AgentApplicationDecision = {
+    id: string;
+    referenceNumber: string;
+    status: string;
+    reviewerFeedback: string | null;
+    /**
+     * The referral code the approval created or kept; null otherwise.
+     */
+    agentCode: string | null;
 };
 
 export type SellerApplicationStatus = {
@@ -3214,6 +3272,349 @@ export type DeliverOrderResponses = {
 };
 
 export type DeliverOrderResponse = DeliverOrderResponses[keyof DeliverOrderResponses];
+
+export type GetMyAgentApplicationData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/agent-applications/mine';
+};
+
+export type GetMyAgentApplicationErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type GetMyAgentApplicationError = GetMyAgentApplicationErrors[keyof GetMyAgentApplicationErrors];
+
+export type GetMyAgentApplicationResponses = {
+    /**
+     * The application, or null
+     */
+    200: AgentApplicationStatus | {
+        [key: string]: unknown;
+    } | null;
+};
+
+export type GetMyAgentApplicationResponse = GetMyAgentApplicationResponses[keyof GetMyAgentApplicationResponses];
+
+export type StartAgentApplicationData = {
+    body: {
+        agentType: AgentApplicationType;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/agent-applications/draft';
+};
+
+export type StartAgentApplicationErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The application is being reviewed, or is already approved
+     */
+    409: Problem;
+};
+
+export type StartAgentApplicationError = StartAgentApplicationErrors[keyof StartAgentApplicationErrors];
+
+export type StartAgentApplicationResponses = {
+    /**
+     * The application
+     */
+    200: AgentApplicationStatus;
+};
+
+export type StartAgentApplicationResponse = StartAgentApplicationResponses[keyof StartAgentApplicationResponses];
+
+export type SubmitAgentApplicationData = {
+    body: SubmitAgentApplicationRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/agent-applications';
+};
+
+export type SubmitAgentApplicationErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The application is being reviewed, or is already approved
+     */
+    409: Problem;
+};
+
+export type SubmitAgentApplicationError = SubmitAgentApplicationErrors[keyof SubmitAgentApplicationErrors];
+
+export type SubmitAgentApplicationResponses = {
+    /**
+     * The submitted application
+     */
+    201: AgentApplicationStatus;
+};
+
+export type SubmitAgentApplicationResponse = SubmitAgentApplicationResponses[keyof SubmitAgentApplicationResponses];
+
+export type ListMyAgentApplicationDocumentsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/agent-applications/documents';
+};
+
+export type ListMyAgentApplicationDocumentsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ListMyAgentApplicationDocumentsError = ListMyAgentApplicationDocumentsErrors[keyof ListMyAgentApplicationDocumentsErrors];
+
+export type ListMyAgentApplicationDocumentsResponses = {
+    /**
+     * What has been uploaded so far, metadata only
+     */
+    200: Array<ApplicationDocument>;
+};
+
+export type ListMyAgentApplicationDocumentsResponse = ListMyAgentApplicationDocumentsResponses[keyof ListMyAgentApplicationDocumentsResponses];
+
+export type UploadAgentApplicationDocumentData = {
+    /**
+     * The file itself, as the raw body, with a matching Content-Type.
+     */
+    body: Blob | File;
+    path: {
+        kind: 'aadhaar' | 'pan' | 'address_proof';
+    };
+    query?: {
+        /**
+         * The file's name on the applicant's machine, shown to the reviewer.
+         */
+        name?: string;
+    };
+    url: '/v1/agent-applications/documents/{kind}';
+};
+
+export type UploadAgentApplicationDocumentErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The application is being reviewed, or is already approved
+     */
+    409: Problem;
+};
+
+export type UploadAgentApplicationDocumentError = UploadAgentApplicationDocumentErrors[keyof UploadAgentApplicationDocumentErrors];
+
+export type UploadAgentApplicationDocumentResponses = {
+    /**
+     * The stored document
+     */
+    200: ApplicationDocument;
+};
+
+export type UploadAgentApplicationDocumentResponse = UploadAgentApplicationDocumentResponses[keyof UploadAgentApplicationDocumentResponses];
+
+export type RemoveAgentApplicationDocumentData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/agent-applications/documents/{id}';
+};
+
+export type RemoveAgentApplicationDocumentErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The application is being reviewed, or is already approved
+     */
+    409: Problem;
+};
+
+export type RemoveAgentApplicationDocumentError = RemoveAgentApplicationDocumentErrors[keyof RemoveAgentApplicationDocumentErrors];
+
+export type RemoveAgentApplicationDocumentResponses = {
+    /**
+     * Removed
+     */
+    204: void;
+};
+
+export type RemoveAgentApplicationDocumentResponse = RemoveAgentApplicationDocumentResponses[keyof RemoveAgentApplicationDocumentResponses];
+
+export type ListAgentApplicationsForReviewData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/agent-applications/admin';
+};
+
+export type ListAgentApplicationsForReviewErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListAgentApplicationsForReviewError = ListAgentApplicationsForReviewErrors[keyof ListAgentApplicationsForReviewErrors];
+
+export type ListAgentApplicationsForReviewResponses = {
+    /**
+     * Oldest first. PAN as its last four only.
+     */
+    200: Array<AgentApplicationReview>;
+};
+
+export type ListAgentApplicationsForReviewResponse = ListAgentApplicationsForReviewResponses[keyof ListAgentApplicationsForReviewResponses];
+
+export type ListAgentApplicationDocumentsForReviewData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/agent-applications/admin/{id}/documents';
+};
+
+export type ListAgentApplicationDocumentsForReviewErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListAgentApplicationDocumentsForReviewError = ListAgentApplicationDocumentsForReviewErrors[keyof ListAgentApplicationDocumentsForReviewErrors];
+
+export type ListAgentApplicationDocumentsForReviewResponses = {
+    /**
+     * The documents, metadata only
+     */
+    200: Array<ApplicationDocument>;
+};
+
+export type ListAgentApplicationDocumentsForReviewResponse = ListAgentApplicationDocumentsForReviewResponses[keyof ListAgentApplicationDocumentsForReviewResponses];
+
+export type ReadAgentApplicationDocumentData = {
+    body?: never;
+    path: {
+        documentId: string;
+    };
+    query?: never;
+    url: '/v1/agent-applications/admin/documents/{documentId}/file';
+};
+
+export type ReadAgentApplicationDocumentErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ReadAgentApplicationDocumentError = ReadAgentApplicationDocumentErrors[keyof ReadAgentApplicationDocumentErrors];
+
+export type ReadAgentApplicationDocumentResponses = {
+    /**
+     * The file, with nosniff and no-store
+     */
+    200: Blob | File;
+};
+
+export type ReadAgentApplicationDocumentResponse = ReadAgentApplicationDocumentResponses[keyof ReadAgentApplicationDocumentResponses];
+
+export type ReviewAgentApplicationData = {
+    body: {
+        decision: 'approved' | 'rejected' | 'more_info_required';
+        feedback?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/agent-applications/admin/{id}/review';
+};
+
+export type ReviewAgentApplicationErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The application has not been submitted
+     */
+    409: Problem;
+};
+
+export type ReviewAgentApplicationError = ReviewAgentApplicationErrors[keyof ReviewAgentApplicationErrors];
+
+export type ReviewAgentApplicationResponses = {
+    /**
+     * The decided application
+     */
+    200: AgentApplicationDecision;
+};
+
+export type ReviewAgentApplicationResponse = ReviewAgentApplicationResponses[keyof ReviewAgentApplicationResponses];
 
 export type GetSellerWorkspaceData = {
     body?: never;

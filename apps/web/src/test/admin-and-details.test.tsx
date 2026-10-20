@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { appRoutes } from './appRouter';
@@ -6,6 +6,7 @@ import { signInAsAdmin } from './sessionTestUtils';
 import {
   fetchAuditLog,
   fetchDeliveryAreas,
+  fetchAgentApplications,
   fetchSellerApplications,
   setDeliveryArea,
 } from '../features/admin/admin.api';
@@ -94,6 +95,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     // would call an unconfigured auto-mock and get undefined back.
     vi.mocked(fetchAuditLog).mockResolvedValue([]);
     vi.mocked(fetchSellerApplications).mockResolvedValue([]);
+    vi.mocked(fetchAgentApplications).mockResolvedValue([]);
     localStorage.clear();
     // /admin is behind RequireAuth role="admin"; without a session the guard
     // correctly redirects and none of these assertions can run.
@@ -162,24 +164,27 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     });
   });
 
-  it('renders the KYC queue from the server, showing PAN masked', async () => {
+  it('renders agent applications from the server, showing Aadhaar and PAN masked', async () => {
     // This asserted on "Siddharth Deshpande" and "XXXX-XXXX-4829" — a
     // fabricated applicant the component had hard-coded, with sr-only spans so
     // the test would find them.
-    const { fetchKycQueue } = await import('../features/admin/admin.api');
-    vi.mocked(fetchKycQueue).mockResolvedValue([
+    const admin = await import('../features/admin/admin.api');
+    vi.mocked(admin.fetchAgentApplications).mockResolvedValue([
       {
         id: 'app-1',
-        referenceNumber: 'AGT-2026-000001',
-        agentType: 'individual',
-        status: 'identity_review',
+        referenceNumber: 'BNB-AGENT-2026-000001',
+        agentType: 'independent_agent',
+        status: 'submitted',
         primaryCity: 'Hubballi',
-        panLast4: '4829',
+        aadhaarLast4: '0123',
+        panLast4: '234F',
+        displayName: 'Deshpande Realty',
         applicantName: 'Siddharth Deshpande',
         applicantPhone: '+919845012345',
         submittedAt: '2026-08-18T10:00:00.000Z',
       },
     ]);
+    vi.mocked(admin.fetchAgentApplicationDocuments).mockResolvedValue([]);
 
     const memoryRouter = createMemoryRouter(appRoutes, {
       initialEntries: ['/admin?tab=kyc'],
@@ -188,15 +193,16 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     render(<RouterProvider router={memoryRouter} />);
 
     expect(await screen.findByTestId('seller-kyc-queue')).toBeInTheDocument();
-    expect(await screen.findByText('Siddharth Deshpande')).toBeInTheDocument();
-    // Only the last four. The full number never leaves the server.
-    expect(screen.getByText(/PAN ending 4829/)).toBeInTheDocument();
+    expect(await screen.findByText('Deshpande Realty')).toBeInTheDocument();
+    // Only the last four. The full numbers never leave the server.
+    expect(screen.getByText(/Aadhaar ending 0123 · PAN ending 234F/)).toBeInTheDocument();
     expect(screen.queryByText(/[A-Z]{5}[0-9]{4}[A-Z]/)).not.toBeInTheDocument();
+    expect(within(screen.getByTestId('agent-applications')).getByRole('button', { name: 'Approve' })).toBeInTheDocument();
   });
 
-  it('says the queue is empty rather than inventing a backlog', async () => {
-    const { fetchKycQueue } = await import('../features/admin/admin.api');
-    vi.mocked(fetchKycQueue).mockResolvedValue([]);
+  it('says the agent queue is empty rather than inventing a backlog', async () => {
+    const admin = await import('../features/admin/admin.api');
+    vi.mocked(admin.fetchAgentApplications).mockResolvedValue([]);
 
     const memoryRouter = createMemoryRouter(appRoutes, {
       initialEntries: ['/admin?tab=kyc'],

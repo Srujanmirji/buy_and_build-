@@ -48,7 +48,7 @@ export interface SellerAccountForm {
   // it lives in SellerPage's useState and dies with the tab. If seller drafts
   // ever gain storage (the agent flow's AgentService.saveDraft pattern), strip
   // both fields off the persisted object FIRST, or credentials land on disk in
-  // plaintext. AgentAccountData carries the same warning for the same reason.
+  // plaintext.
   password?: string;
   confirmPassword?: string;
   preferredLanguage: string;
