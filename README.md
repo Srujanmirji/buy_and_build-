@@ -13,7 +13,7 @@ Read these before writing any code. They exist so agents stop asking what the da
 | File                                                                       | What it answers                                             | Status         |
 | -------------------------------------------------------------------------- | ----------------------------------------------------------- | -------------- |
 | **[docs/product/PRD.md](docs/product/PRD.md)**                             | What we're building and — more importantly — what we're not | ✅             |
-| **backend/modules**                                                        | Drizzle data model. Source of truth for database migrations | ✅             |
+| **backend/src/modules**                                                        | Drizzle data model. Source of truth for database migrations | ✅             |
 | **[docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md)** | Folder structure, layer boundaries, where things go         | ✅             |
 | **AGENTS.md**                                                              | Stack, commands, conventions, hard rules                    | ✅             |
 | **[docs/architecture/DECISIONS.md](docs/architecture/DECISIONS.md)**       | Why things are the way they are. Stops "helpful" undoing    | ✅             |
@@ -39,7 +39,7 @@ Change the schema, regenerate, and every mismatch surfaces as a compile error in
 
 ## The gold standard files
 
-- Backend: `backend/modules/estate/listings.service.ts`
+- Backend: `backend/src/modules/estate/listings/listings.service.ts`
 - Frontend: `packages/ui/src/Button.tsx`
 
 Written by hand, deliberately, in exactly the style the rest of the codebase should follow. AGENTS.md points at them. An agent matches one real example far more reliably than twenty lines of written style rules.

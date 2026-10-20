@@ -57,14 +57,14 @@ Everything on the server. Do not rebuild any of it.
 
 | | Status | Where |
 |---|---|---|
-| `driver` role on users | **Done, in production** | `backend/modules/identity/identity.schema.ts` |
-| Order lifecycle `confirmed → dispatched → delivered` | **Done** | `backend/modules/orders/orders.schema.ts` |
-| Job list / dispatch / deliver endpoints | **Done** | `backend/modules/delivery/` |
+| `driver` role on users | **Done, in production** | `backend/src/modules/identity/identity.schema.ts` |
+| Order lifecycle `confirmed → dispatched → delivered` | **Done** | `backend/src/modules/orders/orders.schema.ts` |
+| Job list / dispatch / deliver endpoints | **Done** | `backend/src/modules/delivery/` |
 | Six-digit delivery code, OTP-vs-photo proof | **Done** | `delivery.service.ts` |
 | Customer sees their own code | **Done** | app + web order screen |
 | Phone-OTP sign-in in the app | **Done** | `app/src/app/auth.tsx` |
 | Session carrying the real role | **Done** | `app/src/lib/sessionContext.tsx` |
-| **File storage on the server** | **Done, 2026-09-10** | `backend/modules/storage/` — **do not build a second one** |
+| **File storage on the server** | **Done, 2026-09-10** | `backend/src/platform/storage/` — **do not build a second one** |
 
 ## What does not exist
 
@@ -162,9 +162,9 @@ Reasoning in `docs/architecture/DECISIONS.md`.
 
 ## Scope — what not to do
 
-- **Do not build a second storage module.** `backend/modules/storage/` exists, is
+- **Do not build a second storage module.** `backend/src/platform/storage/` exists, is
   tested, and is the only place in the codebase that knows where bytes live. The
-  seller KYC upload in `backend/modules/seller/` is a working example of the whole
+  seller KYC upload in `backend/src/modules/seller/` is a working example of the whole
   pattern — raw body, allowlist, guarded read. Copy its shape.
 - **Do not touch the delivery backend before Phase 3.** It is built and verified
   against production data. If it looks like it needs changing, raise it first. The

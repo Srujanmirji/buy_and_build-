@@ -8,5 +8,5 @@
     "rootDir": ".",
     "types": ["node"]
   },
-  "include": ["drizzle.config.ts", "modules/**/*.ts", "src/**/*.ts"]
+  "include": ["db/drizzle.config.ts", "src/**/*.ts"]
 }

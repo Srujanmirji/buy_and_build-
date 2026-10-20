@@ -207,14 +207,14 @@ that helper — the codebase already deleted three.
 
 ## Photos — the endpoint is not built, the storage under it is
 
-**The storage module shipped on 2026-09-10.** `backend/modules/storage/` — do not
+**The storage module shipped on 2026-09-10.** `backend/src/platform/storage/` — do not
 build a second one, and read
 [ARCHITECTURE.md](ARCHITECTURE.md#this-is-built--do-not-build-a-second-one) before you
 start. The `deliveries` folder already exists.
 
 **What you are building is the endpoint above it**, and there is a working example of
 exactly this shape in production: the seller KYC document upload in
-`backend/modules/seller/`. Same problem — a private file, uploaded by one person, read
+`backend/src/modules/seller/`. Same problem — a private file, uploaded by one person, read
 by another, guarded on both sides. Copy it.
 
 ### What the client asked for

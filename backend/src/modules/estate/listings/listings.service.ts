@@ -1,0 +1,353 @@
+import type { NotificationsService } from '../../notifications/notifications.service.js';
+import { listingReviewed } from '../../notifications/review-messages.js';
+import type {
+  Listing,
+  ListingSearchResult,
+  PublicListing,
+  ModerateListingRequest,
+  ModerationResult,
+  SetListingAvailabilityRequest,
+  SubmitListingRequest,
+  UpdateListingRequest,
+} from '@buybuild/contracts/types';
+
+import type { AuditRepository } from '../../admin/audit.repository.js';
+import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
+import type { EstateRepository } from './listings.repository.js';
+
+type Repository = Pick<
+  EstateRepository,
+  | 'findPublishedByCode'
+  | 'searchPublished'
+  | 'awardForApprovedListing'
+  | 'create'
+  | 'findAwaitingReview'
+  | 'findOwned'
+  | 'listForUser'
+  | 'setAvailability'
+  | 'updateOwned'
+  | 'listAwaitingReview'
+  | 'listPhotos'
+  | 'setModerationResult'
+>;
+
+type Row = Awaited<ReturnType<EstateRepository['create']>>;
+
+/** Money is a bigint column; the checks and the contract both speak numbers. */
+function numberOrNull(value: bigint | null): number | null {
+  return value === null ? null : Number(value);
+}
+
+function toListing(row: Row): Listing {
+  return {
+    id: row.id,
+    listingCode: row.listingCode,
+    title: row.title,
+    purpose: row.purpose,
+    propertyType: row.propertyType,
+    status: row.status,
+    localityPublic: row.localityPublic,
+    city: row.city,
+    state: row.state,
+    pincode: row.pincode,
+    salePricePaise: row.salePricePaise === null ? null : Number(row.salePricePaise),
+    monthlyRentPaise: row.monthlyRentPaise === null ? null : Number(row.monthlyRentPaise),
+    referralCode: row.referralCode,
+    reviewerFeedback: row.reviewerFeedback,
+    isVerified: row.isVerified,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+export type PublicRow = Awaited<ReturnType<EstateRepository['searchPublished']>>['rows'][number];
+
+/** The poster's standing in a buyer's words. Who they are stays private. */
+const LISTED_BY: Record<PublicRow['relationship'], NonNullable<PublicListing['listedBy']>> = {
+  owner: 'owner',
+  authorized_agent: 'agent',
+  exclusive_agent: 'agent',
+  developer_rep: 'builder',
+};
+
+/** Shared with place pages, so a listing reads the same wherever it is shown. */
+export function toPublicListing(row: PublicRow): PublicListing {
+  return {
+    id: row.id,
+    listingCode: row.listingCode,
+    title: row.title,
+    description: row.description,
+    purpose: row.purpose,
+    propertyType: row.propertyType,
+    localityPublic: row.localityPublic,
+    city: row.city,
+    state: row.state,
+    pincode: row.pincode,
+    bedrooms: row.bedrooms,
+    bathrooms: row.bathrooms,
+    balconies: row.balconies,
+    builtUpAreaSqft: row.builtUpAreaSqft,
+    carpetAreaSqft: row.carpetAreaSqft,
+    plotAreaSqft: row.plotAreaSqft,
+    furnishing: row.furnishing,
+    propertyAgeYears: row.propertyAgeYears,
+    totalFloors: row.totalFloors,
+    propertyFloor: row.propertyFloor,
+    facing: row.facing,
+    parking: row.parking,
+    amenities: row.amenities,
+    salePricePaise: row.salePricePaise === null ? null : Number(row.salePricePaise),
+    monthlyRentPaise: row.monthlyRentPaise === null ? null : Number(row.monthlyRentPaise),
+    maintenancePaise: row.maintenancePaise === null ? null : Number(row.maintenancePaise),
+    securityDepositPaise:
+      row.securityDepositPaise === null ? null : Number(row.securityDepositPaise),
+    isPriceNegotiable: row.isPriceNegotiable,
+    availableFrom: row.availableFrom,
+    possessionStatus: row.possessionStatus as PublicListing['possessionStatus'],
+    listedBy: LISTED_BY[row.relationship],
+    isVerified: row.isVerified,
+    isAvailable: row.status === 'published',
+    coverImageUrl: row.coverImageUrl,
+    publishedAt: row.publishedAt === null ? null : row.publishedAt.toISOString(),
+  };
+}
+
+/**
+ * What a listing must hold together, whether it is being posted or corrected.
+ *
+ * An edit arrives as a patch, so these are checked against the merged result:
+ * sending a carpet area alone must still be refused if it is larger than the
+ * built-up area already stored.
+ */
+interface ListingShape {
+  purpose: 'sale' | 'rent';
+  salePricePaise?: number | null;
+  monthlyRentPaise?: number | null;
+  propertyFloor?: number | null;
+  totalFloors?: number | null;
+  carpetAreaSqft?: number | null;
+  builtUpAreaSqft?: number | null;
+}
+
+function assertCoherent(listing: ListingShape): void {
+  // A sale needs a price and a rental needs a rent; the database enforces this
+  // too, but a 400 here reads better than a constraint violation.
+  if (listing.purpose === 'sale' && listing.salePricePaise == null) {
+    throw new BadRequestError('PRICE_REQUIRED', 'A sale listing needs a sale price');
+  }
+  if (listing.purpose === 'rent' && listing.monthlyRentPaise == null) {
+    throw new BadRequestError('RENT_REQUIRED', 'A rental listing needs a monthly rent');
+  }
+  if (
+    listing.propertyFloor != null &&
+    listing.totalFloors != null &&
+    listing.propertyFloor > listing.totalFloors
+  ) {
+    throw new BadRequestError(
+      'FLOOR_ABOVE_BUILDING',
+      `Floor ${listing.propertyFloor} is above the building's ${listing.totalFloors} floors`,
+    );
+  }
+  if (
+    listing.carpetAreaSqft != null &&
+    listing.builtUpAreaSqft != null &&
+    listing.carpetAreaSqft > listing.builtUpAreaSqft
+  ) {
+    throw new BadRequestError(
+      'CARPET_LARGER_THAN_BUILT_UP',
+      'Carpet area is the floor inside the walls, so it cannot be larger than the built-up area',
+    );
+  }
+}
+
+/** Taken down or archived listings are finished with; nothing more changes. */
+const LOCKED_STATUSES = new Set(['rejected', 'archived']);
+
+export class EstateService {
+  /** Optional recorder — a missing log must never block a moderation call. */
+  constructor(
+    private readonly repository: Repository,
+    private readonly audit?: Pick<AuditRepository, 'record'>,
+    /** Optional so existing tests construct the service unchanged. */
+    private readonly notifications?: Pick<NotificationsService, 'record'>,
+  ) {}
+
+  async submit(input: SubmitListingRequest, userId: string): Promise<Listing> {
+    assertCoherent(input);
+
+    return toListing(await this.repository.create({ ...input, postedByUserId: userId }));
+  }
+
+  /** The public marketplace browse. No session, no seller details. */
+  async search(
+    filters: Parameters<EstateRepository['searchPublished']>[0],
+  ): Promise<ListingSearchResult> {
+    const { rows, total } = await this.repository.searchPublished(filters);
+    return { items: rows.map(toPublicListing), total };
+  }
+
+  /** One published listing for the public detail page. */
+  async findPublic(listingCode: string): Promise<PublicListing> {
+    const row = await this.repository.findPublishedByCode(listingCode);
+    if (!row) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
+    return { ...toPublicListing(row), photos: await this.repository.listPhotos(row.id) };
+  }
+
+  /**
+   * The poster's own correction.
+   *
+   * Refusing with 404 rather than 403 when the listing belongs to somebody
+   * else: a 403 would confirm that a listing with that id exists.
+   */
+  async update(
+    listingId: string,
+    userId: string,
+    patch: UpdateListingRequest,
+  ): Promise<Listing> {
+    const current = await this.mine(listingId, userId);
+
+    assertCoherent({
+      purpose: current.purpose,
+      salePricePaise: patch.salePricePaise ?? numberOrNull(current.salePricePaise),
+      monthlyRentPaise: patch.monthlyRentPaise ?? numberOrNull(current.monthlyRentPaise),
+      propertyFloor: patch.propertyFloor ?? current.propertyFloor,
+      totalFloors: patch.totalFloors ?? current.totalFloors,
+      carpetAreaSqft: patch.carpetAreaSqft ?? current.carpetAreaSqft,
+      builtUpAreaSqft: patch.builtUpAreaSqft ?? current.builtUpAreaSqft,
+    });
+
+    const updated = await this.repository.updateOwned(listingId, userId, patch);
+    if (!updated) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
+
+    return toListing(updated);
+  }
+
+  /**
+   * Sold, rented, or back on the market.
+   *
+   * Marking a listing unavailable takes it out of search at once. Its own page
+   * stays up and says so — see EstateRepository.findPublishedByCode.
+   */
+  async setAvailability(
+    listingId: string,
+    userId: string,
+    body: SetListingAvailabilityRequest,
+  ): Promise<Listing> {
+    await this.mine(listingId, userId);
+
+    const updated = await this.repository.setAvailability(listingId, userId, body.isAvailable);
+    if (!updated) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
+
+    return toListing(updated);
+  }
+
+  /** The caller's own listing, if it is theirs and still open to changes. */
+  private async mine(listingId: string, userId: string) {
+    const listing = await this.repository.findOwned(listingId, userId);
+
+    if (!listing) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
+
+    if (LOCKED_STATUSES.has(listing.status)) {
+      throw new BadRequestError(
+        'LISTING_CLOSED',
+        listing.status === 'rejected'
+          ? 'This listing was taken down. Post it again once the reason is fixed.'
+          : 'This listing is archived.',
+      );
+    }
+
+    return listing;
+  }
+
+  async listMine(userId: string): Promise<Listing[]> {
+    return (await this.repository.listForUser(userId)).map(toListing);
+  }
+
+  /** Live listings nobody has checked yet. Nothing here is hidden from users. */
+  async moderationQueue(): Promise<Listing[]> {
+    return (await this.repository.listAwaitingReview()).map(toListing);
+  }
+
+  /**
+   * Reviews a listing that is already live.
+   *
+   * Keeping it pays the referring agent; taking it down pays nobody. The award
+   * deliberately does not fire when the listing is posted, because posting is
+   * something an agent can cause at will — a payout on submission is a payout
+   * for junk. Review is the cheapest checkpoint that cannot be farmed.
+   *
+   * A refused award never changes the listing's fate: it stays up, and the
+   * reason is reported so an admin can see why nobody was paid.
+   */
+  async moderate(
+    listingId: string,
+    body: ModerateListingRequest,
+    adminUserId: string,
+  ): Promise<ModerationResult> {
+    if (body.decision === 'reject' && !body.reviewerFeedback?.trim()) {
+      throw new BadRequestError(
+        'FEEDBACK_REQUIRED',
+        'Taking a listing down needs a customer-safe explanation',
+      );
+    }
+
+    const pending = await this.repository.findAwaitingReview(listingId);
+
+    if (!pending) {
+      throw new NotFoundError(
+        'LISTING_NOT_PENDING',
+        'No listing awaiting review with that id',
+      );
+    }
+
+    const outcome = body.decision === 'approve' ? 'published' : 'rejected';
+    const notifications = this.notifications;
+    const updated = await this.repository.setModerationResult(
+      listingId,
+      outcome,
+      adminUserId,
+      body.reviewerFeedback,
+      notifications &&
+        (async (tx, reviewed) => {
+          await notifications.record(tx, listingReviewed(outcome, reviewed));
+        }),
+    );
+
+    if (!updated) {
+      throw new NotFoundError('LISTING_NOT_PENDING', 'That listing was already reviewed');
+    }
+
+    const award =
+      body.decision === 'approve'
+        ? await this.repository.awardForApprovedListing(
+            listingId,
+            pending.referralCode,
+            pending.postedByUserId,
+          )
+        : ({ paid: false as const, reason: undefined });
+
+    // Recorded with the award outcome, because that is the money part: keeping
+    // a listing can pay an agent ₹400, and "who approved this" is the first
+    // question asked when one is disputed.
+    await this.audit?.record({
+      action: `listing.${body.decision === 'approve' ? 'kept' : 'taken_down'}`,
+      actorUserId: adminUserId,
+      detail: {
+        listingCode: updated.listingCode,
+        referralCode: updated.referralCode,
+        award,
+        reviewerFeedback: body.reviewerFeedback,
+      },
+      subjectType: 'listing',
+      subjectId: updated.listingCode,
+    });
+
+    return {
+      listing: toListing(updated),
+      // `reason` is omitted rather than nulled when paid: the contract makes it
+      // optional, and a present-but-null reason reads like a missing answer.
+      award: award.paid
+        ? { paid: true, points: award.points, agentCode: award.agentCode }
+        : { paid: false, points: null, agentCode: null, ...(award.reason ? { reason: award.reason } : {}) },
+    };
+  }
+}

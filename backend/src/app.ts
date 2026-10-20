@@ -5,8 +5,8 @@ import type { HealthResponse } from '@buybuild/contracts/types';
 import express, { type Express, type Router } from 'express';
 import type { Logger } from 'pino';
 
-import { NotFoundError } from './http/app-error.js';
-import { createErrorHandler } from './http/error.middleware.js';
+import { NotFoundError } from './platform/http/app-error.js';
+import { createErrorHandler } from './platform/http/error.middleware.js';
 
 const MAX_REQUEST_ID_LENGTH = 128;
 

@@ -338,4 +338,4 @@ Worth a test each:
 - A non-driver hitting `/driver` is refused
 
 Do not test that the server enforces roles by mocking the client. That is
-`backend/modules/delivery/delivery.test.ts`, and it already covers it.
+`backend/src/modules/delivery/delivery.test.ts`, and it already covers it.
