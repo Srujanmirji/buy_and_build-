@@ -168,9 +168,22 @@ describe('Real Estate Agent Onboarding Journey', () => {
     expect(aadhaar.value).toBe('2345 6789 0123');
   });
 
-  it('will not move past identity until both scans are on the server', async () => {
+  const scan = (kind: string) => ({
+    id: `00000000-0000-4000-8000-00000000000${kind === 'pan' ? 2 : 1}`,
+    kind,
+    contentType: 'application/pdf',
+    sizeBytes: 1000,
+    originalName: `${kind}.pdf`,
+    uploadedAt: '2026-10-20T10:00:00.000Z',
+  });
+
+  it.each([
+    ['no scans', [], /Upload your Aadhaar card and PAN card/i],
+    ['only the Aadhaar scan', [scan('aadhaar')], /Upload your PAN card to continue/i],
+    ['only the PAN scan', [scan('pan')], /Upload your Aadhaar card to continue/i],
+  ])('will not move past identity with %s on the server', async (_label, documents, message) => {
     signIn();
-    respondWith({ '/v1/agent-applications/mine': { referenceNumber: 'BNB-AGENT-2026-100001', status: 'draft', agentType: 'independent_agent', primaryCity: null, submittedAt: null, reviewerFeedback: null }, '/v1/agent-applications/documents': [] });
+    respondWith({ '/v1/agent-applications/mine': { referenceNumber: 'BNB-AGENT-2026-100001', status: 'draft', agentType: 'independent_agent', primaryCity: null, submittedAt: null, reviewerFeedback: null }, '/v1/agent-applications/documents': documents });
 
     render(
       <MemoryRouter initialEntries={['/agent/onboarding/details']}>
@@ -186,7 +199,7 @@ describe('Real Estate Agent Onboarding Journey', () => {
     fireEvent.change(screen.getByLabelText(/^PAN$/i), { target: { value: 'ABCDE1234F' } });
     fireEvent.click(screen.getByRole('button', { name: /Review application/i }));
 
-    expect(await screen.findByText(/Upload your Aadhaar card and PAN card/i)).toBeInTheDocument();
+    expect(await screen.findByText(message)).toBeInTheDocument();
     expect(screen.queryByTestId('step-review')).not.toBeInTheDocument();
   });
 
