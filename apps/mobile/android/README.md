@@ -13,7 +13,7 @@ is native build output that Expo generates from `../app.json` — see
 - Store listing copy and screenshots
 - Release notes per version
 - Any Gradle change that a config plugin genuinely cannot express, written
-  down in [DECISIONS.md](../../docs/architecture/DECISIONS.md) with the reason
+  down in [DECISIONS.md](../../../docs/architecture/DECISIONS.md) with the reason
 
 ## What does not
 

@@ -40,7 +40,7 @@ const brandFor = (r) => {
 // the default and needs confirming — see the open GST item in docs/product/TASKS.md.
 const gstFor = (r) => (r.category === 'cement' ? 2800 : 1800);
 
-const url = fs.readFileSync('backend/.env', 'utf8').match(/DATABASE_URL=(.*)/)[1].trim();
+const url = fs.readFileSync('apps/api/.env', 'utf8').match(/DATABASE_URL=(.*)/)[1].trim();
 const client = new Client({ connectionString: url });
 await client.connect();
 await client.query('BEGIN');

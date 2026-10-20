@@ -1,12 +1,12 @@
 # backend
 
-Build order is set in [AGENTS.md](../AGENTS.md): Drizzle schemas and migrations →
-`openapi.yaml` → `packages/contracts` → api.
+Build order is set in [AGENTS.md](../../AGENTS.md): Drizzle schemas and migrations →
+`packages/contracts/openapi.yaml` → `packages/contracts` → api.
 
 | Step                 | State                                                           |
 | -------------------- | --------------------------------------------------------------- |
 | Drizzle schema       | **Done** — first slice: identity, geo, estate, trades, referral |
-| `openapi.yaml`       | **Done** — first authentication slice                           |
+| `packages/contracts/openapi.yaml`       | **Done** — first authentication slice                           |
 | `packages/contracts` | **Done** — generated TypeScript types and Zod schemas           |
 | api                  | **In progress** — Express and Drizzle schemas complete          |
 
@@ -20,7 +20,7 @@ pnpm gen:contracts
 ```
 
 The generated files live in `packages/contracts/generated`. Never edit them
-directly; change `openapi.yaml` and regenerate instead.
+directly; change `packages/contracts/openapi.yaml` and regenerate instead.
 
 ## Running database migrations
 
@@ -28,7 +28,7 @@ directly; change `openapi.yaml` and regenerate instead.
 pnpm db:migrate
 ```
 
-The command reads `backend/.env`, prefers `DATABASE_PUBLIC_URL` when running
+The command reads `apps/api/.env`, prefers `DATABASE_PUBLIC_URL` when running
 locally, and otherwise uses `DATABASE_URL`.
 
 ## Testing it

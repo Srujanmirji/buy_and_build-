@@ -1,6 +1,6 @@
 # Buy & Build — Roadmap & Tasks
 
-Backend detail lives in [backend/TASKS-backend.md](../../backend/TASKS-backend.md).
+Backend detail lives in [apps/api/TASKS-backend.md](../../apps/api/TASKS-backend.md).
 This file is the working order of play.
 
 **Legend:** `[x]` done · `[~]` part-done, with what is missing named · `[ ]` not started.
@@ -76,7 +76,7 @@ products, a seller only picks one, states his stock and sets his price. See
 [DECISIONS.md](../architecture/DECISIONS.md), both 2026-09-06 entries, for the full model and
 what it supersedes.
 
-The numbered work is [backend/TASKS-backend.md § 11](../../backend/TASKS-backend.md).
+The numbered work is [apps/api/TASKS-backend.md § 11](../../apps/api/TASKS-backend.md).
 What is needed from the client before any of it shows a buyer anything:
 
 - [ ] **The first sellers** — names, GSTINs, and the pincodes each one serves.
@@ -123,7 +123,7 @@ are first on this page for that reason.
       `@buybuild.in`, while the app is `in.buynbuild.app` and the brand is
       written "Buy N Build". If the domain is wrong then support@, grievance@
       and seller-support@ all go nowhere. All four now live in
-      `frontend/src/shared/lib/contact-details.ts` — one edit once the answer is known.
+      `apps/web/src/shared/lib/contact-details.ts` — one edit once the answer is known.
 - [ ] **One brand name.** "Buy N Build" appears 95 times and "Buy & Build" 19.
       Pick one.
 - [ ] **Subscription pricing** — needed to check the referral economics stand up

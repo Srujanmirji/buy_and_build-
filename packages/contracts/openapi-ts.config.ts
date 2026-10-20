@@ -4,7 +4,7 @@ export default defineConfig({
   input: './openapi.yaml',
   output: {
     entryFile: false,
-    path: './packages/contracts/generated',
+    path: './generated',
   },
   plugins: [
     '@hey-api/typescript',

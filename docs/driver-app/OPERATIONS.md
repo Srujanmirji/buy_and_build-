@@ -83,13 +83,13 @@ GET /v1/admin/deliveries?driverId=&from=&to=
 ```
 
 Admin only, same guard as every other admin route. Add it to
-`backend/src/modules/admin/` — a query on `orders` left-joined to `identity.users` for the
+`apps/api/src/modules/admin/` — a query on `orders` left-joined to `identity.users` for the
 driver name and `identity.sellers` for the collection point.
 
 `admin.repository.ts` already reads `orders` for the revenue tiles
 (`admin.repository.ts:78`), so the join pattern is there to copy.
 
-**Document it in `openapi.yaml` and run `pnpm gen:contracts`** before writing any
+**Document it in `packages/contracts/openapi.yaml` and run `pnpm gen:contracts`** before writing any
 frontend code. Types are generated in this repo, never hand-written.
 
 Paginate it. An unbounded query over every order the platform has ever taken is a
@@ -97,7 +97,7 @@ problem that arrives quietly, months later.
 
 ### Frontend — one view
 
-`frontend/src/features/admin/components/DeliveriesView.tsx`, registered as a tab in the
+`apps/web/src/features/admin/components/DeliveriesView.tsx`, registered as a tab in the
 admin console next to the others. Follow `SellersView.tsx` or `LedgerView.tsx` for the
 table, filter and empty-state conventions — do not invent a new table style.
 

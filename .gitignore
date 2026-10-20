@@ -11,15 +11,15 @@ dist
 .claude/settings.local.json
 
 # India Post reference dataset — 23MB, re-downloadable, imported into Postgres once
-backend/scripts/india_post_offices.csv
+apps/api/scripts/india_post_offices.csv
 
-# Expo build output and generated native projects (see app/ARCHITECTURE.md)
-app/.expo/
-app/dist/
-app/android/*
-!app/android/README.md
-app/ios/*
-!app/ios/README.md
+# Expo build output and generated native projects (see apps/mobile/ARCHITECTURE.md)
+apps/mobile/.expo/
+apps/mobile/dist/
+apps/mobile/android/*
+!apps/mobile/android/README.md
+apps/mobile/ios/*
+!apps/mobile/ios/README.md
 
 # graphify knowledge graph — rebuildable from the repo with /graphify .
 graphify-out/
@@ -31,12 +31,12 @@ docs/research/*.xlsx
 .storage/
 
 # React Router framework mode
-frontend/.react-router/
-frontend/build/
-frontend/.vercel/
+apps/web/.react-router/
+apps/web/build/
+apps/web/.vercel/
 
 # Local database backups — never committed
-backend/.backups/
+apps/api/.backups/
 
 # TypeScript incremental build state
 *.tsbuildinfo

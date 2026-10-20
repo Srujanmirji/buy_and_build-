@@ -7,7 +7,7 @@
  * de-duplicated mapping is stored: everything downstream wants
  * "pincode -> district, state, coordinates", not a row per branch office.
  *
- * Notes that cost time if ignored (see backend/README.md):
+ * Notes that cost time if ignored (see apps/api/README.md):
  *   - pincode stays TEXT. Excel and friends strip leading zeros.
  *   - latitude/longitude use the literal string 'NA' for missing, not empty.
  *   - `delivery` marks the offices that receive no deliveries at all, which is
@@ -30,7 +30,7 @@ if (!existsSync(csvPath)) {
 
 const url = process.env.DATABASE_URL;
 if (!url) {
-  console.error('DATABASE_URL is not set. See backend/.env.example.');
+  console.error('DATABASE_URL is not set. See apps/api/.env.example.');
   process.exit(1);
 }
 

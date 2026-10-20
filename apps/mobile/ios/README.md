@@ -1,7 +1,7 @@
 # iOS
 
 **Not started, on purpose.** Android ships first — see
-[DECISIONS.md](../../docs/architecture/DECISIONS.md).
+[DECISIONS.md](../../../docs/architecture/DECISIONS.md).
 
 This folder exists so the iOS-specific facts are written down before they are
 needed, not discovered during a submission.

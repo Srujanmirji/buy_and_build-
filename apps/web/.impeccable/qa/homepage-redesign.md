@@ -4,7 +4,7 @@ Approved direction: 16 October 2026. White and mist surfaces, navy type, restrai
 
 ## Implemented
 
-- Supplied golden-hour architecture image copied to `frontend/public/hero-architecture.png` without visual changes; current logo retained.
+- Supplied golden-hour architecture image copied to `apps/web/public/hero-architecture.png` without visual changes; current logo retained.
 - Responsive header, mobile menu, URL-backed search and correct property/material/service query parameters.
 - Marketplace category doors, 3-column property listings and 4-column product/provider grids.
 - Independent loading, empty, error/retry and populated states, explicit missing-photo treatment, working shared cart and minimum order quantities.

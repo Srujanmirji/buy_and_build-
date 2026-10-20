@@ -31,7 +31,7 @@ pnpm --filter @buybuild/app android      # run on a device or emulator
 pnpm --filter @buybuild/app typecheck
 pnpm --filter @buybuild/app lint
 pnpm --filter @buybuild/app test
-pnpm gen:contracts                       # after any openapi.yaml change
+pnpm gen:contracts                       # after any packages/contracts/openapi.yaml change
 ```
 
 The backend must be running and reachable. On a physical Android device
