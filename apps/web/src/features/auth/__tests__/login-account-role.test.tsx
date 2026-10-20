@@ -54,3 +54,12 @@ describe('the role sign-in hands onward', () => {
     },
   );
 });
+
+test('the customer sign-in points agents and promoters to their own login', () => {
+  render(<LoginForm onLoginSuccess={vi.fn()} />);
+
+  expect(screen.getByRole('link', { name: /login as agent \/ promoter/i })).toHaveAttribute(
+    'href',
+    '/agent/login',
+  );
+});
