@@ -89,13 +89,6 @@ export function AdminOverview({ onNavigateTab }: AdminOverviewProps) {
             Real-time platform metrics and pending action queue.
           </p>
         </div>
-
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 shadow-sm">
-            <MarketplaceIcon name="calendar" className="h-4 w-4" />
-            <span>Last 30 Days</span>
-          </div>
-        </div>
       </div>
 
       {loadError && (
