@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { AdminLedger } from '@buybuild/contracts/types';
 import { fetchAdminLedger } from '../admin.api';
 import { formatINR } from '../../../lib/formatters';
+import { type MarketplaceIconName, MarketplaceIcon } from '../../home/components/MarketplaceIcon';
 
 /**
  * What the platform has actually collected.
@@ -73,14 +74,14 @@ export function LedgerView() {
               label="Collected this month"
               value={formatINR(ledger.collectedThisMonthPaise)}
               note={`${formatINR(ledger.collectedPaise)} all time, across ${ledger.paidOrderCount} paid ${ledger.paidOrderCount === 1 ? 'order' : 'orders'}`}
-              icon="💵"
+              icon="rupee"
               tone="emerald"
             />
             <Metric
               label="Placed but not paid"
               value={formatINR(ledger.awaitingPaymentPaise)}
               note={`${ledger.unpaidOrderCount} ${ledger.unpaidOrderCount === 1 ? 'order' : 'orders'} — not revenue`}
-              icon="⏳"
+              icon="clock"
               tone="amber"
             />
             <Metric
@@ -91,7 +92,7 @@ export function LedgerView() {
                   ? 'The offer is shown, but membership cannot be bought yet'
                   : 'Membership is switched off'
               }
-              icon="👑"
+              icon="crown"
               tone="slate"
             />
           </div>
@@ -171,7 +172,7 @@ function Metric({
   label: string;
   value: string;
   note: string;
-  icon: string;
+  icon: MarketplaceIconName;
   tone: 'emerald' | 'amber' | 'slate';
 }) {
   const iconTone = {
@@ -190,9 +191,9 @@ function Metric({
         <p className="text-xs font-semibold text-slate-500">{note}</p>
       </div>
       <div
-        className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0 ${iconTone}`}
+        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${iconTone}`}
       >
-        {icon}
+        <MarketplaceIcon name={icon} className="h-5 w-5" />
       </div>
     </div>
   );

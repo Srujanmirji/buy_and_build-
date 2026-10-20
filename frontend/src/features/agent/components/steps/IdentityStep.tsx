@@ -4,6 +4,7 @@ import { Button } from '@buybuild/ui/Button';
 import type { AgentIdentityData, DocumentUploadMeta } from '../../types';
 import { PrivacyBadge } from '../common/PrivacyBadge';
 import { DocumentUploadCard } from '../common/DocumentUploadCard';
+import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
 
 interface IdentityStepProps {
   initialData: AgentIdentityData;
@@ -53,11 +54,10 @@ export const IdentityStep: React.FC<IdentityStepProps> = ({
 
       {error && (
         <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold rounded-xl">
-          ⚠️ {error}
+          <MarketplaceIcon name="alert" className="inline h-3.5 w-3.5 align-text-bottom" /> {error}
         </div>
       )}
 
-      {/* Masked Aadhaar & PAN input cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 bg-slate-50 p-5 rounded-2xl border border-slate-200">
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
@@ -98,7 +98,6 @@ export const IdentityStep: React.FC<IdentityStepProps> = ({
         </div>
       </div>
 
-      {/* Document Upload Grid */}
       <div className="space-y-6 pt-2">
         <h3 className="font-heading font-bold text-base text-slate-900">Required KYC Documents</h3>
 

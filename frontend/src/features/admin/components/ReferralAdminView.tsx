@@ -106,7 +106,6 @@ export function ReferralAdminView() {
         </div>
       )}
 
-      {/* Programme settings */}
       <section className="bg-white rounded-2xl border border-slate-200 p-6">
         <h2 className="font-heading font-black text-lg text-slate-900">Programme settings</h2>
 
@@ -169,7 +168,6 @@ export function ReferralAdminView() {
         </div>
       </section>
 
-      {/* Pending payouts */}
       <section className="bg-white rounded-2xl border border-slate-200 p-6">
         <h2 className="font-heading font-black text-lg text-slate-900">
           Pending payouts{' '}
@@ -225,7 +223,6 @@ export function ReferralAdminView() {
         )}
       </section>
 
-      {/* Agents */}
       <section className="bg-white rounded-2xl border border-slate-200 p-6">
         <h2 className="font-heading font-black text-lg text-slate-900">Referring agents</h2>
 

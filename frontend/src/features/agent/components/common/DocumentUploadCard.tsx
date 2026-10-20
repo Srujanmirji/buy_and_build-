@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { DocumentUploadMeta } from '../../types';
 import { AgentService } from '../../agentService';
+import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
 
 interface DocumentUploadCardProps {
   label: string;
@@ -68,8 +69,8 @@ export const DocumentUploadCard: React.FC<DocumentUploadCardProps> = ({
     return (
       <div className="p-4 rounded-xl border border-emerald-300 bg-emerald-50/50 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-lg">
-            📄
+          <div className="w-10 h-10 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold">
+            <MarketplaceIcon name="file" className="h-5 w-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -122,7 +123,7 @@ export const DocumentUploadCard: React.FC<DocumentUploadCardProps> = ({
             : 'border-slate-300 bg-slate-50/50 hover:bg-white hover:border-amber-400'
         }`}
       >
-        <div className="text-2xl">📤</div>
+        <MarketplaceIcon name="upload" className="h-7 w-7 shrink-0 mx-auto" />
         <div>
           <p className="text-xs font-bold text-slate-800">
             Drag &amp; Drop document here, or{' '}
@@ -135,7 +136,12 @@ export const DocumentUploadCard: React.FC<DocumentUploadCardProps> = ({
         </div>
       </div>
 
-      {errorMessage && <p className="text-[11px] font-bold text-rose-600">⚠️ {errorMessage}</p>}
+      {errorMessage && (
+        <p className="text-[11px] font-bold text-rose-600">
+          <MarketplaceIcon name="alert" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+          {errorMessage}
+        </p>
+      )}
     </div>
   );
 };

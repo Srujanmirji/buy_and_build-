@@ -4,6 +4,7 @@ import type { Place, PlaceSuggestion } from '@buybuild/contracts/types';
 import { getStoredPlace, setStoredPlace } from '../lib/locationStore';
 import { detectMyPlace, suggestPlaces } from '../lib/geo.api';
 import { Button } from '@buybuild/ui/Button';
+import { MarketplaceIcon } from '../features/home/components/MarketplaceIcon';
 
 interface LocationPickerModalProps {
   isOpen: boolean;
@@ -117,7 +118,7 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
     setStatusMessage('Asking your browser where you are…');
     try {
       const place = await detectMyPlace();
-      setStatusMessage(`📍 ${place.district}, ${place.state} — ${place.pincode}`);
+      setStatusMessage(`${place.district}, ${place.state} — ${place.pincode}`);
       handleSelect(place);
     } catch (error) {
       setStatusMessage(
@@ -158,10 +159,9 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
           aria-modal="true"
           aria-labelledby="location-modal-title"
         >
-          {/* Modal Header */}
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
-              <span className="text-xl">📍</span>
+              <MarketplaceIcon name="pin" className="h-5 w-5 shrink-0" />
               <div>
                 <h2
                   id="location-modal-title"
@@ -180,11 +180,10 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
               aria-label="Close location modal"
               className="text-slate-400 hover:text-slate-700 text-lg font-bold p-1 rounded-lg hover:bg-slate-100 transition-colors"
             >
-              ✕
+              <MarketplaceIcon name="close" className="h-5 w-5" />
             </button>
           </div>
 
-          {/* Detect My Location Primary Action Button */}
           <div className="space-y-2">
             <Button
               type="button"
@@ -200,7 +199,7 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
                 </>
               ) : (
                 <>
-                  <span className="text-base">🎯</span>
+                  <MarketplaceIcon name="locate" className="h-4 w-4 shrink-0" />
                   <span>Detect My Location (GPS)</span>
                 </>
               )}
@@ -213,11 +212,8 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
             )}
           </div>
 
-          {/* City Search Bar */}
           <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
-              🔍
-            </span>
+            <MarketplaceIcon name="search" className="h-3.5 w-3.5 shrink-0 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={searchQuery}
@@ -227,7 +223,6 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
             />
           </div>
 
-          {/* Popular Cities List */}
           <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
             <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider block px-1">
               {searchQuery.trim().length >= MIN_QUERY_LENGTH ? 'Matching places' : 'Your location'}
@@ -255,9 +250,10 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
                       }`}
                     >
                       <div className="flex items-center gap-3">
-                        <span className="text-lg" aria-hidden="true">
-                          {isSelected ? '📍' : '🏢'}
-                        </span>
+                        <MarketplaceIcon
+                          name={isSelected ? 'pin' : 'building'}
+                          className="h-5 w-5 shrink-0 text-slate-600"
+                        />
                         <div>
                           <span className="text-xs font-extrabold text-slate-900 block">
                             {place.district}
@@ -278,7 +274,7 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
 
               {!isSearching && searchQuery.trim().length < MIN_QUERY_LENGTH && (
                 <div className="w-full p-3 rounded-xl border border-amber-500 bg-amber-50/60 flex items-center gap-3">
-                  <span className="text-lg" aria-hidden="true">📍</span>
+                  <MarketplaceIcon name="pin" className="h-5 w-5 shrink-0 text-amber-700" />
                   <div>
                     <span className="text-xs font-extrabold text-slate-900 block">
                       {currentPlace.district}
@@ -313,7 +309,6 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
             </div>
           </div>
 
-          {/* Footer info */}
           <div className="pt-2 border-t border-slate-100 text-center">
             <p className="text-[11px] text-slate-400 font-medium">
               Location choice updates material delivery zones &amp; local service availability.

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { normaliseCode } from '../../../lib/formatters';
 import { checkReferralCode } from '../referral.api';
+import { MarketplaceIcon } from '../../home/components/MarketplaceIcon';
 
 interface ReferralCodeInputProps {
   value: string;
@@ -101,7 +102,8 @@ export function ReferralCodeInput({ value, onChange, ownAgentCode }: ReferralCod
 
       {check.kind === 'valid' && (
         <p role="status" className="text-xs font-bold text-emerald-700">
-          ✓ Referred by {check.agentName}
+          <MarketplaceIcon name="check" className="inline h-3.5 w-3.5 align-text-bottom" /> Referred
+          by {check.agentName}
         </p>
       )}
 

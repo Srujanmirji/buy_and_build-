@@ -12,6 +12,7 @@ import { PrivacyBadge } from '../components/common/PrivacyBadge';
 import { DocumentUploadCard } from '../components/common/DocumentUploadCard';
 import { ReferralCodeInput } from '../../referral/components/ReferralCodeInput';
 import { DEMO_AGENT_CODE } from '../../referral/referralFixtures';
+import { MarketplaceIcon } from '../../home/components/MarketplaceIcon';
 
 const STEPS = [
   { id: 1, name: 'Purpose & Type' },
@@ -162,7 +163,6 @@ export function AgentPropertyFormPage() {
       showAddPropertyButton={false}
     >
       <div className="space-y-6" data-testid="agent-property-form">
-        {/* Step Progress Header */}
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -174,11 +174,11 @@ export function AgentPropertyFormPage() {
               </span>
             </div>
             <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1">
-              {isSaving ? '⏳' : '💾'} {saveStatus}
+              <MarketplaceIcon name={isSaving ? 'clock' : 'save'} className="h-3.5 w-3.5" />{' '}
+              {saveStatus}
             </span>
           </div>
 
-          {/* Progress Bar */}
           <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
             <div
               className="bg-amber-500 h-full transition-all duration-300 rounded-full"
@@ -189,11 +189,10 @@ export function AgentPropertyFormPage() {
 
         {error && (
           <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold rounded-xl">
-            ⚠️ {error}
+            <MarketplaceIcon name="alert" className="inline h-3.5 w-3.5 align-text-bottom" /> {error}
           </div>
         )}
 
-        {/* Step 1: Listing Purpose & Property Type */}
         {currentStep === 1 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
             <h3 className="font-heading font-black text-lg text-slate-900">
@@ -215,7 +214,7 @@ export function AgentPropertyFormPage() {
                     onChange={() => handleAutoSave({ ...listing, purpose: 'sale' })}
                     className="mr-2 accent-amber-500"
                   />
-                  🏷️ For Sale
+                  <MarketplaceIcon name="tag" className="inline h-3.5 w-3.5 align-text-bottom" /> For Sale
                 </label>
                 <label
                   className={`flex-1 p-4 rounded-xl border-2 cursor-pointer transition-all ${listing.purpose === 'rent' ? 'border-amber-500 bg-amber-50/50 font-black text-slate-950' : 'border-slate-200'}`}
@@ -227,7 +226,7 @@ export function AgentPropertyFormPage() {
                     onChange={() => handleAutoSave({ ...listing, purpose: 'rent' })}
                     className="mr-2 accent-amber-500"
                   />
-                  🔑 For Rent
+                  <MarketplaceIcon name="key" className="inline h-3.5 w-3.5 align-text-bottom" /> For Rent
                 </label>
               </div>
             </div>
@@ -263,7 +262,6 @@ export function AgentPropertyFormPage() {
           </div>
         )}
 
-        {/* Step 2: Basic Details */}
         {currentStep === 2 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
             <h3 className="font-heading font-black text-lg text-slate-900">
@@ -317,7 +315,6 @@ export function AgentPropertyFormPage() {
           </div>
         )}
 
-        {/* Step 3: Location */}
         {currentStep === 3 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
             <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
@@ -398,7 +395,6 @@ export function AgentPropertyFormPage() {
           </div>
         )}
 
-        {/* Step 4: Specifications */}
         {currentStep === 4 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
             <h3 className="font-heading font-black text-lg text-slate-900">
@@ -532,7 +528,6 @@ export function AgentPropertyFormPage() {
           </div>
         )}
 
-        {/* Step 5: Amenities */}
         {currentStep === 5 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
             <h3 className="font-heading font-black text-lg text-slate-900">
@@ -546,13 +541,17 @@ export function AgentPropertyFormPage() {
                     key={amenity}
                     type="button"
                     onClick={() => toggleAmenity(amenity)}
+                    aria-pressed={isSelected}
                     className={`p-3 rounded-xl border text-xs font-bold text-left transition-all cursor-pointer ${
                       isSelected
                         ? 'border-amber-500 bg-amber-50 text-slate-950 font-black'
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    {isSelected ? '✓ ' : '+ '}
+                    <MarketplaceIcon
+                      name={isSelected ? 'check' : 'plus'}
+                      className="mr-1 inline h-3.5 w-3.5 align-text-bottom"
+                    />
                     {amenity}
                   </button>
                 );
@@ -561,7 +560,6 @@ export function AgentPropertyFormPage() {
           </div>
         )}
 
-        {/* Step 6: Price and Rent */}
         {currentStep === 6 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
             <h3 className="font-heading font-black text-lg text-slate-900">
@@ -706,7 +704,6 @@ export function AgentPropertyFormPage() {
           </div>
         )}
 
-        {/* Step 7: Photos & Media */}
         {currentStep === 7 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
             <h3 className="font-heading font-black text-lg text-slate-900">
@@ -762,7 +759,6 @@ export function AgentPropertyFormPage() {
           </div>
         )}
 
-        {/* Step 8: Ownership or Authorization */}
         {currentStep === 8 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
             <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
@@ -800,7 +796,6 @@ export function AgentPropertyFormPage() {
           </div>
         )}
 
-        {/* Step 9: Contact Preferences */}
         {currentStep === 9 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
             <h3 className="font-heading font-black text-lg text-slate-900">
@@ -808,7 +803,7 @@ export function AgentPropertyFormPage() {
             </h3>
 
             <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs font-medium text-amber-950">
-              🔒 Contact Gating: Buyers can only request Phone Reveals or send direct Messages.
+              <MarketplaceIcon name="lock" className="inline h-3.5 w-3.5 align-text-bottom" /> Contact Gating: Buyers can only request Phone Reveals or send direct Messages.
             </div>
 
             <label className="flex items-center gap-3 cursor-pointer">
@@ -833,7 +828,6 @@ export function AgentPropertyFormPage() {
           </div>
         )}
 
-        {/* Step 10: Review & Submit */}
         {currentStep === 10 && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-6">
             <h3 className="font-heading font-black text-lg text-slate-900">
@@ -870,7 +864,7 @@ export function AgentPropertyFormPage() {
                 onClick={() => navigate(`/agent/listings/${listing.id}/preview`)}
                 className="text-xs font-bold"
               >
-                👁️ Full Listing Preview
+                <MarketplaceIcon name="eye" className="inline h-3.5 w-3.5 align-text-bottom" /> Full Listing Preview
               </Button>
               <Button
                 variant="primary"
@@ -885,7 +879,6 @@ export function AgentPropertyFormPage() {
           </div>
         )}
 
-        {/* Navigation Buttons Strip */}
         <div className="flex items-center justify-between pt-4 border-t border-slate-200">
           <Button
             type="button"

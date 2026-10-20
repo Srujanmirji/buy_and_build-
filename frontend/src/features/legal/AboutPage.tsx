@@ -2,10 +2,11 @@ import { useEffect } from 'react';
 import { Link } from 'react-router';
 import { Card } from '@buybuild/ui/Card';
 import { Button } from '@buybuild/ui/Button';
+import { type MarketplaceIconName, MarketplaceIcon } from '../home/components/MarketplaceIcon';
 
 interface Pillar {
   id: string;
-  icon: string;
+  icon: MarketplaceIconName;
   title: string;
   description: string;
   to: string;
@@ -15,7 +16,7 @@ interface Pillar {
 const PILLARS: Pillar[] = [
   {
     id: 'properties',
-    icon: '🏘️',
+    icon: 'home',
     title: 'Property',
     description:
       'Homes, plots, and commercial space listed by owners, verified agents, and developers. Contact details stay gated until a genuine enquiry is made, which keeps listings free of broker spam.',
@@ -24,7 +25,7 @@ const PILLARS: Pillar[] = [
   },
   {
     id: 'materials',
-    icon: '🧱',
+    icon: 'brick',
     title: 'Materials',
     description:
       'Cement, TMT steel, bricks, aggregates, electrical, and finishing materials from verified dealers — with transparent bulk pricing, GST invoicing, and scheduled site delivery.',
@@ -33,7 +34,7 @@ const PILLARS: Pillar[] = [
   },
   {
     id: 'services',
-    icon: '👷',
+    icon: 'tool',
     title: 'Services',
     description:
       'Architects, structural engineers, contractors, plumbers, electricians, and interior specialists — identity-verified, rated on completed work, and searchable by locality.',
@@ -116,9 +117,7 @@ export function AboutPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
           {PILLARS.map((pillar) => (
             <Card key={pillar.id} className="flex flex-col">
-              <span aria-hidden="true" className="text-3xl">
-                {pillar.icon}
-              </span>
+              <MarketplaceIcon name={pillar.icon} className="h-8 w-8 text-primary" />
               <h3 className="font-heading font-black text-lg text-on-surface mt-3">
                 {pillar.title}
               </h3>

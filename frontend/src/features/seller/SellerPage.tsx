@@ -21,6 +21,7 @@ import type {
   SellerBusinessForm,
   SellerBankForm,
 } from './types';
+import { MarketplaceIcon } from '../home/components/MarketplaceIcon';
 
 export function SellerPage() {
   const session = useSession();
@@ -216,14 +217,14 @@ export function SellerPage() {
           <button
             type="button"
             onClick={() => setIsSavedNoticeOpen(false)}
+            aria-label="Dismiss notice"
             className="text-emerald-700 hover:text-emerald-950 font-bold"
           >
-            ✕
+            <MarketplaceIcon name="close" className="h-4 w-4" />
           </button>
         </div>
       )}
 
-      {/* Step 1: Account */}
       {activeStep === 1 && (
         <AccountStep
           initialData={application.account}
@@ -235,7 +236,6 @@ export function SellerPage() {
         />
       )}
 
-      {/* Step 2: Selling Type */}
       {activeStep === 2 && (
         <SellingTypeStep
           initialData={application.selling}
@@ -248,7 +248,6 @@ export function SellerPage() {
         />
       )}
 
-      {/* Step 3: Identity */}
       {activeStep === 3 && (
         <IdentityStep
           initialData={application.identity}
@@ -261,7 +260,6 @@ export function SellerPage() {
         />
       )}
 
-      {/* Step 4: Business Profile (Materials Only) */}
       {activeStep === 4 && (
         <BusinessStep
           initialData={application.business}
@@ -274,7 +272,6 @@ export function SellerPage() {
         />
       )}
 
-      {/* Step 5: Bank Details (Materials Only) */}
       {activeStep === 5 && (
         <BankStep
           initialData={application.bank}
@@ -290,7 +287,6 @@ export function SellerPage() {
       {couldNotCheckNotice}
       {approvedSellerLink}
 
-      {/* Step 6: Review Application */}
       {submitError && (
         <div
           role="alert"
@@ -329,7 +325,6 @@ export function SellerPage() {
         />
       )}
 
-      {/* Step 7: Application Status */}
       {activeStep === 7 && (
         <StatusStep
           application={application}

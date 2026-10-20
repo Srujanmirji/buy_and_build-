@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Button } from '@buybuild/ui/Button';
 import type { AgentApplication } from '../../types';
+import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
 
 export interface StepDefinition {
   id: string;
@@ -132,7 +133,6 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
 
   return (
     <div className="bg-slate-50 min-h-screen pb-24 md:pb-12" data-testid="agent-onboarding-shell">
-      {/* Header Bar */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -153,7 +153,8 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
               onClick={handleTriggerSave}
               className="text-xs font-bold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition-colors cursor-pointer hidden sm:block"
             >
-              💾 Save Draft
+              <MarketplaceIcon name="save" className="inline h-3.5 w-3.5 align-text-bottom" /> Save
+              Draft
             </button>
             <button
               type="button"
@@ -166,26 +167,25 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
         </div>
       </header>
 
-      {/* Draft Saved Notification Toast */}
       {isSavedNoticeOpen && (
         <div className="max-w-7xl mx-auto px-4 mt-4">
           <div className="p-3 bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs font-bold rounded-xl flex items-center justify-between shadow-sm">
             <span className="flex items-center gap-2">
-              <span>✓</span> Progress saved to LocalStorage! You can safely close or refresh your
-              browser.
+              <MarketplaceIcon name="check" className="h-4 w-4 shrink-0" /> Progress saved to
+              LocalStorage! You can safely close or refresh your browser.
             </span>
             <button
               type="button"
               onClick={() => setIsSavedNoticeOpen(false)}
+              aria-label="Dismiss notice"
               className="text-emerald-800 hover:text-emerald-950 font-black cursor-pointer"
             >
-              ✕
+              <MarketplaceIcon name="close" className="h-4 w-4" />
             </button>
           </div>
         </div>
       )}
 
-      {/* Mobile Compact Progress Header */}
       <div className="md:hidden bg-white border-b border-slate-200 px-4 py-3 sticky top-16 z-20 shadow-sm">
         <div className="flex items-center justify-between text-xs font-bold text-slate-800 mb-1.5">
           <span>
@@ -203,9 +203,7 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
         </div>
       </div>
 
-      {/* Main Grid Container */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left Progress Sidebar (Desktop) */}
         <aside className="hidden lg:block lg:col-span-3 space-y-6">
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
             <div className="border-b border-slate-100 pb-3">
@@ -242,7 +240,11 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
                             : 'bg-slate-200 text-slate-700'
                       }`}
                     >
-                      {isCompleted ? '✓' : step.stepNumber}
+                      {isCompleted ? (
+                        <MarketplaceIcon name="check" className="h-3.5 w-3.5" />
+                      ) : (
+                        step.stepNumber
+                      )}
                     </span>
                     <span className="truncate">{step.shortTitle}</span>
                   </button>
@@ -251,10 +253,12 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
             </nav>
           </div>
 
-          {/* Guidance Card */}
           <div className="bg-gradient-to-br from-emerald-900 to-slate-900 text-white rounded-2xl p-5 shadow-sm space-y-2 border border-emerald-950">
             <div className="flex items-center gap-2">
-              <span className="text-amber-400 font-bold">💡 Guidance</span>
+              <span className="text-amber-400 font-bold">
+                <MarketplaceIcon name="bulb" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                Guidance
+              </span>
             </div>
             <h4 className="font-bold text-xs font-heading text-emerald-200">{currentStep.title}</h4>
             <p className="text-[11px] text-emerald-100/80 leading-relaxed font-medium">
@@ -263,7 +267,6 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
           </div>
         </aside>
 
-        {/* Main Content Area */}
         <main className="lg:col-span-9 space-y-6">
           <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
             {children}
@@ -271,12 +274,11 @@ export const AgentOnboardingLayout: React.FC<AgentOnboardingLayoutProps> = ({
         </main>
       </div>
 
-      {/* Unsaved Changes Confirmation Modal */}
       {showExitConfirm && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 border border-slate-200 shadow-2xl animate-in fade-in zoom-in-95">
-            <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-2xl font-bold">
-              ⚠️
+            <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
+              <MarketplaceIcon name="alert" className="h-7 w-7" />
             </div>
             <div className="space-y-1">
               <h3 className="font-heading font-black text-lg text-slate-900">

@@ -6,6 +6,7 @@ import type {
 import { fetchAdminOverview, fetchAuditLog } from '../admin.api';
 import { PAISE_PER_POINT } from '../../referral/types';
 import { formatINR } from '../../../lib/formatters';
+import { type MarketplaceIconName, MarketplaceIcon } from '../../home/components/MarketplaceIcon';
 
 interface AdminOverviewProps {
   onNavigateTab: (
@@ -21,7 +22,7 @@ function Kpi({
   value,
   note,
 }: {
-  icon: string;
+  icon: MarketplaceIconName;
   tone: 'emerald' | 'sky' | 'amber' | 'violet';
   label: string;
   value: string;
@@ -37,9 +38,9 @@ function Kpi({
   return (
     <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col justify-between space-y-3">
       <div
-        className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg ${tones[tone]}`}
+        className={`w-10 h-10 rounded-xl flex items-center justify-center ${tones[tone]}`}
       >
-        <span aria-hidden="true">{icon}</span>
+        <MarketplaceIcon name={icon} className="h-5 w-5" />
       </div>
       <div>
         <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">{label}</p>
@@ -79,7 +80,6 @@ export function AdminOverview({ onNavigateTab }: AdminOverviewProps) {
 
   return (
     <div className="space-y-8" data-testid="admin-overview">
-      {/* Title Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
           <h2 className="font-heading font-extrabold text-3xl text-slate-900 tracking-tight">
@@ -92,7 +92,7 @@ export function AdminOverview({ onNavigateTab }: AdminOverviewProps) {
 
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 shadow-sm">
-            <span>📅</span>
+            <MarketplaceIcon name="calendar" className="h-4 w-4" />
             <span>Last 30 Days</span>
           </div>
         </div>
@@ -118,7 +118,7 @@ export function AdminOverview({ onNavigateTab }: AdminOverviewProps) {
         data-testid="admin-kpis"
       >
         <Kpi
-          icon="💵"
+          icon="rupee"
           tone="emerald"
           label="Order revenue"
           value={overview ? formatINR(overview.revenuePaise) : '—'}
@@ -129,7 +129,7 @@ export function AdminOverview({ onNavigateTab }: AdminOverviewProps) {
           }
         />
         <Kpi
-          icon="🏗️"
+          icon="building"
           tone="sky"
           label="Live listings"
           value={overview ? String(overview.publishedListings) : '—'}
@@ -142,14 +142,14 @@ export function AdminOverview({ onNavigateTab }: AdminOverviewProps) {
           }
         />
         <Kpi
-          icon="🔧"
+          icon="tool"
           tone="amber"
           label="Trade providers"
           value={overview ? String(overview.providerCount) : '—'}
           note={overview ? `${overview.userCount} registered users` : 'loading'}
         />
         <Kpi
-          icon="🤝"
+          icon="users"
           tone="violet"
           label="Owed to agents"
           value={overview ? formatINR(overview.outstandingCommissionPoints * PAISE_PER_POINT) : '—'}
@@ -199,9 +199,7 @@ export function AdminOverview({ onNavigateTab }: AdminOverviewProps) {
           </div>
         </dl>
       </div>
-      {/* Main Grid: KYC Action Queue Table + Recent Activity Widget */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left Column: KYC Action Queue Table */}
         <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <h3 className="font-heading font-extrabold text-lg text-slate-900">KYC Action Queue</h3>

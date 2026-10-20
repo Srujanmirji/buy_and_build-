@@ -1,3 +1,5 @@
+import type { MarketplaceIconName } from '../home/components/MarketplaceIcon';
+
 /**
  * What an applicant is told about their own application.
  *
@@ -12,7 +14,7 @@
  * a test failing.
  */
 export interface ApplicationState {
-  icon: string;
+  icon: MarketplaceIconName;
   title: string;
   body: string;
   /** How far along the timeline this status is: 1 submitted … 4 decided. */
@@ -21,7 +23,7 @@ export interface ApplicationState {
 }
 
 const SUBMITTED: ApplicationState = {
-  icon: '⏳',
+  icon: 'clock',
   title: 'Application under review',
   body: 'Thank you for applying. Our team is reviewing your details and will be in touch.',
   stage: 1,
@@ -31,49 +33,49 @@ const SUBMITTED: ApplicationState = {
 const STATES: Record<string, ApplicationState> = {
   submitted: SUBMITTED,
   identity_review: {
-    icon: '⏳',
+    icon: 'clock',
     title: 'Checking your identity',
     body: 'We are verifying the Aadhaar and PAN details on your application.',
     stage: 2,
     isDecided: false,
   },
   professional_review: {
-    icon: '⏳',
+    icon: 'clock',
     title: 'Checking your business',
     body: 'Your identity is verified. We are now checking your business and bank details.',
     stage: 3,
     isDecided: false,
   },
   more_info_required: {
-    icon: '⚠️',
+    icon: 'alert',
     title: 'More information needed',
     body: 'We need something clarified before we can carry on. The note below says what.',
     stage: 2,
     isDecided: false,
   },
   approved: {
-    icon: '🎉',
+    icon: 'check',
     title: 'You are approved to sell',
     body: 'You can now set your prices, say where you deliver, and list what you sell.',
     stage: 4,
     isDecided: true,
   },
   rejected: {
-    icon: '❌',
+    icon: 'close',
     title: 'Application not approved',
     body: 'We are unable to approve this application. The reason is below.',
     stage: 4,
     isDecided: true,
   },
   temporarily_suspended: {
-    icon: '⛔',
+    icon: 'ban',
     title: 'Selling is paused',
     body: 'This account is suspended, so nothing you list is on sale. The reason is below.',
     stage: 4,
     isDecided: true,
   },
   reverification_required: {
-    icon: '⚠️',
+    icon: 'alert',
     title: 'Please verify again',
     body: 'Something on your application needs verifying again before you can carry on selling.',
     stage: 2,

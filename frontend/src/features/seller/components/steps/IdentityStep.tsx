@@ -3,6 +3,7 @@ import { Input } from '@buybuild/ui/Input';
 import { Button } from '@buybuild/ui/Button';
 import type { SellerIdentityForm } from '../../types';
 import { DocumentUpload } from '../DocumentUpload';
+import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
 
 interface IdentityStepProps {
   initialData: SellerIdentityForm;
@@ -51,7 +52,6 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Personal Form */}
         <div className="lg:col-span-2 space-y-4">
           <div className="p-4 bg-white rounded-xl border border-slate-200 space-y-4">
             <h3 className="font-heading font-bold text-sm text-slate-900 border-b border-slate-100 pb-2">
@@ -82,7 +82,6 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
               )}
             </div>
 
-            {/* Date of Birth */}
             <div>
               <label htmlFor="dob" className="block text-xs font-bold text-slate-800 mb-1">
                 Date of Birth *
@@ -98,7 +97,6 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
               )}
             </div>
 
-            {/* Aadhaar Number */}
             <div>
               <label
                 htmlFor="aadhaarNumber"
@@ -118,7 +116,6 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
               )}
             </div>
 
-            {/* PAN Number */}
             <div>
               <label htmlFor="panNumber" className="block text-xs font-bold text-slate-800 mb-1">
                 PAN Number *{' '}
@@ -135,7 +132,6 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
               )}
             </div>
 
-            {/* Registered Address */}
             <div>
               <label
                 htmlFor="residentialAddress"
@@ -160,11 +156,10 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
           </div>
         </div>
 
-        {/* Right Column: Security Banner */}
         <div className="space-y-4">
           <div className="p-5 bg-emerald-50 rounded-2xl border border-emerald-200 text-emerald-950 space-y-3">
             <div className="flex items-center gap-2 font-heading font-black text-sm text-brand-ink">
-              <span>🛡️</span>
+              <MarketplaceIcon name="shield" className="h-4 w-4" />
               <span>Bank-Grade Security</span>
             </div>
             <p className="text-xs text-emerald-900 leading-relaxed font-medium">
@@ -172,9 +167,18 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
               compliance standards.
             </p>
             <ul className="space-y-1.5 text-xs text-emerald-800 font-semibold">
-              <li className="flex items-center gap-1.5">✓ End-to-end 256-bit encryption</li>
-              <li className="flex items-center gap-1.5">✓ ISO 27001 Certified Storage</li>
-              <li className="flex items-center gap-1.5">✓ Never shared with 3rd parties</li>
+              <li className="flex items-center gap-1.5">
+                <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0" />
+                End-to-end 256-bit encryption
+              </li>
+              <li className="flex items-center gap-1.5">
+                <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0" />
+                ISO 27001 Certified Storage
+              </li>
+              <li className="flex items-center gap-1.5">
+                <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0" />
+                Never shared with 3rd parties
+              </li>
             </ul>
           </div>
         </div>

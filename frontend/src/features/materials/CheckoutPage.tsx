@@ -15,6 +15,7 @@ import {
 import { isDismissed, payWithRazorpay } from '../orders/razorpayCheckout';
 import { FREE_DELIVERY_THRESHOLD_PAISE, priceCart } from '../orders/pricing';
 import type { Sku } from '@buybuild/contracts/types';
+import { MarketplaceIcon } from '../home/components/MarketplaceIcon';
 
 const DELIVERY_SLOTS = [
   'Today, 2 PM – 6 PM',
@@ -168,9 +169,7 @@ export function CheckoutPage() {
     return (
       <div className="bg-surface min-h-screen px-4 sm:px-6 lg:px-8 py-14">
         <div className="max-w-2xl mx-auto text-center" data-testid="order-confirmation">
-          <span aria-hidden="true" className="text-5xl">
-            ✅
-          </span>
+          <MarketplaceIcon name="check" className="mx-auto h-12 w-12 text-emerald-600" />
           <h1 className="font-heading font-black text-2xl sm:text-3xl text-on-surface mt-4">
             Order placed
           </h1>
@@ -242,7 +241,7 @@ export function CheckoutPage() {
       <div className="bg-surface min-h-screen px-4 sm:px-6 lg:px-8 py-14">
         <div className="max-w-xl mx-auto" data-testid="checkout-empty">
           <EmptyState
-            icon="🛒"
+            icon={<MarketplaceIcon name="cart" className="h-7 w-7" />}
             title="Your cart is empty"
             description="Add cement, steel, plywood or fittings from the materials marketplace and they will show up here."
             action={

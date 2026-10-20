@@ -4,6 +4,7 @@ import { Button } from '@buybuild/ui/Button';
 import { Badge } from '@buybuild/ui/Badge';
 import { Link } from 'react-router';
 import type { SellerAccountForm } from '../../types';
+import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
 
 interface AccountStepProps {
   initialData: SellerAccountForm;
@@ -78,7 +79,6 @@ export function AccountStep({ initialData, onNext, onSaveDraft }: AccountStepPro
       </div>
 
       <div className="space-y-4">
-        {/* Full Name */}
         <div>
           <label htmlFor="fullName" className="block text-xs font-bold text-slate-800 mb-1">
             Full Legal Name *
@@ -94,7 +94,6 @@ export function AccountStep({ initialData, onNext, onSaveDraft }: AccountStepPro
           )}
         </div>
 
-        {/* Mobile Number & OTP Verification */}
         <div>
           <label htmlFor="mobile" className="block text-xs font-bold text-slate-800 mb-1">
             Mobile Number *
@@ -115,14 +114,22 @@ export function AccountStep({ initialData, onNext, onSaveDraft }: AccountStepPro
               disabled={otpVerified}
               className="text-xs font-bold shrink-0"
             >
-              {otpVerified ? '✓ Verified' : otpSent ? 'Resend OTP' : 'Send OTP'}
+              {otpVerified ? (
+                <>
+                  <MarketplaceIcon name="check" className="mr-1 h-3.5 w-3.5" />
+                  Verified
+                </>
+              ) : otpSent ? (
+                'Resend OTP'
+              ) : (
+                'Send OTP'
+              )}
             </Button>
           </div>
           {errors.mobile && (
             <p className="text-xs text-rose-600 font-semibold mt-1">{errors.mobile}</p>
           )}
 
-          {/* OTP Box */}
           {otpSent && !otpVerified && (
             <div className="mt-3 p-3 bg-amber-50 rounded-xl border border-amber-200 space-y-2">
               <span className="text-[11px] font-bold text-amber-900 block">
@@ -151,7 +158,6 @@ export function AccountStep({ initialData, onNext, onSaveDraft }: AccountStepPro
           )}
         </div>
 
-        {/* Email Address */}
         <div>
           <div className="flex items-center justify-between mb-1">
             <label htmlFor="email" className="block text-xs font-bold text-slate-800">
@@ -161,7 +167,8 @@ export function AccountStep({ initialData, onNext, onSaveDraft }: AccountStepPro
               variant="secondary"
               className="bg-emerald-100 text-emerald-900 text-[10px] font-bold"
             >
-              ✓ Verified
+              <MarketplaceIcon name="check" className="mr-1 inline h-3 w-3 align-text-bottom" />
+              Verified
             </Badge>
           </div>
           <Input
@@ -176,7 +183,6 @@ export function AccountStep({ initialData, onNext, onSaveDraft }: AccountStepPro
           )}
         </div>
 
-        {/* Password & Confirm Password */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <div className="flex items-center justify-between mb-1">
@@ -223,7 +229,6 @@ export function AccountStep({ initialData, onNext, onSaveDraft }: AccountStepPro
           </div>
         </div>
 
-        {/* Preferred Language */}
         <div>
           <label
             htmlFor="preferredLanguage"
@@ -244,7 +249,6 @@ export function AccountStep({ initialData, onNext, onSaveDraft }: AccountStepPro
           </select>
         </div>
 
-        {/* Terms Agreement Checkbox */}
         <div className="pt-2">
           <label className="flex items-start gap-3 cursor-pointer">
             <input

@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import type { SellerApplication } from '../types';
+import { MarketplaceIcon } from '../../home/components/MarketplaceIcon';
 
 interface SellerWizardLayoutProps {
   activeStep: number; // 1 to 7
@@ -20,17 +21,17 @@ export function SellerWizardLayout({
 
   // Define total visible steps based on whether Materials is selected
   const steps = [
-    { id: 1, label: 'Account', icon: '👤' },
-    { id: 2, label: 'Selling Type', icon: '🛒' },
-    { id: 3, label: 'Identity', icon: '🛡️' },
+    { id: 1, label: 'Account', icon: 'user' as const },
+    { id: 2, label: 'Selling Type', icon: 'cart' as const },
+    { id: 3, label: 'Identity', icon: 'shield' as const },
     ...(isMaterialsSelected
       ? [
-          { id: 4, label: 'Business Profile', icon: '🏢' },
-          { id: 5, label: 'Bank Details', icon: '🏛️' },
+          { id: 4, label: 'Business Profile', icon: 'building' as const },
+          { id: 5, label: 'Bank Details', icon: 'bank' as const },
         ]
       : []),
-    { id: 6, label: 'Review', icon: '📝' },
-    { id: 7, label: 'Status', icon: '📊' },
+    { id: 6, label: 'Review', icon: 'file' as const },
+    { id: 7, label: 'Status', icon: 'chart' as const },
   ];
 
   // Calculate percentage
@@ -41,7 +42,6 @@ export function SellerWizardLayout({
 
   return (
     <div className="w-full bg-slate-50 min-h-screen" data-testid="seller-wizard">
-      {/* Sleek Sub-Header Strip (No Header Duplication) */}
       <div className="bg-slate-900 text-slate-300 border-b border-slate-800 px-4 sm:px-6 lg:px-8 py-3">
         <div className="max-w-7xl mx-auto flex items-center justify-between text-xs">
           <div className="flex items-center gap-2">
@@ -64,14 +64,12 @@ export function SellerWizardLayout({
         </div>
       </div>
 
-      {/* Main 2-Column Desktop / 1-Column Mobile Layout */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
-          {/* Left Column: Persistent Onboarding Progress Sidebar (Desktop) */}
           <aside className="lg:col-span-1 bg-white rounded-2xl border border-slate-200 p-5 space-y-6 shadow-sm sticky top-24">
             <div className="text-center space-y-2 border-b border-slate-100 pb-4">
               <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-900 mx-auto flex items-center justify-center text-xl font-black">
-                📋
+                <MarketplaceIcon name="file" className="h-6 w-6" />
               </div>
               <h3 className="font-heading font-extrabold text-sm text-slate-900">
                 Onboarding Progress
@@ -85,7 +83,6 @@ export function SellerWizardLayout({
               </div>
             </div>
 
-            {/* Nav Steps List */}
             <nav className="space-y-1">
               {steps.map((st) => {
                 const isActive = st.id === activeStep;
@@ -106,10 +103,10 @@ export function SellerWizardLayout({
                           : 'text-slate-400 cursor-not-allowed'
                     }`}
                   >
-                    <span className="text-base">{st.icon}</span>
+                    <MarketplaceIcon name={st.icon} className="h-4 w-4 shrink-0" />
                     <span className="flex-1 truncate">{st.label}</span>
                     {isCompleted && !isActive && (
-                      <span className="text-emerald-600 font-black">✓</span>
+                      <MarketplaceIcon name="check" className="h-4 w-4 text-emerald-600" />
                     )}
                   </button>
                 );
@@ -127,7 +124,6 @@ export function SellerWizardLayout({
             </div>
           </aside>
 
-          {/* Right Column: Active Step Form */}
           <main className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
             {children}
           </main>

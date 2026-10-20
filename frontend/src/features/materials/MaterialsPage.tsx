@@ -15,6 +15,7 @@ import {
   setQuantity,
   useCart,
 } from '../../lib/cartStore';
+import { type MarketplaceIconName, MarketplaceIcon } from '../home/components/MarketplaceIcon';
 
 export function MaterialsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -120,19 +121,17 @@ export function MaterialsPage() {
     setSearchParams(new URLSearchParams());
   };
 
-  // Subcategory Roundels Data
-  const materialCategories = [
-    { label: 'Plywood', icon: '🪵', subtitle: 'BWP & HDHMR' },
-    { label: 'Electrical', icon: '⚡', subtitle: 'Wires & Coils' },
-    { label: 'Cement', icon: '🏭', subtitle: 'OPC 53 & PPC' },
-    { label: 'Plumbing', icon: '🚰', subtitle: 'CPVC & Pipes' },
-    { label: 'Paints', icon: '🎨', subtitle: 'Emulsion & Primer' },
-    { label: 'Hardware', icon: '🔧', subtitle: 'Tools & Cutters' },
-    { label: 'Kitchen & Bath', icon: '🥣', subtitle: 'Sinks & Fittings' },
-    { label: 'Steel', icon: '🏗️', subtitle: 'TMT Rebars' },
+  const materialCategories: { label: string; icon: MarketplaceIconName; subtitle: string }[] = [
+    { label: 'Plywood', icon: 'layers', subtitle: 'BWP & HDHMR' },
+    { label: 'Electrical', icon: 'zap', subtitle: 'Wires & Coils' },
+    { label: 'Cement', icon: 'brick', subtitle: 'OPC 53 & PPC' },
+    { label: 'Plumbing', icon: 'droplet', subtitle: 'CPVC & Pipes' },
+    { label: 'Paints', icon: 'brush', subtitle: 'Emulsion & Primer' },
+    { label: 'Hardware', icon: 'tool', subtitle: 'Tools & Cutters' },
+    { label: 'Kitchen & Bath', icon: 'home', subtitle: 'Sinks & Fittings' },
+    { label: 'Steel', icon: 'crane', subtitle: 'TMT Rebars' },
   ];
 
-  // Brand Options
   const availableBrands = [
     'UltraTech',
     'CenturyPly',
@@ -222,31 +221,26 @@ export function MaterialsPage() {
       className="bg-slate-50 min-h-screen pb-24 font-sans text-slate-900"
       data-testid="materials-page"
     >
-      {/* Hidden Accessible H1 for Automated Route Test Suite */}
       <h1 className="sr-only">Construction Materials Marketplace</h1>
 
-      {/* Primary Header & Search Bar */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 md:px-8 py-3 flex flex-col md:flex-row items-center justify-between gap-4">
-          {/* Logo & Delivery Location Tag */}
           <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-start">
             <div className="flex items-center gap-2">
               <span className="text-slate-950 font-black text-xl tracking-tighter">Materials</span>
             </div>
 
-            {/* Pincode Selector Pill */}
             <div className="flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-full border border-slate-200 text-xs">
-              <span className="text-emerald-600 font-bold">📍</span>
+              <MarketplaceIcon name="pin" className="h-3.5 w-3.5 text-emerald-600" />
               <span className="font-bold text-slate-700">Prices for</span>
               {/* Read-only: the place is chosen in the header, and the catalogue follows it. */}
               <span className="font-black text-slate-900">{deliveryPincode}</span>
             </div>
           </div>
 
-          {/* Search Bar Input */}
           <div className="w-full md:max-w-xl relative">
             <div className="flex items-center gap-2 bg-slate-100 rounded-2xl px-4 py-2.5 border border-slate-200 focus-within:border-brand-ink focus-within:bg-white transition-all shadow-sm">
-              <span className="text-slate-400 text-sm">🔍</span>
+              <MarketplaceIcon name="search" className="h-4 w-4 shrink-0 text-slate-400" />
               <input
                 type="text"
                 value={searchQuery}
@@ -258,22 +252,22 @@ export function MaterialsPage() {
                 <button
                   type="button"
                   onClick={() => setSearchParams({})}
+                  aria-label="Clear search"
                   className="text-slate-400 hover:text-slate-600 font-bold text-xs cursor-pointer"
                 >
-                  ✕
+                  <MarketplaceIcon name="close" className="h-4 w-4" />
                 </button>
               )}
             </div>
           </div>
 
-          {/* Quick Cart Trigger Button */}
           <div className="hidden md:flex items-center gap-3">
             <button
               type="button"
               onClick={() => setIsCartDrawerOpen(true)}
               className="bg-brand-ink hover:bg-slate-950 text-white px-4 py-2.5 rounded-2xl font-black text-xs flex items-center gap-2.5 transition-colors shadow-sm cursor-pointer border-none"
             >
-              <span className="text-base">🛒</span>
+              <MarketplaceIcon name="cart" className="h-4 w-4" />
               <span>Cart</span>
               {cartItemCount > 0 && (
                 <span className="bg-brand-gold text-slate-950 px-2 py-0.5 rounded-full text-[11px] font-black">
@@ -313,7 +307,6 @@ export function MaterialsPage() {
         </div>
       </section>
 
-      {/* Subcategory Highlight Grid */}
       <section className="bg-white border-b border-slate-200 py-6 px-4 md:px-8">
         <div className="max-w-7xl mx-auto space-y-3">
           <div className="flex items-center justify-between">
@@ -346,11 +339,11 @@ export function MaterialsPage() {
                   }`}
                 >
                   <div
-                    className={`w-12 h-12 rounded-full flex items-center justify-center text-2xl ${
+                    className={`w-12 h-12 rounded-full flex items-center justify-center ${
                       isSelected ? 'bg-white/20' : 'bg-white border border-slate-200'
                     }`}
                   >
-                    {cat.icon}
+                    <MarketplaceIcon name={cat.icon} className="h-6 w-6" />
                   </div>
                   <span className="font-black text-xs leading-tight block">{cat.label}</span>
                   <span
@@ -367,9 +360,7 @@ export function MaterialsPage() {
         </div>
       </section>
 
-      {/* Main 2-Column Catalog & Filter Layout */}
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left Sidebar Filters */}
         <aside className="lg:col-span-3 space-y-6 bg-white p-5 rounded-3xl border border-slate-200 shadow-sm h-fit">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <h2 className="font-heading font-black text-base text-slate-900">Filter Materials</h2>
@@ -382,7 +373,6 @@ export function MaterialsPage() {
             </button>
           </div>
 
-          {/* In Stock Only Switch */}
           <div className="pb-4 border-b border-slate-100">
             <label className="flex items-center justify-between cursor-pointer">
               <span className="text-xs font-black text-slate-900">In Stock at Hub Only</span>
@@ -395,7 +385,6 @@ export function MaterialsPage() {
             </label>
           </div>
 
-          {/* Brand Filter */}
           <div className="space-y-3">
             <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
               Brand
@@ -428,9 +417,7 @@ export function MaterialsPage() {
           </div>
         </aside>
 
-        {/* Right Product Grid Area */}
         <main className="lg:col-span-9 space-y-6">
-          {/* Top Results Toolbar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-3xl border border-slate-200 shadow-sm">
             <div>
               <h3 className="font-heading font-black text-base text-slate-900">
@@ -441,7 +428,6 @@ export function MaterialsPage() {
               </p>
             </div>
 
-            {/* Sort Selector */}
             <div className="flex items-center gap-2">
               <span className="text-xs font-extrabold text-slate-500">Sort by:</span>
               <select
@@ -456,7 +442,6 @@ export function MaterialsPage() {
             </div>
           </div>
 
-          {/* Product Cards Grid */}
           {isCatalogueLoading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
               <Skeleton variant="rectangular" className="h-80 rounded-3xl" />
@@ -486,15 +471,18 @@ export function MaterialsPage() {
                     key={prod.id}
                     className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow group"
                   >
-                    {/* Studio Image Header */}
                     <div className="relative bg-surface h-52 w-full flex items-center justify-center p-4">
                       <button
                         type="button"
                         onClick={() => toggleWishlist(prod.id)}
                         className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm shadow-sm flex items-center justify-center text-xs hover:bg-white cursor-pointer"
                         aria-label="Wishlist"
+                        aria-pressed={isWishlisted}
                       >
-                        {isWishlisted ? '❤️' : '🤍'}
+                        <MarketplaceIcon
+                          name="heart"
+                          className={`h-4 w-4 ${isWishlisted ? 'fill-rose-500 text-rose-500' : 'text-slate-500'}`}
+                        />
                       </button>
 
                       {prod.imageUrl ? (
@@ -529,7 +517,6 @@ export function MaterialsPage() {
 
                     </div>
 
-                    {/* Card Details Body */}
                     <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
@@ -551,7 +538,6 @@ export function MaterialsPage() {
                         </p>
                       </div>
 
-                      {/* Pricing Row & Delivery Tag */}
                       <div className="space-y-3 pt-2 border-t border-slate-100">
                         <div className="flex items-baseline justify-between">
                           <div className="flex items-baseline gap-2">
@@ -634,7 +620,7 @@ export function MaterialsPage() {
                             onClick={() => addToCart(prod, prod.minOrderQty || 1)}
                             className="w-full bg-brand-ink hover:bg-slate-950 text-white font-black text-xs py-3 rounded-2xl transition-colors shadow-sm flex items-center justify-center gap-2 cursor-pointer border-none"
                           >
-                            <span>🛒</span>
+                            <MarketplaceIcon name="cart" className="h-4 w-4" />
                             <span>Add to Order</span>
                           </button>
                         )}
@@ -648,7 +634,6 @@ export function MaterialsPage() {
         </main>
       </div>
 
-      {/* Floating Mobile Cart Trigger Bar */}
       {cartItemCount > 0 && (
         <div className="fixed bottom-4 left-4 right-4 md:hidden z-40">
           <button
@@ -667,22 +652,21 @@ export function MaterialsPage() {
         </div>
       )}
 
-      {/* Slide-over Cart Drawer */}
       {isCartDrawerOpen && (
         <div className="fixed inset-0 z-50 overflow-hidden bg-slate-900/60 backdrop-blur-sm flex justify-end">
           <div className="bg-white w-full max-w-md h-full shadow-2xl flex flex-col justify-between transform transition-transform animate-in slide-in-from-right duration-200">
-            {/* Drawer Header */}
             <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <div className="flex items-center gap-2">
-                <span className="text-xl">🛒</span>
+                <MarketplaceIcon name="cart" className="h-5 w-5 text-slate-700" />
                 <h3 className="font-heading font-black text-lg text-slate-900">Your Order</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIsCartDrawerOpen(false)}
+                aria-label="Close cart"
                 className="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 font-bold text-slate-700 flex items-center justify-center text-sm cursor-pointer"
               >
-                ✕
+                <MarketplaceIcon name="close" className="h-4 w-4" />
               </button>
             </div>
 
@@ -709,11 +693,10 @@ export function MaterialsPage() {
               </div>
             </div>
 
-            {/* Cart Items List */}
             <div className="flex-1 overflow-y-auto p-5 divide-y divide-slate-100">
               {cart.length === 0 ? (
                 <div className="text-center py-12 space-y-3">
-                  <span className="text-5xl block">🛒</span>
+                  <MarketplaceIcon name="cart" className="mx-auto h-12 w-12 text-slate-300" />
                   <p className="font-bold text-slate-700 text-sm">Your order cart is empty.</p>
                   <p className="text-xs text-slate-400">
                     Add UltraTech cement, CenturyPly, or Polycab wires for 60-min delivery.
@@ -774,7 +757,6 @@ export function MaterialsPage() {
               )}
             </div>
 
-            {/* Drawer Footer & Checkout */}
             {cart.length > 0 && (
               <div className="p-5 border-t border-slate-200 bg-slate-50 space-y-4">
                 <div className="flex justify-between items-center text-base font-black text-slate-900 pt-1">
@@ -792,7 +774,7 @@ export function MaterialsPage() {
                   }}
                   className="w-full bg-brand-ink hover:bg-slate-950 text-white font-black py-3.5 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-md cursor-pointer border-none"
                 >
-                  <span>⚡</span>
+                  <MarketplaceIcon name="zap" className="h-4 w-4" />
                   <span>Proceed to checkout</span>
                 </button>
 

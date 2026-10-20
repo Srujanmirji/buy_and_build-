@@ -3,6 +3,7 @@ import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import type { AgentProfessionalData, PropertySpecialization } from '../../types';
 import { PrivacyBadge } from '../common/PrivacyBadge';
+import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
 
 interface ProfessionalStepProps {
   initialData: AgentProfessionalData;
@@ -112,7 +113,7 @@ export const ProfessionalStep: React.FC<ProfessionalStepProps> = ({
 
       {error && (
         <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold rounded-xl">
-          ⚠️ {error}
+          <MarketplaceIcon name="alert" className="inline h-3.5 w-3.5 align-text-bottom" /> {error}
         </div>
       )}
 
@@ -187,7 +188,6 @@ export const ProfessionalStep: React.FC<ProfessionalStepProps> = ({
         </div>
       </div>
 
-      {/* Property Specializations Multi-Select */}
       <div className="space-y-2 pt-2">
         <div className="flex items-center justify-between">
           <label className="block text-xs font-bold text-slate-800">
@@ -203,13 +203,17 @@ export const ProfessionalStep: React.FC<ProfessionalStepProps> = ({
                 key={spec}
                 type="button"
                 onClick={() => toggleSpecialization(spec)}
+                aria-pressed={isSelected}
                 className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   isSelected
                     ? 'bg-amber-500 text-brand-ink shadow-sm border border-amber-600 font-black'
                     : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'
                 }`}
               >
-                {isSelected ? '✓ ' : '+ '}
+                <MarketplaceIcon
+                  name={isSelected ? 'check' : 'plus'}
+                  className="mr-1 inline h-3.5 w-3.5 align-text-bottom"
+                />
                 {spec}
               </button>
             );
@@ -217,7 +221,6 @@ export const ProfessionalStep: React.FC<ProfessionalStepProps> = ({
         </div>
       </div>
 
-      {/* Localities Served Multi-Tag Input */}
       <div className="space-y-2 pt-2">
         <label htmlFor="prof-locality-input" className="block text-xs font-bold text-slate-800">
           Localities Served in {formData.primaryCity || 'City'}{' '}
@@ -254,20 +257,20 @@ export const ProfessionalStep: React.FC<ProfessionalStepProps> = ({
               key={loc}
               className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-bold border border-slate-300"
             >
-              📍 {loc}
+              <MarketplaceIcon name="pin" className="inline h-3.5 w-3.5 align-text-bottom" /> {loc}
               <button
                 type="button"
                 onClick={() => handleRemoveLocality(loc)}
+                aria-label={`Remove ${loc}`}
                 className="text-slate-500 hover:text-rose-600 font-black ml-1 cursor-pointer"
               >
-                ✕
+                <MarketplaceIcon name="close" className="h-3.5 w-3.5" />
               </button>
             </span>
           ))}
         </div>
       </div>
 
-      {/* Languages Spoken */}
       <div className="space-y-2 pt-2">
         <label className="block text-xs font-bold text-slate-800">Languages Spoken</label>
         <div className="flex flex-wrap gap-2">
@@ -278,13 +281,19 @@ export const ProfessionalStep: React.FC<ProfessionalStepProps> = ({
                 key={lang}
                 type="button"
                 onClick={() => toggleLanguage(lang)}
+                aria-pressed={isSelected}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   isSelected
                     ? 'bg-slate-900 text-white'
                     : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'
                 }`}
               >
-                {isSelected ? '✓ ' : ''}
+                {isSelected && (
+                  <MarketplaceIcon
+                    name="check"
+                    className="mr-1 inline h-3.5 w-3.5 align-text-bottom"
+                  />
+                )}
                 {lang}
               </button>
             );
