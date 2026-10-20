@@ -1,7 +1,7 @@
 /**
  * Loads the India Post dataset into geo.pincodes.
  *
- *   node --env-file-if-exists=.env load-pincodes.mjs
+ *   node --env-file-if-exists=.env scripts/load-pincodes.mjs
  *
  * 165,627 post offices collapse to roughly 19,586 pincodes. Only the
  * de-duplicated mapping is stored: everything downstream wants

@@ -21,7 +21,7 @@ customer is the only person who has it — they read it off their own order scre
 
 So the evidence is already stronger than the thing GPS would add, and adding it would
 mean tracking staff location, which is personal data under the DPDP Act and captures
-where people go after their shift ends. Full reasoning in the root `DECISIONS.md`,
+where people go after their shift ends. Full reasoning in `docs/architecture/DECISIONS.md`,
 entry dated 2026-09-07. **Do not build location capture into this feature.**
 
 ---

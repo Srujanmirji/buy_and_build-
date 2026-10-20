@@ -2,7 +2,7 @@ import type { NotificationInput } from './notifications.service.js';
 
 /*
  * What an admin's decision says to the person it was about. Matches the table
- * in docs/notifications.md.
+ * in docs/architecture/notifications.md.
  *
  * Reviewer feedback is quoted where it is written for the applicant — the
  * seller form asks "say what is wrong, so the applicant can fix it", and a

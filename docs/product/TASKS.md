@@ -1,6 +1,6 @@
 # Buy & Build — Roadmap & Tasks
 
-Backend detail lives in [backend/TASKS-backend.md](backend/TASKS-backend.md).
+Backend detail lives in [backend/TASKS-backend.md](../../backend/TASKS-backend.md).
 This file is the working order of play.
 
 **Legend:** `[x]` done · `[~]` part-done, with what is missing named · `[ ]` not started.
@@ -73,10 +73,10 @@ collects the whole payment, holds it, delivers with its own agents, and releases
 the seller's share and its own commission together once the damage window
 closes. It also owns the product list outright — the client creates and edits
 products, a seller only picks one, states his stock and sets his price. See
-[DECISIONS.md](DECISIONS.md), both 2026-09-06 entries, for the full model and
+[DECISIONS.md](../architecture/DECISIONS.md), both 2026-09-06 entries, for the full model and
 what it supersedes.
 
-The numbered work is [backend/TASKS-backend.md § 11](backend/TASKS-backend.md).
+The numbered work is [backend/TASKS-backend.md § 11](../../backend/TASKS-backend.md).
 What is needed from the client before any of it shows a buyer anything:
 
 - [ ] **The first sellers** — names, GSTINs, and the pincodes each one serves.

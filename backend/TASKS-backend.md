@@ -19,7 +19,7 @@ Read `AGENTS.md` and `ARCHITECTURE.md` first. Every task ends with `pnpm lint` p
 - [x] 1.5 Drizzle setup, connection pool, `pnpm db:migrate` wired
 - [x] 1.6 Define Drizzle tables module by module
 - [x] 1.7 First migration runs clean against an empty database
-- [~] 1.8 Seed script: cities, localities, categories for the launch city — `load-pincodes.mjs` loads all 19,586 Indian pincodes; categories still to do
+- [~] 1.8 Seed script: cities, localities, categories for the launch city — `scripts/load-pincodes.mjs` loads all 19,586 Indian pincodes; categories still to do
 - [ ] 1.9 Redis client + BullMQ queue registration
 - [ ] 1.10 `apps/worker` entrypoint sharing the same modules
 - [ ] 1.11 Vitest setup with a test database and per-test transaction rollback

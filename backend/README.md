@@ -45,7 +45,7 @@ database or Docker is needed.
 
 ### India Post office dataset
 
-`india_post_offices.csv` — **gitignored**, 23 MB. Download it rather than
+`scripts/india_post_offices.csv` — **gitignored**, 23 MB. Download it rather than
 committing it; it is public reference data and re-downloadable.
 
 |                          |                      |

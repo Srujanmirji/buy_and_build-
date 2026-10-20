@@ -10,16 +10,16 @@ A marketplace for people building or renovating in Indian cities — properties,
 
 Read these before writing any code. They exist so agents stop asking what the data model is, and stop inventing features nobody asked for.
 
-| File                | What it answers                                             | Status     |
-| ------------------- | ----------------------------------------------------------- | ---------- |
-| **PRD.md**          | What we're building and — more importantly — what we're not | ✅         |
-| **backend/modules** | Drizzle data model. Source of truth for database migrations | ✅         |
-| **ARCHITECTURE.md** | Folder structure, layer boundaries, where things go         | ✅         |
-| **AGENTS.md**       | Stack, commands, conventions, hard rules                    | ✅         |
-| **DECISIONS.md**    | Why things are the way they are. Stops "helpful" undoing    | ✅         |
-| **TASKS.md**        | Current work, broken down                                   | ⬜ ongoing |
-| **app/README.md**   | The Android and iOS app — stack, structure, what is blocked | ⬜ not started |
-| **.env.example**    | Required environment variables                              | ⬜         |
+| File                                                                       | What it answers                                             | Status         |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------- | -------------- |
+| **[docs/product/PRD.md](docs/product/PRD.md)**                             | What we're building and — more importantly — what we're not | ✅             |
+| **backend/modules**                                                        | Drizzle data model. Source of truth for database migrations | ✅             |
+| **[docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md)** | Folder structure, layer boundaries, where things go         | ✅             |
+| **AGENTS.md**                                                              | Stack, commands, conventions, hard rules                    | ✅             |
+| **[docs/architecture/DECISIONS.md](docs/architecture/DECISIONS.md)**       | Why things are the way they are. Stops "helpful" undoing    | ✅             |
+| **[docs/product/TASKS.md](docs/product/TASKS.md)**                         | Current work, broken down                                   | ⬜ ongoing     |
+| **[app/README.md](app/README.md)**                                         | The Android and iOS app — stack, structure, what is blocked | ⬜ not started |
+| **.env.example**                                                           | Required environment variables                              | ⬜             |
 
 `CLAUDE.md` is a symlink to `AGENTS.md` — Claude Code and Codex read different filenames, same rules.
 
@@ -58,5 +58,5 @@ pnpm dev
 ## Keeping these useful
 
 - **Short beats complete.** A sharp AGENTS.md beats a thorough one. Long context buries what matters.
-- **Update as you go.** A stale ARCHITECTURE.md is worse than none — the agent will follow it confidently in the wrong direction.
+- **Update as you go.** A stale architecture doc is worse than none — the agent will follow it confidently in the wrong direction.
 - **Write a DECISIONS entry** when you make a call someone might reasonably undo. Especially the ones that look like mistakes: denormalized columns, dual ID schemes, anything an agent would "fix".

@@ -18,7 +18,7 @@ const DEFAULT_LANDING = '/account';
 function landingFor(role: SessionRole): string {
   if (role === 'admin') return '/admin';
   // `driver` belongs here too, once `/driver` exists — see
-  // docs/driver-pwa/ARCHITECTURE.md. Sending them to a route that is not
+  // docs/driver-app/ARCHITECTURE.md. Sending them to a route that is not
   // registered yet would be a 404 instead of a job list.
   return DEFAULT_LANDING;
 }

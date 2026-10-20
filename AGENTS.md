@@ -30,7 +30,7 @@ Always run `pnpm lint` before saying a task is done.
 
 ## Conventions
 
-- Folder structure: feature-first, not layer-first. See ARCHITECTURE.md.
+- Folder structure: feature-first, not layer-first. See docs/architecture/ARCHITECTURE.md.
 - Files `kebab-case.ts`, components `PascalCase.tsx`, DB columns `snake_case`.
 - Modules only touch their own DB schema. No cross-schema JOINs except FKs to `identity.users`. Cross-module access goes through a service interface.
 - No barrel files (`index.ts` re-exports) — they break tree-shaking.
