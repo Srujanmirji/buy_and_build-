@@ -1,10 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import { formatINR } from '@buybuild/utils/formatters';
 import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
-import { AgentPropertyService } from '../agent-property.service';
+import { createDraft, deleteDraft, getDraft, saveDraft } from '../agent-drafts.store';
 import { submitListing } from '../../../shared/api/listings.api';
 import { toSubmitRequest } from '../listing-submission';
 import type { AgentPropertyListing, PropertyTypeOption } from '../types';
@@ -65,6 +65,7 @@ export function AgentPropertyFormPage() {
 
   const [currentStep, setCurrentStep] = useState(1);
   const [listing, setListing] = useState<AgentPropertyListing | null>(null);
+  const createdDraft = useRef<AgentPropertyListing | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [saveStatus, setSaveStatus] = useState<string>('Draft Saved');
@@ -82,7 +83,7 @@ export function AgentPropertyFormPage() {
       : 'Add New Property — Agent Workspace';
 
     if (listingId) {
-      const existing = AgentPropertyService.getPropertyById(listingId);
+      const existing = getDraft(listingId);
       if (existing) {
         setListing(existing);
         if (existing.pricing.salePricePaise) {
@@ -93,12 +94,17 @@ export function AgentPropertyFormPage() {
         }
         return;
       }
+      // An edit link to a draft this browser no longer has. Making a fresh one
+      // here would leave the URL pointing at nothing.
+      navigate('/agent/listings', { replace: true });
+      return;
     }
 
-    // Create new draft
-    const newDraft = AgentPropertyService.createDraft('sale');
-    setListing(newDraft);
-  }, [listingId]);
+    // Once per visit: StrictMode runs effects twice in development, and each
+    // run would otherwise leave another empty draft behind.
+    if (!createdDraft.current) createdDraft.current = createDraft('sale');
+    setListing(createdDraft.current);
+  }, [listingId, navigate]);
 
   if (!listing) return null;
 
@@ -107,7 +113,7 @@ export function AgentPropertyFormPage() {
     setIsSaving(true);
     setSaveStatus('Saving draft...');
     try {
-      await AgentPropertyService.saveDraftListing(updated);
+      saveDraft(updated);
       setIsSaving(false);
       setSaveStatus('Draft Saved');
     } catch {
@@ -148,7 +154,7 @@ export function AgentPropertyFormPage() {
 
       // The draft has served its purpose; leaving it behind would show the
       // agent a stale copy of something already live.
-      AgentPropertyService.deleteDraft(listing.id);
+      deleteDraft(listing.id);
       setIsSubmitting(false);
       navigate(`/agent/listings?published=${encodeURIComponent(published.listingCode)}`);
     } catch (err: unknown) {
@@ -189,7 +195,8 @@ export function AgentPropertyFormPage() {
 
         {error && (
           <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold rounded-xl">
-            <MarketplaceIcon name="alert" className="inline h-3.5 w-3.5 align-text-bottom" /> {error}
+            <MarketplaceIcon name="alert" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+            {error}
           </div>
         )}
 
@@ -214,7 +221,8 @@ export function AgentPropertyFormPage() {
                     onChange={() => handleAutoSave({ ...listing, purpose: 'sale' })}
                     className="mr-2 accent-amber-500"
                   />
-                  <MarketplaceIcon name="tag" className="inline h-3.5 w-3.5 align-text-bottom" /> For Sale
+                  <MarketplaceIcon name="tag" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                  For Sale
                 </label>
                 <label
                   className={`flex-1 p-4 rounded-xl border-2 cursor-pointer transition-all ${listing.purpose === 'rent' ? 'border-amber-500 bg-amber-50/50 font-black text-slate-950' : 'border-slate-200'}`}
@@ -226,7 +234,8 @@ export function AgentPropertyFormPage() {
                     onChange={() => handleAutoSave({ ...listing, purpose: 'rent' })}
                     className="mr-2 accent-amber-500"
                   />
-                  <MarketplaceIcon name="key" className="inline h-3.5 w-3.5 align-text-bottom" /> For Rent
+                  <MarketplaceIcon name="key" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                  For Rent
                 </label>
               </div>
             </div>
@@ -500,7 +509,10 @@ export function AgentPropertyFormPage() {
 
               {listing.purpose === 'sale' && (
                 <div className="space-y-1.5">
-                  <label htmlFor="spec-possession" className="block text-xs font-bold text-slate-800">
+                  <label
+                    htmlFor="spec-possession"
+                    className="block text-xs font-bold text-slate-800"
+                  >
                     Possession
                   </label>
                   <select
@@ -639,7 +651,10 @@ export function AgentPropertyFormPage() {
                     onChange={(e) =>
                       handleAutoSave({
                         ...listing,
-                        pricing: { ...listing.pricing, securityDepositPaise: paiseOrUnset(e.target.value) },
+                        pricing: {
+                          ...listing.pricing,
+                          securityDepositPaise: paiseOrUnset(e.target.value),
+                        },
                       })
                     }
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
@@ -649,7 +664,10 @@ export function AgentPropertyFormPage() {
 
               {listing.purpose === 'rent' && (
                 <div className="space-y-1.5">
-                  <label htmlFor="price-available" className="block text-xs font-bold text-slate-800">
+                  <label
+                    htmlFor="price-available"
+                    className="block text-xs font-bold text-slate-800"
+                  >
                     Available from
                   </label>
                   <input
@@ -659,7 +677,10 @@ export function AgentPropertyFormPage() {
                     onChange={(e) =>
                       handleAutoSave({
                         ...listing,
-                        pricing: { ...listing.pricing, availableFromDate: e.target.value || undefined },
+                        pricing: {
+                          ...listing.pricing,
+                          availableFromDate: e.target.value || undefined,
+                        },
                       })
                     }
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
@@ -668,7 +689,10 @@ export function AgentPropertyFormPage() {
               )}
 
               <div className="space-y-1.5">
-                <label htmlFor="price-maintenance" className="block text-xs font-bold text-slate-800">
+                <label
+                  htmlFor="price-maintenance"
+                  className="block text-xs font-bold text-slate-800"
+                >
                   Maintenance per month (₹)
                 </label>
                 <input
@@ -679,7 +703,10 @@ export function AgentPropertyFormPage() {
                   onChange={(e) =>
                     handleAutoSave({
                       ...listing,
-                      pricing: { ...listing.pricing, maintenanceChargesPaise: paiseOrUnset(e.target.value) },
+                      pricing: {
+                        ...listing.pricing,
+                        maintenanceChargesPaise: paiseOrUnset(e.target.value),
+                      },
                     })
                   }
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
@@ -803,7 +830,8 @@ export function AgentPropertyFormPage() {
             </h3>
 
             <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs font-medium text-amber-950">
-              <MarketplaceIcon name="lock" className="inline h-3.5 w-3.5 align-text-bottom" /> Contact Gating: Buyers can only request Phone Reveals or send direct Messages.
+              <MarketplaceIcon name="lock" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+              Contact Gating: Buyers can only request Phone Reveals or send direct Messages.
             </div>
 
             <label className="flex items-center gap-3 cursor-pointer">
@@ -864,7 +892,8 @@ export function AgentPropertyFormPage() {
                 onClick={() => navigate(`/agent/listings/${listing.id}/preview`)}
                 className="text-xs font-bold"
               >
-                <MarketplaceIcon name="eye" className="inline h-3.5 w-3.5 align-text-bottom" /> Full Listing Preview
+                <MarketplaceIcon name="eye" className="inline h-3.5 w-3.5 align-text-bottom" /> Full
+                Listing Preview
               </Button>
               <Button
                 variant="primary"

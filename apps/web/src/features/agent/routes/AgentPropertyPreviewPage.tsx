@@ -4,7 +4,7 @@ import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import { Card } from '@buybuild/ui/Card';
 import { formatINR } from '@buybuild/utils/formatters';
-import { AgentPropertyService } from '../agent-property.service';
+import { getDraft } from '../agent-drafts.store';
 import { AgentService } from '../agent.service';
 import type { AgentPropertyListing } from '../types';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
@@ -22,7 +22,7 @@ export function AgentPropertyPreviewPage() {
     document.title = 'Property Listing Preview — Buy N Build';
     window.scrollTo(0, 0);
     if (listingId) {
-      const found = AgentPropertyService.getPropertyById(listingId);
+      const found = getDraft(listingId);
       if (found) setListing(found);
     }
   }, [listingId]);
@@ -83,7 +83,8 @@ export function AgentPropertyPreviewPage() {
             className="w-full h-[400px] object-cover"
           />
           <div className="absolute bottom-4 left-4 bg-slate-900/80 backdrop-blur-sm text-white text-xs font-bold px-3 py-1.5 rounded-xl border border-white/20">
-            <MarketplaceIcon name="camera" className="inline h-3.5 w-3.5 align-text-bottom" /> {listing.media.photos.length || 1} Property Photos
+            <MarketplaceIcon name="camera" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+            {listing.media.photos.length || 1} Property Photos
           </div>
         </div>
 
@@ -91,7 +92,10 @@ export function AgentPropertyPreviewPage() {
           <div className="lg:col-span-8 space-y-6">
             <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-3 shadow-sm">
               <div className="flex items-center gap-2">
-                <Badge variant="primary" className="bg-amber-500 text-brand-ink font-black uppercase">
+                <Badge
+                  variant="primary"
+                  className="bg-amber-500 text-brand-ink font-black uppercase"
+                >
                   FOR {listing.purpose.toUpperCase()}
                 </Badge>
                 <Badge
@@ -164,7 +168,11 @@ export function AgentPropertyPreviewPage() {
                     key={amenity}
                     className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold border border-slate-200"
                   >
-                    <MarketplaceIcon name="check" className="inline h-3.5 w-3.5 align-text-bottom" /> {amenity}
+                    <MarketplaceIcon
+                      name="check"
+                      className="inline h-3.5 w-3.5 align-text-bottom"
+                    />{' '}
+                    {amenity}
                   </span>
                 ))}
               </div>
@@ -182,7 +190,8 @@ export function AgentPropertyPreviewPage() {
                   variant="primary"
                   className="bg-emerald-700 text-white text-[10px] font-bold"
                 >
-                  <MarketplaceIcon name="check" className="inline h-3.5 w-3.5 align-text-bottom" /> VERIFIED AGENT
+                  <MarketplaceIcon name="check" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                  VERIFIED AGENT
                 </Badge>
               </div>
 
@@ -191,19 +200,25 @@ export function AgentPropertyPreviewPage() {
                   variant="primary"
                   className="w-full bg-amber-500 text-brand-ink font-black py-3 rounded-xl text-xs cursor-pointer shadow-sm"
                 >
-                  <MarketplaceIcon name="phone" className="inline h-3.5 w-3.5 align-text-bottom" /> Reveal Phone Number
+                  <MarketplaceIcon name="phone" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                  Reveal Phone Number
                 </Button>
                 <Button
                   variant="outline"
                   className="w-full text-slate-900 font-bold py-3 rounded-xl text-xs"
                 >
-                  <MarketplaceIcon name="mail" className="inline h-3.5 w-3.5 align-text-bottom" /> Send Email Enquiry
+                  <MarketplaceIcon name="mail" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
+                  Send Email Enquiry
                 </Button>
                 <Button
                   variant="outline"
                   className="w-full text-emerald-800 border-emerald-300 bg-emerald-50 font-bold py-3 rounded-xl text-xs"
                 >
-                  <MarketplaceIcon name="message" className="inline h-3.5 w-3.5 align-text-bottom" /> WhatsApp Inquirer
+                  <MarketplaceIcon
+                    name="message"
+                    className="inline h-3.5 w-3.5 align-text-bottom"
+                  />{' '}
+                  WhatsApp Inquirer
                 </Button>
               </div>
 

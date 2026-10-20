@@ -3,11 +3,11 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { AgentWorkspaceGuard } from '../components/layout/AgentWorkspaceGuard';
 import { AgentDashboardPage } from '../routes/AgentDashboardPage';
+import { createDraft, saveDraft } from '../agent-drafts.store';
 import { AgentListingsPage } from '../routes/AgentListingsPage';
 import { AgentPropertyFormPage } from '../routes/AgentPropertyFormPage';
 import { AgentPropertyPreviewPage } from '../routes/AgentPropertyPreviewPage';
 import { AgentService } from '../agent.service';
-import { AgentPropertyService } from '../agent-property.service';
 import { setSession } from '../../../shared/stores/session.store';
 
 // The listings page reads from the API now; in jsdom nothing answers it.
@@ -24,8 +24,11 @@ vi.mock('../../../shared/api/listings.api', () => ({
 vi.mock('../agent.api', () => ({ fetchAgentStanding: vi.fn() }));
 
 const APPROVED = {
-  isAgent: true, isApproved: true, isRemoved: false,
-  agentCode: 'BNBLIVE1', agentName: 'Rajesh Kumar',
+  isAgent: true,
+  isApproved: true,
+  isRemoved: false,
+  agentCode: 'BNBLIVE1',
+  agentName: 'Rajesh Kumar',
 };
 
 const SERVER_LISTING = {
@@ -55,6 +58,8 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
     const { fetchAgentStanding } = await import('../agent.api');
     vi.mocked(fetchAgentStanding).mockResolvedValue(APPROVED);
     AgentService.forceStatus('approved');
+    const { fetchMyListings } = await import('../../../shared/api/listings.api');
+    vi.mocked(fetchMyListings).mockResolvedValue([]);
   });
 
   it('allows access to Agent Workspace for approved application state', async () => {
@@ -83,8 +88,11 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
     AgentService.forceStatus('submitted');
     const { fetchAgentStanding } = await import('../agent.api');
     vi.mocked(fetchAgentStanding).mockResolvedValue({
-      isAgent: true, isApproved: false, isRemoved: false,
-      agentCode: null, agentName: null,
+      isAgent: true,
+      isApproved: false,
+      isRemoved: false,
+      agentCode: null,
+      agentName: null,
     });
 
     render(
@@ -112,8 +120,11 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
     AgentService.forceStatus('approved');
     const { fetchAgentStanding } = await import('../agent.api');
     vi.mocked(fetchAgentStanding).mockResolvedValue({
-      isAgent: false, isApproved: false, isRemoved: false,
-      agentCode: null, agentName: null,
+      isAgent: false,
+      isApproved: false,
+      isRemoved: false,
+      agentCode: null,
+      agentName: null,
     });
 
     render(
@@ -135,8 +146,40 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
     expect(screen.queryByRole('heading', { name: /Welcome back,/i })).not.toBeInTheDocument();
   });
 
+  it("counts the agent's real listings and shows no sample data", async () => {
+    // A browser that visited before still holds the old seeded sample listings.
+    localStorage.setItem('buybuild_agent_listings_v1', JSON.stringify([{ id: 'sample' }]));
+    const { fetchMyListings } = await import('../../../shared/api/listings.api');
+    vi.mocked(fetchMyListings).mockResolvedValue([
+      { ...SERVER_LISTING, status: 'published' },
+      { ...SERVER_LISTING, id: 'second', status: 'pending_review' },
+    ]);
+
+    render(
+      <MemoryRouter initialEntries={['/agent/dashboard']}>
+        <Routes>
+          <Route
+            path="/agent/dashboard"
+            element={
+              <AgentWorkspaceGuard>
+                <AgentDashboardPage />
+              </AgentWorkspaceGuard>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('ACTIVE PUBLISHED')).toBeInTheDocument();
+    expect(
+      screen.queryByText(/HITEC City|Phone Reveals|last updated 7 days ago/),
+    ).not.toBeInTheDocument();
+    expect(localStorage.getItem('buybuild_agent_listings_v1')).toBeNull();
+  });
+
   it('displays New-Agent empty dashboard when property count is 0', async () => {
-    AgentPropertyService.saveProperties([]);
+    const { fetchMyListings } = await import('../../../shared/api/listings.api');
+    vi.mocked(fetchMyListings).mockResolvedValue([]);
 
     render(
       <MemoryRouter initialEntries={['/agent/dashboard']}>
@@ -176,9 +219,7 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
       </MemoryRouter>,
     );
 
-    expect(
-      await screen.findByText(/Luxury 3 BHK Apartment in Banjara Hills/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Luxury 3 BHK Apartment in Banjara Hills/i)).toBeInTheDocument();
     // Posted listings are live straight away, not queued for approval.
     expect(screen.getByText('Live')).toBeInTheDocument();
   });
@@ -211,7 +252,9 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText(/Taken down: Photos do not match the address/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Taken down: Photos do not match the address/i),
+    ).toBeInTheDocument();
   });
 
   it('surfaces a load failure instead of showing an empty portfolio', async () => {
@@ -261,8 +304,15 @@ describe('Real Estate Agent Workspace — Dashboard & Property Listings', () => 
   });
 
   it('renders Listing Preview without exposing private documents or booking actions', async () => {
+    // The preview shows an unsent draft from this browser.
+    const draft = createDraft('sale');
+    saveDraft({
+      ...draft,
+      basicDetails: { ...draft.basicDetails, title: 'Luxury 3 BHK Apartment in Banjara Hills' },
+    });
+
     render(
-      <MemoryRouter initialEntries={['/agent/listings/prop-101/preview']}>
+      <MemoryRouter initialEntries={[`/agent/listings/${draft.id}/preview`]}>
         <Routes>
           <Route
             path="/agent/listings/:listingId/preview"

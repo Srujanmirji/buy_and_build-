@@ -4,30 +4,42 @@ import { Card } from '@buybuild/ui/Card';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
-import { AgentService } from '../agent.service';
-import { AgentPropertyService } from '../agent-property.service';
-import type { AgentPropertyListing } from '../types';
+import type { Listing } from '@buybuild/contracts/types';
+import { fetchMyListings } from '../../../shared/api/listings.api';
+import { useSession } from '../../../shared/stores/session.store';
+import { listDrafts } from '../agent-drafts.store';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+
+const STALE_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function AgentDashboardPage() {
   const navigate = useNavigate();
-  const [listings, setListings] = useState<AgentPropertyListing[]>([]);
+  const session = useSession();
+  // The agent's own listings, from the server. Drafts are the unsent forms
+  // saved in this browser; nothing on this page is sample data.
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [draftCount] = useState(() => listDrafts().length);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const application = AgentService.loadApplication();
-  const agentName = application.account.fullLegalName || 'Real Estate Agent';
+  const agentName = session?.user.name || 'Agent';
 
   useEffect(() => {
     document.title = 'Agent Workspace Overview — Buy N Build';
-    try {
-      const data = AgentPropertyService.loadProperties();
-      setListings(data);
-      setIsLoading(false);
-    } catch {
-      setError('Failed to load property portfolio. Please try again.');
-      setIsLoading(false);
-    }
+    let isCurrent = true;
+    fetchMyListings()
+      .then((found) => {
+        if (isCurrent) setListings(found);
+      })
+      .catch(() => {
+        if (isCurrent) setError('Could not load your listings. Please try again.');
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
+      });
+    return () => {
+      isCurrent = false;
+    };
   }, []);
 
   if (isLoading) {
@@ -68,14 +80,16 @@ export function AgentDashboardPage() {
   }
 
   const publishedCount = listings.filter((l) => l.status === 'published').length;
-  const draftCount = listings.filter((l) => l.status === 'draft').length;
   const reviewCount = listings.filter(
     (l) => l.status === 'under_review' || l.status === 'pending_review',
   ).length;
   const changesRequiredCount = listings.filter((l) => l.status === 'changes_required').length;
-  const totalEnquiries = listings.reduce((acc, curr) => acc + curr.metrics.enquiryCount, 0);
+  // Live for a month without an edit: worth a nudge to mark it sold or rented.
+  const stale = listings.filter(
+    (l) => l.status === 'published' && Date.now() - Date.parse(l.createdAt) > STALE_AFTER_MS,
+  );
 
-  const isNewAgent = listings.length === 0;
+  const isNewAgent = listings.length === 0 && draftCount === 0;
 
   return (
     <AgentWorkspaceShell title="Agent Workspace Overview">
@@ -95,8 +109,7 @@ export function AgentDashboardPage() {
                 Welcome back, {agentName}!
               </h2>
               <p className="text-xs sm:text-sm text-emerald-100/90 font-medium">
-                Manage your real estate listings, inspect buyer inquiries, and update property
-                availability.
+                Manage your property listings and keep their availability up to date.
               </p>
             </div>
 
@@ -142,7 +155,7 @@ export function AgentDashboardPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto pt-4">
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-left space-y-2">
-                <span className="text-2xl">1️⃣</span>
+                <span className="font-heading font-black text-2xl text-amber-600">1</span>
                 <h4 className="font-bold text-xs text-slate-900">Create First Property</h4>
                 <p className="text-[11px] text-slate-600">
                   List apartments, villas, plots, or commercial spaces for sale or rent.
@@ -158,7 +171,7 @@ export function AgentDashboardPage() {
               </div>
 
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-left space-y-2">
-                <span className="text-2xl">2️⃣</span>
+                <span className="font-heading font-black text-2xl text-amber-600">2</span>
                 <h4 className="font-bold text-xs text-slate-900">Complete Public Profile</h4>
                 <p className="text-[11px] text-slate-600">
                   Customize your bio, headline, and local operating specializations.
@@ -174,7 +187,7 @@ export function AgentDashboardPage() {
               </div>
 
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-left space-y-2">
-                <span className="text-2xl">3️⃣</span>
+                <span className="font-heading font-black text-2xl text-amber-600">3</span>
                 <h4 className="font-bold text-xs text-slate-900">Contact Preferences</h4>
                 <p className="text-[11px] text-slate-600">
                   Configure phone reveal, email alerts, and preferred contact hours.
@@ -250,58 +263,32 @@ export function AgentDashboardPage() {
               </Card>
             </div>
 
-            {/* Inquiries & Follow-ups Summary Placeholders */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card className="p-6 bg-white border border-slate-200 rounded-2xl space-y-3 shadow-sm">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <h3 className="font-heading font-bold text-base text-slate-900 flex items-center gap-2">
-                    <MarketplaceIcon name="mail" className="h-4 w-4 shrink-0" /> Direct Buyer
-                    Inquiries
-                  </h3>
-                  <Badge
-                    variant="neutral"
-                    className="text-[10px] bg-emerald-100 text-emerald-900 font-bold"
-                  >
-                    {totalEnquiries} Inquiries Total
-                  </Badge>
-                </div>
+            <Card className="p-6 bg-white border border-slate-200 rounded-2xl space-y-3 shadow-sm">
+              <h3 className="font-heading font-bold text-base text-slate-900 flex items-center gap-2">
+                <MarketplaceIcon name="file" className="h-4 w-4 shrink-0" /> Availability check
+              </h3>
+              {stale.length === 0 ? (
                 <p className="text-xs text-slate-600 font-medium">
-                  Verified buyers who clicked "Reveal Phone" or sent direct requirement forms.
+                  None of your live listings is older than 30 days.
                 </p>
-                <div className="bg-slate-50 p-4 rounded-xl text-xs font-semibold text-slate-700 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span>3BHK Banjara Hills Apartment:</span>
-                    <strong className="text-slate-900">8 Phone Reveals</strong>
-                  </div>
-                  <div className="flex items-center justify-between border-t border-slate-200 pt-2">
-                    <span>Commercial Office HITEC City:</span>
-                    <strong className="text-slate-900">4 Phone Reveals</strong>
-                  </div>
-                </div>
-              </Card>
-
-              <Card className="p-6 bg-white border border-slate-200 rounded-2xl space-y-3 shadow-sm">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <h3 className="font-heading font-bold text-base text-slate-900 flex items-center gap-2">
-                    <MarketplaceIcon name="file" className="h-4 w-4 shrink-0" /> Property
-                    Availability Reminders
-                  </h3>
-                  <Badge variant="neutral" className="text-[10px]">
-                    Active
-                  </Badge>
-                </div>
-                <p className="text-xs text-slate-600 font-medium">
-                  Keep property status updated to maintain buyer trust.
-                </p>
-                <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl text-xs font-semibold text-amber-950 space-y-1">
-                  <span>ℹ️ Listing Availability Check:</span>
-                  <p className="text-[11px] font-medium text-amber-900">
-                    Your 3 BHK Banjara Hills listing was last updated 7 days ago. Confirm if still
-                    available for sale.
+              ) : (
+                <>
+                  <p className="text-xs text-slate-600 font-medium">
+                    Live for over 30 days. Mark any that are sold or rented so buyers do not call
+                    about them.
                   </p>
-                </div>
-              </Card>
-            </div>
+                  <ul className="bg-amber-50 border border-amber-200 p-3 rounded-xl text-xs font-semibold text-amber-950 space-y-1">
+                    {stale.map((listing) => (
+                      <li key={listing.id}>
+                        <Link to="/agent/listings" className="underline underline-offset-2">
+                          {listing.title}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </Card>
 
             <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4 shadow-sm">
               <h3 className="font-heading font-bold text-base text-slate-900">
