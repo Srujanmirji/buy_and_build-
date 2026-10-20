@@ -17,18 +17,61 @@ interface LoginFormProps {
    * signing in normally never made anybody an admin.
    */
   onLoginSuccess: (user: UserProfile, isNewUser: boolean, accountRole: SessionRole) => void;
+  /**
+   * Who the page is speaking to. Agents and promoters sign in through the same
+   * phone OTP as everybody else — only the words and the way back differ.
+   */
+  audience?: LoginAudience;
 }
+
+export type LoginAudience = 'customer' | 'agent';
 
 const RESEND_COOLDOWN_SECONDS = 30;
 
 /** Shown in sequence while the round trip to MSG91 is in flight. */
 const VERIFY_STAGES = ['Checking your code…', 'Confirming with MSG91…', 'Opening your account…'];
 
-const TRUST_POINTS: { icon: MarketplaceIconName; title: string; copy: string }[] = [
-  { icon: 'crane', title: 'Materials in 60 minutes', copy: 'Cement, steel and fittings to your site.' },
-  { icon: 'home', title: 'Verified property listings', copy: 'Owners and agents we have checked.' },
-  { icon: 'tool', title: 'Trusted local trades', copy: 'Rated plumbers, electricians, contractors.' },
-];
+type TrustPoint = { icon: MarketplaceIconName; title: string; copy: string };
+
+const COPY: Record<
+  LoginAudience,
+  {
+    eyebrow: string;
+    pitch: string;
+    heading: string;
+    points: TrustPoint[];
+    switchPrompt: string;
+    switchLabel: string;
+    switchTo: string;
+  }
+> = {
+  customer: {
+    eyebrow: 'Buy N Build',
+    pitch: 'Everything a site needs, in one account.',
+    heading: 'Sign in to Buy N Build',
+    points: [
+      { icon: 'crane', title: 'Materials in 60 minutes', copy: 'Cement, steel and fittings to your site.' },
+      { icon: 'home', title: 'Verified property listings', copy: 'Owners and agents we have checked.' },
+      { icon: 'tool', title: 'Trusted local trades', copy: 'Rated plumbers, electricians, contractors.' },
+    ],
+    switchPrompt: 'Agent or promoter?',
+    switchLabel: 'Login as agent / promoter →',
+    switchTo: '/agent/login',
+  },
+  agent: {
+    eyebrow: 'Agent & promoter portal',
+    pitch: 'Post properties. Earn on every approved listing.',
+    heading: 'Agent / promoter login',
+    points: [
+      { icon: 'building', title: 'Post properties', copy: 'Listings go live as soon as you submit.' },
+      { icon: 'rupee', title: 'Earn per approved listing', copy: 'Rewards are credited once a listing passes review.' },
+      { icon: 'bank', title: 'Withdraw to your bank', copy: 'Track your balance and request payouts.' },
+    ],
+    switchPrompt: 'Buying, building or hiring?',
+    switchLabel: 'Customer login →',
+    switchTo: '/auth',
+  },
+};
 
 function toUserProfile(session: SessionResponse): UserProfile {
   return {
@@ -53,7 +96,8 @@ function getErrorMessage(error: unknown): string {
     : 'OTP service could not complete the request. Please try again.';
 }
 
-export function LoginForm({ onLoginSuccess }: LoginFormProps) {
+export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormProps) {
+  const copy = COPY[audience];
   const [phone, setPhone] = useState('');
   const [otpStep, setOtpStep] = useState(false);
   const [otpCode, setOtpCode] = useState('');
@@ -177,15 +221,15 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
         <div className="relative animate-fade-up">
           <span className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.15em] text-primary-container">
             <span className="w-6 h-px bg-primary-container" />
-            Buy N Build
+            {copy.eyebrow}
           </span>
           <h2 className="font-heading font-black text-3xl text-white mt-5 leading-tight text-balance">
-            Everything a site needs, in one account.
+            {copy.pitch}
           </h2>
         </div>
 
         <ul className="relative space-y-5 mt-10">
-          {TRUST_POINTS.map((point, index) => (
+          {copy.points.map((point, index) => (
             <li
               key={point.title}
               className="flex gap-3 animate-fade-up"
@@ -227,7 +271,7 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
                 {otpStep ? 'Step 2 of 2' : 'Step 1 of 2'}
               </span>
               <h1 className="font-heading font-black text-2xl sm:text-3xl text-on-surface mt-4 text-balance">
-                {otpStep ? 'Enter your code' : 'Sign in to Buy N Build'}
+                {otpStep ? 'Enter your code' : copy.heading}
               </h1>
               <p className="text-sm text-on-surface-variant mt-2 leading-relaxed">
                 {otpStep ? (
@@ -369,10 +413,19 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
             )}
 
             <p className="text-[11px] text-on-surface-variant text-center mt-8 pt-5 border-t border-outline-variant">
-              Want to sell materials or list properties?{' '}
-              <a href="/seller" className="font-bold text-on-surface hover:underline">
-                Become a seller →
+              {copy.switchPrompt}{' '}
+              <a href={copy.switchTo} className="font-bold text-on-surface hover:underline">
+                {copy.switchLabel}
               </a>
+              {audience === 'customer' && (
+                <>
+                  <br />
+                  Want to sell materials?{' '}
+                  <a href="/seller" className="font-bold text-on-surface hover:underline">
+                    Become a seller →
+                  </a>
+                </>
+              )}
             </p>
           </>
         )}

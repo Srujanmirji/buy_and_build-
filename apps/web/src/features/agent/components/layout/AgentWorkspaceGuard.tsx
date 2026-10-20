@@ -43,11 +43,10 @@ export const AgentWorkspaceGuard: React.FC<{ children: React.ReactNode }> = ({ c
     };
   }, [session]);
 
-  // Not signed in at all: the ordinary sign-in, not a separate agent one. An
-  // agent is a person with an account, not a different kind of login.
+  // Not signed in: the agent login, so an agent never lands on the customer one.
   if (!session) {
     return (
-      <Navigate to={`/auth?redirect=${encodeURIComponent(location.pathname)}`} replace />
+      <Navigate to={`/agent/login?redirect=${encodeURIComponent(location.pathname)}`} replace />
     );
   }
 

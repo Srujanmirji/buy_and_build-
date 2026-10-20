@@ -49,6 +49,7 @@ export function Header() {
           <NavLink to="/materials">Materials</NavLink>
           <NavLink to="/services">Services</NavLink>
           <NavLink to="/seller">Become a Seller</NavLink>
+          <NavLink to="/agent/login">Agent Login</NavLink>
         </nav>
         <div className="marketplace-header-actions">
           <button

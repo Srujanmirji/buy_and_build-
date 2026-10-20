@@ -1,39 +1,52 @@
 import { useEffect } from 'react';
-import { Navigate, useSearchParams } from 'react-router';
-import { useSession } from '../../../shared/stores/session.store';
+import { Navigate, useNavigate, useSearchParams } from 'react-router';
+import { LoginForm } from '../../auth/components/LoginForm';
+import { setSession, useSession, type SessionRole } from '../../../shared/stores/session.store';
+import type { UserProfile } from '../../../shared/types/auth';
+
+const AGENT_HOME = '/agent/dashboard';
 
 /**
- * There is no separate agent sign-in any more.
+ * The agent and promoter login portal.
  *
- * This page used to accept a phone or an email, ignore both, and navigate
- * straight into agent onboarding — the comment in it read "Integrated mock auth
- * entry". It authenticated nobody, which made the agent workspace the only role
- * in the app with no login behind it.
+ * Its own page because agents are paid and customers are not, so the client
+ * wants the two doors kept apart. Underneath it is the same phone OTP as
+ * `/auth` — one way to prove who you are, not two to secure.
  *
- * An agent is a person with a Buy N Build account, not a different kind of
- * login, so this now hands over to the ordinary phone OTP sign-in and comes
- * back. The route is kept rather than deleted because it is linked from the
- * agent landing pages and may sit in someone's bookmarks.
+ * Signing in here does not make anybody an agent. Every account lands on the
+ * workspace, and its guard asks the server: an approved agent gets in, anybody
+ * else is told to apply or to wait on their application.
  */
 export function AgentLoginPage() {
   const session = useSession();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   useEffect(() => {
-    document.title = 'Agent Sign In — Buy N Build';
+    document.title = 'Agent / Promoter Login — Buy N Build';
   }, []);
 
   // Only same-site paths are honoured; an absolute URL here would be an open
   // redirect out of the app.
   const requested = searchParams.get('redirect');
-  const safeRedirect =
-    requested && requested.startsWith('/') && !requested.startsWith('//')
-      ? requested
-      : '/agent/dashboard';
+  const destination =
+    requested && requested.startsWith('/') && !requested.startsWith('//') ? requested : AGENT_HOME;
 
-  if (session) return <Navigate to={safeRedirect} replace />;
+  if (session) return <Navigate to={destination} replace />;
 
-  return <Navigate to={`/auth?redirect=${encodeURIComponent(safeRedirect)}`} replace />;
+  const handleLoginSuccess = (user: UserProfile, _isNewUser: boolean, role: SessionRole) => {
+    setSession(user, role);
+    navigate(destination, { replace: true });
+  };
+
+  return (
+    <div
+      className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto min-h-[70vh]"
+      data-testid="agent-login-page"
+    >
+      <LoginForm audience="agent" onLoginSuccess={handleLoginSuccess} />
+    </div>
+  );
 }
 
 // Route module: the framework renders the default export for this path.

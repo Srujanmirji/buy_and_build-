@@ -85,6 +85,7 @@ export function MobileHeader() {
           <Link to="/materials">Materials</Link>
           <Link to="/services">Services</Link>
           <Link to="/seller">Become a Seller</Link>
+          <Link to="/agent/login">Agent / promoter login</Link>
           {premium?.isEnabled && <Link to="/account">Get Premium</Link>}
           <Link to="/support">Help &amp; support</Link>
         </nav>
