@@ -146,7 +146,7 @@ Everything else is unblocked.
 
 ## Already decided — do not reopen these
 
-Reasoning in the root `DECISIONS.md`.
+Reasoning in `docs/architecture/DECISIONS.md`.
 
 - **No GPS, no location capture.** The client's question — *did the driver collect and
   deliver?* — is already answered by `dispatched_at`, `delivered_at` and

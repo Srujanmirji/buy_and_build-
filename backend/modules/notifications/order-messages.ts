@@ -29,7 +29,7 @@ const day = (date: Date) =>
 const orderLink = (code: string) => `/order/${code}`;
 
 /*
- * The words, in one place, matching the table in docs/notifications.md.
+ * The words, in one place, matching the table in docs/architecture/notifications.md.
  *
  * Every one is written for a lock screen read by whoever is holding the
  * phone: the order code and the amount, never an address, a phone number or

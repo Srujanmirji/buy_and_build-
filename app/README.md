@@ -4,7 +4,7 @@ The Android and iOS client. One React Native codebase, built with Expo, talking
 to the same API the website uses.
 
 **Android ships first.** iOS follows once Android is in the Play Store. See
-[DECISIONS.md](../DECISIONS.md) for why.
+[DECISIONS.md](../docs/architecture/DECISIONS.md) for why.
 
 ---
 
@@ -18,8 +18,8 @@ to the same API the website uses.
 | **[android/README.md](android/README.md)** | Play Console, signing, release                       |
 | **[ios/README.md](ios/README.md)**         | Apple enrolment and everything deferred until later  |
 
-Also read the repo root: [AGENTS.md](../AGENTS.md), [ARCHITECTURE.md](../ARCHITECTURE.md),
-[SECURITY.md](../SECURITY.md). The app is a client of the same backend and the
+Also read the repo root: [AGENTS.md](../AGENTS.md), [ARCHITECTURE.md](../docs/architecture/ARCHITECTURE.md),
+[SECURITY.md](../docs/engineering/SECURITY.md). The app is a client of the same backend and the
 same rules apply to it.
 
 ---

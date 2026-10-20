@@ -12,7 +12,7 @@ desktop monitor.
 
 **Do not invent a palette.** Match the app's existing screens — read
 `app/src/app/order/[code].tsx` and reuse what is there. The web design system in
-`DESIGN_SYSTEM.md` is the same brand and worth reading for intent (off-white `#F9F9F9`
+`docs/engineering/DESIGN_SYSTEM.md` is the same brand and worth reading for intent (off-white `#F9F9F9`
 ground, navy `#092634` text and structure, blue `#004E72` interaction, orange `#FF6E42`
 for the primary action only), but the app is the source of truth for how those land in
 `StyleSheet`.

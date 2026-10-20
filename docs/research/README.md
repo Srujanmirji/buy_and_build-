@@ -87,8 +87,8 @@ shopper until he activates it.
 DELETE FROM catalogue.skus WHERE sku_code LIKE 'imp-%';
 ```
 
-The extraction is `backend/extract-research-catalogue.py`, the load is
-`backend/import-research-catalogue.mjs`, and the reviewed output is
+The extraction is `backend/scripts/extract-research-catalogue.py`, the load is
+`backend/scripts/import-research-catalogue.mjs`, and the reviewed output is
 `imported-products.csv` in this directory. Rerunning is safe — the insert is
 `ON CONFLICT DO NOTHING`.
 

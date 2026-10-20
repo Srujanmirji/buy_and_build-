@@ -7,7 +7,7 @@ import { apiRequest, parsedWith } from '@/lib/api';
  *
  * The website's MSG91 widget is a browser SDK and cannot run here, so the
  * server sends the code instead and this posts the number and the code back.
- * See DECISIONS.md — both paths end at the same verified phone.
+ * See docs/architecture/DECISIONS.md — both paths end at the same verified phone.
  */
 export function sendOtp(phone: string): Promise<RequestOtpResponse> {
   return apiRequest('/v1/auth/otp/send', parsedWith(zRequestOtpResponse), {

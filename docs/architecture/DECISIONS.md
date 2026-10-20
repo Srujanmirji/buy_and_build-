@@ -478,7 +478,7 @@ Stored as an append-only ledger; balance is always `sum(points)`, never a stored
 
 **Also rejected:** A `points_balance` column updated in place. Same objection as every other money balance here — no audit trail, silent drift.
 
-**Revisit if:** the acquisition maths stops working. Subscription price and retention are still unknown (see PRD.md open questions). At the 20% conversion target, ₹400 per listing implies ₹2,000 per paying subscriber before accounting for repeat listers, which pushes it higher. A per-person cap and a first-listing-only trigger are both rule changes the ledger already supports — the plumbing for who posted is in place.
+**Revisit if:** the acquisition maths stops working. Subscription price and retention are still unknown (see docs/product/PRD.md open questions). At the 20% conversion target, ₹400 per listing implies ₹2,000 per paying subscriber before accounting for repeat listers, which pushes it higher. A per-person cap and a first-listing-only trigger are both rule changes the ledger already supports — the plumbing for who posted is in place.
 
 ---
 

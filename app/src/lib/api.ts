@@ -58,7 +58,7 @@ export async function apiRequest<T>(
 
   if (!anonymous) {
     const token = await readSessionToken();
-    // The app never uses cookies. See DECISIONS.md.
+    // The app never uses cookies. See docs/architecture/DECISIONS.md.
     if (token) headers.Authorization = `Bearer ${token}`;
   }
 

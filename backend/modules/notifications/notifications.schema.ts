@@ -7,7 +7,7 @@ export const notificationsSchema = pgSchema('notifications');
 
 /**
  * The kinds of thing that notify somebody. One per real state change in the
- * code — see docs/notifications.md for where each is written and who gets it.
+ * code — see docs/architecture/notifications.md for where each is written and who gets it.
  */
 export const NOTIFICATION_KINDS = [
   'order_confirmed',

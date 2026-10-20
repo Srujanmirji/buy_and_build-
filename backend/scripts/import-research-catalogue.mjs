@@ -37,7 +37,7 @@ const brandFor = (r) => {
 };
 
 // Cement is 28% in India, and the column default is 18%. Everything else keeps
-// the default and needs confirming — see the open GST item in TASKS.md.
+// the default and needs confirming — see the open GST item in docs/product/TASKS.md.
 const gstFor = (r) => (r.category === 'cement' ? 2800 : 1800);
 
 const url = fs.readFileSync('backend/.env', 'utf8').match(/DATABASE_URL=(.*)/)[1].trim();

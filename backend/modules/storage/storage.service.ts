@@ -14,7 +14,7 @@ import { BadRequestError, NotFoundError } from '../../src/http/app-error.js';
  * imported products point their images at a competitor's CDN.
  *
  * It is a directory on a Railway volume, not a bucket — see
- * docs/driver-pwa/ARCHITECTURE.md for why, and for the ceilings that choice
+ * docs/driver-app/ARCHITECTURE.md for why, and for the ceilings that choice
  * has (one replica, and a single disk holding the evidence in damage claims).
  *
  * The interface is `save` / `read` / `remove` and nothing else, so swapping the

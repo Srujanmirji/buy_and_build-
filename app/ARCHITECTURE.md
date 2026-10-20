@@ -74,7 +74,7 @@ a bug that appears weeks later and is very hard to trace.
 
 The rare exception is a native module that needs a change prebuild cannot
 express. That is what an Expo *config plugin* is for. Reach for one before
-reaching for a hand edit, and write down why in [DECISIONS.md](../DECISIONS.md).
+reaching for a hand edit, and write down why in [DECISIONS.md](../docs/architecture/DECISIONS.md).
 
 ---
 

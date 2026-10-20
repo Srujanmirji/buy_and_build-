@@ -101,7 +101,7 @@ export interface CartTotals {
  * already promises on its progress bar, so checkout must honour the same one.
  *
  * Both numbers are placeholders until the client confirms them, and delivery
- * will eventually vary by pincode rather than being flat. See PRD.md.
+ * will eventually vary by pincode rather than being flat. See docs/product/PRD.md.
  */
 export const FREE_DELIVERY_THRESHOLD_PAISE = 199_900;
 export const FLAT_DELIVERY_PAISE = 25_000;
