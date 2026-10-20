@@ -244,6 +244,8 @@ export class AgentApplicationsRepository {
     input: {
       id: string;
       status: AgentDecision;
+      /** The status the reviewer decided on. Anything else means somebody got there first. */
+      expectedStatus: string;
       reviewerFeedback: string | null;
       reviewedBy: string;
       newCode: string;
@@ -263,7 +265,12 @@ export class AgentApplicationsRepository {
           reviewedAt: new Date(),
           updatedAt: new Date(),
         })
-        .where(eq(agentApplications.id, input.id))
+        .where(
+          and(
+            eq(agentApplications.id, input.id),
+            sql`${agentApplications.status}::text = ${input.expectedStatus}`,
+          ),
+        )
         .returning({
           id: agentApplications.id,
           userId: agentApplications.userId,

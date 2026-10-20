@@ -50,10 +50,12 @@ export const AGENT_DOCUMENT_KINDS = new Map([
 const REQUIRED_DOCUMENTS = ['aadhaar', 'pan'];
 
 /**
- * Nothing changes while a reviewer has it open, or once it is approved — the
- * documents are then the record of why.
+ * Nothing changes once it is sent: a submitted application is in the review
+ * queue, and swapping a scan after the reviewer has opened it would approve a
+ * paid agent on documents nobody checked. It opens again on "more info" or
+ * "rejected", and an approval's documents are the record of why.
  */
-const LOCKED_STATUSES = new Set(['identity_review', 'professional_review', 'approved']);
+const LOCKED_STATUSES = new Set(['submitted', 'identity_review', 'professional_review', 'approved']);
 
 const PAN_PATTERN = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 
@@ -335,6 +337,7 @@ export class AgentApplicationsService {
       {
         id: input.id,
         status,
+        expectedStatus: existing.status,
         reviewerFeedback: feedback === '' ? null : feedback,
         reviewedBy: input.adminUserId,
         newCode: this.makeCode(),
@@ -345,8 +348,13 @@ export class AgentApplicationsService {
         }),
     );
 
+    // It existed a moment ago, so no row means another decision landed first.
+    // Refusing beats silently replacing that reviewer's decision and feedback.
     if (saved === null) {
-      throw new NotFoundError('APPLICATION_NOT_FOUND', 'No such application.');
+      throw new ConflictError(
+        'ALREADY_DECIDED',
+        'Somebody else decided on this application just now. Reload to see their decision.',
+      );
     }
 
     return {

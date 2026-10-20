@@ -176,3 +176,58 @@ test('documents cannot change once an application is approved', async () => {
     code: 'APPLICATION_LOCKED',
   });
 });
+
+test('once submitted, the scans and agent type cannot change under the reviewer', async () => {
+  const { service, user, admin } = await setup();
+  const applicant = await user();
+  await readyToSubmit(service, applicant);
+  await service.submit(finished, applicant);
+
+  await assert.rejects(
+    service.saveDocument(applicant, 'pan', PDF, 'application/pdf', 'other-pan.pdf'),
+    { code: 'APPLICATION_LOCKED' },
+  );
+  const [doc] = await service.myDocuments(applicant);
+  await assert.rejects(service.removeDocument(applicant, doc!.id), { code: 'APPLICATION_LOCKED' });
+  await assert.rejects(service.startDraft({ agentType: 'agency_owner' }, applicant), {
+    code: 'APPLICATION_LOCKED',
+  });
+
+  // Asking for more opens it again.
+  const [pending] = await service.listForReview();
+  await service.review({ id: pending!.id, decision: 'more_info_required', feedback: 'Blurred PAN', adminUserId: admin });
+  await service.saveDocument(applicant, 'pan', PDF, 'application/pdf', 'clear-pan.pdf');
+});
+
+test('a decision made on a status that has since changed is refused, not applied', async () => {
+  const { pg, user, admin } = await setup();
+  const applicant = await user();
+  const repository = new AgentApplicationsRepository(drizzle(pg) as never);
+  const service = new AgentApplicationsService(repository, {
+    async save(_f: string, bytes: Buffer, contentType: string) {
+      return { key: `kyc/${Math.random()}`, contentType, sizeBytes: bytes.length };
+    },
+    async read() {
+      throw new Error('unused');
+    },
+    async remove() {},
+  } as never);
+  await readyToSubmit(service, applicant);
+  await service.submit(finished, applicant);
+  const [pending] = await service.listForReview();
+
+  // Two admins open it while it is "submitted"; the first rejects.
+  await service.review({ id: pending!.id, decision: 'rejected', feedback: 'PAN mismatch', adminUserId: admin });
+  const second = await repository.review({
+    id: pending!.id,
+    status: 'approved',
+    expectedStatus: 'submitted',
+    reviewerFeedback: null,
+    reviewedBy: admin,
+    newCode: 'BNBLATE1',
+  });
+
+  assert.equal(second, null);
+  const { rows } = await pg.query(`select 1 from referral.agents`);
+  assert.equal(rows.length, 0);
+});

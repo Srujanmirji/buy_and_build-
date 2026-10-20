@@ -3600,7 +3600,7 @@ export type ReviewAgentApplicationErrors = {
      */
     404: Problem;
     /**
-     * The application has not been submitted
+     * The application has not been submitted, or another admin decided on it first
      */
     409: Problem;
 };

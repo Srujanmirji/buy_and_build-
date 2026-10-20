@@ -2048,7 +2048,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: The application has not been submitted
+          description: The application has not been submitted, or another admin decided on it first
           content:
             application/problem+json:
               schema:

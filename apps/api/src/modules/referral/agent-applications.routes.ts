@@ -3,6 +3,7 @@ import express, { Router } from 'express';
 import type { AuditRepository } from '../admin/audit.repository.js';
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
+import { inlineDisposition } from '../../platform/http/content-disposition.js';
 import { BadRequestError } from '../../platform/http/app-error.js';
 import type { AgentApplicationsService } from './agent-applications.service.js';
 
@@ -103,10 +104,7 @@ export function createAgentApplicationsRouter(
     response.setHeader('Content-Length', String(file.sizeBytes));
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Cache-Control', 'private, no-store');
-    response.setHeader(
-      'Content-Disposition',
-      `inline; filename="${file.originalName.replace(/"/g, '')}"`,
-    );
+    response.setHeader('Content-Disposition', inlineDisposition(file.originalName));
 
     file.stream.pipe(response);
   });

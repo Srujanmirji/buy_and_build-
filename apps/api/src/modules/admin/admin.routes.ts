@@ -2,6 +2,7 @@ import { Router } from 'express';
 
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
+import { inlineDisposition } from '../../platform/http/content-disposition.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
 import { startOfMonth } from '../../platform/time/month.js';
 import type { GeoRepository } from '../geo/geo.repository.js';
@@ -236,10 +237,7 @@ export function createAdminRouter(
     response.setHeader('Content-Length', String(file.sizeBytes));
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Cache-Control', 'private, no-store');
-    response.setHeader(
-      'Content-Disposition',
-      `inline; filename="${file.originalName.replace(/"/g, '')}"`,
-    );
+    response.setHeader('Content-Disposition', inlineDisposition(file.originalName));
 
     file.stream.pipe(response);
   });
