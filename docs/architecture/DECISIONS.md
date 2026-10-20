@@ -108,7 +108,7 @@ in the background at all; that would be a native app.
 
 **Decision:** Photographs are written to a persistent volume on the existing
 Railway service, behind a three-function module (`save`, `read`, `remove`) in
-`backend/modules/storage/`. Not S3, not R2, not Supabase, and not a `bytea`
+`backend/src/platform/storage/`. Not S3, not R2, not Supabase, and not a `bytea`
 column.
 
 **Why:** no new vendor, no new account, no card, and no decision needed from the

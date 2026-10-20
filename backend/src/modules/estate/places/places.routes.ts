@@ -1,0 +1,51 @@
+import { Router } from 'express';
+
+import { NotFoundError } from '../../../platform/http/app-error.js';
+import type { PlacesService } from './places.service.js';
+
+type Places = Pick<PlacesService, 'cities' | 'city' | 'locality' | 'sitemap'>;
+
+/** What places.repository.ts produces. Anything else is not a place. */
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+function slugParam(value: string | undefined): string {
+  if (value === undefined || value.length > 120 || !SLUG.test(value)) {
+    throw new NotFoundError('PLACE_NOT_FOUND', 'No page for that place yet');
+  }
+  return value;
+}
+
+/**
+ * Public, like search: these are the pages a stranger arrives on from a
+ * search engine. Mounted under /v1/listings ahead of the photos and documents
+ * routers, so `/places/...` is never read as a listing id.
+ */
+export function createPlacesRouter(places: Places): Router {
+  const router = Router();
+
+  /** For the website's /sitemap.xml. Public, like everything it lists. */
+  router.get('/sitemap', async (_request, response) => {
+    response.status(200).json(await places.sitemap());
+  });
+
+  router.get('/places', async (_request, response) => {
+    response.status(200).json(await places.cities());
+  });
+
+  router.get('/places/:citySlug', async (request, response) => {
+    response.status(200).json(await places.city(slugParam(request.params.citySlug)));
+  });
+
+  router.get('/places/:citySlug/:localitySlug', async (request, response) => {
+    response
+      .status(200)
+      .json(
+        await places.locality(
+          slugParam(request.params.citySlug),
+          slugParam(request.params.localitySlug),
+        ),
+      );
+  });
+
+  return router;
+}

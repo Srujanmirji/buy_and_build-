@@ -1,0 +1,165 @@
+import type { ReadStream } from 'node:fs';
+
+import type { ListingDocument, ListingVerificationResult } from '@buybuild/contracts/types';
+
+import type { AuditRepository } from '../../admin/audit.repository.js';
+import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
+import type { StorageService } from '../../../platform/storage/storage.service.js';
+import type { EstateRepository } from '../listings/listings.repository.js';
+import {
+  isDocumentKind,
+  type DocumentKind,
+  type ListingDocumentsRepository,
+} from './listing-documents.repository.js';
+
+type Documents = Pick<
+  ListingDocumentsRepository,
+  'countForListing' | 'findFile' | 'listForListing' | 'put' | 'setVerified'
+>;
+type Listings = Pick<EstateRepository, 'findListingOwner'>;
+type Storage = Pick<StorageService, 'read' | 'remove' | 'save'>;
+
+/**
+ * Proof of ownership, and the badge it earns.
+ *
+ * `isVerified` has existed on every listing since the first migration: search
+ * filters on it and the card shows it. Nothing could set it. The badge was
+ * therefore a promise with no mechanism — which is the same failure as the
+ * KYC screen that ticked a box without storing a file.
+ *
+ * The rule that gives it meaning is in `verify` below: a listing with no
+ * document on file cannot be verified. The badge says a person at Buy N Build
+ * opened a document, because that is the only way it can be switched on.
+ */
+export class ListingDocumentsService {
+  constructor(
+    private readonly documents: Documents,
+    private readonly listings: Listings,
+    private readonly storage: Storage,
+    private readonly audit?: Pick<AuditRepository, 'record'>,
+  ) {}
+
+  async listMine(listingId: string, userId: string): Promise<ListingDocument[]> {
+    await this.ownListing(listingId, userId);
+    return this.toContract(await this.documents.listForListing(listingId));
+  }
+
+  /** For a reviewer, who is deciding whether the badge is deserved. */
+  async listForReview(listingId: string): Promise<ListingDocument[]> {
+    return this.toContract(await this.documents.listForListing(listingId));
+  }
+
+  /**
+   * Stores one document against the caller's own listing.
+   *
+   * Bytes first, row second: the other order can leave a row pointing at a
+   * file that was never written, and a reviewer clicking it cannot tell that
+   * from a poster who uploaded nothing. A replaced file is deleted after the
+   * row points at the new one — wasted bytes beat a broken reference.
+   */
+  async save(
+    listingId: string,
+    userId: string,
+    kind: string,
+    bytes: Buffer,
+    contentType: string,
+    fileName: string,
+  ): Promise<ListingDocument> {
+    if (!isDocumentKind(kind)) {
+      throw new BadRequestError(
+        'UNKNOWN_DOCUMENT_KIND',
+        'A listing document is an ownership proof or an agent authorisation.',
+      );
+    }
+
+    await this.ownListing(listingId, userId);
+
+    const stored = await this.storage.save('listings', bytes, contentType);
+    const { document, replacedKey } = await this.documents.put({
+      listingId,
+      kind: kind as DocumentKind,
+      storageKey: stored.key,
+      fileName: fileName.slice(0, 160),
+    });
+
+    if (replacedKey) await this.storage.remove(replacedKey).catch(() => undefined);
+
+    return this.toContract([document])[0]!;
+  }
+
+  /**
+   * The file itself, for the poster or an admin.
+   *
+   * Never public, whatever the listing's status: an ownership deed carries a
+   * name, an address and often a signature. Every refusal is the same 404, so
+   * a document's existence is not confirmed to someone who may not see it.
+   */
+  async file(
+    documentId: string,
+    viewer: { id: string; role: string },
+  ): Promise<{ contentType: string; fileName: string; sizeBytes: number; stream: ReadStream }> {
+    const document = await this.documents.findFile(documentId);
+
+    if (!document || (viewer.role !== 'admin' && document.postedByUserId !== viewer.id)) {
+      throw new NotFoundError('DOCUMENT_NOT_FOUND', 'No such document.');
+    }
+
+    const file = await this.storage.read(document.storageKey);
+    return { ...file, fileName: document.fileName };
+  }
+
+  /**
+   * Grants or removes the verified badge.
+   *
+   * Refusing to verify a listing with nothing on file is the whole point: it
+   * is what stops the badge becoming a thing an admin clicks because the
+   * listing looks fine.
+   */
+  async verify(
+    listingId: string,
+    isVerified: boolean,
+    adminUserId: string,
+  ): Promise<ListingVerificationResult> {
+    if (isVerified && (await this.documents.countForListing(listingId)) === 0) {
+      throw new BadRequestError(
+        'NO_DOCUMENT_TO_CHECK',
+        'This listing has no ownership document, so there is nothing to verify.',
+      );
+    }
+
+    const updated = await this.documents.setVerified(listingId, isVerified);
+    if (!updated) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
+
+    await this.audit?.record({
+      action: isVerified ? 'listing.verified' : 'listing.verification_removed',
+      actorUserId: adminUserId,
+      detail: { listingCode: updated.listingCode },
+      subjectType: 'listing',
+      subjectId: updated.listingCode,
+    });
+
+    return { listingCode: updated.listingCode, isVerified: updated.isVerified };
+  }
+
+  private toContract(
+    rows: { id: string; kind: string; fileName: string; uploadedAt: Date }[],
+  ): ListingDocument[] {
+    return rows.map((row) => ({
+      id: row.id,
+      kind: row.kind as DocumentKind,
+      fileName: row.fileName,
+      uploadedAt: row.uploadedAt.toISOString(),
+    }));
+  }
+
+  /** Theirs, and still open to changes. A stranger's listing is "not found". */
+  private async ownListing(listingId: string, userId: string) {
+    const listing = await this.listings.findListingOwner(listingId);
+
+    if (listing === null || listing.postedByUserId !== userId) {
+      throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing.');
+    }
+
+    return listing;
+  }
+}

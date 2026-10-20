@@ -83,7 +83,7 @@ GET /v1/admin/deliveries?driverId=&from=&to=
 ```
 
 Admin only, same guard as every other admin route. Add it to
-`backend/modules/admin/` — a query on `orders` left-joined to `identity.users` for the
+`backend/src/modules/admin/` — a query on `orders` left-joined to `identity.users` for the
 driver name and `identity.sellers` for the collection point.
 
 `admin.repository.ts` already reads `orders` for the revenue tiles

@@ -205,7 +205,7 @@ The ceilings, which are real and worth knowing:
 
 ### This is built — do not build a second one
 
-`backend/modules/storage/` shipped on 2026-09-10. `save(folder, bytes, contentType)`,
+`backend/src/platform/storage/` shipped on 2026-09-10. `save(folder, bytes, contentType)`,
 `read(key)`, `remove(key)`, over `node:fs` with no SDK. It is the only place in the
 codebase that knows where bytes live, which is what keeps the volume swappable for R2
 later.
@@ -213,7 +213,7 @@ later.
 Folders are `kyc` / `deliveries` / `products`. Yours is `deliveries` and it already
 exists — you do not need to add it.
 
-**Read `backend/modules/seller/` before writing the upload endpoint.** The KYC document
+**Read `backend/src/modules/seller/` before writing the upload endpoint.** The KYC document
 upload is the same shape you need, working, in production: raw body rather than
 multipart, a content-type allowlist, one file per request, and a guarded read route
 that sets `nosniff`. Copy it rather than inventing a second convention.

@@ -306,7 +306,7 @@ Three decisions, made 2026-08-27:
       delivery included because it is his own charge, GST included because he
       is the supplier who remits it. Platform stock writes nothing — there is
       nobody to owe.
-      _Nine checks in `schema.test.mjs`, including that an entry cannot be
+      _Nine checks in `test/schema.test.mjs`, including that an entry cannot be
       edited or deleted, and that paying a seller lowers the balance by adding
       a row rather than by changing one._
 - [x] 11.11 A seller can actually do something. Before this, approval created

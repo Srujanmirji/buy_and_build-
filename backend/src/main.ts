@@ -1,0 +1,258 @@
+import { mkdir } from 'node:fs/promises';
+import pino from 'pino';
+import { StorageService } from './platform/storage/storage.service.js';
+import { NotificationsRepository } from './modules/notifications/notifications.repository.js';
+import { NotificationsService } from './modules/notifications/notifications.service.js';
+
+import { IdentityRepository } from './modules/identity/identity.repository.js';
+import { createIdentityRouter } from './modules/identity/identity.routes.js';
+import { IdentityService } from './modules/identity/identity.service.js';
+import { verifyDevAccessToken } from './modules/identity/dev-verifier.js';
+import {
+  sendMsg91Otp,
+  verifyMsg91AccessToken,
+  verifyMsg91Otp,
+} from './modules/identity/msg91.client.js';
+import { EstateRepository } from './modules/estate/listings/listings.repository.js';
+import { createEstateRouter } from './modules/estate/listings/listings.routes.js';
+import { createListingPhotosRouter } from './modules/estate/photos/listing-photos.routes.js';
+import { ListingReportsRepository } from './modules/estate/reports/listing-reports.repository.js';
+import { createPlacesRouter } from './modules/estate/places/places.routes.js';
+import { PlacesRepository } from './modules/estate/places/places.repository.js';
+import { PlacesService } from './modules/estate/places/places.service.js';
+import { createListingDocumentsRouter } from './modules/estate/documents/listing-documents.routes.js';
+import { ListingDocumentsRepository } from './modules/estate/documents/listing-documents.repository.js';
+import { ListingDocumentsService } from './modules/estate/documents/listing-documents.service.js';
+import { createListingReportsRouter } from './modules/estate/reports/listing-reports.routes.js';
+import { ListingReportsService } from './modules/estate/reports/listing-reports.service.js';
+import { ListingPhotosService } from './modules/estate/photos/listing-photos.service.js';
+import { createGeoRouter } from './modules/geo/geo.routes.js';
+import { createAdminRouter } from './modules/admin/admin.routes.js';
+import { DeliveryRepository } from './modules/delivery/delivery.repository.js';
+import { PayoutsRepository } from './modules/payouts/payouts.repository.js';
+import { PayoutsService } from './modules/payouts/payouts.service.js';
+import { DeliveryService } from './modules/delivery/delivery.service.js';
+import { createDeliveryRouter } from './modules/delivery/delivery.routes.js';
+import { CatalogueRepository } from './modules/catalogue/catalogue.repository.js';
+import { CatalogueService } from './modules/catalogue/catalogue.service.js';
+import { AdminRepository } from './modules/admin/admin.repository.js';
+import { AuditRepository } from './modules/admin/audit.repository.js';
+import { createObservabilityRouter } from './platform/observability/observability.routes.js';
+import { createTradesRouter } from './modules/trades/trades.routes.js';
+import { TradesRepository } from './modules/trades/trades.repository.js';
+import { TradesService } from './modules/trades/trades.service.js';
+import { GeoRepository } from './modules/geo/geo.repository.js';
+import { PremiumRepository } from './modules/premium/premium.repository.js';
+import { RevealsRepository } from './modules/reveals/reveals.repository.js';
+import { SellerRepository } from './modules/seller/seller.repository.js';
+import { SupportRepository } from './modules/support/support.repository.js';
+import { createSupportRouter } from './modules/support/support.routes.js';
+import { SupportService } from './modules/support/support.service.js';
+import { createSellerRouter } from './modules/seller/seller.routes.js';
+import { SellerService } from './modules/seller/seller.service.js';
+import { createRevealsRouter } from './modules/reveals/reveals.routes.js';
+import { RevealsService } from './modules/reveals/reveals.service.js';
+import { createPremiumRouter } from './modules/premium/premium.routes.js';
+import { PremiumService } from './modules/premium/premium.service.js';
+import { GeoService } from './modules/geo/geo.service.js';
+import { createOrdersRouter } from './modules/orders/orders.routes.js';
+import { OrdersRepository } from './modules/orders/orders.repository.js';
+import { OrdersService } from './modules/orders/orders.service.js';
+import { EstateService } from './modules/estate/listings/listings.service.js';
+import { ReferralRepository } from './modules/referral/referral.repository.js';
+import { createReferralRouter } from './modules/referral/referral.routes.js';
+import { ReferralService } from './modules/referral/referral.service.js';
+import { createApp } from './app.js';
+import { database } from './platform/database/database.js';
+import { UpstreamServiceError } from './platform/http/app-error.js';
+
+const logger = pino({ level: process.env.LOG_LEVEL ?? 'info' });
+const port = Number.parseInt(process.env.PORT ?? '4000', 10);
+const msg91AuthKey = process.env.MSG91_AUTH_KEY?.trim();
+
+if (!Number.isInteger(port) || port < 1 || port > 65_535) {
+  throw new Error('PORT must be an integer between 1 and 65535');
+}
+
+/**
+ * Sign-in needs the MSG91 key; browsing listings does not. Without the key the
+ * API still boots and every public page works, while sign-in answers that it is
+ * unavailable — rather than the whole marketplace being down for want of SMS.
+ */
+async function signInUnavailable(): Promise<string> {
+  throw new UpstreamServiceError('OTP_PROVIDER_UNAVAILABLE', 'Sign-in is not available yet');
+}
+
+// Local-only escape hatch from real SMS. Guarded twice, and the second guard
+// is fatal rather than a silent downgrade: a bypass that quietly disables
+// itself in production would be worse than one that refuses to boot, because
+// nobody would notice it had ever been set.
+const useDevAuthBypass = process.env.AUTH_DEV_BYPASS === '1';
+
+if (useDevAuthBypass && process.env.NODE_ENV === 'production') {
+  throw new Error('AUTH_DEV_BYPASS must never be set in production — it disables OTP verification');
+}
+
+/**
+ * Where uploaded files live — a directory, on a Railway volume in production.
+ *
+ * Required in production and defaulted locally, because a teammate cloning this
+ * repo should not have to configure storage before the server will boot. The
+ * directory is created at startup rather than on first upload: an unwritable
+ * volume should fail the deploy, not the first driver trying to prove he
+ * delivered something.
+ */
+const storageRoot = process.env.STORAGE_ROOT?.trim();
+
+if (!storageRoot && process.env.NODE_ENV === 'production') {
+  throw new Error('STORAGE_ROOT is required in production — it is the Railway volume mount path');
+}
+
+const storagePath = storageRoot || '.storage';
+
+await mkdir(storagePath, { recursive: true });
+
+const storage = new StorageService(storagePath);
+
+logger.info({ storagePath }, 'file storage ready');
+
+// Sending a code server-side needs a DLT-approved template registered with
+// MSG91. Absent until the client's DLT registration completes.
+const msg91TemplateId = process.env.MSG91_OTP_TEMPLATE_ID?.trim();
+
+const identityRepository = new IdentityRepository(database);
+const identityService = new IdentityService(
+  identityRepository,
+  useDevAuthBypass
+    ? verifyDevAccessToken
+    : msg91AuthKey
+      ? (accessToken) => verifyMsg91AccessToken(accessToken, msg91AuthKey)
+      : signInUnavailable,
+  /**
+   * The app's path. Needs a template id as well as the auth key, because the
+   * server is doing the sending now rather than the browser widget — so it is
+   * absent until both are configured rather than half-working.
+   */
+  msg91AuthKey && msg91TemplateId
+    ? {
+        send: (phone) => sendMsg91Otp(phone, msg91AuthKey, msg91TemplateId),
+        verify: (phone, code) => verifyMsg91Otp(phone, code, msg91AuthKey),
+      }
+    : undefined,
+);
+
+if (!msg91AuthKey && !useDevAuthBypass) {
+  logger.warn('MSG91_AUTH_KEY is not set — sign-in is unavailable until it is.');
+}
+
+if (useDevAuthBypass) {
+  logger.warn('AUTH_DEV_BYPASS=1 — OTP verification is DISABLED. Never run this in production.');
+}
+const identityRouter = createIdentityRouter(identityService);
+
+// One recorder, shared: every admin action lands in the same log.
+const auditRepository = new AuditRepository(database);
+
+/**
+ * One notifier, shared. It writes inside the caller's transaction and talks
+ * to no network — the push is sent after commit, from the row.
+ */
+const notificationsService = new NotificationsService(new NotificationsRepository());
+
+
+const referralRouter = createReferralRouter(
+  new ReferralService(new ReferralRepository(database), auditRepository),
+  identityService,
+);
+
+const estateRepository = new EstateRepository(database);
+const estateRouter = createEstateRouter(
+  new EstateService(estateRepository, auditRepository, notificationsService),
+  identityService,
+);
+// City and locality pages. First, so `/places/...` is never read as a listing id.
+estateRouter.use(createPlacesRouter(new PlacesService(new PlacesRepository(database))));
+// Same /v1/listings prefix: photos are part of a listing, not a module of their own.
+estateRouter.use(
+  createListingPhotosRouter(new ListingPhotosService(estateRepository, storage), identityService),
+);
+estateRouter.use(
+  createListingDocumentsRouter(
+    new ListingDocumentsService(
+      new ListingDocumentsRepository(database),
+      estateRepository,
+      storage,
+      auditRepository,
+    ),
+    identityService,
+  ),
+);
+estateRouter.use(
+  createListingReportsRouter(
+    new ListingReportsService(
+      new ListingReportsRepository(database),
+      auditRepository,
+      notificationsService,
+    ),
+    identityService,
+  ),
+);
+
+const geoRepository = new GeoRepository(database);
+const sellerService = new SellerService(new SellerRepository(database), storage, notificationsService);
+const supportService = new SupportService(new SupportRepository(database), notificationsService);
+const premiumService = new PremiumService(new PremiumRepository(database));
+
+const catalogueService = new CatalogueService(new CatalogueRepository(database));
+
+// Shared: delivery reads the hold period to stamp a release date, and the
+// admin console reads and sets it. One source, so they cannot disagree.
+const payoutsRepository = new PayoutsRepository(database);
+
+const ordersRouter = createOrdersRouter(
+  new OrdersService(new OrdersRepository(database), geoRepository, notificationsService),
+  identityService,
+  catalogueService,
+);
+
+const geoRouter = createGeoRouter(new GeoService(geoRepository));
+
+const tradesRouter = createTradesRouter(
+  new TradesService(new TradesRepository(database)),
+  identityService,
+);
+
+createApp(
+  logger,
+  identityRouter,
+  referralRouter,
+  estateRouter,
+  ordersRouter,
+  geoRouter,
+  tradesRouter,
+  createObservabilityRouter(logger),
+  createAdminRouter(
+    new AdminRepository(database),
+    identityService,
+    auditRepository,
+    geoRepository,
+    premiumService,
+    sellerService,
+    supportService,
+    catalogueService,
+    new PayoutsService(payoutsRepository),
+  ),
+  createPremiumRouter(premiumService, identityService),
+  createRevealsRouter(new RevealsService(new RevealsRepository(database)), identityService),
+  createSellerRouter(sellerService, identityService),
+  createSupportRouter(supportService, identityService),
+  createDeliveryRouter(
+    new DeliveryService(new DeliveryRepository(database), payoutsRepository, notificationsService),
+    identityService,
+  ),
+).listen(
+  port,
+  () => {
+    logger.info({ port }, 'API listening');
+  },
+);
