@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SellerProductQuery } from '../seller.api';
 import type { SellerProduct, SellerWorkspace } from '@buybuild/contracts/types';
-import { formatINR } from '../../../shared/lib/formatters';
+import { formatINR } from '@buybuild/utils/formatters';
 import { useSession } from '../../../shared/stores/session.store';
 import {
   fetchSellableProducts,

@@ -9,6 +9,7 @@ apps/
   mobile/       Expo (React Native) app, Android first              (@buybuild/app)
 packages/
   contracts/    openapi.yaml + the types and Zod schemas generated from it
+  utils/        formatINR, formatPropertyPrice, formatArea, formatPhone, parseRupeesToPaise
   ui/           web-only primitives
   config/       eslint, tsconfig, tailwind preset
 docs/

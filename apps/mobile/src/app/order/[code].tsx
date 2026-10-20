@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { getOrder } from '@/features/orders/orders.client';
-import { formatPaise } from '@/lib/money';
+import { formatINR } from '@buybuild/utils/formatters';
 
 const PAYMENT_WORDING: Record<string, string> = {
   unpaid: 'Not paid yet',
@@ -62,24 +62,24 @@ export default function OrderDetail() {
             <View style={styles.itemBody}>
               <Text style={styles.itemName}>{item.name}</Text>
               <Text style={styles.muted}>
-                {item.quantity} {item.unit} at {formatPaise(item.unitPricePaise)} ·{' '}
+                {item.quantity} {item.unit} at {formatINR(item.unitPricePaise)} ·{' '}
                 {item.gstRateBp / 100}% GST
               </Text>
             </View>
-            <Text style={styles.itemTotal}>{formatPaise(item.lineSubtotalPaise)}</Text>
+            <Text style={styles.itemTotal}>{formatINR(item.lineSubtotalPaise)}</Text>
           </View>
         ))}
       </View>
 
       <View style={styles.card}>
-        <Row label="Subtotal" value={formatPaise(order.subtotalPaise)} />
-        <Row label="GST" value={formatPaise(order.gstPaise)} />
+        <Row label="Subtotal" value={formatINR(order.subtotalPaise)} />
+        <Row label="GST" value={formatINR(order.gstPaise)} />
         {/* Free above a threshold in some pincodes, so zero is a real answer. */}
         <Row
           label="Delivery"
-          value={order.deliveryPaise === 0 ? 'Free' : formatPaise(order.deliveryPaise)}
+          value={order.deliveryPaise === 0 ? 'Free' : formatINR(order.deliveryPaise)}
         />
-        <Row label="Total" value={formatPaise(order.totalPaise)} strong />
+        <Row label="Total" value={formatINR(order.totalPaise)} strong />
       </View>
 
       <View style={styles.card}>

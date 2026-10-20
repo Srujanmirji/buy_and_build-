@@ -4,7 +4,7 @@ import { Button } from '@buybuild/ui/Button';
 import { ListingVerification } from './ListingVerification';
 import { fetchModerationQueue, moderateListing } from '../../../shared/api/listings.api';
 import { PAISE_PER_POINT } from '../../../shared/types/referral';
-import { formatINR } from '../../../shared/lib/formatters';
+import { formatINR } from '@buybuild/utils/formatters';
 
 /**
  * Post-publish review.

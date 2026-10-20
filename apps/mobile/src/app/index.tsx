@@ -16,7 +16,7 @@ import { useCatalogue } from '@/features/catalogue/useCatalogue';
 import { useLocation } from '@/features/location/locationStore';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
-import { formatPaise } from '@/lib/money';
+import { formatINR } from '@buybuild/utils/formatters';
 import { useSession } from '@/lib/sessionContext';
 
 /**
@@ -90,12 +90,12 @@ function SkuRow({ sku }: { sku: Sku }) {
           {/* No offer means nobody sells it to this pincode. There is no price
               to show and inventing one would be a promise nobody can keep. */}
           <Text style={styles.price}>
-            {sku.pricePaise === null ? 'Price on request' : formatPaise(sku.pricePaise)}
+            {sku.pricePaise === null ? 'Price on request' : formatINR(sku.pricePaise)}
           </Text>
           {sku.pricePaise !== null && <Text style={styles.unit}>per {sku.unit} + GST</Text>}
           {/* Only a genuine saving. An MRP at or below the price is not one. */}
           {sku.pricePaise !== null && sku.mrpPaise != null && sku.mrpPaise > sku.pricePaise && (
-            <Text style={styles.mrp}>{formatPaise(sku.mrpPaise)}</Text>
+            <Text style={styles.mrp}>{formatINR(sku.mrpPaise)}</Text>
           )}
         </View>
 

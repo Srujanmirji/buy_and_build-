@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { addToCart, useCart } from '../../../shared/stores/cart.store';
-import { formatINR } from '../../../shared/lib/formatters';
+import { formatINR } from '@buybuild/utils/formatters';
 import { isBuyable, type MaterialSKU } from '../../../shared/types/materials';
 import { MarketplaceImage } from './MarketplaceImage';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';

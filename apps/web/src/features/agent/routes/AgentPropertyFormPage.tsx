@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
-import { formatINR } from '../../../shared/lib/formatters';
+import { formatINR } from '@buybuild/utils/formatters';
 import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
 import { AgentPropertyService } from '../agent-property.service';
 import { submitListing } from '../../../shared/api/listings.api';

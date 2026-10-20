@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { FeaturedProperty } from '../types';
-import { formatPropertyPrice, formatArea } from '../../../shared/lib/formatters';
+import { formatPropertyPrice, formatArea } from '@buybuild/utils/formatters';
 import { MarketplaceImage } from './MarketplaceImage';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 

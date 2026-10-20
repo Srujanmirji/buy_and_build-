@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { normaliseCode } from '../lib/formatters';
+import { normaliseCode } from '@buybuild/utils/formatters';
 import { checkReferralCode } from '../api/referral.api';
 import { MarketplaceIcon } from './MarketplaceIcon';
 

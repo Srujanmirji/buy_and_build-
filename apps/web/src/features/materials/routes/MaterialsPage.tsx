@@ -7,7 +7,7 @@ import { fetchCatalogue } from '../../../shared/api/orders.api';
 import { toMaterialSKU } from '../../../shared/lib/catalogue';
 import { groupByProduct } from '../grouping';
 import { isBuyable, type BuyableSKU, type MaterialSKU } from '../../../shared/types/materials';
-import { formatINR } from '../../../shared/lib/formatters';
+import { formatINR } from '@buybuild/utils/formatters';
 import {
   FREE_DELIVERY_THRESHOLD_PAISE,
   addToCart as storeAddToCart,

@@ -95,7 +95,7 @@ pricing, GST, delivery fees, orders and payment.
       Rows are deliberately not pressable until 3.2 gives them somewhere to
       go. No search or filters: the endpoint takes none, the catalogue is
       twelve SKUs, and by the time it needs them they belong on the server.
-      `lib/money.ts` formats paise by hand rather than through
+      `@buybuild/utils/formatters` (was `lib/money.ts`) formats paise by hand rather than through
       `Intl.NumberFormat('en-IN')` — an engine without the locale data groups
       the western way instead of failing, and ₹1,000,000 where the price is
       ₹10,00,000 is the worst kind of bug to hear about from a customer.

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
-import { formatINR } from '../../../shared/lib/formatters';
+import { formatINR } from '@buybuild/utils/formatters';
 import { fetchCatalogue } from '../../../shared/api/orders.api';
 import { groupByProduct } from '../grouping';
 import { isBuyable } from '../../../shared/types/materials';

@@ -1,0 +1,19 @@
+{
+  "name": "@buybuild/utils",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./formatters": "./src/formatters.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "node --experimental-strip-types --test \"src/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@buybuild/config": "workspace:*",
+    "typescript": "^5.9.3"
+  }
+}

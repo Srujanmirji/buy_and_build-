@@ -12,7 +12,7 @@ import { useCart } from '@/features/cart/cartStore';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { useCatalogue } from '@/features/catalogue/useCatalogue';
-import { formatPaise } from '@/lib/money';
+import { formatINR } from '@buybuild/utils/formatters';
 
 /** 1800 basis points is 18%. Whole percents, because every slab is one. */
 function gstPercent(basisPoints: number): string {
@@ -73,11 +73,11 @@ export default function MaterialDetail() {
       <View style={styles.priceRow}>
         {/* Nobody sells this here, so there is no price to quote — only an ask. */}
         <Text style={styles.price}>
-          {sku.pricePaise === null ? 'Price on request' : formatPaise(sku.pricePaise)}
+          {sku.pricePaise === null ? 'Price on request' : formatINR(sku.pricePaise)}
         </Text>
         {sku.pricePaise !== null && <Text style={styles.unit}>per {sku.unit}</Text>}
         {sku.pricePaise !== null && sku.mrpPaise != null && sku.mrpPaise > sku.pricePaise && (
-          <Text style={styles.mrp}>{formatPaise(sku.mrpPaise)}</Text>
+          <Text style={styles.mrp}>{formatINR(sku.mrpPaise)}</Text>
         )}
       </View>
 

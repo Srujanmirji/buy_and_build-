@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { availabilityLabel, estimateEmi } from '../../../shared/lib/emi';
-import { formatArea, formatINR, formatPropertyPrice } from '../../../shared/lib/formatters';
+import { formatArea, formatINR, formatPropertyPrice } from '@buybuild/utils/formatters';
 import { PropertyIcon } from './PropertyIcon';
 
 /**

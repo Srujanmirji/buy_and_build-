@@ -7,7 +7,7 @@ import {
   availabilityLabel,
   estimateEmi,
 } from '../../../shared/lib/emi';
-import { formatArea, formatINR, formatPropertyPrice } from '../../../shared/lib/formatters';
+import { formatArea, formatINR, formatPropertyPrice } from '@buybuild/utils/formatters';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
 import { ReportListing } from './ReportListing';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';

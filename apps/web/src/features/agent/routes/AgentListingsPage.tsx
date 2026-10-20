@@ -5,7 +5,7 @@ import { Button } from '@buybuild/ui/Button';
 import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
 import { fetchMyListings } from '../../../shared/api/listings.api';
 import { ListingEditor } from '../components/ListingEditor';
-import { formatINR } from '../../../shared/lib/formatters';
+import { formatINR } from '@buybuild/utils/formatters';
 
 /**
  * The agent's own listings, read from the server.

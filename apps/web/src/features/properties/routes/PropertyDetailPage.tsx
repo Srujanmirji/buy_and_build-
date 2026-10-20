@@ -3,7 +3,7 @@ import type { PublicListing } from '@buybuild/contracts/types';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { breadcrumbs } from '../../../shared/lib/breadcrumbs';
-import { formatArea, formatPropertyPrice } from '../../../shared/lib/formatters';
+import { formatArea, formatPropertyPrice } from '@buybuild/utils/formatters';
 import { fetchPublicListing } from '../../../shared/api/listings-search.api';
 import { PublicListingDetail } from '../components/PublicListingDetail';
 
