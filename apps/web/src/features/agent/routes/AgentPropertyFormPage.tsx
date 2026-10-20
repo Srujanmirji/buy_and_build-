@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
@@ -65,6 +65,7 @@ export function AgentPropertyFormPage() {
 
   const [currentStep, setCurrentStep] = useState(1);
   const [listing, setListing] = useState<AgentPropertyListing | null>(null);
+  const createdDraft = useRef<AgentPropertyListing | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [saveStatus, setSaveStatus] = useState<string>('Draft Saved');
@@ -93,12 +94,17 @@ export function AgentPropertyFormPage() {
         }
         return;
       }
+      // An edit link to a draft this browser no longer has. Making a fresh one
+      // here would leave the URL pointing at nothing.
+      navigate('/agent/listings', { replace: true });
+      return;
     }
 
-    // Create new draft
-    const newDraft = createDraft('sale');
-    setListing(newDraft);
-  }, [listingId]);
+    // Once per visit: StrictMode runs effects twice in development, and each
+    // run would otherwise leave another empty draft behind.
+    if (!createdDraft.current) createdDraft.current = createDraft('sale');
+    setListing(createdDraft.current);
+  }, [listingId, navigate]);
 
   if (!listing) return null;
 

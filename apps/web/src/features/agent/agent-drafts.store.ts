@@ -18,17 +18,20 @@ function read(): AgentPropertyListing[] {
   try {
     localStorage.removeItem(LEGACY_KEY);
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as AgentPropertyListing[]) : [];
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? (parsed as AgentPropertyListing[]) : [];
   } catch {
     return [];
   }
 }
 
-function write(drafts: AgentPropertyListing[]): void {
+/** False when the browser refuses to store it: quota full, or storage blocked. */
+function write(drafts: AgentPropertyListing[]): boolean {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(drafts));
+    return true;
   } catch {
-    // Storage blocked: the draft lives only as long as the page.
+    return false;
   }
 }
 
@@ -106,13 +109,17 @@ export function createDraft(purpose: ListingPurpose): AgentPropertyListing {
     updatedAt: new Date().toISOString(),
   };
 
+  // Still returned when storage refuses it: the form works for this visit, and
+  // the first autosave reports that nothing is being kept.
   write([draft, ...read()]);
   return draft;
 }
 
 export function saveDraft(listing: AgentPropertyListing): AgentPropertyListing {
   const updated = { ...listing, updatedAt: new Date().toISOString() };
-  write([updated, ...read().filter((draft) => draft.id !== listing.id)]);
+  if (!write([updated, ...read().filter((draft) => draft.id !== listing.id)])) {
+    throw new Error('This browser would not save the draft.');
+  }
   return updated;
 }
 
