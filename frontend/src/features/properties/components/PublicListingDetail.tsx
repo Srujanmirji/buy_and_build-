@@ -6,11 +6,11 @@ import {
   EMI_ASSUMED_YEARS,
   availabilityLabel,
   estimateEmi,
-} from '../../../lib/emi';
-import { formatArea, formatINR, formatPropertyPrice } from '../../../lib/formatters';
-import { RevealContactCard } from '../../shared/RevealContactCard';
+} from '../../../shared/lib/emi';
+import { formatArea, formatINR, formatPropertyPrice } from '../../../shared/lib/formatters';
+import { RevealContactCard } from '../../../shared/components/RevealContactCard';
 import { ReportListing } from './ReportListing';
-import { MarketplaceIcon } from '../../home/components/MarketplaceIcon';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 /**
  * The detail page for a listing that came from the database.

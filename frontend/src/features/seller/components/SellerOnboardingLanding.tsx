@@ -4,8 +4,8 @@ import { Card } from '@buybuild/ui/Card';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import type { SellingType } from '../types';
-import { SELLER_SUPPORT_EMAIL, SUPPORT_PHONE } from '../../../lib/contactDetails';
-import { MarketplaceIcon } from '../../home/components/MarketplaceIcon';
+import { SELLER_SUPPORT_EMAIL, SUPPORT_PHONE } from '../../../shared/lib/contact-details';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 interface SellerOnboardingLandingProps {
   onStartSelling: (selectedTypes: SellingType[]) => void;

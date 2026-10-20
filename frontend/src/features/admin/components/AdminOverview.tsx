@@ -4,9 +4,9 @@ import type {
   AuditEntry,
 } from '@buybuild/contracts/types';
 import { fetchAdminOverview, fetchAuditLog } from '../admin.api';
-import { PAISE_PER_POINT } from '../../referral/types';
-import { formatINR } from '../../../lib/formatters';
-import { type MarketplaceIconName, MarketplaceIcon } from '../../home/components/MarketplaceIcon';
+import { PAISE_PER_POINT } from '../../../shared/types/referral';
+import { formatINR } from '../../../shared/lib/formatters';
+import { type MarketplaceIconName, MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 interface AdminOverviewProps {
   onNavigateTab: (

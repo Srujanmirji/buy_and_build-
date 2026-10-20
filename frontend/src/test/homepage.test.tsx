@@ -92,7 +92,7 @@ describe('Task 04 — Homepage & Discovery Hub', () => {
   it('writes its title and description on the server, not after load', async () => {
     // The title used to be set by an effect once the page had loaded, so the
     // HTML a crawler or a link preview read said only "Buy N Build".
-    const { meta } = await import('../features/home/HomePage');
+    const { meta } = await import('../features/home/routes/HomePage');
     const tags = meta({} as never) as Array<{ title?: string; name?: string; content?: string }>;
 
     expect(tags.find((tag) => tag.title)?.title).toBe("Buy N Build — India's 3-in-1 Marketplace");

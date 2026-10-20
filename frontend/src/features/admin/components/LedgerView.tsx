@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { AdminLedger } from '@buybuild/contracts/types';
 import { fetchAdminLedger } from '../admin.api';
-import { formatINR } from '../../../lib/formatters';
-import { type MarketplaceIconName, MarketplaceIcon } from '../../home/components/MarketplaceIcon';
+import { formatINR } from '../../../shared/lib/formatters';
+import { type MarketplaceIconName, MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 /**
  * What the platform has actually collected.

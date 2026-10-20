@@ -1,4 +1,4 @@
-import { problemMessage } from '../../lib/problem';
+import { problemMessage } from '../../shared/api/problem';
 import { zUserProfile } from '@buybuild/contracts/schemas';
 import type { UpdateProfileRequest, UserProfile } from '@buybuild/contracts/types';
 

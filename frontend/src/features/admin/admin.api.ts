@@ -1,5 +1,5 @@
-import { problemMessage } from '../../lib/problem';
-import { problemFrom } from '../../lib/problem';
+import { problemMessage } from '../../shared/api/problem';
+import { problemFrom } from '../../shared/api/problem';
 import {
   zApplicationDocument,
   zAdminOverview,

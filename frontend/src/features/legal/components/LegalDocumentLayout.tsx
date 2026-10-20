@@ -1,5 +1,5 @@
 import { Card } from '@buybuild/ui/Card';
-import type { LegalDocument } from '../legalContent';
+import type { LegalDocument } from '../legal-content';
 
 interface LegalDocumentLayoutProps {
   document: LegalDocument;

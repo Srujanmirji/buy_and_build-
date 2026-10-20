@@ -1,5 +1,5 @@
 import React from 'react';
-import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
+import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface PrivacyBadgeProps {
   type: 'private' | 'public';

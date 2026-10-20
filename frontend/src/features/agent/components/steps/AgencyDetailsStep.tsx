@@ -3,7 +3,7 @@ import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import type { AgentAgencyData, AgentType, DocumentUploadMeta } from '../../types';
 import { DocumentUploadCard } from '../common/DocumentUploadCard';
-import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
+import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface AgencyDetailsStepProps {
   agentType: AgentType;

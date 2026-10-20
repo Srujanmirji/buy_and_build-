@@ -3,7 +3,7 @@ import { Input } from '@buybuild/ui/Input';
 import { Button } from '@buybuild/ui/Button';
 import type { SellerBankForm } from '../../types';
 import { DocumentUpload } from '../DocumentUpload';
-import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
+import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface BankStepProps {
   initialData?: SellerBankForm;

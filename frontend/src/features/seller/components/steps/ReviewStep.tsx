@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '@buybuild/ui/Button';
 import { Modal } from '@buybuild/ui/Modal';
 import type { SellerApplication } from '../../types';
-import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
+import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface ReviewStepProps {
   application: SellerApplication;

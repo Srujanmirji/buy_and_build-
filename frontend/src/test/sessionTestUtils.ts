@@ -1,5 +1,5 @@
-import { setSession } from '../lib/sessionStore';
-import type { UserProfile } from '../features/auth/types';
+import { setSession } from '../shared/stores/session.store';
+import type { UserProfile } from '../shared/types/auth';
 
 const BASE_USER: UserProfile = {
   id: 'user-test-1',

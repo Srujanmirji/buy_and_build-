@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { Footer } from '../app/Footer';
-import { FOOTER_COLUMNS } from '../app/footerLinks';
+import { Footer } from '../app/layouts/Footer';
+import { FOOTER_COLUMNS } from '../app/layouts/footer-links';
 
 /**
  * One honest footer: every link it shows goes to a route that exists, and it

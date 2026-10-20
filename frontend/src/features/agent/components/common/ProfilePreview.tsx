@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { AgentPublicProfileData } from '../../types';
-import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
+import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface ProfilePreviewProps {
   profile: AgentPublicProfileData;

@@ -4,7 +4,7 @@ import { Button } from '@buybuild/ui/Button';
 import type { AgentIdentityData, DocumentUploadMeta } from '../../types';
 import { PrivacyBadge } from '../common/PrivacyBadge';
 import { DocumentUploadCard } from '../common/DocumentUploadCard';
-import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
+import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface IdentityStepProps {
   initialData: AgentIdentityData;

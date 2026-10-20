@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { MarketplaceIcon } from './MarketplaceIcon';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 const GRID_CLASSES = {
   properties: 'discovery-grid discovery-grid-properties',

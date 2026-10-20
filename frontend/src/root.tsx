@@ -2,8 +2,8 @@ import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { Links, Meta, Outlet, Scripts } from 'react-router';
 import type { LinksFunction, MetaFunction } from 'react-router';
-import { RouteErrorBoundary } from './app/RouteErrorBoundary';
-import { verifyStoredSession } from './lib/sessionStore';
+import { RouteErrorBoundary } from './shared/components/RouteErrorBoundary';
+import { verifyStoredSession } from './shared/stores/session.store';
 import './styles/global.css';
 import './styles/marketplace.css';
 

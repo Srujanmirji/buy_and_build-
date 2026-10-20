@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import type { SellerApplication } from '../types';
-import { MarketplaceIcon } from '../../home/components/MarketplaceIcon';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 interface SellerWizardLayoutProps {
   activeStep: number; // 1 to 7

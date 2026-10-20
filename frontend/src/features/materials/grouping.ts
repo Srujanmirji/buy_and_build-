@@ -1,4 +1,4 @@
-import type { MaterialSKU } from './types';
+import type { MaterialSKU } from '../../shared/types/materials';
 
 /**
  * One product, and everyone selling it here.

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { Order } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
-import { fetchMyOrders } from '../../orders/orders.api';
-import { formatINR } from '../../../lib/formatters';
+import { fetchMyOrders } from '../../../shared/api/orders.api';
+import { formatINR } from '../../../shared/lib/formatters';
 
 /**
  * The orders this customer has placed.

@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import { RouterProvider, createMemoryRouter, useLoaderData, type RouteObject } from 'react-router';
 import routeConfig from '../routes';
-import { RouteErrorBoundary } from '../app/RouteErrorBoundary';
+import { RouteErrorBoundary } from '../shared/components/RouteErrorBoundary';
 
 /**
  * The real route table, as something a test can render.

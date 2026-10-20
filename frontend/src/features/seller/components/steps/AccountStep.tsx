@@ -4,7 +4,7 @@ import { Button } from '@buybuild/ui/Button';
 import { Badge } from '@buybuild/ui/Badge';
 import { Link } from 'react-router';
 import type { SellerAccountForm } from '../../types';
-import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
+import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface AccountStepProps {
   initialData: SellerAccountForm;

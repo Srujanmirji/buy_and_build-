@@ -3,7 +3,7 @@ import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import type { AgentProfessionalData, PropertySpecialization } from '../../types';
 import { PrivacyBadge } from '../common/PrivacyBadge';
-import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
+import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface ProfessionalStepProps {
   initialData: AgentProfessionalData;

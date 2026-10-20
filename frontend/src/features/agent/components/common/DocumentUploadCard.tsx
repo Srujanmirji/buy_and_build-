@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { DocumentUploadMeta } from '../../types';
-import { AgentService } from '../../agentService';
-import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
+import { AgentService } from '../../agent.service';
+import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface DocumentUploadCardProps {
   label: string;

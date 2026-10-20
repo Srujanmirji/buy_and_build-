@@ -1,16 +1,16 @@
 import { describe, test, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { Header } from '../app/Header';
-import { LocationPickerModal } from '../app/LocationPickerModal';
-import { DEFAULT_PLACE, getStoredPlace, setStoredPlace } from '../lib/locationStore';
+import { Header } from '../app/layouts/Header';
+import { LocationPickerModal } from '../shared/components/LocationPickerModal';
+import { DEFAULT_PLACE, getStoredPlace, setStoredPlace } from '../shared/stores/location.store';
 
 /**
  * Location used to mean one of five hard-coded city names. It is now a real
  * place resolved from the server's 19,586 pincodes, so these check that a
  * search reaches the server and that a refused GPS prompt changes nothing.
  */
-vi.mock('../lib/geo.api', () => ({
+vi.mock('../shared/api/geo.api', () => ({
   suggestPlaces: vi.fn(),
   detectMyPlace: vi.fn(),
   lookupPincode: vi.fn(),
@@ -64,7 +64,7 @@ describe('Location Access & Geolocation System', () => {
 
   test('4. searching asks the server, so anywhere in India can be found', async () => {
     // The failure this guards: a search that only ever matched five cities.
-    const { suggestPlaces } = await import('../lib/geo.api');
+    const { suggestPlaces } = await import('../shared/api/geo.api');
     vi.mocked(suggestPlaces).mockResolvedValue([{ ...BELAGAVI, label: 'Belagavi, Karnataka' }]);
 
     render(<LocationPickerModal isOpen onClose={() => {}} />);
@@ -77,7 +77,7 @@ describe('Location Access & Geolocation System', () => {
   });
 
   test('5. choosing a place stores it and closes the modal', async () => {
-    const { suggestPlaces } = await import('../lib/geo.api');
+    const { suggestPlaces } = await import('../shared/api/geo.api');
     vi.mocked(suggestPlaces).mockResolvedValue([{ ...BELAGAVI, label: 'Belagavi, Karnataka' }]);
     let closed = false;
 
@@ -92,7 +92,7 @@ describe('Location Access & Geolocation System', () => {
   });
 
   test('6. detecting location stores the place the server resolved', async () => {
-    const { detectMyPlace } = await import('../lib/geo.api');
+    const { detectMyPlace } = await import('../shared/api/geo.api');
     vi.mocked(detectMyPlace).mockResolvedValue(BELAGAVI);
 
     render(<LocationPickerModal isOpen onClose={() => {}} />);
@@ -104,7 +104,7 @@ describe('Location Access & Geolocation System', () => {
   test('7. declining the GPS prompt leaves the location alone', async () => {
     // The bug this guards was real: refusing permission used to resolve with
     // 'Hubballi–Dharwad' and store it, silently moving the user 500km.
-    const { detectMyPlace } = await import('../lib/geo.api');
+    const { detectMyPlace } = await import('../shared/api/geo.api');
     vi.mocked(detectMyPlace).mockRejectedValue(
       new Error('Location access was declined. Enter a pincode instead.'),
     );

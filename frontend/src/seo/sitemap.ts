@@ -1,6 +1,6 @@
 import { zSitemap } from '@buybuild/contracts/schemas';
 import type { LoaderFunctionArgs } from 'react-router';
-import { apiUrl } from '../lib/apiOrigin';
+import { apiUrl } from '../shared/api/api-origin';
 
 /**
  * Every page worth a crawler's time, generated from the database.

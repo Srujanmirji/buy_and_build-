@@ -3,7 +3,7 @@ import type { ApplicationStatus } from '../../types';
 import {
   type MarketplaceIconName,
   MarketplaceIcon,
-} from '../../../home/components/MarketplaceIcon';
+} from '../../../../shared/components/MarketplaceIcon';
 
 interface StatusBadgeProps {
   status: ApplicationStatus;

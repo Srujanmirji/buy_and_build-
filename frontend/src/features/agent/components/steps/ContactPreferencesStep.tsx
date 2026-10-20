@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
 import type { AgentContactPreferencesData } from '../../types';
-import { MarketplaceIcon } from '../../../home/components/MarketplaceIcon';
+import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface ContactPreferencesStepProps {
   initialData: AgentContactPreferencesData;

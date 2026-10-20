@@ -65,31 +65,52 @@ Breaking any of these needs a DECISIONS.md entry.
 
 ```
 frontend/src/
-  routes/              route definitions + loaders only
-  features/
+  root.tsx  entry.client.tsx  entry.server.tsx
+  routes.ts            the route table: names files, holds no code
+  app/                 the frame around every page
+    layouts/           AppShell, Header, MobileHeader, Footer, BottomNav
+    guards/            RequireAuthLayout, RequireAdminLayout
+    errors/            ErrorPage, not-found
+  features/            one folder per product area
     properties/
-      components/
-      hooks/           useQuery / useMutation wrappers
-      api.ts           thin calls into packages/sdk
-      types.ts         view models, not API types
-    marketplace/
-    services/
-    seller/
-    admin/
-  components/          shared across 2+ features
-  lib/                 formatters, guards, constants
+      routes/          route modules: page component, loader, meta, ErrorBoundary
+      components/      used only inside this feature
+      __tests__/
+      property-filters.ts, places.api.ts, properties.css …
+    home/  materials/  services/  seller/  account/  admin/  agent/
+    auth/  legal/  support/  dev/
+  shared/              anything two or more features use
+    api/               *.api.ts — every call to the backend
+    components/        LocationPickerModal, MarketplaceIcon, RouteErrorBoundary …
+    hooks/             use-url-filter, use-is-hydrated
+    stores/            session.store, location.store, cart.store
+    lib/               formatters, emi, breadcrumbs, public-page-cache
+    types/             view models shared across features
+    __tests__/
+  seo/                 robots.txt and sitemap.xml resource routes
+  styles/              global.css, marketplace.css
+  test/                route-level tests through the real router, and test helpers
 ```
 
 ### Frontend boundaries
 
-| Layer        | Can import                      | Cannot import        |
-| ------------ | ------------------------------- | -------------------- |
-| `routes`     | features, components            | sdk directly         |
-| `features/x` | components, lib, sdk, contracts | **another feature**  |
-| `components` | lib, ui                         | features, sdk        |
-| `lib`        | contracts                       | features, components |
+| Layer        | Can import                           | Cannot import                 |
+| ------------ | ------------------------------------ | ----------------------------- |
+| `app`, `seo` | features, shared                     | —                             |
+| `features/x` | its own files, shared, `@buybuild/*` | **another feature**, app, seo |
+| `shared`     | shared, `@buybuild/*`                | features, app, seo            |
 
-A feature never imports from a sibling feature. If two need the same thing, it moves up to `components/` or `lib/`.
+A feature never imports from a sibling feature. If two need the same thing, it moves
+to `shared/`. `features/dev` (a dev-only role switcher) is the one exception.
+`src/test/architecture.test.ts` checks every import against this table on each run.
+
+### Naming
+
+- Components and route modules: `PascalCase.tsx`.
+- Everything else: `kebab-case.ts`, with a suffix for its role — `.api.ts` (talks to
+  the backend), `.store.ts` (client state), `.fixtures.ts` (sample data), `.test.ts`.
+- Tests sit in the `__tests__/` folder of the feature or of `shared/`. A test that drives
+  the whole app through the router lives in `src/test/`.
 
 ## Data flow
 
@@ -117,17 +138,17 @@ Query hooks live next to the screen that uses them, not in a global file. If you
 
 ## Where things go
 
-| Thing                      | Location                                                          |
-| -------------------------- | ----------------------------------------------------------------- |
+| Thing                      | Location                                                              |
+| -------------------------- | --------------------------------------------------------------------- |
 | New API endpoint           | `backend/src/modules/[x]/[x].routes.ts` + `.service.ts`               |
 | New DB table               | `backend/src/modules/[x]/[x].schema.ts` + a Drizzle migration         |
-| New screen                 | `frontend/src/features/[x]/` + a route entry                      |
-| Shared button, input, card | `packages/ui/`                                                    |
-| API request/response type  | **Never hand-written** — `pnpm gen:contracts`                     |
-| View model / form shape    | `features/[x]/types.ts`                                           |
-| Money or date formatter    | `packages/utils/`                                                 |
-| App-wide constant          | `frontend/src/lib/constants.ts`                                   |
-| One-off helper             | Next to the file that uses it                                     |
+| New screen                 | `frontend/src/features/[x]/routes/` + an entry in `routes.ts`         |
+| Shared button, input, card | `packages/ui/`                                                        |
+| API request/response type  | **Never hand-written** — `pnpm gen:contracts`                         |
+| View model / form shape    | `features/[x]/types.ts`, or `shared/types/` once two features use it  |
+| Money or date formatter    | `packages/utils/`                                                     |
+| Code two features need     | `frontend/src/shared/`                                                |
+| One-off helper             | Next to the file that uses it                                         |
 | Background job             | `backend/src/modules/[x]/[x].jobs.ts`, registered in `backend/worker` |
 
 ## Cross-cutting

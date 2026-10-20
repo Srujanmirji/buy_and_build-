@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { appRoutes } from './appRouter';
-import { clearSession } from '../lib/sessionStore';
+import { clearSession } from '../shared/stores/session.store';
 import { signInAsAdmin, signInAsBuyer } from './sessionTestUtils';
 
 /**

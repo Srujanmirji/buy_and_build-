@@ -123,7 +123,7 @@ are first on this page for that reason.
       `@buybuild.in`, while the app is `in.buynbuild.app` and the brand is
       written "Buy N Build". If the domain is wrong then support@, grievance@
       and seller-support@ all go nowhere. All four now live in
-      `frontend/src/lib/contactDetails.ts` — one edit once the answer is known.
+      `frontend/src/shared/lib/contact-details.ts` — one edit once the answer is known.
 - [ ] **One brand name.** "Buy N Build" appears 95 times and "Buy & Build" 19.
       Pick one.
 - [ ] **Subscription pricing** — needed to check the referral economics stand up

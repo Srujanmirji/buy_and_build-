@@ -1,9 +1,9 @@
 import { useState, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { placeLabel, useSelectedPlace } from '../../../lib/locationStore';
-import { useUrlFilter } from '../../../lib/useUrlFilter';
-import { LocationPickerModal } from '../../../app/LocationPickerModal';
-import { MarketplaceIcon } from './MarketplaceIcon';
+import { placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
+import { useUrlFilter } from '../../../shared/hooks/use-url-filter';
+import { LocationPickerModal } from '../../../shared/components/LocationPickerModal';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 const MODES = ['properties', 'materials', 'services'] as const;
 type SearchMode = (typeof MODES)[number];

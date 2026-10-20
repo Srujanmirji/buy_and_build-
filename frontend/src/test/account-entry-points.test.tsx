@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { MobileHeader } from '../app/MobileHeader';
-import { Header } from '../app/Header';
-import { setSession } from '../lib/sessionStore';
+import { MobileHeader } from '../app/layouts/MobileHeader';
+import { Header } from '../app/layouts/Header';
+import { setSession } from '../shared/stores/session.store';
 
 /**
  * Two ways to reach an account, and they disagreed: the bottom nav went to

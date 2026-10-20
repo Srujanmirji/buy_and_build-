@@ -1,7 +1,7 @@
 import { zPlaceSummary, zPlaceSummaryLink } from '@buybuild/contracts/schemas';
 import type { PlaceSummary, PlaceSummaryLink } from '@buybuild/contracts/types';
-import { apiUrl } from '../../lib/apiOrigin';
-import { problemMessage } from '../../lib/problem';
+import { apiUrl } from '../../shared/api/api-origin';
+import { problemMessage } from '../../shared/api/problem';
 
 /**
  * City and locality pages.

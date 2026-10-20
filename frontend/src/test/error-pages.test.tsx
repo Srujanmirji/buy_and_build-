@@ -1,10 +1,10 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { ErrorPage } from '../app/ErrorPage';
-import { RouteErrorBoundary } from '../app/RouteErrorBoundary';
-import { ErrorState } from '../app/ErrorState';
-import { ERROR_CONTENT, ERROR_SLUGS, errorKindForStatus } from '../app/errorContent';
+import { ErrorPage } from '../app/errors/ErrorPage';
+import { RouteErrorBoundary } from '../shared/components/RouteErrorBoundary';
+import { ErrorState } from '../shared/components/ErrorState';
+import { ERROR_CONTENT, ERROR_SLUGS, errorKindForStatus } from '../shared/lib/error-content';
 
 function renderAt(path: string) {
   const router = createMemoryRouter(

@@ -10,7 +10,7 @@ import { PublicListingDetail } from '../features/properties/components/PublicLis
  * The verified badge: what a reviewer decides it on, and what a buyer is told
  * it means.
  */
-vi.mock('../features/listings/listings.api', () => ({
+vi.mock('../shared/api/listings.api', () => ({
   fetchListingDocumentsForReview: vi.fn(),
   setListingVerification: vi.fn(),
   listingDocumentUrl: (id: string) => `/v1/listings/documents/${id}`,
@@ -29,7 +29,7 @@ beforeEach(() => {
 
 describe('a reviewer deciding the badge', () => {
   it('cannot grant it when nothing is on file, and says why', async () => {
-    const { fetchListingDocumentsForReview } = await import('../features/listings/listings.api');
+    const { fetchListingDocumentsForReview } = await import('../shared/api/listings.api');
     vi.mocked(fetchListingDocumentsForReview).mockResolvedValue([]);
 
     render(<ListingVerification listingId="uuid-1" isVerified={false} />);
@@ -41,7 +41,7 @@ describe('a reviewer deciding the badge', () => {
   it('opens the document, then grants the badge', async () => {
     const user = userEvent.setup();
     const { fetchListingDocumentsForReview, setListingVerification } = await import(
-      '../features/listings/listings.api'
+      '../shared/api/listings.api'
     );
     vi.mocked(fetchListingDocumentsForReview).mockResolvedValue([DEED]);
     vi.mocked(setListingVerification).mockResolvedValue({
@@ -63,7 +63,7 @@ describe('a reviewer deciding the badge', () => {
   it('shows the server’s refusal rather than a badge it did not grant', async () => {
     const user = userEvent.setup();
     const { fetchListingDocumentsForReview, setListingVerification } = await import(
-      '../features/listings/listings.api'
+      '../shared/api/listings.api'
     );
     vi.mocked(fetchListingDocumentsForReview).mockResolvedValue([DEED]);
     vi.mocked(setListingVerification).mockRejectedValue(

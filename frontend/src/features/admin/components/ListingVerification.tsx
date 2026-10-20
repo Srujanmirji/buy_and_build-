@@ -5,7 +5,7 @@ import {
   fetchListingDocumentsForReview,
   listingDocumentUrl,
   setListingVerification,
-} from '../../listings/listings.api';
+} from '../../../shared/api/listings.api';
 
 const KIND_LABEL: Record<string, string> = {
   ownership_proof: 'Proof of ownership',

@@ -6,9 +6,9 @@ import {
   settleWithdrawal,
   updateReferralAgent,
   updateReferralSettings,
-} from '../../referral/referral.api';
-import { PAISE_PER_POINT } from '../../referral/types';
-import { formatINR } from '../../../lib/formatters';
+} from '../../../shared/api/referral.api';
+import { PAISE_PER_POINT } from '../../../shared/types/referral';
+import { formatINR } from '../../../shared/lib/formatters';
 
 /**
  * The referral programme, as the database holds it.

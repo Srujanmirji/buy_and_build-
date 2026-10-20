@@ -1,4 +1,4 @@
-import { problemMessage } from '../../lib/problem';
+import { problemMessage } from '../../shared/api/problem';
 import { zAgentStanding } from '@buybuild/contracts/schemas';
 import type { AgentStanding } from '@buybuild/contracts/types';
 

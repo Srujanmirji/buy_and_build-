@@ -12,7 +12,7 @@ import {
 
 // The moderation queue reads from the API now, so this route needs the client
 // stubbed — in jsdom there is no server to answer it.
-vi.mock('../features/orders/orders.api', () => ({ fetchCatalogue: vi.fn() }));
+vi.mock('../shared/api/orders.api', () => ({ fetchCatalogue: vi.fn() }));
 
 const sku = (skuCode: string, name: string, pricePaise: number) => ({
   id: `uuid-${skuCode}`, offerId: `offer-${skuCode}`, skuCode, name,
@@ -32,7 +32,7 @@ const CATALOGUE = [
 // new export silently arrived as `undefined` and crashed the component.
 vi.mock('../features/admin/admin.api');
 
-vi.mock('../features/services/providers.search', () => ({ searchProviders: vi.fn() }));
+vi.mock('../features/services/providers-search.api', () => ({ searchProviders: vi.fn() }));
 
 const LIVE_PROVIDER = {
   id: 'provider-1', listingCode: 'srv-live-1', businessName: 'A real posted provider',
@@ -41,7 +41,7 @@ const LIVE_PROVIDER = {
   averageRating: 4.8, isVerified: true, publishedAt: '2026-08-17T12:00:00.000Z',
 };
 
-vi.mock('../features/listings/listings.api', () => ({
+vi.mock('../shared/api/listings.api', () => ({
   fetchModerationQueue: vi.fn(),
   moderateListing: vi.fn(),
   // The editor and the review queue also load a listing's documents now.
@@ -71,7 +71,7 @@ const PENDING_LISTING = {
   createdAt: '2026-08-17T12:00:00.000Z',
 };
 
-vi.mock('../features/properties/listings.search', () => ({
+vi.mock('../shared/api/listings-search.api', () => ({
   searchListings: vi.fn(),
   fetchPublicListing: vi.fn(),
 }));
@@ -134,7 +134,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
 
   it('switches tabs on /admin route and moderates a listing through the API', async () => {
     const { fetchModerationQueue, moderateListing } = await import(
-      '../features/listings/listings.api'
+      '../shared/api/listings.api'
     );
     vi.mocked(fetchModerationQueue).mockResolvedValue([PENDING_LISTING]);
     vi.mocked(moderateListing).mockResolvedValue({
@@ -267,7 +267,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
       initialEntries: ['/materials'],
     });
 
-    const { fetchCatalogue } = await import('../features/orders/orders.api');
+    const { fetchCatalogue } = await import('../shared/api/orders.api');
     vi.mocked(fetchCatalogue).mockResolvedValue(CATALOGUE);
 
     render(<RouterProvider router={memoryRouter} />);
@@ -288,7 +288,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     // listing code, and the detail page looks that code up — the failure this
     // guards is every card on the marketplace redirecting back to the list.
     const { searchListings, fetchPublicListing } = await import(
-      '../features/properties/listings.search'
+      '../shared/api/listings-search.api'
     );
     vi.mocked(searchListings).mockResolvedValue({ items: [LIVE_LISTING], total: 1 });
     vi.mocked(fetchPublicListing).mockResolvedValue(LIVE_LISTING);
@@ -310,7 +310,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
   it("navigates from a provider card to that provider's own page", async () => {
     // Was a modal populated from a fixture, so every card opened the same
     // person whichever you clicked. Each provider now has an address of its own.
-    const { searchProviders } = await import('../features/services/providers.search');
+    const { searchProviders } = await import('../features/services/providers-search.api');
     vi.mocked(searchProviders).mockResolvedValue({ items: [LIVE_PROVIDER], total: 1 });
 
     const memoryRouter = createMemoryRouter(appRoutes, {
