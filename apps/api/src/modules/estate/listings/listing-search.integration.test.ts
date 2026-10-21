@@ -130,6 +130,44 @@ test('bedroom filters: exact counts, and 4 means four or more', async () => {
   assert.deepEqual(await titles({ bedrooms: [2, 4] }), ['four', 'six', 'two']);
 });
 
+test('a 1 RK is a listing with no bedroom, and a blank count is not one', async () => {
+  const { post, titles } = await setup();
+  await post({ title: 'rk', bedrooms: 0 });
+  await post({ title: 'one', bedrooms: 1 });
+  await post({ title: 'unknown' });
+
+  assert.deepEqual(await titles({ bedrooms: [0] }), ['rk']);
+  assert.deepEqual(await titles({ bedrooms: [0, 1] }), ['one', 'rk']);
+});
+
+test('parking: room for both vehicles matches either kind', async () => {
+  const { post, titles } = await setup();
+  await post({ title: 'bike', parking: 'two_wheeler' });
+  await post({ title: 'car', parking: 'four_wheeler' });
+  await post({ title: 'both', parking: 'both' });
+  await post({ title: 'none', parking: 'none' });
+  await post({ title: 'unsaid' });
+
+  assert.deepEqual(await titles({ parking: 'four_wheeler' }), ['both', 'car']);
+  assert.deepEqual(await titles({ parking: 'two_wheeler' }), ['bike', 'both']);
+});
+
+test('commas in the search name up to three places, any of which may match', async () => {
+  const { post, titles } = await setup();
+  await post({ title: 'a', localityPublic: 'Vidyanagar' });
+  await post({ title: 'b', localityPublic: 'Gokul Road' });
+  await post({ title: 'c', localityPublic: 'Keshwapur' });
+  await post({ title: 'd', localityPublic: 'Unkal' });
+
+  assert.deepEqual(await titles({ q: 'Vidyanagar, gokul' }), ['a', 'b']);
+  assert.deepEqual(await titles({ q: ' , Keshwapur,, ' }), ['c'], 'empty pieces are ignored');
+  assert.deepEqual(
+    await titles({ q: 'Vidyanagar,Gokul,Keshwapur,Unkal' }),
+    ['a', 'b', 'c'],
+    'a fourth place is ignored',
+  );
+});
+
 test('furnishing, possession, owner-only and verified each narrow the results', async () => {
   const { pg, post, titles } = await setup();
   await post({ title: 'furnished', furnishing: 'fully_furnished' });

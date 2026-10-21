@@ -413,7 +413,7 @@ export function AgentPropertyFormPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1.5">
                 <label htmlFor="spec-beds" className="block text-xs font-bold text-slate-800">
-                  Bedrooms (BHK)
+                  Bedrooms (BHK) — 0 for a 1 RK
                 </label>
                 <input
                   id="spec-beds"
@@ -504,6 +504,33 @@ export function AgentPropertyFormPage() {
                   <option value="unfurnished">Unfurnished</option>
                   <option value="semi_furnished">Semi-furnished</option>
                   <option value="fully_furnished">Fully furnished</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="spec-parking" className="block text-xs font-bold text-slate-800">
+                  Parking
+                </label>
+                <select
+                  id="spec-parking"
+                  value={listing.specifications.parking ?? ''}
+                  onChange={(e) =>
+                    handleAutoSave({
+                      ...listing,
+                      specifications: {
+                        ...listing.specifications,
+                        parking: (e.target.value ||
+                          undefined) as AgentPropertyListing['specifications']['parking'],
+                      },
+                    })
+                  }
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
+                >
+                  <option value="">Not specified</option>
+                  <option value="none">No parking</option>
+                  <option value="two_wheeler">Bike only</option>
+                  <option value="four_wheeler">Car</option>
+                  <option value="both">Car and bike</option>
                 </select>
               </div>
 

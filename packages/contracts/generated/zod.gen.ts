@@ -1775,19 +1775,22 @@ export const zSearchListingsQuery = z.object({
         'agricultural'
     ]).optional(),
     q: z.string().max(120).register(z.globalRegistry, {
-        description: 'Free text over the title and locality.'
+        description: 'Free text over the title and locality. Commas separate up to three places, any of which may match; a fourth is ignored.'
     }).optional(),
     minPricePaise: z.int().gte(0).register(z.globalRegistry, {
         description: 'Matched against the sale price or the monthly rent, whichever the listing has.'
     }).optional(),
     maxPricePaise: z.int().gte(0).optional(),
-    bedrooms: z.string().regex(/^[1-4](,[1-4])*$/).register(z.globalRegistry, {
-        description: 'Comma-separated bedroom counts, e.g. `2,3`. `4` means four or more. A listing without a bedroom count matches none of them.'
+    bedrooms: z.string().regex(/^[0-4](,[0-4])*$/).register(z.globalRegistry, {
+        description: 'Comma-separated bedroom counts, e.g. `2,3`. `0` is a 1 RK, `4` means four or more. A listing without a bedroom count matches none of them.'
     }).optional(),
     furnishing: z.string().max(60).register(z.globalRegistry, {
         description: 'Comma-separated, e.g. `semi_furnished,fully_furnished`.'
     }).optional(),
     possession: z.enum(['ready', 'under_construction']).optional(),
+    parking: z.enum(['two_wheeler', 'four_wheeler']).register(z.globalRegistry, {
+        description: 'Listings with parking for this vehicle, including those with room for both.'
+    }).optional(),
     listedBy: z.enum(['owner']).register(z.globalRegistry, {
         description: '`owner` keeps only listings posted by the owner themselves.'
     }).optional(),

@@ -933,7 +933,9 @@ paths:
             enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural]
         - name: q
           in: query
-          description: Free text over the title and locality.
+          description: >-
+            Free text over the title and locality. Commas separate up to three
+            places, any of which may match; a fourth is ignored.
           schema: { type: string, maxLength: 120 }
         - name: minPricePaise
           in: query
@@ -945,9 +947,9 @@ paths:
         - name: bedrooms
           in: query
           description: >-
-            Comma-separated bedroom counts, e.g. `2,3`. `4` means four or more.
-            A listing without a bedroom count matches none of them.
-          schema: { type: string, pattern: '^[1-4](,[1-4])*$' }
+            Comma-separated bedroom counts, e.g. `2,3`. `0` is a 1 RK, `4` means
+            four or more. A listing without a bedroom count matches none of them.
+          schema: { type: string, pattern: '^[0-4](,[0-4])*$' }
         - name: furnishing
           in: query
           description: Comma-separated, e.g. `semi_furnished,fully_furnished`.
@@ -955,6 +957,10 @@ paths:
         - name: possession
           in: query
           schema: { type: string, enum: [ready, under_construction] }
+        - name: parking
+          in: query
+          description: Listings with parking for this vehicle, including those with room for both.
+          schema: { type: string, enum: [two_wheeler, four_wheeler] }
         - name: listedBy
           in: query
           description: '`owner` keeps only listings posted by the owner themselves.'

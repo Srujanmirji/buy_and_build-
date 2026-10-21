@@ -71,7 +71,6 @@ export function createDraft(purpose: ListingPurpose): AgentPropertyListing {
       // a real property, so the draft starts with nothing said.
       propertyType: 'apartment',
       areaUnit: 'sqft',
-      parking: 'covered',
       ownershipType: 'freehold',
     },
     amenities: [],

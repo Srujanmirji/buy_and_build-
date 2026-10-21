@@ -7,6 +7,7 @@ import {
   BHK_OPTIONS,
   FILTER_KEYS,
   FURNISHING_OPTIONS,
+  PARKING_OPTIONS,
   POSSESSION_OPTIONS,
   activeFilterCount,
   filterStateFromParams,
@@ -17,7 +18,7 @@ import { HOME_TYPES, SEARCH_TABS } from '../property-search';
 import { PropertyIcon } from './PropertyIcon';
 
 /** Keys a tab change clears: each means something different, or nothing, on the other tab. */
-const TAB_SPECIFIC = ['type', 'budget', 'bhk', 'furnishing', 'possession', 'available'];
+const TAB_SPECIFIC = ['type', 'budget', 'bhk', 'furnishing', 'possession', 'parking', 'available'];
 
 export function PropertySearchPanel({ city }: { city: string }) {
   const [params] = useSearchParams();
@@ -68,6 +69,13 @@ export function PropertySearchPanel({ city }: { city: string }) {
           pressed: state.possession === option.value,
           toggle: () => toggle('possession', option.value),
         }))),
+    ...(tab !== 'plots'
+      ? PARKING_OPTIONS.map((option) => ({
+          label: option.label,
+          pressed: state.parking === option.value,
+          toggle: () => toggle('parking', option.value),
+        }))
+      : []),
     { label: 'Owner listings', pressed: state.ownerOnly, toggle: () => toggle('owner', '1') },
     { label: 'Verified', pressed: state.verifiedOnly, toggle: () => toggle('verified', '1') },
   ];
@@ -117,14 +125,14 @@ export function PropertySearchPanel({ city }: { city: string }) {
             </button>
           </div>
           <label className="property-search-control property-query">
-            <span>Locality, project or landmark</span>
+            <span>Up to 3 localities, or a project</span>
             <span>
               <PropertyIcon name="search" />
               <input
                 name="q"
                 type="search"
                 defaultValue={params.get('q') || ''}
-                placeholder="Locality or project"
+                placeholder="e.g. Vidyanagar, Gokul Road"
               />
             </span>
           </label>

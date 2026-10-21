@@ -75,11 +75,12 @@ export function createEstateRouter(estate: Estate, identity: Identity): Router {
         sort: asEnum(query.sort, ['recent', 'price_low_high', 'price_high_low'] as const),
         minPricePaise: asPaise(query.minPricePaise),
         maxPricePaise: asPaise(query.maxPricePaise),
-        bedrooms: asList(query.bedrooms, ['1', '2', '3', '4'] as const)?.map(Number),
+        bedrooms: asList(query.bedrooms, ['0', '1', '2', '3', '4'] as const)?.map(Number),
         furnishing: asList(query.furnishing, [
           'unfurnished', 'semi_furnished', 'fully_furnished',
         ] as const),
         possession: asEnum(query.possession, ['ready', 'under_construction'] as const),
+        parking: asEnum(query.parking, ['two_wheeler', 'four_wheeler'] as const),
         listedBy: asEnum(query.listedBy, ['owner'] as const),
         verified: query.verified === 'true' ? true : undefined,
         availableBy: isCalendarDate(query.availableBy) ? query.availableBy : undefined,

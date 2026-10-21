@@ -138,7 +138,8 @@ export interface AgentPropertyListing {
       | 'north_west'
       | 'south_east'
       | 'south_west';
-    parking: 'none' | 'covered' | 'open' | 'both';
+    /** Unset until the agent says, like furnishing. */
+    parking?: 'none' | 'two_wheeler' | 'four_wheeler' | 'both';
     ownershipType: 'freehold' | 'leasehold' | 'cooperative';
   };
 
