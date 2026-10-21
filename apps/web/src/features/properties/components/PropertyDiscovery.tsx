@@ -1,22 +1,53 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import type { PlaceSummaryLink } from '@buybuild/contracts/types';
 import cityImages from '../city-images.json';
 import { SALE_BUDGETS } from '../budget-bands';
+import { fetchPlace, placeSlug } from '../places.api';
 import { propertyUrl } from '../property-search';
 import { PropertyIcon } from './PropertyIcon';
 
-const localities: Record<string, string[]> = {
-  Mumbai: ['Panvel', 'Thane West', 'Mira Road', 'Kharghar'],
-  Hyderabad: ['Gachibowli', 'Kondapur', 'Kokapet', 'Miyapur'],
-  Bengaluru: ['Whitefield', 'Sarjapur Road', 'Electronic City', 'Hebbal'],
-  Pune: ['Hinjawadi', 'Wakad', 'Kharadi', 'Baner'],
-  'Delhi NCR': ['Dwarka', 'Noida', 'Gurugram', 'Greater Noida'],
-  Chennai: ['OMR', 'Porur', 'Velachery', 'Tambaram'],
-  Kolkata: ['New Town', 'Rajarhat', 'Salt Lake', 'Joka'],
-  Ahmedabad: ['Bopal', 'Gota', 'Shela', 'Satellite'],
-  Hubballi: ['Gokul Road', 'Vidyanagar', 'Keshwapur', 'Unkal'],
-  Dharwad: ['Gokul Road', 'Vidyanagar', 'Keshwapur', 'Unkal'],
-};
+const LOCALITY_IMAGES = [
+  '/prestige_high_fields.jpg',
+  '/hd_architectural_villa.jpg',
+  '/commercial_office_space.jpg',
+  '/hero_house_bg.jpg',
+];
+
+/** Shortcuts shown; the city page lists every locality. */
+const MAX_LOCALITIES = 8;
+
+type Localities =
+  | { state: 'loading' }
+  | { state: 'error' }
+  | { state: 'ready'; places: PlaceSummaryLink[] };
+
+/**
+ * The localities that have their own page — real listings, enough of them.
+ *
+ * This used to be a hand-typed list per city, which pointed at places we had
+ * nothing in and missed the ones we did.
+ */
+function useLocalities(city: string): Localities {
+  const [result, setResult] = useState<Localities & { city?: string }>({ state: 'loading' });
+
+  useEffect(() => {
+    let isCurrent = true;
+    fetchPlace(placeSlug(city))
+      .then((place) => {
+        if (isCurrent) setResult({ city, state: 'ready', places: place?.localities ?? [] });
+      })
+      .catch(() => {
+        if (isCurrent) setResult({ city, state: 'error' });
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [city]);
+
+  // A result for the previous city is not an answer about this one.
+  return result.city === city ? result : { state: 'loading' };
+}
 
 const SERVICE_LINKS: Array<{
   title: string;
@@ -54,7 +85,8 @@ const BUDGET_LINKS = SALE_BUDGETS.filter((band) => band.id !== 'all');
 
 export function PropertyDiscovery({ city }: { city: string }) {
   const [articleTab, setArticleTab] = useState('All');
-  const places = localities[city] ?? [];
+  const localities = useLocalities(city);
+  const citySlug = placeSlug(city);
   return (
     <>
       <section className="property-section" id="cities">
@@ -148,43 +180,50 @@ export function PropertyDiscovery({ city }: { city: string }) {
               <p>A closer look at your next neighbourhood.</p>
             </div>
           </div>
-          {places.length ? (
+          {localities.state === 'loading' && (
+            <p className="property-empty" role="status">
+              Finding localities in {city}…
+            </p>
+          )}
+          {localities.state === 'error' && (
+            <p className="property-empty" role="alert">
+              Could not load localities right now.{' '}
+              <Link to="/properties/in">Browse by city and locality</Link>
+            </p>
+          )}
+          {localities.state === 'ready' && !localities.places.length && (
+            <p className="property-empty">
+              No locality in {city} has enough listings for its own page yet.{' '}
+              <Link to="/properties/in">Browse by city and locality</Link>
+            </p>
+          )}
+          {localities.state === 'ready' && localities.places.length > 0 && (
             <div className="property-locality-grid">
-              {places.map((place, index) => (
+              {localities.places.slice(0, MAX_LOCALITIES).map((place, index) => (
                 <Link
                   className="property-locality-card"
-                  key={place}
-                  to={propertyUrl(city, { q: place }) + '#recommendations'}
+                  key={place.slug}
+                  to={`/properties/in/${citySlug}/${place.slug}`}
                 >
                   <img
-                    src={
-                      [
-                        '/prestige_high_fields.jpg',
-                        '/hd_architectural_villa.jpg',
-                        '/commercial_office_space.jpg',
-                        '/hero_house_bg.jpg',
-                      ][index % 4]
-                    }
+                    src={LOCALITY_IMAGES[index % LOCALITY_IMAGES.length]}
                     alt=""
                     loading="lazy"
                   />
-                  <strong>{place}</strong>
+                  <strong>{place.name}</strong>
                   <small>
-                    Search this locality
+                    {place.total} {place.total === 1 ? 'listing' : 'listings'}
                     <PropertyIcon name="arrow" />
                   </small>
                 </Link>
               ))}
             </div>
-          ) : (
-            <p className="property-empty">
-              Locality shortcuts are not available for this city yet.{' '}
-              <Link to="/properties/in">Browse by city and locality</Link>
+          )}
+          {localities.state === 'ready' && localities.places.length > 0 && (
+            <p className="property-caption">
+              Illustrative images. Each locality page has its own prices and listings.
             </p>
           )}
-          <p className="property-caption">
-            Illustrative locality images. Growth and price data are not available.
-          </p>
         </section>
         <section className="property-section">
           <div className="property-section-heading">

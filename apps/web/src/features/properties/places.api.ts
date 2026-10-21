@@ -20,6 +20,15 @@ export async function fetchPlaceCities(): Promise<PlaceSummaryLink[]> {
   return parsed.data;
 }
 
+/** The slug the API gives a place: "Delhi NCR" → "delhi-ncr". Mirrors places.repository. */
+export function placeSlug(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 /** Null when the place has no page — too few listings, or no such place. */
 export async function fetchPlace(
   citySlug: string,

@@ -68,7 +68,7 @@ export function createEstateRouter(estate: Estate, identity: Identity): Router {
         city: query.city?.trim() || undefined,
         q: query.q?.trim() || undefined,
         purpose: asEnum(query.purpose, ['sale', 'rent'] as const),
-        propertyType: asEnum(query.propertyType, [
+        propertyType: asList(query.propertyType, [
           'apartment', 'villa', 'plot', 'commercial_office',
           'commercial_shop', 'warehouse', 'industrial', 'agricultural',
         ] as const),

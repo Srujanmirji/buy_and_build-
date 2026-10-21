@@ -20,8 +20,10 @@ describe('home type in the URL', () => {
   });
 
   test('cannot override the plots or commercial tab', () => {
-    expect(query('tab=plots&type=villa').propertyType).toBe('plot');
-    expect(query('tab=commercial&type=apartment').propertyType).toBe('commercial_office');
+    expect(query('tab=plots&type=villa').propertyType).toBe('plot,agricultural');
+    expect(query('tab=commercial&type=apartment').propertyType).toBe(
+      'commercial_office,commercial_shop,warehouse,industrial',
+    );
   });
 
   test('ignores a type the API does not know', () => {

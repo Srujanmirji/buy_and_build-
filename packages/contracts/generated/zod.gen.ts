@@ -1764,16 +1764,9 @@ export const zModerateListingResponse = zModerationResult;
 export const zSearchListingsQuery = z.object({
     city: z.string().max(80).optional(),
     purpose: z.enum(['sale', 'rent']).optional(),
-    propertyType: z.enum([
-        'apartment',
-        'villa',
-        'plot',
-        'commercial_office',
-        'commercial_shop',
-        'warehouse',
-        'industrial',
-        'agricultural'
-    ]).optional(),
+    propertyType: z.string().max(120).register(z.globalRegistry, {
+        description: 'Comma-separated, any of which may match, e.g. `commercial_office,commercial_shop,warehouse`. Values are apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial and agricultural; unknown ones are ignored.'
+    }).optional(),
     q: z.string().max(120).register(z.globalRegistry, {
         description: 'Free text over the title and locality. Commas separate up to three places, any of which may match; a fourth is ignored.'
     }).optional(),

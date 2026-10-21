@@ -928,9 +928,12 @@ paths:
           schema: { type: string, enum: [sale, rent] }
         - name: propertyType
           in: query
-          schema:
-            type: string
-            enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural]
+          description: >-
+            Comma-separated, any of which may match, e.g.
+            `commercial_office,commercial_shop,warehouse`. Values are apartment,
+            villa, plot, commercial_office, commercial_shop, warehouse,
+            industrial and agricultural; unknown ones are ignored.
+          schema: { type: string, maxLength: 120 }
         - name: q
           in: query
           description: >-

@@ -109,6 +109,12 @@ export const PROPERTY_TABS = ['buy', 'rent', 'commercial', 'plots'] as const;
 
 export type PropertyTab = (typeof PROPERTY_TABS)[number];
 
+/** The property types behind the tabs that are not homes. */
+const TAB_TYPES: Partial<Record<PropertyTab, string>> = {
+  commercial: 'commercial_office,commercial_shop,warehouse,industrial',
+  plots: 'plot,agricultural',
+};
+
 /** A URL is user-editable, so an unrecognised tab falls back rather than 500s. */
 export function tabFromParams(params: URLSearchParams): PropertyTab {
   const raw = params.get('tab');
@@ -154,10 +160,9 @@ export function listingQueryFromParams(
     maxPricePaise: budget.maxPricePaise,
     q: params.get('q') || undefined,
     purpose: isRenting ? 'rent' : 'sale',
-    // Commercial and plots are property types rather than purposes, so they
-    // map across rather than one-to-one.
-    propertyType:
-      tab === 'plots' ? 'plot' : tab === 'commercial' ? 'commercial_office' : homeType(params),
+    // Commercial and plots are property types rather than purposes, and each
+    // tab is several of them: a shop is as commercial as an office.
+    propertyType: TAB_TYPES[tab] ?? homeType(params),
     ...apiFilters(filterStateFromParams(params), tab, now),
     sort:
       sort === 'PriceLowHigh'

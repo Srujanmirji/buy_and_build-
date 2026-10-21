@@ -68,6 +68,14 @@ test('1 RK and parking are read from the URL; an unknown vehicle is dropped', as
   assert.equal((await searchedWith('parking=both')).parking, undefined);
 });
 
+test('property types are a list; unknown ones are dropped', async () => {
+  assert.deepEqual((await searchedWith('propertyType=commercial_shop,castle,warehouse')).propertyType, [
+    'commercial_shop',
+    'warehouse',
+  ]);
+  assert.equal((await searchedWith('propertyType=castle')).propertyType, undefined);
+});
+
 test('a repeated bedroom count is counted once', async () => {
   const filters = await searchedWith('bedrooms=3,3,3');
 

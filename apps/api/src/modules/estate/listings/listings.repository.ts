@@ -27,7 +27,8 @@ export interface ListingSearch {
   /** Integer paise, matched against whichever price the listing carries. */
   maxPricePaise?: number;
   minPricePaise?: number;
-  propertyType?: (typeof listings.propertyType.enumValues)[number];
+  /** Any of these. A tab is several types: commercial is offices, shops and warehouses. */
+  propertyType?: (typeof listings.propertyType.enumValues)[number][];
   purpose?: 'sale' | 'rent';
   /** Free text. Commas separate up to three places, any of which may match. */
   q?: string;
@@ -271,7 +272,7 @@ export class EstateRepository {
           )
         : undefined,
       filters.purpose ? eq(listings.purpose, filters.purpose) : undefined,
-      filters.propertyType ? eq(listings.propertyType, filters.propertyType) : undefined,
+      filters.propertyType?.length ? inArray(listings.propertyType, filters.propertyType) : undefined,
       textMatch(filters.q),
       filters.minPricePaise === undefined ? undefined : sql`${price} >= ${filters.minPricePaise}`,
       filters.maxPricePaise === undefined ? undefined : sql`${price} <= ${filters.maxPricePaise}`,
