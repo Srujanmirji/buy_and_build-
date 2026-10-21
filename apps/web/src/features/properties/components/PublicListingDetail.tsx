@@ -183,6 +183,7 @@ export function PublicListingDetail({ listing }: PublicListingDetailProps) {
             subjectCode={listing.listingCode}
             redirectTo={`/properties/${listing.listingCode}#contact`}
             heading="Contact the seller"
+            signInPrompt={`Sign in to see the ${listing.listedBy ?? 'seller'}'s number`}
           />
         )}
 

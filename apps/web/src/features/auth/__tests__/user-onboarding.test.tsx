@@ -17,7 +17,7 @@ vi.mock('../onboarding.api', () => ({
   }),
 }));
 
-vi.mock('../otp-auth.api', () => ({
+vi.mock('../../../shared/api/otp-auth.api', () => ({
   // Sign-in asks the server whether a code may be sent before sending one.
   checkOtpAllowance: vi.fn().mockResolvedValue(undefined),
   retryPhoneOtp: vi.fn().mockResolvedValue(undefined),
@@ -109,7 +109,7 @@ describe('User Login & Personalization Onboarding System', () => {
   });
 
   test('5. A returning, onboarded user skips the wizard entirely', async () => {
-    const { verifyPhoneOtp } = await import('../otp-auth.api');
+    const { verifyPhoneOtp } = await import('../../../shared/api/otp-auth.api');
     vi.mocked(verifyPhoneOtp).mockResolvedValueOnce({
       onboardingRequired: false,
       user: {

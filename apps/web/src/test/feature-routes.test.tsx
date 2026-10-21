@@ -4,7 +4,7 @@ import { RouterProvider, createMemoryRouter } from 'react-router';
 import { appRoutes } from './appRouter';
 import { signInAsBuyer } from './sessionTestUtils';
 
-vi.mock('../features/auth/otp-auth.api', () => ({
+vi.mock('../shared/api/otp-auth.api', () => ({
   // Sign-in asks the server whether a code may be sent before sending one.
   // Leaving it out of this mock makes it undefined, and the send throws.
   checkOtpAllowance: vi.fn().mockResolvedValue(undefined),
