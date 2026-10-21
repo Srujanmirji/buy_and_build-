@@ -1,0 +1,213 @@
+import { useEffect, useState } from 'react';
+import type { Order } from '@buybuild/contracts/types';
+import { Card } from '@buybuild/ui/Card';
+import { fetchMyOrders } from '../../../shared/api/orders.api';
+import { formatINR } from '@buybuild/utils/formatters';
+
+/**
+ * The orders this customer has placed.
+ *
+ * `GET /v1/orders` has been implemented since checkout became real and nothing
+ * called it: an order was priced, stored and confirmed, and then the person who
+ * placed it could never look at it again. The order code they were told to
+ * quote existed only in the confirmation screen they had already navigated away
+ * from.
+ */
+const STATUS_LABEL: Record<Order['status'], string> = {
+  placed: 'Placed',
+  confirmed: 'Confirmed',
+  dispatched: 'On the way',
+  delivered: 'Delivered',
+  cancelled: 'Cancelled',
+};
+
+const STATUS_STYLE: Record<Order['status'], string> = {
+  placed: 'bg-sky-100 text-sky-800',
+  confirmed: 'bg-indigo-100 text-indigo-800',
+  dispatched: 'bg-amber-100 text-amber-900',
+  delivered: 'bg-emerald-100 text-emerald-800',
+  cancelled: 'bg-slate-200 text-slate-700',
+};
+
+export function OrderHistory() {
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [openCode, setOpenCode] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isCurrent = true;
+    fetchMyOrders()
+      .then((found) => {
+        if (!isCurrent) return;
+        setOrders(found);
+        setError('');
+      })
+      .catch((cause: unknown) => {
+        if (!isCurrent) return;
+        setError(cause instanceof Error ? cause.message : 'Could not load your orders.');
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  if (isLoading) {
+    return (
+      <Card>
+        <p role="status" className="text-sm font-bold text-on-surface-variant py-6 text-center">
+          Loading your orders…
+        </p>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <p
+          role="alert"
+          data-testid="orders-error"
+          className="text-sm font-bold text-error py-6 text-center"
+        >
+          {error}
+        </p>
+      </Card>
+    );
+  }
+
+  return (
+    <section aria-labelledby="orders-heading" className="space-y-3">
+      <h2 id="orders-heading" className="font-heading font-black text-lg text-on-surface">
+        Your orders
+      </h2>
+
+      {orders.length === 0 ? (
+        <Card>
+          <p className="text-sm text-on-surface-variant py-6 text-center" data-testid="orders-empty">
+            No orders yet. Anything you order from the materials marketplace will show up here.
+          </p>
+        </Card>
+      ) : (
+        <ul className="space-y-3" data-testid="order-history">
+          {orders.map((order) => {
+            const isOpen = openCode === order.orderCode;
+            const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
+
+            return (
+              <li key={order.id}>
+                <Card padding="none" className="p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                          {order.orderCode}
+                        </span>
+                        <span
+                          className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${STATUS_STYLE[order.status]}`}
+                        >
+                          {STATUS_LABEL[order.status]}
+                        </span>
+                      </div>
+                      <p className="text-sm font-bold text-on-surface mt-2">
+                        {order.items.length} {order.items.length === 1 ? 'product' : 'products'} ·{' '}
+                        {itemCount} {itemCount === 1 ? 'unit' : 'units'}
+                      </p>
+                      <p className="text-xs text-on-surface-variant font-medium mt-0.5">
+                        Placed {new Date(order.placedAt).toLocaleDateString('en-IN')} · delivering
+                        to {order.deliveryPincode}
+                      </p>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <span className="font-heading font-black text-lg text-on-surface block">
+                        {formatINR(order.totalPaise)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setOpenCode(isOpen ? null : order.orderCode)}
+                        aria-expanded={isOpen}
+                        className="text-xs font-bold text-primary hover:underline cursor-pointer bg-transparent border-none p-0 mt-1"
+                      >
+                        {isOpen ? 'Hide details' : 'View details'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {isOpen && (
+                    <div className="mt-4 pt-4 border-t border-outline-variant">
+                      <ul className="space-y-2">
+                        {order.items.map((item) => (
+                          <li
+                            key={item.skuCode}
+                            className="flex flex-wrap items-baseline justify-between gap-2 text-xs"
+                          >
+                            <span className="font-semibold text-on-surface">
+                              {item.name}{' '}
+                              <span className="text-on-surface-variant font-medium">
+                                × {item.quantity} {item.unit}
+                              </span>
+                            </span>
+                            <span className="font-bold text-on-surface">
+                              {formatINR(item.lineSubtotalPaise)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+
+                      {/*
+                        The same breakdown the customer agreed to, from the row
+                        that was stored — not recomputed from today's catalogue,
+                        which would quietly rewrite an old invoice.
+                      */}
+                      <dl className="mt-4 pt-3 border-t border-outline-variant space-y-1.5 text-xs">
+                        <Row label="Subtotal" value={formatINR(order.subtotalPaise)} />
+                        <Row label="GST" value={formatINR(order.gstPaise)} />
+                        <Row
+                          label="Delivery"
+                          value={order.deliveryPaise === 0 ? 'Free' : formatINR(order.deliveryPaise)}
+                        />
+                        <div className="flex justify-between pt-2 border-t border-outline-variant">
+                          <dt className="font-black text-on-surface">Total</dt>
+                          <dd className="font-black text-on-surface">
+                            {formatINR(order.totalPaise)}
+                          </dd>
+                        </div>
+                      </dl>
+
+                      <div className="mt-4 pt-3 border-t border-outline-variant">
+                        <p className="text-[10px] font-bold text-on-surface-variant uppercase">
+                          Delivering to
+                        </p>
+                        <p className="text-xs text-on-surface mt-1 leading-relaxed">
+                          {order.deliveryName}
+                          <br />
+                          {order.deliveryAddress}, {order.deliveryPincode}
+                          <br />
+                          {order.deliverySlot}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </Card>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between">
+      <dt className="text-on-surface-variant">{label}</dt>
+      <dd className="font-bold text-on-surface">{value}</dd>
+    </div>
+  );
+}

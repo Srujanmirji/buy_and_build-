@@ -1,0 +1,229 @@
+import { problemFrom } from '../../shared/api/problem';
+import {
+  zApplicationDocument,
+  zSellerProductPage,
+  zSellerApplicationStatus,
+  zSellerWorkspace,
+} from '@buybuild/contracts/schemas';
+import type {
+  ApplicationDocument,
+  SellerProductPage,
+  SaveOfferRequest,
+  SellerApplicationStatus,
+  SellerWorkspace,
+} from '@buybuild/contracts/types';
+import type { DocumentApi } from '../../shared/components/DocumentUpload';
+import type { SellerApplication } from './types';
+
+/**
+ * What actually leaves the browser.
+ *
+ * types.ts carries a standing warning on `account.password` and
+ * `confirmPassword`: they are only safe while the seller draft is never
+ * persisted, and they must be stripped before it ever is. This is that moment.
+ * The server drops them too, but a password that is never sent cannot be
+ * logged by a proxy, an access log or an error report on the way.
+ *
+ * `account` goes no further than this for the same reason — the name, phone
+ * and email on it are already on the account doing the submitting.
+ */
+function withoutCredentials(application: SellerApplication) {
+  const copy: Partial<SellerApplication> = { ...application };
+  delete copy.account;
+
+  return copy;
+}
+
+export async function submitSellerApplication(
+  application: SellerApplication,
+): Promise<SellerApplicationStatus> {
+  const response = await fetch('/v1/seller/applications', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    // The server takes what it needs and drops the rest — uploaded documents
+    // included, since there is nowhere to store a file.
+    body: JSON.stringify(withoutCredentials(application)),
+  });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not submit your application.');
+
+  const parsed = zSellerApplicationStatus.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** Null when this account has never applied. */
+export async function fetchMySellerApplication(): Promise<SellerApplicationStatus | null> {
+  const response = await fetch('/v1/seller/applications/mine', { credentials: 'include' });
+  if (!response.ok) return null;
+
+  const json: unknown = await response.json();
+  if (json === null) return null;
+
+  const parsed = zSellerApplicationStatus.safeParse(json);
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * The seller behind this account: what he sells, and where he delivers.
+ *
+ * Refuses with 403 when the account has no approved application, which is the
+ * ordinary case for most visitors rather than an error worth shouting about.
+ */
+export async function fetchSellerWorkspace(): Promise<SellerWorkspace> {
+  const response = await fetch('/v1/seller/me', { credentials: 'include' });
+
+  if (!response.ok) {
+    throw await problemFrom(response, 'Could not load your seller account.');
+  }
+
+  const parsed = zSellerWorkspace.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export interface SellerProductQuery {
+  q?: string;
+  category?: string;
+  mine?: boolean;
+  page?: number;
+  limit?: number;
+}
+
+/**
+ * One page of products this seller may price.
+ *
+ * This used to ask for the whole catalogue and hand the lot to the screen.
+ * Fine for twelve; one research import made it six hundred, and a seller
+ * scrolling for his three is a seller who lists nothing.
+ */
+export async function fetchSellableProducts(
+  query: SellerProductQuery = {},
+): Promise<SellerProductPage> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== '' && value !== false) params.set(key, String(value));
+  }
+  const suffix = params.toString() === '' ? '' : `?${params}`;
+
+  const response = await fetch(`/v1/seller/products${suffix}`, { credentials: 'include' });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not load the product list.');
+
+  const parsed = zSellerProductPage.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/**
+ * Replaces the whole set of pincodes this seller delivers to.
+ *
+ * The whole set, not a difference: the seller is answering one question, and a
+ * partial answer lets the two sides drift.
+ */
+export async function saveSellerPincodes(pincodes: string[]): Promise<string[]> {
+  const response = await fetch('/v1/seller/pincodes', {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pincodes }),
+  });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not save your delivery areas.');
+
+  const json = (await response.json()) as { pincodes?: unknown };
+  return Array.isArray(json.pincodes) ? json.pincodes.map(String) : [];
+}
+
+/** This seller's price for one product. Sending it again updates it. */
+export async function saveSellerOffer(offer: SaveOfferRequest): Promise<void> {
+  const response = await fetch('/v1/seller/offers', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(offer),
+  });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not save your price.');
+}
+
+/**
+ * What this seller charges to deliver.
+ *
+ * Null keeps the platform's rates; zero means he delivers free. The two are
+ * different answers, so both are sent explicitly rather than by omission.
+ */
+export async function saveSellerDelivery(terms: {
+  deliveryFeePaise: number | null;
+  freeAbovePaise: number | null;
+}): Promise<void> {
+  const response = await fetch('/v1/seller/delivery', {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(terms),
+  });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not save your delivery charge.');
+}
+
+/**
+ * The scans on this account's own application.
+ *
+ * Metadata only. The files themselves are readable by a reviewer and nobody
+ * else — an applicant already knows what they uploaded, and a second route
+ * returning an Aadhaar card is a second route that has to be right.
+ */
+export async function fetchMyApplicationDocuments(): Promise<ApplicationDocument[]> {
+  const response = await fetch('/v1/seller/applications/documents', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load your documents.');
+
+  const parsed = zApplicationDocument.array().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/**
+ * Sends one file as the raw body.
+ *
+ * No FormData: the server takes one file per request with a type it has to
+ * check anyway, so multipart would be ceremony on both ends. The browser sets
+ * Content-Type from the File itself, which is the value the server validates.
+ */
+export async function uploadApplicationDocument(
+  kind: string,
+  file: File,
+): Promise<ApplicationDocument> {
+  const response = await fetch(
+    `/v1/seller/applications/documents/${encodeURIComponent(kind)}?name=${encodeURIComponent(file.name)}`,
+    {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': file.type },
+      body: file,
+    },
+  );
+
+  if (!response.ok) throw await problemFrom(response, 'Could not upload that document.');
+
+  const parsed = zApplicationDocument.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export async function removeApplicationDocument(id: string): Promise<void> {
+  const response = await fetch(`/v1/seller/applications/documents/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not remove that document.');
+}
+
+/** The seller application's scans, for the shared DocumentUpload. */
+export const SELLER_DOCUMENTS: DocumentApi = {
+  list: fetchMyApplicationDocuments,
+  upload: uploadApplicationDocument,
+  remove: removeApplicationDocument,
+};

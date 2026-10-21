@@ -1,0 +1,368 @@
+import type { NotificationsService } from '../notifications/notifications.service.js';
+import { agentApplicationReviewed } from '../notifications/review-messages.js';
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+} from '../../platform/http/app-error.js';
+import type { StorageService } from '../../platform/storage/storage.service.js';
+import {
+  newAgentCode,
+  type AgentApplicationsRepository,
+  type AgentDecision,
+  type NewAgentApplication,
+} from './agent-applications.repository.js';
+
+type Repository = Pick<
+  AgentApplicationsRepository,
+  | 'findById'
+  | 'findDocument'
+  | 'findForUser'
+  | 'listDocuments'
+  | 'listForReview'
+  | 'removeDocument'
+  | 'review'
+  | 'saveDocument'
+  | 'saveDraft'
+  | 'submit'
+>;
+
+type Storage = Pick<StorageService, 'read' | 'remove' | 'save'>;
+
+type AgentType = NewAgentApplication['agentType'];
+
+const AGENT_TYPES = new Set<string>([
+  'independent_agent',
+  'agency_owner',
+  'agency_team_member',
+  'property_consultant',
+  'developer_representative',
+  'builder_representative',
+]);
+
+export const AGENT_DOCUMENT_KINDS = new Map([
+  ['aadhaar', 'Aadhaar card'],
+  ['pan', 'PAN card'],
+  ['address_proof', 'Address proof'],
+]);
+
+/** Both are needed before anybody can check the numbers against them. */
+const REQUIRED_DOCUMENTS = ['aadhaar', 'pan'];
+
+/**
+ * Nothing changes once it is sent: a submitted application is in the review
+ * queue, and swapping a scan after the reviewer has opened it would approve a
+ * paid agent on documents nobody checked. It opens again on "more info" or
+ * "rejected", and an approval's documents are the record of why.
+ */
+const LOCKED_STATUSES = new Set(['submitted', 'identity_review', 'professional_review', 'approved']);
+
+const PAN_PATTERN = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+
+/** Matches the seller and listing codes: BNB-AGENT-2026-123456. */
+export function newAgentReference(now = new Date()): string {
+  return `BNB-AGENT-${now.getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
+}
+
+function text(raw: unknown, max: number): string | null {
+  if (typeof raw !== 'string') return null;
+  const value = raw.trim().slice(0, max);
+  return value === '' ? null : value;
+}
+
+function asRecord(raw: unknown): Record<string, unknown> {
+  return raw !== null && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+}
+
+function toAgentType(raw: unknown): AgentType {
+  if (typeof raw !== 'string' || !AGENT_TYPES.has(raw)) {
+    throw new BadRequestError('INVALID_AGENT_TYPE', 'Choose which kind of agent you are.');
+  }
+  return raw as AgentType;
+}
+
+/**
+ * The full twelve digits, from which only the last four are kept.
+ *
+ * Asking for all twelve rather than four is what makes the field a check: a
+ * masked or invented number — the wizard used to fill in `•••• •••• 4821` for
+ * everybody — has fewer than twelve digits and is refused.
+ */
+function aadhaarLast4(raw: unknown): string {
+  const digits = typeof raw === 'string' ? raw.replace(/[\s-]/g, '') : '';
+  if (!/^[2-9][0-9]{11}$/.test(digits)) {
+    throw new BadRequestError('INVALID_AADHAAR', 'Enter your 12-digit Aadhaar number.');
+  }
+  return digits.slice(-4);
+}
+
+/** A masked PAN passes the pattern — X is a letter — so all-X is refused too. */
+function panNumber(raw: unknown): string {
+  const pan = typeof raw === 'string' ? raw.trim().toUpperCase() : '';
+  if (!PAN_PATTERN.test(pan) || pan.startsWith('XXXXX')) {
+    throw new BadRequestError('INVALID_PAN', 'Enter your 10-character PAN, like ABCDE1234F.');
+  }
+  return pan;
+}
+
+function toStatus(row: {
+  referenceNumber: string;
+  status: string;
+  agentType: string;
+  primaryCity: string | null;
+  submittedAt: Date | null;
+  reviewerFeedback: string | null;
+}) {
+  return {
+    referenceNumber: row.referenceNumber,
+    status: row.status,
+    agentType: row.agentType,
+    primaryCity: row.primaryCity,
+    submittedAt: row.submittedAt?.toISOString() ?? null,
+    reviewerFeedback: row.reviewerFeedback,
+  };
+}
+
+export class AgentApplicationsService {
+  constructor(
+    private readonly repository: Repository,
+    private readonly storage: Storage,
+    /** Optional so tests can construct the service without notifications. */
+    private readonly notifications?: Pick<NotificationsService, 'record'>,
+    private readonly makeCode: () => string = newAgentCode,
+  ) {}
+
+  async mine(userId: string) {
+    const row = await this.repository.findForUser(userId);
+    return row === null ? null : toStatus(row);
+  }
+
+  private async ownApplication(userId: string) {
+    const application = await this.repository.findForUser(userId);
+    if (application === null) {
+      throw new NotFoundError(
+        'APPLICATION_NOT_FOUND',
+        'Choose your agent type before adding documents.',
+      );
+    }
+    return application;
+  }
+
+  private static assertEditable(status: string) {
+    if (LOCKED_STATUSES.has(status)) {
+      throw new ConflictError(
+        'APPLICATION_LOCKED',
+        status === 'approved'
+          ? 'This application is already approved.'
+          : 'Somebody is reviewing this application. It cannot be changed until they are done.',
+      );
+    }
+  }
+
+  /**
+   * Opens an application — the first step of the wizard — so documents have
+   * something to belong to. Never moves a submitted one back to draft.
+   */
+  async startDraft(body: unknown, userId: string) {
+    const agentType = toAgentType(asRecord(body).agentType);
+    const existing = await this.repository.findForUser(userId);
+    if (existing !== null) AgentApplicationsService.assertEditable(existing.status);
+
+    const row = await this.repository.saveDraft({
+      userId,
+      agentType,
+      referenceNumber: existing?.referenceNumber ?? newAgentReference(),
+    });
+    return toStatus(row);
+  }
+
+  /**
+   * Takes a finished application. The status is set here, never read from the
+   * request: an applicant who could send `status: "approved"` would approve
+   * themselves.
+   */
+  async submit(body: unknown, userId: string) {
+    const source = asRecord(body);
+    const details = asRecord(source.details);
+    const identity = asRecord(source.identity);
+    const declarations = asRecord(source.declarations);
+
+    const existing = await this.ownApplication(userId);
+    AgentApplicationsService.assertEditable(existing.status);
+
+    const fullName = text(details.fullName, 120);
+    if (fullName === null) {
+      throw new BadRequestError('NAME_REQUIRED', 'Enter your full name as on your PAN card.');
+    }
+    const primaryCity = text(details.primaryCity, 80);
+    if (primaryCity === null) {
+      throw new BadRequestError('CITY_REQUIRED', 'Enter the city you work in.');
+    }
+    if (declarations.informationAccurate !== true || declarations.termsAgreed !== true) {
+      throw new BadRequestError(
+        'DECLARATIONS_REQUIRED',
+        'Confirm your details are accurate and accept the agent terms.',
+      );
+    }
+
+    const uploaded = new Set((await this.repository.listDocuments(existing.id)).map((d) => d.kind));
+    const missing = REQUIRED_DOCUMENTS.filter((kind) => !uploaded.has(kind));
+    if (missing.length > 0) {
+      throw new BadRequestError(
+        'DOCUMENTS_REQUIRED',
+        `Upload your ${missing.map((kind) => AGENT_DOCUMENT_KINDS.get(kind)).join(' and ')}.`,
+      );
+    }
+
+    const years = Number(details.yearsOfExperience);
+    const application: NewAgentApplication = {
+      userId,
+      referenceNumber: existing.referenceNumber,
+      agentType: toAgentType(source.agentType ?? existing.agentType),
+      aadhaarLast4: aadhaarLast4(identity.aadhaarNumber),
+      panNumber: panNumber(identity.panNumber),
+      primaryCity,
+      // Named fields only. Spreading the body is how a full Aadhaar number
+      // would end up in a jsonb column after all the care taken above.
+      wizardData: {
+        details: {
+          fullName,
+          displayName: text(details.displayName, 80) ?? fullName,
+          agencyName: text(details.agencyName, 120),
+          yearsOfExperience: Number.isInteger(years) && years >= 0 && years <= 60 ? years : null,
+        },
+        professional: { publicDisplayName: text(details.displayName, 80) ?? fullName },
+        declarations: { informationAccurate: true, termsAgreed: true },
+      },
+      submittedAt: new Date(),
+    };
+
+    return toStatus(await this.repository.submit(application));
+  }
+
+  async myDocuments(userId: string) {
+    const application = await this.ownApplication(userId);
+    return this.repository.listDocuments(application.id);
+  }
+
+  /** Bytes to storage first, row second — see SellerService.saveDocument. */
+  async saveDocument(
+    userId: string,
+    kind: string,
+    bytes: Buffer,
+    contentType: string,
+    originalName: string,
+  ) {
+    if (!AGENT_DOCUMENT_KINDS.has(kind)) {
+      throw new BadRequestError('DOCUMENT_KIND_UNKNOWN', `"${kind}" is not a document this form asks for.`);
+    }
+
+    const application = await this.ownApplication(userId);
+    AgentApplicationsService.assertEditable(application.status);
+
+    const stored = await this.storage.save('kyc', bytes, contentType);
+    const { document, replacedKey } = await this.repository.saveDocument({
+      applicationId: application.id,
+      kind,
+      storageKey: stored.key,
+      contentType: stored.contentType,
+      sizeBytes: stored.sizeBytes,
+      originalName: originalName.replace(/[/\\]/g, '').trim().slice(0, 120) || 'document',
+    });
+
+    if (replacedKey !== null) await this.storage.remove(replacedKey);
+    return document;
+  }
+
+  async removeDocument(userId: string, documentId: string) {
+    const application = await this.ownApplication(userId);
+    const document = await this.repository.findDocument(documentId);
+
+    // The same answer either way, so a stranger learns nothing about the id.
+    if (document === null || document.applicationId !== application.id) {
+      throw new NotFoundError('DOCUMENT_NOT_FOUND', 'That document is not here.');
+    }
+    AgentApplicationsService.assertEditable(application.status);
+
+    const key = await this.repository.removeDocument(documentId);
+    if (key !== null) await this.storage.remove(key);
+  }
+
+  async listForReview() {
+    const rows = await this.repository.listForReview();
+    return rows.map((row) => ({ ...row, submittedAt: row.submittedAt?.toISOString() ?? null }));
+  }
+
+  async documentsForReview(applicationId: string) {
+    return this.repository.listDocuments(applicationId);
+  }
+
+  /** Admin only — the route that returns an Aadhaar card is behind the guard. */
+  async readDocumentForReview(documentId: string) {
+    const document = await this.repository.findDocument(documentId);
+    if (document === null) {
+      throw new NotFoundError('DOCUMENT_NOT_FOUND', 'That document is not here.');
+    }
+    const file = await this.storage.read(document.storageKey);
+    return { ...file, originalName: document.originalName, kind: document.kind };
+  }
+
+  /**
+   * An admin's decision. A reason is required to reject or to ask for more —
+   * a status alone gives the applicant nothing to act on. Approval creates the
+   * agent, with a referral code, in the same transaction.
+   */
+  async review(input: { id: string; decision: unknown; feedback: unknown; adminUserId: string }) {
+    const decision = String(input.decision);
+    if (!['approved', 'rejected', 'more_info_required'].includes(decision)) {
+      throw new BadRequestError('INVALID_DECISION', 'Approve, reject, or ask for more information.');
+    }
+
+    const feedback = typeof input.feedback === 'string' ? input.feedback.trim().slice(0, 1000) : '';
+    if (decision !== 'approved' && feedback === '') {
+      throw new BadRequestError('FEEDBACK_REQUIRED', 'Say what is wrong, so the applicant can fix it.');
+    }
+
+    const existing = await this.repository.findById(input.id);
+    if (existing === null) {
+      throw new NotFoundError('APPLICATION_NOT_FOUND', 'No such application.');
+    }
+    if (existing.status === 'draft') {
+      throw new ConflictError('NOT_SUBMITTED', 'That application has not been submitted yet.');
+    }
+
+    const status = decision as AgentDecision;
+    const notifications = this.notifications;
+    const saved = await this.repository.review(
+      {
+        id: input.id,
+        status,
+        expectedStatus: existing.status,
+        reviewerFeedback: feedback === '' ? null : feedback,
+        reviewedBy: input.adminUserId,
+        newCode: this.makeCode(),
+      },
+      notifications &&
+        (async (tx, reviewed) => {
+          await notifications.record(tx, agentApplicationReviewed(status, reviewed));
+        }),
+    );
+
+    // It existed a moment ago, so no row means another decision landed first.
+    // Refusing beats silently replacing that reviewer's decision and feedback.
+    if (saved === null) {
+      throw new ConflictError(
+        'ALREADY_DECIDED',
+        'Somebody else decided on this application just now. Reload to see their decision.',
+      );
+    }
+
+    return {
+      id: saved.id,
+      referenceNumber: saved.referenceNumber,
+      status: saved.status,
+      reviewerFeedback: saved.reviewerFeedback,
+      agentCode: saved.agentCode,
+    };
+  }
+}

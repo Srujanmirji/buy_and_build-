@@ -1,7 +1,7 @@
 # Driver screens — the API
 
-Base path `/v1/delivery`. Mounted in `backend/src/app.ts:110`.
-Source of truth is `openapi.yaml` from line 933; types and validators are generated —
+Base path `/v1/delivery`. Mounted in `apps/api/src/app.ts:110`.
+Source of truth is `packages/contracts/openapi.yaml` from line 933; types and validators are generated —
 never hand-write them.
 
 ```bash
@@ -25,7 +25,7 @@ a second account. Anything else gets `403 NOT_A_DRIVER`.
 calls it. **It does not accept a driver today**, and that is the one backend change
 Phase 1 needs.
 
-`CompleteOnboardingRequest` in `openapi.yaml:2508` requires `buyerRole`, `city`,
+`CompleteOnboardingRequest` in `packages/contracts/openapi.yaml:2508` requires `buyerRole`, `city`,
 `pincode` and `fullName`. A driver has an answer to exactly one of those. "Building a
 home" is not a thing a delivery driver is doing at work, and inventing a
 `buyerRole: 'driver'` value would put staff into buyer segmentation and every report
@@ -105,13 +105,18 @@ on a timer — drivers are on mobile data.
 Takes the job **and** marks the goods collected, in one step. No body.
 
 ```ts
-{ orderCode: string; deliveryCode: string }   // deliveryCode is six digits
+{ orderCode: string }
 ```
 
-The code is generated here rather than at payment, so it does not sit around being
-guessable for days before it means anything. The customer sees the same code on their
-own order screen. **Show it to the driver once, on the job screen** — they will be
-reading it back from the customer, not typing it from memory.
+A six-digit delivery code is generated here — rather than at payment, so it does not sit
+around being guessable for days — and **only the customer is given it**, on their own
+order screen. The driver never sees it: not in this response, not in the job list.
+
+That is the whole proof model. The customer reads the code out at the door; the driver
+types what they heard; the server compares. A code the driver already had would prove
+nothing — they could close the job from anywhere — and the no-GPS decision rests on the
+code proving the customer was there. *(Changed 2026-10-05: this response used to include
+the code, with a note to show it on the job screen. Nothing consumed it yet.)*
 
 Two drivers tapping *Take this job* at the same moment: exactly one wins. The guard is
 the database write itself, not a check beforehand, so there is no race for you to
@@ -195,21 +200,21 @@ Every failure is an RFC 9457 problem document:
 - Never show `type`, `status` or `requestId` to a driver. `requestId` goes in the
   console, for support.
 
-Use `problemMessage` from `frontend/src/lib/problem.ts`. Do not write a fourth copy of
+Use `problemMessage` from `apps/web/src/shared/api/problem.ts`. Do not write a fourth copy of
 that helper — the codebase already deleted three.
 
 ---
 
 ## Photos — the endpoint is not built, the storage under it is
 
-**The storage module shipped on 2026-09-10.** `backend/modules/storage/` — do not
+**The storage module shipped on 2026-09-10.** `apps/api/src/platform/storage/` — do not
 build a second one, and read
 [ARCHITECTURE.md](ARCHITECTURE.md#this-is-built--do-not-build-a-second-one) before you
 start. The `deliveries` folder already exists.
 
 **What you are building is the endpoint above it**, and there is a working example of
 exactly this shape in production: the seller KYC document upload in
-`backend/modules/seller/`. Same problem — a private file, uploaded by one person, read
+`apps/api/src/modules/seller/`. Same problem — a private file, uploaded by one person, read
 by another, guarded on both sides. Copy it.
 
 ### What the client asked for

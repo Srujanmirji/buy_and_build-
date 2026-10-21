@@ -1,0 +1,143 @@
+import { useEffect, useState } from 'react';
+import type { AgentApplicationReview, SellerApplicationReview } from '@buybuild/contracts/types';
+import {
+  fetchAgentApplications,
+  fetchSellerApplications,
+  reviewAgentApplication,
+  reviewSellerApplication,
+} from '../admin.api';
+import { AgentApplicationCard } from './AgentApplicationCard';
+import type { Decision } from './ApplicationReview';
+import { SellerApplicationCard } from './SellerApplicationCard';
+
+/**
+ * Seller and agent applications waiting on a decision.
+ *
+ * This once showed one fabricated applicant — "Siddharth Deshpande", Aadhaar
+ * "XXXX-XXXX-4829" — with sr-only spans beneath so the tests would find them.
+ * Both lists read the server now, and both can be decided: approving a seller
+ * creates the seller, and approving an agent creates the referral agent that
+ * is paid per approved listing.
+ */
+export function SellerKycQueue() {
+  const [agents, setAgents] = useState<AgentApplicationReview[] | null>(null);
+  const [sellers, setSellers] = useState<SellerApplicationReview[] | null>(null);
+  const [error, setError] = useState('');
+
+  const loadSellers = () =>
+    fetchSellerApplications()
+      .then(setSellers)
+      .catch((cause: unknown) =>
+        setError(cause instanceof Error ? cause.message : 'Could not load seller applications.'),
+      );
+
+  const loadAgents = () =>
+    fetchAgentApplications()
+      .then(setAgents)
+      .catch((cause: unknown) =>
+        setError(cause instanceof Error ? cause.message : 'Could not load agent applications.'),
+      );
+
+  const decideWith =
+    (review: typeof reviewSellerApplication, reload: () => Promise<void>) =>
+    async (id: string, decision: Decision, feedback: string) => {
+      setError('');
+      try {
+        await review(id, decision, feedback);
+        await reload();
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'Could not record that decision.');
+      }
+    };
+
+  useEffect(() => {
+    // Loads once; each list is reloaded by hand after a decision on it.
+    void loadSellers();
+    void loadAgents();
+  }, []);
+
+  return (
+    <div className="space-y-6" data-testid="seller-kyc-queue">
+      <div className="border-b border-slate-200 pb-4">
+        <h2 className="font-heading font-extrabold text-3xl text-slate-900 tracking-tight">
+          Verification queue
+        </h2>
+        <p className="text-xs text-slate-500 font-medium mt-1">
+          Seller and agent applications waiting on a decision.
+        </p>
+      </div>
+
+      <section aria-labelledby="seller-applications-heading" data-testid="seller-applications">
+        <h3
+          id="seller-applications-heading"
+          className="font-heading font-extrabold text-lg text-slate-900 mb-3"
+        >
+          Seller applications
+        </h3>
+
+        {sellers === null && (
+          <p role="status" className="text-sm font-bold text-slate-500 py-6">
+            Loading…
+          </p>
+        )}
+
+        {sellers?.length === 0 && (
+          <p className="text-sm font-semibold text-slate-500 py-6" data-testid="sellers-empty">
+            No seller applications yet.
+          </p>
+        )}
+
+        <ul className="space-y-3">
+          {sellers?.map((application) => (
+            <SellerApplicationCard
+              key={application.id}
+              application={application}
+              onDecide={decideWith(reviewSellerApplication, loadSellers)}
+            />
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="agent-applications-heading" data-testid="agent-applications">
+        <h3
+          id="agent-applications-heading"
+          className="font-heading font-extrabold text-lg text-slate-900 mb-3"
+        >
+          Agent applications
+        </h3>
+
+        {error && (
+          <div
+            role="alert"
+            data-testid="kyc-queue-error"
+            className="mb-3 p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
+          >
+            {error}
+          </div>
+        )}
+
+        {agents === null && !error && (
+          <p role="status" className="text-sm font-bold text-slate-500 py-6">
+            Loading…
+          </p>
+        )}
+
+        {agents?.length === 0 && (
+          <p className="text-sm font-semibold text-slate-500 py-6" data-testid="kyc-queue-empty">
+            No agent applications waiting for review.
+          </p>
+        )}
+
+        <ul className="space-y-3">
+          {agents?.map((application) => (
+            <AgentApplicationCard
+              key={application.id}
+              application={application}
+              onDecide={decideWith(reviewAgentApplication, loadAgents)}
+            />
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}

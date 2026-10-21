@@ -1,0 +1,264 @@
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  boolean,
+  check,
+  date,
+  doublePrecision,
+  index,
+  integer,
+  pgSchema,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+import { pincodes } from '../geo/geo.schema.js';
+import { users } from '../identity/identity.schema.js';
+
+export const estateSchema = pgSchema('estate');
+
+export const listingStatus = estateSchema.enum('listing_status', [
+  'draft',
+  'pending_review',
+  'under_review',
+  'published',
+  'changes_required',
+  'paused',
+  'unavailable',
+  'rejected',
+  'expired',
+  'archived',
+]);
+
+export const listingPurpose = estateSchema.enum('listing_purpose', ['sale', 'rent']);
+
+export const propertyType = estateSchema.enum('property_type', [
+  'apartment',
+  'villa',
+  'plot',
+  'commercial_office',
+  'commercial_shop',
+  'warehouse',
+  'industrial',
+  'agricultural',
+]);
+
+export const furnishing = estateSchema.enum('furnishing', [
+  'unfurnished',
+  'semi_furnished',
+  'fully_furnished',
+]);
+
+export const ownerRelationship = estateSchema.enum('owner_relationship', [
+  'owner',
+  'authorized_agent',
+  'exclusive_agent',
+  'developer_rep',
+]);
+
+export const listings = estateSchema.table(
+  'listings',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    listingCode: text('listing_code').notNull().unique(),
+    postedByUserId: uuid('posted_by_user_id')
+      .notNull()
+      .references(() => users.id),
+    purpose: listingPurpose('purpose').notNull(),
+    status: listingStatus('status').notNull().default('draft'),
+    title: text('title').notNull(),
+    description: text('description').notNull().default(''),
+    projectName: text('project_name'),
+    exactAddressPrivate: text('exact_address_private'),
+    localityPublic: text('locality_public').notNull(),
+    city: text('city').notNull(),
+    state: text('state').notNull(),
+    pincode: text('pincode').references(() => pincodes.pincode),
+    landmark: text('landmark'),
+    latitude: doublePrecision('latitude'),
+    longitude: doublePrecision('longitude'),
+    propertyType: propertyType('property_type').notNull(),
+    bedrooms: smallint('bedrooms'),
+    bathrooms: smallint('bathrooms'),
+    balconies: smallint('balconies'),
+    builtUpAreaSqft: integer('built_up_area_sqft'),
+    carpetAreaSqft: integer('carpet_area_sqft'),
+    plotAreaSqft: integer('plot_area_sqft'),
+    /**
+     * Null until the poster says. It used to default to 'unfurnished', which
+     * made every listing claim something nobody had told us.
+     */
+    furnishing: furnishing('furnishing'),
+    propertyAgeYears: smallint('property_age_years'),
+    totalFloors: smallint('total_floors'),
+    propertyFloor: smallint('property_floor'),
+    facing: text('facing'),
+    parking: text('parking'),
+    amenities: text('amenities')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    salePricePaise: bigint('sale_price_paise', { mode: 'bigint' }),
+    monthlyRentPaise: bigint('monthly_rent_paise', { mode: 'bigint' }),
+    maintenancePaise: bigint('maintenance_paise', { mode: 'bigint' }),
+    securityDepositPaise: bigint('security_deposit_paise', { mode: 'bigint' }),
+    isPriceNegotiable: boolean('is_price_negotiable').notNull().default(false),
+    availableFrom: date('available_from'),
+    /**
+     * Ready to move in, or still being built. Null when the poster did not
+     * say — a rental or a plot rarely needs it, and a guess would be a lie.
+     */
+    possessionStatus: text('possession_status'),
+    relationship: ownerRelationship('relationship').notNull(),
+    isVerified: boolean('is_verified').notNull().default(false),
+    referralCode: text('referral_code'),
+    reviewerFeedback: text('reviewer_feedback'),
+    reviewedBy: uuid('reviewed_by').references(() => users.id),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    viewCount: integer('view_count').notNull().default(0),
+    enquiryCount: integer('enquiry_count').notNull().default(0),
+    phoneRevealCount: integer('phone_reveal_count').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check('listings_latitude_check', sql`${table.latitude} between -90 and 90`),
+    check('listings_longitude_check', sql`${table.longitude} between -180 and 180`),
+    check('listings_bedrooms_check', sql`${table.bedrooms} >= 0`),
+    check('listings_bathrooms_check', sql`${table.bathrooms} >= 0`),
+    check('listings_balconies_check', sql`${table.balconies} >= 0`),
+    check('listings_built_up_area_sqft_check', sql`${table.builtUpAreaSqft} > 0`),
+    check('listings_carpet_area_sqft_check', sql`${table.carpetAreaSqft} > 0`),
+    check('listings_plot_area_sqft_check', sql`${table.plotAreaSqft} > 0`),
+    check('listings_property_age_years_check', sql`${table.propertyAgeYears} >= 0`),
+    check('listings_sale_price_paise_check', sql`${table.salePricePaise} >= 0`),
+    check('listings_monthly_rent_paise_check', sql`${table.monthlyRentPaise} >= 0`),
+    check('listings_maintenance_paise_check', sql`${table.maintenancePaise} >= 0`),
+    check('listings_security_deposit_paise_check', sql`${table.securityDepositPaise} >= 0`),
+    check(
+      'listings_possession_status_check',
+      sql`${table.possessionStatus} in ('ready', 'under_construction')`,
+    ),
+    check(
+      'listing_has_a_price',
+      sql`${table.status} = 'draft'
+        or (${table.purpose} = 'sale' and ${table.salePricePaise} is not null)
+        or (${table.purpose} = 'rent' and ${table.monthlyRentPaise} is not null)`,
+    ),
+    index('listings_browse_idx')
+      .on(table.city, table.purpose, table.propertyType, table.publishedAt.desc().nullsFirst())
+      .where(sql`${table.status} = 'published'`),
+    index('listings_posted_by_idx').on(table.postedByUserId, table.updatedAt.desc().nullsFirst()),
+    index('listings_moderation_idx')
+      .on(table.status, table.createdAt)
+      .where(sql`${table.status} in ('pending_review', 'under_review')`),
+    index('listings_coords_idx')
+      .on(table.latitude, table.longitude)
+      .where(sql`${table.status} = 'published'`),
+  ],
+);
+
+export const listingMedia = estateSchema.table(
+  'listing_media',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    listingId: uuid('listing_id')
+      .notNull()
+      .references(() => listings.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    url: text('url').notNull(),
+    /**
+     * Set when the bytes are ours, in the storage module; null for a photo
+     * that only exists as a URL elsewhere. `url` is then the public path that
+     * serves these bytes, so every reader keeps using `url` alone.
+     */
+    storageKey: text('storage_key'),
+    contentType: text('content_type'),
+    sizeBytes: integer('size_bytes'),
+    caption: text('caption'),
+    isCover: boolean('is_cover').notNull().default(false),
+    sortOrder: smallint('sort_order').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check('listing_media_kind_check', sql`${table.kind} in ('photo', 'floor_plan', 'video')`),
+    index('listing_media_listing_idx').on(table.listingId, table.sortOrder),
+    uniqueIndex('listing_media_one_cover_idx')
+      .on(table.listingId)
+      .where(sql`${table.isCover}`),
+  ],
+);
+
+export const listingDocuments = estateSchema.table(
+  'listing_documents',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    listingId: uuid('listing_id')
+      .notNull()
+      .references(() => listings.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    storageKey: text('storage_key').notNull(),
+    fileName: text('file_name').notNull(),
+    uploadedAt: timestamp('uploaded_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      'listing_documents_kind_check',
+      sql`${table.kind} in ('ownership_proof', 'agent_authorization')`,
+    ),
+    index('listing_documents_listing_idx').on(table.listingId),
+  ],
+);
+
+export const LISTING_REPORT_REASONS = ['listed_by_broker', 'sold_or_rented', 'wrong_info'] as const;
+export type ListingReportReason = (typeof LISTING_REPORT_REASONS)[number];
+
+/**
+ * A buyer saying a listing is not what it claims: a broker posing as the
+ * owner, a flat already let, details that are wrong.
+ *
+ * One open report per person per listing — a partial unique index, so the
+ * same person reporting again changes nothing, while a report an admin has
+ * resolved does not stop them reporting the listing a second time later.
+ * Who reported is never shown to the poster.
+ */
+export const listingReports = estateSchema.table(
+  'listing_reports',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    listingId: uuid('listing_id')
+      .notNull()
+      .references(() => listings.id, { onDelete: 'cascade' }),
+    reporterUserId: uuid('reporter_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    reason: text('reason').notNull(),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    resolvedBy: uuid('resolved_by').references(() => users.id),
+    resolution: text('resolution'),
+  },
+  (table) => [
+    check(
+      'listing_reports_reason_check',
+      sql.raw(`reason in (${LISTING_REPORT_REASONS.map((reason) => `'${reason}'`).join(', ')})`),
+    ),
+    check('listing_reports_note_check', sql`length(${table.note}) <= 500`),
+    check('listing_reports_resolution_check', sql`${table.resolution} in ('dismissed', 'taken_down')`),
+    check(
+      'listing_reports_resolved_together',
+      sql`(${table.resolvedAt} is null) = (${table.resolution} is null)`,
+    ),
+    uniqueIndex('listing_reports_one_open_per_person_idx')
+      .on(table.listingId, table.reporterUserId)
+      .where(sql`${table.resolvedAt} is null`),
+    index('listing_reports_open_idx')
+      .on(table.listingId)
+      .where(sql`${table.resolvedAt} is null`),
+  ],
+);

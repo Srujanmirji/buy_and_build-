@@ -1,0 +1,200 @@
+import { useEffect, useState } from 'react';
+import type { AdminPremium } from '@buybuild/contracts/types';
+import { fetchAdminPremium, saveAdminPremium } from '../admin.api';
+import { formatINR } from '@buybuild/utils/formatters';
+
+/**
+ * What membership costs, and whether it is on sale at all.
+ *
+ * ₹499/month was typed into four components by hand while the business was
+ * giving membership away for three months. Changing the price meant a deploy,
+ * and switching it off was not possible at all.
+ */
+const RUPEES_PER_PAISA = 100;
+
+export function PremiumSettingsView() {
+  const [saved, setSaved] = useState<AdminPremium | null>(null);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
+  const [isEnabled, setIsEnabled] = useState(true);
+  const [priceRupees, setPriceRupees] = useState('');
+  const [freeTrialMonths, setFreeTrialMonths] = useState('');
+
+  const adopt = (settings: AdminPremium) => {
+    setSaved(settings);
+    setIsEnabled(settings.isEnabled);
+    setPriceRupees(String(settings.pricePaise / RUPEES_PER_PAISA));
+    setFreeTrialMonths(String(settings.freeTrialMonths));
+  };
+
+  useEffect(() => {
+    let isCurrent = true;
+    fetchAdminPremium()
+      .then((settings) => isCurrent && adopt(settings))
+      .catch(
+        (cause: unknown) =>
+          isCurrent &&
+          setError(cause instanceof Error ? cause.message : 'Could not load membership settings.'),
+      );
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  const handleSave = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setMessage('');
+
+    const rupees = Number(priceRupees.trim());
+    if (!Number.isFinite(rupees) || rupees <= 0) {
+      setError('Enter the monthly price in rupees.');
+      return;
+    }
+
+    const months = Number(freeTrialMonths.trim() === '' ? 0 : freeTrialMonths.trim());
+    if (!Number.isInteger(months) || months < 0) {
+      setError('Free months must be a whole number, or zero.');
+      return;
+    }
+
+    const pricePaise = Math.round(rupees * RUPEES_PER_PAISA);
+    const willNotify = saved !== null && pricePaise !== saved.pricePaise;
+
+    setIsSaving(true);
+    try {
+      const next = await saveAdminPremium({ isEnabled, pricePaise, freeTrialMonths: months });
+      adopt(next);
+      setError('');
+      setMessage(
+        willNotify
+          ? 'Saved. Members will see a notice about the new price next time they visit.'
+          : 'Saved.',
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not save membership settings.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6" data-testid="premium-settings-view">
+      <div className="border-b border-slate-200 pb-4">
+        <h2 className="font-heading font-extrabold text-3xl text-slate-900 tracking-tight">
+          Premium membership
+        </h2>
+        <p className="text-xs text-slate-500 font-medium mt-1">
+          Switching membership off removes every mention of it from the site — the home banner,
+          the header button, the account upgrade and the footer link.
+        </p>
+      </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
+        >
+          {error}
+        </div>
+      )}
+
+      {message && (
+        <div
+          role="status"
+          className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-bold"
+        >
+          {message}
+        </div>
+      )}
+
+      {saved === null && !error ? (
+        <p role="status" className="py-16 text-center text-sm font-bold text-slate-500">
+          Loading membership settings…
+        </p>
+      ) : (
+        <form
+          onSubmit={handleSave}
+          className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm space-y-5 max-w-2xl"
+        >
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={isEnabled}
+              onChange={(event) => setIsEnabled(event.target.checked)}
+              className="mt-1"
+            />
+            <span>
+              <span className="block text-sm font-extrabold text-slate-900">
+                Sell premium membership
+              </span>
+              <span className="block text-xs text-slate-500 font-medium mt-0.5">
+                Unticked, nothing about premium appears anywhere on the website.
+              </span>
+            </span>
+          </label>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label
+                htmlFor="premium-price"
+                className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1"
+              >
+                Price per month (₹)
+              </label>
+              <input
+                id="premium-price"
+                value={priceRupees}
+                onChange={(event) => setPriceRupees(event.target.value)}
+                inputMode="decimal"
+                placeholder="499"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="premium-free-months"
+                className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1"
+              >
+                Free months for new members
+              </label>
+              <input
+                id="premium-free-months"
+                value={freeTrialMonths}
+                onChange={(event) => setFreeTrialMonths(event.target.value)}
+                inputMode="numeric"
+                placeholder="3"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <p className="text-xs text-slate-500 font-medium">
+            Changing the price shows every signed-in member a notice saying what it changed from.
+            Saving the same price again does not.
+          </p>
+
+          <div className="flex items-center gap-4 pt-1 border-t border-slate-100">
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="mt-4 px-5 py-2.5 bg-brand-ink hover:bg-slate-950 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl transition-colors cursor-pointer border-none"
+            >
+              {isSaving ? 'Saving…' : 'Save membership settings'}
+            </button>
+
+            {saved?.priceChangedAt && saved.previousPricePaise !== null && (
+              <p className="mt-4 text-[11px] font-semibold text-slate-500">
+                Last change: {formatINR(saved.previousPricePaise)} →{' '}
+                {formatINR(saved.pricePaise)} on{' '}
+                {new Date(saved.priceChangedAt).toLocaleDateString('en-IN')}
+              </p>
+            )}
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

@@ -57,14 +57,14 @@ Everything on the server. Do not rebuild any of it.
 
 | | Status | Where |
 |---|---|---|
-| `driver` role on users | **Done, in production** | `backend/modules/identity/identity.schema.ts` |
-| Order lifecycle `confirmed → dispatched → delivered` | **Done** | `backend/modules/orders/orders.schema.ts` |
-| Job list / dispatch / deliver endpoints | **Done** | `backend/modules/delivery/` |
+| `driver` role on users | **Done, in production** | `apps/api/src/modules/identity/identity.schema.ts` |
+| Order lifecycle `confirmed → dispatched → delivered` | **Done** | `apps/api/src/modules/orders/orders.schema.ts` |
+| Job list / dispatch / deliver endpoints | **Done** | `apps/api/src/modules/delivery/` |
 | Six-digit delivery code, OTP-vs-photo proof | **Done** | `delivery.service.ts` |
 | Customer sees their own code | **Done** | app + web order screen |
-| Phone-OTP sign-in in the app | **Done** | `app/src/app/auth.tsx` |
-| Session carrying the real role | **Done** | `app/src/lib/sessionContext.tsx` |
-| **File storage on the server** | **Done, 2026-09-10** | `backend/modules/storage/` — **do not build a second one** |
+| Phone-OTP sign-in in the app | **Done** | `apps/mobile/src/app/auth.tsx` |
+| Session carrying the real role | **Done** | `apps/mobile/src/lib/sessionContext.tsx` |
+| **File storage on the server** | **Done, 2026-09-10** | `apps/api/src/platform/storage/` — **do not build a second one** |
 
 ## What does not exist
 
@@ -85,12 +85,12 @@ screen could be written. All three were in **the website**: `SessionRole` was
 `'buyer' | 'admin'`, so `getSession()` returned `null` for a driver and they were
 signed out on every page load.
 
-**The app does not have that bug.** `app/src/lib/sessionContext.tsx` holds the whole
+**The app does not have that bug.** `apps/mobile/src/lib/sessionContext.tsx` holds the whole
 `SessionUser` from the generated contracts, and `SessionUser.role` already includes
 `driver`. A driver signing in today gets a real session with the right role on it.
 
 **It has a different one, and you will hit it in the first hour.**
-`redirectFor` in `app/src/lib/routeGuard.ts` sends any signed-in account whose
+`redirectFor` in `apps/mobile/src/lib/routeGuard.ts` sends any signed-in account whose
 `isOnboarded` is false to `/onboarding`, from every route. Staff accounts are not
 onboarded — buyer onboarding asks what you are shopping for, which is not a question a
 driver's account exists to answer. **A driver signing in today is sent to
@@ -113,10 +113,10 @@ guard, including the segment gotcha that will otherwise loop you.
 
 Two smaller things, neither blocking:
 
-1. **A driver lands on the marketplace.** `app/src/app/auth.tsx:95` does
+1. **A driver lands on the marketplace.** `apps/mobile/src/app/auth.tsx:95` does
    `router.replace('/')` for everybody. Branch on the role.
 2. **The admin console cannot filter for drivers.** The `role` query on
-   `GET /v1/admin/users` is still `'buyer' | 'agent' | 'admin'` in `openapi.yaml`.
+   `GET /v1/admin/users` is still `'buyer' | 'agent' | 'admin'` in `packages/contracts/openapi.yaml`.
    Harmless until somebody has to find a driver among the accounts — which is exactly
    what onboarding one involves. Widen it and re-run `pnpm gen:contracts`.
 
@@ -146,7 +146,7 @@ Everything else is unblocked.
 
 ## Already decided — do not reopen these
 
-Reasoning in the root `DECISIONS.md`.
+Reasoning in `docs/architecture/DECISIONS.md`.
 
 - **No GPS, no location capture.** The client's question — *did the driver collect and
   deliver?* — is already answered by `dispatched_at`, `delivered_at` and
@@ -162,9 +162,9 @@ Reasoning in the root `DECISIONS.md`.
 
 ## Scope — what not to do
 
-- **Do not build a second storage module.** `backend/modules/storage/` exists, is
+- **Do not build a second storage module.** `apps/api/src/platform/storage/` exists, is
   tested, and is the only place in the codebase that knows where bytes live. The
-  seller KYC upload in `backend/modules/seller/` is a working example of the whole
+  seller KYC upload in `apps/api/src/modules/seller/` is a working example of the whole
   pattern — raw body, allowlist, guarded read. Copy its shape.
 - **Do not touch the delivery backend before Phase 3.** It is built and verified
   against production data. If it looks like it needs changing, raise it first. The
@@ -191,7 +191,7 @@ pnpm --filter @buybuild/app start
 ```
 
 Sign-in needs SMS, which is still blocked on the client's DLT registration. Locally,
-set `AUTH_DEV_BYPASS=1` in `backend/.env` — the server refuses to boot with it set in
+set `AUTH_DEV_BYPASS=1` in `apps/api/.env` — the server refuses to boot with it set in
 production, so it cannot leak.
 
 You need a user whose role is `driver`. Against **your local database**:

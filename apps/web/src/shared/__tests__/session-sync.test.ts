@@ -1,0 +1,51 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getSession, setSession, verifyStoredSession } from '../stores/session.store';
+
+/**
+ * The browser's session copy and the server's HttpOnly cookie can disagree —
+ * after an expiry, after signing out in another tab, or when a stale test
+ * session is left behind. The app then renders a signed-in header over a page
+ * of "Sign in to continue", which is worse than either state on its own.
+ */
+describe('Session verification', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('drops a session the server does not recognise', async () => {
+    setSession({ id: 'ghost', name: 'Ops Admin' } as never, 'admin');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })));
+
+    await verifyStoredSession();
+
+    expect(getSession()).toBeNull();
+  });
+
+  it('keeps a session the server accepts', async () => {
+    setSession({ id: 'real', name: 'Srujan' } as never, 'buyer');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 200 })));
+
+    await verifyStoredSession();
+
+    expect(getSession()?.user.id).toBe('real');
+  });
+
+  it('keeps the session when the server cannot be reached', async () => {
+    // Offline is not evidence that the session ended. Signing someone out
+    // because their train went into a tunnel would be its own bug.
+    setSession({ id: 'real', name: 'Srujan' } as never, 'buyer');
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+
+    await verifyStoredSession();
+
+    expect(getSession()?.user.id).toBe('real');
+  });
+
+  it('asks nothing when there is no session to check', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await verifyStoredSession();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

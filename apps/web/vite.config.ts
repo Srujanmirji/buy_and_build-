@@ -1,0 +1,37 @@
+import { defineConfig } from 'vite';
+import { reactRouter } from '@react-router/dev/vite';
+import react from '@vitejs/plugin-react';
+import path from 'node:path';
+
+/**
+ * The React Router plugin owns the document, the routes and the server build,
+ * so it replaces both index.html and @vitejs/plugin-react — it sets up the
+ * React transform itself.
+ *
+ * Vitest cannot run alongside it (it wants a route module graph, and a test
+ * file is not one), so under VITEST the plain React plugin is used instead and
+ * component tests carry on untouched.
+ */
+export default defineConfig({
+  envDir: '../..',
+  plugins: process.env.VITEST ? [react()] : [reactRouter()],
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, './src'),
+    },
+  },
+  server: {
+    port: 3000,
+    // Dev only: the browser's own calls to /v1. Server-side loaders read
+    // API_ORIGIN instead — see src/lib/apiOrigin.ts.
+    proxy: {
+      '/v1': 'http://localhost:4000',
+    },
+  },
+  test: {
+    globals: true,
+    environment: 'jsdom',
+    setupFiles: './src/test/setup.ts',
+    css: true,
+  },
+});

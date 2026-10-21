@@ -1,0 +1,209 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { Listing } from '@buybuild/contracts/types';
+import { Button } from '@buybuild/ui/Button';
+import { ListingVerification } from './ListingVerification';
+import { fetchModerationQueue, moderateListing } from '../../../shared/api/listings.api';
+import { PAISE_PER_POINT } from '../../../shared/types/referral';
+import { formatINR } from '@buybuild/utils/formatters';
+
+/**
+ * Post-publish review.
+ *
+ * Nothing in this list is waiting for permission to be seen — every listing here
+ * is already live. The queue exists so bad listings can be taken down, and so
+ * the ₹400 referral award has a checkpoint that an agent cannot farm simply by
+ * having listings posted under their code.
+ */
+export function ListingModerationQueue() {
+  const [items, setItems] = useState<Listing[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      setItems(await fetchModerationQueue());
+      setLoadError('');
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'Could not load the queue.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  /**
+   * Reviewing is a spending decision, and the server makes it.
+   *
+   * Keeping a listing pays the referring agent; taking it down pays nobody. The
+   * response says whether the agent was credited and, when not, why. A refused
+   * award never removes the listing — it stays up, and the admin is told plainly
+   * that nobody was paid.
+   */
+  const moderate = async (id: string, decision: 'approve' | 'reject', reviewerFeedback?: string) => {
+    setBusyId(id);
+    setNotice(null);
+    try {
+      const { award } = await moderateListing(id, { decision, reviewerFeedback });
+
+      if (decision === 'reject') {
+        setNotice('Listing taken down. The reason has been recorded for the poster.');
+      } else if (award.paid && award.points && award.agentCode) {
+        setNotice(
+          `Reviewed and kept. ${formatINR(award.points * PAISE_PER_POINT)} credited to ${award.agentCode}.`,
+        );
+      } else if (award.reason && award.reason !== 'no_referral_code') {
+        setNotice(`Reviewed and kept. No referral payout — ${award.reason.replace(/_/g, ' ')}.`);
+      } else {
+        setNotice('Reviewed and kept.');
+      }
+
+      setItems((prev) => prev.filter((entry) => entry.id !== id));
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Could not moderate this listing.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleReject = (id: string) => {
+    // The API refuses a rejection without a reason: whoever posted this is
+    // owed an explanation they can act on.
+    const reason = window.prompt(
+      'Why is this listing being taken down? The poster will see this.',
+    );
+    if (!reason?.trim()) return;
+    void moderate(id, 'reject', reason.trim());
+  };
+
+  if (isLoading) {
+    return (
+      <div role="status" className="py-16 text-center text-sm font-bold text-slate-500">
+        Loading live listings…
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div
+        role="alert"
+        className="p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-bold"
+        data-testid="moderation-error"
+      >
+        {loadError}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5" data-testid="listing-moderation-queue">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-heading font-black text-lg text-slate-900">
+            Live listings awaiting review
+          </h2>
+          <p className="text-xs text-slate-500 font-semibold mt-0.5">
+            {items.length} live and unreviewed · keeping one that quoted a referral code pays that
+            agent
+          </p>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => void load()} className="text-xs">
+          Refresh
+        </Button>
+      </div>
+
+      {notice && (
+        <div
+          role="status"
+          className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold"
+        >
+          {notice}
+        </div>
+      )}
+
+      {items.length === 0 ? (
+        <div className="py-14 text-center">
+          <p className="text-sm font-bold text-slate-700">Everything live has been reviewed.</p>
+          <p className="text-xs text-slate-500 mt-1">
+            New listings publish immediately and appear here for checking.
+          </p>
+        </div>
+      ) : (
+        <ul className="space-y-3">
+          {items.map((item) => {
+            const price =
+              item.purpose === 'sale' ? item.salePricePaise : item.monthlyRentPaise;
+
+            return (
+              <li
+                key={item.id}
+                className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-wrap items-start justify-between gap-4"
+              >
+                <div className="min-w-0 grow">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                      {item.listingCode}
+                    </span>
+                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">
+                      {item.purpose === 'sale' ? 'For sale' : 'For rent'}
+                    </span>
+                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                      Live
+                    </span>
+                    {item.referralCode && (
+                      <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
+                        Referral {item.referralCode}
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="font-heading font-black text-base text-slate-900 mt-2">
+                    {item.title}
+                  </p>
+                  <p className="text-xs text-slate-600 font-semibold mt-1">
+                    {item.propertyType.replace(/_/g, ' ')} · {item.localityPublic}, {item.city},{' '}
+                    {item.state}
+                    {item.pincode ? ` — ${item.pincode}` : ''}
+                  </p>
+                  <p className="text-xs text-slate-500 font-medium mt-1">
+                    {price ? formatINR(price) : 'No price given'} · submitted{' '}
+                    {new Date(item.createdAt).toLocaleDateString('en-IN')}
+                  </p>
+
+                  <ListingVerification listingId={item.id} isVerified={item.isVerified} />
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={busyId === item.id}
+                    onClick={() => handleReject(item.id)}
+                    className="text-xs font-bold"
+                  >
+                    Take down
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    isLoading={busyId === item.id}
+                    onClick={() => void moderate(item.id, 'approve')}
+                    className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink border-none"
+                  >
+                    Keep &amp; pay
+                  </Button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}

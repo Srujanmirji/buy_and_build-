@@ -10,7 +10,8 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "gen": "openapi-ts"
   },
   "devDependencies": {
     "@buybuild/config": "workspace:*",

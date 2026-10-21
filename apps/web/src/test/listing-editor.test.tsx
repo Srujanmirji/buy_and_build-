@@ -1,0 +1,210 @@
+import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import type { Listing, PublicListing } from '@buybuild/contracts/types';
+import { ListingEditor } from '../features/agent/components/ListingEditor';
+import { PublicListingDetail } from '../features/properties/components/PublicListingDetail';
+
+/**
+ * What a poster can do to their own listing, and what a buyer sees once they
+ * have done it.
+ */
+vi.mock('../shared/api/listings.api', () => ({
+  updateListing: vi.fn(),
+  setListingAvailability: vi.fn(),
+  // The editor and the review queue also load a listing's documents now.
+  fetchMyListingDocuments: vi.fn().mockResolvedValue([]),
+  fetchListingDocumentsForReview: vi.fn().mockResolvedValue([]),
+  uploadListingDocument: vi.fn(),
+  setListingVerification: vi.fn(),
+  listingDocumentUrl: (id: string) => `/v1/listings/documents/${id}`,
+}));
+
+const LISTING: Listing = {
+  id: 'uuid-1',
+  listingCode: 'PROP-2026-000001',
+  title: '3 BHK near Gokul Road',
+  purpose: 'sale',
+  propertyType: 'apartment',
+  status: 'published',
+  localityPublic: 'Gokul Road',
+  city: 'Hubballi',
+  state: 'Karnataka',
+  pincode: '580030',
+  salePricePaise: 7500000000,
+  monthlyRentPaise: null,
+  referralCode: null,
+  reviewerFeedback: null,
+  isVerified: false,
+  createdAt: '2026-08-17T12:00:00.000Z',
+};
+
+const PUBLIC_LISTING: PublicListing = {
+  id: 'uuid-1',
+  listingCode: 'PROP-2026-000001',
+  title: '3 BHK near Gokul Road',
+  description: '',
+  purpose: 'sale',
+  propertyType: 'apartment',
+  localityPublic: 'Gokul Road',
+  city: 'Hubballi',
+  state: 'Karnataka',
+  bedrooms: 3,
+  bathrooms: 2,
+  builtUpAreaSqft: 1450,
+  salePricePaise: 7500000000,
+  monthlyRentPaise: null,
+  isVerified: true,
+  isAvailable: true,
+  coverImageUrl: null,
+  publishedAt: '2026-08-17T12:00:00.000Z',
+};
+
+function renderEditor(listing: Listing = LISTING) {
+  const onChanged = vi.fn();
+  render(
+    <MemoryRouter>
+      <ListingEditor listing={listing} onChanged={onChanged} />
+    </MemoryRouter>,
+  );
+  return { onChanged };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe('a poster correcting their own listing', () => {
+  it('sends only the fields they actually changed', async () => {
+    const user = userEvent.setup();
+    const { updateListing } = await import('../shared/api/listings.api');
+    vi.mocked(updateListing).mockResolvedValue({ ...LISTING, title: 'Renamed' });
+
+    const { onChanged } = renderEditor();
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+
+    const title = screen.getByLabelText('Title');
+    await user.clear(title);
+    await user.type(title, 'Renamed');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(updateListing).toHaveBeenCalledWith('uuid-1', { title: 'Renamed' }));
+    expect(onChanged).toHaveBeenCalledWith(expect.objectContaining({ title: 'Renamed' }));
+  });
+
+  it('sends the price as integer paise, not rupees', async () => {
+    const user = userEvent.setup();
+    const { updateListing } = await import('../shared/api/listings.api');
+    vi.mocked(updateListing).mockResolvedValue(LISTING);
+
+    renderEditor();
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+
+    const price = screen.getByLabelText('Asking price (₹)');
+    await user.clear(price);
+    await user.type(price, '7200000');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(updateListing).toHaveBeenCalledWith('uuid-1', { salePricePaise: 720000000 }),
+    );
+  });
+
+  it('asks the server for nothing when nothing changed', async () => {
+    const user = userEvent.setup();
+    const { updateListing } = await import('../shared/api/listings.api');
+
+    renderEditor();
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(updateListing).not.toHaveBeenCalled();
+  });
+
+  it('says so when the server refuses the edit', async () => {
+    const user = userEvent.setup();
+    const { updateListing } = await import('../shared/api/listings.api');
+    vi.mocked(updateListing).mockRejectedValue(new Error('Carpet area is larger than built-up'));
+
+    renderEditor();
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+    const title = screen.getByLabelText('Title');
+    await user.clear(title);
+    await user.type(title, 'Something else');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Carpet area is larger');
+  });
+});
+
+describe('marking a listing sold or rented', () => {
+  it('offers "sold" for a sale and "rented" for a rental', () => {
+    renderEditor();
+    expect(screen.getByRole('button', { name: 'Mark as sold' })).toBeInTheDocument();
+
+    render(
+      <MemoryRouter>
+        <ListingEditor
+          listing={{ ...LISTING, purpose: 'rent', salePricePaise: null, monthlyRentPaise: 1500000 }}
+          onChanged={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('button', { name: 'Mark as rented' })).toBeInTheDocument();
+  });
+
+  it('closes the listing and says where it went', async () => {
+    const user = userEvent.setup();
+    const { setListingAvailability } = await import('../shared/api/listings.api');
+    vi.mocked(setListingAvailability).mockResolvedValue({ ...LISTING, status: 'unavailable' });
+
+    const { onChanged } = renderEditor();
+    await user.click(screen.getByRole('button', { name: 'Mark as sold' }));
+
+    await waitFor(() =>
+      expect(setListingAvailability).toHaveBeenCalledWith('uuid-1', { isAvailable: false }),
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent('left search');
+    expect(onChanged).toHaveBeenCalledWith(expect.objectContaining({ status: 'unavailable' }));
+  });
+
+  it('offers to put a closed listing back on the market', async () => {
+    const user = userEvent.setup();
+    const { setListingAvailability } = await import('../shared/api/listings.api');
+    vi.mocked(setListingAvailability).mockResolvedValue(LISTING);
+
+    renderEditor({ ...LISTING, status: 'unavailable' });
+    await user.click(screen.getByRole('button', { name: 'Put back on the market' }));
+
+    await waitFor(() =>
+      expect(setListingAvailability).toHaveBeenCalledWith('uuid-1', { isAvailable: true }),
+    );
+  });
+});
+
+describe('the page of a listing that has been sold', () => {
+  it('says so, and offers no way to contact the seller', () => {
+    render(
+      <MemoryRouter>
+        <PublicListingDetail listing={{ ...PUBLIC_LISTING, isAvailable: false }} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent('This property has been sold');
+    expect(screen.queryByRole('heading', { name: 'Contact the seller' })).not.toBeInTheDocument();
+    // The page itself stays — the URL has been shared and indexed.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('3 BHK near Gokul Road');
+  });
+
+  it('still offers contact while the property is available', () => {
+    render(
+      <MemoryRouter>
+        <PublicListingDetail listing={PUBLIC_LISTING} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByText(/has been sold/)).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Contact the seller' })).toBeInTheDocument();
+  });
+});

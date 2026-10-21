@@ -1,0 +1,56 @@
+import { Link } from 'react-router';
+import { addToCart, useCart } from '../../../shared/stores/cart.store';
+import { formatINR } from '@buybuild/utils/formatters';
+import { isBuyable, type MaterialSKU } from '../../../shared/types/materials';
+import { MarketplaceImage } from './MarketplaceImage';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+
+export function MaterialDiscoveryCard({
+  item,
+  onAdded,
+}: {
+  item: MaterialSKU;
+  onAdded: (message: string) => void;
+}) {
+  const cart = useCart();
+  const quantity = cart.find((line) => line.sku.offerId === item.offerId)?.quantity ?? 0;
+  const canBuy = isBuyable(item) && item.inStock;
+  return (
+    <article className="discovery-card discovery-material">
+      <Link to={`/materials/${encodeURIComponent(item.id)}`} aria-label={`View ${item.name}`}>
+        <MarketplaceImage src={item.imageUrl} alt={item.name} kind="box" />
+      </Link>
+      <div className="discovery-card-body">
+        <h3>
+          <Link to={`/materials/${encodeURIComponent(item.id)}`}>{item.name}</Link>
+        </h3>
+        <p className="discovery-specification">{item.specification}</p>
+        <p className="discovery-price">
+          {item.pricePaise === null ? 'Enquire for price' : formatINR(item.pricePaise)}
+          {item.pricePaise !== null && <small> /{item.unit}</small>}
+          {item.pricePaise !== null &&
+            item.mrpPaise !== null &&
+            item.mrpPaise > item.pricePaise && <del>{formatINR(item.mrpPaise)}</del>}
+        </p>
+        <button
+          type="button"
+          className="marketplace-button marketplace-button-outline discovery-cart"
+          disabled={!canBuy}
+          onClick={() => {
+            if (!isBuyable(item) || !item.inStock) return;
+            const minimum = item.minOrderQty || 1;
+            addToCart(item, minimum);
+            onAdded(`${minimum} ${item.unit} of ${item.name} added to your cart.`);
+          }}
+        >
+          <MarketplaceIcon name="cart" />
+          {!canBuy
+            ? 'Currently unavailable'
+            : quantity > 0
+              ? `Add more · ${quantity} in cart`
+              : 'Add to Cart'}
+        </button>
+      </div>
+    </article>
+  );
+}

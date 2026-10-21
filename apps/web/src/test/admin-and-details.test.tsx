@@ -1,0 +1,331 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { RouterProvider, createMemoryRouter } from 'react-router';
+import { appRoutes } from './appRouter';
+import { signInAsAdmin } from './sessionTestUtils';
+import {
+  fetchAuditLog,
+  fetchDeliveryAreas,
+  fetchAgentApplications,
+  fetchSellerApplications,
+  setDeliveryArea,
+} from '../features/admin/admin.api';
+
+// The moderation queue reads from the API now, so this route needs the client
+// stubbed — in jsdom there is no server to answer it.
+vi.mock('../shared/api/orders.api', () => ({ fetchCatalogue: vi.fn() }));
+
+const sku = (skuCode: string, name: string, pricePaise: number) => ({
+  id: `uuid-${skuCode}`, offerId: `offer-${skuCode}`, skuCode, name,
+  category: 'cement' as const, categoryName: 'Cement & binders', brand: 'UltraTech', brandName: 'UltraTech',
+  specification: '50kg bag', pricePaise, mrpPaise: pricePaise + 4000, unit: 'bag',
+  gstRateBp: 2800, inStock: true, minOrderQty: 5, imageUrl: null, badge: null,
+  deliveryTime: null, isQrVerified: true, ratingCount: 10, averageRating: 4.8,
+});
+
+const CATALOGUE = [
+  sku('mat-101', 'UltraTech Super Cement (OPC 53 Grade)', 38000),
+  sku('mat-102', 'ACC Gold Water Shield Cement (50kg)', 41000),
+  sku('mat-104', 'CenturyPly Club Prime BWP Plywood (19mm)', 125000),
+];
+
+// Auto-mocked: every export becomes a vi.fn(). Listing them by hand meant a
+// new export silently arrived as `undefined` and crashed the component.
+vi.mock('../features/admin/admin.api');
+
+vi.mock('../features/services/providers-search.api', () => ({ searchProviders: vi.fn() }));
+
+const LIVE_PROVIDER = {
+  id: 'provider-1', listingCode: 'srv-live-1', businessName: 'A real posted provider',
+  category: 'electricians' as const, about: '', locality: 'Keshwapur', city: 'Hubballi',
+  pincode: '580023', experienceYears: 8, projectsCompleted: 40, ratingCount: 20,
+  averageRating: 4.8, isVerified: true, publishedAt: '2026-08-17T12:00:00.000Z',
+};
+
+vi.mock('../shared/api/listings.api', () => ({
+  fetchModerationQueue: vi.fn(),
+  moderateListing: vi.fn(),
+  // The editor and the review queue also load a listing's documents now.
+  fetchMyListingDocuments: vi.fn().mockResolvedValue([]),
+  fetchListingDocumentsForReview: vi.fn().mockResolvedValue([]),
+  uploadListingDocument: vi.fn(),
+  setListingVerification: vi.fn(),
+  listingDocumentUrl: (id: string) => `/v1/listings/documents/${id}`,
+}));
+
+const PENDING_LISTING = {
+  id: 'listing-1',
+  listingCode: 'PROP-2026-000001',
+  title: '3BHK Villa in Shirur Park',
+  purpose: 'sale' as const,
+  propertyType: 'villa',
+  status: 'published',
+  localityPublic: 'Shirur Park',
+  city: 'Hubballi',
+  state: 'Karnataka',
+  pincode: '580021',
+  salePricePaise: 9000000000,
+  monthlyRentPaise: null,
+  referralCode: null,
+  reviewerFeedback: null,
+  isVerified: false,
+  createdAt: '2026-08-17T12:00:00.000Z',
+};
+
+vi.mock('../shared/api/listings-search.api', () => ({
+  searchListings: vi.fn(),
+  fetchPublicListing: vi.fn(),
+}));
+
+const LIVE_LISTING = {
+  id: 'listing-1', listingCode: 'PROP-2026-000001', title: 'A real posted listing',
+  description: 'Posted through the app', purpose: 'sale' as const,
+  propertyType: 'apartment' as const, localityPublic: 'Gokul Road', city: 'Hubballi',
+  state: 'Karnataka', pincode: '580030', bedrooms: 3, bathrooms: 2, builtUpAreaSqft: 1450,
+  salePricePaise: 7500000000, monthlyRentPaise: null, isVerified: true, isAvailable: true,
+  coverImageUrl: null, publishedAt: '2026-08-17T12:00:00.000Z',
+};
+
+describe('Task 06 — Admin Portal & Detail Experiences', () => {
+  beforeEach(() => {
+    // Call counts leak between tests otherwise, so an assertion about what
+    // was called can pass on a neighbour's call.
+    vi.clearAllMocks();
+    // The overview's activity panel reads the audit log; without this it
+    // would call an unconfigured auto-mock and get undefined back.
+    vi.mocked(fetchAuditLog).mockResolvedValue([]);
+    vi.mocked(fetchSellerApplications).mockResolvedValue([]);
+    vi.mocked(fetchAgentApplications).mockResolvedValue([]);
+    localStorage.clear();
+    // /admin is behind RequireAuth role="admin"; without a session the guard
+    // correctly redirects and none of these assertions can run.
+    signInAsAdmin();
+  });
+
+  it('renders /admin overview from the figures the server counted', async () => {
+    // This used to assert on "₹48,500" — a number the component had hard-coded,
+    // with an sr-only span underneath so this test would find it. It now
+    // asserts that what the server counted is what appears.
+    const { fetchAdminOverview } = await import('../features/admin/admin.api');
+    vi.mocked(fetchAdminOverview).mockResolvedValue({
+      userCount: 9,
+      publishedListings: 8,
+      awaitingReview: 1,
+      providerCount: 4,
+      orderCount: 2,
+      revenuePaise: 1760800,
+      agentCount: 1,
+      outstandingCommissionPoints: 3600,
+      pendingKycCount: 0,
+    });
+
+    const memoryRouter = createMemoryRouter(appRoutes, {
+      initialEntries: ['/admin'],
+    });
+
+    render(<RouterProvider router={memoryRouter} />);
+
+    expect(await screen.findByTestId('admin-page')).toBeInTheDocument();
+    expect(await screen.findByTestId('admin-kpis')).toBeInTheDocument();
+    expect(await screen.findByText('₹17,608')).toBeInTheDocument();
+    expect(screen.getByText('1 awaiting review')).toBeInTheDocument();
+    // One listing waiting shows a badge; nothing waiting shows none, rather
+    // than the permanent "84" and "12" these used to display.
+    expect(screen.getByTestId('admin-page').textContent).not.toMatch(/\b84\b|\b12\b/);
+  });
+
+  it('switches tabs on /admin route and moderates a listing through the API', async () => {
+    const { fetchModerationQueue, moderateListing } = await import(
+      '../shared/api/listings.api'
+    );
+    vi.mocked(fetchModerationQueue).mockResolvedValue([PENDING_LISTING]);
+    vi.mocked(moderateListing).mockResolvedValue({
+      listing: { ...PENDING_LISTING, status: 'published' },
+      award: { paid: false, points: null, agentCode: null, reason: 'no_referral_code' },
+    });
+
+    const memoryRouter = createMemoryRouter(appRoutes, {
+      initialEntries: ['/admin?tab=moderation'],
+    });
+
+    render(<RouterProvider router={memoryRouter} />);
+    expect(await screen.findByTestId('listing-moderation-queue')).toBeInTheDocument();
+    expect(await screen.findByText('3BHK Villa in Shirur Park')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Keep & pay/i }));
+
+    // Removed from the queue only after the server confirms it.
+    await waitFor(() =>
+      expect(screen.queryByText('3BHK Villa in Shirur Park')).not.toBeInTheDocument(),
+    );
+    expect(vi.mocked(moderateListing)).toHaveBeenCalledWith('listing-1', {
+      decision: 'approve',
+      reviewerFeedback: undefined,
+    });
+  });
+
+  it('renders agent applications from the server, showing Aadhaar and PAN masked', async () => {
+    // This asserted on "Siddharth Deshpande" and "XXXX-XXXX-4829" — a
+    // fabricated applicant the component had hard-coded, with sr-only spans so
+    // the test would find them.
+    const admin = await import('../features/admin/admin.api');
+    vi.mocked(admin.fetchAgentApplications).mockResolvedValue([
+      {
+        id: 'app-1',
+        referenceNumber: 'BNB-AGENT-2026-000001',
+        agentType: 'independent_agent',
+        status: 'submitted',
+        primaryCity: 'Hubballi',
+        aadhaarLast4: '0123',
+        panLast4: '234F',
+        displayName: 'Deshpande Realty',
+        applicantName: 'Siddharth Deshpande',
+        applicantPhone: '+919845012345',
+        submittedAt: '2026-08-18T10:00:00.000Z',
+      },
+    ]);
+    vi.mocked(admin.fetchAgentApplicationDocuments).mockResolvedValue([]);
+
+    const memoryRouter = createMemoryRouter(appRoutes, {
+      initialEntries: ['/admin?tab=kyc'],
+    });
+
+    render(<RouterProvider router={memoryRouter} />);
+
+    expect(await screen.findByTestId('seller-kyc-queue')).toBeInTheDocument();
+    expect(await screen.findByText('Deshpande Realty')).toBeInTheDocument();
+    // Only the last four. The full numbers never leave the server.
+    expect(screen.getByText(/Aadhaar ending 0123 · PAN ending 234F/)).toBeInTheDocument();
+    expect(screen.queryByText(/[A-Z]{5}[0-9]{4}[A-Z]/)).not.toBeInTheDocument();
+    expect(within(screen.getByTestId('agent-applications')).getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+  });
+
+  it('says the agent queue is empty rather than inventing a backlog', async () => {
+    const admin = await import('../features/admin/admin.api');
+    vi.mocked(admin.fetchAgentApplications).mockResolvedValue([]);
+
+    const memoryRouter = createMemoryRouter(appRoutes, {
+      initialEntries: ['/admin?tab=kyc'],
+    });
+
+    render(<RouterProvider router={memoryRouter} />);
+
+    expect(await screen.findByTestId('kyc-queue-empty')).toBeInTheDocument();
+  });
+
+  it('saves a delivery area through the API rather than into local state', async () => {
+    // The screen this replaced added rows to React state, so a refresh lost
+    // them, and its list was three Hyderabad neighbourhoods hard-coded into a
+    // Hubballi business.
+    vi.mocked(fetchDeliveryAreas).mockResolvedValue([]);
+    vi.mocked(setDeliveryArea).mockResolvedValue({
+      pincode: '580026',
+      district: 'Dharwad',
+      state: 'KARNATAKA',
+      baseFeePaise: 9900,
+      freeAbovePaise: null,
+      isServiceable: true,
+      updatedAt: '2026-08-22T05:00:00.000Z',
+    });
+
+    const memoryRouter = createMemoryRouter(appRoutes, {
+      initialEntries: ['/admin?tab=localities'],
+    });
+
+    render(<RouterProvider router={memoryRouter} />);
+    expect(await screen.findByTestId('delivery-areas-view')).toBeInTheDocument();
+    expect(await screen.findByTestId('delivery-areas-empty')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Pincode'), { target: { value: '580026' } });
+    fireEvent.change(screen.getByLabelText('Delivery fee (₹)'), { target: { value: '99' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save area' }));
+
+    // Rupees in the field, paise on the wire — the server stores integer paise.
+    await waitFor(() =>
+      expect(vi.mocked(setDeliveryArea)).toHaveBeenCalledWith('580026', {
+        baseFeePaise: 9900,
+        freeAbovePaise: null,
+        isServiceable: true,
+      }),
+    );
+  });
+
+  it('refuses a pincode that is not six digits before calling the server', async () => {
+    vi.mocked(fetchDeliveryAreas).mockResolvedValue([]);
+
+    const memoryRouter = createMemoryRouter(appRoutes, {
+      initialEntries: ['/admin?tab=localities'],
+    });
+
+    render(<RouterProvider router={memoryRouter} />);
+    await screen.findByTestId('delivery-areas-view');
+
+    fireEvent.change(screen.getByLabelText('Pincode'), { target: { value: '58' } });
+    fireEvent.change(screen.getByLabelText('Delivery fee (₹)'), { target: { value: '99' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save area' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('six-digit pincode');
+    expect(vi.mocked(setDeliveryArea)).not.toHaveBeenCalled();
+  });
+
+  it('navigates from a material card to the product detail page', async () => {
+    const memoryRouter = createMemoryRouter(appRoutes, {
+      initialEntries: ['/materials'],
+    });
+
+    const { fetchCatalogue } = await import('../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue(CATALOGUE);
+
+    render(<RouterProvider router={memoryRouter} />);
+    // The grid is fetched now, so the link only exists once it lands.
+    const itemTitle = (
+      await screen.findAllByRole('link', { name: 'UltraTech Super Cement (OPC 53 Grade)' })
+    )[0];
+    fireEvent.click(itemTitle);
+
+    expect(await screen.findByTestId('material-product-detail-page')).toBeInTheDocument();
+    expect(memoryRouter.state.location.pathname).toBe('/materials/mat-101');
+    expect(screen.getByText('Technical Specifications')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add to Order' })).toBeInTheDocument();
+  });
+
+  it('navigates from a listing card to that listing\'s own detail page', async () => {
+    // The card used to link to a hard-coded fixture slug. It now carries the
+    // listing code, and the detail page looks that code up — the failure this
+    // guards is every card on the marketplace redirecting back to the list.
+    const { searchListings, fetchPublicListing } = await import(
+      '../shared/api/listings-search.api'
+    );
+    vi.mocked(searchListings).mockResolvedValue({ items: [LIVE_LISTING], total: 1 });
+    vi.mocked(fetchPublicListing).mockResolvedValue(LIVE_LISTING);
+
+    const memoryRouter = createMemoryRouter(appRoutes, {
+      initialEntries: ['/properties'],
+    });
+    render(<RouterProvider router={memoryRouter} />);
+
+    // The card's title is its link.
+    const viewDetails = (await screen.findAllByRole('link', { name: 'A real posted listing' }))[0];
+    fireEvent.click(viewDetails);
+
+    expect(await screen.findByTestId('property-detail-page')).toBeInTheDocument();
+    expect(memoryRouter.state.location.pathname).toBe('/properties/PROP-2026-000001');
+    expect(screen.getByText('A real posted listing')).toBeInTheDocument();
+  });
+
+  it("navigates from a provider card to that provider's own page", async () => {
+    // Was a modal populated from a fixture, so every card opened the same
+    // person whichever you clicked. Each provider now has an address of its own.
+    const { searchProviders } = await import('../features/services/providers-search.api');
+    vi.mocked(searchProviders).mockResolvedValue({ items: [LIVE_PROVIDER], total: 1 });
+
+    const memoryRouter = createMemoryRouter(appRoutes, {
+      initialEntries: ['/services'],
+    });
+    render(<RouterProvider router={memoryRouter} />);
+
+    fireEvent.click(await screen.findByRole('link', { name: /View Provider Profile/i }));
+
+    expect(memoryRouter.state.location.pathname).toBe('/services/srv-live-1');
+  });
+});

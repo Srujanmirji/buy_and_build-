@@ -1,0 +1,319 @@
+import { useEffect, useState } from 'react';
+import type { PayoutDue, PayoutSettings, SellerBalance } from '@buybuild/contracts/types';
+import {
+  fetchPayoutSettings,
+  fetchPayoutsDue,
+  fetchSellerBalances,
+  savePayoutHoldDays,
+} from '../admin.api';
+import { formatINR } from '@buybuild/utils/formatters';
+
+/**
+ * What the platform owes its sellers, and when it may leave.
+ *
+ * Separate from the Ledger tab on purpose. That one is what the platform has
+ * collected from customers; this is what it holds on somebody else's behalf.
+ * Adding the two together is how a business believes it is richer than it is.
+ *
+ * Nothing here sends money. Until RazorpayX is live somebody settles up by hand
+ * against these figures, and this is the list they work from.
+ */
+export function PayoutsView() {
+  const [settings, setSettings] = useState<PayoutSettings | null>(null);
+  const [balances, setBalances] = useState<SellerBalance[]>([]);
+  const [due, setDue] = useState<PayoutDue[]>([]);
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    Promise.all([fetchPayoutSettings(), fetchSellerBalances(), fetchPayoutsDue()])
+      .then(([saved, sellers, owing]) => {
+        if (!isCurrent) return;
+        setSettings(saved);
+        setBalances(sellers);
+        setDue(owing);
+      })
+      .catch((cause: unknown) => {
+        if (isCurrent) {
+          setError(cause instanceof Error ? cause.message : 'Could not load payouts.');
+        }
+      })
+      .finally(() => isCurrent && setIsLoading(false));
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  if (isLoading) return <p className="text-sm text-on-surface-variant">Loading payouts…</p>;
+
+  const totalOwed = balances.reduce((sum, row) => sum + row.owedNowPaise, 0);
+  const totalHeld = balances.reduce((sum, row) => sum + row.heldPaise, 0);
+
+  return (
+    <div className="space-y-6" data-testid="payouts-view">
+      <div>
+        <h2 className="text-lg font-bold text-on-surface">Seller payouts</h2>
+        <p className="text-sm text-on-surface-variant">
+          Money collected from customers and held on a seller&apos;s behalf until the damage
+          window closes.
+        </p>
+      </div>
+
+      {error !== '' && (
+        <p role="alert" className="text-sm font-bold text-rose-700">
+          {error}
+        </p>
+      )}
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Figure
+          testId="payouts-total-payable"
+          label="Payable now"
+          amountPaise={totalOwed}
+          note="The damage window has closed on these."
+          isEmphasis
+        />
+        <Figure
+          testId="payouts-total-held"
+          label="Still held"
+          amountPaise={totalHeld}
+          note="Delivered, inside the window. Not yet payable."
+        />
+      </div>
+
+      <HoldPeriod settings={settings} onSaved={setSettings} />
+
+      <BalancesTable balances={balances} />
+
+      <DueTable due={due} />
+    </div>
+  );
+}
+
+function Figure({
+  testId,
+  label,
+  amountPaise,
+  note,
+  isEmphasis = false,
+}: {
+  testId: string;
+  label: string;
+  amountPaise: number;
+  note: string;
+  isEmphasis?: boolean;
+}) {
+  return (
+    <div
+      data-testid={testId}
+      className={`rounded-2xl border p-4 ${
+        isEmphasis ? 'border-on-surface bg-surface-variant' : 'border-outline-variant'
+      }`}
+    >
+      <p className="text-xs font-bold uppercase tracking-wide text-on-surface-variant">{label}</p>
+      <p className="mt-1 font-heading text-2xl font-black tabular-nums text-on-surface">
+        {formatINR(amountPaise)}
+      </p>
+      <p className="mt-1 text-xs text-on-surface-variant">{note}</p>
+    </div>
+  );
+}
+
+/**
+ * The hold period, in days from delivery.
+ *
+ * Says out loud that it only affects future deliveries — otherwise somebody
+ * shortening it will expect yesterday's orders to become payable, and be wrong.
+ */
+function HoldPeriod({
+  settings,
+  onSaved,
+}: {
+  settings: PayoutSettings | null;
+  onSaved: (saved: PayoutSettings) => void;
+}) {
+  const [days, setDays] = useState(String(settings?.holdDays ?? 3));
+  const [isSaving, setIsSaving] = useState(false);
+  const [failure, setFailure] = useState('');
+  const [savedAt, setSavedAt] = useState(false);
+
+  const value = Number(days);
+  const isValid = Number.isInteger(value) && value >= 0 && value <= 90;
+
+  return (
+    <div className="space-y-2 rounded-2xl border border-outline-variant p-4">
+      <p className="text-sm font-bold text-on-surface">Hold period</p>
+      <p className="text-xs text-on-surface-variant">
+        Days from <strong>delivery</strong> until a seller&apos;s share may be paid out. Measured
+        from delivery, not payment: on a five-day delivery a hold counted from payment would
+        expire before the customer had the goods.
+      </p>
+
+      <div className="flex flex-wrap items-end gap-3 pt-1">
+        <label className="text-xs font-bold text-on-surface-variant">
+          Days
+          <input
+            type="number"
+            min={0}
+            max={90}
+            value={days}
+            onChange={(e) => {
+              setDays(e.target.value);
+              setSavedAt(false);
+            }}
+            className="mt-1 block w-24 rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
+          />
+        </label>
+
+        <button
+          type="button"
+          disabled={!isValid || isSaving}
+          onClick={() => {
+            setIsSaving(true);
+            setFailure('');
+            savePayoutHoldDays(value)
+              .then((saved) => {
+                onSaved(saved);
+                setSavedAt(true);
+              })
+              .catch((cause: unknown) =>
+                setFailure(cause instanceof Error ? cause.message : 'Could not save.'),
+              )
+              .finally(() => setIsSaving(false));
+          }}
+          className="rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+        >
+          {isSaving ? 'Saving…' : 'Save'}
+        </button>
+
+        {savedAt && (
+          <p role="status" className="text-xs font-bold text-emerald-700">
+            Saved. Applies to deliveries from now on — anything already delivered keeps the date
+            it was given.
+          </p>
+        )}
+      </div>
+
+      {value === 0 && isValid && (
+        <p className="text-xs font-bold text-amber-800">
+          Zero means a seller is paid the moment a delivery is recorded, with no window for the
+          customer to report damage.
+        </p>
+      )}
+
+      {failure !== '' && (
+        <p role="alert" className="text-sm font-bold text-rose-700">
+          {failure}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function BalancesTable({ balances }: { balances: SellerBalance[] }) {
+  if (balances.length === 0) {
+    return (
+      <p data-testid="payouts-empty" className="text-sm text-on-surface-variant">
+        No seller has sold anything yet, so nothing is owed.
+      </p>
+    );
+  }
+
+  return (
+    <div className="overflow-x-auto rounded-2xl border border-outline-variant">
+      <table className="w-full text-sm">
+        <caption className="p-3 text-left text-xs font-bold uppercase tracking-wide text-on-surface-variant">
+          By seller
+        </caption>
+        <thead className="bg-surface-variant text-xs uppercase text-on-surface-variant">
+          <tr>
+            <th className="p-3 text-left">Seller</th>
+            <th className="p-3 text-right">Awaiting delivery</th>
+            <th className="p-3 text-right">Held</th>
+            <th className="p-3 text-right">Paid out</th>
+            <th className="p-3 text-right">Payable now</th>
+          </tr>
+        </thead>
+        <tbody>
+          {balances.map((row) => (
+            <tr key={row.sellerId} className="border-t border-outline-variant">
+              <td className="p-3 font-bold text-on-surface">{row.sellerName}</td>
+              <td className="p-3 text-right tabular-nums text-on-surface-variant">
+                {formatINR(row.awaitingDeliveryPaise)}
+              </td>
+              <td className="p-3 text-right tabular-nums text-on-surface-variant">
+                {formatINR(row.heldPaise)}
+              </td>
+              <td className="p-3 text-right tabular-nums text-on-surface-variant">
+                {formatINR(row.paidOutPaise)}
+              </td>
+              <td
+                className={`p-3 text-right font-black tabular-nums ${
+                  row.owedNowPaise > 0 ? 'text-on-surface' : 'text-on-surface-variant'
+                }`}
+              >
+                {formatINR(row.owedNowPaise)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function DueTable({ due }: { due: PayoutDue[] }) {
+  if (due.length === 0) {
+    return (
+      <p className="text-sm text-on-surface-variant">
+        Nothing has come out of its hold period yet.
+      </p>
+    );
+  }
+
+  return (
+    <div className="overflow-x-auto rounded-2xl border border-outline-variant">
+      <table className="w-full text-sm">
+        <caption className="p-3 text-left text-xs font-bold uppercase tracking-wide text-on-surface-variant">
+          Orders past their hold — settle these
+        </caption>
+        <thead className="bg-surface-variant text-xs uppercase text-on-surface-variant">
+          <tr>
+            <th className="p-3 text-left">Order</th>
+            <th className="p-3 text-left">Seller</th>
+            <th className="p-3 text-right">Customer paid</th>
+            <th className="p-3 text-right">We kept</th>
+            <th className="p-3 text-right">Owed</th>
+            <th className="p-3 text-left">Released</th>
+          </tr>
+        </thead>
+        <tbody>
+          {due.map((row) => (
+            <tr key={row.orderCode} className="border-t border-outline-variant">
+              <td className="p-3 font-mono text-xs">{row.orderCode}</td>
+              <td className="p-3">{row.sellerName}</td>
+              <td className="p-3 text-right tabular-nums">{formatINR(row.grossPaise)}</td>
+              <td className="p-3 text-right tabular-nums text-on-surface-variant">
+                {formatINR(row.commissionPaise)}
+              </td>
+              <td className="p-3 text-right font-black tabular-nums">
+                {formatINR(row.amountPaise)}
+              </td>
+              <td className="p-3 text-xs text-on-surface-variant">
+                {row.releaseAt === null || row.releaseAt === undefined
+                  ? '—'
+                  : new Date(row.releaseAt).toLocaleDateString('en-IN', {
+                      day: 'numeric',
+                      month: 'short',
+                    })}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

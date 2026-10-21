@@ -14,7 +14,7 @@
     "lint": "turbo lint",
     "format:check": "prettier --check \"**/*.{ts,tsx,json,md,css}\"",
     "format:write": "prettier --write \"**/*.{ts,tsx,json,md,css}\"",
-    "gen:contracts": "openapi-ts",
+    "gen:contracts": "pnpm --filter @buybuild/contracts gen",
     "build": "turbo build"
   },
   "devDependencies": {

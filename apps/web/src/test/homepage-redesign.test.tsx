@@ -1,0 +1,283 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, useLocation } from 'react-router';
+import type { PublicListing, Sku } from '@buybuild/contracts/types';
+import { HeroSection } from '../features/home/components/HeroSection';
+import { FeaturedDiscovery } from '../features/home/components/FeaturedDiscovery';
+import { MobileHeader } from '../app/layouts/MobileHeader';
+import { Header } from '../app/layouts/Header';
+import { fetchCatalogue } from '../shared/api/orders.api';
+import { searchListings } from '../shared/api/listings-search.api';
+import { getCart } from '../shared/stores/cart.store';
+
+vi.mock('../shared/api/orders.api', () => ({ fetchCatalogue: vi.fn() }));
+vi.mock('../shared/api/listings-search.api', () => ({ searchListings: vi.fn() }));
+
+const LISTING: PublicListing = {
+  id: '11111111-1111-4111-8111-111111111111',
+  listingCode: 'prp-900',
+  title: 'Garden apartment',
+  purpose: 'sale',
+  propertyType: 'apartment',
+  localityPublic: 'Gokul Road',
+  city: 'Hubballi',
+  state: 'KARNATAKA',
+  salePricePaise: 850000000,
+  builtUpAreaSqft: 1450,
+  bedrooms: 3,
+  isVerified: false,
+  isAvailable: true,
+  coverImageUrl: null,
+  publishedAt: null,
+};
+const CEMENT: Sku = {
+  id: '22222222-2222-4222-8222-222222222222',
+  offerId: 'offer-cement',
+  skuCode: 'mat-101',
+  name: 'Structural cement',
+  category: 'cement',
+  categoryName: 'Cement',
+  brand: 'local-cement',
+  brandName: 'Local Cement',
+  specification: '50kg bag',
+  pricePaise: 38000,
+  unit: 'bag',
+  gstRateBp: 1800,
+  inStock: true,
+  minOrderQty: 5,
+  isQrVerified: false,
+  ratingCount: 0,
+  imageUrl: null,
+};
+
+function LocationEcho() {
+  const location = useLocation();
+  return (
+    <output data-testid="current-url">
+      {location.pathname}
+      {location.search}
+    </output>
+  );
+}
+function renderSearch(url = '/') {
+  return render(
+    <MemoryRouter initialEntries={[url]}>
+      <HeroSection />
+      <LocationEcho />
+    </MemoryRouter>,
+  );
+}
+function renderDiscovery() {
+  return render(
+    <MemoryRouter>
+      <FeaturedDiscovery />
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.resetAllMocks();
+  vi.mocked(fetchCatalogue).mockResolvedValue([]);
+  vi.mocked(searchListings).mockResolvedValue({ items: [], total: 0 });
+});
+
+describe('Redesigned homepage behavior', () => {
+  it('restores search from the URL and submits the parameter the materials page reads', async () => {
+    const user = userEvent.setup();
+    renderSearch('/?marketplace=materials&q=cement');
+    expect(screen.getByRole('tab', { name: 'Materials' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByLabelText('What are you looking for?')).toHaveValue('cement');
+    await user.click(screen.getByRole('button', { name: /^Search$/ }));
+    expect(screen.getByTestId('current-url')).toHaveTextContent('/materials?search=cement');
+  });
+
+  it('supports arrow-key tabs and sends services search plus the active city', async () => {
+    const user = userEvent.setup();
+    renderSearch();
+    screen.getByRole('tab', { name: /^Properties$/ }).focus();
+    await user.keyboard('{End}');
+    expect(screen.getByRole('tab', { name: 'Services' })).toHaveFocus();
+    await user.type(screen.getByLabelText('What are you looking for?'), 'plumber');
+    await user.click(screen.getByRole('button', { name: /^Search$/ }));
+    expect(screen.getByTestId('current-url')).toHaveTextContent('/services?q=plumber&city=Dharwad');
+  });
+
+  it('features real listings once four of them have a photo, and keeps their images and prices', async () => {
+    const items = Array.from({ length: 4 }, (_, index) => ({
+      ...LISTING,
+      id: `listing-${index}`,
+      listingCode: `prp-${index}`,
+      title: `Listed property ${index}`,
+      coverImageUrl: `/listing-${index}.jpg`,
+    }));
+    vi.mocked(searchListings).mockResolvedValue({ items, total: 4 });
+    renderDiscovery();
+    const section = screen.getByRole('region', { name: 'Featured Properties' });
+    await within(section).findByRole('heading', { name: items[3]!.title });
+    expect(within(section).getAllByRole('article')).toHaveLength(4);
+    expect(within(section).getByRole('img', { name: items[0]!.title })).toHaveAttribute(
+      'src',
+      '/listing-0.jpg',
+    );
+    expect(within(section).getAllByText('₹85 L')).toHaveLength(4);
+    // Real listings link to their own pages and carry no sample note.
+    expect(within(section).getByRole('link', { name: 'Listed property 0' })).toHaveAttribute(
+      'href',
+      '/properties/prp-0',
+    );
+    expect(within(section).queryByText(/Sample listing/)).not.toBeInTheDocument();
+  });
+
+  it('shows the samples, labelled, until enough real listings have a photo', async () => {
+    // Three photographed listings and one without: not enough to fill the row.
+    const items = [
+      ...Array.from({ length: 3 }, (_, index) => ({
+        ...LISTING,
+        id: `listing-${index}`,
+        listingCode: `prp-${index}`,
+        title: `Listed property ${index}`,
+        coverImageUrl: `/listing-${index}.jpg`,
+      })),
+      { ...LISTING, title: 'Form submit end to end', coverImageUrl: null },
+    ];
+    vi.mocked(searchListings).mockResolvedValue({ items, total: 4 });
+    renderDiscovery();
+    const section = screen.getByRole('region', { name: 'Featured Properties' });
+
+    await within(section).findByRole('heading', { name: 'Skyline Residency' });
+    expect(within(section).getAllByRole('article')).toHaveLength(4);
+    expect(within(section).getAllByText(/Sample listing/)).toHaveLength(4);
+    // All samples or all real, never mixed — and nothing from the test data.
+    expect(within(section).queryByText('Listed property 0')).not.toBeInTheDocument();
+    expect(within(section).queryByText('Form submit end to end')).not.toBeInTheDocument();
+    // A sample leads to the real search, not to a listing that does not exist.
+    expect(within(section).getByRole('link', { name: 'Skyline Residency' })).toHaveAttribute(
+      'href',
+      '/properties',
+    );
+    expect(within(section).queryByRole('button', { name: /^Save / })).not.toBeInTheDocument();
+  });
+
+  it('offers the real service categories, with no rating anybody made up', () => {
+    renderDiscovery();
+    const section = screen.getByRole('region', { name: 'Trusted Local Services' });
+
+    expect(within(section).getByRole('link', { name: /Architects/ })).toHaveAttribute(
+      'href',
+      '/services?category=Architects',
+    );
+    for (const label of ['Contractors', 'Electricians', 'Plumbers']) {
+      expect(within(section).getByRole('link', { name: new RegExp(label) })).toBeInTheDocument();
+    }
+    // Nobody can review a business yet, so any rating here would be invented.
+    expect(within(section).queryByText(/reviews?\)/)).not.toBeInTheDocument();
+    expect(within(section).queryByText(/\/ 5/)).not.toBeInTheDocument();
+  });
+
+  it('shows a crossed-out material price only when the real MRP is higher', async () => {
+    vi.mocked(fetchCatalogue).mockResolvedValue([{ ...CEMENT, mrpPaise: 42000 }]);
+    renderDiscovery();
+    const price = await screen.findByText('₹420');
+    expect(price.tagName).toBe('DEL');
+    expect(screen.getByText('₹380')).toBeInTheDocument();
+  });
+
+  it('settles each list independently and recovers a failed section', async () => {
+    const user = userEvent.setup();
+    vi.mocked(fetchCatalogue)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce([CEMENT]);
+    renderDiscovery();
+    expect(screen.getByRole('status', { name: 'Loading materials' })).toBeInTheDocument();
+    expect(await screen.findByText('We couldn’t load materials.')).toBeInTheDocument();
+    // An empty listings result is not an outage: the samples stand in.
+    expect(await screen.findByRole('heading', { name: 'Skyline Residency' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { name: CEMENT.name })).toBeInTheDocument();
+    expect(vi.mocked(searchListings)).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows an outage as an outage, not as sample listings', async () => {
+    vi.mocked(searchListings).mockRejectedValue(new Error('offline'));
+    renderDiscovery();
+
+    expect(await screen.findByText('We couldn’t load properties.')).toBeInTheDocument();
+    expect(screen.queryByText('Skyline Residency')).not.toBeInTheDocument();
+  });
+
+  it('adds the real seller offer in minimum order quantities to the shared cart', async () => {
+    const user = userEvent.setup();
+    vi.mocked(fetchCatalogue).mockResolvedValue([
+      CEMENT,
+      { ...CEMENT, id: 'enquiry', offerId: null, pricePaise: null, name: 'Enquiry only' },
+    ]);
+    renderDiscovery();
+    await user.click(await screen.findByRole('button', { name: 'Add to Cart' }));
+    expect(getCart()).toMatchObject([
+      { sku: { id: 'mat-101', offerId: 'offer-cement', pricePaise: 38000 }, quantity: 5 },
+    ]);
+    expect(screen.getByRole('link', { name: 'View cart' })).toHaveAttribute('href', '/checkout');
+    await user.click(screen.getByRole('button', { name: 'Add more · 5 in cart' }));
+    expect(getCart()[0]?.quantity).toBe(10);
+    expect(screen.queryByText('Enquiry only')).not.toBeInTheDocument();
+    expect(screen.queryByText(/reviews/)).not.toBeInTheDocument();
+  });
+
+  it('does not put an out-of-stock offer in the cart', async () => {
+    vi.mocked(fetchCatalogue).mockResolvedValue([{ ...CEMENT, inStock: false }]);
+    renderDiscovery();
+    expect(await screen.findByRole('button', { name: 'Currently unavailable' })).toBeDisabled();
+    expect(getCart()).toEqual([]);
+  });
+
+  it('puts no contact number on a homepage card — that is on the listing page', async () => {
+    const items = Array.from({ length: 4 }, (_, index) => ({
+      ...LISTING,
+      id: `listing-${index}`,
+      listingCode: `prp-${index}`,
+      title: `Listed property ${index}`,
+      coverImageUrl: `/listing-${index}.jpg`,
+    }));
+    vi.mocked(searchListings).mockResolvedValue({ items, total: 4 });
+    const { container } = renderDiscovery();
+
+    await screen.findByRole('heading', { name: 'Listed property 0' });
+    expect(screen.queryByRole('button', { name: 'Reveal Contact Number' })).not.toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/\+91\s?9\d{4}\s?\d{5}/);
+  });
+
+  it('opens mobile seller navigation and returns focus to its trigger on Escape', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <MobileHeader />
+      </MemoryRouter>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    const nav = screen.getByRole('navigation', { name: 'Mobile main navigation' });
+    expect(within(nav).getByRole('link', { name: 'Become a Seller' })).toHaveAttribute(
+      'href',
+      '/seller',
+    );
+    await user.keyboard('{Escape}');
+    expect(
+      screen.queryByRole('navigation', { name: 'Mobile main navigation' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open menu' })).toHaveFocus();
+  });
+  it('closes an open desktop property menu when its trigger is clicked', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <Header />
+      </MemoryRouter>,
+    );
+    const trigger = screen.getByRole('button', { name: 'Browse property categories' });
+    await user.hover(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+});

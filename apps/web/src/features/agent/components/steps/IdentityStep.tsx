@@ -1,0 +1,117 @@
+import { useCallback, useState, type FormEvent } from 'react';
+import type { ApplicationDocument } from '@buybuild/contracts/types';
+import { Badge } from '@buybuild/ui/Badge';
+import { Button } from '@buybuild/ui/Button';
+import { DocumentUpload } from '../../../../shared/components/DocumentUpload';
+import { AGENT_DOCUMENTS } from '../../agent.api';
+import { aadhaarError, formatAadhaar, panError, type OnboardingForm } from '../../onboarding-form';
+import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
+import { TextField } from './TextField';
+
+const DOCUMENT_KINDS = [
+  { kind: 'aadhaar', label: 'Aadhaar card (front and back)' },
+  { kind: 'pan', label: 'PAN card' },
+  { kind: 'address_proof', label: 'Address proof (optional)' },
+];
+
+const REQUIRED_KINDS = ['aadhaar', 'pan'];
+
+interface IdentityStepProps {
+  form: OnboardingForm;
+  onChange: (patch: Partial<OnboardingForm>) => void;
+  onNext: () => void;
+  onBack: () => void;
+}
+
+/**
+ * Aadhaar, PAN, and a scan of each.
+ *
+ * This step used to show read-only fields with `•••• •••• 4821` already in
+ * them — nobody could enter their own number — and upload boxes that reported
+ * success without sending anything. Both are real now: the numbers are typed
+ * and checked, and a scan only shows as sent once the server has stored it.
+ */
+export function IdentityStep({ form, onChange, onNext, onBack }: IdentityStepProps) {
+  const [hasTried, setHasTried] = useState(false);
+  const [uploadedKinds, setUploadedKinds] = useState<Set<string>>(new Set());
+
+  const handleDocuments = useCallback(
+    (documents: ApplicationDocument[]) => setUploadedKinds(new Set(documents.map((d) => d.kind))),
+    [],
+  );
+
+  const aadhaar = hasTried ? aadhaarError(form.aadhaarNumber) : undefined;
+  const pan = hasTried ? panError(form.panNumber) : undefined;
+  const missingDocuments = REQUIRED_KINDS.filter((kind) => !uploadedKinds.has(kind));
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    setHasTried(true);
+    if (aadhaarError(form.aadhaarNumber) || panError(form.panNumber)) return;
+    if (missingDocuments.length > 0) return;
+    onNext();
+  };
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-6" data-testid="step-identity">
+      <div className="border-b border-slate-200 pb-4">
+        <Badge variant="primary" className="bg-amber-500 text-brand-ink font-black mb-2">
+          STEP 3 OF 4
+        </Badge>
+        <h2 className="font-heading font-black text-2xl text-slate-900">Identity (KYC)</h2>
+        <p className="text-xs text-slate-600 font-medium mt-1">
+          We keep only the last 4 digits of your Aadhaar. Your scans can be opened by our
+          verification team and nobody else.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 bg-slate-50 p-5 rounded-2xl border border-slate-200">
+        <TextField
+          id="identity-aadhaar"
+          label="Aadhaar number"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="2345 6789 0123"
+          value={form.aadhaarNumber}
+          error={aadhaar}
+          onChange={(value) => onChange({ aadhaarNumber: formatAadhaar(value) })}
+        />
+        <TextField
+          id="identity-pan"
+          label="PAN"
+          autoComplete="off"
+          autoCapitalize="characters"
+          placeholder="ABCDE1234F"
+          maxLength={10}
+          value={form.panNumber}
+          error={pan}
+          onChange={(value) => onChange({ panNumber: value.toUpperCase().replace(/[^A-Z0-9]/g, '') })}
+        />
+      </div>
+
+      <DocumentUpload kinds={DOCUMENT_KINDS} api={AGENT_DOCUMENTS} onDocumentsChange={handleDocuments} />
+
+      {hasTried && missingDocuments.length > 0 && (
+        <p role="alert" className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold rounded-xl">
+          <MarketplaceIcon name="alert" className="inline h-3.5 w-3.5 align-text-bottom" /> Upload
+          your {missingDocuments.map((kind) => (kind === 'pan' ? 'PAN card' : 'Aadhaar card')).join(' and ')}{' '}
+          to continue.
+        </p>
+      )}
+
+      <div className="flex items-center justify-between pt-6 border-t border-slate-200">
+        <Button type="button" variant="outline" size="sm" onClick={onBack} className="text-xs font-bold min-h-[44px]">
+          ← Back
+        </Button>
+        <Button
+          type="submit"
+          variant="primary"
+          size="sm"
+          className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink px-8 py-2.5 rounded-xl border-none shadow-md min-h-[44px]"
+        >
+          Review application →
+        </Button>
+      </div>
+    </form>
+  );
+}

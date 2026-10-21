@@ -1,0 +1,249 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { PGlite } from '@electric-sql/pglite';
+import type { SubmitListingRequest } from '@buybuild/contracts/types';
+import { drizzle } from 'drizzle-orm/pglite';
+import { migrate } from 'drizzle-orm/pglite/migrator';
+
+import { EstateRepository } from './listings.repository.js';
+import { EstateService } from './listings.service.js';
+
+/**
+ * Posting a listing with its details, and finding it again by them, against
+ * real migrations and Postgres. The filters are SQL; only SQL can test them.
+ */
+const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../../db/migrations');
+
+const BASE: SubmitListingRequest = {
+  title: 'Flat in Vidyanagar',
+  purpose: 'sale',
+  propertyType: 'apartment',
+  localityPublic: 'Vidyanagar',
+  city: 'Hubballi',
+  state: 'Karnataka',
+  relationship: 'owner',
+  salePricePaise: 50_00_000_00,
+};
+
+async function setup() {
+  const pg = new PGlite();
+  const db = drizzle(pg);
+  await migrate(db, { migrationsFolder });
+  const { rows } = await pg.query<{ id: string }>(
+    `insert into identity.users (phone) values ('+919800000031') returning id`,
+  );
+  const poster = rows[0]!.id;
+  const estate = new EstateService(new EstateRepository(db as never));
+
+  return {
+    pg,
+    estate,
+    post: (overrides: Partial<SubmitListingRequest>) =>
+      estate.submit({ ...BASE, ...overrides } as SubmitListingRequest, poster),
+    titles: async (filters: Parameters<EstateService['search']>[0]) =>
+      (await estate.search({ city: 'Hubballi', ...filters })).items.map((item) => item.title).sort(),
+  };
+}
+
+test('every detail a poster gives is saved and shown on the public page', async () => {
+  const { estate, post } = await setup();
+
+  const posted = await post({
+    title: '3 BHK, Gokul Road',
+    purpose: 'rent',
+    salePricePaise: undefined,
+    monthlyRentPaise: 25_000_00,
+    bedrooms: 3,
+    bathrooms: 2,
+    balconies: 1,
+    builtUpAreaSqft: 1450,
+    carpetAreaSqft: 1100,
+    furnishing: 'semi_furnished',
+    propertyAgeYears: 4,
+    totalFloors: 5,
+    propertyFloor: 2,
+    facing: 'east',
+    parking: 'four_wheeler',
+    amenities: ['Lift', 'Power backup'],
+    maintenancePaise: 2_000_00,
+    securityDepositPaise: 1_00_000_00,
+    isPriceNegotiable: true,
+    availableFrom: '2026-11-01',
+  });
+
+  const page = await estate.findPublic(posted.listingCode);
+
+  assert.equal(page.bedrooms, 3);
+  assert.equal(page.carpetAreaSqft, 1100);
+  assert.equal(page.furnishing, 'semi_furnished');
+  assert.equal(page.propertyFloor, 2);
+  assert.equal(page.facing, 'east');
+  assert.equal(page.parking, 'four_wheeler');
+  assert.deepEqual(page.amenities, ['Lift', 'Power backup']);
+  assert.equal(page.maintenancePaise, 2_000_00);
+  assert.equal(page.securityDepositPaise, 1_00_000_00);
+  assert.equal(page.isPriceNegotiable, true);
+  assert.equal(page.availableFrom, '2026-11-01');
+  assert.equal(page.listedBy, 'owner');
+});
+
+test('the public page says owner, agent or builder — never who', async () => {
+  const { estate, post } = await setup();
+
+  for (const [relationship, listedBy] of [
+    ['owner', 'owner'],
+    ['authorized_agent', 'agent'],
+    ['exclusive_agent', 'agent'],
+    ['developer_rep', 'builder'],
+  ] as const) {
+    const posted = await post({ relationship });
+    const page = await estate.findPublic(posted.listingCode);
+
+    assert.equal(page.listedBy, listedBy);
+    assert.equal('relationship' in page, false);
+    assert.equal('postedByUserId' in page, false);
+  }
+});
+
+test('furnishing nobody gave stays unknown, and matches no furnishing filter', async () => {
+  const { estate, post, titles } = await setup();
+  const posted = await post({ title: 'Said nothing' });
+
+  assert.equal((await estate.findPublic(posted.listingCode)).furnishing, null);
+  assert.deepEqual(await titles({ furnishing: ['unfurnished'] }), []);
+});
+
+test('bedroom filters: exact counts, and 4 means four or more', async () => {
+  const { post, titles } = await setup();
+  await post({ title: 'one', bedrooms: 1 });
+  await post({ title: 'two', bedrooms: 2 });
+  await post({ title: 'four', bedrooms: 4 });
+  await post({ title: 'six', bedrooms: 6 });
+  await post({ title: 'unknown' });
+
+  assert.deepEqual(await titles({ bedrooms: [2] }), ['two']);
+  assert.deepEqual(await titles({ bedrooms: [1, 2] }), ['one', 'two']);
+  assert.deepEqual(await titles({ bedrooms: [4] }), ['four', 'six']);
+  assert.deepEqual(await titles({ bedrooms: [2, 4] }), ['four', 'six', 'two']);
+});
+
+test('a 1 RK is a listing with no bedroom, and a blank count is not one', async () => {
+  const { post, titles } = await setup();
+  await post({ title: 'rk', bedrooms: 0 });
+  await post({ title: 'one', bedrooms: 1 });
+  await post({ title: 'unknown' });
+
+  assert.deepEqual(await titles({ bedrooms: [0] }), ['rk']);
+  assert.deepEqual(await titles({ bedrooms: [0, 1] }), ['one', 'rk']);
+});
+
+test('several property types match any of them — a shop is commercial too', async () => {
+  const { post, titles } = await setup();
+  await post({ title: 'office', propertyType: 'commercial_office' });
+  await post({ title: 'shop', propertyType: 'commercial_shop' });
+  await post({ title: 'warehouse', propertyType: 'warehouse' });
+  await post({ title: 'flat' });
+
+  assert.deepEqual(
+    await titles({ propertyType: ['commercial_office', 'commercial_shop', 'warehouse'] }),
+    ['office', 'shop', 'warehouse'],
+  );
+  assert.deepEqual(await titles({ propertyType: ['apartment'] }), ['flat']);
+});
+
+test('parking: room for both vehicles matches either kind', async () => {
+  const { post, titles } = await setup();
+  await post({ title: 'bike', parking: 'two_wheeler' });
+  await post({ title: 'car', parking: 'four_wheeler' });
+  await post({ title: 'both', parking: 'both' });
+  await post({ title: 'none', parking: 'none' });
+  await post({ title: 'unsaid' });
+
+  assert.deepEqual(await titles({ parking: 'four_wheeler' }), ['both', 'car']);
+  assert.deepEqual(await titles({ parking: 'two_wheeler' }), ['bike', 'both']);
+});
+
+test('commas in the search name up to three places, any of which may match', async () => {
+  const { post, titles } = await setup();
+  await post({ title: 'a', localityPublic: 'Vidyanagar' });
+  await post({ title: 'b', localityPublic: 'Gokul Road' });
+  await post({ title: 'c', localityPublic: 'Keshwapur' });
+  await post({ title: 'd', localityPublic: 'Unkal' });
+
+  assert.deepEqual(await titles({ q: 'Vidyanagar, gokul' }), ['a', 'b']);
+  assert.deepEqual(await titles({ q: ' , Keshwapur,, ' }), ['c'], 'empty pieces are ignored');
+  assert.deepEqual(
+    await titles({ q: 'Vidyanagar,Gokul,Keshwapur,Unkal' }),
+    ['a', 'b', 'c'],
+    'a fourth place is ignored',
+  );
+});
+
+test('furnishing, possession, owner-only and verified each narrow the results', async () => {
+  const { pg, post, titles } = await setup();
+  await post({ title: 'furnished', furnishing: 'fully_furnished' });
+  await post({ title: 'bare', furnishing: 'unfurnished' });
+  await post({ title: 'ready', possessionStatus: 'ready' });
+  await post({ title: 'building', possessionStatus: 'under_construction' });
+  await post({ title: 'by agent', relationship: 'authorized_agent' });
+  const checked = await post({ title: 'checked' });
+  await pg.query(`update estate.listings set is_verified = true where id = $1`, [checked.id]);
+
+  assert.deepEqual(await titles({ furnishing: ['fully_furnished'] }), ['furnished']);
+  assert.deepEqual(
+    await titles({ furnishing: ['fully_furnished', 'unfurnished'] }),
+    ['bare', 'furnished'],
+  );
+  assert.deepEqual(await titles({ possession: 'under_construction' }), ['building']);
+  assert.equal((await titles({ listedBy: 'owner' })).includes('by agent'), false);
+  assert.deepEqual(await titles({ verified: true }), ['checked']);
+});
+
+test('"available by" keeps earlier dates and listings that gave none', async () => {
+  const { post, titles } = await setup();
+  const rent = { purpose: 'rent' as const, salePricePaise: undefined, monthlyRentPaise: 15_000_00 };
+  await post({ ...rent, title: 'now', availableFrom: '2026-10-01' });
+  await post({ ...rent, title: 'later', availableFrom: '2026-12-15' });
+  await post({ ...rent, title: 'no date' });
+
+  assert.deepEqual(await titles({ purpose: 'rent', availableBy: '2026-10-16' }), ['no date', 'now']);
+  assert.deepEqual(await titles({ purpose: 'rent', availableBy: '2026-12-31' }), [
+    'later',
+    'no date',
+    'now',
+  ]);
+});
+
+test('impossible details are refused before anything is saved', async () => {
+  const { post, titles } = await setup();
+
+  await assert.rejects(post({ totalFloors: 3, propertyFloor: 5 }), {
+    code: 'FLOOR_ABOVE_BUILDING',
+  });
+  await assert.rejects(post({ builtUpAreaSqft: 900, carpetAreaSqft: 1200 }), {
+    code: 'CARPET_LARGER_THAN_BUILT_UP',
+  });
+  assert.deepEqual(await titles({}), []);
+});
+
+test('a row written without furnishing gets none — there is no default to claim one', async () => {
+  // The old default is what made every listing say "unfurnished". Written
+  // straight into the table, as any other code path would.
+  const { pg } = await setup();
+  const { rows: users } = await pg.query<{ id: string }>(`select id from identity.users limit 1`);
+
+  const { rows } = await pg.query<{ furnishing: string | null }>(
+    `insert into estate.listings
+       (listing_code, posted_by_user_id, title, locality_public, city, state,
+        property_type, purpose, relationship, sale_price_paise, status)
+     values ('PROP-2026-000001', $1, 'Raw row', 'Vidyanagar', 'Hubballi', 'Karnataka',
+             'apartment', 'sale', 'owner', 100, 'published')
+     returning furnishing`,
+    [users[0]!.id],
+  );
+
+  assert.equal(rows[0]?.furnishing, null);
+});

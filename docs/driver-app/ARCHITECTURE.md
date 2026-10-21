@@ -6,20 +6,20 @@ Inside the existing Expo app (`app/`). Not a new package, not a new repo, not a 
 binary on the driver's phone.
 
 ```
-app/src/app/driver/
+apps/mobile/src/app/driver/
 ├── index.tsx                 the job list          → /driver
 └── [orderCode].tsx           one job               → /driver/BNB-2026-000123
 
-app/src/features/driver/
+apps/mobile/src/features/driver/
 ├── driver.client.ts          API calls + response validation
 ├── JobCard.tsx               one row in the list
 ├── DispatchPanel.tsx         "Take this job"
 └── DeliverPanel.tsx          code entry / customer-absent
 ```
 
-expo-router is file-based, so `app/src/app/driver/index.tsx` *is* the route. Screens
+expo-router is file-based, so `apps/mobile/src/app/driver/index.tsx` *is* the route. Screens
 stay thin — they wire params and hooks to components in `features/`, the same split
-the buyer screens already use. Read `app/src/app/order/[code].tsx` before writing
+the buyer screens already use. Read `apps/mobile/src/app/order/[code].tsx` before writing
 yours; it is the closest existing thing.
 
 ---
@@ -31,7 +31,7 @@ yours; it is the closest existing thing.
 The old web plan opened with three session bugs. They were in the **website**, where
 `SessionRole` was `'buyer' | 'admin'` and a driver got no session at all.
 
-The app never had that. `app/src/lib/sessionContext.tsx` holds the whole `SessionUser`
+The app never had that. `apps/mobile/src/lib/sessionContext.tsx` holds the whole `SessionUser`
 from the generated contracts, and `SessionUser.role` is
 `'buyer' | 'agent' | 'admin' | 'driver'`. Nothing narrows it in between. A driver
 signing in today already gets a session with the right role on it.
@@ -40,7 +40,7 @@ So: `useSession().user?.role === 'driver'` works now. Do not "fix" anything here
 
 ### Where drivers land
 
-`app/src/app/auth.tsx:95` sends everybody to `/` after sign-in, which is the
+`apps/mobile/src/app/auth.tsx:95` sends everybody to `/` after sign-in, which is the
 marketplace — wrong for somebody at work. Branch on the role:
 
 ```tsx
@@ -52,10 +52,10 @@ but the existing check runs first and should keep running.
 
 ### Gating the screens — and the one real blocker
 
-A layout at `app/src/app/driver/_layout.tsx` is the right place: check the role once,
+A layout at `apps/mobile/src/app/driver/_layout.tsx` is the right place: check the role once,
 redirect anybody else, and let both screens sit under it.
 
-**`redirectFor` in `app/src/lib/routeGuard.ts` will trap a driver before they ever
+**`redirectFor` in `apps/mobile/src/lib/routeGuard.ts` will trap a driver before they ever
 reach it.** Read that function now. A signed-in account whose `isOnboarded` is false
 is sent to `/onboarding` from every route, and staff accounts are not onboarded —
 onboarding asks a buyer what they are shopping for, which is nothing a driver has an
@@ -75,7 +75,7 @@ which is where somebody finally explains the delivery code to them.
 So the rule is not "staff are exempt", it is "staff onboard somewhere else".
 
 **The gotcha before you write it:** `GuardState.route` is only the *first* path
-segment — `app/src/app/_layout.tsx:40` does `segments[0] ?? ''`. So `/driver` and
+segment — `apps/mobile/src/app/_layout.tsx:40` does `segments[0] ?? ''`. So `/driver` and
 `/driver/welcome` both arrive as `'driver'`, and a naive redirect to the welcome
 screen loops forever against itself. Pass the second segment too:
 
@@ -205,7 +205,7 @@ The ceilings, which are real and worth knowing:
 
 ### This is built — do not build a second one
 
-`backend/modules/storage/` shipped on 2026-09-10. `save(folder, bytes, contentType)`,
+`apps/api/src/platform/storage/` shipped on 2026-09-10. `save(folder, bytes, contentType)`,
 `read(key)`, `remove(key)`, over `node:fs` with no SDK. It is the only place in the
 codebase that knows where bytes live, which is what keeps the volume swappable for R2
 later.
@@ -213,7 +213,7 @@ later.
 Folders are `kyc` / `deliveries` / `products`. Yours is `deliveries` and it already
 exists — you do not need to add it.
 
-**Read `backend/modules/seller/` before writing the upload endpoint.** The KYC document
+**Read `apps/api/src/modules/seller/` before writing the upload endpoint.** The KYC document
 upload is the same shape you need, working, in production: raw body rather than
 multipart, a content-type allowlist, one file per request, and a guarded read route
 that sets `nosniff`. Copy it rather than inventing a second convention.
@@ -257,9 +257,9 @@ holding photographs of customers' homes longer than you told anyone you would.
 
 ## Conventions to follow
 
-Read `app/src/features/orders/` before writing yours; it is the model.
+Read `apps/mobile/src/features/orders/` before writing yours; it is the model.
 
-- **`apiRequest` from `app/src/lib/api.ts`.** The app authenticates with a bearer
+- **`apiRequest` from `apps/mobile/src/lib/api.ts`.** The app authenticates with a bearer
   token from the Keychain, not a cookie — the website's `credentials: 'include'`
   pattern does not apply here and copying it gets you a silent 401.
 - **Validate every response** with `parsedWith(zDeliveryJob)`. `zDeliveryJob` already

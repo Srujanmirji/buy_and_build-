@@ -1,0 +1,93 @@
+import { BadRequestError } from '../../platform/http/app-error.js';
+import type { PayoutsRepository } from './payouts.repository.js';
+
+type Repository = Pick<
+  PayoutsRepository,
+  'dueForRelease' | 'holdDays' | 'sellerBalances' | 'setHoldDays'
+>;
+
+/** Longer than a season is somebody having typed 300 for 30. */
+const MAX_HOLD_DAYS = 90;
+
+/**
+ * `bigint` columns arrive as strings so a large number cannot be quietly
+ * rounded on the way out of the driver. Money crosses the wire as an integer
+ * count of paise, so it is parsed here rather than in every caller.
+ */
+function paise(value: string | number | bigint | null): number {
+  return Number(value ?? 0);
+}
+
+/**
+ * When a seller's money may leave, and how much of it there is.
+ *
+ * Nothing here sends money. Until RazorpayX is live somebody settles up by hand
+ * against these figures, and when it is live this is what the transfer
+ * reconciles against — which is why it is worth being right now rather than
+ * later.
+ */
+export class PayoutsService {
+  constructor(private readonly repository: Repository) {}
+
+  async settings() {
+    return { holdDays: await this.repository.holdDays() };
+  }
+
+  /**
+   * Changes the hold period for deliveries from here on.
+   *
+   * Deliveries already recorded keep the release date they were stamped with. A
+   * seller told his money arrives on Thursday must not find it moved to
+   * Saturday because somebody edited a setting on Wednesday.
+   */
+  async setHoldDays(input: unknown, adminId: string) {
+    const body = (input ?? {}) as Record<string, unknown>;
+    const holdDays = Number(body.holdDays);
+
+    if (!Number.isInteger(holdDays) || holdDays < 0 || holdDays > MAX_HOLD_DAYS) {
+      throw new BadRequestError(
+        'HOLD_DAYS_INVALID',
+        `The hold must be a whole number of days, from 0 to ${MAX_HOLD_DAYS}.`,
+      );
+    }
+
+    const saved = await this.repository.setHoldDays(holdDays, adminId);
+    return { holdDays: saved?.holdDays ?? holdDays };
+  }
+
+  /** What every seller is owed, split by whether it can be paid yet. */
+  async balances() {
+    const rows = await this.repository.sellerBalances();
+
+    return rows.map((row) => ({
+      sellerId: row.sellerId,
+      sellerName: row.sellerName,
+      awaitingDeliveryPaise: paise(row.awaitingDeliveryPaise),
+      heldPaise: paise(row.heldPaise),
+      releasablePaise: paise(row.releasablePaise),
+      paidOutPaise: paise(row.paidOutPaise),
+      adjustmentPaise: paise(row.adjustmentPaise),
+      // What is actually payable right now: released money, less what has
+      // already gone out, plus or minus any correction. Derived rather than
+      // stored, like every other balance here.
+      owedNowPaise:
+        paise(row.releasablePaise) - paise(row.paidOutPaise) + paise(row.adjustmentPaise),
+    }));
+  }
+
+  /** The orders somebody works from when settling up by hand. */
+  async due() {
+    const rows = await this.repository.dueForRelease();
+
+    return rows.map((row) => ({
+      orderCode: row.orderCode,
+      sellerId: row.sellerId,
+      sellerName: row.sellerName,
+      amountPaise: paise(row.amountPaise),
+      grossPaise: paise(row.grossPaise),
+      commissionPaise: paise(row.commissionPaise),
+      deliveredAt: row.deliveredAt?.toISOString() ?? null,
+      releaseAt: row.releaseAt?.toISOString() ?? null,
+    }));
+  }
+}

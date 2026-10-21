@@ -1,0 +1,135 @@
+import express, { Router } from 'express';
+
+import type { AuditRepository } from '../admin/audit.repository.js';
+import type { IdentityService } from '../identity/identity.service.js';
+import { readSessionToken } from '../identity/session-cookie.js';
+import { inlineDisposition } from '../../platform/http/content-disposition.js';
+import { BadRequestError } from '../../platform/http/app-error.js';
+import type { AgentApplicationsService } from './agent-applications.service.js';
+
+type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
+type Audit = Pick<AuditRepository, 'record'>;
+
+/**
+ * Applying to be an agent, and deciding on it.
+ *
+ * Every applicant route takes the account from the session — never from the
+ * body — so nobody can apply, or upload a PAN card, on somebody else's behalf.
+ */
+export function createAgentApplicationsRouter(
+  service: AgentApplicationsService,
+  identity: Identity,
+  audit: Audit,
+): Router {
+  const router = Router();
+
+  router.get('/mine', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    response.status(200).json(await service.mine(user.id));
+  });
+
+  router.put('/draft', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    response.status(200).json(await service.startDraft(request.body, user.id));
+  });
+
+  router.post('/', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    response.status(201).json(await service.submit(request.body, user.id));
+  });
+
+  router.get('/documents', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    response.status(200).json(await service.myDocuments(user.id));
+  });
+
+  // Raw body, one file per request, the same allowlist and ceiling as the
+  // seller documents — see seller.routes.ts for why not multipart.
+  router.put(
+    '/documents/:kind',
+    express.raw({
+      type: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
+      limit: '8mb',
+    }),
+    async (request, response) => {
+      const user = await identity.requireUser(readSessionToken(request));
+
+      if (!Buffer.isBuffer(request.body)) {
+        throw new BadRequestError(
+          'FILE_TYPE_NOT_ALLOWED',
+          'Send the file as JPEG, PNG, WebP or PDF, with a matching Content-Type.',
+        );
+      }
+
+      const name = typeof request.query.name === 'string' ? request.query.name : 'document';
+      response
+        .status(200)
+        .json(
+          await service.saveDocument(
+            user.id,
+            request.params.kind,
+            request.body,
+            request.get('content-type') ?? '',
+            name,
+          ),
+        );
+    },
+  );
+
+  router.delete('/documents/:id', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    await service.removeDocument(user.id, request.params.id);
+    response.status(204).end();
+  });
+
+  // ---- admin --------------------------------------------------------------
+
+  router.get('/admin', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+    response.status(200).json(await service.listForReview());
+  });
+
+  router.get('/admin/:id/documents', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+    response.status(200).json(await service.documentsForReview(request.params.id));
+  });
+
+  /** The bytes of one Aadhaar or PAN card. Headers as for seller documents. */
+  router.get('/admin/documents/:documentId/file', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+
+    const file = await service.readDocumentForReview(request.params.documentId);
+
+    response.setHeader('Content-Type', file.contentType);
+    response.setHeader('Content-Length', String(file.sizeBytes));
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('Cache-Control', 'private, no-store');
+    response.setHeader('Content-Disposition', inlineDisposition(file.originalName));
+
+    file.stream.pipe(response);
+  });
+
+  router.post('/admin/:id/review', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const body = (request.body ?? {}) as Record<string, unknown>;
+
+    const reviewed = await service.review({
+      id: request.params.id,
+      decision: body.decision,
+      feedback: body.feedback,
+      adminUserId: admin.id,
+    });
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: `agent_application.${reviewed.status}`,
+      subjectType: 'agent_application',
+      subjectId: reviewed.referenceNumber,
+      detail: { feedback: reviewed.reviewerFeedback, agentCode: reviewed.agentCode },
+    });
+
+    response.status(200).json(reviewed);
+  });
+
+  return router;
+}
