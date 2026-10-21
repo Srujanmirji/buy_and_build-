@@ -25,6 +25,12 @@ export default function Sell() {
         onPress={() => router.push('/sell/service')}
       />
 
+      <Option
+        title="What you have listed"
+        body="Everything you have posted, whether it is live, and any note from the reviewer."
+        onPress={() => router.push('/sell/listed')}
+      />
+
       <Text style={styles.muted}>
         Being listed is not being verified. A verified badge is something the team adds after
         checking, and nothing on these forms grants it.

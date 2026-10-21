@@ -32,9 +32,13 @@ export function formatINR(paise: number): string {
  *
  * ₹7,50,00,000 on a card is a number people have to count digits on; crore and
  * lakh are how the market quotes property.
+ *
+ * Rounded to the nearest thousand rupees — the smallest step two decimals of a
+ * lakh can show — before the unit is picked. Picking first is how ₹99,99,999
+ * came out as "₹100 L" instead of "₹1 Cr".
  */
 export function formatPropertyPrice(paise: number): string {
-  const rupees = paise / 100;
+  const rupees = Math.round(paise / 100 / 1_000) * 1_000;
   const CRORE = 10_000_000;
   const LAKH = 100_000;
 

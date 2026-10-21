@@ -8,10 +8,12 @@ import {
   Text,
   View,
 } from 'react-native';
+import type { Sku } from '@buybuild/contracts/types';
 import { useCart } from '@/features/cart/cartStore';
+import { groupByProduct } from '@/features/catalogue/grouping';
+import { useCatalogue } from '@/features/catalogue/useCatalogue';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
-import { useCatalogue } from '@/features/catalogue/useCatalogue';
 import { formatINR } from '@buybuild/utils/formatters';
 
 /** 1800 basis points is 18%. Whole percents, because every slab is one. */
@@ -20,21 +22,25 @@ function gstPercent(basisPoints: number): string {
 }
 
 /**
- * One material's own page.
+ * One material's own page, and every seller who can deliver it here.
  *
- * It reads the same catalogue query the list does rather than its own
- * endpoint — one request, one cache, and no second copy of a price. The
- * website shipped the opposite: a hard-coded detail page beside a server-side
- * grid, so a repriced product showed one number on the shelf, another on its
- * own page, and a third at checkout.
+ * It reads the same catalogue query the shelf does rather than its own
+ * endpoint — one request, one cache, and no second copy of a price.
  *
+ * It used to take the first row with this product's id. The catalogue sends
+ * one row per seller, so with two sellers that was whichever the API happened
+ * to return first — possibly the dearer one, with the cheaper never shown.
+ * Now every seller is listed, cheapest first, and the buyer chooses. The cart
+ * holds the offer chosen, so checkout bills that seller at that price.
+ *
+ * No star rating: nothing in the API can write one, so every rating in the
+ * catalogue today is seed data.
  */
 export default function MaterialDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { add } = useCart();
   const { data, error, isPending } = useCatalogue();
 
-  const sku = data?.find((row) => row.id === id);
+  const group = data ? groupByProduct(data.filter((row) => row.id === id))[0] : undefined;
 
   if (isPending) {
     return (
@@ -47,7 +53,7 @@ export default function MaterialDetail() {
 
   // A missing product and an unreachable server are different answers, and
   // "not found" is a lie when nobody managed to look.
-  if (error || !sku) {
+  if (error || !group) {
     return (
       <View style={styles.centre}>
         <Stack.Screen options={{ headerShown: true, title: '' }} />
@@ -58,80 +64,108 @@ export default function MaterialDetail() {
     );
   }
 
-  const uri = imageUri(sku.imageUrl, ASSET_BASE_URL);
+  const { product, offers, sellerCount } = group;
+  const sellers = offers.filter((offer) => offer.offerId !== null && offer.pricePaise !== null);
+  const uri = imageUri(product.imageUrl, ASSET_BASE_URL);
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <Stack.Screen options={{ headerShown: true, title: sku.brand }} />
+      <Stack.Screen options={{ headerShown: true, title: product.brandName }} />
 
       {uri ? <Image source={{ uri }} style={styles.image} resizeMode="cover" /> : null}
 
-      <Text style={styles.category}>{sku.categoryName}</Text>
-      <Text style={styles.name}>{sku.name}</Text>
-      <Text style={styles.brand}>{sku.brandName}</Text>
-
-      <View style={styles.priceRow}>
-        {/* Nobody sells this here, so there is no price to quote — only an ask. */}
-        <Text style={styles.price}>
-          {sku.pricePaise === null ? 'Price on request' : formatINR(sku.pricePaise)}
-        </Text>
-        {sku.pricePaise !== null && <Text style={styles.unit}>per {sku.unit}</Text>}
-        {sku.pricePaise !== null && sku.mrpPaise != null && sku.mrpPaise > sku.pricePaise && (
-          <Text style={styles.mrp}>{formatINR(sku.mrpPaise)}</Text>
-        )}
-      </View>
+      <Text style={styles.category}>{product.categoryName}</Text>
+      <Text style={styles.name}>{product.name}</Text>
+      <Text style={styles.brand}>{product.brandName}</Text>
 
       {/*
-        The server adds GST per line on top of this price. Saying so here is
-        the difference between a shelf price and a surprise at checkout.
+        The server adds GST per line on top of every price below. Saying so
+        here is the difference between a shelf price and a surprise at checkout.
       */}
-      <Text style={styles.muted}>Plus {gstPercent(sku.gstRateBp)} GST, added at checkout.</Text>
+      <Text style={styles.muted}>Prices plus {gstPercent(product.gstRateBp)} GST, added at checkout.</Text>
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Specification</Text>
-        <Text style={styles.cardBody}>{sku.specification}</Text>
+        <Text style={styles.cardBody}>{product.specification}</Text>
+        <Detail label="SKU" value={product.skuCode} />
+        {product.isQrVerified ? <Detail label="Verified" value="QR-verified batch" /> : null}
       </View>
 
-      <View style={styles.card}>
-        <Detail label="Availability" value={sku.inStock ? 'In stock' : 'Out of stock'} />
-        {sku.deliveryTime ? <Detail label="Delivery" value={sku.deliveryTime} /> : null}
-        {/* The unit is written as the catalogue writes it. Adding an s turns
-            kg into kgs and sq.ft into sq.fts. */}
-        <Detail label="Minimum order" value={`${sku.minOrderQty} ${sku.unit}`} />
-        <Detail label="SKU" value={sku.skuCode} />
-        {/* Null until somebody has rated it — never shown as zero stars. */}
-        {sku.averageRating != null ? (
-          <Detail
-            label="Rating"
-            value={`${sku.averageRating.toFixed(1)}★ from ${sku.ratingCount} ${
-              sku.ratingCount === 1 ? 'review' : 'reviews'
-            }`}
-          />
-        ) : null}
-        {sku.isQrVerified ? <Detail label="Verified" value="QR-verified batch" /> : null}
+      <Text style={styles.sectionTitle}>
+        {sellerCount === 0
+          ? 'Who sells this'
+          : sellerCount === 1
+            ? 'Sold by'
+            : `${sellerCount} sellers deliver here · cheapest first`}
+      </Text>
+
+      {sellerCount === 0 ? (
+        // Nobody sells it to this pincode: no price, and no button that
+        // pretends there is something to add.
+        <View style={styles.card}>
+          <Text style={styles.price}>Price on request</Text>
+          <Text style={styles.muted}>No seller delivers this to your pincode yet.</Text>
+        </View>
+      ) : (
+        sellers.map((offer, index) => (
+          <SellerOffer key={offer.offerId} offer={offer} isCheapest={index === 0 && sellerCount > 1} />
+        ))
+      )}
+    </ScrollView>
+  );
+}
+
+/** One seller's terms — their price, stock, minimum — and the button that picks them. */
+function SellerOffer({ offer, isCheapest }: { offer: Sku; isCheapest: boolean }) {
+  const { add } = useCart();
+  const seller = offer.sellerName ?? 'Buy & Build';
+  const price = offer.pricePaise ?? 0;
+  // The same fallback the cart uses: no minimum set means one.
+  const minQty = Math.max(1, offer.minOrderQty ?? 1);
+
+  return (
+    <View style={[styles.card, isCheapest && styles.cardCheapest]}>
+      <View style={styles.sellerRow}>
+        <Text style={styles.seller}>{seller}</Text>
+        {isCheapest ? <Text style={styles.cheapest}>Cheapest</Text> : null}
       </View>
+
+      <View style={styles.priceRow}>
+        <Text style={styles.price}>{formatINR(price)}</Text>
+        <Text style={styles.unit}>per {offer.unit}</Text>
+        {offer.mrpPaise != null && offer.mrpPaise > price && (
+          <Text style={styles.mrp}>{formatINR(offer.mrpPaise)}</Text>
+        )}
+      </View>
+
+      <Detail label="Availability" value={offer.inStock ? 'In stock' : 'Out of stock'} />
+      {offer.deliveryTime ? <Detail label="Delivery" value={offer.deliveryTime} /> : null}
+      {/* Written as the catalogue writes the unit. An added s turns kg into kgs. */}
+      <Detail label="Minimum order" value={`${minQty} ${offer.unit}`} />
 
       {/*
         Adding starts at the minimum order quantity, not at one: the server
-        refuses anything below it, and a quantity the customer would only be
-        told off for at checkout is not a quantity to offer.
+        refuses anything below it.
       */}
       <Pressable
-        style={[styles.button, !sku.inStock && styles.buttonDisabled]}
+        style={[styles.button, !offer.inStock && styles.buttonDisabled]}
         onPress={() => {
-          add(sku);
+          add(offer);
           router.push('/cart');
         }}
-        disabled={!sku.inStock}
+        disabled={!offer.inStock}
         accessibilityRole="button"
+        accessibilityLabel={
+          offer.inStock
+            ? `Add ${minQty} ${offer.unit} from ${seller} at ${formatINR(price)} each`
+            : `${seller} is out of stock`
+        }
       >
         <Text style={styles.buttonText}>
-          {sku.inStock
-            ? `Add ${sku.minOrderQty} ${sku.unit} to cart`
-            : 'Out of stock'}
+          {offer.inStock ? `Add ${minQty} ${offer.unit} to cart` : 'Out of stock'}
         </Text>
       </Pressable>
-    </ScrollView>
+    </View>
   );
 }
 
@@ -151,8 +185,15 @@ const styles = StyleSheet.create({
   category: { fontSize: 11, fontWeight: '700', color: '#64748b', textTransform: 'uppercase' },
   name: { fontSize: 24, fontWeight: '800', color: '#0f172a' },
   brand: { fontSize: 13, color: '#64748b' },
-  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 10 },
-  price: { fontSize: 26, fontWeight: '800', color: '#0f172a' },
+  sectionTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#64748b',
+    textTransform: 'uppercase',
+    marginTop: 20,
+  },
+  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  price: { fontSize: 24, fontWeight: '800', color: '#0f172a' },
   unit: { fontSize: 12, color: '#64748b' },
   mrp: { fontSize: 12, color: '#94a3b8', textDecorationLine: 'line-through' },
   muted: { fontSize: 12, color: '#64748b' },
@@ -163,19 +204,33 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 14,
     gap: 8,
-    marginTop: 14,
+    marginTop: 10,
   },
+  cardCheapest: { borderColor: '#0f172a' },
   cardTitle: { fontSize: 11, fontWeight: '800', color: '#64748b', textTransform: 'uppercase' },
   cardBody: { fontSize: 13, color: '#334155', lineHeight: 19 },
+  sellerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  seller: { fontSize: 15, fontWeight: '700', color: '#0f172a', flexShrink: 1 },
+  cheapest: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#065f46',
+    backgroundColor: '#d1fae5',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    overflow: 'hidden',
+  },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   detailLabel: { fontSize: 13, color: '#64748b' },
   detailValue: { fontSize: 13, fontWeight: '700', color: '#0f172a', flexShrink: 1, textAlign: 'right' },
   button: {
     backgroundColor: '#0f172a',
     borderRadius: 12,
-    paddingVertical: 16,
+    minHeight: 48,
     alignItems: 'center',
-    marginTop: 20,
+    justifyContent: 'center',
+    marginTop: 4,
   },
   buttonDisabled: { backgroundColor: '#94a3b8' },
   buttonText: { color: '#fff', fontWeight: '800', fontSize: 14 },

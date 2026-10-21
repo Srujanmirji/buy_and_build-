@@ -50,6 +50,11 @@ test('property prices read as crore and lakh', () => {
   assert.equal(formatPropertyPrice(4_500_000), '₹45,000');
 });
 
+test('a price just under a crore is a crore, not a hundred lakh', () => {
+  assert.equal(formatPropertyPrice(999_999_900), '₹1 Cr');
+  assert.equal(formatPropertyPrice(9_999_950_00), '₹1 Cr');
+});
+
 test('area groups the Indian way', () => {
   assert.equal(formatArea(145000), '1,45,000 sq.ft');
   assert.equal(formatArea(950), '950 sq.ft');

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { zSessionUser } from '@buybuild/contracts/schemas';
 import type { SessionUser } from '@buybuild/contracts/types';
 import { apiRequest, parsedWith } from './api';
@@ -39,6 +40,16 @@ const SessionContext = createContext<SessionValue | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [isRestoring, setIsRestoring] = useState(true);
+  const queryClient = useQueryClient();
+
+  /**
+   * Signed out means nothing of theirs stays in memory: profile, reveal
+   * history, orders. The next person on this phone starts from an empty cache.
+   */
+  const endSession = useCallback(() => {
+    queryClient.clear();
+    setUser(null);
+  }, [queryClient]);
 
   /**
    * A 401 anywhere signs the user out here too.
@@ -49,9 +60,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
    * all failed. Signing out is now one event, wherever it starts.
    */
   useEffect(() => {
-    onSessionCleared(() => setUser(null));
+    onSessionCleared(endSession);
     return () => onSessionCleared(null);
-  }, []);
+  }, [endSession]);
 
   useEffect(() => {
     let isCurrent = true;
@@ -109,8 +120,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
 
     await clearSessionToken();
-    setUser(null);
-  }, []);
+    endSession();
+  }, [endSession]);
 
   const value = useMemo(
     () => ({ user, isRestoring, signIn, setUser, signOut }),

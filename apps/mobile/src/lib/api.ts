@@ -38,7 +38,7 @@ function problemFrom(json: unknown, status: number, fallback: string): ApiError 
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   /** Skip the token — used by sign-in itself, which does not have one yet. */
   anonymous?: boolean;

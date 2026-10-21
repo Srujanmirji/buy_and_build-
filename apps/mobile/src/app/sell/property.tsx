@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import type { SubmitListingRequest } from '@buybuild/contracts/types';
 import { submitListing } from '@/features/estate/estate.client';
+import { PROPERTY_TYPES } from '@/features/estate/listingDisplay';
 import { ChoiceGroup } from '@/features/forms/ChoiceGroup';
 import type { Choice } from '@/features/forms/ChoiceGroup';
 import { parseRupeesToPaise } from '@buybuild/utils/formatters';
@@ -36,17 +37,6 @@ const RELATIONSHIPS: readonly Choice<Relationship>[] = [
 const PURPOSES: readonly Choice<Purpose>[] = [
   { id: 'sale', label: 'For sale' },
   { id: 'rent', label: 'For rent' },
-];
-
-const PROPERTY_TYPES: readonly Choice<PropertyType>[] = [
-  { id: 'apartment', label: 'Apartment' },
-  { id: 'villa', label: 'Villa or independent house' },
-  { id: 'plot', label: 'Plot or land' },
-  { id: 'commercial_office', label: 'Commercial office' },
-  { id: 'commercial_shop', label: 'Shop or showroom' },
-  { id: 'warehouse', label: 'Warehouse' },
-  { id: 'industrial', label: 'Industrial' },
-  { id: 'agricultural', label: 'Agricultural land' },
 ];
 
 /**

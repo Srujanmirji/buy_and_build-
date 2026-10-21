@@ -1,0 +1,86 @@
+import type { UpdateProfileRequest, UserProfile } from '@buybuild/contracts/types';
+
+/** The editable fields, as the text a person typed. */
+export interface ProfileDraft {
+  fullName: string;
+  email: string;
+  city: string;
+  pincode: string;
+  gstin: string;
+}
+
+type Field = keyof ProfileDraft;
+
+export function draftFrom(profile: UserProfile): ProfileDraft {
+  return {
+    fullName: profile.fullName ?? '',
+    email: profile.email ?? '',
+    city: profile.city ?? '',
+    pincode: profile.pincode ?? '',
+    gstin: profile.gstin ?? '',
+  };
+}
+
+const PINCODE = /^[1-9][0-9]{5}$/;
+// The same shape the contract and the database both enforce.
+const GSTIN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+// Deliberately loose: the server checks properly. This only catches a typo
+// before a round trip, without rejecting an address that is merely unusual.
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * What is wrong with the draft, field by field. Empty means it can be saved.
+ *
+ * Email, city and GSTIN can be changed but not removed — the API accepts a
+ * well-formed value or nothing, never an empty one. Emptying a field that had
+ * a value says so, rather than quietly not saving the change the person made.
+ */
+export function validateProfile(draft: ProfileDraft, original: ProfileDraft): Partial<Record<Field, string>> {
+  const errors: Partial<Record<Field, string>> = {};
+  const value = (field: Field) => draft[field].trim();
+  const removed = (field: Field) => value(field) === '' && original[field].trim() !== '';
+
+  if (value('fullName').length < 2) errors.fullName = 'Enter your name.';
+
+  if (removed('email')) errors.email = 'Your email can be changed here, not removed.';
+  else if (value('email') !== '' && !EMAIL.test(value('email'))) errors.email = 'That does not look like an email address.';
+
+  if (removed('city')) errors.city = 'Your city can be changed here, not removed.';
+
+  if (removed('pincode')) errors.pincode = 'Your pincode can be changed here, not removed.';
+  else if (value('pincode') !== '' && !PINCODE.test(value('pincode'))) errors.pincode = 'Enter a 6-digit pincode.';
+
+  if (removed('gstin')) errors.gstin = 'Your GSTIN can be changed here, not removed.';
+  else if (value('gstin') !== '' && !GSTIN.test(value('gstin').toUpperCase())) {
+    errors.gstin = 'A GSTIN is 15 characters, like 29ABCDE1234F1Z5.';
+  }
+
+  return errors;
+}
+
+/**
+ * Only what changed, trimmed, and never an empty string. Sending the whole
+ * form would rewrite fields the person never touched — including ones another
+ * screen changed a moment ago.
+ */
+export function profilePatch(draft: ProfileDraft, original: ProfileDraft): UpdateProfileRequest {
+  const patch: UpdateProfileRequest = {};
+  const changed = (field: Field, normalise: (s: string) => string = (s) => s.trim()) => {
+    const next = normalise(draft[field]);
+    return next !== '' && next !== normalise(original[field]) ? next : undefined;
+  };
+
+  const fullName = changed('fullName');
+  const email = changed('email');
+  const city = changed('city');
+  const pincode = changed('pincode');
+  const gstin = changed('gstin', (s) => s.trim().toUpperCase());
+
+  if (fullName !== undefined) patch.fullName = fullName;
+  if (email !== undefined) patch.email = email;
+  if (city !== undefined) patch.city = city;
+  if (pincode !== undefined) patch.pincode = pincode;
+  if (gstin !== undefined) patch.gstin = gstin;
+
+  return patch;
+}

@@ -17,6 +17,21 @@ export function placeOrder(request: PlaceOrderRequest): Promise<Order> {
   });
 }
 
+/**
+ * Every order this account has placed. Only ever its own — the server takes
+ * the account from the session, not from anything sent here.
+ */
+export function listMyOrders(): Promise<Order[]> {
+  return apiRequest(
+    '/v1/orders',
+    (json) => {
+      if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');
+      return json.map((row) => parsedWith(zOrder)(row));
+    },
+    { fallbackError: 'Could not load your orders.' },
+  );
+}
+
 export function getOrder(orderCode: string): Promise<Order> {
   return apiRequest(`/v1/orders/${orderCode}`, parsedWith(zOrder), {
     fallbackError: 'Could not load that order.',

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { router } from 'expo-router';
 import {
   ActivityIndicator,
   Pressable,
@@ -91,8 +90,10 @@ export default function AuthScreen() {
       throw new Error('The server did not return a session. Please try again.');
     }
 
+    // No redirect here. The route guard sees the new session and decides —
+    // back to where you were, or onboarding first. Redirecting from both
+    // places meant whichever ran last won, and it was usually home.
     await signIn(session.sessionToken, session.user);
-    router.replace('/');
   };
 
   const submitCode = () => run(async () => beginSession(await verifyOtp(e164, code.trim())));

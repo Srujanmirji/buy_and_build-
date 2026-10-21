@@ -11,18 +11,12 @@ import {
 } from 'react-native';
 import type { ListProviderRequest } from '@buybuild/contracts/types';
 import { ChoiceGroup } from '@/features/forms/ChoiceGroup';
-import type { Choice } from '@/features/forms/ChoiceGroup';
+import { TRADES } from '@/features/trades/providerDisplay';
 import { PROVIDER_ALREADY_LISTED, listProvider } from '@/features/trades/trades.client';
 import { ApiError } from '@/lib/api';
 
 type Trade = ListProviderRequest['category'];
 
-const TRADES: readonly Choice<Trade>[] = [
-  { id: 'architects', label: 'Architect' },
-  { id: 'plumbers', label: 'Plumber' },
-  { id: 'electricians', label: 'Electrician' },
-  { id: 'contractors', label: 'Contractor' },
-];
 
 /** Refuses a number a person cannot have worked, rather than sending it on. */
 function parseYears(text: string, ceiling: number): number | null {

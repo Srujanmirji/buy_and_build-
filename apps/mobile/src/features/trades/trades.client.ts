@@ -1,5 +1,9 @@
-import { zPublicProvider } from '@buybuild/contracts/schemas';
-import type { ListProviderRequest, PublicProvider } from '@buybuild/contracts/types';
+import { zProviderSearchResult, zPublicProvider } from '@buybuild/contracts/schemas';
+import type {
+  ListProviderRequest,
+  ProviderSearchResult,
+  PublicProvider,
+} from '@buybuild/contracts/types';
 import { apiRequest, parsedWith } from '@/lib/api';
 
 /**
@@ -19,3 +23,41 @@ export function listProvider(request: ListProviderRequest): Promise<PublicProvid
 }
 
 export const PROVIDER_ALREADY_LISTED = 'PROVIDER_ALREADY_LISTED';
+
+export type Trade = PublicProvider['category'];
+
+/**
+ * Published providers, for anybody. The server sends only the stranger-safe
+ * fields — never the owner's name or phone number, which is what a contact
+ * reveal is for — so nothing on the browse screens can leak a contact.
+ *
+ * Null means every trade. ponytail: same 60-row, no-paging ceiling as
+ * listings; four providers today.
+ */
+export function searchProviders(trade: Trade | null): Promise<ProviderSearchResult> {
+  const filter = trade === null ? '' : `&category=${trade}`;
+  return apiRequest(`/v1/providers/search?limit=60${filter}`, parsedWith(zProviderSearchResult), {
+    anonymous: true,
+    fallbackError: 'Could not load services.',
+  });
+}
+
+export function getPublicProvider(listingCode: string): Promise<PublicProvider> {
+  return apiRequest(
+    `/v1/providers/${encodeURIComponent(listingCode)}`,
+    parsedWith(zPublicProvider),
+    { anonymous: true, fallbackError: 'Could not load this business.' },
+  );
+}
+
+/** Businesses this account has listed. */
+export function listMyProviders(): Promise<PublicProvider[]> {
+  return apiRequest(
+    '/v1/providers/mine',
+    (json) => {
+      if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');
+      return json.map((row) => parsedWith(zPublicProvider)(row));
+    },
+    { fallbackError: 'Could not load your businesses.' },
+  );
+}
