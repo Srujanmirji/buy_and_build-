@@ -120,6 +120,8 @@ function SellerOffer({ offer, isCheapest }: { offer: Sku; isCheapest: boolean })
   const { add } = useCart();
   const seller = offer.sellerName ?? 'Buy & Build';
   const price = offer.pricePaise ?? 0;
+  // The same fallback the cart uses: no minimum set means one.
+  const minQty = Math.max(1, offer.minOrderQty ?? 1);
 
   return (
     <View style={[styles.card, isCheapest && styles.cardCheapest]}>
@@ -139,7 +141,7 @@ function SellerOffer({ offer, isCheapest }: { offer: Sku; isCheapest: boolean })
       <Detail label="Availability" value={offer.inStock ? 'In stock' : 'Out of stock'} />
       {offer.deliveryTime ? <Detail label="Delivery" value={offer.deliveryTime} /> : null}
       {/* Written as the catalogue writes the unit. An added s turns kg into kgs. */}
-      <Detail label="Minimum order" value={`${offer.minOrderQty} ${offer.unit}`} />
+      <Detail label="Minimum order" value={`${minQty} ${offer.unit}`} />
 
       {/*
         Adding starts at the minimum order quantity, not at one: the server
@@ -155,12 +157,12 @@ function SellerOffer({ offer, isCheapest }: { offer: Sku; isCheapest: boolean })
         accessibilityRole="button"
         accessibilityLabel={
           offer.inStock
-            ? `Add ${offer.minOrderQty} ${offer.unit} from ${seller} at ${formatINR(price)} each`
+            ? `Add ${minQty} ${offer.unit} from ${seller} at ${formatINR(price)} each`
             : `${seller} is out of stock`
         }
       >
         <Text style={styles.buttonText}>
-          {offer.inStock ? `Add ${offer.minOrderQty} ${offer.unit} to cart` : 'Out of stock'}
+          {offer.inStock ? `Add ${minQty} ${offer.unit} to cart` : 'Out of stock'}
         </Text>
       </Pressable>
     </View>

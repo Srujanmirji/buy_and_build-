@@ -26,7 +26,8 @@ export function useUpdateProfile() {
     mutationFn: (patch: UpdateProfileRequest) => updateProfile(patch),
     onSuccess: (profile) => {
       queryClient.setQueryData(['profile', profile.id], profile);
-      if (user) {
+      // The session may have changed while this was in flight.
+      if (user && user.id === profile.id) {
         setUser({
           ...user,
           fullName: profile.fullName,

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { router, usePathname } from 'expo-router';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSession } from '@/lib/sessionContext';
@@ -28,9 +29,14 @@ export function ContactPanel({ subjectType, subjectCode, who }: ContactPanelProp
   const path = usePathname();
   const summary = useContactReveals(user?.id ?? null);
   const reveal = useRevealContact();
+  const { reset } = reveal;
+
+  // The number was given to the person who asked, for this subject. A sign-out
+  // or another subject drops it rather than leaving it on screen.
+  useEffect(() => reset, [reset, user?.id, subjectType, subjectCode]);
 
   // Revealed: the one state that holds a number, and only after it was asked for.
-  if (reveal.data) {
+  if (user !== null && reveal.data) {
     const { name, phone, revealsRemaining, wasAlreadyRevealed } = reveal.data;
     return (
       <View style={styles.card}>

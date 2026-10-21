@@ -64,7 +64,9 @@ export default function Services() {
 
           {data && data.total > 0 ? (
             <Text style={styles.muted}>
-              {data.total} {data.total === 1 ? 'business' : 'businesses'}
+              {data.items.length < data.total
+                ? `Showing ${data.items.length} of ${data.total} businesses. Pick a trade to narrow it.`
+                : `${data.total} ${data.total === 1 ? 'business' : 'businesses'}`}
             </Text>
           ) : null}
         </View>

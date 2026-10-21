@@ -40,7 +40,9 @@ export default function Listed() {
 
       <Section title="Properties">
         {listings.isPending ? <ActivityIndicator /> : null}
-        {listings.error ? <Text style={styles.errorText}>{listings.error.message}</Text> : null}
+        {listings.error ? (
+          <LoadError message={listings.error.message} onRetry={() => void listings.refetch()} />
+        ) : null}
         {listings.data?.length === 0 ? (
           <Empty text="No properties yet." action="Post a property" to="/sell/property" />
         ) : null}
@@ -49,13 +51,27 @@ export default function Listed() {
 
       <Section title="Businesses">
         {providers.isPending ? <ActivityIndicator /> : null}
-        {providers.error ? <Text style={styles.errorText}>{providers.error.message}</Text> : null}
+        {providers.error ? (
+          <LoadError message={providers.error.message} onRetry={() => void providers.refetch()} />
+        ) : null}
         {providers.data?.length === 0 ? (
           <Empty text="No businesses yet." action="List a business" to="/sell/service" />
         ) : null}
         {providers.data?.map((provider) => <ProviderRow key={provider.listingCode} provider={provider} />)}
       </Section>
     </ScrollView>
+  );
+}
+
+/** A server nobody reached is not an empty list, and pull-to-refresh is not obvious. */
+function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <View style={styles.loadError}>
+      <Text style={styles.errorText}>{message}</Text>
+      <Pressable onPress={onRetry} style={styles.retry} accessibilityRole="button">
+        <Text style={styles.retryText}>Try again</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -182,4 +198,13 @@ const styles = StyleSheet.create({
   link: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   linkText: { fontSize: 13, fontWeight: '800', color: '#0f172a', textDecorationLine: 'underline' },
   errorText: { color: '#9f1239', fontWeight: '700', fontSize: 13 },
+  loadError: { gap: 10, alignItems: 'flex-start' },
+  retry: {
+    minHeight: 44,
+    paddingHorizontal: 20,
+    justifyContent: 'center',
+    borderRadius: 10,
+    backgroundColor: '#0f172a',
+  },
+  retryText: { color: '#fff', fontWeight: '800', fontSize: 13 },
 });

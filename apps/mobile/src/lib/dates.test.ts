@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import { formatShortDate } from './dates.ts';
 
 test('a date reads the way a person writes it', () => {
-  // Midday UTC, so the calendar day is the same in any time zone the test runs in.
-  assert.equal(formatShortDate('2026-09-01T12:00:00.000Z'), '1 Sep 2026');
+  // Local noon: the same calendar day in any time zone the tests run in. Midday
+  // UTC is already the next day in UTC+12.
+  assert.equal(formatShortDate(new Date(2026, 8, 1, 12).toISOString()), '1 Sep 2026');
 });
 
 test('no date, or a broken one, is no date — not 1 Jan 1970', () => {
