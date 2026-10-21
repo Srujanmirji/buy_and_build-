@@ -127,10 +127,29 @@ describe('what the agent filled in is sent', () => {
     const listing = draft('sale');
     const body = sent({
       ...listing,
-      specifications: { ...listing.specifications, bedrooms: 0, builtUpAreaSqft: 0 },
+      specifications: { ...listing.specifications, bathrooms: 0, builtUpAreaSqft: 0 },
     });
 
-    expect(body).not.toHaveProperty('bedrooms');
+    expect(body).not.toHaveProperty('bathrooms');
     expect(body).not.toHaveProperty('builtUpAreaSqft');
+  });
+
+  test('zero bedrooms is a 1 RK, and is sent', () => {
+    const listing = draft('rent');
+    const body = sent({ ...listing, specifications: { ...listing.specifications, bedrooms: 0 } });
+
+    expect(body).toMatchObject({ bedrooms: 0 });
+  });
+
+  test('parking is sent only once the agent picks it', () => {
+    const listing = draft('sale');
+    expect(sent(listing)).not.toHaveProperty('parking');
+
+    const legacy = { ...listing.specifications, parking: 'covered' } as unknown as typeof listing.specifications;
+    expect(sent({ ...listing, specifications: legacy })).not.toHaveProperty('parking');
+
+    expect(
+      sent({ ...listing, specifications: { ...listing.specifications, parking: 'both' } }),
+    ).toMatchObject({ parking: 'both' });
   });
 });

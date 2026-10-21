@@ -19,6 +19,7 @@ const NONE: PropertyFilterState = {
   bhk: '',
   furnishing: '',
   possession: '',
+  parking: '',
   ownerOnly: false,
   verifiedOnly: false,
   available: '',
@@ -68,6 +69,14 @@ describe('the filter state becomes API filters', () => {
 
   test('a junk availability value in a shared link sends no date', () => {
     expect(apiFilters({ ...NONE, available: 'soon' }, 'rent', TODAY).availableBy).toBeUndefined();
+  });
+
+  test('parking applies everywhere but plots', () => {
+    const state = { ...NONE, parking: 'four_wheeler' };
+
+    expect(apiFilters(state, 'rent', TODAY).parking).toBe('four_wheeler');
+    expect(apiFilters(state, 'commercial', TODAY).parking).toBe('four_wheeler');
+    expect(apiFilters(state, 'plots', TODAY).parking).toBeUndefined();
   });
 
   test('owner-only and verified apply on every tab', () => {
@@ -127,6 +136,27 @@ describe('the filter bar on the page', () => {
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Furnishing' }), 'fully_furnished');
     await waitFor(() => expect(lastSearch(search)).toMatchObject({ furnishing: 'fully_furnished' }));
+
+    await user.click(screen.getByRole('button', { name: '1 RK' }));
+    await waitFor(() => expect(lastSearch(search)).toMatchObject({ bedrooms: '0,2,4' }));
+
+    await user.click(screen.getByRole('button', { name: 'Car parking' }));
+    await waitFor(() => expect(lastSearch(search)).toMatchObject({ parking: 'four_wheeler' }));
+  });
+
+  test('several localities, separated by commas, go to the search as typed', async () => {
+    const user = userEvent.setup();
+    const search = await renderPage();
+
+    await user.type(
+      screen.getByRole('searchbox', { name: /Up to 3 localities/ }),
+      'Vidyanagar, Gokul Road{Enter}',
+    );
+
+    await waitFor(() => expect(lastSearch(search)).toMatchObject({ q: 'Vidyanagar, Gokul Road' }));
+    expect(new URLSearchParams(screen.getByTestId('url').textContent ?? '').get('q')).toBe(
+      'Vidyanagar, Gokul Road',
+    );
   });
 
   test('filters live in the URL, so a filtered page can be shared', async () => {
@@ -162,6 +192,7 @@ describe('the filter bar on the page', () => {
 
     expect(screen.queryByRole('button', { name: '2 BHK' })).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Furnishing' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Car parking' })).not.toBeInTheDocument();
   });
 
   test('clear filters turns everything off at once', async () => {

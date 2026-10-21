@@ -13,6 +13,8 @@ export interface PropertyFilterState {
   bhk: string;
   furnishing: string;
   possession: string;
+  /** '' | 'two_wheeler' | 'four_wheeler'. */
+  parking: string;
   ownerOnly: boolean;
   verifiedOnly: boolean;
   /** '' | 'now' | '15' | '30' — days from today. */
@@ -20,6 +22,7 @@ export interface PropertyFilterState {
 }
 
 export const BHK_OPTIONS = [
+  { value: '0', label: '1 RK' },
   { value: '1', label: '1 BHK' },
   { value: '2', label: '2 BHK' },
   { value: '3', label: '3 BHK' },
@@ -36,6 +39,11 @@ export const FURNISHING_OPTIONS = [
 export const POSSESSION_OPTIONS = [
   { value: 'ready', label: 'Ready to move' },
   { value: 'under_construction', label: 'Under construction' },
+] as const;
+
+export const PARKING_OPTIONS = [
+  { value: 'four_wheeler', label: 'Car parking' },
+  { value: 'two_wheeler', label: 'Bike parking' },
 ] as const;
 
 export const AVAILABILITY_OPTIONS = [
@@ -78,6 +86,7 @@ export function apiFilters(
     bedrooms: isHome && state.bhk ? state.bhk : undefined,
     furnishing: isHome && state.furnishing ? state.furnishing : undefined,
     possession: tab !== 'rent' && state.possession ? state.possession : undefined,
+    parking: tab !== 'plots' && state.parking ? state.parking : undefined,
     listedBy: state.ownerOnly ? 'owner' : undefined,
     verified: state.verifiedOnly ? 'true' : undefined,
     availableBy:
@@ -86,7 +95,15 @@ export function apiFilters(
 }
 
 /** The URL keys behind PropertyFilterState — what "Clear filters" removes. */
-export const FILTER_KEYS = ['bhk', 'furnishing', 'possession', 'owner', 'verified', 'available'];
+export const FILTER_KEYS = [
+  'bhk',
+  'furnishing',
+  'possession',
+  'parking',
+  'owner',
+  'verified',
+  'available',
+];
 
 export const PROPERTY_TABS = ['buy', 'rent', 'commercial', 'plots'] as const;
 
@@ -103,6 +120,7 @@ export function filterStateFromParams(params: URLSearchParams): PropertyFilterSt
     bhk: params.get('bhk') ?? '',
     furnishing: params.get('furnishing') ?? '',
     possession: params.get('possession') ?? '',
+    parking: params.get('parking') ?? '',
     ownerOnly: params.get('owner') === '1',
     verifiedOnly: params.get('verified') === '1',
     available: params.get('available') ?? '',
@@ -160,7 +178,7 @@ function homeType(params: URLSearchParams): string | undefined {
 export function activeFilterCount(state: PropertyFilterState): number {
   return (
     state.bhk.split(',').filter(Boolean).length +
-    [state.furnishing, state.possession, state.available].filter(Boolean).length +
+    [state.furnishing, state.possession, state.parking, state.available].filter(Boolean).length +
     Number(state.ownerOnly) +
     Number(state.verifiedOnly)
   );

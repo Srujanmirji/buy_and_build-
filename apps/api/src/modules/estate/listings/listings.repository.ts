@@ -8,14 +8,19 @@ import { listingMedia, listings } from '../estate.schema.js';
 type Furnishing = NonNullable<(typeof listings.furnishing.enumValues)[number]>;
 export type PossessionStatus = 'ready' | 'under_construction';
 
+/** Places one search may name. More turns a search into a whole city. */
+const MAX_PLACES = 3;
+
 export interface ListingSearch {
-  /** Exact counts; 4 means four or more. */
+  /** Exact counts; 0 is a 1 RK, 4 means four or more. */
   bedrooms?: number[];
   /** YYYY-MM-DD. Listings with no date count as available. */
   availableBy?: string;
   city?: string;
   furnishing?: Furnishing[];
   listedBy?: 'owner';
+  /** A listing with room for both kinds of vehicle matches either. */
+  parking?: 'two_wheeler' | 'four_wheeler';
   possession?: PossessionStatus;
   verified?: boolean;
   limit?: number;
@@ -24,6 +29,7 @@ export interface ListingSearch {
   minPricePaise?: number;
   propertyType?: (typeof listings.propertyType.enumValues)[number];
   purpose?: 'sale' | 'rent';
+  /** Free text. Commas separate up to three places, any of which may match. */
   q?: string;
   sort?: 'recent' | 'price_low_high' | 'price_high_low';
 }
@@ -266,17 +272,13 @@ export class EstateRepository {
         : undefined,
       filters.purpose ? eq(listings.purpose, filters.purpose) : undefined,
       filters.propertyType ? eq(listings.propertyType, filters.propertyType) : undefined,
-      filters.q
-        ? or(
-            ilike(listings.title, `%${filters.q}%`),
-            ilike(listings.localityPublic, `%${filters.q}%`),
-          )
-        : undefined,
+      textMatch(filters.q),
       filters.minPricePaise === undefined ? undefined : sql`${price} >= ${filters.minPricePaise}`,
       filters.maxPricePaise === undefined ? undefined : sql`${price} <= ${filters.maxPricePaise}`,
       bedroomsMatch(filters.bedrooms),
       filters.furnishing?.length ? inArray(listings.furnishing, filters.furnishing) : undefined,
       filters.possession ? eq(listings.possessionStatus, filters.possession) : undefined,
+      filters.parking ? inArray(listings.parking, [filters.parking, 'both']) : undefined,
       filters.listedBy === 'owner' ? eq(listings.relationship, 'owner') : undefined,
       filters.verified ? eq(listings.isVerified, true) : undefined,
       // No date given means the poster did not restrict it — treated as
@@ -688,6 +690,23 @@ export class EstateRepository {
 }
 
 /** "2,3" is two or three bedrooms; 4 stands for four or more. */
+/** Whitefield, Marathahalli → either place, in the title or the locality. Three at most. */
+function textMatch(q: string | undefined) {
+  const terms = (q ?? '')
+    .split(',')
+    .map((term) => term.trim())
+    .filter(Boolean)
+    .slice(0, MAX_PLACES);
+  if (!terms.length) return undefined;
+
+  return or(
+    ...terms.flatMap((term) => [
+      ilike(listings.title, `%${term}%`),
+      ilike(listings.localityPublic, `%${term}%`),
+    ]),
+  );
+}
+
 function bedroomsMatch(wanted: number[] | undefined) {
   if (!wanted?.length) return undefined;
 

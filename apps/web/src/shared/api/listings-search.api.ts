@@ -5,12 +5,13 @@ import type { ListingSearchResult, PublicListing } from '@buybuild/contracts/typ
 
 export interface ListingFilters {
   availableBy?: string;
-  /** Comma-separated counts; 4 means four or more. */
+  /** Comma-separated counts; 0 is a 1 RK, 4 means four or more. */
   bedrooms?: string;
   city?: string;
   /** Comma-separated. */
   furnishing?: string;
   listedBy?: string;
+  parking?: string;
   possession?: string;
   verified?: string;
   limit?: number;

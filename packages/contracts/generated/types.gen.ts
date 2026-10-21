@@ -2383,7 +2383,7 @@ export type SearchListingsData = {
         purpose?: 'sale' | 'rent';
         propertyType?: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural';
         /**
-         * Free text over the title and locality.
+         * Free text over the title and locality. Commas separate up to three places, any of which may match; a fourth is ignored.
          */
         q?: string;
         /**
@@ -2392,7 +2392,7 @@ export type SearchListingsData = {
         minPricePaise?: number;
         maxPricePaise?: number;
         /**
-         * Comma-separated bedroom counts, e.g. `2,3`. `4` means four or more. A listing without a bedroom count matches none of them.
+         * Comma-separated bedroom counts, e.g. `2,3`. `0` is a 1 RK, `4` means four or more. A listing without a bedroom count matches none of them.
          */
         bedrooms?: string;
         /**
@@ -2400,6 +2400,10 @@ export type SearchListingsData = {
          */
         furnishing?: string;
         possession?: 'ready' | 'under_construction';
+        /**
+         * Listings with parking for this vehicle, including those with room for both.
+         */
+        parking?: 'two_wheeler' | 'four_wheeler';
         /**
          * `owner` keeps only listings posted by the owner themselves.
          */

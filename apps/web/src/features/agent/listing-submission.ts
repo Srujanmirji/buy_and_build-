@@ -7,6 +7,8 @@ function count(value: number | undefined): number | undefined {
   return value !== undefined && Number.isInteger(value) && value > 0 ? value : undefined;
 }
 
+const PARKING = ['none', 'two_wheeler', 'four_wheeler', 'both'] as const;
+
 /**
  * What the draft wizard sends when a listing is submitted.
  *
@@ -41,10 +43,14 @@ export function toSubmitRequest(listing: AgentPropertyListing): SubmitListingReq
     availableFrom: isSale ? undefined : pricing.availableFromDate || undefined,
     isPriceNegotiable: pricing.isPriceNegotiable,
 
-    bedrooms: count(spec.bedrooms),
+    // 0 is a real answer here: a 1 RK has no separate bedroom.
+    bedrooms: spec.bedrooms === 0 ? 0 : count(spec.bedrooms),
     bathrooms: count(spec.bathrooms),
     builtUpAreaSqft: count(spec.builtUpAreaSqft),
     furnishing: spec.furnishing,
+    // Older drafts defaulted to 'covered', which the API never accepted; that
+    // was a guess, not an answer, so it is not sent.
+    parking: PARKING.find((value) => value === spec.parking),
     possessionStatus:
       isSale && basicDetails.constructionStatus
         ? basicDetails.constructionStatus === 'ready'
