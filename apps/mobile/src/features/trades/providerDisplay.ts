@@ -41,3 +41,31 @@ export function providerFacts(provider: PublicProvider): string[] {
 export function providerPlace(provider: PublicProvider): string {
   return [provider.locality, provider.city].filter((part) => part.trim() !== '').join(', ');
 }
+
+/**
+ * Loaded pages as one list, and where the next page starts.
+ *
+ * A business published between two pages pushes the rest down by one, so the
+ * next page can begin with one already shown. It is dropped here rather than
+ * listed twice. `nextOffset` counts what the server has handed out, not what is
+ * shown, so a dropped repeat never makes the next page start too early; null
+ * means everything has been loaded.
+ */
+export function mergeProviderPages(
+  pages: readonly { items: readonly PublicProvider[]; total: number }[],
+): { items: PublicProvider[]; total: number; nextOffset: number | null } {
+  const seen = new Set<string>();
+  const items = pages
+    .flatMap((page) => page.items)
+    .filter((provider) => !seen.has(provider.listingCode) && seen.add(provider.listingCode));
+  const fetched = pages.reduce((sum, page) => sum + page.items.length, 0);
+  const total = pages.at(-1)?.total ?? 0;
+  const lastPage = pages.at(-1);
+
+  return {
+    items,
+    total,
+    // An empty page means the list shrank under us: stop rather than loop.
+    nextOffset: lastPage && lastPage.items.length > 0 && fetched < total ? fetched : null,
+  };
+}

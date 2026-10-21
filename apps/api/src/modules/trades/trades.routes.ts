@@ -9,6 +9,17 @@ import type { TradesService } from './trades.service.js';
 type Trades = Pick<TradesService, 'findPublic' | 'list' | 'listMine' | 'search'>;
 type Identity = Pick<IdentityService, 'requireUser'>;
 
+/** Deep enough for any real directory; past it, a filter is the better answer. */
+const MAX_OFFSET = 10_000;
+
+/** A whole number of rows to skip. Anything else starts from the top. */
+function asOffset(value: string | undefined): number | undefined {
+  const offset = Number(value);
+  return value !== undefined && Number.isInteger(offset) && offset >= 0 && offset <= MAX_OFFSET
+    ? offset
+    : undefined;
+}
+
 /** Public: browsing the trade directory should not require an account. */
 export function createTradesRouter(trades: Trades, identity: Identity): Router {
   const router = Router();
@@ -53,6 +64,7 @@ export function createTradesRouter(trades: Trades, identity: Identity): Router {
         ] as const),
         sort: asEnum(query.sort, ['rating', 'experience', 'recent'] as const),
         limit: Number.isFinite(Number(query.limit)) ? Number(query.limit) : undefined,
+        offset: asOffset(query.offset),
       }),
     );
   });
