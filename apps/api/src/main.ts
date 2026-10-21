@@ -246,7 +246,10 @@ createApp(
     new PayoutsService(payoutsRepository),
   ),
   createPremiumRouter(premiumService, identityService),
-  createRevealsRouter(new RevealsService(new RevealsRepository(database)), identityService),
+  createRevealsRouter(
+    new RevealsService(new RevealsRepository(database), notificationsService),
+    identityService,
+  ),
   createSellerRouter(sellerService, identityService),
   createSupportRouter(supportService, identityService),
   createDeliveryRouter(

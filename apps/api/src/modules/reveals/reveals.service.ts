@@ -1,4 +1,6 @@
 import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
+import { contactRevealed } from '../notifications/lead-messages.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { RevealsRepository, SubjectType } from './reveals.repository.js';
 
 type Repository = Pick<
@@ -8,8 +10,10 @@ type Repository = Pick<
   | 'findListingSubject'
   | 'findProviderSubject'
   | 'listForUser'
+  | 'listReceived'
   | 'spend'
 >;
+type Notifications = Pick<NotificationsService, 'record'>;
 
 /**
  * How many phone numbers one account may be given per calendar month.
@@ -32,7 +36,10 @@ export interface RevealedContact {
 }
 
 export class RevealsService {
-  constructor(private readonly repository: Repository) {}
+  constructor(
+    private readonly repository: Repository,
+    private readonly notifications?: Notifications,
+  ) {}
 
   async allowance(userId: string, now = new Date()) {
     const used = await this.repository.countThisMonth(userId, now);
@@ -52,6 +59,24 @@ export class RevealsService {
       subjectCode: row.subjectCode,
       subjectName: row.subjectName,
       phone: row.phone,
+      revealedAt: row.revealedAt.toISOString(),
+    }));
+  }
+
+  /**
+   * Who asked for this person's number, on what — the buyer's details are what
+   * they agreed to share when they pressed reveal.
+   */
+  async received(ownerUserId: string) {
+    const rows = await this.repository.listReceived(ownerUserId);
+
+    return rows.map((row) => ({
+      id: row.id,
+      subjectType: row.subjectType,
+      subjectCode: row.subjectCode,
+      subjectName: row.subjectName,
+      buyerName: row.buyerName,
+      buyerPhone: row.buyerPhone,
       revealedAt: row.revealedAt.toISOString(),
     }));
   }
@@ -103,6 +128,7 @@ export class RevealsService {
     }
 
     const now = input.now ?? new Date();
+    const notifications = subject.ownerUserId === input.userId ? undefined : this.notifications;
     const spent = await this.repository.spend({
       userId: input.userId,
       subjectType,
@@ -111,6 +137,21 @@ export class RevealsService {
       phone: subject.phone,
       monthlyQuota: FREE_MONTHLY_REVEALS,
       now,
+      // In the reveal's transaction: told if and only if it was recorded. An
+      // owner looking up their own listing is not a lead.
+      onSpent: notifications
+        ? (tx) =>
+            notifications.record(
+              tx,
+              contactRevealed({
+                ownerUserId: subject.ownerUserId,
+                buyerUserId: input.userId,
+                subjectType,
+                subjectCode,
+                subjectName: subject.name,
+              }),
+            )
+        : undefined,
     });
 
     if (!spent.ok) {

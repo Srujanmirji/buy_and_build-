@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, index, pgSchema, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, index, pgSchema, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 
 import { users } from '../identity/identity.schema.js';
 
@@ -40,6 +40,14 @@ export const contactReveals = revealsSchema.table(
     subjectName: text('subject_name').notNull().default(''),
     phone: text('phone').notNull(),
     revealedAt: timestamp('revealed_at', { withTimezone: true }).notNull().defaultNow(),
+    /**
+     * Whether the owner may see who asked: this person's name and number.
+     *
+     * True only for reveals made after the button said so. Everyone who
+     * revealed before that was never told, so their rows stay false and their
+     * number stays with us.
+     */
+    sharedWithOwner: boolean('shared_with_owner').notNull().default(false),
   },
   (table) => [
     unique('contact_reveals_once_per_subject').on(
@@ -48,6 +56,12 @@ export const contactReveals = revealsSchema.table(
       table.subjectCode,
     ),
     index('contact_reveals_by_user_idx').on(table.userId, table.revealedAt.desc()),
+    // An owner's leads: every reveal of one listing, newest first.
+    index('contact_reveals_by_subject_idx').on(
+      table.subjectType,
+      table.subjectCode,
+      table.revealedAt.desc(),
+    ),
     check('contact_reveals_phone_check', sql`${table.phone} ~ '^\\+[1-9][0-9]{7,14}$'`),
   ],
 );

@@ -12,6 +12,8 @@ interface RevealContactCardProps {
   heading: string;
   /** Says what signing in is for, e.g. "Sign in to see the owner's number". */
   signInPrompt?: string;
+  /** Who gets the buyer's details in return: "owner", "agent", "business". */
+  sharesWith?: string;
 }
 
 /**
@@ -28,6 +30,7 @@ export function RevealContactCard({
   redirectTo,
   heading,
   signInPrompt = 'Sign in to see the contact number',
+  sharesWith = 'owner',
 }: RevealContactCardProps) {
   const session = useSession();
   const [phone, setPhone] = useState('');
@@ -57,7 +60,11 @@ export function RevealContactCard({
       {phone === '' && (
         <p className="text-sm text-on-surface-variant mt-1 leading-relaxed">
           Contact details are shown to signed-in buyers, and each reveal counts against your
-          monthly allowance.
+          monthly allowance.{' '}
+          {/* Said before the button, signed in or not: the pop-up reveals as soon as you sign in. */}
+          <strong className="font-bold text-on-surface">
+            Revealing shares your name and number with the {sharesWith}, so they can call you back.
+          </strong>
         </p>
       )}
 

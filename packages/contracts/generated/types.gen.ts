@@ -826,6 +826,26 @@ export type ContactRevealSummary = {
     items: Array<ContactRevealEntry>;
 };
 
+export type ReceivedContactReveals = {
+    items: Array<ReceivedContactReveal>;
+};
+
+export type ReceivedContactReveal = {
+    id: string;
+    subjectType: 'listing' | 'provider';
+    subjectCode: string;
+    /**
+     * The listing or business as it was named when revealed.
+     */
+    subjectName: string;
+    /**
+     * Null when the buyer has not given one.
+     */
+    buyerName: string | null;
+    buyerPhone: string;
+    revealedAt: string;
+};
+
 export type PremiumPriceNotice = {
     previousPricePaise: number;
     pricePaise: number;
@@ -2971,6 +2991,31 @@ export type RevealContactResponses = {
 };
 
 export type RevealContactResponse = RevealContactResponses[keyof RevealContactResponses];
+
+export type GetReceivedContactRevealsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/contact-reveals/received';
+};
+
+export type GetReceivedContactRevealsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type GetReceivedContactRevealsError = GetReceivedContactRevealsErrors[keyof GetReceivedContactRevealsErrors];
+
+export type GetReceivedContactRevealsResponses = {
+    /**
+     * The most recent 50
+     */
+    200: ReceivedContactReveals;
+};
+
+export type GetReceivedContactRevealsResponse = GetReceivedContactRevealsResponses[keyof GetReceivedContactRevealsResponses];
 
 export type GetPremiumData = {
     body?: never;

@@ -26,6 +26,7 @@ export const NOTIFICATION_KINDS = [
   'listing_rejected',
   'listing_paused',
   'listing_restored',
+  'contact_revealed',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

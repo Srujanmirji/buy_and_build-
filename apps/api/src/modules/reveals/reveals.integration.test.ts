@@ -1,0 +1,149 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { PGlite } from '@electric-sql/pglite';
+import { drizzle } from 'drizzle-orm/pglite';
+import { migrate } from 'drizzle-orm/pglite/migrator';
+
+import { EstateRepository } from '../estate/listings/listings.repository.js';
+import { EstateService } from '../estate/listings/listings.service.js';
+import { NotificationsRepository } from '../notifications/notifications.repository.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { RevealsRepository } from './reveals.repository.js';
+import { FREE_MONTHLY_REVEALS, RevealsService } from './reveals.service.js';
+
+/**
+ * The owner's half of a reveal — told, and shown who asked — against real
+ * migrations, because "told if and only if it was recorded" is a transaction.
+ */
+const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../db/migrations');
+
+async function setup() {
+  const pg = new PGlite();
+  const db = drizzle(pg);
+  await migrate(db, { migrationsFolder });
+
+  let phone = 9800000070;
+  const user = async (fullName: string | null = null) =>
+    (await pg.query<{ id: string }>(
+      `insert into identity.users (phone, full_name) values ($1, $2) returning id`,
+      [`+91${(phone += 1)}`, fullName],
+    )).rows[0]!.id;
+
+  const owner = await user('Owner');
+  const estate = new EstateService(new EstateRepository(db as never));
+  const post = (title: string) =>
+    estate.submit(
+      {
+        title,
+        purpose: 'rent',
+        propertyType: 'apartment',
+        localityPublic: 'Vidyanagar',
+        city: 'Hubballi',
+        state: 'Karnataka',
+        relationship: 'owner',
+        monthlyRentPaise: 15_000_00,
+      },
+      owner,
+    );
+  const reveals = new RevealsService(
+    new RevealsRepository(db as never),
+    new NotificationsService(new NotificationsRepository()),
+  );
+  const inbox = async () =>
+    (await pg.query<{ user_id: string; kind: string; title: string; body: string }>(
+      'select user_id, kind, title, body from notifications.notifications order by created_at',
+    )).rows;
+
+  return { pg, user, owner, post, reveals, inbox };
+}
+
+test('the owner is told, and sees who asked with their number', async () => {
+  const { user, owner, post, reveals, inbox } = await setup();
+  const listing = await post('2 BHK near Vidyanagar');
+  const buyer = await user('Ravi');
+
+  await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listing.listingCode });
+
+  const [notice] = await inbox();
+  assert.equal(notice?.user_id, owner);
+  assert.equal(notice?.kind, 'contact_revealed');
+  assert.match(notice!.body, /2 BHK near Vidyanagar/);
+  assert.doesNotMatch(`${notice!.title} ${notice!.body}`, /Ravi|98000/, 'no name or number on a lock screen');
+
+  const [lead] = await reveals.received(owner);
+  assert.equal(lead?.buyerName, 'Ravi');
+  assert.equal(lead?.buyerPhone, '+919800000072');
+  assert.equal(lead?.subjectCode, listing.listingCode);
+});
+
+test('asking again tells nobody twice', async () => {
+  const { user, owner, post, reveals, inbox } = await setup();
+  const listing = await post('Flat');
+  const buyer = await user();
+
+  await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listing.listingCode });
+  await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listing.listingCode });
+
+  assert.equal((await inbox()).length, 1);
+  assert.equal((await reveals.received(owner)).length, 1);
+});
+
+test('a reveal refused for the allowance tells the owner nothing', async () => {
+  const { user, owner, post, reveals, inbox } = await setup();
+  const buyer = await user();
+  const listings = [];
+  for (let index = 0; index <= FREE_MONTHLY_REVEALS; index += 1) {
+    listings.push(await post(`Flat ${index}`));
+  }
+
+  for (const listing of listings.slice(0, FREE_MONTHLY_REVEALS)) {
+    await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listing.listingCode });
+  }
+  await assert.rejects(
+    reveals.reveal({
+      userId: buyer,
+      subjectType: 'listing',
+      subjectCode: listings[FREE_MONTHLY_REVEALS]!.listingCode,
+    }),
+  );
+
+  assert.equal((await inbox()).length, FREE_MONTHLY_REVEALS);
+  assert.equal((await reveals.received(owner)).length, FREE_MONTHLY_REVEALS);
+});
+
+test('an owner opening their own listing is not a lead', async () => {
+  const { owner, post, reveals, inbox } = await setup();
+  const listing = await post('Mine');
+
+  await reveals.reveal({ userId: owner, subjectType: 'listing', subjectCode: listing.listingCode });
+
+  assert.deepEqual(await inbox(), []);
+  assert.deepEqual(await reveals.received(owner), []);
+});
+
+test('reveals from before buyers were told stay private', async () => {
+  const { pg, user, owner, post, reveals } = await setup();
+  const listing = await post('Older');
+  const buyer = await user('Before');
+
+  await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listing.listingCode });
+  // As every row written before this change is: not agreed to share.
+  await pg.query('update reveals.contact_reveals set shared_with_owner = false');
+
+  assert.deepEqual(await reveals.received(owner), []);
+});
+
+test('nobody sees the leads on somebody else’s listing', async () => {
+  const { user, post, reveals } = await setup();
+  const listing = await post('Not yours');
+  const buyer = await user();
+  const stranger = await user();
+
+  await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listing.listingCode });
+
+  assert.deepEqual(await reveals.received(stranger), []);
+  assert.deepEqual(await reveals.received(buyer), []);
+});

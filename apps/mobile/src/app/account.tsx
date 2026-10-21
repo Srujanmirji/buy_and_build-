@@ -15,7 +15,7 @@ import type { UserProfile } from '@buybuild/contracts/types';
 import { draftFrom, profilePatch, validateProfile, type ProfileDraft } from '@/features/account/profileForm';
 import { useProfile, useUpdateProfile } from '@/features/account/useProfile';
 import { formatPhone } from '@/features/reveals/contactState';
-import { useContactReveals } from '@/features/reveals/useReveals';
+import { useContactReveals, useReceivedReveals } from '@/features/reveals/useReveals';
 import { useSession } from '@/lib/sessionContext';
 
 /**
@@ -50,6 +50,8 @@ export default function Account() {
       {/* Keyed by account, so the form starts from the saved values once and
           is never overwritten mid-typing by a background refetch. */}
       {profile.data ? <ProfileForm key={profile.data.id} profile={profile.data} /> : null}
+
+      <WhoAsked />
 
       <RevealedNumbers />
 
@@ -204,6 +206,61 @@ function Field({
  * were given — so showing them again here is not a disclosure, and calling one
  * costs nothing.
  */
+/**
+ * Who asked for your number — where the "someone asked" notification lands.
+ * Each of them agreed, before revealing, that you would see this.
+ */
+function WhoAsked() {
+  const { user } = useSession();
+  const leads = useReceivedReveals(user?.id ?? null);
+
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>Who asked for your number</Text>
+
+      {leads.isPending ? <ActivityIndicator /> : null}
+      {leads.error ? (
+        <>
+          <Text style={styles.errorText}>{leads.error.message}</Text>
+          <Pressable onPress={() => void leads.refetch()} style={styles.buttonQuiet} accessibilityRole="button">
+            <Text style={styles.buttonQuietText}>Try again</Text>
+          </Pressable>
+        </>
+      ) : null}
+
+      {leads.data?.items.length === 0 ? (
+        <Text style={styles.body}>
+          Nobody yet. When someone reveals your number on a property or business you have listed,
+          their name and number appear here.
+        </Text>
+      ) : null}
+
+      {leads.data?.items.map((lead) => {
+        const name = lead.buyerName ?? 'A buyer';
+        return (
+          <View key={lead.id} style={styles.revealRow}>
+            <View style={styles.revealText}>
+              <Text style={styles.revealName}>{name}</Text>
+              <Text style={styles.revealPhone} selectable>
+                {formatPhone(lead.buyerPhone)}
+              </Text>
+              <Text style={styles.hint}>Asked about {lead.subjectName || lead.subjectCode}</Text>
+            </View>
+            <Pressable
+              style={styles.callButton}
+              onPress={() => void Linking.openURL(`tel:${lead.buyerPhone}`)}
+              accessibilityRole="button"
+              accessibilityLabel={`Call ${name}`}
+            >
+              <Text style={styles.callText}>Call</Text>
+            </Pressable>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 function RevealedNumbers() {
   const { user } = useSession();
   const reveals = useContactReveals(user?.id ?? null);

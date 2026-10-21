@@ -60,7 +60,9 @@ export function formatArea(sqft: number): string {
 /** A 10-digit Indian mobile number for display: "+91 98450 12345". Anything else is returned as given. */
 export function formatPhone(phone: string): string {
   const cleaned = phone.replace(/\D/g, '');
-  return cleaned.length === 10 ? `+91 ${cleaned.slice(0, 5)} ${cleaned.slice(5)}` : phone;
+  // Stored numbers carry the country code: +919845012345.
+  const national = cleaned.length === 12 && cleaned.startsWith('91') ? cleaned.slice(2) : cleaned;
+  return national.length === 10 ? `+91 ${national.slice(0, 5)} ${national.slice(5)}` : phone;
 }
 
 /** Referral codes are typed by hand, so case and stray spaces must not matter. */

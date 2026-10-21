@@ -62,6 +62,7 @@ test('area groups the Indian way', () => {
 
 test('a ten-digit number gets the country code, anything else is left alone', () => {
   assert.equal(formatPhone('9845012345'), '+91 98450 12345');
+  assert.equal(formatPhone('+919845012345'), '+91 98450 12345');
   assert.equal(formatPhone('080-1234'), '080-1234');
 });
 

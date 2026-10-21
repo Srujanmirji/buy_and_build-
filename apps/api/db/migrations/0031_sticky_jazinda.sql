@@ -1,0 +1,4 @@
+ALTER TABLE "notifications"."notifications" DROP CONSTRAINT "notifications_kind_check";--> statement-breakpoint
+ALTER TABLE "reveals"."contact_reveals" ADD COLUMN "shared_with_owner" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE INDEX "contact_reveals_by_subject_idx" ON "reveals"."contact_reveals" USING btree ("subject_type","subject_code","revealed_at" DESC NULLS LAST);--> statement-breakpoint
+ALTER TABLE "notifications"."notifications" ADD CONSTRAINT "notifications_kind_check" CHECK (kind in ('order_confirmed', 'order_received', 'order_dispatched', 'order_delivered', 'order_delivered_seller', 'seller_application_approved', 'seller_application_rejected', 'seller_application_more_info', 'agent_application_approved', 'agent_application_rejected', 'agent_application_more_info', 'support_replied', 'listing_approved', 'listing_rejected', 'listing_paused', 'listing_restored', 'contact_revealed'));
