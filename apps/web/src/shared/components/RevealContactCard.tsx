@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { revealContact } from '../api/reveals.api';
 import { useSession } from '../stores/session.store';
+import { SignInDialog } from './SignInDialog';
 
 interface RevealContactCardProps {
   subjectType: 'listing' | 'provider';
@@ -9,6 +10,8 @@ interface RevealContactCardProps {
   /** Where to come back to after signing in. */
   redirectTo: string;
   heading: string;
+  /** Says what signing in is for, e.g. "Sign in to see the owner's number". */
+  signInPrompt?: string;
 }
 
 /**
@@ -24,12 +27,14 @@ export function RevealContactCard({
   subjectCode,
   redirectTo,
   heading,
+  signInPrompt = 'Sign in to see the contact number',
 }: RevealContactCardProps) {
   const session = useSession();
   const [phone, setPhone] = useState('');
   const [remaining, setRemaining] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [isRevealing, setIsRevealing] = useState(false);
+  const [isSigningIn, setIsSigningIn] = useState(false);
 
   const handleReveal = async () => {
     setIsRevealing(true);
@@ -86,13 +91,30 @@ export function RevealContactCard({
           {isRevealing ? 'Revealing…' : 'Reveal contact number'}
         </button>
       ) : (
+        // A link, so it still works before the page's script has loaded; once
+        // it has, signing in happens over the page and the number follows.
         <Link
           to={`/auth?redirect=${encodeURIComponent(redirectTo)}`}
-          className="inline-block mt-3 px-5 py-2.5 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors no-underline"
+          onClick={(event) => {
+            event.preventDefault();
+            setIsSigningIn(true);
+          }}
+          className="inline-flex min-h-[44px] items-center mt-3 px-5 py-2.5 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container focus-visible:ring-offset-2"
         >
-          Sign in to see contact details
+          {signInPrompt}
         </Link>
       )}
+
+      <SignInDialog
+        isOpen={isSigningIn}
+        onClose={() => setIsSigningIn(false)}
+        title={signInPrompt}
+        onSignedIn={() => {
+          setIsSigningIn(false);
+          // What they signed in for: the number, without a second click.
+          void handleReveal();
+        }}
+      />
     </div>
   );
 }

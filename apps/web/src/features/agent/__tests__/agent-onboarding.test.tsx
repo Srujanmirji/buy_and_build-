@@ -7,7 +7,7 @@ import { AgentOnboardingPage } from '../routes/AgentOnboardingPage';
 import { AgentSubmittedPage } from '../routes/AgentSubmittedPage';
 import { AgentStatusPage } from '../routes/AgentStatusPage';
 import { clearSession, getSession, setSession } from '../../../shared/stores/session.store';
-import * as otp from '../../auth/otp-auth.api';
+import * as otp from '../../../shared/api/otp-auth.api';
 
 function signIn() {
   setSession({ id: 'user-1', name: 'Asha Rao', isOnboarded: true } as never, 'buyer');

@@ -42,6 +42,21 @@ class JsdomCompatRequest extends UndiciRequest {
 
 globalThis.Request = JsdomCompatRequest as unknown as typeof Request;
 
+/**
+ * jsdom has <dialog> but not its methods. Enough of them for components that
+ * open one: `open` toggles, and closing fires `close` as a browser would.
+ */
+if (typeof HTMLDialogElement.prototype.showModal !== 'function') {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    if (!this.open) return;
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+}
+
 afterEach(() => {
   cleanup();
   // The premium store is module-level and would otherwise carry one test's

@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@buybuild/ui/Button';
-import type { SessionResponse } from '@buybuild/contracts/types';
 import type { SessionRole } from '../../../shared/stores/session.store';
-import { checkOtpAllowance, retryPhoneOtp, sendPhoneOtp, verifyPhoneOtp } from '../otp-auth.api';
 import type { UserProfile } from '../../../shared/types/auth';
-import { OtpInput } from './OtpInput';
+import { toUserProfile, usePhoneOtp } from '../../../shared/hooks/use-phone-otp';
+import { OtpInput } from '../../../shared/components/OtpInput';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 
@@ -25,8 +24,6 @@ interface LoginFormProps {
 }
 
 export type LoginAudience = 'customer' | 'agent';
-
-const RESEND_COOLDOWN_SECONDS = 30;
 
 /** Shown in sequence while the round trip to MSG91 is in flight. */
 const VERIFY_STAGES = ['Checking your code…', 'Confirming with MSG91…', 'Opening your account…'];
@@ -73,40 +70,25 @@ const COPY: Record<
   },
 };
 
-function toUserProfile(session: SessionResponse): UserProfile {
-  return {
-    id: session.user.id,
-    name: session.user.fullName ?? 'Verified Buyer',
-    phone: session.user.phone,
-    email: '',
-    role: session.user.buyerRole ?? 'home_builder',
-    city: '',
-    pincode: '',
-    deliverySpeed: 'standard',
-    interestedCategories: [],
-    whatsappNotifications: false,
-    isOnboarded: session.user.isOnboarded,
-    createdAt: new Date().toISOString(),
-  };
-}
-
-function getErrorMessage(error: unknown): string {
-  return error instanceof Error
-    ? error.message
-    : 'OTP service could not complete the request. Please try again.';
-}
-
 export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormProps) {
   const copy = COPY[audience];
-  const [phone, setPhone] = useState('');
-  const [otpStep, setOtpStep] = useState(false);
-  const [otpCode, setOtpCode] = useState('');
+  const {
+    phone,
+    setPhone,
+    otpStep,
+    otpCode,
+    setOtpCode,
+    isSubmitting,
+    error,
+    cooldown,
+    sendCode,
+    verify,
+    resend,
+    changeNumber,
+  } = usePhoneOtp();
   const [rememberMe, setRememberMe] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [verifyStage, setVerifyStage] = useState(0);
   const [isVerified, setIsVerified] = useState(false);
-  const [error, setError] = useState('');
-  const [cooldown, setCooldown] = useState(0);
 
   // Held so the success frame can be shown before the caller navigates away.
   const pendingSession = useRef<{
@@ -114,12 +96,6 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
     isNew: boolean;
     accountRole: SessionRole;
   } | null>(null);
-
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const id = window.setInterval(() => setCooldown((s) => Math.max(0, s - 1)), 1000);
-    return () => window.clearInterval(id);
-  }, [cooldown]);
 
   // Cycles the reassurance copy while the request is in flight. Cleared on
   // unmount so a fast response cannot advance a stage after the fact.
@@ -133,49 +109,20 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
     return () => window.clearInterval(id);
   }, [isSubmitting, otpStep]);
 
-  const handleSendOtp = async (e: React.FormEvent) => {
+  const handleSendOtp = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanPhone = phone.replace(/\D/g, '');
-    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
-      setError('Please enter a valid 10-digit mobile number');
-      return;
-    }
-    setError('');
-    setIsSubmitting(true);
-    try {
-      // Ask before sending. Three codes per number per hour, counted server-side.
-      await checkOtpAllowance(cleanPhone);
-      await sendPhoneOtp(cleanPhone);
-      setPhone(cleanPhone);
-      setOtpStep(true);
-      setCooldown(RESEND_COOLDOWN_SECONDS);
-    } catch (error) {
-      setError(getErrorMessage(error));
-    } finally {
-      setIsSubmitting(false);
-    }
+    void sendCode();
   };
 
   const submitOtp = async (code: string) => {
-    if (!/^\d{6}$/.test(code)) {
-      setError('Please enter the 6-digit OTP sent to your phone');
-      return;
-    }
-    setError('');
-    setIsSubmitting(true);
-    try {
-      const session = await verifyPhoneOtp(code, rememberMe);
-      pendingSession.current = {
-        user: toUserProfile(session),
-        isNew: session.onboardingRequired,
-        accountRole: session.user.role,
-      };
-      setIsVerified(true);
-    } catch (error) {
-      setError(getErrorMessage(error));
-      setOtpCode('');
-      setIsSubmitting(false);
-    }
+    const session = await verify(code, rememberMe);
+    if (!session) return;
+    pendingSession.current = {
+      user: toUserProfile(session),
+      isNew: session.onboardingRequired,
+      accountRole: session.user.role,
+    };
+    setIsVerified(true);
   };
 
   // Success frame, then hand off. Kept short: this is confirmation, not a show.
@@ -188,21 +135,7 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
     return () => window.clearTimeout(id);
   }, [isVerified, onLoginSuccess]);
 
-  const handleResendOtp = async () => {
-    if (cooldown > 0) return;
-    setError('');
-    setIsSubmitting(true);
-    try {
-      // A resend is another code, so it counts the same as the first.
-      await checkOtpAllowance(phone);
-      await retryPhoneOtp();
-      setCooldown(RESEND_COOLDOWN_SECONDS);
-    } catch (error) {
-      setError(getErrorMessage(error));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+  const handleResendOtp = () => void resend();
 
   return (
     <div className="grid lg:grid-cols-[1.05fr_1fr] rounded-3xl overflow-hidden shadow-card-hover border border-outline-variant bg-surface-container-lowest max-w-4xl mx-auto">
@@ -280,11 +213,7 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
                     <strong className="text-on-surface font-bold">+91 {phone}</strong>.{' '}
                     <button
                       type="button"
-                      onClick={() => {
-                        setOtpStep(false);
-                        setOtpCode('');
-                        setError('');
-                      }}
+                      onClick={changeNumber}
                       className="font-bold text-primary underline underline-offset-2 hover:text-on-surface cursor-pointer bg-transparent border-none p-0"
                     >
                       Change
@@ -326,7 +255,7 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
                       autoComplete="tel-national"
                       placeholder="98450 12345"
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                      onChange={(e) => setPhone(e.target.value)}
                       required
                       maxLength={10}
                       className="flex-1 min-w-0 px-4 py-3.5 bg-transparent text-lg font-bold tracking-wide text-on-surface outline-none placeholder:text-on-surface-variant/50 placeholder:font-medium"
