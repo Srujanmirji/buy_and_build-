@@ -1496,6 +1496,25 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/WithdrawalNotAllowed'
+  /v1/contact-reveals/received:
+    get:
+      operationId: getReceivedContactReveals
+      summary: Who asked for the signed-in owner's number, newest first
+      description: >-
+        The other half of a reveal. Each buyer agreed, before revealing, that
+        the owner would see their name and number. Reveals made before buyers
+        were told are not listed, and neither is an owner opening their own
+        listing.
+      tags: [reveals]
+      responses:
+        '200':
+          description: The most recent 50
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceivedContactReveals'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/premium:
     get:
       operationId: getPremium
@@ -5018,6 +5037,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ContactRevealEntry'
+    ReceivedContactReveals:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceivedContactReveal'
+    ReceivedContactReveal:
+      type: object
+      required: [id, subjectType, subjectCode, subjectName, buyerName, buyerPhone, revealedAt]
+      properties:
+        id: { type: string, format: uuid }
+        subjectType: { type: string, enum: [listing, provider] }
+        subjectCode: { type: string }
+        subjectName: { type: string, description: The listing or business as it was named when revealed. }
+        buyerName: { type: string, nullable: true, description: Null when the buyer has not given one. }
+        buyerPhone: { type: string }
+        revealedAt: { type: string, format: date-time }
     PremiumPriceNotice:
       type: object
       required: [previousPricePaise, pricePaise, changedAt]

@@ -201,6 +201,7 @@ the method names are the anchor.
 | `listing_rejected` | `setModerationResult` | `posted_by_user_id` | Listing not approved | The moderator's reason — the form requires it to be customer-safe | `/sell/listed`, where the app shows the note in full | — |
 | `listing_paused` | `listing-reports.repository` `report`, when the third different person reports it | `posted_by_user_id` | Listing paused for a check | *Listing title*, and that it is hidden from search. Never who reported it or why — the reporter is often a neighbour or tenant | `/sell/listed` | — |
 | `listing_restored` | `listing-reports.repository` `resolve`, when an admin dismisses the reports on a hidden listing | `posted_by_user_id` | Your listing is live again | *Listing title* | `/properties/PROP-…` | — |
+| `contact_revealed` | `reveals.repository` `spend`, only when a new reveal is recorded and the revealer is not the owner | listing's or provider's `posted_by_user_id` | Someone asked for your number | A buyer saw your number on *listing title*. **Never the buyer's name or number** — both are on `/account`, behind sign-in | `/account` | `reveal:TYPE:CODE:BUYER_ID` |
 
 Notes that matter:
 

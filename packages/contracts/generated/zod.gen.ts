@@ -956,6 +956,22 @@ export const zContactRevealSummary = z.object({
     items: z.array(zContactRevealEntry)
 });
 
+export const zReceivedContactReveal = z.object({
+    id: z.uuid(),
+    subjectType: z.enum(['listing', 'provider']),
+    subjectCode: z.string(),
+    subjectName: z.string().register(z.globalRegistry, {
+        description: 'The listing or business as it was named when revealed.'
+    }),
+    buyerName: z.string().nullable(),
+    buyerPhone: z.string(),
+    revealedAt: z.iso.datetime()
+});
+
+export const zReceivedContactReveals = z.object({
+    items: z.array(zReceivedContactReveal)
+});
+
 export const zPremiumPriceNotice = z.object({
     previousPricePaise: z.int(),
     pricePaise: z.int(),
@@ -1981,6 +1997,11 @@ export const zRevealContactBody = z.object({
  * The contact number
  */
 export const zRevealContactResponse = zRevealedContact;
+
+/**
+ * The most recent 50
+ */
+export const zGetReceivedContactRevealsResponse = zReceivedContactReveals;
 
 /**
  * What this visitor may see about membership

@@ -123,6 +123,7 @@ export function ProviderDetailPage() {
           redirectTo={`/services/${provider.listingCode}#contact`}
           heading="Contact this provider"
           signInPrompt="Sign in to see this provider's number"
+          sharesWith="business"
         />
       </div>
     </div>

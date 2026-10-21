@@ -1,0 +1,95 @@
+import { describe, expect, test, vi, afterEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { ReceivedReveals } from '../components/ReceivedReveals';
+import { RevealContactCard } from '../../../shared/components/RevealContactCard';
+import * as reveals from '../../../shared/api/reveals.api';
+
+/**
+ * The owner's half of a reveal: who asked, with a number to call back — and
+ * the buyer told, before revealing, that this is what happens.
+ */
+function renderLeads() {
+  render(
+    <MemoryRouter>
+      <ReceivedReveals />
+    </MemoryRouter>,
+  );
+}
+
+describe('who asked for your number', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  test('lists each buyer with a number to call and the listing they asked about', async () => {
+    vi.spyOn(reveals, 'fetchReceivedReveals').mockResolvedValue([
+      {
+        id: '1',
+        subjectType: 'listing',
+        subjectCode: 'PROP-2026-000001',
+        subjectName: '2 BHK near Vidyanagar',
+        buyerName: 'Ravi',
+        buyerPhone: '+919845012345',
+        revealedAt: '2026-10-20T10:00:00.000Z',
+      },
+      {
+        id: '2',
+        subjectType: 'provider',
+        subjectCode: 'SRV-2026-000002',
+        subjectName: 'Sharma Plumbing',
+        buyerName: null,
+        buyerPhone: '+919845099999',
+        revealedAt: '2026-10-19T10:00:00.000Z',
+      },
+    ]);
+    renderLeads();
+
+    expect(await screen.findByText('Ravi')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '+91 98450 12345' })).toHaveAttribute(
+      'href',
+      'tel:+919845012345',
+    );
+    expect(screen.getByRole('link', { name: '2 BHK near Vidyanagar' })).toHaveAttribute(
+      'href',
+      '/properties/PROP-2026-000001',
+    );
+    expect(screen.getByText('A buyer')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sharma Plumbing' })).toHaveAttribute(
+      'href',
+      '/services/SRV-2026-000002',
+    );
+  });
+
+  test('nobody yet says what will appear, rather than nothing', async () => {
+    vi.spyOn(reveals, 'fetchReceivedReveals').mockResolvedValue([]);
+    renderLeads();
+
+    expect(await screen.findByText(/Nobody yet/)).toBeInTheDocument();
+  });
+
+  test('a failed load says so', async () => {
+    vi.spyOn(reveals, 'fetchReceivedReveals').mockRejectedValue(new Error('Server down'));
+    renderLeads();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server down');
+  });
+});
+
+describe('the buyer is told before revealing', () => {
+  test('the contact card says their name and number go to whoever posted it', () => {
+    render(
+      <MemoryRouter>
+        <RevealContactCard
+          subjectType="listing"
+          subjectCode="PROP-2026-000001"
+          redirectTo="/properties/PROP-2026-000001#contact"
+          heading="Contact the seller"
+          sharesWith="agent"
+        />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByText('Revealing shares your name and number with the agent, so they can call you back.'),
+    ).toBeInTheDocument();
+  });
+});

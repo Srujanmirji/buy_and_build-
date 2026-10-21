@@ -1,5 +1,13 @@
-import { zContactRevealSummary, zRevealedContact } from '@buybuild/contracts/schemas';
-import type { ContactRevealSummary, RevealedContact } from '@buybuild/contracts/types';
+import {
+  zContactRevealSummary,
+  zReceivedContactReveals,
+  zRevealedContact,
+} from '@buybuild/contracts/schemas';
+import type {
+  ContactRevealSummary,
+  ReceivedContactReveals,
+  RevealedContact,
+} from '@buybuild/contracts/types';
 import { apiRequest, parsedWith } from '@/lib/api';
 import type { SubjectType } from './contactState';
 
@@ -21,5 +29,12 @@ export function revealContact(subjectType: SubjectType, subjectCode: string): Pr
     method: 'POST',
     body: { subjectType, subjectCode },
     fallbackError: 'Could not show that number.',
+  });
+}
+
+/** Who asked for this account's number, with theirs: they agreed to share it. */
+export function fetchReceivedReveals(): Promise<ReceivedContactReveals> {
+  return apiRequest('/v1/contact-reveals/received', parsedWith(zReceivedContactReveals), {
+    fallbackError: 'Could not load who asked for your number.',
   });
 }

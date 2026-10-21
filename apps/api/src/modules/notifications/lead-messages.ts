@@ -1,0 +1,27 @@
+import type { NotificationInput } from './notifications.service.js';
+
+/*
+ * What an owner is told when somebody asks for their number. Matches the table
+ * in docs/architecture/notifications.md.
+ *
+ * Not who asked: a lock screen is not the place for a stranger's name, and the
+ * number would be blanked by `prepare` anyway. Both are on the account page,
+ * behind sign-in.
+ */
+export function contactRevealed(reveal: {
+  ownerUserId: string;
+  buyerUserId: string;
+  subjectType: 'listing' | 'provider';
+  subjectCode: string;
+  subjectName: string;
+}): NotificationInput {
+  return {
+    userId: reveal.ownerUserId,
+    kind: 'contact_revealed',
+    title: 'Someone asked for your number',
+    body: `A buyer saw your number on ${reveal.subjectName}. Their name and number are on your account page.`,
+    link: '/account',
+    // One person, one subject: the reveal itself is recorded once per pair.
+    dedupeKey: `reveal:${reveal.subjectType}:${reveal.subjectCode}:${reveal.buyerUserId}`,
+  };
+}

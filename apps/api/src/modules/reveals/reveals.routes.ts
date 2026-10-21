@@ -24,6 +24,13 @@ export function createRevealsRouter(service: RevealsService, identity: Identity)
     });
   });
 
+  /** The owner's side: who asked for their number, and theirs in return. */
+  router.get('/received', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response.status(200).json({ items: await service.received(user.id) });
+  });
+
   router.post('/', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
     const body = (request.body ?? {}) as Record<string, unknown>;

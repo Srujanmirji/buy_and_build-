@@ -130,6 +130,12 @@ export function ContactPanel({ subjectType, subjectCode, who }: ContactPanelProp
               ? 'You have revealed this before, so it is free.'
               : `Uses 1 of your ${state.quota} free reveals this month · ${state.remaining} left.`}
           </Text>
+          {/* Said before the tap: this is what the buyer agrees to. */}
+          {state.isFree ? null : (
+            <Text style={styles.body}>
+              Revealing shares your name and number with {who}, so they can call you back.
+            </Text>
+          )}
         </>
       ) : null}
 
