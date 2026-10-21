@@ -1931,7 +1931,10 @@ export const zSearchProvidersQuery = z.object({
         'experience',
         'recent'
     ]).optional().default('rating'),
-    limit: z.int().gte(1).lte(60).optional().default(24)
+    limit: z.int().gte(1).lte(60).optional().default(24),
+    offset: z.int().gte(0).lte(10000).register(z.globalRegistry, {
+        description: 'Businesses to skip, for the next page: send the number already shown. Results keep the same order between pages.'
+    }).optional().default(0)
 });
 
 /**

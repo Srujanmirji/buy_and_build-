@@ -24,7 +24,17 @@ import { useProviders } from '@/features/trades/useProviders';
  */
 export default function Services() {
   const [trade, setTrade] = useState<Trade | null>(null);
-  const { data, error, isPending, refetch, isRefetching } = useProviders(trade);
+  const {
+    data,
+    error,
+    isPending,
+    refetch,
+    isRefetching,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = useProviders(trade);
   const chips: readonly { id: Trade | null; label: string }[] = [
     { id: null, label: 'All' },
     ...TRADES.map((option) => ({ id: option.id, label: option.plural })),
@@ -65,7 +75,7 @@ export default function Services() {
           {data && data.total > 0 ? (
             <Text style={styles.muted}>
               {data.items.length < data.total
-                ? `Showing ${data.items.length} of ${data.total} businesses. Pick a trade to narrow it.`
+                ? `Showing ${data.items.length} of ${data.total} businesses`
                 : `${data.total} ${data.total === 1 ? 'business' : 'businesses'}`}
             </Text>
           ) : null}
@@ -93,6 +103,30 @@ export default function Services() {
         )
       }
       renderItem={({ item }) => <ProviderCard provider={item} />}
+      ListFooterComponent={
+        // A button, not load-on-scroll: the count above says how many are
+        // left, and the person decides whether to see them.
+        hasNextPage ? (
+          <View style={styles.footer}>
+            {isFetchNextPageError ? (
+              <Text style={styles.errorText}>Could not load more. Try again.</Text>
+            ) : null}
+            <Pressable
+              onPress={() => void fetchNextPage()}
+              disabled={isFetchingNextPage}
+              style={styles.loadMore}
+              accessibilityRole="button"
+              accessibilityState={{ busy: isFetchingNextPage }}
+            >
+              {isFetchingNextPage ? (
+                <ActivityIndicator />
+              ) : (
+                <Text style={styles.loadMoreText}>Load more</Text>
+              )}
+            </Pressable>
+          </View>
+        ) : null
+      }
     />
   );
 }
@@ -172,4 +206,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#0f172a',
   },
   retryText: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  footer: { gap: 8, alignItems: 'center', marginTop: 8 },
+  loadMore: {
+    minHeight: 44,
+    minWidth: 160,
+    paddingHorizontal: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#0f172a',
+    backgroundColor: '#fff',
+  },
+  loadMoreText: { color: '#0f172a', fontWeight: '800', fontSize: 13 },
 });

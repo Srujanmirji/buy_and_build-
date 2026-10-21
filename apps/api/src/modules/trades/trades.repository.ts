@@ -7,6 +7,8 @@ export interface ProviderSearch {
   category?: (typeof providers.category.enumValues)[number];
   city?: string;
   limit?: number;
+  /** Rows to skip, for the next page. */
+  offset?: number;
   q?: string;
   sort?: 'rating' | 'experience' | 'recent';
 }
@@ -94,8 +96,11 @@ export class TradesRepository {
         .select(SELECT_PUBLIC)
         .from(providers)
         .where(where)
-        .orderBy(orderBy)
-        .limit(Math.min(filters.limit ?? 24, 60)),
+        // The id breaks ties. Without it, two businesses on the same rating can
+        // swap places between requests, and paging repeats one and skips the other.
+        .orderBy(orderBy, asc(providers.id))
+        .limit(Math.min(filters.limit ?? 24, 60))
+        .offset(filters.offset ?? 0),
       this.database.select({ value: count() }).from(providers).where(where),
     ]);
 

@@ -2755,6 +2755,10 @@ export type SearchProvidersData = {
         q?: string;
         sort?: 'rating' | 'experience' | 'recent';
         limit?: number;
+        /**
+         * Businesses to skip, for the next page: send the number already shown. Results keep the same order between pages.
+         */
+        offset?: number;
     };
     url: '/v1/providers/search';
 };
