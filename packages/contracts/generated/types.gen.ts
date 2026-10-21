@@ -2381,7 +2381,10 @@ export type SearchListingsData = {
     query?: {
         city?: string;
         purpose?: 'sale' | 'rent';
-        propertyType?: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural';
+        /**
+         * Comma-separated, any of which may match, e.g. `commercial_office,commercial_shop,warehouse`. Values are apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial and agricultural; unknown ones are ignored.
+         */
+        propertyType?: string;
         /**
          * Free text over the title and locality. Commas separate up to three places, any of which may match; a fourth is ignored.
          */

@@ -140,6 +140,20 @@ test('a 1 RK is a listing with no bedroom, and a blank count is not one', async 
   assert.deepEqual(await titles({ bedrooms: [0, 1] }), ['one', 'rk']);
 });
 
+test('several property types match any of them — a shop is commercial too', async () => {
+  const { post, titles } = await setup();
+  await post({ title: 'office', propertyType: 'commercial_office' });
+  await post({ title: 'shop', propertyType: 'commercial_shop' });
+  await post({ title: 'warehouse', propertyType: 'warehouse' });
+  await post({ title: 'flat' });
+
+  assert.deepEqual(
+    await titles({ propertyType: ['commercial_office', 'commercial_shop', 'warehouse'] }),
+    ['office', 'shop', 'warehouse'],
+  );
+  assert.deepEqual(await titles({ propertyType: ['apartment'] }), ['flat']);
+});
+
 test('parking: room for both vehicles matches either kind', async () => {
   const { post, titles } = await setup();
   await post({ title: 'bike', parking: 'two_wheeler' });

@@ -61,10 +61,10 @@ describe('the search read from a URL', () => {
 
     expect(
       listingQueryFromParams(new URLSearchParams('tab=plots'), 'Hubballi', now).propertyType,
-    ).toBe('plot');
+    ).toBe('plot,agricultural');
     expect(
       listingQueryFromParams(new URLSearchParams('tab=commercial'), 'Hubballi', now).propertyType,
-    ).toBe('commercial_office');
+    ).toBe('commercial_office,commercial_shop,warehouse,industrial');
   });
 
   it('falls back rather than failing on a tab somebody typed into the URL', () => {
