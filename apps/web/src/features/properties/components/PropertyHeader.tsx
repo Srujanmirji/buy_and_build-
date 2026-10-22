@@ -197,7 +197,7 @@ export function PropertyHeader() {
           </button>
         </form>
         <div className="property-header-actions">
-          <Link className="property-post-link" to="/seller">
+          <Link className="property-post-link" to="/properties/post">
             Post Property <span>Free</span>
           </Link>
           <button
@@ -291,7 +291,7 @@ export function PropertyHeader() {
               </details>
             );
           })}
-          <Link to="/seller" onClick={closeMenus}>
+          <Link to="/properties/post" onClick={closeMenus}>
             Post Property
           </Link>
           <Link to={session ? '/account' : '/auth'} onClick={closeMenus}>

@@ -1834,3 +1834,456 @@
     display: none;
   }
 }
+
+/* ── Post your property ─────────────────────────────────────────────────
+   One centred card, three steps. Built from the section's own tokens: the
+   same controls as search, the same action colour, nothing new to learn. */
+.property-post {
+  max-width: 760px;
+  padding-block: 32px 64px;
+}
+.property-post-header {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.property-post-eyebrow {
+  font-size: var(--property-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--property-action);
+}
+.property-post-steps {
+  display: flex;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--property-text-xs);
+  color: var(--property-muted);
+}
+.property-post-steps li {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding-top: 10px;
+  border-top: 3px solid var(--property-border);
+}
+.property-post-steps li[aria-current='step'] {
+  color: var(--property-ink);
+  font-weight: 600;
+  border-top-color: var(--property-action);
+}
+.property-post-steps li[data-done='true'] {
+  border-top-color: var(--property-green);
+}
+.property-post-steps li span {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--property-mist);
+  border: 1px solid var(--property-border);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+/* On a phone only the current step's name fits; the bar still shows all three. */
+@media (max-width: 639px) {
+  .property-post-steps li:not([aria-current='step']) {
+    font-size: 0;
+  }
+  .property-post-steps li:not([aria-current='step']) span {
+    font-size: var(--property-text-xs);
+  }
+}
+.property-post-card {
+  display: grid;
+  gap: 24px;
+  padding: 20px 16px;
+  background: var(--property-white);
+  border: 1px solid var(--property-border);
+  border-radius: var(--property-panel-radius);
+  box-shadow: var(--property-shadow);
+}
+.property-post-card h1 {
+  display: grid;
+  gap: 4px;
+  font-size: var(--property-text-xl);
+  line-height: 1.25;
+}
+.property-post-card h1:focus {
+  outline: none;
+}
+.property-post-step-count {
+  font-size: var(--property-text-xs);
+  font-weight: 500;
+  color: var(--property-muted);
+}
+.property-post-field,
+.property-post-choices {
+  display: grid;
+  gap: 6px;
+  /* Side by side, a field with a hint is taller; the one beside it must not stretch to match. */
+  align-content: start;
+  min-width: 0;
+}
+.property-post-field > label,
+.property-post-label,
+.property-post-choices legend {
+  font-size: var(--property-text-sm);
+  font-weight: 600;
+}
+.property-post-choices {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.property-post-choices legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+.property-post-optional {
+  font-weight: 400;
+  color: var(--property-muted);
+}
+.property-post-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 12px;
+  min-height: 48px;
+  background: var(--property-mist);
+  border: 1px solid var(--property-control-border);
+  border-radius: 6px;
+}
+.property-post-input:focus-within {
+  border-color: var(--property-action);
+  box-shadow: 0 0 0 3px var(--property-orange-pale);
+}
+.property-post-input[data-invalid='true'] {
+  border-color: var(--property-action);
+}
+.property-post-input > span {
+  font-weight: 600;
+  color: var(--property-muted);
+}
+.property-post-input input {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  font-size: var(--property-text-base);
+}
+.property-post-input input:focus-visible {
+  outline: none;
+}
+.property-post-field textarea {
+  min-height: 112px;
+  padding: 12px;
+  font: inherit;
+  font-size: var(--property-text-base);
+  color: var(--property-ink);
+  background: var(--property-mist);
+  border: 1px solid var(--property-control-border);
+  border-radius: 6px;
+  resize: vertical;
+}
+.property-post-hint {
+  font-size: var(--property-text-xs);
+  color: var(--property-muted);
+}
+.property-post-error {
+  font-size: var(--property-text-xs);
+  font-weight: 600;
+  color: var(--property-action);
+}
+.property-post-submit-error {
+  font-size: var(--property-text-sm);
+}
+.property-post-row {
+  display: grid;
+  gap: 24px;
+}
+@media (min-width: 640px) {
+  .property-post-card {
+    padding: 32px;
+  }
+  .property-post-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+}
+
+/* Choices: radio buttons, drawn as chips. The input stays in the tab order. */
+.property-post-choices > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.property-post-choices label {
+  position: relative;
+}
+.property-post-choices input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.property-post-choices label span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 16px;
+  border: 1px solid var(--property-control-border);
+  border-radius: 999px;
+  background: var(--property-white);
+  font-weight: 500;
+}
+.property-post-choices label:hover span {
+  background: var(--property-orange-pale);
+}
+.property-post-choices input:checked + span {
+  background: var(--property-ink);
+  border-color: var(--property-ink);
+  color: var(--property-white);
+}
+.property-post-choices input:focus-visible + span {
+  outline: 2px solid var(--property-action);
+  outline-offset: 3px;
+}
+.property-post-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.property-post-actions > * {
+  flex: 1 1 160px;
+}
+.property-post-actions button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.property-post-aside {
+  margin-top: 16px;
+  text-align: center;
+  font-size: var(--property-text-sm);
+  color: var(--property-muted);
+}
+.property-post-aside a,
+.property-post-check a {
+  color: var(--property-action);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.property-post-textlink {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--property-action);
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.property-post-check {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: var(--property-text-sm);
+  font-weight: 400;
+}
+.property-post-check input {
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+
+/* Photos */
+.property-post-photos-layout {
+  display: grid;
+  gap: 24px;
+}
+.property-post-photos-form {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+.property-post-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+.property-post-upload {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 72px;
+  border: 1px dashed var(--property-control-border);
+  border-radius: var(--property-card-radius);
+  background: var(--property-mist);
+  font-weight: 600;
+  cursor: pointer;
+}
+.property-post-upload:hover {
+  background: var(--property-orange-pale);
+}
+.property-post-file:focus-visible + .property-post-upload {
+  outline: 2px solid var(--property-action);
+  outline-offset: 3px;
+}
+.property-post-thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+.property-post-thumbs li {
+  position: relative;
+  display: grid;
+  gap: 6px;
+}
+.property-post-thumbs img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--property-card-radius);
+  background: var(--property-mist);
+}
+.property-post-cover {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--property-ink);
+  color: var(--property-white);
+  font-size: var(--property-text-xs);
+  font-weight: 600;
+}
+.property-post-thumbs li div {
+  display: flex;
+  gap: 4px;
+}
+.property-post-thumbs button {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid var(--property-border);
+  border-radius: 6px;
+  background: var(--property-white);
+  font-size: var(--property-text-xs);
+  font-weight: 600;
+}
+.property-post-thumbs button:hover {
+  background: var(--property-orange-pale);
+}
+
+/* The preview: the one bold thing here — the card, as buyers will see it. */
+.property-post-preview {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.property-post-preview-label {
+  font-size: var(--property-text-xs);
+  font-weight: 600;
+  color: var(--property-muted);
+}
+.property-post-preview-card {
+  overflow: hidden;
+  border: 1px solid var(--property-border);
+  border-radius: var(--property-card-radius);
+  background: var(--property-white);
+  box-shadow: var(--property-shadow);
+}
+.property-post-preview-image {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  background: var(--property-mist);
+  color: var(--property-muted);
+  font-size: var(--property-text-xs);
+}
+.property-post-preview-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.property-post-preview-body {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+}
+.property-post-preview-body strong {
+  font-size: var(--property-text-lg);
+}
+.property-post-preview-body small {
+  color: var(--property-muted);
+}
+@media (min-width: 900px) {
+  .property-post:has(.property-post-photos-layout) {
+    max-width: 1040px;
+  }
+  .property-post-photos-layout {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 32px;
+  }
+  .property-post-preview {
+    position: sticky;
+    top: 100px;
+  }
+}
+
+/* Done */
+.property-post-done {
+  display: grid;
+  gap: 16px;
+  padding: 32px 16px;
+  background: var(--property-white);
+  border: 1px solid var(--property-border);
+  border-top: 4px solid var(--property-green);
+  border-radius: var(--property-panel-radius);
+}
+.property-post-done h2 {
+  font-size: var(--property-text-xl);
+  color: var(--property-green);
+}
+.property-post-done h2:focus {
+  outline: none;
+}
+.property-post-warning {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  border-radius: var(--property-card-radius);
+  background: var(--property-orange-pale);
+  font-weight: 600;
+}
+@media (min-width: 640px) {
+  .property-post-done {
+    padding: 40px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .property-post-choices label span,
+  .property-post-input {
+    transition:
+      background-color 150ms,
+      border-color 150ms,
+      box-shadow 150ms;
+  }
+}
+/* The sign-in pop-up rings the whole field already; one ring, not two. */
+.property-marketplace #sign-in-dialog-phone:focus-visible {
+  outline: none;
+}

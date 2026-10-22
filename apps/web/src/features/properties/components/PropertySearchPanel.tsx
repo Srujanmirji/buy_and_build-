@@ -94,7 +94,7 @@ export function PropertySearchPanel({ city }: { city: string }) {
               {label}
             </button>
           ))}
-          <a className="property-search-post" href="/seller">
+          <a className="property-search-post" href="/properties/post">
             Post Property <span>Free</span>
           </a>
         </div>

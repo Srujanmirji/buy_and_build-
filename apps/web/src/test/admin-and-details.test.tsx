@@ -4,6 +4,7 @@ import { RouterProvider, createMemoryRouter } from 'react-router';
 import { appRoutes } from './appRouter';
 import { signInAsAdmin } from './sessionTestUtils';
 import {
+  fetchAdminOverview,
   fetchAuditLog,
   fetchDeliveryAreas,
   fetchAgentApplications,
@@ -87,7 +88,7 @@ const LIVE_LISTING = {
 };
 
 describe('Task 06 — Admin Portal & Detail Experiences', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     // Call counts leak between tests otherwise, so an assertion about what
     // was called can pass on a neighbour's call.
     vi.clearAllMocks();
@@ -96,6 +97,23 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     vi.mocked(fetchAuditLog).mockResolvedValue([]);
     vi.mocked(fetchSellerApplications).mockResolvedValue([]);
     vi.mocked(fetchAgentApplications).mockResolvedValue([]);
+    // The review queue loads each listing's documents.
+    const listingsApi = await import('../shared/api/listings.api');
+    vi.mocked(listingsApi.fetchListingDocumentsForReview).mockResolvedValue([]);
+    vi.mocked(listingsApi.fetchMyListingDocuments).mockResolvedValue([]);
+    // Every /admin render loads the overview. Tests that do not care about its
+    // figures used to inherit them from whichever test ran before.
+    vi.mocked(fetchAdminOverview).mockResolvedValue({
+      userCount: 0,
+      publishedListings: 0,
+      awaitingReview: 0,
+      providerCount: 0,
+      orderCount: 0,
+      revenuePaise: 0,
+      agentCount: 0,
+      outstandingCommissionPoints: 0,
+      pendingKycCount: 0,
+    });
     localStorage.clear();
     // /admin is behind RequireAuth role="admin"; without a session the guard
     // correctly redirects and none of these assertions can run.

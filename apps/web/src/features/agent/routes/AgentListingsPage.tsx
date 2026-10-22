@@ -4,7 +4,7 @@ import type { Listing } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { AgentWorkspaceShell } from '../components/layout/AgentWorkspaceShell';
 import { fetchMyListings } from '../../../shared/api/listings.api';
-import { ListingEditor } from '../components/ListingEditor';
+import { ListingEditor } from '../../../shared/components/ListingEditor';
 import { formatINR } from '@buybuild/utils/formatters';
 
 /**

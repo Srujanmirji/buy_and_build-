@@ -525,7 +525,7 @@ export function PropertiesMegaMenu({
                 <li>
                   <button
                     type="button"
-                    onClick={() => handleItemClick('/seller')}
+                    onClick={() => handleItemClick('/properties/post')}
                     className="text-slate-600 hover:text-amber-600 hover:translate-x-0.5 transition-all text-left w-full font-bold cursor-pointer"
                   >
                     Post Property for Free
@@ -534,10 +534,10 @@ export function PropertiesMegaMenu({
                 <li>
                   <button
                     type="button"
-                    onClick={() => handleItemClick('/seller')}
+                    onClick={() => handleItemClick('/account#your-listings')}
                     className="text-slate-600 hover:text-amber-600 hover:translate-x-0.5 transition-all text-left w-full cursor-pointer"
                   >
-                    Seller Dashboard
+                    Your listings
                   </button>
                 </li>
                 <li>

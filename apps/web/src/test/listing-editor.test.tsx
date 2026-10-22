@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { Listing, PublicListing } from '@buybuild/contracts/types';
-import { ListingEditor } from '../features/agent/components/ListingEditor';
+import { ListingEditor } from '../shared/components/ListingEditor';
 import { PublicListingDetail } from '../features/properties/components/PublicListingDetail';
 
 /**

@@ -47,7 +47,20 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
 
     expect(screen.getByTestId('step-selling-type')).toBeInTheDocument();
     expect(screen.getByText('Requires Business Verification')).toBeInTheDocument();
-    expect(screen.getByText('Standard ID Verification')).toBeInTheDocument();
+    expect(screen.getByText('License Verification Required')).toBeInTheDocument();
+    // Properties are posted from the property section, not applied for here.
+    expect(screen.queryByLabelText(/Select Properties/i)).not.toBeInTheDocument();
+  });
+
+  test('the landing page sends people listing a property to Post Property', () => {
+    render(
+      <MemoryRouter initialEntries={['/seller']}>
+        <SellerPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('link', { name: 'Post a property' })).toHaveAttribute('href', '/properties/post');
+    expect(screen.queryByLabelText(/Select List Properties/i)).not.toBeInTheDocument();
   });
 
   test('4 & 5. Selecting Materials enables Business & Bank steps; Property/Service-only skips them', () => {

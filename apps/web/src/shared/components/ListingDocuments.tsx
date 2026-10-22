@@ -4,7 +4,7 @@ import {
   fetchMyListingDocuments,
   listingDocumentUrl,
   uploadListingDocument,
-} from '../../../shared/api/listings.api';
+} from '../api/listings.api';
 
 /**
  * Proof of ownership, uploaded by the person selling.

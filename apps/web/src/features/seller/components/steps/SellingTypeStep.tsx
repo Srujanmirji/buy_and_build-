@@ -5,7 +5,6 @@ import { Button } from '@buybuild/ui/Button';
 import type {
   SellerSellingTypeForm,
   SellingType,
-  PropertySubRole,
   ServiceSubRole,
   MaterialSubRole,
 } from '../../types';
@@ -103,40 +102,6 @@ export function SellingTypeStep({
 
         <Card
           interactive
-          onClick={() => toggleType('properties')}
-          className={`p-5 cursor-pointer border-2 transition-all flex flex-col justify-between ${
-            formData.selectedTypes.includes('properties')
-              ? 'border-amber-500 bg-amber-50/40 shadow-sm'
-              : 'border-slate-200 bg-white hover:border-slate-300'
-          }`}
-        >
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <MarketplaceIcon name="building" className="h-7 w-7 text-amber-600" />
-              <input
-                type="checkbox"
-                checked={formData.selectedTypes.includes('properties')}
-                onChange={() => {}}
-                className="w-4 h-4 accent-amber-500 rounded cursor-pointer"
-                aria-label="Select Properties"
-              />
-            </div>
-            <div>
-              <h3 className="font-heading font-bold text-base text-slate-900">Properties</h3>
-              <p className="text-xs text-slate-500 mt-1 font-medium leading-relaxed">
-                Residential plots, apartments, villas, commercial spaces, and industrial land.
-              </p>
-            </div>
-          </div>
-          <div className="pt-3 border-t border-slate-100 mt-4">
-            <Badge variant="neutral" className="bg-slate-100 text-slate-800 text-[10px] font-bold">
-              Standard ID Verification
-            </Badge>
-          </div>
-        </Card>
-
-        <Card
-          interactive
           onClick={() => toggleType('services')}
           className={`p-5 cursor-pointer border-2 transition-all flex flex-col justify-between ${
             formData.selectedTypes.includes('services')
@@ -173,54 +138,6 @@ export function SellingTypeStep({
       </div>
 
       <div className="space-y-6 pt-4 border-t border-slate-200">
-        {formData.selectedTypes.includes('properties') && (
-          <div className="space-y-2">
-            <label className="block text-xs font-bold text-slate-800">
-              Property Lister Profile Type
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {(['Owner', 'Agent', 'Developer', 'Builder'] as PropertySubRole[]).map((role) => (
-                <button
-                  key={role}
-                  type="button"
-                  onClick={() => setFormData({ ...formData, propertySubRole: role })}
-                  className={`p-2.5 rounded-lg border text-xs font-bold transition-colors ${
-                    formData.propertySubRole === role
-                      ? 'bg-amber-500 text-brand-ink font-black border-amber-500 shadow-sm'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-                  }`}
-                >
-                  {role}
-                </button>
-              ))}
-            </div>
-
-            {formData.propertySubRole === 'Agent' && (
-              <div className="mt-3 p-4 bg-emerald-50 border border-emerald-300 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-                <div className="space-y-0.5">
-                  <span className="font-bold text-slate-900 block">
-                    <MarketplaceIcon
-                      name="building"
-                      className="mr-1 inline h-4 w-4 align-text-bottom"
-                    />
-                    Real Estate Agent / Broker Verification Track
-                  </span>
-                  <p className="text-slate-600 font-medium">
-                    Real Estate Agents receive dedicated identity verification, agent badges, and a
-                    custom public profile.
-                  </p>
-                </div>
-                <a
-                  href="/agent"
-                  className="bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs px-4 py-2 rounded-lg shrink-0 shadow-sm transition-colors text-center"
-                >
-                  Launch Agent Onboarding →
-                </a>
-              </div>
-            )}
-          </div>
-        )}
-
         {formData.selectedTypes.includes('services') && (
           <div className="space-y-2">
             <label className="block text-xs font-bold text-slate-800">
