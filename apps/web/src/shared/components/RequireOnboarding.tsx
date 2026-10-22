@@ -34,7 +34,12 @@ export function RequireOnboarding({ children }: { children: React.ReactNode }) {
   const isAuthRoute = location.pathname.startsWith('/auth');
 
   if (session && !session.user.isOnboarded && !isAuthRoute) {
-    return <Navigate to="/auth?mode=onboarding" replace />;
+    // Where they were going, so finishing the wizard takes them back to it:
+    // someone who signed in to post a property or see a number should land
+    // there again, not on their account page.
+    const here = `${location.pathname}${location.search}${location.hash}`;
+    const back = here === '/' ? '' : `&redirect=${encodeURIComponent(here)}`;
+    return <Navigate to={`/auth?mode=onboarding${back}`} replace />;
   }
 
   return <>{children}</>;

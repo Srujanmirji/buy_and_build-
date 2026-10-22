@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { AuthPage } from '../routes/AuthPage';
 
 vi.mock('../onboarding.api', () => ({
@@ -181,6 +181,30 @@ describe('User Login & Personalization Onboarding System', () => {
     // Step 5 only appears once the answers are actually saved server-side.
     expect(await screen.findByText(/ONBOARDING COMPLETE!/i)).toBeInTheDocument();
     expect(screen.getByText(/Welcome to Buy & Build, Srujan User!/i)).toBeInTheDocument();
+  });
+
+  test('finishing the wizard goes back to the page that sent you to it', async () => {
+    function Where() {
+      const { pathname, search } = useLocation();
+      return <p data-testid="where">{pathname + search}</p>;
+    }
+    render(
+      <MemoryRouter
+        initialEntries={[`/auth?mode=onboarding&redirect=${encodeURIComponent('/properties/post?step=details')}`]}
+      >
+        <AuthPage />
+        <Where />
+      </MemoryRouter>,
+    );
+
+    for (let step = 0; step < 3; step += 1) {
+      fireEvent.click(screen.getByRole('button', { name: /Continue →/i }));
+    }
+    fireEvent.change(screen.getByLabelText(/Full Legal Name \*/i), { target: { value: 'Srujan User' } });
+    fireEvent.click(screen.getByRole('button', { name: /Review & Complete →/i }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue where you left off →' }));
+
+    expect(screen.getByTestId('where')).toHaveTextContent('/properties/post?step=details');
   });
 
   // The bug this guards: the wizard used to fabricate a user and report success

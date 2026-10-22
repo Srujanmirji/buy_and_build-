@@ -68,7 +68,11 @@ export function AuthPage() {
     setAccountRole(role);
     setSession(signedInUser, role);
     if (isNewUser || !signedInUser.isOnboarded) {
-      setSearchParams({ mode: 'onboarding' }, { replace: true });
+      // Keep the way back: it is used once onboarding is done.
+      setSearchParams(
+        safeRedirect ? { mode: 'onboarding', redirect: safeRedirect } : { mode: 'onboarding' },
+        { replace: true },
+      );
       return;
     }
     navigate(safeRedirect ?? landingFor(role), { replace: true });
@@ -95,6 +99,7 @@ export function AuthPage() {
           initialRole={initialRole}
           onCompleteOnboarding={handleCompleteOnboarding}
           onBackToLogin={handleBackToLogin}
+          finishLabel={safeRedirect ? 'Continue where you left off →' : undefined}
         />
       )}
 

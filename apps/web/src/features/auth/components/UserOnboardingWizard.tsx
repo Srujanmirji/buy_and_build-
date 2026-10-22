@@ -13,12 +13,15 @@ interface UserOnboardingWizardProps {
   initialRole?: BuyerRole;
   onCompleteOnboarding: (user: UserProfile) => void;
   onBackToLogin: () => void;
+  /** The last button's words: where it goes, when that is not the account page. */
+  finishLabel?: string;
 }
 
 export function UserOnboardingWizard({
   initialRole = 'home_builder',
   onCompleteOnboarding,
   onBackToLogin,
+  finishLabel = 'Go to Account Dashboard →',
 }: UserOnboardingWizardProps) {
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [formData, setFormData] = useState<OnboardingWizardData>({
@@ -504,7 +507,7 @@ export function UserOnboardingWizard({
                 onClick={() => savedProfile && onCompleteOnboarding(savedProfile)}
                 className="w-full bg-amber-500 hover:bg-amber-600 text-brand-ink font-black text-xs py-3 border-none shadow-sm"
               >
-                Go to Account Dashboard →
+                {finishLabel}
               </Button>
               <a
                 href="/"

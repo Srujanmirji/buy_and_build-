@@ -48,6 +48,16 @@ describe('Onboarding is compulsory', () => {
     },
   );
 
+  it('remembers where it sent you from, so finishing the wizard brings you back', () => {
+    setSession(HALF_MADE, 'buyer');
+    renderAt('/properties/post?step=details');
+
+    const where = new URL(screen.getByTestId('where').textContent ?? '', 'https://x.invalid');
+    expect(where.pathname).toBe('/auth');
+    expect(where.searchParams.get('mode')).toBe('onboarding');
+    expect(where.searchParams.get('redirect')).toBe('/properties/post?step=details');
+  });
+
   it('survives closing the tab, because the check is on the account', () => {
     // Nothing in the browser records "was mid-onboarding" — the stored session
     // says isOnboarded: false, which is what a fresh sign-in returns too.
