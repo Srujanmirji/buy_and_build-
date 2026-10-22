@@ -66,11 +66,11 @@ export function redirectFor({
 
   const destination = safeNext(next);
 
-  // Verifying a phone number created the account; the answers behind it are
-  // what make the marketplace show anything relevant. An unfinished account
-  // is sent back from everywhere — carrying the return address through, so a
-  // new account lands where it was headed once onboarding is done.
-  if (!isOnboarded) return route === 'onboarding' ? null : withNext('/onboarding', destination);
+  // A new account is shown the details screen once, straight after signing
+  // in, carrying the return address through. It can be skipped, so it is not
+  // forced on any other screen: someone who came to see one phone number gets
+  // it, and the account screen asks again later.
+  if (!isOnboarded) return route === 'auth' ? withNext('/onboarding', destination) : null;
 
   // Finished, and still on a screen that only existed to get you here. This
   // is the one place that decides where sign-in leads; the sign-in screen

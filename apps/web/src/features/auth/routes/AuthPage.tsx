@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router';
 import { LoginForm } from '../components/LoginForm';
-import { UserOnboardingWizard } from '../components/UserOnboardingWizard';
+import { BasicDetailsForm } from '../components/BasicDetailsForm';
 import { safeRedirect as safeRedirectPath } from '../../../shared/lib/safe-redirect';
 import { setSession, type SessionRole } from '../../../shared/stores/session.store';
-import type { UserProfile, BuyerRole } from '../../../shared/types/auth';
+import type { UserProfile } from '../../../shared/types/auth';
 
 /** Where a returning user lands when nothing sent them here specifically. */
 const DEFAULT_LANDING = '/account';
@@ -27,10 +27,6 @@ function landingFor(role: SessionRole): string {
 export function AuthPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  // The wizard asks for the role in step 1, so there is nothing to preselect
-  // now that no pre-login path can choose one.
-  const initialRole: BuyerRole = 'home_builder';
-
   const mode = searchParams.get('mode') || 'login';
 
   /**
@@ -45,7 +41,7 @@ export function AuthPage() {
   useEffect(() => {
     document.title =
       mode === 'onboarding'
-        ? 'User Onboarding & Personalization — Buy N Build'
+        ? 'A few details — Buy N Build'
         : 'Sign In / Register — Buy N Build';
   }, [mode]);
 
@@ -83,9 +79,8 @@ export function AuthPage() {
     navigate(safeRedirect ?? landingFor(accountRole), { replace: true });
   };
 
-  const handleBackToLogin = () => {
-    setSearchParams({ mode: 'login' });
-  };
+  // Skipped is not finished: the account page keeps asking, gently.
+  const handleSkip = () => navigate(safeRedirect ?? landingFor(accountRole), { replace: true });
 
   return (
     <div
@@ -95,11 +90,10 @@ export function AuthPage() {
       {mode === 'login' && <LoginForm onLoginSuccess={handleLoginSuccess} />}
 
       {mode === 'onboarding' && (
-        <UserOnboardingWizard
-          initialRole={initialRole}
-          onCompleteOnboarding={handleCompleteOnboarding}
-          onBackToLogin={handleBackToLogin}
-          finishLabel={safeRedirect ? 'Continue where you left off →' : undefined}
+        <BasicDetailsForm
+          onSaved={handleCompleteOnboarding}
+          onSkip={handleSkip}
+          continueLabel={safeRedirect ? 'Save and continue where you left off' : undefined}
         />
       )}
 

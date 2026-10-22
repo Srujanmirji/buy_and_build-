@@ -21,17 +21,10 @@ const DELIVERY_SPEEDS = [
   { value: 'scheduled', label: 'Scheduled slot' },
 ] as const;
 
-const BUYER_ROLES = [
-  { value: 'home_builder', label: 'Building my own home' },
-  { value: 'contractor_pro', label: 'Contractor / professional' },
-  { value: 'property_investor', label: 'Property investor' },
-  { value: 'service_seeker', label: 'Looking for services' },
-] as const;
-
 const inputClass =
   'w-full px-4 py-2.5 rounded-xl border border-outline-variant text-sm bg-surface-container-lowest font-medium focus:outline-none focus:ring-2 focus:ring-primary-container';
 
-type TextField = 'fullName' | 'email' | 'city' | 'pincode' | 'gstin' | 'buyerRole' | 'deliverySpeed';
+type TextField = 'fullName' | 'email' | 'city' | 'pincode' | 'addressLine' | 'gstin' | 'deliverySpeed';
 
 export function ProfileForm() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -180,6 +173,17 @@ export function ProfileForm() {
             />
           </Field>
 
+          <Field label="House, street and area" id="addressLine" hint="Optional — for deliveries. Never shown to anyone.">
+            <input
+              id="addressLine"
+              autoComplete="street-address"
+              maxLength={200}
+              className={inputClass}
+              value={valueOf('addressLine')}
+              onChange={(event) => set('addressLine', event.target.value)}
+            />
+          </Field>
+
           <Field label="GSTIN" id="gstin" hint="Optional — needed for a GST tax invoice">
             <input
               id="gstin"
@@ -187,22 +191,6 @@ export function ProfileForm() {
               value={valueOf('gstin')}
               onChange={(event) => set('gstin', event.target.value.toUpperCase())}
             />
-          </Field>
-
-          <Field label="I am" id="buyerRole">
-            <select
-              id="buyerRole"
-              className={inputClass}
-              value={valueOf('buyerRole')}
-              onChange={(event) => set('buyerRole', event.target.value)}
-            >
-              <option value="">Not set</option>
-              {BUYER_ROLES.map((role) => (
-                <option key={role.value} value={role.value}>
-                  {role.label}
-                </option>
-              ))}
-            </select>
           </Field>
 
           <Field label="Preferred delivery" id="deliverySpeed">

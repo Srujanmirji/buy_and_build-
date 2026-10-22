@@ -24,6 +24,7 @@ export interface IdentityUser {
  * their own profile.
  */
 export interface ProfilePatch {
+  addressLine?: string;
   buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker';
   city?: string;
   deliverySpeed?: 'standard' | 'express' | 'scheduled';
@@ -36,7 +37,9 @@ export interface ProfilePatch {
 }
 
 export interface OnboardingInput {
-  buyerRole: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker';
+  addressLine?: string;
+  /** No longer asked; kept for app versions that still send it. */
+  buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker';
   city: string;
   deliverySpeed: 'standard' | 'express' | 'scheduled';
   email?: string;
@@ -64,6 +67,7 @@ const SELECT_PROFILE = {
   buyerRole: users.buyerRole,
   city: users.city,
   pincode: users.pincode,
+  addressLine: users.addressLine,
   gstin: users.gstin,
   deliverySpeed: users.deliverySpeed,
   interestedCategories: users.interestedCategories,
@@ -259,6 +263,8 @@ export class IdentityRepository {
     const [user] = await this.database
       .update(users)
       .set({
+        // Undefined leaves a column as it was: not asking is not "none".
+        addressLine: input.addressLine?.trim() || undefined,
         buyerRole: input.buyerRole,
         city: input.city,
         deliverySpeed: input.deliverySpeed,

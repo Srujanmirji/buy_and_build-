@@ -33,6 +33,31 @@ vi.mock('../../../shared/api/otp-auth.api', () => ({
   }),
 }));
 
+vi.mock('../../../shared/api/geo.api', () => ({
+  lookupPincode: vi.fn().mockResolvedValue({
+    pincode: '580029',
+    district: 'Dharwad',
+    state: 'Karnataka',
+    isDeliverable: true,
+  }),
+}));
+
+function Where() {
+  const { pathname, search } = useLocation();
+  return <p data-testid="where">{pathname + search}</p>;
+}
+
+/** The one screen, filled in: the pincode fills in the city and state. */
+async function fillDetails() {
+  fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Srujan User' } });
+  fireEvent.change(screen.getByLabelText('Email (optional)'), { target: { value: 'srujan@example.com' } });
+  fireEvent.change(screen.getByLabelText('Pincode'), { target: { value: '580029' } });
+  fireEvent.change(screen.getByLabelText('House, street and area (optional)'), {
+    target: { value: '12, 3rd Cross, Vidyanagar' },
+  });
+  expect(await screen.findByText('Dharwad, Karnataka')).toBeInTheDocument();
+}
+
 describe('User Login & Personalization Onboarding System', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -105,7 +130,7 @@ describe('User Login & Personalization Onboarding System', () => {
     fireEvent.change(screen.getByLabelText(/Digit 1/i), { target: { value: '123456' } });
 
     expect(await screen.findByTestId('otp-verified')).toBeInTheDocument();
-    expect(await screen.findByTestId('user-onboarding-wizard')).toBeInTheDocument();
+    expect(await screen.findByTestId('basic-details-form')).toBeInTheDocument();
   });
 
   test('5. A returning, onboarded user skips the wizard entirely', async () => {
@@ -143,51 +168,46 @@ describe('User Login & Personalization Onboarding System', () => {
     );
   });
 
-  test('6. UserOnboardingWizard advances through all 5 steps', async () => {
+  test('6. One screen asks for name, email and address — not a goal or interests', async () => {
+    const { completeOnboarding } = await import('../onboarding.api');
     render(
       <MemoryRouter initialEntries={['/auth?mode=onboarding']}>
         <AuthPage />
+        <Where />
       </MemoryRouter>,
     );
 
-    expect(screen.getByTestId('user-onboarding-wizard')).toBeInTheDocument();
-    expect(screen.getAllByText(/STEP 1 OF 5/i)[0]).toBeInTheDocument();
+    expect(screen.queryByText(/primary goal|What brings you|interested in/i)).not.toBeInTheDocument();
+    await fillDetails();
+    fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
 
-    // Step 1 -> Step 2
-    const continueBtn1 = screen.getByRole('button', { name: /Continue →/i });
-    fireEvent.click(continueBtn1);
-
-    expect(screen.getAllByText(/STEP 2 OF 5/i)[0]).toBeInTheDocument();
-
-    // Step 2 -> Step 3
-    const continueBtn2 = screen.getByRole('button', { name: /Continue →/i });
-    fireEvent.click(continueBtn2);
-
-    expect(screen.getAllByText(/STEP 3 OF 5/i)[0]).toBeInTheDocument();
-
-    // Step 3 -> Step 4
-    const continueBtn3 = screen.getByRole('button', { name: /Continue →/i });
-    fireEvent.click(continueBtn3);
-
-    expect(screen.getAllByText(/STEP 4 OF 5/i)[0]).toBeInTheDocument();
-
-    // Fill Full Name for Step 4
-    const nameInput = screen.getByLabelText(/Full Legal Name \*/i);
-    fireEvent.change(nameInput, { target: { value: 'Srujan User' } });
-
-    const reviewBtn = screen.getByRole('button', { name: /Review & Complete →/i });
-    fireEvent.click(reviewBtn);
-
-    // Step 5 only appears once the answers are actually saved server-side.
-    expect(await screen.findByText(/ONBOARDING COMPLETE!/i)).toBeInTheDocument();
-    expect(screen.getByText(/Welcome to Buy & Build, Srujan User!/i)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/account'));
+    expect(completeOnboarding).toHaveBeenCalledWith({
+      fullName: 'Srujan User',
+      email: 'srujan@example.com',
+      city: 'Dharwad',
+      pincode: '580029',
+      addressLine: '12, 3rd Cross, Vidyanagar',
+    });
   });
 
-  test('finishing the wizard goes back to the page that sent you to it', async () => {
-    function Where() {
-      const { pathname, search } = useLocation();
-      return <p data-testid="where">{pathname + search}</p>;
-    }
+  test('the details can be skipped, and nothing is saved', async () => {
+    const { completeOnboarding } = await import('../onboarding.api');
+    vi.mocked(completeOnboarding).mockClear();
+    render(
+      <MemoryRouter initialEntries={['/auth?mode=onboarding']}>
+        <AuthPage />
+        <Where />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
+
+    expect(screen.getByTestId('where')).toHaveTextContent('/account');
+    expect(completeOnboarding).not.toHaveBeenCalled();
+  });
+
+  test('saving goes back to the page that sent you here', async () => {
     render(
       <MemoryRouter
         initialEntries={[`/auth?mode=onboarding&redirect=${encodeURIComponent('/properties/post?step=details')}`]}
@@ -197,39 +217,45 @@ describe('User Login & Personalization Onboarding System', () => {
       </MemoryRouter>,
     );
 
-    for (let step = 0; step < 3; step += 1) {
-      fireEvent.click(screen.getByRole('button', { name: /Continue →/i }));
-    }
-    fireEvent.change(screen.getByLabelText(/Full Legal Name \*/i), { target: { value: 'Srujan User' } });
-    fireEvent.click(screen.getByRole('button', { name: /Review & Complete →/i }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Continue where you left off →' }));
+    await fillDetails();
+    fireEvent.click(screen.getByRole('button', { name: 'Save and continue where you left off' }));
 
-    expect(screen.getByTestId('where')).toHaveTextContent('/properties/post?step=details');
+    await waitFor(() =>
+      expect(screen.getByTestId('where')).toHaveTextContent('/properties/post?step=details'),
+    );
   });
 
-  // The bug this guards: the wizard used to fabricate a user and report success
-  // without persisting anything, so is_onboarded stayed false in the database
-  // and the next sign-in put the user straight back through it.
-  test('8. Completion is not claimed when the server rejects the save', async () => {
+  test('8. Not saved means not finished: the error shows and you stay', async () => {
     const { completeOnboarding } = await import('../onboarding.api');
     vi.mocked(completeOnboarding).mockRejectedValueOnce(new Error('Your session has expired'));
+    render(
+      <MemoryRouter initialEntries={['/auth?mode=onboarding']}>
+        <AuthPage />
+        <Where />
+      </MemoryRouter>,
+    );
 
+    await fillDetails();
+    fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your session has expired');
+    expect(screen.getByTestId('where')).toHaveTextContent('/auth');
+    expect(screen.getByLabelText('Full name')).toHaveValue('Srujan User');
+  });
+
+  test('a name and a pincode we found are needed; email must look like one', async () => {
     render(
       <MemoryRouter initialEntries={['/auth?mode=onboarding']}>
         <AuthPage />
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Continue →/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Continue →/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Continue →/i }));
-    fireEvent.change(screen.getByLabelText(/Full Legal Name \*/i), {
-      target: { value: 'Srujan User' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /Review & Complete →/i }));
+    fireEvent.change(screen.getByLabelText('Email (optional)'), { target: { value: 'not-an-email' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
 
-    expect(await screen.findByText(/Your session has expired/i)).toBeInTheDocument();
-    expect(screen.queryByText(/ONBOARDING COMPLETE!/i)).not.toBeInTheDocument();
+    expect(await screen.findByText('Enter your name.')).toBeInTheDocument();
+    expect(screen.getByText('Enter the 6-digit pincode.')).toBeInTheDocument();
+    expect(screen.getByText(/Enter an email like/)).toBeInTheDocument();
   });
 
   // Onboarding is only reachable after a verified sign-in now: there is nothing
@@ -244,6 +270,6 @@ describe('User Login & Personalization Onboarding System', () => {
     expect(
       screen.queryByRole('button', { name: /Start Buyer Personalization Wizard/i }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByTestId('user-onboarding-wizard')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('basic-details-form')).not.toBeInTheDocument();
   });
 });

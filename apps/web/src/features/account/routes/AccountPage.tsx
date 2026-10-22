@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { Card } from '@buybuild/ui/Card';
 import { Badge } from '@buybuild/ui/Badge';
 import { Button } from '@buybuild/ui/Button';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { ProfileForm } from '../components/ProfileForm';
 import { OrderHistory } from '../components/OrderHistory';
 import { ReceivedReveals } from '../components/ReceivedReveals';
 import { YourListings } from '../components/YourListings';
-import { signOut } from '../../../shared/stores/session.store';
+import { signOut, useSession } from '../../../shared/stores/session.store';
 import { usePremium } from '../../../shared/api/premium.api';
 import { fetchContactReveals } from '../../../shared/api/reveals.api';
 import type { ContactRevealSummary } from '@buybuild/contracts/types';
@@ -15,6 +15,7 @@ import type { ContactRevealSummary } from '@buybuild/contracts/types';
 export function AccountPage() {
   const premium = usePremium();
   const navigate = useNavigate();
+  const session = useSession();
 
   useEffect(() => {
     document.title = 'My Account — Buy N Build';
@@ -61,6 +62,25 @@ export function AccountPage() {
           Sign out
         </button>
       </header>
+
+      {/* Skipping the details after signing in is allowed; this is where they
+          are asked for again, without stopping anything else on the page. */}
+      {session && !session.user.isOnboarded ? (
+        <Card className="flex flex-wrap items-center justify-between gap-4 border border-amber-200 bg-amber-50">
+          <div>
+            <p className="font-heading font-bold text-base text-on-surface">Add your details</p>
+            <p className="text-sm text-on-surface-variant">
+              Your name and address, so orders reach you and owners know who is calling.
+            </p>
+          </div>
+          <Link
+            to={`/auth?mode=onboarding&redirect=${encodeURIComponent('/account')}`}
+            className="inline-flex min-h-[44px] items-center rounded-xl bg-brand-ink px-4 text-sm font-bold text-white no-underline hover:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container focus-visible:ring-offset-2"
+          >
+            Add details
+          </Link>
+        </Card>
+      ) : null}
 
       {/* First: it is where "someone asked for your number" lands. */}
       <ReceivedReveals />

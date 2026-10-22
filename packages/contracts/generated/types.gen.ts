@@ -34,10 +34,17 @@ export type VerifyMsg91AccessTokenRequest = {
     client?: 'browser' | 'native';
 };
 
+/**
+ * The basic details asked once after the first sign-in: name, pincode and city, and optionally email and the rest of the address. buyerRole, deliverySpeed and interestedCategories are no longer asked; they are accepted from app versions that still send them.
+ */
 export type CompleteOnboardingRequest = {
-    buyerRole: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker';
+    buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker';
     city: string;
     pincode: string;
+    /**
+     * House, street and area.
+     */
+    addressLine?: string;
     deliverySpeed?: 'standard' | 'express' | 'scheduled';
     interestedCategories?: Array<string>;
     fullName: string;
@@ -95,6 +102,10 @@ export type UserProfile = {
     buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker' | null;
     city?: string | null;
     pincode?: string | null;
+    /**
+     * House
+     */
+    addressLine?: string | null;
     gstin?: string | null;
     deliverySpeed: 'standard' | 'express' | 'scheduled';
     interestedCategories: Array<string>;
@@ -111,6 +122,7 @@ export type UpdateProfileRequest = {
     buyerRole?: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker';
     city?: string;
     pincode?: string;
+    addressLine?: string;
     gstin?: string;
     deliverySpeed?: 'standard' | 'express' | 'scheduled';
     interestedCategories?: Array<string>;
