@@ -23,6 +23,8 @@ export default [
     route('properties/in/:citySlug/:localitySlug', 'features/properties/routes/PlacePage.tsx', {
       id: 'locality-page',
     }),
+    // Static, so it outranks `:propertySlug` the same way `in` does.
+    route('properties/post', 'features/properties/routes/PostPropertyPage.tsx'),
     route('properties/:propertySlug', 'features/properties/routes/PropertyDetailPage.tsx'),
   ]),
 

@@ -357,15 +357,15 @@ export function PropertyDiscovery({ city }: { city: string }) {
           <h2>Sell or rent your property with Buy N Build</h2>
           <p>Reach buyers and tenants looking for properties like yours.</p>
           <div>
-            <Link className="property-primary-button" to="/seller">
+            <Link className="property-primary-button" to="/properties/post">
               Post Property
               <PropertyIcon name="arrow" />
             </Link>
-            <Link className="property-light-button" to="/seller">
-              Seller Dashboard
+            <Link className="property-light-button" to="/account#your-listings">
+              Your listings
             </Link>
           </div>
-          <small>Identity verification and listing approval apply.</small>
+          <small>Free. Live as soon as you post; our team checks every listing.</small>
         </div>
         <div className="property-seller-illustration" aria-hidden="true">
           <PropertyIcon name="home" />

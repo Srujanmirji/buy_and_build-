@@ -16,11 +16,7 @@ export function SellerOnboardingLanding({
   onStartSelling,
   onContinueApplication,
 }: SellerOnboardingLandingProps) {
-  const [selectedTypes, setSelectedTypes] = useState<SellingType[]>([
-    'materials',
-    'properties',
-    'services',
-  ]);
+  const [selectedTypes, setSelectedTypes] = useState<SellingType[]>(['materials', 'services']);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const toggleType = (type: SellingType) => {
@@ -37,8 +33,8 @@ export function SellerOnboardingLanding({
       a: 'To sell construction materials, full business verification is required. You will need your GSTIN certificate, business registration proof, business PAN, registered bank account details, and a cancelled cheque.',
     },
     {
-      q: 'Can individuals list properties or offer services without GSTIN?',
-      a: 'Yes! Property listings and local service profiles require personal identity verification only (Aadhaar & PAN). GSTIN and business registration are not mandatory for personal property listers or individual trade service professionals.',
+      q: 'How do I list a property?',
+      a: 'Not through this application. Anyone signed in can post a property for free from Post Property in the properties section; it goes live straight away and our team checks every listing. Real estate agents apply through the agent portal.',
     },
     {
       q: 'Are property and service leads contact-only?',
@@ -106,8 +102,8 @@ export function SellerOnboardingLanding({
                     Marketplace Seller / Provider
                   </h3>
                   <p className="text-xs text-slate-300 font-medium leading-relaxed mt-1">
-                    Sell construction materials (cement, steel), list owner properties, or offer
-                    local trade labor services.
+                    Sell construction materials (cement, steel), or offer local trade labour
+                    services.
                   </p>
                 </div>
               </div>
@@ -263,71 +259,29 @@ export function SellerOnboardingLanding({
             </div>
           </Card>
 
-          <Card
-            interactive
-            onClick={() => toggleType('properties')}
-            className={`p-6 cursor-pointer border-2 transition-all flex flex-col justify-between ${
-              selectedTypes.includes('properties')
-                ? 'border-amber-500 bg-amber-50/40 shadow-md'
-                : 'border-slate-200 bg-white hover:border-slate-300'
-            }`}
-          >
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <MarketplaceIcon name="building" className="h-8 w-8 text-amber-600" />
-                <input
-                  type="checkbox"
-                  checked={selectedTypes.includes('properties')}
-                  onChange={() => {}}
-                  className="w-5 h-5 accent-amber-500 rounded cursor-pointer"
-                  aria-label="Select List Properties"
-                />
-              </div>
-
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <h3 className="font-heading font-black text-lg text-slate-900">
-                    List Properties
-                  </h3>
-                </div>
-                <Badge
-                  variant="neutral"
-                  className="bg-slate-100 text-slate-800 text-[10px] font-bold uppercase mb-2"
-                >
-                  Personal Verification Required
-                </Badge>
-                <p className="text-xs text-slate-600 leading-relaxed font-medium">
-                  Market residential plots, apartments, villas, commercial rentals, and industrial
-                  lots directly to verified property buyers. Contact-based enquiries only.
-                </p>
-              </div>
-
-              <ul className="space-y-1.5 text-xs text-slate-700 font-semibold border-t border-slate-100 pt-3">
-                <li className="flex items-center gap-2">
-                  <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                  Verified Buyer Lead Unlocks
-                </li>
-                <li className="flex items-center gap-2">
-                  <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                  Zero Broker Spam Protection
-                </li>
-                <li className="flex items-center gap-2">
-                  <MarketplaceIcon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                  Direct Enquiry Routing
-                </li>
-              </ul>
+          {/* Properties are not part of the seller application: anyone can post
+              one straight away from the property section. */}
+          <Card className="p-6 border-2 border-dashed border-slate-300 bg-white flex flex-col justify-between">
+            <div className="space-y-3">
+              <MarketplaceIcon name="building" className="h-8 w-8 text-slate-500" />
+              <h3 className="font-heading font-black text-lg text-slate-900">Listing a property?</h3>
+              <p className="text-xs text-slate-600 leading-relaxed font-medium">
+                You do not need this application. Post your flat, house, shop or plot for free; it
+                goes live as soon as you post, and our team checks every listing.
+              </p>
             </div>
-
-            <div className="pt-4 border-t border-slate-200/60 mt-4 space-y-2">
-              <span className="text-[11px] font-extrabold text-slate-700 block">
-                Requires: Aadhaar &amp; PAN Verification
-              </span>
+            <div className="pt-4 mt-4 flex flex-wrap gap-2">
+              <Link
+                to="/properties/post"
+                className="inline-flex min-h-[44px] items-center rounded-lg bg-slate-900 px-4 text-xs font-black text-white hover:bg-slate-700"
+              >
+                Post a property
+              </Link>
               <Link
                 to="/agent"
-                onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center gap-1 text-xs font-black text-amber-700 hover:text-amber-900 bg-amber-100/80 hover:bg-amber-200/80 px-3 py-1.5 rounded-lg transition-colors"
+                className="inline-flex min-h-[44px] items-center rounded-lg bg-amber-100/80 px-4 text-xs font-black text-amber-800 hover:bg-amber-200/80"
               >
-                <span>Real Estate Agent? Apply Here →</span>
+                Real estate agent? Apply here
               </Link>
             </div>
           </Card>
@@ -397,8 +351,8 @@ export function SellerOnboardingLanding({
           <span className="text-base shrink-0">ℹ️</span>
           <p>
             {isMaterialsSelected
-              ? 'Selling Materials requires full business verification (GSTIN, Business PAN, & Bank Details). Property and Service listings require personal identity verification and review approval.'
-              : 'Property and Service listings require personal identity verification (Aadhaar & PAN). Submitting verification documents enables review but does not guarantee automatic approval.'}
+              ? 'Selling Materials requires full business verification (GSTIN, Business PAN, & Bank Details). Service listings require personal identity verification and review approval.'
+              : 'Service listings require personal identity verification (Aadhaar & PAN). Submitting verification documents enables review but does not guarantee automatic approval.'}
           </p>
         </div>
 
@@ -445,7 +399,7 @@ export function SellerOnboardingLanding({
               {
                 step: '4',
                 title: 'Publish Listings',
-                desc: 'Publish approved properties, service profiles, or start receiving construction material orders.',
+                desc: 'Publish service profiles, or start receiving construction material orders.',
               },
             ].map((item) => (
               <div key={item.step} className="flex flex-col items-center text-center space-y-3">
@@ -499,7 +453,7 @@ export function SellerOnboardingLanding({
               Manage Everything in One Place
             </h3>
             <p className="text-xs text-slate-600 leading-relaxed font-medium">
-              Track material orders, customer enquiries, property lead unlocks, and business
+              Track material orders, customer enquiries and business
               availability from a single dashboard.
             </p>
           </Card>

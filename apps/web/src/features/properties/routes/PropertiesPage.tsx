@@ -236,7 +236,7 @@ function PropertyResults({ loaderData }: { loaderData?: PropertiesLoaderData }) 
           </li>
           <li>
             <PropertyIcon name="home" />
-            <Link to="/seller">List your property</Link>
+            <Link to="/properties/post">List your property</Link>
           </li>
         </ul>
       </aside>

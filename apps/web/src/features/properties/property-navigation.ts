@@ -43,10 +43,9 @@ export function navigationContent(section: string, category: string, city: strin
     return {
       title: 'Your property, your workspace',
       links: [
-        link('Post Property', '/seller'),
-        link('Manage Listings', '/seller'),
-        link('View Enquiries', '/seller'),
-        link('Seller Dashboard', '/seller'),
+        link('Post Property', '/properties/post'),
+        link('Manage Listings', '/account#your-listings'),
+        link('View Enquiries', '/account#leads'),
       ],
       popular: [link('Account and membership', '/account'), link('Verification help', '/support')],
     };
@@ -55,9 +54,9 @@ export function navigationContent(section: string, category: string, city: strin
       title: 'Grow your property business',
       links: [
         link('Agent Registration', '/agent'),
-        link('Builder Registration', '/seller'),
+        link('Builder Registration', '/agent'),
         link('Manage Properties', '/agent/listings'),
-        link('Seller Dashboard', '/seller'),
+        link('Agent Dashboard', '/agent/dashboard'),
         link('Account and Subscription', '/account'),
       ],
       popular: [

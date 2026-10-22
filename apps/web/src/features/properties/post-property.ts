@@ -1,0 +1,243 @@
+import type { SubmitListingRequest } from '@buybuild/contracts/types';
+import { parseRupeesToPaise } from '@buybuild/utils/formatters';
+import type { ListingFields } from '../../shared/lib/listing-request';
+
+/**
+ * The owner's post-property form: what it holds, what each step needs, and
+ * how it becomes a listing.
+ *
+ * Kept apart from the page so the rules can be tested without rendering it.
+ * Every field is the text the owner typed; numbers are parsed only when the
+ * listing is sent, so a half-typed price never becomes a wrong one.
+ */
+type PropertyType = SubmitListingRequest['propertyType'];
+export type Category = 'residential' | 'commercial' | 'plot';
+export type PostStep = 'basics' | 'details' | 'photos';
+export const POST_STEPS: readonly PostStep[] = ['basics', 'details', 'photos'];
+
+export const CATEGORIES: ReadonlyArray<{
+  id: Category;
+  label: string;
+  types: ReadonlyArray<{ value: PropertyType; label: string }>;
+}> = [
+  {
+    id: 'residential',
+    label: 'Residential',
+    types: [
+      { value: 'apartment', label: 'Flat / Apartment' },
+      { value: 'villa', label: 'Independent house / Villa' },
+    ],
+  },
+  {
+    id: 'commercial',
+    label: 'Commercial',
+    types: [
+      { value: 'commercial_office', label: 'Office' },
+      { value: 'commercial_shop', label: 'Shop' },
+      { value: 'warehouse', label: 'Warehouse' },
+      { value: 'industrial', label: 'Industrial' },
+    ],
+  },
+  {
+    id: 'plot',
+    label: 'Plot / Land',
+    types: [
+      { value: 'plot', label: 'Plot' },
+      { value: 'agricultural', label: 'Agricultural land' },
+    ],
+  },
+];
+
+export interface OwnerListingDraft {
+  purpose: 'rent' | 'sale';
+  category: Category;
+  propertyType: PropertyType | '';
+  pincode: string;
+  /** Filled from the pincode, never typed: the district and state India Post gives. */
+  city: string;
+  state: string;
+  locality: string;
+  price: string;
+  /** '' unsaid, '0' a 1 RK, '5' five or more. */
+  bedrooms: string;
+  bathrooms: string;
+  area: string;
+  furnishing: '' | NonNullable<SubmitListingRequest['furnishing']>;
+  parking: '' | 'none' | 'two_wheeler' | 'four_wheeler' | 'both';
+  availableFrom: string;
+  deposit: string;
+  maintenance: string;
+  possession: '' | 'ready' | 'under_construction';
+  title: string;
+  description: string;
+  isOwner: boolean;
+}
+
+export const EMPTY_DRAFT: OwnerListingDraft = {
+  purpose: 'rent',
+  category: 'residential',
+  propertyType: '',
+  pincode: '',
+  city: '',
+  state: '',
+  locality: '',
+  price: '',
+  bedrooms: '',
+  bathrooms: '',
+  area: '',
+  furnishing: '',
+  parking: '',
+  availableFrom: '',
+  deposit: '',
+  maintenance: '',
+  possession: '',
+  title: '',
+  description: '',
+  isOwner: false,
+};
+
+export const MAX_PHOTOS = 20;
+
+const isHome = (draft: OwnerListingDraft) => draft.category === 'residential';
+const isPlot = (draft: OwnerListingDraft) => draft.category === 'plot';
+
+/** Whole, positive and believable: an area of 0 or "about 1200" is not one. */
+function wholeNumber(text: string): number | undefined {
+  const value = Number(text.replace(/[,\s]/g, ''));
+  return text.trim() !== '' && Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
+/** What is still missing on a step, as words the owner can act on. Empty means done. */
+export function stepErrors(step: PostStep, draft: OwnerListingDraft): Partial<Record<keyof OwnerListingDraft, string>> {
+  const errors: Partial<Record<keyof OwnerListingDraft, string>> = {};
+
+  if (step === 'basics') {
+    if (draft.propertyType === '') errors.propertyType = 'Choose what kind of property it is.';
+    if (!/^[1-9]\d{5}$/.test(draft.pincode)) errors.pincode = 'Enter the 6-digit pincode.';
+    else if (draft.city === '') errors.pincode = 'We could not find that pincode. Check it and try again.';
+    if (draft.locality.trim() === '') errors.locality = 'Enter the area or locality, e.g. Vidyanagar.';
+    if (parseRupeesToPaise(draft.price) === null) {
+      errors.price = draft.purpose === 'rent' ? 'Enter the monthly rent.' : 'Enter the asking price.';
+    }
+  }
+
+  if (step === 'details') {
+    if (isHome(draft) && draft.bedrooms === '') errors.bedrooms = 'Choose how many bedrooms.';
+    if (wholeNumber(draft.area) === undefined) {
+      errors.area = isPlot(draft) ? 'Enter the plot area in sq ft.' : 'Enter the built-up area in sq ft.';
+    }
+    for (const field of ['deposit', 'maintenance'] as const) {
+      if (draft[field].trim() !== '' && parseRupeesToPaise(draft[field]) === null) {
+        errors[field] = 'Enter an amount in rupees, or leave it empty.';
+      }
+    }
+  }
+
+  if (step === 'photos') {
+    const title = draft.title.trim();
+    if (title.length < 3 || title.length > 200) errors.title = 'Give the listing a title of 3 to 200 characters.';
+    if (!draft.isOwner) errors.isOwner = 'Confirm that you own this property.';
+  }
+
+  return errors;
+}
+
+/** "2 BHK flat for rent in Vidyanagar" — a title nobody has to think of. */
+export function suggestedTitle(draft: OwnerListingDraft): string {
+  const type = CATEGORIES.flatMap((category) => category.types).find(
+    (option) => option.value === draft.propertyType,
+  );
+  const noun = type ? type.label.split(' / ')[0]!.toLowerCase() : 'property';
+  const rooms =
+    isHome(draft) && draft.bedrooms !== ''
+      ? draft.bedrooms === '0'
+        ? '1 RK '
+        : `${draft.bedrooms === '5' ? '5+' : draft.bedrooms} BHK `
+      : '';
+  const place = draft.locality.trim();
+
+  return `${rooms}${noun} for ${draft.purpose === 'rent' ? 'rent' : 'sale'}${place ? ` in ${place}` : ''}`
+    .replace(/^./, (first) => first.toUpperCase());
+}
+
+/** The draft as the shared request mapping takes it. Call only once every step is valid. */
+export function toFields(draft: OwnerListingDraft): ListingFields {
+  const isRent = draft.purpose === 'rent';
+  const price = parseRupeesToPaise(draft.price) ?? undefined;
+  const money = (text: string) => (text.trim() === '' ? undefined : (parseRupeesToPaise(text) ?? undefined));
+
+  return {
+    purpose: draft.purpose,
+    propertyType: draft.propertyType as PropertyType,
+    // Only owners post here — agents have their own portal. The checkbox on
+    // the last step is what makes this true.
+    relationship: 'owner',
+    title: draft.title,
+    description: draft.description,
+    localityPublic: draft.locality,
+    city: draft.city,
+    state: draft.state,
+    pincode: draft.pincode,
+    salePricePaise: isRent ? undefined : price,
+    monthlyRentPaise: isRent ? price : undefined,
+    securityDepositPaise: isRent ? money(draft.deposit) : undefined,
+    maintenancePaise: isPlot(draft) ? undefined : money(draft.maintenance),
+    availableFrom: isRent ? draft.availableFrom || undefined : undefined,
+    bedrooms: isHome(draft) && draft.bedrooms !== '' ? Number(draft.bedrooms) : undefined,
+    bathrooms: isHome(draft) ? wholeNumber(draft.bathrooms) : undefined,
+    builtUpAreaSqft: isPlot(draft) ? undefined : wholeNumber(draft.area),
+    plotAreaSqft: isPlot(draft) ? wholeNumber(draft.area) : undefined,
+    furnishing: isPlot(draft) ? undefined : draft.furnishing || undefined,
+    parking: isPlot(draft) ? undefined : draft.parking || undefined,
+    possession: isRent ? undefined : draft.possession || undefined,
+  };
+}
+
+const DRAFT_KEY = 'buybuild_owner_listing_draft_v1';
+
+/**
+ * The unfinished form, in this browser only. Photos are not kept: a file
+ * picked once cannot be stored, so the last step says to pick them again.
+ */
+export function loadDraft(): OwnerListingDraft {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    if (parsed === null || typeof parsed !== 'object') return EMPTY_DRAFT;
+    // Only the keys this version knows, each with the type it expects.
+    const saved = parsed as Record<string, unknown>;
+    const restored = { ...EMPTY_DRAFT };
+    for (const key of Object.keys(EMPTY_DRAFT) as (keyof OwnerListingDraft)[]) {
+      if (typeof saved[key] === typeof EMPTY_DRAFT[key]) {
+        (restored as Record<string, unknown>)[key] = saved[key];
+      }
+    }
+    // A choice from an older version of the form, or an edited one, is dropped
+    // rather than sent: the server would refuse it at the very last step.
+    const category = CATEGORIES.find((option) => option.id === restored.category);
+    if (restored.purpose !== 'rent' && restored.purpose !== 'sale') restored.purpose = EMPTY_DRAFT.purpose;
+    if (!category) restored.category = EMPTY_DRAFT.category;
+    if (!category?.types.some((option) => option.value === restored.propertyType)) restored.propertyType = '';
+    return restored;
+  } catch {
+    return EMPTY_DRAFT;
+  }
+}
+
+/** False when the browser refused: private mode, or storage full. */
+export function saveDraft(draft: OwnerListingDraft): boolean {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearDraft(): void {
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Nothing to clear in a browser that never stored it.
+  }
+}

@@ -30,12 +30,14 @@ test('the cart is this phone\'s own until it is ordered', () => {
   assert.equal(redirectFor(state({ route: 'material' })), null);
 });
 
-test('an unfinished account is sent back to the wizard from everywhere', () => {
+test('a new account sees the details screen once, straight after signing in', () => {
   const unfinished = { isSignedIn: true, isOnboarded: false };
 
-  assert.equal(redirectFor(state({ ...unfinished, route: '' })), '/onboarding');
   assert.equal(redirectFor(state({ ...unfinished, route: 'auth' })), '/onboarding');
-  assert.equal(redirectFor(state({ ...unfinished, route: 'materials' })), '/onboarding');
+  // Skippable, so not forced anywhere else.
+  assert.equal(redirectFor(state({ ...unfinished, route: '' })), null);
+  assert.equal(redirectFor(state({ ...unfinished, route: 'materials' })), null);
+  assert.equal(redirectFor(state({ ...unfinished, route: 'properties' })), null);
 });
 
 test('the wizard itself stays reachable, or the redirect chases its own tail', () => {

@@ -1,0 +1,140 @@
+import { describe, expect, test, beforeEach } from 'vitest';
+import { toListingRequest } from '../../../shared/lib/listing-request';
+import {
+  EMPTY_DRAFT,
+  loadDraft,
+  saveDraft,
+  stepErrors,
+  suggestedTitle,
+  toFields,
+  type OwnerListingDraft,
+} from '../post-property';
+
+/** An owner's form, filled in as far as each test needs. */
+const RENT_FLAT: OwnerListingDraft = {
+  ...EMPTY_DRAFT,
+  purpose: 'rent',
+  category: 'residential',
+  propertyType: 'apartment',
+  pincode: '580029',
+  city: 'Dharwad',
+  state: 'Karnataka',
+  locality: 'Vidyanagar',
+  price: '15,000',
+  bedrooms: '2',
+  area: '1,050',
+  deposit: '50000',
+  title: '2 BHK flat for rent in Vidyanagar',
+  isOwner: true,
+};
+
+describe('what each step still needs', () => {
+  test('a filled-in flat has nothing missing on any step', () => {
+    for (const step of ['basics', 'details', 'photos'] as const) {
+      expect(stepErrors(step, RENT_FLAT)).toEqual({});
+    }
+  });
+
+  test('basics: type, a pincode we found, a locality and a price', () => {
+    const errors = stepErrors('basics', { ...EMPTY_DRAFT, pincode: '58002' });
+
+    expect(Object.keys(errors).sort()).toEqual(['locality', 'pincode', 'price', 'propertyType']);
+    expect(errors.price).toBe('Enter the monthly rent.');
+  });
+
+  test('a valid pincode the server did not know is still an error', () => {
+    expect(stepErrors('basics', { ...RENT_FLAT, city: '', state: '' }).pincode).toMatch(/could not find/);
+  });
+
+  test('bedrooms are asked of homes only, and a plot asks for plot area', () => {
+    const plot = { ...RENT_FLAT, category: 'plot' as const, propertyType: 'plot' as const, bedrooms: '', area: '' };
+
+    expect(stepErrors('details', plot)).toEqual({ area: 'Enter the plot area in sq ft.' });
+    expect(stepErrors('details', { ...RENT_FLAT, bedrooms: '' }).bedrooms).toBeDefined();
+  });
+
+  test('the last step needs a title and the owner saying they own it', () => {
+    const errors = stepErrors('photos', { ...RENT_FLAT, title: 'ab', isOwner: false });
+
+    expect(Object.keys(errors).sort()).toEqual(['isOwner', 'title']);
+  });
+});
+
+describe('the listing an owner sends', () => {
+  test('a rental sends rent, deposit and rooms, and says it is the owner', () => {
+    const request = toListingRequest(toFields(RENT_FLAT));
+
+    expect(request).toMatchObject({
+      relationship: 'owner',
+      purpose: 'rent',
+      propertyType: 'apartment',
+      city: 'Dharwad',
+      state: 'Karnataka',
+      pincode: '580029',
+      monthlyRentPaise: 15_000_00,
+      securityDepositPaise: 50_000_00,
+      bedrooms: 2,
+      builtUpAreaSqft: 1050,
+    });
+    // Undefined is dropped by JSON.stringify: it never reaches the server.
+    expect(request.salePricePaise).toBeUndefined();
+  });
+
+  test('a 1 RK is sent as no bedroom, not as no answer', () => {
+    expect(toListingRequest(toFields({ ...RENT_FLAT, bedrooms: '0' })).bedrooms).toBe(0);
+  });
+
+  test('a plot sends plot area, and nothing a plot cannot have', () => {
+    const request = toListingRequest(
+      toFields({
+        ...RENT_FLAT,
+        purpose: 'sale',
+        category: 'plot',
+        propertyType: 'plot',
+        price: '45,00,000',
+        area: '2400',
+        furnishing: 'fully_furnished',
+        parking: 'both',
+        possession: 'ready',
+      }),
+    );
+
+    expect(request).toMatchObject({ salePricePaise: 45_00_000_00, plotAreaSqft: 2400, possessionStatus: 'ready' });
+    for (const field of ['builtUpAreaSqft', 'bedrooms', 'furnishing', 'parking', 'monthlyRentPaise', 'securityDepositPaise'] as const) {
+      expect(request[field]).toBeUndefined();
+    }
+  });
+});
+
+describe('a suggested title', () => {
+  test('reads the way a listing is written', () => {
+    expect(suggestedTitle(RENT_FLAT)).toBe('2 BHK flat for rent in Vidyanagar');
+    expect(suggestedTitle({ ...RENT_FLAT, bedrooms: '0' })).toBe('1 RK flat for rent in Vidyanagar');
+    expect(
+      suggestedTitle({ ...RENT_FLAT, purpose: 'sale', category: 'plot', propertyType: 'agricultural', locality: '' }),
+    ).toBe('Agricultural land for sale');
+  });
+});
+
+describe('the draft kept in this browser', () => {
+  beforeEach(() => localStorage.clear());
+
+  test('comes back as it was saved', () => {
+    saveDraft(RENT_FLAT);
+    expect(loadDraft()).toEqual(RENT_FLAT);
+  });
+
+  test('a stale or edited choice is dropped, not sent', () => {
+    localStorage.setItem(
+      'buybuild_owner_listing_draft_v1',
+      JSON.stringify({ ...RENT_FLAT, purpose: 'lease', propertyType: 'castle', price: 15000 }),
+    );
+
+    expect(loadDraft()).toMatchObject({ purpose: 'rent', propertyType: '', price: '' });
+  });
+
+  test('a broken one is an empty form', () => {
+    localStorage.setItem('buybuild_owner_listing_draft_v1', '{not json');
+    expect(loadDraft()).toEqual(EMPTY_DRAFT);
+  });
+});

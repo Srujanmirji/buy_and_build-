@@ -29,15 +29,21 @@ export const zVerifyMsg91AccessTokenRequest = z.object({
     description: 'Two ways in. The website sends `accessToken`, obtained by MSG91\'s browser widget. The mobile app cannot run that widget, so it sends `phone` and the `code` that was texted to it and the server checks it with MSG91. Send one pair or the other.'
 });
 
+/**
+ * The basic details asked once after the first sign-in: name, pincode and city, and optionally email and the rest of the address. buyerRole, deliverySpeed and interestedCategories are no longer asked; they are accepted from app versions that still send them.
+ */
 export const zCompleteOnboardingRequest = z.object({
     buyerRole: z.enum([
         'home_builder',
         'contractor_pro',
         'property_investor',
         'service_seeker'
-    ]),
+    ]).optional(),
     city: z.string().min(1).max(120),
     pincode: z.string().regex(/^[1-9][0-9]{5}$/),
+    addressLine: z.string().max(200).register(z.globalRegistry, {
+        description: 'House, street and area.'
+    }).optional(),
     deliverySpeed: z.enum([
         'standard',
         'express',
@@ -48,6 +54,8 @@ export const zCompleteOnboardingRequest = z.object({
     email: z.email().max(254).optional(),
     gstin: z.string().regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/).optional(),
     whatsappNotifications: z.boolean().optional().default(true)
+}).register(z.globalRegistry, {
+    description: 'The basic details asked once after the first sign-in: name, pincode and city, and optionally email and the rest of the address. buyerRole, deliverySpeed and interestedCategories are no longer asked; they are accepted from app versions that still send them.'
 });
 
 export const zRequestOtpRequest = z.object({
@@ -92,6 +100,7 @@ export const zUserProfile = z.object({
     ]).nullish(),
     city: z.string().nullish(),
     pincode: z.string().nullish(),
+    addressLine: z.string().nullish(),
     gstin: z.string().nullish(),
     deliverySpeed: z.enum([
         'standard',
@@ -119,6 +128,7 @@ export const zUpdateProfileRequest = z.object({
     ]).optional(),
     city: z.string().min(1).max(80).optional(),
     pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
+    addressLine: z.string().max(200).optional(),
     gstin: z.string().regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/).optional(),
     deliverySpeed: z.enum([
         'standard',

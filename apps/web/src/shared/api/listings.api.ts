@@ -2,6 +2,7 @@ import { problemMessage } from './problem';
 import {
   zListing,
   zListingDocument,
+  zListingPhoto,
   zListingVerificationResult,
   zListingReportReceipt,
   zModerationResult,
@@ -11,6 +12,7 @@ import {
 import type {
   Listing,
   ListingDocument,
+  ListingPhoto,
   ListingVerificationResult,
   SetListingAvailabilityRequest,
   UpdateListingRequest,
@@ -281,4 +283,21 @@ async function requestList(path: string, fallback: string): Promise<ListingDocum
   }
 
   return parsed.map((row) => row.data as ListingDocument);
+}
+
+/** The photo types the server takes, and how big one may be. */
+export const LISTING_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export const LISTING_PHOTO_MAX_BYTES = 8 * 1024 * 1024;
+
+/**
+ * One photo, sent as the request body. The first photo a listing gets is its
+ * cover; the server keeps one cover while there are photos.
+ */
+export function uploadListingPhoto(listingId: string, file: File): Promise<ListingPhoto> {
+  return request(
+    `/v1/listings/${encodeURIComponent(listingId)}/photos`,
+    { body: file, headers: { 'Content-Type': file.type }, method: 'POST' },
+    zListingPhoto,
+    'Could not upload that photo.',
+  );
 }

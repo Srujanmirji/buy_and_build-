@@ -5,7 +5,7 @@ type PropertyType = NonNullable<UpdateListingRequest['propertyType']>;
 import { Button } from '@buybuild/ui/Button';
 import { Input } from '@buybuild/ui/Input';
 import { ListingDocuments } from './ListingDocuments';
-import { setListingAvailability, updateListing } from '../../../shared/api/listings.api';
+import { setListingAvailability, updateListing } from '../api/listings.api';
 
 /**
  * What a poster can do to their own listing after posting it.

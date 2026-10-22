@@ -1,0 +1,1 @@
+ALTER TABLE "identity"."users" ADD COLUMN "address_line" text;

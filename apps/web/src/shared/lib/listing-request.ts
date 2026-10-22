@@ -1,0 +1,89 @@
+import type { SubmitListingRequest } from '@buybuild/contracts/types';
+
+/**
+ * A listing as a form holds it, before it becomes a request.
+ *
+ * Shared by the agent portal's form and the owner's post-property flow, so
+ * both send the same rules: rent and sale prices never both, 0 bedrooms is a
+ * 1 RK, a question nobody answered is not sent.
+ */
+export interface ListingFields {
+  purpose: SubmitListingRequest['purpose'];
+  propertyType: SubmitListingRequest['propertyType'];
+  relationship: SubmitListingRequest['relationship'];
+  title: string;
+  description?: string;
+  localityPublic: string;
+  city: string;
+  state: string;
+  pincode?: string;
+  referralCode?: string;
+  salePricePaise?: number;
+  monthlyRentPaise?: number;
+  maintenancePaise?: number;
+  securityDepositPaise?: number;
+  availableFrom?: string;
+  isPriceNegotiable?: boolean;
+  bedrooms?: number;
+  bathrooms?: number;
+  builtUpAreaSqft?: number;
+  plotAreaSqft?: number;
+  furnishing?: SubmitListingRequest['furnishing'];
+  parking?: string;
+  possession?: 'ready' | 'under_construction';
+  amenities?: string[];
+}
+
+/** A positive whole number, or nothing — 0 and blanks mean "not said". */
+function count(value: number | undefined): number | undefined {
+  return value !== undefined && Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
+const PARKING = ['none', 'two_wheeler', 'four_wheeler', 'both'] as const;
+
+/**
+ * What a form sends when a listing is submitted.
+ *
+ * Only what the poster actually said. A field a form defaulted and never
+ * showed is not sent — that is how every listing came to claim "unfurnished".
+ * Undefined keys are dropped by JSON.stringify, so an unanswered question
+ * reaches the server as no answer at all.
+ */
+export function toListingRequest(fields: ListingFields): SubmitListingRequest {
+  const isSale = fields.purpose === 'sale';
+  const pincode = fields.pincode?.trim();
+  const referralCode = fields.referralCode?.trim().toUpperCase();
+  const amenities = (fields.amenities ?? []).map((amenity) => amenity.trim()).filter(Boolean);
+
+  return {
+    title: fields.title.trim(),
+    description: fields.description?.trim() || undefined,
+    purpose: fields.purpose,
+    propertyType: fields.propertyType,
+    localityPublic: fields.localityPublic.trim(),
+    city: fields.city.trim(),
+    state: fields.state.trim(),
+    relationship: fields.relationship,
+    pincode: pincode || undefined,
+    referralCode: referralCode || undefined,
+
+    salePricePaise: isSale ? count(fields.salePricePaise) : undefined,
+    monthlyRentPaise: isSale ? undefined : count(fields.monthlyRentPaise),
+    maintenancePaise: count(fields.maintenancePaise),
+    securityDepositPaise: isSale ? undefined : count(fields.securityDepositPaise),
+    availableFrom: isSale ? undefined : fields.availableFrom || undefined,
+    isPriceNegotiable: fields.isPriceNegotiable,
+
+    // 0 is a real answer here: a 1 RK has no separate bedroom.
+    bedrooms: fields.bedrooms === 0 ? 0 : count(fields.bedrooms),
+    bathrooms: count(fields.bathrooms),
+    builtUpAreaSqft: count(fields.builtUpAreaSqft),
+    plotAreaSqft: count(fields.plotAreaSqft),
+    furnishing: fields.furnishing,
+    // Older drafts held 'covered', which the API never accepted; that was a
+    // guess, not an answer, so anything outside the list is not sent.
+    parking: PARKING.find((value) => value === fields.parking),
+    possessionStatus: isSale ? fields.possession : undefined,
+    amenities: amenities.length ? amenities : undefined,
+  };
+}

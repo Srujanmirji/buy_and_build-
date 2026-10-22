@@ -8,42 +8,25 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import type { CompleteOnboardingRequest } from '@buybuild/contracts/types';
+import { router, useLocalSearchParams } from 'expo-router';
 import { completeOnboarding } from '@/features/auth/onboarding.client';
+import { safeNext } from '@/lib/routeGuard';
 import { useSession } from '@/lib/sessionContext';
 
-type BuyerRole = CompleteOnboardingRequest['buyerRole'];
-
 /**
- * The four kinds of person the marketplace sorts itself for.
+ * Shown once, straight after the first sign-in, and skippable.
  *
- * The copy is the website's, shortened for a phone. It is duplicated rather
- * than shared: two words of product copy is not worth a shared package that
- * both a Vite app and React Native have to agree on. If a third surface
- * appears, that changes.
- */
-const ROLES: { id: BuyerRole; title: string; subtitle: string }[] = [
-  { id: 'home_builder', title: 'Building a home', subtitle: 'Constructing or renovating your own house' },
-  { id: 'contractor_pro', title: 'Contractor or engineer', subtitle: 'Running sites, buying in bulk' },
-  { id: 'property_investor', title: 'Buying property', subtitle: 'Land, homes or commercial units' },
-  { id: 'service_seeker', title: 'Hiring a tradesperson', subtitle: 'Electricians, plumbers, painters' },
-];
-
-/**
- * Compulsory once you have signed in.
- *
- * Four answers, not the website's five steps: name, what you are here for,
- * and where you are. Delivery speed, categories, GST and WhatsApp are all
- * optional on the endpoint, and asking for them on a phone before anyone has
- * seen a single price is how people abandon a sign-up.
- *
- * There are two ways off this screen — finish it, or sign out — so the guard
- * that sends people here redirects rather than traps.
+ * The same basic details as the website asks: name, email, and where you
+ * are. It used to ask "what brings you here?" as well, and could not be left
+ * without finishing it or signing out — so someone who came for one phone
+ * number met a questionnaire first. The account screen asks again later.
  */
 export default function OnboardingScreen() {
-  const { user, setUser, signOut } = useSession();
-  const [role, setRole] = useState<BuyerRole>('home_builder');
+  const { user, setUser } = useSession();
+  const { next } = useLocalSearchParams<{ next?: string }>();
   const [fullName, setFullName] = useState(user?.fullName ?? '');
+  const [email, setEmail] = useState('');
+  const [addressLine, setAddressLine] = useState('');
   const [city, setCity] = useState('');
   const [pincode, setPincode] = useState('');
   const [error, setError] = useState('');
@@ -53,6 +36,9 @@ export default function OnboardingScreen() {
     if (fullName.trim().length < 2) return setError('Please enter your name.');
     if (city.trim() === '') return setError('Please enter your city or district.');
     if (!/^[1-9][0-9]{5}$/.test(pincode)) return setError('Enter a 6-digit pincode.');
+    if (email.trim() !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return setError('Enter an email like name@example.com, or leave it empty.');
+    }
 
     setIsBusy(true);
     setError('');
@@ -61,10 +47,11 @@ export default function OnboardingScreen() {
       // The guard reads `isOnboarded` off the user, so the returned one — not
       // the one we sent — is what lets this screen close.
       const session = await completeOnboarding({
-        buyerRole: role,
         fullName: fullName.trim(),
         city: city.trim(),
         pincode,
+        ...(email.trim() ? { email: email.trim() } : {}),
+        ...(addressLine.trim() ? { addressLine: addressLine.trim() } : {}),
       });
       setUser(session.user);
     } catch (cause) {
@@ -78,7 +65,8 @@ export default function OnboardingScreen() {
     <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
       <Text style={styles.title}>A few details</Text>
       <Text style={styles.subtitle}>
-        So the prices, delivery times and listings you see are the ones near you.
+        So orders reach you and owners know who is calling. You can change these on your account
+        screen any time.
       </Text>
 
       {error !== '' && (
@@ -87,24 +75,6 @@ export default function OnboardingScreen() {
         </View>
       )}
 
-      <Text style={styles.label}>What brings you here?</Text>
-      {ROLES.map((option) => {
-        const isChosen = option.id === role;
-
-        return (
-          <Pressable
-            key={option.id}
-            style={[styles.role, isChosen && styles.roleChosen]}
-            onPress={() => setRole(option.id)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: isChosen }}
-          >
-            <Text style={styles.roleTitle}>{option.title}</Text>
-            <Text style={styles.roleSubtitle}>{option.subtitle}</Text>
-          </Pressable>
-        );
-      })}
-
       <Text style={styles.label}>Your name</Text>
       <TextInput
         style={styles.input}
@@ -112,6 +82,18 @@ export default function OnboardingScreen() {
         onChangeText={setFullName}
         placeholder="Full name"
         autoComplete="name"
+        editable={!isBusy}
+      />
+
+      <Text style={styles.label}>Email (optional)</Text>
+      <TextInput
+        style={styles.input}
+        value={email}
+        onChangeText={setEmail}
+        placeholder="name@example.com"
+        autoComplete="email"
+        keyboardType="email-address"
+        autoCapitalize="none"
         editable={!isBusy}
       />
 
@@ -135,6 +117,17 @@ export default function OnboardingScreen() {
         editable={!isBusy}
       />
 
+      <Text style={styles.label}>House, street and area (optional)</Text>
+      <TextInput
+        style={styles.input}
+        value={addressLine}
+        onChangeText={setAddressLine}
+        placeholder="12, 3rd Cross, Vidyanagar"
+        autoComplete="street-address"
+        maxLength={200}
+        editable={!isBusy}
+      />
+
       <Pressable
         style={[styles.button, isBusy && styles.buttonBusy]}
         onPress={() => void submit()}
@@ -144,14 +137,21 @@ export default function OnboardingScreen() {
         {isBusy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Continue</Text>}
       </Pressable>
 
-      <Pressable onPress={() => void signOut()} disabled={isBusy} accessibilityRole="button">
-        <Text style={styles.link}>Sign out</Text>
+      {/* Skipping leaves the account unfinished; nothing else is blocked. */}
+      <Pressable
+        onPress={() => router.replace((safeNext(next) ?? '/') as never)}
+        disabled={isBusy}
+        accessibilityRole="button"
+        style={styles.skip}
+      >
+        <Text style={styles.link}>Skip for now</Text>
       </Pressable>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  skip: { minHeight: 44, justifyContent: 'center' },
   page: { padding: 24, paddingTop: 72, gap: 10, backgroundColor: '#f8fafc' },
   title: { fontSize: 30, fontWeight: '800', color: '#0f172a' },
   subtitle: { fontSize: 13, color: '#64748b', lineHeight: 19, marginBottom: 6 },
@@ -162,17 +162,6 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     marginTop: 12,
   },
-  role: {
-    backgroundColor: '#fff',
-    borderColor: '#cbd5e1',
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 14,
-    gap: 2,
-  },
-  roleChosen: { borderColor: '#0f172a', borderWidth: 2 },
-  roleTitle: { fontSize: 14, fontWeight: '700', color: '#0f172a' },
-  roleSubtitle: { fontSize: 12, color: '#64748b' },
   input: {
     backgroundColor: '#fff',
     borderColor: '#cbd5e1',

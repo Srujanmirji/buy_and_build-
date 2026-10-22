@@ -95,6 +95,8 @@ export const users = identitySchema.table(
     buyerRole: buyerRole('buyer_role'),
     city: text('city'),
     pincode: text('pincode'),
+    /** House, street and area: the rest of the address the pincode does not say. */
+    addressLine: text('address_line'),
     deliverySpeed: deliverySpeed('delivery_speed').notNull().default('standard'),
     interestedCategories: text('interested_categories')
       .array()
