@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -64,23 +64,34 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
+/** Relative to src/modules, with forward slashes on every platform so it matches ALLOWED. */
+function fromModulesDir(path: string): string {
+  return relative(MODULES_DIR, path).split(sep).join('/');
+}
+
 /** The module a path sits in: the first folder under src/modules. */
 function moduleOf(path: string): string | undefined {
-  const [first, ...rest] = relative(MODULES_DIR, path).split('/');
+  const [first, ...rest] = fromModulesDir(path).split('/');
   return rest.length && first !== '..' ? first : undefined;
 }
+
+/**
+ * One match per `import … from` or `export … from` statement, multi-line ones
+ * included, in either quote style. Group 1 is set for `type`; group 3 is the path.
+ * The clause cannot contain a quote, so a match never runs on into a later statement.
+ */
+const RELATIVE_DEPENDENCY = /^(?:import|export)\s+(type\s)?[^;'"]*?from\s+(['"])(\.[^'"]+)\2/gm;
 
 /** "importer.ts -> imported.js", both relative to src/modules. */
 function crossModuleImports(): string[] {
   return sourceFiles(MODULES_DIR).flatMap((file) => {
     const source = readFileSync(file, 'utf8');
-    // One match per import statement, multi-line ones included; group 1 is set for `import type`.
-    return [...source.matchAll(/^import\s+(type\s)?[^;]*?from\s+'(\.[^']+)'/gms)]
+    return [...source.matchAll(RELATIVE_DEPENDENCY)]
       .filter((match) => !match[1])
-      .map((match) => resolve(dirname(file), match[2]))
+      .map((match) => resolve(dirname(file), match[3]))
       .filter((target) => OWNED_BY_MODULE.test(target))
       .filter((target) => moduleOf(target) && moduleOf(target) !== moduleOf(file))
-      .map((target) => `${relative(MODULES_DIR, file)} -> ${relative(MODULES_DIR, target)}`);
+      .map((target) => `${fromModulesDir(file)} -> ${fromModulesDir(target)}`);
   });
 }
 
