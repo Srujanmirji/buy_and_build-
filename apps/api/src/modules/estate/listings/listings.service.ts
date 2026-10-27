@@ -12,6 +12,7 @@ import type {
 } from '@buybuild/contracts/types';
 
 import type { AuditRepository } from '../../admin/audit.repository.js';
+import type { ReferralService } from '../../referral/referral.service.js';
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
 import type { EstateRepository } from './listings.repository.js';
 
@@ -19,7 +20,6 @@ type Repository = Pick<
   EstateRepository,
   | 'findPublishedByCode'
   | 'searchPublished'
-  | 'awardForApprovedListing'
   | 'create'
   | 'findAwaitingReview'
   | 'findOwned'
@@ -169,7 +169,15 @@ export class EstateService {
     private readonly audit?: Pick<AuditRepository, 'record'>,
     /** Optional so existing tests construct the service unchanged. */
     private readonly notifications?: Pick<NotificationsService, 'record'>,
+    /** The referral ledger belongs to the referral module; estate only asks it to pay. */
+    private readonly referrals?: Pick<ReferralService, 'awardForApprovedListing'>,
   ) {}
+
+  /** Unlike the audit log, a missing payer must fail loudly: approving would quietly skip an agent's money. */
+  private payReferral(listingId: string, referralCode: string | null, postedByUserId: string) {
+    if (!this.referrals) throw new Error('EstateService was built without a referral payer');
+    return this.referrals.awardForApprovedListing(listingId, referralCode, postedByUserId);
+  }
 
   async submit(input: SubmitListingRequest, userId: string): Promise<Listing> {
     assertCoherent(input);
@@ -318,7 +326,7 @@ export class EstateService {
 
     const award =
       body.decision === 'approve'
-        ? await this.repository.awardForApprovedListing(
+        ? await this.payReferral(
             listingId,
             pending.referralCode,
             pending.postedByUserId,

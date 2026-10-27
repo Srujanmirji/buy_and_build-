@@ -2,7 +2,6 @@ import type { Executor } from '../../notifications/notifications.repository.js';
 import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { agents, ledgerEntries, settings } from '../../referral/referral.schema.js';
 import { listingMedia, listings } from '../estate.schema.js';
 
 type Furnishing = NonNullable<(typeof listings.furnishing.enumValues)[number]>;
@@ -86,18 +85,6 @@ export interface NewListing extends ListingDetails {
   title: string;
 }
 
-/** Why an award was not paid. Mirrors the reasons the database enforces. */
-export type AwardRejection =
-  | 'no_referral_code'
-  | 'unknown_code'
-  | 'agent_not_approved'
-  | 'agent_removed'
-  | 'self_referral'
-  | 'already_awarded';
-
-export type AwardOutcome =
-  | { agentCode: string; paid: true; points: number }
-  | { paid: false; reason: AwardRejection };
 
 /**
  * The only columns a stranger may see.
@@ -639,55 +626,6 @@ export class EstateRepository {
       return row;
     });
   }
-
-  /**
-   * Credits the referring agent for an approved listing.
-   *
-   * Almost every rule here is enforced by the database, not by this method: a
-   * unique index allows one award per listing, a trigger rejects self-referral
-   * and an unapproved or removed agent, and another pins the amount to the
-   * configured rate. So the safe implementation is to attempt the insert and
-   * translate whatever the database says — checking first and inserting after
-   * would leave a race between the two.
-   */
-  async awardForApprovedListing(
-    listingId: string,
-    referralCode: string | null,
-    postedByUserId: string,
-  ): Promise<AwardOutcome> {
-    if (!referralCode) return { paid: false, reason: 'no_referral_code' };
-
-    const [agent] = await this.database
-      .select({ isApproved: agents.isApproved, isRemoved: agents.isRemoved })
-      .from(agents)
-      .where(eq(agents.code, referralCode))
-      .limit(1);
-
-    if (!agent) return { paid: false, reason: 'unknown_code' };
-
-    const [config] = await this.database
-      .select({ points: settings.pointsPerApprovedListing })
-      .from(settings)
-      .limit(1);
-
-    const points = config?.points ?? 400;
-
-    try {
-      await this.database.insert(ledgerEntries).values({
-        agentCode: referralCode,
-        entryType: 'earn',
-        points,
-        listingId,
-        listingKind: 'property',
-        referredUserId: postedByUserId,
-        note: 'Approved listing',
-      });
-
-      return { agentCode: referralCode, paid: true, points };
-    } catch (error) {
-      return { paid: false, reason: classifyAwardFailure(error) };
-    }
-  }
 }
 
 /** "2,3" is two or three bedrooms; 4 stands for four or more. */
@@ -725,29 +663,4 @@ function onListing(listingId: string, photoId: string) {
     eq(listingMedia.listingId, listingId),
     eq(listingMedia.kind, 'photo'),
   );
-}
-
-/**
- * Maps the database's refusal onto the reason the UI shows.
- *
- * Walks the cause chain: drizzle wraps the driver error, so `message` is only
- * "Failed query: insert into ..." and the trigger's actual complaint — the part
- * that says WHY — sits on `cause`. Reading just the top message classified
- * every rejection as unknown and turned a correct refusal into a 500.
- */
-function classifyAwardFailure(error: unknown): AwardRejection {
-  const parts: string[] = [];
-  let current: unknown = error;
-  for (let depth = 0; current instanceof Error && depth < 5; depth += 1) {
-    parts.push(current.message);
-    current = (current as { cause?: unknown }).cause;
-  }
-  const message = parts.join(' | ') || String(error);
-
-  if (/duplicate key|ledger_one_award_per_listing/i.test(message)) return 'already_awarded';
-  if (/own listing/i.test(message)) return 'self_referral';
-  if (/is removed/i.test(message)) return 'agent_removed';
-  if (/not approved/i.test(message)) return 'agent_not_approved';
-
-  throw error instanceof Error ? error : new Error(message);
 }

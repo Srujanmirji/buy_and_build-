@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import type { ReferralService } from '../../referral/referral.service.js';
 import type { EstateRepository } from './listings.repository.js';
 import { EstateService } from './listings.service.js';
 
@@ -24,7 +25,7 @@ const PENDING = {
   title: '3 BHK near Gokul Road',
 };
 
-function buildService(overrides: Record<string, unknown> = {}) {
+function buildService(overrides: Record<string, unknown> = {}, referralOverrides: Record<string, unknown> = {}) {
   const calls: { awardedFor?: string; awardedCode?: string | null; status?: string } = {};
   const repository = {
     async findAwaitingReview() {
@@ -34,15 +35,18 @@ function buildService(overrides: Record<string, unknown> = {}) {
       calls.status = status;
       return { ...PENDING, status };
     },
+    ...overrides,
+  } as unknown as EstateRepository;
+  const referrals = {
     async awardForApprovedListing(listingId: string, referralCode: string | null) {
       calls.awardedFor = listingId;
       calls.awardedCode = referralCode;
       return { agentCode: 'BNBASHA1', paid: true as const, points: 400 };
     },
-    ...overrides,
-  } as unknown as EstateRepository;
+    ...referralOverrides,
+  } as unknown as Pick<ReferralService, 'awardForApprovedListing'>;
 
-  return { calls, service: new EstateService(repository) };
+  return { calls, service: new EstateService(repository, undefined, undefined, referrals) };
 }
 
 test('a submitted listing is live immediately, before any review', async () => {
@@ -125,17 +129,37 @@ test('a listing already reviewed cannot be reviewed again', async () => {
 test('a refused award still leaves the listing up', async () => {
   // A self-referral or an unknown code is not a reason to remove a valid
   // listing from the marketplace — it is a reason to pay nobody.
-  const { service } = buildService({
-    async awardForApprovedListing() {
-      return { paid: false as const, reason: 'self_referral' as const };
+  const { service } = buildService(
+    {},
+    {
+      async awardForApprovedListing() {
+        return { paid: false as const, reason: 'self_referral' as const };
+      },
     },
-  });
+  );
 
   const result = await service.moderate(PENDING.id, { decision: 'approve' }, 'admin-1');
 
   assert.equal(result.listing.status, 'published');
   assert.equal(result.award.paid, false);
   assert.equal(result.award.reason, 'self_referral');
+});
+
+test('approving without a referral payer fails instead of skipping the award', async () => {
+  // Every other optional dependency may be missing; this one moves money.
+  const repository = {
+    async findAwaitingReview() {
+      return PENDING;
+    },
+    async setModerationResult(_id: string, status: 'published' | 'rejected') {
+      return { ...PENDING, status };
+    },
+  } as unknown as EstateRepository;
+
+  await assert.rejects(
+    () => new EstateService(repository).moderate(PENDING.id, { decision: 'approve' }, 'admin-1'),
+    /without a referral payer/,
+  );
 });
 
 test('a sale needs a price and a rental needs a rent', async () => {
