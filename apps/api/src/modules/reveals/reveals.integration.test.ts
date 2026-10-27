@@ -11,6 +11,8 @@ import { EstateRepository } from '../estate/listings/listings.repository.js';
 import { EstateService } from '../estate/listings/listings.service.js';
 import { NotificationsRepository } from '../notifications/notifications.repository.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { TradesRepository } from '../trades/trades.repository.js';
+import { TradesService } from '../trades/trades.service.js';
 import { RevealsRepository } from './reveals.repository.js';
 import { FREE_MONTHLY_REVEALS, RevealsService } from './reveals.service.js';
 
@@ -48,8 +50,10 @@ async function setup() {
       },
       owner,
     );
+  const trades = new TradesService(new TradesRepository(db as never));
   const reveals = new RevealsService(
     new RevealsRepository(db as never),
+    { listing: estate, provider: trades },
     new NotificationsService(new NotificationsRepository()),
   );
   const inbox = async () =>
@@ -57,8 +61,43 @@ async function setup() {
       'select user_id, kind, title, body from notifications.notifications order by created_at',
     )).rows;
 
-  return { pg, user, owner, post, reveals, inbox };
+  return { pg, user, owner, post, trades, reveals, inbox };
 }
+
+test('a provider’s owner sees the lead too, alongside a listing’s', async () => {
+  // Both directories feed one inbox: the owner's leads are matched on what
+  // they post in each, through estate's and trades' services.
+  const { pg, user, owner, post, trades, reveals } = await setup();
+  const listing = await post('Flat');
+  const provider = await trades.list(
+    { businessName: 'Owner Plumbing', category: 'plumbers', locality: 'Vidyanagar', city: 'Hubballi' },
+    owner,
+  );
+  await pg.query(`update trades.providers set status = 'published', published_at = now()`);
+  const buyer = await user('Asha');
+
+  await reveals.reveal({ userId: buyer, subjectType: 'provider', subjectCode: provider.listingCode });
+  await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listing.listingCode });
+
+  const leads = await reveals.received(owner);
+  assert.deepEqual(leads.map((lead) => lead.subjectType).sort(), ['listing', 'provider']);
+  assert.ok(leads.every((lead) => lead.buyerName === 'Asha'));
+});
+
+test('a provider that is not published cannot be revealed', async () => {
+  const { pg, user, owner, trades, reveals } = await setup();
+  const provider = await trades.list(
+    { businessName: 'Draft Plumbing', category: 'plumbers', locality: 'Vidyanagar', city: 'Hubballi' },
+    owner,
+  );
+  await pg.query(`update trades.providers set status = 'rejected'`);
+  const buyer = await user();
+
+  await assert.rejects(
+    reveals.reveal({ userId: buyer, subjectType: 'provider', subjectCode: provider.listingCode }),
+    /no longer available/i,
+  );
+});
 
 test('the owner is told, and sees who asked with their number', async () => {
   const { user, owner, post, reveals, inbox } = await setup();

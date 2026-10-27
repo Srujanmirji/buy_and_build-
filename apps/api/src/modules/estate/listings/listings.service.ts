@@ -19,6 +19,8 @@ import type { EstateRepository } from './listings.repository.js';
 type Repository = Pick<
   EstateRepository,
   | 'findPublishedByCode'
+  | 'findContactSubject'
+  | 'listCodesPostedBy'
   | 'searchPublished'
   | 'create'
   | 'findAwaitingReview'
@@ -268,6 +270,16 @@ export class EstateService {
 
   async listMine(userId: string): Promise<Listing[]> {
     return (await this.repository.listForUser(userId)).map(toListing);
+  }
+
+  /** For contact reveals: a published listing's title and owner. Never the phone. */
+  async findContactSubject(listingCode: string) {
+    return this.repository.findContactSubject(listingCode);
+  }
+
+  /** For contact reveals: which listings' leads belong to this user. */
+  async listCodesPostedBy(userId: string): Promise<string[]> {
+    return this.repository.listCodesPostedBy(userId);
   }
 
   /** Live listings nobody has checked yet. Nothing here is hidden from users. */

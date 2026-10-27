@@ -323,6 +323,36 @@ export class EstateRepository {
     return row ?? null;
   }
 
+  /**
+   * What a contact reveal needs: the title and who posted it.
+   *
+   * Published only — narrower than findPublishedByCode. A sold listing keeps
+   * its page, but its owner has not agreed to be called about it any more.
+   */
+  async findContactSubject(listingCode: string) {
+    const [row] = await this.database
+      .select({
+        code: listings.listingCode,
+        name: listings.title,
+        ownerUserId: listings.postedByUserId,
+      })
+      .from(listings)
+      .where(and(eq(listings.listingCode, listingCode), eq(listings.status, 'published')))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  /** Every listing code this user has posted, whatever its status. Unpaged on purpose. */
+  async listCodesPostedBy(userId: string): Promise<string[]> {
+    const rows = await this.database
+      .select({ code: listings.listingCode })
+      .from(listings)
+      .where(eq(listings.postedByUserId, userId));
+
+    return rows.map((row) => row.code);
+  }
+
   // ── Photos ──────────────────────────────────────────────────────────────
 
   /** Cover first, then in the order they were added. */

@@ -167,10 +167,13 @@ const referralService = new ReferralService(new ReferralRepository(database), au
 const referralRouter = createReferralRouter(referralService, identityService);
 
 const estateRepository = new EstateRepository(database);
-const estateRouter = createEstateRouter(
-  new EstateService(estateRepository, auditRepository, notificationsService, referralService),
-  identityService,
+const estateService = new EstateService(
+  estateRepository,
+  auditRepository,
+  notificationsService,
+  referralService,
 );
+const estateRouter = createEstateRouter(estateService, identityService);
 // City and locality pages. First, so `/places/...` is never read as a listing id.
 estateRouter.use(createPlacesRouter(new PlacesService(new PlacesRepository(database))));
 // Same /v1/listings prefix: photos are part of a listing, not a module of their own.
@@ -218,10 +221,8 @@ const ordersRouter = createOrdersRouter(
 
 const geoRouter = createGeoRouter(new GeoService(geoRepository));
 
-const tradesRouter = createTradesRouter(
-  new TradesService(new TradesRepository(database)),
-  identityService,
-);
+const tradesService = new TradesService(new TradesRepository(database));
+const tradesRouter = createTradesRouter(tradesService, identityService);
 
 createApp(
   logger,
@@ -245,7 +246,11 @@ createApp(
   ),
   createPremiumRouter(premiumService, identityService),
   createRevealsRouter(
-    new RevealsService(new RevealsRepository(database), notificationsService),
+    new RevealsService(
+      new RevealsRepository(database),
+      { listing: estateService, provider: tradesService },
+      notificationsService,
+    ),
     identityService,
   ),
   createSellerRouter(sellerService, identityService),
