@@ -172,6 +172,31 @@ export class TradesRepository {
     return row ?? null;
   }
 
+  /** What a contact reveal needs: the business name and who posted it. Published only. */
+  async findContactSubject(listingCode: string) {
+    const [row] = await this.database
+      .select({
+        code: providers.listingCode,
+        name: providers.businessName,
+        ownerUserId: providers.postedByUserId,
+      })
+      .from(providers)
+      .where(and(eq(providers.listingCode, listingCode), eq(providers.status, 'published')))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  /** Every provider code this user has posted, whatever its status. Unpaged on purpose. */
+  async listCodesPostedBy(userId: string): Promise<string[]> {
+    const rows = await this.database
+      .select({ code: providers.listingCode })
+      .from(providers)
+      .where(eq(providers.postedByUserId, userId));
+
+    return rows.map((row) => row.code);
+  }
+
   /** Distinct categories that actually have someone in them. */
   async listCategoriesInUse() {
     return this.database

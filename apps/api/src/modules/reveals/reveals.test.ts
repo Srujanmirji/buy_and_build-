@@ -4,21 +4,42 @@ import test from 'node:test';
 import { FREE_MONTHLY_REVEALS, RevealsService } from './reveals.service.js';
 import { startOfMonth } from '../../platform/time/month.js';
 
-const LISTING = { code: 'prp-900', name: '3 BHK near Gokul Road', phone: '+919845012345' };
+const LISTING = { code: 'prp-900', name: '3 BHK near Gokul Road', ownerUserId: 'owner-1' };
+const PHONE = '+919845012345';
 
-function buildService(options: { used?: number; existing?: boolean; subject?: typeof LISTING | null } = {}) {
+function buildService(
+  options: {
+    used?: number;
+    existing?: boolean;
+    subject?: typeof LISTING | null;
+    phone?: string | null;
+    owned?: { listing: string[]; provider: string[] };
+  } = {},
+) {
   let used = options.used ?? 0;
   const spent: unknown[] = [];
+  const asked: { phoneOf?: string; receivedWith?: unknown } = {};
+
+  const directory = (type: 'listing' | 'provider') => ({
+    async findContactSubject() {
+      return options.subject === undefined ? LISTING : options.subject;
+    },
+    async listCodesPostedBy() {
+      return options.owned?.[type] ?? [];
+    },
+  });
 
   const repository = {
-    async findListingSubject() {
-      return options.subject === undefined ? LISTING : options.subject;
+    async findPhone(userId: string) {
+      asked.phoneOf = userId;
+      return options.phone === undefined ? PHONE : options.phone;
     },
-    async findProviderSubject() {
-      return options.subject === undefined ? LISTING : options.subject;
+    async listReceived(_ownerUserId: string, owned: unknown) {
+      asked.receivedWith = owned;
+      return [];
     },
     async findExisting() {
-      return options.existing ? { phone: LISTING.phone, revealedAt: new Date() } : null;
+      return options.existing ? { phone: PHONE, revealedAt: new Date() } : null;
     },
     async countThisMonth() {
       return used;
@@ -34,11 +55,17 @@ function buildService(options: { used?: number; existing?: boolean; subject?: ty
     },
   };
 
-  return { service: new RevealsService(repository as never), spent: () => spent };
+  const subjects = { listing: directory('listing'), provider: directory('provider') };
+
+  return {
+    service: new RevealsService(repository as never, subjects),
+    spent: () => spent,
+    asked,
+  };
 }
 
 test('gives out the number and spends one reveal', async () => {
-  const { service, spent } = buildService();
+  const { service, spent, asked } = buildService();
 
   const revealed = await service.reveal({
     userId: 'user-1',
@@ -46,9 +73,37 @@ test('gives out the number and spends one reveal', async () => {
     subjectCode: 'prp-900',
   });
 
-  assert.equal(revealed.phone, '+919845012345');
+  assert.equal(revealed.phone, PHONE);
+  assert.equal(asked.phoneOf, 'owner-1', 'the number is the poster’s, not the asker’s');
   assert.equal(revealed.revealsRemaining, FREE_MONTHLY_REVEALS - 1);
   assert.equal(spent().length, 1);
+});
+
+test('a poster with no phone on record is not found, and spends nothing', async () => {
+  const { service, spent } = buildService({ phone: null });
+
+  await assert.rejects(
+    () => service.reveal({ userId: 'user-1', subjectType: 'listing', subjectCode: 'prp-900' }),
+    /no longer available/i,
+  );
+  assert.equal(spent().length, 0);
+});
+
+test('an owner who posts nothing has no leads', async () => {
+  const { service, asked } = buildService();
+
+  assert.deepEqual(await service.received('owner-1'), []);
+  assert.deepEqual(asked.receivedWith, { listing: [], provider: [] });
+});
+
+test('leads are matched on what the owner posts in both directories', async () => {
+  const { service, asked } = buildService({
+    owned: { listing: ['PROP-1'], provider: ['SRV-1', 'SRV-2'] },
+  });
+
+  await service.received('owner-1');
+
+  assert.deepEqual(asked.receivedWith, { listing: ['PROP-1'], provider: ['SRV-1', 'SRV-2'] });
 });
 
 test('re-opening something already revealed costs nothing', async () => {
@@ -63,7 +118,7 @@ test('re-opening something already revealed costs nothing', async () => {
   });
 
   assert.equal(revealed.wasAlreadyRevealed, true);
-  assert.equal(revealed.phone, '+919845012345');
+  assert.equal(revealed.phone, PHONE);
   assert.equal(revealed.revealsRemaining, FREE_MONTHLY_REVEALS - 2, 'must not spend another');
   assert.equal(spent().length, 0);
 });

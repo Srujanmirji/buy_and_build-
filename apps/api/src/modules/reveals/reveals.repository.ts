@@ -1,62 +1,33 @@
-import { and, desc, eq, gte, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, ne, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { listings } from '../estate/estate.schema.js';
 import { users } from '../identity/identity.schema.js';
-import { providers } from '../trades/trades.schema.js';
 import type { Executor } from '../notifications/notifications.repository.js';
 import { startOfMonth } from '../../platform/time/month.js';
 import { contactReveals } from './reveals.schema.js';
 
 export type SubjectType = 'listing' | 'provider';
 
-export interface RevealSubject {
-  code: string;
-  name: string;
-  phone: string;
-  /** Who posted it: the person told when somebody asks for their number. */
-  ownerUserId: string;
-}
+/** The codes whose leads belong to one owner, per subject type. */
+export type OwnedCodes = Record<SubjectType, string[]>;
 
 export class RevealsRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
   /**
-   * The published listing behind a code, and its poster's phone.
+   * The number that gets revealed: the poster's own phone.
    *
-   * Only published listings: a draft, a rejected one or one taken down is not
-   * something whose owner agreed to be contacted about.
+   * Which listing or provider, and who posted it, comes from estate and trades;
+   * reveals only ever reads the phone, and only for a published subject.
    */
-  async findListingSubject(listingCode: string): Promise<RevealSubject | null> {
+  async findPhone(userId: string): Promise<string | null> {
     const [row] = await this.database
-      .select({
-        code: listings.listingCode,
-        name: listings.title,
-        phone: users.phone,
-        ownerUserId: listings.postedByUserId,
-      })
-      .from(listings)
-      .innerJoin(users, eq(users.id, listings.postedByUserId))
-      .where(and(eq(listings.listingCode, listingCode), eq(listings.status, 'published')))
+      .select({ phone: users.phone })
+      .from(users)
+      .where(eq(users.id, userId))
       .limit(1);
 
-    return row ?? null;
-  }
-
-  async findProviderSubject(listingCode: string): Promise<RevealSubject | null> {
-    const [row] = await this.database
-      .select({
-        code: providers.listingCode,
-        name: providers.businessName,
-        phone: users.phone,
-        ownerUserId: providers.postedByUserId,
-      })
-      .from(providers)
-      .innerJoin(users, eq(users.id, providers.postedByUserId))
-      .where(and(eq(providers.listingCode, listingCode), eq(providers.status, 'published')))
-      .limit(1);
-
-    return row ?? null;
+    return row?.phone ?? null;
   }
 
   /** What this person has already been given, newest first. */
@@ -164,22 +135,19 @@ export class RevealsRepository {
    * Who asked for this owner's number, newest first: the other half of a reveal.
    *
    * Only reveals the buyer agreed to share, and never the owner revealing
-   * their own listing. Matched on the subject's current owner, so a listing
-   * that changes hands shows its new owner the leads from then on.
+   * their own listing. `owned` is what the owner posts now, so a listing that
+   * changes hands shows its new owner the leads from then on.
    */
-  async listReceived(ownerUserId: string, limit = 50) {
-    const ownsSubject = sql`(
-      (${contactReveals.subjectType} = 'listing' and exists (
-        select 1 from ${listings}
-        where ${listings.listingCode} = ${contactReveals.subjectCode}
-          and ${listings.postedByUserId} = ${ownerUserId}
-      ))
-      or (${contactReveals.subjectType} = 'provider' and exists (
-        select 1 from ${providers}
-        where ${providers.listingCode} = ${contactReveals.subjectCode}
-          and ${providers.postedByUserId} = ${ownerUserId}
-      ))
-    )`;
+  async listReceived(ownerUserId: string, owned: OwnedCodes, limit = 50) {
+    const ownsSubject = or(
+      ...(Object.entries(owned) as [SubjectType, string[]][])
+        .filter(([, codes]) => codes.length > 0)
+        .map(([type, codes]) =>
+          and(eq(contactReveals.subjectType, type), inArray(contactReveals.subjectCode, codes)),
+        ),
+    );
+    // Owns nothing: no leads, and `or()` of nothing would match every row.
+    if (ownsSubject === undefined) return [];
 
     return this.database
       .select({

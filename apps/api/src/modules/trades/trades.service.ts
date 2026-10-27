@@ -11,7 +11,9 @@ type Repository = Pick<
   TradesRepository,
   | 'create'
   | 'findByOwnerAndCategory'
+  | 'findContactSubject'
   | 'findPublishedByCode'
+  | 'listCodesPostedBy'
   | 'listCategoriesInUse'
   | 'listForUser'
   | 'searchPublished'
@@ -97,5 +99,15 @@ export class TradesService {
     const row = await this.repository.findPublishedByCode(listingCode);
     if (!row) throw new NotFoundError('PROVIDER_NOT_FOUND', 'No such provider');
     return toPublicProvider(row);
+  }
+
+  /** For contact reveals: a published provider's name and owner. Never the phone. */
+  async findContactSubject(listingCode: string) {
+    return this.repository.findContactSubject(listingCode);
+  }
+
+  /** For contact reveals: which providers' leads belong to this user. */
+  async listCodesPostedBy(userId: string): Promise<string[]> {
+    return this.repository.listCodesPostedBy(userId);
   }
 }

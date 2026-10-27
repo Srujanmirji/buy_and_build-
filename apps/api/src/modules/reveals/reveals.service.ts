@@ -5,15 +5,20 @@ import type { RevealsRepository, SubjectType } from './reveals.repository.js';
 
 type Repository = Pick<
   RevealsRepository,
-  | 'countThisMonth'
-  | 'findExisting'
-  | 'findListingSubject'
-  | 'findProviderSubject'
-  | 'listForUser'
-  | 'listReceived'
-  | 'spend'
+  'countThisMonth' | 'findExisting' | 'findPhone' | 'listForUser' | 'listReceived' | 'spend'
 >;
 type Notifications = Pick<NotificationsService, 'record'>;
+
+/**
+ * What estate (listings) and trades (providers) answer for reveals. Their
+ * services, not their tables: reveals never reads another module's schema.
+ */
+export interface SubjectDirectory {
+  /** A published subject's name and owner, or null — never its phone. */
+  findContactSubject(code: string): Promise<{ code: string; name: string; ownerUserId: string } | null>;
+  listCodesPostedBy(userId: string): Promise<string[]>;
+}
+export type Subjects = Record<SubjectType, SubjectDirectory>;
 
 /**
  * How many phone numbers one account may be given per calendar month.
@@ -38,8 +43,18 @@ export interface RevealedContact {
 export class RevealsService {
   constructor(
     private readonly repository: Repository,
+    private readonly subjects: Subjects,
     private readonly notifications?: Notifications,
   ) {}
+
+  /** The published subject behind a code with its poster's phone, or null. */
+  private async findSubject(subjectType: SubjectType, subjectCode: string) {
+    const subject = await this.subjects[subjectType].findContactSubject(subjectCode);
+    if (subject === null) return null;
+
+    const phone = await this.repository.findPhone(subject.ownerUserId);
+    return phone === null ? null : { ...subject, phone };
+  }
 
   async allowance(userId: string, now = new Date()) {
     const used = await this.repository.countThisMonth(userId, now);
@@ -68,7 +83,13 @@ export class RevealsService {
    * they agreed to share when they pressed reveal.
    */
   async received(ownerUserId: string) {
-    const rows = await this.repository.listReceived(ownerUserId);
+    const [listing, provider] = await Promise.all([
+      this.subjects.listing.listCodesPostedBy(ownerUserId),
+      this.subjects.provider.listCodesPostedBy(ownerUserId),
+    ]);
+    // ponytail: every code an owner posts goes into one `in (...)`; fine for a
+    // person's listings, a join-backed read model if an owner ever has thousands.
+    const rows = await this.repository.listReceived(ownerUserId, { listing, provider });
 
     return rows.map((row) => ({
       id: row.id,
@@ -104,10 +125,7 @@ export class RevealsService {
       throw new BadRequestError('INVALID_SUBJECT', 'Say which listing or provider.');
     }
 
-    const subject =
-      subjectType === 'listing'
-        ? await this.repository.findListingSubject(subjectCode)
-        : await this.repository.findProviderSubject(subjectCode);
+    const subject = await this.findSubject(subjectType, subjectCode);
 
     // Unpublished, rejected and unknown are one answer on purpose. Telling
     // them apart would let someone probe for listings that are not public.
