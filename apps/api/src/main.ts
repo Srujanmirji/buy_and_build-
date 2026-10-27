@@ -163,14 +163,12 @@ const auditRepository = new AuditRepository(database);
 const notificationsService = new NotificationsService(new NotificationsRepository());
 
 
-const referralRouter = createReferralRouter(
-  new ReferralService(new ReferralRepository(database), auditRepository),
-  identityService,
-);
+const referralService = new ReferralService(new ReferralRepository(database), auditRepository);
+const referralRouter = createReferralRouter(referralService, identityService);
 
 const estateRepository = new EstateRepository(database);
 const estateRouter = createEstateRouter(
-  new EstateService(estateRepository, auditRepository, notificationsService),
+  new EstateService(estateRepository, auditRepository, notificationsService, referralService),
   identityService,
 );
 // City and locality pages. First, so `/places/...` is never read as a listing id.

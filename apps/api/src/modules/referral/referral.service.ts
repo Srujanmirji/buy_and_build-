@@ -13,10 +13,11 @@ import type {
 } from '@buybuild/contracts/types';
 
 import { ConflictError, NotFoundError } from '../../platform/http/app-error.js';
-import type { AgentBalance, ReferralRepository } from './referral.repository.js';
+import type { AgentBalance, AwardOutcome, ReferralRepository } from './referral.repository.js';
 
 type Repository = Pick<
   ReferralRepository,
+  | 'awardForApprovedListing'
   | 'createWithdrawal'
   | 'findAgentByCode'
   | 'findAgentByUserId'
@@ -63,6 +64,15 @@ export class ReferralService {
     private readonly repository: Repository,
     private readonly audit?: Pick<AuditRepository, 'record'>,
   ) {}
+
+  /** Pays the referring agent for a listing an admin kept. Called by estate on approval. */
+  async awardForApprovedListing(
+    listingId: string,
+    referralCode: string | null,
+    postedByUserId: string,
+  ): Promise<AwardOutcome> {
+    return this.repository.awardForApprovedListing(listingId, referralCode, postedByUserId);
+  }
 
   /**
    * Whether a referral code can be used, for the input a seller types into.
