@@ -31,7 +31,7 @@ export class GeoRepository {
 
   async findByPincode(pincode: string) {
     const [row] = await this.database
-      .select(SELECT_PLACE)
+      .select({ ...SELECT_PLACE, localities: pincodes.localities })
       .from(pincodes)
       .where(eq(pincodes.pincode, pincode))
       .limit(1);

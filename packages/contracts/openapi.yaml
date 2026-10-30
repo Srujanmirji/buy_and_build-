@@ -3247,11 +3247,11 @@ paths:
           schema: { type: string, pattern: '^[1-9][0-9]{5}$' }
       responses:
         '200':
-          description: The place that pincode belongs to.
+          description: The place that pincode belongs to, and the areas it covers.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Place'
+                $ref: '#/components/schemas/PincodePlace'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -5295,6 +5295,20 @@ components:
         latitude: { type: number, nullable: true }
         longitude: { type: number, nullable: true }
         isDeliverable: { type: boolean }
+
+    PincodePlace:
+      allOf:
+        - $ref: '#/components/schemas/Place'
+        - type: object
+          required:
+            - localities
+          properties:
+            localities:
+              type: array
+              description: >-
+                The areas this pincode covers, from India Post's office names,
+                alphabetical. Empty when the reference data has none.
+              items: { type: string }
 
     PlaceSuggestion:
       allOf:

@@ -18,6 +18,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import pg from 'pg';
+import { localitiesFrom } from '../src/modules/geo/locality-names.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const csvPath = join(here, 'india_post_offices.csv');
@@ -130,6 +131,7 @@ for await (const line of reader) {
       existing.coordCount += 1;
     }
     existing.isDeliverable ||= isDeliverable;
+    if (row.officename) existing.officeNames.push(row.officename);
     continue;
   }
 
@@ -140,6 +142,7 @@ for await (const line of reader) {
     lngSum: longitude ?? 0,
     coordCount: latitude !== null && longitude !== null ? 1 : 0,
     isDeliverable,
+    officeNames: row.officename ? [row.officename] : [],
   });
 }
 
@@ -155,8 +158,8 @@ for (let offset = 0; offset < entries.length; offset += BATCH_SIZE) {
   const params = [];
 
   batch.forEach(([pincode, data], index) => {
-    const base = index * 6;
-    values.push(`($${base + 1},$${base + 2},$${base + 3},$${base + 4},$${base + 5},$${base + 6})`);
+    const base = index * 7;
+    values.push(`($${base + 1},$${base + 2},$${base + 3},$${base + 4},$${base + 5},$${base + 6},$${base + 7})`);
     params.push(
       pincode,
       data.district,
@@ -164,20 +167,22 @@ for (let offset = 0; offset < entries.length; offset += BATCH_SIZE) {
       data.coordCount ? data.latSum / data.coordCount : null,
       data.coordCount ? data.lngSum / data.coordCount : null,
       data.isDeliverable,
+      localitiesFrom(data.officeNames),
     );
   });
 
   // Idempotent: re-running refreshes the reference data rather than failing,
   // which matters because India Post publishes updates.
   await client.query(
-    `INSERT INTO geo.pincodes (pincode, district, state, latitude, longitude, is_deliverable)
+    `INSERT INTO geo.pincodes (pincode, district, state, latitude, longitude, is_deliverable, localities)
      VALUES ${values.join(',')}
      ON CONFLICT (pincode) DO UPDATE SET
        district = EXCLUDED.district,
        state = EXCLUDED.state,
        latitude = EXCLUDED.latitude,
        longitude = EXCLUDED.longitude,
-       is_deliverable = EXCLUDED.is_deliverable`,
+       is_deliverable = EXCLUDED.is_deliverable,
+       localities = EXCLUDED.localities`,
     params,
   );
 

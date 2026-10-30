@@ -1074,6 +1074,12 @@ export const zPlace = z.object({
     isDeliverable: z.boolean()
 });
 
+export const zPincodePlace = zPlace.and(z.object({
+    localities: z.array(z.string()).register(z.globalRegistry, {
+        description: 'The areas this pincode covers, from India Post\'s office names, alphabetical. Empty when the reference data has none.'
+    })
+}));
+
 export const zPlaceSuggestion = zPlace.and(z.object({
     label: z.string().register(z.globalRegistry, {
         description: 'Ready to show in a dropdown.'
@@ -2697,9 +2703,9 @@ export const zLookupPincodePath = z.object({
 });
 
 /**
- * The place that pincode belongs to.
+ * The place that pincode belongs to, and the areas it covers.
  */
-export const zLookupPincodeResponse = zPlace;
+export const zLookupPincodeResponse = zPincodePlace;
 
 export const zListSkusQuery = z.object({
     pincode: z.string().regex(/^[1-9][0-9]{5}$/).register(z.globalRegistry, {

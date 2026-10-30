@@ -961,6 +961,13 @@ export type Place = {
     isDeliverable: boolean;
 };
 
+export type PincodePlace = Place & {
+    /**
+     * The areas this pincode covers, from India Post's office names, alphabetical. Empty when the reference data has none.
+     */
+    localities: Array<string>;
+};
+
 export type PlaceSuggestion = Place & {
     /**
      * Ready to show in a dropdown.
@@ -4977,9 +4984,9 @@ export type LookupPincodeError = LookupPincodeErrors[keyof LookupPincodeErrors];
 
 export type LookupPincodeResponses = {
     /**
-     * The place that pincode belongs to.
+     * The place that pincode belongs to, and the areas it covers.
      */
-    200: Place;
+    200: PincodePlace;
 };
 
 export type LookupPincodeResponse = LookupPincodeResponses[keyof LookupPincodeResponses];

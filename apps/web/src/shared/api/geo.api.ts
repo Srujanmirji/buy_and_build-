@@ -1,6 +1,6 @@
 import { problemError } from './problem';
-import { zPlace, zPlaceSuggestion } from '@buybuild/contracts/schemas';
-import type { Place, PlaceSuggestion } from '@buybuild/contracts/types';
+import { zPincodePlace, zPlace, zPlaceSuggestion } from '@buybuild/contracts/schemas';
+import type { PincodePlace, Place, PlaceSuggestion } from '@buybuild/contracts/types';
 
 /**
  * Places, from the India Post dataset the server holds.
@@ -49,10 +49,10 @@ export function suggestPlaces(query: string): Promise<PlaceSuggestion[]> {
   );
 }
 
-export function lookupPincode(pincode: string): Promise<Place> {
+export function lookupPincode(pincode: string): Promise<PincodePlace> {
   return get(
     `/v1/geo/pincodes/${encodeURIComponent(pincode)}`,
-    zPlace,
+    zPincodePlace,
     'Could not look up that pincode.',
   );
 }

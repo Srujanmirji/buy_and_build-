@@ -1,11 +1,12 @@
-import type { Place, PlaceSuggestion } from '@buybuild/contracts/types';
+import type { PincodePlace, Place, PlaceSuggestion } from '@buybuild/contracts/types';
 
 import { BadRequestError, NotFoundError } from '../../platform/http/app-error.js';
 import type { GeoRepository } from './geo.repository.js';
 
 type Repository = Pick<GeoRepository, 'findByPincode' | 'findNearest' | 'searchDistricts'>;
 
-type PlaceRow = NonNullable<Awaited<ReturnType<GeoRepository['findByPincode']>>>;
+// Any place row; the pincode lookup's extra localities are mapped separately.
+type PlaceRow = Omit<NonNullable<Awaited<ReturnType<GeoRepository['findByPincode']>>>, 'localities'>;
 
 /**
  * India Post ships everything upper case — "DHARWAD", "KARNATAKA".
@@ -35,10 +36,10 @@ function toPlace(row: PlaceRow): Place {
 export class GeoService {
   constructor(private readonly repository: Repository) {}
 
-  async lookupPincode(pincode: string): Promise<Place> {
+  async lookupPincode(pincode: string): Promise<PincodePlace> {
     const row = await this.repository.findByPincode(pincode);
     if (!row) throw new NotFoundError('PINCODE_NOT_FOUND', 'We do not recognise that pincode');
-    return toPlace(row);
+    return { ...toPlace(row), localities: row.localities };
   }
 
   async suggest(query: string): Promise<PlaceSuggestion[]> {

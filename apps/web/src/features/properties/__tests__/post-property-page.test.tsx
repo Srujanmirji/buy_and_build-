@@ -49,11 +49,27 @@ describe('posting a property', () => {
       district: 'Dharwad',
       state: 'Karnataka',
       isDeliverable: true,
+      localities: ['Navanagar', 'Vidyanagar'],
     });
     vi.spyOn(listingsApi, 'submitListing').mockResolvedValue(LISTING);
     vi.spyOn(listingsApi, 'uploadListingPhoto').mockResolvedValue({ id: 'p', url: '/p', isCover: true });
   });
   afterEach(() => vi.restoreAllMocks());
+
+  test('the pincode offers its areas as suggestions for the locality', async () => {
+    const user = userEvent.setup();
+    renderAt();
+
+    await user.type(screen.getByLabelText('Pincode'), '580029');
+
+    const locality = screen.getByLabelText('Locality');
+    await waitFor(() => expect(locality).toHaveAttribute('list', 'post-locality-options'));
+    const options = [...document.querySelectorAll('#post-locality-options option')].map(
+      (option) => (option as HTMLOptionElement).value,
+    );
+    expect(options).toEqual(['Navanagar', 'Vidyanagar']);
+    expect(screen.getByText(/Areas in 580029 appear as you type/)).toBeInTheDocument();
+  });
 
   test('signed out, the first step asks to sign in over the page, worded for posting', async () => {
     const user = userEvent.setup();

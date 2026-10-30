@@ -1,0 +1,1 @@
+ALTER TABLE "geo"."pincodes" ADD COLUMN "localities" text[] DEFAULT '{}'::text[] NOT NULL;
