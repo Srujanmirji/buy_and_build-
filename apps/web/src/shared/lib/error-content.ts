@@ -14,6 +14,7 @@ export type ErrorKind =
   | 'not_found'
   | 'server_error'
   | 'server_busy'
+  | 'service_down'
   | 'server_unreachable'
   | 'maintenance'
   | 'offline'
@@ -58,6 +59,18 @@ export const ERROR_CONTENT: Record<ErrorKind, ErrorContent> = {
     body: 'More people are using Buy N Build than usual. This normally clears within a minute.',
     isRetryable: true,
     reassurance: 'Your cart and your listings are safe.',
+  },
+
+  // A 503 from our own API means a part of the platform it depends on (the
+  // database, usually) is not answering. That is an outage, and saying "busy"
+  // would make people think waiting a minute will fix it.
+  service_down: {
+    code: '503',
+    icon: 'zap',
+    title: 'Buy N Build is temporarily down',
+    body: 'Our servers are not responding right now. We know, and we are working to bring them back. Please try again in a few minutes.',
+    isRetryable: true,
+    reassurance: 'Your account, listings and orders are safe.',
   },
 
   server_unreachable: {
@@ -126,8 +139,9 @@ export function errorKindForStatus(status: number): ErrorKind {
     case 504:
       return 'server_unreachable';
     case 429:
-    case 503:
       return 'server_busy';
+    case 503:
+      return 'service_down';
     default:
       return status >= 500 ? 'server_error' : 'unknown';
   }
@@ -137,11 +151,12 @@ export function errorKindForStatus(status: number): ErrorKind {
 export const ERROR_SLUGS: Record<string, ErrorKind> = {
   '404': 'not_found',
   '500': 'server_error',
-  '503': 'server_busy',
+  '503': 'service_down',
   '403': 'forbidden',
   '401': 'unauthorized',
   'server-error': 'server_error',
   'server-busy': 'server_busy',
+  'service-down': 'service_down',
   'server-unreachable': 'server_unreachable',
   maintenance: 'maintenance',
   offline: 'offline',

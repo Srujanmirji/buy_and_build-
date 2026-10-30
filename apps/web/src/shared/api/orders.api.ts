@@ -1,4 +1,4 @@
-import { problemMessage } from './problem';
+import { problemError } from './problem';
 import { zOrder, zPaymentIntent, zSku } from '@buybuild/contracts/schemas';
 import type {
   ConfirmPaymentRequest,
@@ -25,7 +25,7 @@ async function request<T>(
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(problemMessage(json, fallback));
+    throw problemError(response, json, fallback);
   }
 
   const parsed = schema.safeParse(json);

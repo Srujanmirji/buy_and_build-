@@ -1,4 +1,4 @@
-import { problemMessage } from './problem';
+import { problemError } from './problem';
 import { zSessionResponse } from '@buybuild/contracts/schemas';
 import type { SessionResponse, VerifyMsg91AccessTokenRequest } from '@buybuild/contracts/types';
 
@@ -162,7 +162,7 @@ async function exchangeAccessToken(
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(problemMessage(json, 'Could not create your session. Please try again.'));
+    throw problemError(response, json, 'Could not create your session. Please try again.');
   }
 
   const session = zSessionResponse.safeParse(json);

@@ -1,4 +1,4 @@
-import { problemFrom, problemMessage } from '../../shared/api/problem';
+import { problemFrom, problemError } from '../../shared/api/problem';
 import {
   zAgentApplicationStatus,
   zAgentStanding,
@@ -27,7 +27,7 @@ export async function fetchAgentStanding(): Promise<AgentStanding> {
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(problemMessage(json, 'Could not check your access.'));
+    throw problemError(response, json, 'Could not check your access.');
   }
 
   const parsed = zAgentStanding.safeParse(json);

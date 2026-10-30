@@ -1,4 +1,4 @@
-import { problemMessage } from '../../shared/api/problem';
+import { problemError } from '../../shared/api/problem';
 import { problemFrom } from '../../shared/api/problem';
 import {
   zApplicationDocument,
@@ -57,7 +57,7 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(problemMessage(json, 'Could not load the dashboard.'));
+    throw problemError(response, json, 'Could not load the dashboard.');
   }
 
   const parsed = zAdminOverview.safeParse(json);
@@ -72,7 +72,7 @@ export async function fetchAuditLog(): Promise<AuditEntry[]> {
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(problemMessage(json, 'Could not load the audit log.'));
+    throw problemError(response, json, 'Could not load the audit log.');
   }
 
   if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');

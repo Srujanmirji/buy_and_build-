@@ -112,3 +112,61 @@ test('server errors log their underlying cause', async () => {
     await once(server, 'close');
   }
 });
+
+/**
+ * A database that cannot be reached is an outage, not a bug: the client should
+ * hear "unavailable, try again", which a 500 does not say. Drizzle wraps the
+ * driver's error, so the connection failure sits in the cause chain.
+ */
+async function statusFor(error: Error) {
+  const app = express();
+  app.get('/query', () => {
+    throw error;
+  });
+  app.use(createErrorHandler(silentLogger));
+
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+
+  try {
+    const address = server.address();
+    assert(address && typeof address === 'object');
+
+    const response = await fetch(`http://127.0.0.1:${address.port}/query`);
+    return { status: response.status, body: (await response.json()) as { code?: string } };
+  } finally {
+    server.close();
+    await once(server, 'close');
+  }
+}
+
+function withCode(message: string, code: string) {
+  return Object.assign(new Error(message), { code });
+}
+
+test('a dropped database connection is reported as 503 SERVICE_UNAVAILABLE', async () => {
+  const wrapped = new Error('Failed query: select ...', { cause: withCode('read ECONNRESET', 'ECONNRESET') });
+
+  const { status, body } = await statusFor(wrapped);
+
+  assert.equal(status, 503);
+  assert.equal(body.code, 'SERVICE_UNAVAILABLE');
+});
+
+test('a database refusing connections while starting up is reported as 503', async () => {
+  const wrapped = new Error('Failed query', { cause: withCode('the database system is starting up', '57P03') });
+
+  assert.equal((await statusFor(wrapped)).status, 503);
+});
+
+test('a database connection timeout is reported as 503', async () => {
+  const wrapped = new Error('Failed query', { cause: new Error('timeout exceeded when trying to connect') });
+
+  assert.equal((await statusFor(wrapped)).status, 503);
+});
+
+test('a broken query on a healthy connection is still a 500', async () => {
+  const wrapped = new Error('Failed query', { cause: withCode('column "nope" does not exist', '42703') });
+
+  assert.equal((await statusFor(wrapped)).status, 500);
+});

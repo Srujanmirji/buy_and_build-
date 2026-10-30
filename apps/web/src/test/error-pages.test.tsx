@@ -5,6 +5,7 @@ import { ErrorPage } from '../app/errors/ErrorPage';
 import { RouteErrorBoundary } from '../shared/components/RouteErrorBoundary';
 import { ErrorState } from '../shared/components/ErrorState';
 import { ERROR_CONTENT, ERROR_SLUGS, errorKindForStatus } from '../shared/lib/error-content';
+import { ApiError, loaded } from '../shared/api/problem';
 
 function renderAt(path: string) {
   const router = createMemoryRouter(
@@ -16,6 +17,13 @@ function renderAt(path: string) {
         loader: ({ params }) => {
           throw new Response('', { status: Number(params.status) });
         },
+        errorElement: <RouteErrorBoundary />,
+      },
+      {
+        // An API call that failed in a loader, the way the real pages load.
+        path: '/api-down',
+        element: <div />,
+        loader: () => loaded(Promise.reject(new ApiError(503, 'Service Unavailable'))),
         errorElement: <RouteErrorBoundary />,
       },
     ],
@@ -36,7 +44,7 @@ describe('error pages', () => {
     expect(errorKindForStatus(404)).toBe('not_found');
     expect(errorKindForStatus(401)).toBe('unauthorized');
     expect(errorKindForStatus(403)).toBe('forbidden');
-    expect(errorKindForStatus(503)).toBe('server_busy');
+    expect(errorKindForStatus(503)).toBe('service_down');
     expect(errorKindForStatus(429)).toBe('server_busy');
     expect(errorKindForStatus(504)).toBe('server_unreachable');
   });
@@ -72,9 +80,17 @@ describe('error pages', () => {
 
   // A loader rejects asynchronously, so the boundary is not on screen in the
   // same tick as the render — findBy, not getBy.
-  it('renders a thrown 503 from a route loader as the busy page', async () => {
+  it('renders a thrown 503 from a route loader as the service-down page', async () => {
     renderAt('/boom/503');
-    expect(await screen.findByTestId('error-server_busy')).toBeInTheDocument();
+    expect(await screen.findByTestId('error-service_down')).toBeInTheDocument();
+  });
+
+  // The real outage: the database is down, the API answers 503, and the page
+  // must say the service is down rather than "something went wrong".
+  it('renders an API 503 from a route loader as the service-down page', async () => {
+    renderAt('/api-down');
+    expect(await screen.findByTestId('error-service_down')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/temporarily down/i);
   });
 
   it('renders a thrown 500 from a route loader as a server fault', async () => {

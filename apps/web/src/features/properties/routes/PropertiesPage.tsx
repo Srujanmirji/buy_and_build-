@@ -13,6 +13,7 @@ import {
   listingQueryFromParams,
   tabFromParams,
 } from '../property-filters';
+import { loaded } from '../../../shared/api/problem';
 import { searchListings } from '../../../shared/api/listings-search.api';
 import { PropertyCard } from '../components/PropertyCard';
 import { PropertyDiscovery } from '../components/PropertyDiscovery';
@@ -49,7 +50,7 @@ export async function loader({ request }: LoaderFunctionArgs): Promise<Propertie
     new Date(),
   );
 
-  return { queryKey: JSON.stringify(query), results: await searchListings(query) };
+  return { queryKey: JSON.stringify(query), results: await loaded(searchListings(query)) };
 }
 
 export function headers() {

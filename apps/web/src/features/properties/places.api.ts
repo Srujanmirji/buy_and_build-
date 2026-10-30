@@ -1,7 +1,7 @@
 import { zPlaceSummary, zPlaceSummaryLink } from '@buybuild/contracts/schemas';
 import type { PlaceSummary, PlaceSummaryLink } from '@buybuild/contracts/types';
 import { apiUrl } from '../../shared/api/api-origin';
-import { problemMessage } from '../../shared/api/problem';
+import { problemError } from '../../shared/api/problem';
 
 /**
  * City and locality pages.
@@ -13,7 +13,7 @@ export async function fetchPlaceCities(): Promise<PlaceSummaryLink[]> {
   const response = await fetch(apiUrl('/v1/listings/places'));
   const json: unknown = await response.json().catch(() => null);
 
-  if (!response.ok) throw new Error(problemMessage(json, 'Could not load the cities.'));
+  if (!response.ok) throw problemError(response, json, 'Could not load the cities.');
 
   const parsed = zPlaceSummaryLink.array().safeParse(json);
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
@@ -42,7 +42,7 @@ export async function fetchPlace(
   if (response.status === 404) return null;
 
   const json: unknown = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(problemMessage(json, 'Could not load this place.'));
+  if (!response.ok) throw problemError(response, json, 'Could not load this place.');
 
   const parsed = zPlaceSummary.safeParse(json);
   if (!parsed.success) throw new Error('The server returned an unexpected response.');

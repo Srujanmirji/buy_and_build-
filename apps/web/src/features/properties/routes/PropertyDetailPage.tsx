@@ -4,6 +4,7 @@ import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundar
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { breadcrumbs } from '../../../shared/lib/breadcrumbs';
 import { formatArea, formatPropertyPrice } from '@buybuild/utils/formatters';
+import { loaded } from '../../../shared/api/problem';
 import { fetchPublicListing } from '../../../shared/api/listings-search.api';
 import { PublicListingDetail } from '../components/PublicListingDetail';
 
@@ -30,7 +31,7 @@ export async function loader({
   params,
   request,
 }: LoaderFunctionArgs): Promise<PropertyDetailLoaderData> {
-  const listing = await fetchPublicListing(params.propertySlug ?? '');
+  const listing = await loaded(fetchPublicListing(params.propertySlug ?? ''));
 
   /**
    * A listing that is not published is not found, and says so with a 404.

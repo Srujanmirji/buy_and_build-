@@ -1,4 +1,4 @@
-import { problemMessage } from '../../shared/api/problem';
+import { problemError } from '../../shared/api/problem';
 import { zSessionResponse } from '@buybuild/contracts/schemas';
 import type { CompleteOnboardingRequest, SessionResponse } from '@buybuild/contracts/types';
 
@@ -25,7 +25,7 @@ export async function completeOnboarding(
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(problemMessage(json, 'Could not save your details. Please try again.'));
+    throw problemError(response, json, 'Could not save your details. Please try again.');
   }
 
   const session = zSessionResponse.safeParse(json);

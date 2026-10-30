@@ -6,6 +6,7 @@ import { formatINR } from '@buybuild/utils/formatters';
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { breadcrumbs } from '../../../shared/lib/breadcrumbs';
 import { PropertyCard } from '../components/PropertyCard';
+import { loaded } from '../../../shared/api/problem';
 import { fetchPlace } from '../places.api';
 
 /**
@@ -24,7 +25,7 @@ interface PlaceLoaderData {
 }
 
 export async function loader({ params, request }: LoaderFunctionArgs): Promise<PlaceLoaderData> {
-  const place = await fetchPlace(params.citySlug ?? '', params.localitySlug);
+  const place = await loaded(fetchPlace(params.citySlug ?? '', params.localitySlug));
 
   // Too few listings is the same answer as no such place. The server decides
   // the threshold; a page it declines is a 404, never an empty page.

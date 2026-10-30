@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { problemFrom, problemMessage } from '../api/problem';
+import { ApiError, loaded, problemError, problemFrom, problemMessage } from '../api/problem';
 
 describe('problemMessage', () => {
   it('prefers the sentence written for a person', () => {
@@ -41,5 +41,37 @@ describe('problemFrom', () => {
     expect((await problemFrom(response, 'Could not reach the server.')).message).toBe(
       'Could not reach the server.',
     );
+  });
+});
+
+describe('ApiError', () => {
+  it('keeps the HTTP status alongside the message', () => {
+    const response = new Response(null, { status: 503 });
+    const problem = { type: 'about:blank', title: 'Service Unavailable', status: 503, code: 'SERVICE_UNAVAILABLE' };
+
+    const error = problemError(response, problem, 'Could not load listings.');
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toBeInstanceOf(Error);
+    expect(error.status).toBe(503);
+    expect(error.message).toBe('Service Unavailable');
+  });
+
+  it('is what problemFrom hands back too', async () => {
+    const error = await problemFrom(new Response('<html>', { status: 502 }), 'Could not load.');
+
+    expect(error.status).toBe(502);
+  });
+});
+
+describe('loaded', () => {
+  it('passes a successful result straight through', async () => {
+    await expect(loaded(Promise.resolve(42))).resolves.toBe(42);
+  });
+
+  it('leaves any other failure alone', async () => {
+    const network = new TypeError('fetch failed');
+
+    await expect(loaded(Promise.reject(network))).rejects.toBe(network);
   });
 });
