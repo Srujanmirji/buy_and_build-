@@ -90,7 +90,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
 
             <Link
               to="/agent/dashboard"
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition ${
                 isActive('/agent/dashboard')
                   ? 'bg-amber-500 text-brand-ink shadow-sm font-black'
                   : 'text-slate-700 hover:bg-slate-100'
@@ -101,7 +101,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
 
             <Link
               to="/agent/listings"
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition ${
                 location.pathname.startsWith('/agent/listings')
                   ? 'bg-amber-500 text-brand-ink shadow-sm font-black'
                   : 'text-slate-700 hover:bg-slate-100'
@@ -112,7 +112,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
 
             <Link
               to="/agent/earnings"
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition ${
                 isActive('/agent/earnings')
                   ? 'bg-amber-500 text-brand-ink shadow-sm font-black'
                   : 'text-slate-700 hover:bg-slate-100'
@@ -138,7 +138,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
 
             <Link
               to="/agent/onboarding/public-profile"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition-all"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
             >
               <MarketplaceIcon name="user" className="h-4 w-4 shrink-0" /> Public Profile
             </Link>
@@ -158,14 +158,14 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
 
             <Link
               to="/account"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition-all"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
             >
               <MarketplaceIcon name="sliders" className="h-4 w-4 shrink-0" /> Account Settings
             </Link>
 
             <Link
               to="/support"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition-all"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
             >
               <MarketplaceIcon name="phone" className="h-4 w-4 shrink-0" /> Help &amp; Support
             </Link>
@@ -179,7 +179,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
               onClick={() => {
                 void signOut().then(() => navigate('/auth'));
               }}
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-rose-700 hover:bg-rose-50 transition-all cursor-pointer bg-transparent border-none text-left"
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-rose-700 hover:bg-rose-50 transition cursor-pointer bg-transparent border-none text-left"
             >
               <MarketplaceIcon name="logout" className="h-4 w-4 shrink-0" /> Sign Out
             </button>

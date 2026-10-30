@@ -66,7 +66,7 @@ export function AgentIntroPage() {
             <button
               type="button"
               onClick={() => navigate('/agent/onboarding/agent-type')}
-              className="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-brand-ink font-black px-8 py-3.5 rounded-xl shadow-lg transition-all hover:scale-102 cursor-pointer text-sm"
+              className="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-brand-ink font-black px-8 py-3.5 rounded-xl shadow-lg transition hover:scale-102 cursor-pointer text-sm"
             >
               Become an Agent →
             </button>

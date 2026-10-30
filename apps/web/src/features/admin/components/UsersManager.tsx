@@ -112,7 +112,7 @@ export function UsersManager() {
               key={filter.id}
               type="button"
               onClick={() => setRole(filter.id)}
-              className={`px-3 py-1.5 rounded-full cursor-pointer transition-all border ${
+              className={`px-3 py-1.5 rounded-full cursor-pointer transition border ${
                 role === filter.id
                   ? 'bg-brand-ink text-white border-brand-ink'
                   : 'bg-slate-100 text-slate-600 border-slate-200'

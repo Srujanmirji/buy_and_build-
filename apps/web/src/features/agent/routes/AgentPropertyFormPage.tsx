@@ -187,7 +187,7 @@ export function AgentPropertyFormPage() {
 
           <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
             <div
-              className="bg-amber-500 h-full transition-all duration-300 rounded-full"
+              className="bg-amber-500 h-full transition-[width] duration-300 rounded-full"
               style={{ width: `${(currentStep / 10) * 100}%` }}
             />
           </div>
@@ -212,7 +212,7 @@ export function AgentPropertyFormPage() {
               </label>
               <div className="flex gap-4">
                 <label
-                  className={`flex-1 p-4 rounded-xl border-2 cursor-pointer transition-all ${listing.purpose === 'sale' ? 'border-amber-500 bg-amber-50/50 font-black text-slate-950' : 'border-slate-200'}`}
+                  className={`flex-1 p-4 rounded-xl border-2 cursor-pointer transition ${listing.purpose === 'sale' ? 'border-amber-500 bg-amber-50/50 font-black text-slate-950' : 'border-slate-200'}`}
                 >
                   <input
                     type="radio"
@@ -225,7 +225,7 @@ export function AgentPropertyFormPage() {
                   For Sale
                 </label>
                 <label
-                  className={`flex-1 p-4 rounded-xl border-2 cursor-pointer transition-all ${listing.purpose === 'rent' ? 'border-amber-500 bg-amber-50/50 font-black text-slate-950' : 'border-slate-200'}`}
+                  className={`flex-1 p-4 rounded-xl border-2 cursor-pointer transition ${listing.purpose === 'rent' ? 'border-amber-500 bg-amber-50/50 font-black text-slate-950' : 'border-slate-200'}`}
                 >
                   <input
                     type="radio"
@@ -581,7 +581,7 @@ export function AgentPropertyFormPage() {
                     type="button"
                     onClick={() => toggleAmenity(amenity)}
                     aria-pressed={isSelected}
-                    className={`p-3 rounded-xl border text-xs font-bold text-left transition-all cursor-pointer ${
+                    className={`p-3 rounded-xl border text-xs font-bold text-left transition cursor-pointer ${
                       isSelected
                         ? 'border-amber-500 bg-amber-50 text-slate-950 font-black'
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'

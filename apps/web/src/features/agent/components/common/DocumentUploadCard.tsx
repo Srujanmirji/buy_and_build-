@@ -140,7 +140,7 @@ export const DocumentUploadCard: React.FC<DocumentUploadCardProps> = ({
         }}
         onDragLeave={() => setIsDragOver(false)}
         onDrop={handleDrop}
-        className={`p-5 rounded-xl border-2 border-dashed transition-all text-center space-y-2 cursor-pointer ${
+        className={`p-5 rounded-xl border-2 border-dashed transition text-center space-y-2 cursor-pointer ${
           isDragOver
             ? 'border-amber-500 bg-amber-50/60'
             : 'border-slate-300 bg-slate-50/50 hover:bg-white hover:border-amber-400'

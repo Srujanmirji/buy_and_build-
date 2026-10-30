@@ -199,7 +199,7 @@ export function AgentEarningsPage() {
             </p>
             <div className="mt-2 h-2 bg-slate-100 rounded-full overflow-hidden">
               <div
-                className="h-full bg-amber-500 rounded-full transition-all"
+                className="h-full bg-amber-500 rounded-full transition-[width]"
                 style={{ width: `${progressPct}%` }}
               />
             </div>

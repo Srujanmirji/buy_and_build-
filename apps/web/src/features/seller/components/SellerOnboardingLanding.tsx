@@ -86,7 +86,7 @@ export function SellerOnboardingLanding({
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-6 text-left max-w-4xl mx-auto">
-            <div className="bg-slate-900/90 border-2 border-amber-400 p-6 rounded-3xl space-y-4 shadow-2xl hover:border-amber-300 transition-all flex flex-col justify-between">
+            <div className="bg-slate-900/90 border-2 border-amber-400 p-6 rounded-3xl space-y-4 shadow-2xl hover:border-amber-300 transition flex flex-col justify-between">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="flex gap-2 text-amber-300">
@@ -121,7 +121,7 @@ export function SellerOnboardingLanding({
               </div>
             </div>
 
-            <div className="bg-slate-900/90 border-2 border-emerald-400 p-6 rounded-3xl space-y-4 shadow-2xl hover:border-emerald-300 transition-all flex flex-col justify-between">
+            <div className="bg-slate-900/90 border-2 border-emerald-400 p-6 rounded-3xl space-y-4 shadow-2xl hover:border-emerald-300 transition flex flex-col justify-between">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="flex gap-2 text-emerald-300">
@@ -202,7 +202,7 @@ export function SellerOnboardingLanding({
           <Card
             interactive
             onClick={() => toggleType('materials')}
-            className={`p-6 cursor-pointer border-2 transition-all flex flex-col justify-between ${
+            className={`p-6 cursor-pointer border-2 transition flex flex-col justify-between ${
               selectedTypes.includes('materials')
                 ? 'border-amber-500 bg-amber-50/40 shadow-md'
                 : 'border-slate-200 bg-white hover:border-slate-300'
@@ -289,7 +289,7 @@ export function SellerOnboardingLanding({
           <Card
             interactive
             onClick={() => toggleType('services')}
-            className={`p-6 cursor-pointer border-2 transition-all flex flex-col justify-between ${
+            className={`p-6 cursor-pointer border-2 transition flex flex-col justify-between ${
               selectedTypes.includes('services')
                 ? 'border-amber-500 bg-amber-50/40 shadow-md'
                 : 'border-slate-200 bg-white hover:border-slate-300'

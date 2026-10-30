@@ -200,7 +200,7 @@ export function MaterialProductDetailPage() {
                   aria-label={`Show product image ${index + 1}`}
                   aria-pressed={activeImage === index}
                   onClick={() => setActiveImage(index)}
-                  className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-surface-container-lowest p-1.5 transition-all sm:h-[74px] sm:w-[74px] ${
+                  className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-surface-container-lowest p-1.5 transition sm:h-[74px] sm:w-[74px] ${
                     activeImage === index
                       ? 'border-primary shadow-sm'
                       : 'border-outline-variant opacity-75 hover:opacity-100'
@@ -508,7 +508,7 @@ export function MaterialProductDetailPage() {
               <Link
                 key={item.id}
                 to={`/materials/${item.id}`}
-                className="group overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-card"
+                className="group overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm transition hover:-translate-y-0.5 hover:shadow-card"
               >
                 <div className="flex aspect-[4/3] items-center justify-center bg-surface-container-low p-5">
                   {item.imageUrl ? (

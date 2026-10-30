@@ -261,7 +261,7 @@ export function SupportPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-4xl mx-auto">
           {/* Hidden until there is a real number someone answers. */}
           {SUPPORT_PHONE && (
-          <Card className="p-6 flex items-center gap-5 bg-white border border-slate-200 shadow-sm hover:shadow-md hover:border-amber-400 transition-all rounded-2xl group">
+          <Card className="p-6 flex items-center gap-5 bg-white border border-slate-200 shadow-sm hover:shadow-md hover:border-amber-400 transition rounded-2xl group">
             <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold shrink-0 border border-amber-200/80 group-hover:scale-105 transition-transform"><MarketplaceIcon name="phone" className="h-8 w-8" /></div>
             <div className="space-y-0.5">
               <span className="text-xs font-bold text-amber-800">Phone</span>
@@ -270,7 +270,7 @@ export function SupportPage() {
           </Card>
           )}
 
-          <Card className="p-6 flex items-center gap-5 bg-white border border-slate-200 shadow-sm hover:shadow-md hover:border-emerald-500 transition-all rounded-2xl group">
+          <Card className="p-6 flex items-center gap-5 bg-white border border-slate-200 shadow-sm hover:shadow-md hover:border-emerald-500 transition rounded-2xl group">
             <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold shrink-0 border border-emerald-200/80 group-hover:scale-105 transition-transform"><MarketplaceIcon name="mail" className="h-8 w-8" /></div>
             <div className="space-y-0.5">
               <span className="text-[10px] font-black uppercase text-emerald-700 tracking-wider">
@@ -298,7 +298,7 @@ export function SupportPage() {
             <button
               type="button"
               onClick={() => setSelectedCategory('Orders & Delivery')}
-              className="text-left bg-white border border-slate-200 hover:border-emerald-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all duration-200 group cursor-pointer flex flex-col justify-between"
+              className="text-left bg-white border border-slate-200 hover:border-emerald-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition duration-200 group cursor-pointer flex flex-col justify-between"
             >
               <div className="space-y-4">
                 <div className="w-12 h-12 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-bold border border-teal-200 group-hover:scale-110 transition-transform"><MarketplaceIcon name="box" className="h-7 w-7" /></div>
@@ -324,7 +324,7 @@ export function SupportPage() {
             <button
               type="button"
               onClick={() => setSelectedCategory('Payments & Pricing')}
-              className="text-left bg-white border border-slate-200 hover:border-amber-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all duration-200 group cursor-pointer flex flex-col justify-between"
+              className="text-left bg-white border border-slate-200 hover:border-amber-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition duration-200 group cursor-pointer flex flex-col justify-between"
             >
               <div className="space-y-4">
                 <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold border border-amber-200 group-hover:scale-110 transition-transform"><MarketplaceIcon name="card" className="h-7 w-7" /></div>
@@ -350,7 +350,7 @@ export function SupportPage() {
             <button
               type="button"
               onClick={() => setSelectedCategory('Seller Help')}
-              className="text-left bg-white border border-slate-200 hover:border-sky-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all duration-200 group cursor-pointer flex flex-col justify-between"
+              className="text-left bg-white border border-slate-200 hover:border-sky-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition duration-200 group cursor-pointer flex flex-col justify-between"
             >
               <div className="space-y-4">
                 <div className="w-12 h-12 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center font-bold border border-sky-200 group-hover:scale-110 transition-transform"><MarketplaceIcon name="building" className="h-7 w-7" /></div>
@@ -377,7 +377,7 @@ export function SupportPage() {
             <button
               type="button"
               onClick={() => setSelectedCategory('Account & Security')}
-              className="text-left bg-white border border-slate-200 hover:border-purple-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all duration-200 group cursor-pointer flex flex-col justify-between"
+              className="text-left bg-white border border-slate-200 hover:border-purple-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition duration-200 group cursor-pointer flex flex-col justify-between"
             >
               <div className="space-y-4">
                 <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center font-bold border border-purple-200 group-hover:scale-110 transition-transform"><MarketplaceIcon name="shield" className="h-7 w-7" /></div>
@@ -420,7 +420,7 @@ export function SupportPage() {
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${
                     selectedCategory === cat
                       ? 'bg-slate-900 text-white shadow-sm'
                       : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
@@ -439,7 +439,7 @@ export function SupportPage() {
                 return (
                   <Card
                     key={article.id}
-                    className={`p-6 bg-white border transition-all flex flex-col justify-between rounded-2xl ${
+                    className={`p-6 bg-white border transition flex flex-col justify-between rounded-2xl ${
                       isOpen
                         ? 'border-amber-400 ring-2 ring-amber-400/20 shadow-md'
                         : 'border-slate-200 hover:border-amber-400/60 shadow-sm'
@@ -709,7 +709,7 @@ export function SupportPage() {
                   type="submit"
                   variant="primary"
                   isLoading={isSubmitting}
-                  className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black px-8 py-3 rounded-xl shadow-md transition-all hover:scale-102 cursor-pointer"
+                  className="bg-amber-500 hover:bg-amber-600 text-brand-ink font-black px-8 py-3 rounded-xl shadow-md transition hover:scale-102 cursor-pointer"
                 >
                   Submit Support Ticket
                 </Button>
