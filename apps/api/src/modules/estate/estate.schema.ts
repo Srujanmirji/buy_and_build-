@@ -8,6 +8,7 @@ import {
   index,
   integer,
   pgSchema,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -260,5 +261,30 @@ export const listingReports = estateSchema.table(
     index('listing_reports_open_idx')
       .on(table.listingId)
       .where(sql`${table.resolvedAt} is null`),
+  ],
+);
+
+/**
+ * Listings a buyer has saved to come back to.
+ *
+ * One row per person per listing — the primary key makes saving twice a
+ * no-op. Both sides cascade: a deleted account or listing takes its saves
+ * with it.
+ */
+export const shortlistedListings = estateSchema.table(
+  'shortlisted_listings',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    listingId: uuid('listing_id')
+      .notNull()
+      .references(() => listings.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ name: 'shortlisted_listings_pk', columns: [table.userId, table.listingId] }),
+    // A buyer's saved list, newest first.
+    index('shortlisted_listings_by_user_idx').on(table.userId, table.createdAt.desc()),
   ],
 );

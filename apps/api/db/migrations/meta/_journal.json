@@ -232,6 +232,13 @@
       "when": 1792680891474,
       "tag": "0032_slim_namorita",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1793386981949,
+      "tag": "0033_melted_reaper",
+      "breakpoints": true
     }
   ]
 }

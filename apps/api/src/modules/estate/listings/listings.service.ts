@@ -4,6 +4,7 @@ import type {
   Listing,
   ListingSearchResult,
   PublicListing,
+  Shortlist,
   ModerateListingRequest,
   ModerationResult,
   SetListingAvailabilityRequest,
@@ -31,6 +32,9 @@ type Repository = Pick<
   | 'listAwaitingReview'
   | 'listPhotos'
   | 'setModerationResult'
+  | 'addToShortlist'
+  | 'removeFromShortlist'
+  | 'listShortlist'
 >;
 
 type Row = Awaited<ReturnType<EstateRepository['create']>>;
@@ -193,6 +197,22 @@ export class EstateService {
   ): Promise<ListingSearchResult> {
     const { rows, total } = await this.repository.searchPublished(filters);
     return { items: rows.map(toPublicListing), total };
+  }
+
+  /** A buyer's saved listings. */
+  async shortlist(userId: string): Promise<Shortlist> {
+    return { items: (await this.repository.listShortlist(userId)).map(toPublicListing) };
+  }
+
+  /** Saving twice is fine; saving something that is not there is a 404. */
+  async addToShortlist(userId: string, listingCode: string): Promise<void> {
+    if (!(await this.repository.addToShortlist(userId, listingCode))) {
+      throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
+    }
+  }
+
+  async removeFromShortlist(userId: string, listingCode: string): Promise<void> {
+    await this.repository.removeFromShortlist(userId, listingCode);
   }
 
   /** One published listing for the public detail page. */

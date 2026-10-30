@@ -11,6 +11,7 @@ import { formatArea, formatINR, formatPropertyPrice } from '@buybuild/utils/form
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
 import { ReportListing } from './ReportListing';
 import { ListingGallery } from './ListingGallery';
+import { ShortlistButton } from '../../../shared/components/ShortlistButton';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { LAND_TYPES, humanise, listingFacts } from '../listing-facts';
 
@@ -110,6 +111,11 @@ export function PublicListingDetail({ listing }: PublicListingDetailProps) {
             {pricePaise && listing.isPriceNegotiable ? (
               <span className="text-xs font-bold text-on-surface-variant">Negotiable</span>
             ) : null}
+            {listing.isAvailable && (
+              <div className="mt-2">
+                <ShortlistButton listingCode={listing.listingCode} title={listing.title} variant="inline" />
+              </div>
+            )}
           </div>
         </div>
 

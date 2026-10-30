@@ -966,6 +966,10 @@ export const zContactRevealSummary = z.object({
     items: z.array(zContactRevealEntry)
 });
 
+export const zShortlist = z.object({
+    items: z.array(zPublicListing)
+});
+
 export const zReceivedContactReveal = z.object({
     id: z.uuid(),
     subjectType: z.enum(['listing', 'provider']),
@@ -1838,6 +1842,33 @@ export const zGetPublicListingPath = z.object({
  * The listing.
  */
 export const zGetPublicListingResponse = zPublicListing;
+
+/**
+ * Up to 200 saved listings.
+ */
+export const zGetShortlistResponse = zShortlist;
+
+export const zRemoveFromShortlistPath = z.object({
+    listingCode: z.string()
+});
+
+/**
+ * Removed, or was never saved.
+ */
+export const zRemoveFromShortlistResponse = z.void().register(z.globalRegistry, {
+    description: 'Removed, or was never saved.'
+});
+
+export const zAddToShortlistPath = z.object({
+    listingCode: z.string()
+});
+
+/**
+ * Saved.
+ */
+export const zAddToShortlistResponse = z.void().register(z.globalRegistry, {
+    description: 'Saved.'
+});
 
 export const zListListingPhotosPath = z.object({
     listingId: z.uuid()

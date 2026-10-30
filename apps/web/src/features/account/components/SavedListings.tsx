@@ -1,0 +1,138 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router';
+import type { PublicListing } from '@buybuild/contracts/types';
+import { Card } from '@buybuild/ui/Card';
+import { formatPropertyPrice } from '@buybuild/utils/formatters';
+import { fetchShortlist } from '../../../shared/api/shortlist.api';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { setSaved } from '../../../shared/stores/shortlist.store';
+
+/**
+ * Properties this buyer saved to come back to, newest first.
+ *
+ * A saved listing that has since sold stays, saying so — a buyer who saved it
+ * would otherwise wonder where it went.
+ */
+export function SavedListings() {
+  const [listings, setListings] = useState<PublicListing[] | null>(null);
+  const [error, setError] = useState('');
+  const [removeError, setRemoveError] = useState('');
+
+  const load = useCallback(async () => {
+    setError('');
+    try {
+      setListings((await fetchShortlist()).items);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not load your saved properties.');
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function remove(listingCode: string) {
+    setRemoveError('');
+    try {
+      await setSaved(listingCode, false);
+      setListings((current) => current?.filter((item) => item.listingCode !== listingCode) ?? null);
+    } catch (cause) {
+      setRemoveError(cause instanceof Error ? cause.message : 'Could not remove this property.');
+    }
+  }
+
+  return (
+    <section aria-labelledby="saved-listings-heading" className="space-y-3" id="saved-listings">
+      <h2 id="saved-listings-heading" className="font-heading font-black text-lg text-on-surface">
+        Saved properties
+      </h2>
+
+      {error ? (
+        <Card>
+          <div role="alert" className="flex flex-wrap items-center justify-center gap-3 py-4">
+            <p className="text-sm font-bold text-error">{error}</p>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="min-h-[44px] rounded-xl border border-outline-variant px-4 text-sm font-bold text-on-surface hover:bg-surface-container-low"
+            >
+              Try again
+            </button>
+          </div>
+        </Card>
+      ) : listings === null ? (
+        <Card>
+          <p role="status" className="text-sm font-bold text-on-surface-variant py-6 text-center">
+            Loading your saved properties…
+          </p>
+        </Card>
+      ) : listings.length === 0 ? (
+        <Card>
+          <p className="text-sm text-on-surface-variant py-6 text-center">
+            Nothing saved yet. Tap the heart on any property to keep it here.{' '}
+            <Link to="/properties" className="font-bold text-on-surface underline">
+              Browse properties
+            </Link>
+          </p>
+        </Card>
+      ) : (
+        <>
+          {removeError && (
+            <p role="alert" className="text-sm font-bold text-error">
+              {removeError}
+            </p>
+          )}
+          <ul className="space-y-3" data-testid="saved-listings">
+            {listings.map((listing) => (
+              <SavedRow key={listing.listingCode} listing={listing} onRemove={() => void remove(listing.listingCode)} />
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+function SavedRow({ listing, onRemove }: { listing: PublicListing; onRemove: () => void }) {
+  const pricePaise = listing.purpose === 'sale' ? listing.salePricePaise : listing.monthlyRentPaise;
+
+  return (
+    <li>
+      <Card padding="none" className="p-3 flex items-center gap-3">
+        <div className="h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-100 flex items-center justify-center">
+          {listing.coverImageUrl ? (
+            <img src={listing.coverImageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+          ) : (
+            <MarketplaceIcon name="home" className="h-6 w-6 text-slate-400" />
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          {!listing.isAvailable && (
+            <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+              {listing.purpose === 'sale' ? 'Sold' : 'Rented'}
+            </span>
+          )}
+          <p className="font-heading font-black text-sm text-on-surface truncate">
+            <Link to={`/properties/${listing.listingCode}`} className="hover:underline">
+              {listing.title}
+            </Link>
+          </p>
+          <p className="text-xs text-on-surface-variant truncate">
+            {listing.localityPublic}, {listing.city} ·{' '}
+            {pricePaise
+              ? `${formatPropertyPrice(pricePaise)}${listing.purpose === 'rent' ? ' a month' : ''}`
+              : 'Price on request'}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={`Remove ${listing.title} from saved`}
+          className="min-h-[44px] shrink-0 rounded-xl border border-outline-variant px-3 text-xs font-bold text-on-surface cursor-pointer hover:bg-surface-container-low"
+        >
+          Remove
+        </button>
+      </Card>
+    </li>
+  );
+}

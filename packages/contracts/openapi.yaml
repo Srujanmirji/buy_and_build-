@@ -1020,6 +1020,57 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/listings/shortlist:
+    get:
+      tags:
+        - Estate
+      operationId: getShortlist
+      summary: The signed-in buyer's saved properties, newest first
+      description: >-
+        The same public shape as search. A saved listing that has since been
+        sold or rented stays, with isAvailable false, so the buyer can see what
+        happened to it; one that was taken down drops out.
+      responses:
+        '200':
+          description: Up to 200 saved listings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shortlist'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/listings/shortlist/{listingCode}:
+    parameters:
+      - name: listingCode
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      tags:
+        - Estate
+      operationId: addToShortlist
+      summary: Save a listing
+      description: Saving one that is already saved is not an error.
+      responses:
+        '204':
+          description: Saved.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+        - Estate
+      operationId: removeFromShortlist
+      summary: Remove a saved listing
+      description: Removing one that is not saved is not an error.
+      responses:
+        '204':
+          description: Removed, or was never saved.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
   /v1/listings/{listingId}/photos:
     get:
       tags:
@@ -5053,6 +5104,15 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ContactRevealEntry'
+    Shortlist:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicListing'
     ReceivedContactReveals:
       type: object
       required: [items]
