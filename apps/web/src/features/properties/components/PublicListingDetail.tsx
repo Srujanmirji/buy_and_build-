@@ -10,7 +10,9 @@ import {
 import { formatArea, formatINR, formatPropertyPrice } from '@buybuild/utils/formatters';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
 import { ReportListing } from './ReportListing';
+import { ListingGallery } from './ListingGallery';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { LAND_TYPES, humanise, listingFacts } from '../listing-facts';
 
 /**
  * The detail page for a listing that came from the database.
@@ -29,12 +31,17 @@ export function PublicListingDetail({ listing }: PublicListingDetailProps) {
   const isSale = listing.purpose === 'sale';
   const pricePaise = isSale ? listing.salePricePaise : listing.monthlyRentPaise;
   const closedWord = isSale ? 'sold' : 'rented';
-  const perSqft =
-    isSale && pricePaise && listing.builtUpAreaSqft
-      ? Math.round(pricePaise / 100 / listing.builtUpAreaSqft)
-      : null;
+  const isLand = LAND_TYPES.has(listing.propertyType);
+  // Land is priced and compared by its plot; a building by its built-up area.
+  const areaSqft = isLand ? listing.plotAreaSqft : listing.builtUpAreaSqft;
+  const perSqft = isSale && pricePaise && areaSqft ? Math.round(pricePaise / 100 / areaSqft) : null;
   const emi = isSale ? estimateEmi(pricePaise, listing.propertyType) : null;
   const available = isSale ? null : availabilityLabel(listing.availableFrom);
+  const facts = listingFacts(listing);
+  const amenities = listing.amenities ?? [];
+  // The single-listing read sends every photo; fall back to the cover alone.
+  const photos =
+    listing.photos ?? (listing.coverImageUrl ? [{ id: 'cover', url: listing.coverImageUrl }] : []);
 
   return (
     <div className="bg-surface min-h-screen" data-testid="property-detail-page">
@@ -43,17 +50,7 @@ export function PublicListingDetail({ listing }: PublicListingDetailProps) {
           ← Back to properties
         </Link>
 
-        <div className="mt-4 rounded-2xl overflow-hidden bg-slate-100 h-64 sm:h-80 flex items-center justify-center">
-          {listing.coverImageUrl ? (
-            <img
-              src={listing.coverImageUrl}
-              alt={listing.title}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <MarketplaceIcon name="home" className="h-16 w-16 text-slate-400" />
-          )}
-        </div>
+        <ListingGallery title={listing.title} photos={photos} />
 
         {/* A listing the poster has closed keeps its page — people have shared
             this URL and search engines have indexed it — but it says plainly
@@ -106,23 +103,43 @@ export function PublicListingDetail({ listing }: PublicListingDetailProps) {
             </p>
           </div>
 
-          <span className="font-heading font-black text-3xl text-on-surface shrink-0">
-            {pricePaise ? formatPropertyPrice(pricePaise) : 'Price on request'}
-          </span>
+          <div className="shrink-0 text-right">
+            <span className="block font-heading font-black text-3xl text-on-surface">
+              {pricePaise ? formatPropertyPrice(pricePaise) : 'Price on request'}
+            </span>
+            {pricePaise && listing.isPriceNegotiable ? (
+              <span className="text-xs font-bold text-on-surface-variant">Negotiable</span>
+            ) : null}
+          </div>
         </div>
 
         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
-          <Fact label="Type" value={listing.propertyType.replace(/_/g, ' ')} />
+          <Fact label="Type" value={humanise(listing.propertyType)} />
           <Fact
-            label="Built-up area"
-            value={listing.builtUpAreaSqft ? formatArea(listing.builtUpAreaSqft) : '—'}
+            label={isLand ? 'Plot area' : 'Built-up area'}
+            value={areaSqft ? formatArea(areaSqft) : '—'}
           />
-          <Fact label="Bedrooms" value={listing.bedrooms === null ? '—' : `${listing.bedrooms}`} />
-          <Fact
-            label="Bathrooms"
-            value={listing.bathrooms == null ? '—' : `${listing.bathrooms}`}
-          />
+          {/* A plot has no rooms; two dashes would only look like missing data. */}
+          {!isLand && (
+            <>
+              <Fact label="Bedrooms" value={listing.bedrooms == null ? '—' : `${listing.bedrooms}`} />
+              <Fact label="Bathrooms" value={listing.bathrooms == null ? '—' : `${listing.bathrooms}`} />
+            </>
+          )}
         </dl>
+
+        {facts.length > 0 && (
+          <section aria-labelledby="listing-details" className="mt-6">
+            <h2 id="listing-details" className="font-heading font-black text-base text-on-surface">
+              Property details
+            </h2>
+            <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3">
+              {facts.map((fact) => (
+                <Fact key={fact.label} label={fact.label} value={fact.value} />
+              ))}
+            </dl>
+          </section>
+        )}
 
         {/* What it costs, in the terms each kind of reader thinks in: a buyer
             in rate and monthly outgoings, a tenant in move-in money and dates.
@@ -177,6 +194,24 @@ export function PublicListingDetail({ listing }: PublicListingDetailProps) {
           </Card>
         )}
 
+        {amenities.length > 0 && (
+          <section aria-labelledby="listing-amenities" className="mt-6">
+            <h2 id="listing-amenities" className="font-heading font-black text-base text-on-surface">
+              Amenities
+            </h2>
+            <ul className="flex flex-wrap gap-2 mt-3">
+              {amenities.map((amenity) => (
+                <li
+                  key={amenity}
+                  className="rounded-full border border-outline-variant px-3 py-1 text-xs font-bold text-on-surface"
+                >
+                  {humanise(amenity)}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {listing.isAvailable && (
           <RevealContactCard
             subjectType="listing"
@@ -198,7 +233,7 @@ function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-outline-variant p-3">
       <dt className="text-[10px] font-bold text-on-surface-variant uppercase">{label}</dt>
-      <dd className="text-sm font-black text-on-surface mt-0.5 capitalize">{value}</dd>
+      <dd className="text-sm font-black text-on-surface mt-0.5">{value}</dd>
     </div>
   );
 }
