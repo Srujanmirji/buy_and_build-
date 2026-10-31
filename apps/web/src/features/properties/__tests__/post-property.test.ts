@@ -104,6 +104,14 @@ describe('the listing an owner sends', () => {
       expect(request[field]).toBeUndefined();
     }
   });
+  test('a pinned location is sent as a pair, and a lone half not at all', () => {
+    const pinned = toListingRequest(toFields({ ...RENT_FLAT, latitude: '15.451234', longitude: '75.012345' }));
+    expect(pinned).toMatchObject({ latitude: 15.451234, longitude: 75.012345 });
+
+    const half = toListingRequest(toFields({ ...RENT_FLAT, latitude: '15.451234' }));
+    expect(half.latitude).toBeUndefined();
+    expect(half.longitude).toBeUndefined();
+  });
 });
 
 describe('a suggested title', () => {

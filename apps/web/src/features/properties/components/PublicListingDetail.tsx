@@ -245,7 +245,11 @@ export function PublicListingDetail({ listing, similar = [] }: PublicListingDeta
               {place}, {listing.city}
               {listing.pincode ? ` – ${listing.pincode}` : ''}
             </p>
+            {listing.areaLatitude != null && listing.areaLongitude != null && (
+              <AreaMap latitude={listing.areaLatitude} longitude={listing.areaLongitude} place={place} />
+            )}
             <p className="property-detail-muted">
+              {listing.areaLatitude != null ? 'The map shows the area, to within about a kilometre. ' : ''}
               The exact address is shared by the {role} once you are in touch. Nearby places and
               travel times are not available for this listing yet.
             </p>
@@ -405,6 +409,37 @@ function DetailSection({
       </h2>
       {children}
     </section>
+  );
+}
+
+/** Half the map's width and height, in degrees: about a kilometre each way. */
+const AREA_SPAN = 0.01;
+
+/**
+ * The neighbourhood around the listing's rounded point, from OpenStreetMap.
+ * No marker: the point is already an area, and a pin would read as the house.
+ */
+function AreaMap({ latitude, longitude, place }: { latitude: number; longitude: number; place: string }) {
+  const bbox = [longitude - AREA_SPAN, latitude - AREA_SPAN, longitude + AREA_SPAN, latitude + AREA_SPAN]
+    .map((value) => value.toFixed(4))
+    .join(',');
+
+  return (
+    <div className="property-area-map">
+      <iframe
+        title={`Map of the area around ${place}`}
+        src={`https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik`}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+      />
+      <a
+        href={`https://www.openstreetmap.org/#map=15/${latitude}/${longitude}`}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        View larger map
+      </a>
+    </div>
   );
 }
 

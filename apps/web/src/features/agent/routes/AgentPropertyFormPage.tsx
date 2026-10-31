@@ -13,6 +13,7 @@ import { DocumentUploadCard } from '../components/common/DocumentUploadCard';
 import { ReferralCodeInput } from '../../../shared/components/ReferralCodeInput';
 import { DEMO_AGENT_CODE } from '../referral.fixtures';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { LocationPin } from '../../../shared/components/LocationPin';
 
 const STEPS = [
   { id: 1, name: 'Purpose & Type' },
@@ -401,6 +402,20 @@ export function AgentPropertyFormPage() {
                 />
               </div>
             </div>
+
+            <LocationPin
+              point={
+                listing.location.latitude != null && listing.location.longitude != null
+                  ? { latitude: listing.location.latitude, longitude: listing.location.longitude }
+                  : null
+              }
+              onChange={(point) =>
+                handleAutoSave({
+                  ...listing,
+                  location: { ...listing.location, latitude: point?.latitude, longitude: point?.longitude },
+                })
+              }
+            />
           </div>
         )}
 

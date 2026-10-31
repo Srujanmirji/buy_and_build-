@@ -120,6 +120,20 @@ describe('the listing details', () => {
     expect(tabs.queryByRole('link', { name: 'House rules' })).not.toBeInTheDocument();
   });
 
+  it('maps the rough area, never a pinned spot', () => {
+    renderPage({ ...FLAT, areaLatitude: 15.45, areaLongitude: 75.01 });
+
+    const map = screen.getByTitle(/^Map of the area around Unkal/);
+    expect(map.getAttribute('src')).toContain('bbox=75.0000,15.4400,75.0200,15.4600');
+    expect(map.getAttribute('src')).not.toContain('marker');
+  });
+
+  it('draws no map when the poster gave no location', () => {
+    renderPage(FLAT);
+
+    expect(screen.queryByTitle(/Map of the area/)).not.toBeInTheDocument();
+  });
+
   it('shows the type the way the post form names it', () => {
     renderPage({ ...FLAT, propertyType: 'villa' });
 

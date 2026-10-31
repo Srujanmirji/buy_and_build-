@@ -58,6 +58,8 @@ function toListing(row: Row): Listing {
     city: row.city,
     state: row.state,
     pincode: row.pincode,
+    latitude: row.latitude,
+    longitude: row.longitude,
     salePricePaise: row.salePricePaise === null ? null : Number(row.salePricePaise),
     monthlyRentPaise: row.monthlyRentPaise === null ? null : Number(row.monthlyRentPaise),
     referralCode: row.referralCode,
@@ -90,6 +92,8 @@ export function toPublicListing(row: PublicRow): PublicListing {
     city: row.city,
     state: row.state,
     pincode: row.pincode,
+    areaLatitude: row.areaLatitude,
+    areaLongitude: row.areaLongitude,
     bedrooms: row.bedrooms,
     bathrooms: row.bathrooms,
     balconies: row.balconies,
@@ -142,6 +146,13 @@ interface ListingShape {
   totalFloors?: number | null;
   carpetAreaSqft?: number | null;
   builtUpAreaSqft?: number | null;
+}
+
+/** A point is a pair: half of one places the property nowhere. */
+function assertWholePoint(latitude: number | null | undefined, longitude: number | null | undefined): void {
+  if ((latitude === undefined) !== (longitude === undefined) || (latitude === null) !== (longitude === null)) {
+    throw new BadRequestError('LOCATION_INCOMPLETE', 'Send latitude and longitude together');
+  }
 }
 
 function assertCoherent(listing: ListingShape): void {
@@ -197,6 +208,7 @@ export class EstateService {
 
   async submit(input: SubmitListingRequest, userId: string): Promise<Listing> {
     assertCoherent(input);
+    assertWholePoint(input.latitude, input.longitude);
 
     return toListing(await this.repository.create({ ...input, postedByUserId: userId }));
   }
@@ -251,6 +263,7 @@ export class EstateService {
     patch: UpdateListingRequest,
   ): Promise<Listing> {
     const current = await this.mine(listingId, userId);
+    assertWholePoint(patch.latitude, patch.longitude);
 
     assertCoherent({
       purpose: current.purpose,

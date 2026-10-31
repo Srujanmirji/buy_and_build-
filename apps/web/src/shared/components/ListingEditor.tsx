@@ -5,6 +5,7 @@ type PropertyType = NonNullable<UpdateListingRequest['propertyType']>;
 import { Button } from '@buybuild/ui/Button';
 import { Input } from '@buybuild/ui/Input';
 import { ListingDocuments } from './ListingDocuments';
+import { LocationPin, type MapPoint } from './LocationPin';
 import { setListingAvailability, updateListing } from '../api/listings.api';
 
 /**
@@ -67,6 +68,11 @@ export function ListingEditor({ listing, onChanged }: ListingEditorProps) {
     pincode: listing.pincode ?? '',
     price: toRupees(isForSale ? listing.salePricePaise : listing.monthlyRentPaise),
   });
+  const savedPoint: MapPoint | null =
+    listing.latitude != null && listing.longitude != null
+      ? { latitude: listing.latitude, longitude: listing.longitude }
+      : null;
+  const [point, setPoint] = useState<MapPoint | null>(savedPoint);
 
   const change = (field: keyof typeof form) => (value: string) =>
     setForm((current) => ({ ...current, [field]: value }));
@@ -84,6 +90,11 @@ export function ListingEditor({ listing, onChanged }: ListingEditorProps) {
     if (form.city !== listing.city) patch.city = form.city.trim();
     if (form.state !== listing.state) patch.state = form.state.trim();
     if (form.pincode !== (listing.pincode ?? '')) patch.pincode = form.pincode.trim();
+    if (point?.latitude !== savedPoint?.latitude || point?.longitude !== savedPoint?.longitude) {
+      // Both halves, or null for both to remove the pin.
+      patch.latitude = point?.latitude ?? null;
+      patch.longitude = point?.longitude ?? null;
+    }
 
     const paise = toPaise(form.price);
     const current = isForSale ? listing.salePricePaise : listing.monthlyRentPaise;
@@ -251,6 +262,8 @@ export function ListingEditor({ listing, onChanged }: ListingEditorProps) {
               helperText="Six digits"
             />
           </div>
+
+          <LocationPin point={point} onChange={setPoint} />
 
           <div className="flex flex-wrap gap-2">
             <Button type="submit" variant="primary" size="sm" className="text-xs" disabled={isSaving}>

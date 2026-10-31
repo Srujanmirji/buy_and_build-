@@ -97,6 +97,9 @@ export interface OwnerListingDraft {
   city: string;
   state: string;
   locality: string;
+  /** From "Use my current location", as text so a saved draft restores it; '' when not taken. */
+  latitude: string;
+  longitude: string;
   price: string;
   /** '' unsaid, '0' a 1 RK, '5' five or more. */
   bedrooms: string;
@@ -138,6 +141,8 @@ export const EMPTY_DRAFT: OwnerListingDraft = {
   city: '',
   state: '',
   locality: '',
+  latitude: '',
+  longitude: '',
   price: '',
   bedrooms: '',
   bathrooms: '',
@@ -250,6 +255,8 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
     city: draft.city,
     state: draft.state,
     pincode: draft.pincode,
+    latitude: draft.latitude === '' ? undefined : Number(draft.latitude),
+    longitude: draft.longitude === '' ? undefined : Number(draft.longitude),
     salePricePaise: isRent ? undefined : price,
     monthlyRentPaise: isRent ? price : undefined,
     securityDepositPaise: isRent ? money(draft.deposit) : undefined,

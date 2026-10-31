@@ -25,6 +25,8 @@ function contentSecurityPolicy(nonce: string): string {
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: https:",
     "connect-src 'self'",
+    // The area map on a listing page, and nothing else may be framed.
+    'frame-src https://www.openstreetmap.org',
     "frame-ancestors 'none'",
     "object-src 'none'",
     "base-uri 'self'",

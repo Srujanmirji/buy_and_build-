@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { lookupPincode } from '../../../../shared/api/geo.api';
+import { LocationPin } from '../../../../shared/components/LocationPin';
 import { CATEGORIES, type Category, type OwnerListingDraft } from '../../post-property';
 import { ChoiceGroup, TextField } from './PostFields';
 
@@ -96,6 +97,14 @@ export function BasicsStep({ draft, errors, update }: StepProps) {
           </datalist>
         )}
       </div>
+
+      <LocationPin
+        // Kept as text in the draft so a saved draft restores it.
+        point={draft.latitude && draft.longitude ? { latitude: Number(draft.latitude), longitude: Number(draft.longitude) } : null}
+        onChange={(point) =>
+          update(point ? { latitude: String(point.latitude), longitude: String(point.longitude) } : { latitude: '', longitude: '' })
+        }
+      />
 
       <TextField
         id="post-price"

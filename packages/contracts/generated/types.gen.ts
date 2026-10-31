@@ -259,6 +259,11 @@ export type SubmitListingRequest = {
     city: string;
     state: string;
     pincode?: string;
+    /**
+     * Where the property is, from the poster's device. Sent together with longitude or not at all. Kept private: the public listing carries only a rounded area point.
+     */
+    latitude?: number;
+    longitude?: number;
     salePricePaise?: number;
     monthlyRentPaise?: number;
     /**
@@ -323,6 +328,11 @@ export type Listing = {
     city: string;
     state: string;
     pincode?: string | null;
+    /**
+     * The exact point the poster gave. Only ever returned to the poster and staff.
+     */
+    latitude?: number | null;
+    longitude?: number | null;
     salePricePaise?: number | null;
     monthlyRentPaise?: number | null;
     referralCode?: string | null;
@@ -345,6 +355,11 @@ export type UpdateListingRequest = {
     city?: string;
     state?: string;
     pincode?: string;
+    /**
+     * Sent together with longitude; null for both removes the point.
+     */
+    latitude?: number | null;
+    longitude?: number | null;
     salePricePaise?: number;
     monthlyRentPaise?: number;
     bedrooms?: number;
@@ -525,6 +540,11 @@ export type PublicListing = {
     city: string;
     state: string;
     pincode?: string | null;
+    /**
+     * The poster's point rounded to two decimal places, about a kilometre, so a map can show the area without giving away the house. Null when the poster gave no location.
+     */
+    areaLatitude?: number | null;
+    areaLongitude?: number | null;
     bedrooms?: number | null;
     bathrooms?: number | null;
     balconies?: number | null;
