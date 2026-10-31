@@ -66,9 +66,13 @@ stage by stage. Map it onto your list. Anything not done is called out below.
 
 - `pnpm lint` passes. Web `tsc --noEmit` is clean. Web vitest: 85 files, 768 tests pass.
 - API search route test: 6/6 pass, including the new offset test. API `tsc` is clean.
-- **Viewports:** 375 and 1440 checked by screenshot, no horizontal overflow on results, tools or
-  landing. An automated sweep of 430/768/1024/1920 timed out in the hidden pane, so those four
-  widths were not verified. The 1200–1439 header falls back to the drawer by design.
+- **Viewports:** all six pages (landing, results, detail, tools, compare, projects) at
+  375/430/768/1024/1920, plus 1440, have no page-level horizontal overflow. The only wide
+  elements sit inside horizontal scrollers (search tabs, city row, compare table). The tools
+  page overflowed by 38px at 768; fixed. The 1200–1439 header falls back to the drawer by design.
+- **Polish pass (`/impeccable polish`):** the detector is clean on every new component.
+  Its three warnings point at older parts of `properties.css` that this PR didn't touch, so
+  they were left alone.
 - **Keyboard:** 40 Tab stops on the results page, every one with a visible 2px outline, in
   logical order. The drawer returns focus to "Filters" on Esc. The viewer closes on Esc.
 - **Visual diff vs `reference-ui.webp`:** checked side by side, not pixel-diffed. The reference
@@ -91,8 +95,7 @@ photos.
 2. **Server-side saved searches and alerts:** needs a table. Browser storage only for now.
 3. **Area sort and an amenities filter:** need API changes. The sort enum is recent/price only.
 4. **Map / nearby:** needs coordinates on listings, or a geodata provider.
-5. **QA gaps:** the 430/768/1024/1920 sweep is not verified, and `/impeccable polish` was not run.
-6. **Deploy:** the API offset change needs `railway up --service api --ci` before web relies on
+5. **Deploy:** the API offset change needs `railway up --service api --ci` before web relies on
    page 2+. Until then, page links past 1 would show page 1 again.
-7. `.claude/launch.json` gained a `web-3001` entry, because another session's :3000 server had
+6. `.claude/launch.json` gained a `web-3001` entry, because another session's :3000 server had
    cached a failed route.

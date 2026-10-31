@@ -2782,6 +2782,7 @@
 .property-tool-field {
   display: grid;
   gap: 4px;
+  min-width: 0;
   font-weight: 600;
 }
 .property-tool-field > span:last-child {
@@ -2932,9 +2933,7 @@
 }
 
 @media (min-width: 768px) {
-  .property-tools-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  /* Fields pair up while a calculator has the full width; side by side they stack. */
   .property-tool-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2969,6 +2968,18 @@
   }
   .property-search-results .property-card-grid:not([data-view='list']) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .property-tools-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .property-tools-grid .property-tool-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1280px) {
+  .property-tools-grid .property-tool-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
