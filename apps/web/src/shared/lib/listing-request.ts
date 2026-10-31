@@ -83,7 +83,8 @@ export function toListingRequest(fields: ListingFields): SubmitListingRequest {
 
     salePricePaise: isSale ? count(fields.salePricePaise) : undefined,
     monthlyRentPaise: isSale ? undefined : count(fields.monthlyRentPaise),
-    maintenancePaise: count(fields.maintenancePaise),
+    // 0 is a real answer: no maintenance charge at all.
+    maintenancePaise: fields.maintenancePaise === 0 ? 0 : count(fields.maintenancePaise),
     securityDepositPaise: isSale ? undefined : count(fields.securityDepositPaise),
     availableFrom: isSale ? undefined : fields.availableFrom || undefined,
     isPriceNegotiable: fields.isPriceNegotiable,

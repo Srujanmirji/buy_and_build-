@@ -261,7 +261,7 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
           <ChoiceGroup
             name="maintenance-included"
             legend="Is maintenance included in the rent?"
-            options={RULE('Yes, included', 'No, extra')}
+            options={[...RULE('Yes, included', 'No, extra'), { value: 'none', label: 'No maintenance' }]}
             value={draft.maintenanceIncluded}
             onChange={(maintenanceIncluded) => update({ maintenanceIncluded })}
             optional
@@ -289,7 +289,7 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
         </>
       ) : null}
 
-      {isPlot || draft.maintenanceIncluded === 'yes' ? null : (
+      {isPlot || draft.maintenanceIncluded === 'yes' || draft.maintenanceIncluded === 'none' ? null : (
         <TextField
           id="post-maintenance"
           label="Maintenance a month"

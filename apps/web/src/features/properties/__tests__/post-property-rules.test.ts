@@ -85,3 +85,12 @@ describe('the extra details and house rules', () => {
     expect(loadDraft()).toMatchObject({ tenants: ['family'], amenities: ['lift'] });
   });
 });
+
+describe('a home with no maintenance charge', () => {
+  it('sends ₹0 maintenance and no included/extra answer', () => {
+    const request = toListingRequest(toFields({ ...RENTAL, maintenanceIncluded: 'none', maintenance: '2,000' }));
+
+    expect(request.maintenancePaise).toBe(0);
+    expect(request.isMaintenanceIncluded).toBeUndefined();
+  });
+});

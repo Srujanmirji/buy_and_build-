@@ -119,7 +119,8 @@ export interface OwnerListingDraft {
   tenants: TenantKind[];
   nonVeg: YesNo;
   pets: YesNo;
-  maintenanceIncluded: YesNo;
+  /** 'none' is a home with no maintenance charge at all. */
+  maintenanceIncluded: YesNo | 'none';
   waterSupply: '' | 'corporation' | 'borewell' | 'both';
   gatedSecurity: YesNo;
   lockInMonths: string;
@@ -252,7 +253,11 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
     salePricePaise: isRent ? undefined : price,
     monthlyRentPaise: isRent ? price : undefined,
     securityDepositPaise: isRent ? money(draft.deposit) : undefined,
-    maintenancePaise: isPlot(draft) ? undefined : money(draft.maintenance),
+    maintenancePaise: isPlot(draft)
+      ? undefined
+      : draft.maintenanceIncluded === 'none'
+        ? 0
+        : money(draft.maintenance),
     availableFrom: isRent ? draft.availableFrom || undefined : undefined,
     bedrooms: isHome(draft) && draft.bedrooms !== '' ? Number(draft.bedrooms) : undefined,
     bathrooms: isHome(draft) ? wholeNumber(draft.bathrooms) : undefined,
@@ -271,7 +276,8 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
     preferredTenants: isRent && draft.tenants.length ? draft.tenants : undefined,
     nonVegAllowed: isRent ? yesNo(draft.nonVeg) : undefined,
     petsAllowed: isRent ? yesNo(draft.pets) : undefined,
-    isMaintenanceIncluded: isRent ? yesNo(draft.maintenanceIncluded) : undefined,
+    isMaintenanceIncluded:
+      isRent && draft.maintenanceIncluded !== 'none' ? yesNo(draft.maintenanceIncluded) : undefined,
     waterSupply: isPlot(draft) ? undefined : draft.waterSupply || undefined,
     hasGatedSecurity: isPlot(draft) ? undefined : yesNo(draft.gatedSecurity),
     lockInMonths: isRent ? countOf(draft.lockInMonths) : undefined,

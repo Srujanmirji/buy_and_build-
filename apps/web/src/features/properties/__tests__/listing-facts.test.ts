@@ -172,3 +172,9 @@ describe('water and security in the details', () => {
     expect(facts).toContainEqual({ label: 'Gated security', value: 'Yes' });
   });
 });
+
+describe('no maintenance charge', () => {
+  it('reads as None in the house rules', () => {
+    expect(houseRules({ ...BASE, purpose: 'rent', maintenancePaise: 0 })).toContainEqual({ label: 'Maintenance', value: 'None' });
+  });
+});

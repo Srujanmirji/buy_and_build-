@@ -117,7 +117,13 @@ export function houseRules(listing: PublicListing): ListingFact[] {
     ['Pets', allowed(listing.petsAllowed)],
     [
       'Maintenance',
-      listing.isMaintenanceIncluded == null ? null : listing.isMaintenanceIncluded ? 'Included in rent' : 'Extra',
+      listing.isMaintenanceIncluded == null
+        ? listing.maintenancePaise === 0
+          ? 'None'
+          : null
+        : listing.isMaintenanceIncluded
+          ? 'Included in rent'
+          : 'Extra',
     ],
     ['Lock-in', listing.lockInMonths == null ? null : listing.lockInMonths === 0 ? 'None' : months(listing.lockInMonths)],
     ['Notice period', listing.noticeMonths == null ? null : months(listing.noticeMonths)],
