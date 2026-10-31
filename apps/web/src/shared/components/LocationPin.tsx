@@ -62,14 +62,14 @@ export function LocationPin({ point, onChange }: LocationPinProps) {
         <p role="status" className="inline-flex items-center gap-2 text-sm font-bold text-emerald-900">
           <MarketplaceIcon name="check" className="h-4 w-4" />
           Location pinned
-          <Button variant="ghost" size="sm" className="text-xs underline" onClick={() => onChange(null)}>
+          <Button variant="ghost" size="md" className="text-xs underline" onClick={() => onChange(null)}>
             Remove
           </Button>
         </p>
       ) : (
         <Button
           variant="outline"
-          size="sm"
+          size="md"
           className="text-xs gap-1.5"
           onClick={() => void pin()}
           disabled={status.state === 'finding'}

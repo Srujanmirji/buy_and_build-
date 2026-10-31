@@ -2973,6 +2973,22 @@
   height: 100%;
   object-fit: cover;
 }
+/* The mosaic and the swipe strip clip anything drawn outside a photo, and a
+   single colour vanishes on some photos: an inset white ring edged in ink. */
+.property-marketplace .property-gallery button:focus-visible {
+  outline: none;
+}
+.property-gallery button:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 3px solid var(--property-white);
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 2px var(--property-ink),
+    inset 0 0 0 2px var(--property-ink);
+  pointer-events: none;
+}
 .property-gallery-swipe {
   position: relative;
   margin: 0 -16px;
@@ -3399,6 +3415,9 @@
 .property-section-tabs a:hover {
   color: var(--property-ink);
 }
+.property-marketplace .property-section-tabs a:focus-visible {
+  outline-offset: -3px;
+}
 .property-section-tabs a[aria-current='location'] {
   border-bottom-color: var(--property-orange);
   color: var(--property-ink);
@@ -3548,7 +3567,7 @@
   bottom: 8px;
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: 999px;
   background: var(--property-white);
@@ -3647,8 +3666,10 @@
   grid-auto-flow: column;
   grid-auto-columns: minmax(240px, 80%);
   gap: 12px;
-  margin: 12px 0 0;
-  padding: 0 0 8px;
+  /* Padding inside the scroll box so card focus rings are not clipped. */
+  margin: 6px -6px 0;
+  padding: 6px 6px 12px;
+  scroll-padding: 0 6px;
   list-style: none;
   overflow-x: auto;
   scroll-snap-type: x mandatory;

@@ -517,7 +517,10 @@ function Fact({ label, value }: { label: string; value: string }) {
 function SimilarListings({ title, listings }: { title: string; listings: PublicListing[] }) {
   const track = useRef<HTMLUListElement>(null);
   const scroll = (direction: 1 | -1) =>
-    track.current?.scrollBy({ left: direction * track.current.clientWidth * 0.9, behavior: 'smooth' });
+    track.current?.scrollBy({
+      left: direction * track.current.clientWidth * 0.9,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
 
   return (
     <section id="similar" aria-labelledby="similar-title" className="property-detail-card property-similar">
