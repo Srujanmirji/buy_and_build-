@@ -1,19 +1,22 @@
+import { useState } from 'react';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatINR, formatPropertyPrice } from '@buybuild/utils/formatters';
+import { formatArea, formatINR, formatPropertyPrice } from '@buybuild/utils/formatters';
 import {
   EMI_ASSUMED_ANNUAL_RATE_PERCENT,
   EMI_ASSUMED_YEARS,
   availabilityLabel,
   estimateEmi,
 } from '../../../shared/lib/emi';
+import { placeName } from '../../../shared/lib/place-name';
+import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
 import { ShortlistButton } from '../../../shared/components/ShortlistButton';
-import { ratePerSqft } from '../listing-facts';
+import { LAND_TYPES, furnishingLabel, humanise, parkingLabel, ratePerSqft } from '../listing-facts';
 
 const LISTED_BY: Record<string, string> = { owner: 'Owner', agent: 'Agent', builder: 'Builder' };
 
 /** "31 Oct 2026", the same on the server and in the browser. */
-function postedOn(iso: string | null | undefined): string | null {
+export function postedOn(iso: string | null | undefined): string | null {
   if (!iso) return null;
   return new Date(iso).toLocaleDateString('en-IN', {
     day: 'numeric',
@@ -23,105 +26,225 @@ function postedOn(iso: string | null | undefined): string | null {
   });
 }
 
+/** "Ground (out of 1)", "3rd (out of 7)", or null when the poster did not say. */
+function floorTile(floor: number | null | undefined, total: number | null | undefined): string | null {
+  if (floor == null) return null;
+  const at = floor === 0 ? 'Ground' : `Floor ${floor}`;
+  return total ? `${at} (out of ${total})` : at;
+}
+
+interface SpecTile {
+  icon: MarketplaceIconName;
+  value: string;
+  label: string;
+}
+
+/** The facts a renter or buyer scans first, each only when the poster gave it. */
+function specTiles(listing: PublicListing): SpecTile[] {
+  const isLand = LAND_TYPES.has(listing.propertyType);
+  const area = isLand ? listing.plotAreaSqft : listing.builtUpAreaSqft;
+  const security = listing.hasGatedSecurity;
+  const candidates: Array<SpecTile | null> = [
+    area ? { icon: 'ruler', value: formatArea(area), label: isLand ? 'Plot area' : 'Built-up area' } : null,
+    listing.bedrooms != null && !isLand
+      ? { icon: 'home', value: `${listing.bedrooms}`, label: listing.bedrooms === 1 ? 'Bedroom' : 'Bedrooms' }
+      : null,
+    listing.bathrooms != null && !isLand
+      ? { icon: 'droplet', value: `${listing.bathrooms}`, label: listing.bathrooms === 1 ? 'Bathroom' : 'Bathrooms' }
+      : null,
+    listing.furnishing ? { icon: 'box', value: furnishingLabel(listing.furnishing) ?? '', label: 'Furnishing' } : null,
+    listing.propertyFloor != null
+      ? { icon: 'building', value: floorTile(listing.propertyFloor, listing.totalFloors) ?? '', label: 'Floor' }
+      : null,
+    listing.facing ? { icon: 'compass', value: humanise(listing.facing), label: 'Facing' } : null,
+    listing.parking ? { icon: 'key', value: parkingLabel(listing.parking) ?? '', label: 'Parking' } : null,
+    security == null ? null : { icon: 'shield', value: security ? 'Gated' : 'Not gated', label: 'Security' },
+    // A closed listing is not available, whatever date it was given.
+    listing.purpose === 'rent' && listing.isAvailable && availabilityLabel(listing.availableFrom)
+      ? { icon: 'calendar', value: availabilityLabel(listing.availableFrom) ?? '', label: 'Availability' }
+      : null,
+  ];
+  return candidates.filter((tile): tile is SpecTile => tile !== null);
+}
+
 /**
- * What a buyer decides on, kept beside the listing as they scroll: the price
- * in the terms that matter for a sale or a rental, saving it, and contact.
+ * The top of the sidebar: what the listing is, where, what it costs and its
+ * headline facts, read in one glance beside the photos.
  */
 export function ListingPriceCard({ listing }: { listing: PublicListing }) {
   const isSale = listing.purpose === 'sale';
   const pricePaise = isSale ? listing.salePricePaise : listing.monthlyRentPaise;
   const perSqft = ratePerSqft(listing);
   const emi = isSale ? estimateEmi(pricePaise, listing.propertyType) : null;
-  const available = isSale ? null : availabilityLabel(listing.availableFrom);
   const listedBy = listing.listedBy ? LISTED_BY[listing.listedBy] : null;
   const posted = postedOn(listing.publishedAt);
+  const tiles = specTiles(listing);
 
   return (
-    <>
-      <section
-        aria-label="Price"
-        className="rounded-2xl border border-outline-variant bg-white p-5 shadow-sm"
-      >
-        <p className="font-heading font-black text-3xl text-on-surface tabular-nums">
-          {pricePaise ? formatPropertyPrice(pricePaise) : 'Price on request'}
-          {!isSale && pricePaise ? (
-            <span className="text-base font-bold text-on-surface-variant"> /month</span>
-          ) : null}
+    <section aria-labelledby="listing-title" className="property-detail-card property-overview">
+      <div className="property-overview-badges">
+        <span>{isSale ? 'For sale' : 'For rent'}</span>
+        {listing.isVerified && (
+          // A badge that does not say what it checked is decoration.
+          <span data-tone="verified" title="Our team has seen a document showing who owns this property">
+            <MarketplaceIcon name="check" className="h-3.5 w-3.5" />
+            Ownership verified
+          </span>
+        )}
+      </div>
+      <h1 id="listing-title">{listing.title}</h1>
+      <p className="property-overview-place">
+        <MarketplaceIcon name="pin" className="h-4 w-4 shrink-0" />
+        {placeName(listing.localityPublic, listing.city)}, {listing.state}
+        {listing.pincode ? ` – ${listing.pincode}` : ''}
+      </p>
+
+      <div className="property-overview-price">
+        <p>
+          <strong>{pricePaise ? formatPropertyPrice(pricePaise) : 'Price on request'}</strong>
+          {!isSale && pricePaise ? <span> / month</span> : null}
+          {pricePaise && listing.isPriceNegotiable ? <small>Negotiable</small> : null}
         </p>
-        {pricePaise && listing.isPriceNegotiable ? (
-          <p className="text-xs font-bold text-on-surface-variant mt-0.5">Negotiable</p>
-        ) : null}
-
-        {/* What it costs, in the terms each reader thinks in: a buyer in rate
-            and monthly outgoings, a tenant in move-in money and dates. Only
-            what the poster gave; nothing is filled in. */}
-        {isSale
-          ? (perSqft !== null || emi) && (
-              <div className="mt-4">
-                <h2 className="text-sm font-black text-on-surface">What it costs</h2>
-                <dl className="mt-1">
-                  {perSqft !== null && <Row label="Price per sq ft" value={`₹${perSqft.toLocaleString('en-IN')}`} />}
-                  {emi && <Row label="Estimated EMI" value={`${formatINR(emi.emiPaise)}/month`} />}
-                </dl>
-                {emi && (
-                  <p className="text-xs text-on-surface-variant mt-2 leading-relaxed">
-                    An estimate, not a loan offer: a {formatPropertyPrice(emi.loanPaise)} loan —{' '}
-                    {Math.round(emi.loanToValue * 100)}% of the price, the most the RBI lets a bank
-                    lend on a home at this price — at {EMI_ASSUMED_ANNUAL_RATE_PERCENT}% a year over{' '}
-                    {EMI_ASSUMED_YEARS} years. Your lender’s rate decides the real figure.
-                  </p>
-                )}
-              </div>
-            )
-          : (listing.securityDepositPaise || listing.maintenancePaise || available) && (
-              <div className="mt-4">
-                <h2 className="text-sm font-black text-on-surface">Moving in</h2>
-                <dl className="mt-1">
-                  {listing.securityDepositPaise ? (
-                    <Row label="Deposit" value={formatPropertyPrice(listing.securityDepositPaise)} />
-                  ) : null}
-                  {listing.maintenancePaise ? (
-                    <Row label="Maintenance" value={`${formatINR(listing.maintenancePaise)}/month`} />
-                  ) : null}
-                  {available && <Row label="Available" value={available} />}
-                </dl>
-              </div>
-            )}
-
-        {listing.isAvailable && (
-          <div className="mt-4">
-            <ShortlistButton listingCode={listing.listingCode} title={listing.title} variant="inline" />
-          </div>
-        )}
-
-        {(listedBy || posted) && (
-          <p className="mt-4 text-xs text-on-surface-variant">
-            {[listedBy && `Listed by ${listedBy.toLowerCase()}`, posted && `posted ${posted}`]
-              .filter(Boolean)
-              .join(' · ')}
+        {!isSale && listing.securityDepositPaise ? (
+          <p className="property-overview-deposit">
+            <span>Deposit</span>
+            <strong>{formatPropertyPrice(listing.securityDepositPaise)}</strong>
           </p>
-        )}
-      </section>
-
-      {listing.isAvailable && (
-        <RevealContactCard
-          subjectType="listing"
-          subjectCode={listing.listingCode}
-          redirectTo={`/properties/${listing.listingCode}#contact`}
-          heading="Contact the seller"
-          signInPrompt={`Sign in to see the ${listing.listedBy ?? 'seller'}'s number`}
-          sharesWith={listing.listedBy ?? 'seller'}
-        />
+        ) : null}
+        {isSale && perSqft !== null ? (
+          <p className="property-overview-deposit">
+            <span>Per sq ft</span>
+            <strong>₹{perSqft.toLocaleString('en-IN')}</strong>
+          </p>
+        ) : null}
+      </div>
+      {!isSale && listing.maintenancePaise ? (
+        <p className="property-overview-note">
+          Maintenance <strong>{formatINR(listing.maintenancePaise)}/month</strong>
+          {listing.isMaintenanceIncluded ? ', included in rent' : ''}
+        </p>
+      ) : null}
+      {emi && (
+        <>
+          <p className="property-overview-note">
+            Estimated EMI <strong>{formatINR(emi.emiPaise)}/month</strong>
+          </p>
+          <p className="property-overview-note">
+            An estimate, not a loan offer: a {formatPropertyPrice(emi.loanPaise)} loan —{' '}
+            {Math.round(emi.loanToValue * 100)}% of the price, the most the RBI lets a bank lend on a home at
+            this price — at {EMI_ASSUMED_ANNUAL_RATE_PERCENT}% a year over {EMI_ASSUMED_YEARS} years. Your
+            lender’s rate decides the real figure.
+          </p>
+        </>
       )}
-    </>
+
+      {tiles.length > 0 && (
+        <dl className="property-spec-tiles">
+          {tiles.map((tile) => (
+            <div key={tile.label}>
+              <MarketplaceIcon name={tile.icon} className="h-5 w-5" />
+              <dt>{tile.label}</dt>
+              <dd>{tile.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      {(listedBy || posted) && (
+        <p className="property-overview-meta">
+          {listedBy && (
+            <span>
+              <MarketplaceIcon name="user" className="h-4 w-4" />
+              Listed by {listedBy.toLowerCase()}
+            </span>
+          )}
+          {posted && (
+            <span>
+              <MarketplaceIcon name="calendar" className="h-4 w-4" />
+              Posted on {posted}
+            </span>
+          )}
+        </p>
+      )}
+    </section>
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+/**
+ * Who to contact, without saying who they are: the public API sends no name
+ * and no number, so this card names the role only. The number arrives
+ * through the reveal flow, never in these props.
+ */
+export function ListingSellerCard({ listing }: { listing: PublicListing }) {
+  const role = listing.listedBy ?? 'owner';
+  const roleName = LISTED_BY[role] ?? 'Owner';
+
   return (
-    <div className="flex items-baseline justify-between gap-3 py-2 border-b border-outline-variant last:border-b-0">
-      <dt className="text-sm text-on-surface-variant">{label}</dt>
-      <dd className="text-sm font-bold text-on-surface tabular-nums text-right">{value}</dd>
-    </div>
+    <section aria-label={`Contact the ${role}`} className="property-detail-card property-seller">
+      <div className="property-seller-who">
+        <span aria-hidden="true" className="property-seller-avatar">
+          <MarketplaceIcon name="user" className="h-6 w-6" />
+        </span>
+        <div>
+          <p className="property-seller-name">{roleName}</p>
+          <p className="property-seller-role">
+            {role === 'owner' ? 'Listing directly, no broker' : `Listed by the ${role}`}
+          </p>
+        </div>
+      </div>
+
+      {listing.isAvailable ? (
+        <RevealContactCard
+          variant="inline"
+          subjectType="listing"
+          subjectCode={listing.listingCode}
+          redirectTo={`/properties/${listing.listingCode}#contact`}
+          heading={`Contact the ${role}`}
+          signInPrompt="Reveal contact number"
+          sharesWith={role}
+        />
+      ) : (
+        <p className="property-seller-closed">This listing is closed and not taking enquiries.</p>
+      )}
+
+      <div className="property-seller-actions">
+        {listing.isAvailable && (
+          <ShortlistButton listingCode={listing.listingCode} title={listing.title} variant="inline" />
+        )}
+        <ShareButton title={listing.title} />
+      </div>
+    </section>
+  );
+}
+
+function ShareButton({ title }: { title: string }) {
+  const [note, setNote] = useState('');
+
+  const share = async () => {
+    const url = window.location.href;
+    try {
+      if (typeof navigator.share === 'function') {
+        await navigator.share({ title, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setNote('Link copied');
+    } catch (cause) {
+      // Closing the share sheet is not a failure.
+      if (cause instanceof DOMException && cause.name === 'AbortError') return;
+      setNote('Could not share. Copy the link from the address bar.');
+    }
+  };
+
+  return (
+    <>
+      <button type="button" onClick={() => void share()} className="property-compare-button">
+        <MarketplaceIcon name="arrow" className="h-4 w-4 -rotate-45" />
+        Share
+      </button>
+      <span role="status" className="property-seller-note">
+        {note}
+      </span>
+    </>
   );
 }

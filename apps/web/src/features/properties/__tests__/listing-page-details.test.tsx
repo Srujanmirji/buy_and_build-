@@ -47,35 +47,51 @@ function renderPage(listing: PublicListing) {
 }
 
 describe('the listing gallery', () => {
+  const openViewer = async (user: ReturnType<typeof userEvent.setup>) => {
+    // The phone strip and the wide-screen mosaic both open it; either will do.
+    const [cover] = screen.getAllByRole('button', { name: 'Open 2 BHK in Unkal, photo 1 of 3' });
+    await user.click(cover);
+    return within(screen.getByRole('dialog', { name: '2 BHK in Unkal, photos' }));
+  };
+
   it('steps through every photo, wrapping at the ends', async () => {
     const user = userEvent.setup();
     renderPage(FLAT);
+    const viewer = await openViewer(user);
 
-    expect(screen.getByRole('img', { name: '2 BHK in Unkal — photo 1 of 3' })).toHaveAttribute('src', '/photos/1.jpg');
+    expect(viewer.getByRole('img', { name: '2 BHK in Unkal, photo 1 of 3' })).toHaveAttribute('src', '/photos/1.jpg');
 
-    await user.click(screen.getByRole('button', { name: 'Next photo' }));
-    expect(screen.getByRole('img', { name: '2 BHK in Unkal — photo 2 of 3' })).toHaveAttribute('src', '/photos/2.jpg');
+    await user.click(viewer.getByRole('button', { name: 'Next photo' }));
+    expect(viewer.getByRole('img', { name: '2 BHK in Unkal, photo 2 of 3' })).toHaveAttribute('src', '/photos/2.jpg');
 
-    await user.click(screen.getByRole('button', { name: 'Previous photo' }));
-    await user.click(screen.getByRole('button', { name: 'Previous photo' }));
-    expect(screen.getByRole('img', { name: '2 BHK in Unkal — photo 3 of 3' })).toBeInTheDocument();
+    await user.click(viewer.getByRole('button', { name: 'Previous photo' }));
+    await user.click(viewer.getByRole('button', { name: 'Previous photo' }));
+    expect(viewer.getByRole('img', { name: '2 BHK in Unkal, photo 3 of 3' })).toBeInTheDocument();
   });
 
   it('jumps to a photo from its thumbnail', async () => {
     const user = userEvent.setup();
     renderPage(FLAT);
+    const viewer = await openViewer(user);
 
-    await user.click(screen.getByRole('button', { name: 'Show photo 2' }));
+    await user.click(viewer.getByRole('button', { name: 'Show photo 2' }));
 
-    expect(screen.getByRole('button', { name: 'Show photo 2' })).toHaveAttribute('aria-current', 'true');
-    expect(screen.getByRole('img', { name: '2 BHK in Unkal — photo 2 of 3' })).toBeInTheDocument();
+    expect(viewer.getByRole('button', { name: 'Show photo 2' })).toHaveAttribute('aria-current', 'true');
+    expect(viewer.getByRole('img', { name: '2 BHK in Unkal, photo 2 of 3' })).toBeInTheDocument();
   });
 
-  it('offers no controls for a single photo', () => {
+  it('counts the photos it has no room to show', () => {
+    const photos = Array.from({ length: 8 }, (_, at) => ({ id: `p${at}`, url: `/photos/${at}.jpg`, isCover: at === 0 }));
+    renderPage({ ...FLAT, photos });
+
+    expect(screen.getByText('+3 photos')).toBeInTheDocument();
+  });
+
+  it('offers no stepping for a single photo', () => {
     renderPage({ ...FLAT, photos: [{ id: 'p1', url: '/photos/1.jpg', isCover: true }] });
 
-    expect(screen.queryByRole('button', { name: 'Next photo' })).not.toBeInTheDocument();
-    expect(screen.getByRole('img', { name: '2 BHK in Unkal' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Next photo', hidden: true })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Open 2 BHK in Unkal, photo 1 of 1' }).length).toBeGreaterThan(0);
   });
 });
 
@@ -95,11 +111,35 @@ describe('the listing details', () => {
     expect(screen.getByText('Negotiable')).toBeInTheDocument();
   });
 
-  it('leaves out sections it has nothing for', () => {
+  it('leaves out sections, and their tabs, it has nothing for', () => {
     renderPage({ ...FLAT, carpetAreaSqft: null, propertyFloor: null, facing: null, amenities: [] });
 
-    expect(screen.queryByRole('region', { name: 'Property details' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Amenities' })).not.toBeInTheDocument();
+    const tabs = within(screen.getByRole('navigation', { name: 'Sections' }));
+    expect(tabs.queryByRole('link', { name: 'Amenities' })).not.toBeInTheDocument();
+    expect(tabs.queryByRole('link', { name: 'House rules' })).not.toBeInTheDocument();
+  });
+
+  it('shows the type the way the post form names it', () => {
+    renderPage({ ...FLAT, propertyType: 'villa' });
+
+    expect(screen.getByText('Independent house / Villa')).toBeInTheDocument();
+  });
+
+  it('shows the rules of a rental as allowed and not allowed', () => {
+    renderPage({ ...FLAT, purpose: 'rent', monthlyRentPaise: 5_000_00, petsAllowed: false, nonVegAllowed: true });
+
+    const rules = within(screen.getByRole('region', { name: 'House rules' }));
+    expect(rules.getByText('No pets')).toBeInTheDocument();
+    expect(rules.getByText('Non-veg allowed')).toBeInTheDocument();
+  });
+
+  it('names no seller and prints no number', () => {
+    renderPage(FLAT);
+
+    const contact = within(screen.getByRole('region', { name: 'Contact the owner' }));
+    expect(contact.getByText('Owner')).toBeInTheDocument();
+    expect(contact.queryByRole('link', { name: /^\+?\d/ })).not.toBeInTheDocument();
   });
 
   it('measures and prices a plot by its plot area, with no rooms', () => {
@@ -131,7 +171,7 @@ describe('similar properties', () => {
       </MemoryRouter>,
     );
 
-    const section = within(screen.getByRole('region', { name: 'Similar properties' }));
+    const section = within(screen.getByRole('region', { name: 'Similar listings in Hubballi' }));
     expect(section.getByRole('link', { name: '3 BHK by the park' })).toHaveAttribute(
       'href',
       '/properties/PROP-2026-000002',
@@ -141,7 +181,7 @@ describe('similar properties', () => {
   it('leaves the section out when there is nothing alike', () => {
     renderPage(FLAT);
 
-    expect(screen.queryByRole('region', { name: 'Similar properties' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Similar listings in Hubballi' })).not.toBeInTheDocument();
   });
 
   it('offers what is still available when this one has sold', () => {

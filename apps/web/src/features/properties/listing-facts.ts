@@ -101,6 +101,47 @@ export function ratePerSqft(listing: PublicListing): number | null {
   return area ? Math.round(listing.salePricePaise / 100 / area) : null;
 }
 
+/** What the post form calls each type, so a listing reads the way it was posted. */
+const PROPERTY_TYPE: Partial<Record<PublicListing['propertyType'], string>> = {
+  villa: 'Independent house / Villa',
+  commercial_office: 'Office space',
+  commercial_shop: 'Shop / Showroom',
+  agricultural: 'Agricultural land',
+};
+
+export function propertyTypeLabel(type: PublicListing['propertyType']): string {
+  return PROPERTY_TYPE[type] ?? humanise(type);
+}
+
+export function furnishingLabel(furnishing: PublicListing['furnishing']): string | null {
+  return furnishing ? FURNISHING[furnishing] : null;
+}
+
+export function parkingLabel(parking: string | null | undefined): string | null {
+  return parking ? (PARKING[parking] ?? humanise(parking)) : null;
+}
+
+export interface RuleBadge {
+  label: string;
+  /** True for something the owner allows, false for something they do not. */
+  isAllowed: boolean;
+}
+
+/** The yes-or-no rules of a rental, worded as badges. Unanswered ones are left out. */
+export function houseRuleBadges(listing: PublicListing): RuleBadge[] {
+  if (listing.purpose !== 'rent') return [];
+  const answer = (value: boolean | null | undefined, yes: string, no: string): RuleBadge[] =>
+    value == null ? [] : [{ label: value ? yes : no, isAllowed: value }];
+  return [
+    ...(listing.preferredTenants ?? []).map((kind) => ({
+      label: `${TENANTS[kind] ?? humanise(kind)} welcome`,
+      isAllowed: true,
+    })),
+    ...answer(listing.nonVegAllowed, 'Non-veg allowed', 'No non-veg cooking'),
+    ...answer(listing.petsAllowed, 'Pets allowed', 'No pets'),
+  ];
+}
+
 const months = (n: number) => (n === 1 ? '1 month' : `${n} months`);
 const allowed = (answer: boolean | null | undefined) => (answer == null ? null : answer ? 'Allowed' : 'Not allowed');
 
