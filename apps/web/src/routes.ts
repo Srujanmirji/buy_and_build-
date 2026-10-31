@@ -23,8 +23,12 @@ export default [
     route('properties/in/:citySlug/:localitySlug', 'features/properties/routes/PlacePage.tsx', {
       id: 'locality-page',
     }),
-    // Static, so it outranks `:propertySlug` the same way `in` does.
+    // Static, so each outranks `:propertySlug` the same way `in` does.
     route('properties/post', 'features/properties/routes/PostPropertyPage.tsx'),
+    route('properties/search', 'features/properties/routes/PropertySearchPage.tsx'),
+    route('properties/compare', 'features/properties/routes/ComparePage.tsx'),
+    route('properties/tools', 'features/properties/routes/PropertyToolsPage.tsx'),
+    route('properties/projects', 'features/properties/routes/ProjectsPage.tsx'),
     route('properties/:propertySlug', 'features/properties/routes/PropertyDetailPage.tsx'),
   ]),
 
@@ -76,7 +80,9 @@ export default [
 
     // Operations staff only. Kept in its own layout so the console's code
     // never reaches an anonymous marketplace visitor.
-    layout('app/guards/RequireAdminLayout.tsx', [route('admin', 'features/admin/routes/AdminPage.tsx')]),
+    layout('app/guards/RequireAdminLayout.tsx', [
+      route('admin', 'features/admin/routes/AdminPage.tsx'),
+    ]),
 
     // Approved referral agents, checked against the agents table.
     layout('features/agent/components/layout/AgentWorkspaceLayout.tsx', [

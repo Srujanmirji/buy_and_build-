@@ -3,6 +3,7 @@ import type { PublicListing } from '@buybuild/contracts/types';
 import { availabilityLabel, estimateEmi } from '../../../shared/lib/emi';
 import { formatArea, formatINR, formatPropertyPrice } from '@buybuild/utils/formatters';
 import { PropertyIcon } from './PropertyIcon';
+import { CompareButton } from './CompareButton';
 import { ShortlistButton } from '../../../shared/components/ShortlistButton';
 import { ratePerSqft } from '../listing-facts';
 import { placeName } from '../../../shared/lib/place-name';
@@ -93,12 +94,17 @@ export function PropertyCard({ listing }: PropertyCardProps) {
             </span>
           )}
         </div>
-        {listing.isVerified && (
-          <div className="property-card-verification">
-            <PropertyIcon name="shield" />
-            Verified listing
-          </div>
-        )}
+        <div className="property-card-foot">
+          {listing.isVerified ? (
+            <span className="property-card-verification">
+              <PropertyIcon name="shield" />
+              Verified listing
+            </span>
+          ) : (
+            <span />
+          )}
+          <CompareButton listingCode={listing.listingCode} title={listing.title} />
+        </div>
       </div>
     </article>
   );

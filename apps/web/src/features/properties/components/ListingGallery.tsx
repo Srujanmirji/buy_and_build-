@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 interface GalleryPhoto {
@@ -23,6 +23,7 @@ const STEP_BUTTON =
  */
 export function ListingGallery({ title, photos }: ListingGalleryProps) {
   const [index, setIndex] = useState(0);
+  const viewer = useRef<HTMLDialogElement>(null);
   const count = photos.length;
 
   if (count === 0) {
@@ -69,7 +70,43 @@ export function ListingGallery({ title, photos }: ListingGalleryProps) {
             </span>
           </>
         )}
+        <button
+          type="button"
+          onClick={() => viewer.current?.showModal()}
+          className="absolute bottom-3 left-3 min-h-11 rounded-full bg-white/90 px-4 text-xs font-bold text-on-surface shadow-md cursor-pointer hover:bg-white"
+        >
+          View full screen
+        </button>
       </div>
+
+      {/* A native modal: Esc closes it and focus returns to the button that opened it. */}
+      <dialog
+        ref={viewer}
+        aria-label={`${title} — photos`}
+        className="property-photo-viewer"
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowLeft') step(-1);
+          if (event.key === 'ArrowRight') step(1);
+        }}
+      >
+        <img src={current.url} alt={`${title} — photo ${index + 1} of ${count}`} />
+        <p aria-live="polite">
+          {index + 1} / {count}
+        </p>
+        {count > 1 && (
+          <>
+            <button type="button" onClick={() => step(-1)} aria-label="Previous photo" data-side="prev">
+              <MarketplaceIcon name="chevron" className="h-6 w-6 rotate-90" />
+            </button>
+            <button type="button" onClick={() => step(1)} aria-label="Next photo" data-side="next">
+              <MarketplaceIcon name="chevron" className="h-6 w-6 -rotate-90" />
+            </button>
+          </>
+        )}
+        <button type="button" onClick={() => viewer.current?.close()} data-side="close">
+          Close
+        </button>
+      </dialog>
 
       {sideTiles.length > 0 && (
         // A mouse shortcut to the same photos the thumbnails below reach; the

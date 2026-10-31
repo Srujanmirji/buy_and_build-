@@ -1,8 +1,12 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { formatArea, formatPropertyPrice } from '@buybuild/utils/formatters';
 import { ReportListing } from './ReportListing';
 import { ListingGallery } from './ListingGallery';
+import { CompareButton } from './CompareButton';
+import { RECENTLY_VIEWED, readList, withFirst, writeList } from '../browser-lists';
+import { propertyUrl } from '../property-search';
 import { ListingPriceCard } from './ListingPriceCard';
 import { PropertyCard } from './PropertyCard';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
@@ -28,6 +32,14 @@ interface PublicListingDetailProps {
 }
 
 export function PublicListingDetail({ listing, similar = [] }: PublicListingDetailProps) {
+  // Remembered in this browser for the landing page's "Recently viewed".
+  useEffect(() => {
+    writeList(
+      RECENTLY_VIEWED.key,
+      withFirst(readList<string>(RECENTLY_VIEWED.key), listing.listingCode, RECENTLY_VIEWED.max),
+    );
+  }, [listing.listingCode]);
+
   const isSale = listing.purpose === 'sale';
   const pricePaise = isSale ? listing.salePricePaise : listing.monthlyRentPaise;
   const closedWord = isSale ? 'sold' : 'rented';
@@ -49,9 +61,19 @@ export function PublicListingDetail({ listing, similar = [] }: PublicListingDeta
       data-testid="property-detail-page"
     >
       <div className="max-w-container-max mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
-        <Link to="/properties" className="text-xs font-bold text-on-surface-variant hover:underline">
-          ← Back to properties
-        </Link>
+        <nav aria-label="Breadcrumb" className="property-breadcrumbs">
+          <ol>
+            <li>
+              <Link to="/properties">Properties</Link>
+            </li>
+            <li>
+              <Link to={propertyUrl(listing.city, isSale ? {} : { tab: 'rent' })}>
+                {isSale ? 'For sale' : 'To rent'} in {listing.city}
+              </Link>
+            </li>
+            <li aria-current="page">{listing.title}</li>
+          </ol>
+        </nav>
 
         {/* A listing the poster has closed keeps its page — people have shared
             this URL and search engines have indexed it — but it says plainly
@@ -104,6 +126,20 @@ export function PublicListingDetail({ listing, similar = [] }: PublicListingDeta
                   Ownership checked: our team has seen a document showing who owns this property.
                 </p>
               )}
+              <div className="property-detail-actions">
+                <CompareButton listingCode={listing.listingCode} title={listing.title} />
+                {/* The locality, not the address: the exact address is never public. */}
+                <a
+                  className="property-compare-button"
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                    `${listing.localityPublic}, ${listing.city}, ${listing.state}`,
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  See locality on map
+                </a>
+              </div>
             </header>
 
             {/* The four numbers a buyer compares listings on, read in one glance. */}
