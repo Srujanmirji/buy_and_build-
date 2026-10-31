@@ -1,0 +1,285 @@
+import { useRef, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router';
+import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
+import { useUrlFilter } from '../../../shared/hooks/use-url-filter';
+import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
+import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
+import { DEFAULT_PLACE, placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
+import { loaded } from '../../../shared/api/problem';
+import { searchListings } from '../../../shared/api/listings-search.api';
+import {
+  activeFilterCount,
+  filterStateFromParams,
+  listingQueryFromParams,
+  tabFromParams,
+} from '../property-filters';
+import {
+  SAVED_SEARCHES,
+  type SavedSearch,
+  readList,
+  useBrowserList,
+  withFirst,
+  writeList,
+} from '../browser-lists';
+import {
+  shouldRevalidateOnPathOnly,
+  useListingSearch,
+  type ListingSearchLoaderData,
+} from '../use-listing-search';
+import { PropertyCard } from '../components/PropertyCard';
+import { PropertyIcon } from '../components/PropertyIcon';
+import { PropertySearchPanel } from '../components/PropertySearchPanel';
+import { SearchFilters } from '../components/SearchFilters';
+import { SearchPagination } from '../components/SearchPagination';
+
+export const PAGE_SIZE = 24;
+
+const TAB_NOUN = {
+  buy: 'Properties for sale',
+  rent: 'Properties to rent',
+  commercial: 'Commercial property',
+  plots: 'Plots and land',
+} as const;
+
+/** Page 1 unless the URL holds a sensible whole number. */
+export function pageFromParams(params: URLSearchParams): number {
+  const page = Number(params.get('page'));
+  return Number.isInteger(page) && page > 1 ? page : 1;
+}
+
+function queryFor(params: URLSearchParams, city: string) {
+  return {
+    ...listingQueryFromParams(params, city, new Date()),
+    limit: PAGE_SIZE,
+    offset: (pageFromParams(params) - 1) * PAGE_SIZE,
+  };
+}
+
+/** Rendered on the server so the first page of results is in the HTML. */
+export async function loader({ request }: LoaderFunctionArgs): Promise<ListingSearchLoaderData> {
+  const query = queryFor(new URL(request.url).searchParams, placeLabel(DEFAULT_PLACE));
+  return { queryKey: JSON.stringify(query), results: await loaded(searchListings(query)) };
+}
+
+export { shouldRevalidateOnPathOnly as shouldRevalidate };
+
+export function headers() {
+  return { 'Cache-Control': PUBLIC_PAGE_CACHE };
+}
+
+export const meta: MetaFunction<typeof loader> = ({ location }) => {
+  const params = new URLSearchParams(location.search);
+  const city = params.get('city') || placeLabel(DEFAULT_PLACE);
+  const noun = TAB_NOUN[tabFromParams(params)];
+  return [
+    { title: `${noun} in ${city} — Buy N Build` },
+    {
+      name: 'description',
+      content: `${noun} in ${city}, posted by owners, agents and builders. Filter by budget, BHK, furnishing and possession, and contact the poster.`,
+    },
+    // Page 2 of a filter is not a page a search engine should rank.
+    ...(pageFromParams(params) > 1 ? [{ name: 'robots', content: 'noindex, follow' }] : []),
+  ];
+};
+
+export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchLoaderData }) {
+  const [params] = useSearchParams();
+  const location = useLocation();
+  const place = useSelectedPlace();
+  const [city] = useUrlFilter('city', placeLabel(place));
+  const [sortBy, setSortBy] = useUrlFilter('sort', 'Relevance');
+  const [view, setView] = useUrlFilter('view', 'grid', ['grid', 'list'] as const);
+  const tab = tabFromParams(params);
+  const page = pageFromParams(params);
+  const filterCount = activeFilterCount(filterStateFromParams(params));
+  const drawer = useRef<HTMLDialogElement>(null);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  const { results, isLoading, loadError, retry } = useListingSearch(
+    queryFor(params, placeLabel(place)),
+    loaderData,
+  );
+  const first = (page - 1) * PAGE_SIZE + 1;
+  const last = first + results.items.length - 1;
+  const heading = `${TAB_NOUN[tab]} in ${city}`;
+
+  const savedSearches = useBrowserList<SavedSearch>(SAVED_SEARCHES.key);
+  const here = `${location.pathname}${location.search}`;
+  const isSaved = savedSearches.some((saved) => saved.url === here);
+
+  function toggleSaved() {
+    const current = readList<SavedSearch>(SAVED_SEARCHES.key);
+    writeList(
+      SAVED_SEARCHES.key,
+      isSaved
+        ? current.filter((saved) => saved.url !== here)
+        : withFirst(
+            current,
+            { url: here, label: heading },
+            SAVED_SEARCHES.max,
+            (a, b) => a.url === b.url,
+          ),
+    );
+  }
+
+  function openDrawer() {
+    setIsDrawerOpen(true);
+    drawer.current?.showModal();
+  }
+
+  return (
+    <div className="property-search-page">
+      <nav className="property-container property-breadcrumbs" aria-label="Breadcrumb">
+        <ol>
+          <li>
+            <Link to="/">Home</Link>
+          </li>
+          <li>
+            <Link to={`/properties?${new URLSearchParams({ city })}`}>Properties</Link>
+          </li>
+          <li aria-current="page">{heading}</li>
+        </ol>
+      </nav>
+
+      <div className="property-search-sticky">
+        <PropertySearchPanel city={city} showQuickFilters={false} />
+      </div>
+
+      <div className="property-container property-search-layout">
+        <aside className="property-search-sidebar" aria-label="Filters">
+          <SearchFilters />
+        </aside>
+
+        <section className="property-search-results" aria-labelledby="property-search-title">
+          <div className="property-search-toolbar">
+            <div>
+              <h1 id="property-search-title">{heading}</h1>
+              <p aria-live="polite">
+                {isLoading
+                  ? 'Loading listings…'
+                  : results.total === 0
+                    ? 'No published listings match'
+                    : `Showing ${first}–${last} of ${results.total} published ${results.total === 1 ? 'listing' : 'listings'}`}
+              </p>
+            </div>
+            <div className="property-search-actions">
+              <button
+                type="button"
+                className="property-outline-button property-drawer-button"
+                onClick={openDrawer}
+              >
+                <PropertyIcon name="filter" />
+                Filters{filterCount > 0 ? ` (${filterCount})` : ''}
+              </button>
+              <button
+                type="button"
+                className="property-outline-button"
+                aria-pressed={isSaved}
+                onClick={toggleSaved}
+              >
+                <PropertyIcon name="heart" />
+                {isSaved ? 'Search saved' : 'Save search'}
+              </button>
+              <label className="property-sort">
+                Sort
+                <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
+                  <option value="Relevance">Newest</option>
+                  <option value="PriceLowHigh">Price: low to high</option>
+                  <option value="PriceHighLow">Price: high to low</option>
+                </select>
+              </label>
+              <div className="property-view-toggle" role="group" aria-label="Layout">
+                <button
+                  type="button"
+                  aria-pressed={view === 'grid'}
+                  onClick={() => setView('grid')}
+                >
+                  Grid
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={view === 'list'}
+                  onClick={() => setView('list')}
+                >
+                  List
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {isLoading && (
+            <div
+              className="property-card-grid"
+              data-view={view}
+              role="status"
+              aria-label="Loading listings"
+            >
+              {Array.from({ length: 6 }, (_, index) => (
+                <div key={index} className="property-card-skeleton" />
+              ))}
+            </div>
+          )}
+
+          {!isLoading && loadError && (
+            <div className="property-error" role="alert" data-testid="listings-error">
+              <p>{loadError}</p>
+              <button type="button" className="property-outline-button" onClick={retry}>
+                Try again
+              </button>
+            </div>
+          )}
+
+          {!isLoading && !loadError && results.items.length === 0 && (
+            <div className="property-empty" role="status" data-testid="listings-empty">
+              <PropertyIcon name="search" />
+              <h2>No properties match this search yet.</h2>
+              <p>Try another city, a wider budget, or fewer filters.</p>
+              <Link
+                className="property-outline-button"
+                to={`/properties/search?${new URLSearchParams({ city })}`}
+              >
+                Clear filters
+                <PropertyIcon name="arrow" />
+              </Link>
+            </div>
+          )}
+
+          {!isLoading && !loadError && results.items.length > 0 && (
+            <>
+              <div className="property-card-grid" data-view={view}>
+                {results.items.map((listing) => (
+                  <PropertyCard key={listing.id} listing={listing} />
+                ))}
+              </div>
+              <SearchPagination page={page} total={results.total} pageSize={PAGE_SIZE} />
+            </>
+          )}
+        </section>
+      </div>
+
+      <dialog
+        ref={drawer}
+        className="property-filter-drawer"
+        aria-label="Filters"
+        onClose={() => setIsDrawerOpen(false)}
+      >
+        {isDrawerOpen && <SearchFilters />}
+        <div className="property-filter-drawer-foot">
+          <button
+            type="button"
+            className="property-primary-button"
+            onClick={() => drawer.current?.close()}
+          >
+            {isLoading
+              ? 'Show results'
+              : `Show ${results.total} ${results.total === 1 ? 'result' : 'results'}`}
+          </button>
+        </div>
+      </dialog>
+    </div>
+  );
+}
+
+export default PropertySearchPage;
+
+export { RouteErrorBoundary as ErrorBoundary };

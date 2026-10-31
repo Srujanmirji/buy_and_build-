@@ -1922,7 +1922,10 @@ export const zSearchListingsQuery = z.object({
         'price_low_high',
         'price_high_low'
     ]).optional().default('recent'),
-    limit: z.int().gte(1).lte(60).optional().default(24)
+    limit: z.int().gte(1).lte(60).optional().default(24),
+    offset: z.int().gte(0).lte(10000).register(z.globalRegistry, {
+        description: 'Rows to skip, for the second page onwards. Capped at 10000.'
+    }).optional().default(0)
 });
 
 /**

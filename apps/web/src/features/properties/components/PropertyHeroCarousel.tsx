@@ -66,10 +66,7 @@ export function PropertyHeroCarousel({ city }: { city: string }) {
           <div aria-live="polite" aria-atomic="true">
             <h1 aria-label="Properties for Buy & Rent">{slide.title}</h1>
             <p>{slide.text}</p>
-            <Link
-              className="property-hero-explore"
-              to={propertyUrl(city, slide.search) + '#recommendations'}
-            >
+            <Link className="property-hero-explore" to={propertyUrl(city, slide.search)}>
               {slide.label}
               <PropertyIcon name="arrow" />
             </Link>

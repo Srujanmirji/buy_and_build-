@@ -1,25 +1,38 @@
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link } from 'react-router';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea, formatPropertyPrice } from '@buybuild/utils/formatters';
+import { formatPropertyPrice } from '@buybuild/utils/formatters';
 import { ReportListing } from './ReportListing';
 import { ListingGallery } from './ListingGallery';
-import { ListingPriceCard } from './ListingPriceCard';
+import { CompareButton } from './CompareButton';
+import { RECENTLY_VIEWED, readList, withFirst, writeList } from '../browser-lists';
+import { propertyUrl } from '../property-search';
+import { ListingPriceCard, ListingQuickActions, ListingSellerCard, postedOn } from './ListingPriceCard';
 import { PropertyCard } from './PropertyCard';
-import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
-import { LAND_TYPES, houseRules, humanise, listingFacts } from '../listing-facts';
+import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
+import {
+  furnishingLabel,
+  houseRuleBadges,
+  houseRules,
+  humanise,
+  listingFacts,
+  propertyTypeLabel,
+} from '../listing-facts';
 import { placeName } from '../../../shared/lib/place-name';
 
 /**
  * The detail page for a listing that came from the database.
  *
  * It renders what the public API returns, which is deliberately less than a
- * listing holds: no seller name, no phone, no exact address. Contact goes
- * through sign-in rather than being printed here.
+ * listing holds: no seller name, no phone, no exact address, no map point.
+ * Contact goes through the reveal flow rather than being printed here.
  *
- * Two columns on a wide screen: the listing on the left, and on the right the
- * price, save and contact, which stay in view while the buyer reads. On a
- * phone the same card follows the details, and a bar at the bottom of the
- * screen keeps the price and a way to contact in reach.
+ * Photos and the overview sit side by side on a wide screen. Below them the
+ * sections run in one column, with the contact card kept in view beside
+ * them; once the top has scrolled away, a slim bar keeps the title, price
+ * and contact above the section tabs. A tab and its section appear only
+ * when the listing has something to put there: there is no travel-time or
+ * locality-statistics data, so those sections are left out, not invented.
  */
 interface PublicListingDetailProps {
   listing: PublicListing;
@@ -27,201 +40,286 @@ interface PublicListingDetailProps {
   similar?: PublicListing[];
 }
 
+const AMENITY_ICON: Record<string, MarketplaceIconName> = {
+  lift: 'layers',
+  power_backup: 'zap',
+  security: 'shield',
+  cctv: 'eye',
+  gym: 'users',
+  swimming_pool: 'droplet',
+  park: 'sun',
+  children_play_area: 'star',
+  club_house: 'building',
+  intercom: 'phone',
+  gas_pipeline: 'zap',
+  rain_water_harvesting: 'droplet',
+  visitor_parking: 'key',
+  internet: 'wifi',
+};
+
+const AMENITY_LABEL: Record<string, string> = {
+  security: '24×7 security',
+  children_play_area: 'Play area',
+  gas_pipeline: 'Piped gas',
+  rain_water_harvesting: 'Rainwater harvesting',
+};
+
+// The yes-or-no rules are badges; these three are terms, listed beside them.
+const BADGE_RULES = new Set(['Who can rent', 'Non-veg cooking', 'Pets']);
+
 export function PublicListingDetail({ listing, similar = [] }: PublicListingDetailProps) {
+  // Remembered in this browser for the landing page's "Recently viewed".
+  useEffect(() => {
+    writeList(
+      RECENTLY_VIEWED.key,
+      withFirst(readList<string>(RECENTLY_VIEWED.key), listing.listingCode, RECENTLY_VIEWED.max),
+    );
+  }, [listing.listingCode]);
+
+  const top = useRef<HTMLDivElement>(null);
+  const isPastTop = useIsScrolledPast(top);
+
   const isSale = listing.purpose === 'sale';
   const pricePaise = isSale ? listing.salePricePaise : listing.monthlyRentPaise;
+  const price = pricePaise ? formatPropertyPrice(pricePaise) : 'Price on request';
   const closedWord = isSale ? 'sold' : 'rented';
-  const isLand = LAND_TYPES.has(listing.propertyType);
-  // Land is measured by its plot; a building by its built-up area.
-  const areaSqft = isLand ? listing.plotAreaSqft : listing.builtUpAreaSqft;
   const facts = listingFacts(listing);
-  const rules = houseRules(listing);
+  const badges = houseRuleBadges(listing);
+  const terms = houseRules(listing).filter((rule) => !BADGE_RULES.has(rule.label));
   const amenities = listing.amenities ?? [];
+  const furnishing = furnishingLabel(listing.furnishing);
+  const role = listing.listedBy ?? 'owner';
+  const place = placeName(listing.localityPublic, listing.city);
+  const posted = postedOn(listing.publishedAt);
   // The single-listing read sends every photo; fall back to the cover alone.
   const photos =
     listing.photos ?? (listing.coverImageUrl ? [{ id: 'cover', url: listing.coverImageUrl }] : []);
-  const contactWord = listing.listedBy === 'agent' ? 'agent' : listing.listedBy === 'builder' ? 'builder' : 'owner';
+
+  const sections: Array<{ id: string; label: string; isShown: boolean }> = [
+    { id: 'details', label: 'Overview', isShown: true },
+    { id: 'furnishing', label: 'Furnishing', isShown: furnishing !== null },
+    { id: 'amenities', label: 'Amenities', isShown: amenities.length > 0 },
+    { id: 'rules', label: 'House rules', isShown: badges.length + terms.length > 0 },
+    { id: 'locality', label: 'Locality', isShown: true },
+    { id: 'owner', label: `${humanise(role)} overview`, isShown: true },
+    { id: 'similar', label: 'Similar listings', isShown: similar.length > 0 },
+  ];
+  const shown = sections.filter((section) => section.isShown);
 
   return (
     // Room at the foot of the page for the phone's contact bar, when there is one.
-    <div
-      className={`bg-surface min-h-screen lg:pb-0 ${listing.isAvailable ? 'pb-24' : ''}`}
-      data-testid="property-detail-page"
-    >
-      <div className="max-w-container-max mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
-        <Link to="/properties" className="text-xs font-bold text-on-surface-variant hover:underline">
-          ← Back to properties
-        </Link>
+    <div className={`property-detail-page ${listing.isAvailable ? 'has-contact-bar' : ''}`} data-testid="property-detail-page">
+      <div className="property-detail-shell">
+        <nav aria-label="Breadcrumb" className="property-breadcrumbs">
+          <ol>
+            <li>
+              <Link to="/properties">Properties</Link>
+            </li>
+            <li>
+              <Link to={propertyUrl(listing.city, isSale ? {} : { tab: 'rent' })}>
+                {isSale ? 'For sale' : 'To rent'} in {listing.city}
+              </Link>
+            </li>
+            <li aria-current="page">{listing.title}</li>
+          </ol>
+        </nav>
 
         {/* A listing the poster has closed keeps its page — people have shared
             this URL and search engines have indexed it — but it says plainly
             that the property is gone, and offers no contact to chase. */}
         {!listing.isAvailable && (
-          <p
-            role="status"
-            className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm font-bold text-on-surface"
-          >
-            This property has been {closedWord}. It is no longer listed, and the owner is not
-            taking enquiries.{' '}
-            <Link to="/properties" className="underline">
-              See what else is available
-            </Link>
-            .
+          <p role="status" className="property-detail-closed">
+            This property has been {closedWord}. It is no longer listed, and the {role} is not taking
+            enquiries. <Link to="/properties">See what else is available</Link>.
           </p>
         )}
 
-        <ListingGallery title={listing.title} photos={photos} />
+        <div ref={top} className="property-detail-top">
+          <ListingGallery title={listing.title} photos={photos} />
+          <div className="property-detail-side">
+            <ListingPriceCard listing={listing} />
+            <ListingQuickActions listing={listing} />
+          </div>
+        </div>
+      </div>
 
-        <div className="mt-6 lg:mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-          <div className="min-w-0 space-y-8">
-            <header>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-100 text-sky-900">
-                  {isSale ? 'For sale' : 'For rent'}
-                </span>
-                {listing.isVerified && (
-                  <span
-                    className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900"
-                    // A badge that does not say what it checked is decoration.
-                    // Our team cannot grant this without opening a document.
-                    title="Our team has seen a document showing who owns this property"
-                  >
-                    Verified
-                  </span>
-                )}
-                <span className="text-xs font-semibold text-on-surface-variant">{listing.listingCode}</span>
-              </div>
-              <h1 className="font-heading font-black text-2xl sm:text-3xl text-on-surface mt-3 text-balance">
-                {listing.title}
-              </h1>
-              <p className="text-sm text-on-surface-variant font-semibold mt-1.5">
-                <MarketplaceIcon name="pin" className="inline h-4 w-4 align-text-bottom" />{' '}
-                {placeName(listing.localityPublic, listing.city)}, {listing.state}
-                {listing.pincode ? ` — ${listing.pincode}` : ''}
-              </p>
-              {listing.isVerified && (
-                <p className="text-xs font-bold text-emerald-900 mt-2">
-                  Ownership checked: our team has seen a document showing who owns this property.
-                </p>
-              )}
-            </header>
+      <div className="property-sticky-nav">
+        {/* Shown on a wide screen once the overview has scrolled away; the
+            phone has its own bar at the bottom instead. */}
+        <div className="property-compact-bar" data-shown={isPastTop} aria-hidden={!isPastTop}>
+          <div>
+            <p className="property-compact-title">{listing.title}</p>
+            <p className="property-compact-price">
+              <strong>{price}</strong>
+              {!isSale && pricePaise ? ' / month' : ''}
+              {!isSale && listing.securityDepositPaise ? (
+                <span> · Deposit {formatPropertyPrice(listing.securityDepositPaise)}</span>
+              ) : null}
+            </p>
+          </div>
+          {listing.isAvailable && (
+            <a href="#contact" className="property-cta" tabIndex={isPastTop ? undefined : -1}>
+              <MarketplaceIcon name="phone" className="h-4 w-4" />
+              Contact {role}
+            </a>
+          )}
+        </div>
+        <SectionTabs sections={shown} />
+      </div>
 
-            {/* The four numbers a buyer compares listings on, read in one glance. */}
-            <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px overflow-hidden rounded-2xl border border-outline-variant bg-outline-variant">
-              <Spec label="Type" value={humanise(listing.propertyType)} />
-              <Spec label={isLand ? 'Plot area' : 'Built-up area'} value={areaSqft ? formatArea(areaSqft) : '—'} />
-              {/* A plot has no rooms; two dashes would only look like missing data. */}
-              {!isLand && (
-                <>
-                  <Spec label="Bedrooms" value={listing.bedrooms == null ? '—' : `${listing.bedrooms}`} />
-                  <Spec label="Bathrooms" value={listing.bathrooms == null ? '—' : `${listing.bathrooms}`} />
-                </>
-              )}
+      <div className="property-detail-shell property-detail-sections">
+        <div className="property-detail-column">
+          <DetailSection id="details" icon="file" title="Property information">
+            {listing.description && <p className="property-detail-prose">{listing.description}</p>}
+            <dl className="property-facts">
+              <Fact label="Listing type" value={isSale ? 'Sale' : 'Rent'} />
+              <Fact label="Property type" value={propertyTypeLabel(listing.propertyType)} />
+              <Fact label="City" value={listing.city} />
+              <Fact label="Locality" value={place} />
+              {listing.bedrooms != null && <Fact label="Bedrooms" value={`${listing.bedrooms}`} />}
+              {listing.bathrooms != null && <Fact label="Bathrooms" value={`${listing.bathrooms}`} />}
+              {facts.map((fact) => (
+                <Fact key={fact.label} label={fact.label} value={fact.value} />
+              ))}
+              {posted && <Fact label="Posted on" value={posted} />}
+              <Fact label="Listing code" value={listing.listingCode} />
             </dl>
+            <div className="property-detail-actions">
+              <CompareButton listingCode={listing.listingCode} title={listing.title} />
+            </div>
+          </DetailSection>
 
-            {listing.description && (
-              <section aria-labelledby="listing-about">
-                <h2 id="listing-about" className="font-heading font-black text-lg text-on-surface">
-                  About this property
-                </h2>
-                <p className="text-sm text-on-surface-variant mt-2 leading-relaxed whitespace-pre-line text-pretty max-w-prose">
-                  {listing.description}
+          {furnishing && (
+            <DetailSection id="furnishing" icon="box" title="Furnishing details">
+              <ul className="property-icon-tiles">
+                <li>
+                  <MarketplaceIcon name="box" className="h-5 w-5" />
+                  {furnishing}
+                </li>
+              </ul>
+              {listing.furnishing !== 'unfurnished' && (
+                <p className="property-detail-muted">
+                  The {role} has not listed the items included. Ask when you get in touch.
                 </p>
-              </section>
-            )}
+              )}
+            </DetailSection>
+          )}
 
-            {facts.length > 0 && (
-              <section aria-labelledby="listing-details">
-                <h2 id="listing-details" className="font-heading font-black text-lg text-on-surface">
-                  Property details
-                </h2>
-                <dl className="mt-3 grid sm:grid-cols-2 sm:gap-x-8">
-                  {facts.map((fact) => (
-                    <div
-                      key={fact.label}
-                      className="flex items-baseline justify-between gap-4 py-2.5 border-b border-outline-variant"
-                    >
-                      <dt className="text-sm text-on-surface-variant">{fact.label}</dt>
-                      <dd className="text-sm font-bold text-on-surface text-right">{fact.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            )}
+          {amenities.length > 0 && (
+            <DetailSection id="amenities" icon="star" title="Amenities">
+              <ul className="property-icon-tiles">
+                {amenities.map((amenity) => (
+                  <li key={amenity}>
+                    <MarketplaceIcon name={AMENITY_ICON[amenity] ?? 'check'} className="h-5 w-5" />
+                    {AMENITY_LABEL[amenity] ?? humanise(amenity)}
+                  </li>
+                ))}
+              </ul>
+            </DetailSection>
+          )}
 
-            {rules.length > 0 && (
-              <section aria-labelledby="listing-rules">
-                <h2 id="listing-rules" className="font-heading font-black text-lg text-on-surface">
-                  House rules
-                </h2>
-                <dl className="mt-3 grid sm:grid-cols-2 sm:gap-x-8">
-                  {rules.map((rule) => (
-                    <div
-                      key={rule.label}
-                      className="flex items-baseline justify-between gap-4 py-2.5 border-b border-outline-variant"
-                    >
-                      <dt className="text-sm text-on-surface-variant">{rule.label}</dt>
-                      <dd className="text-sm font-bold text-on-surface text-right">{rule.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            )}
-
-            {amenities.length > 0 && (
-              <section aria-labelledby="listing-amenities">
-                <h2 id="listing-amenities" className="font-heading font-black text-lg text-on-surface">
-                  Amenities
-                </h2>
-                <ul className="flex flex-wrap gap-2 mt-3">
-                  {amenities.map((amenity) => (
-                    <li
-                      key={amenity}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-white px-3 py-1.5 text-sm font-semibold text-on-surface"
-                    >
-                      <MarketplaceIcon name="check" className="h-3.5 w-3.5 text-emerald-700" />
-                      {humanise(amenity)}
+          {badges.length + terms.length > 0 && (
+            <DetailSection id="rules" icon="key" title="House rules">
+              {badges.length > 0 && (
+                <ul className="property-rule-badges">
+                  {badges.map((badge) => (
+                    <li key={badge.label} data-allowed={badge.isAllowed}>
+                      <MarketplaceIcon name={badge.isAllowed ? 'check' : 'ban'} className="h-4 w-4" />
+                      {badge.label}
                     </li>
                   ))}
                 </ul>
-              </section>
-            )}
+              )}
+              {terms.length > 0 && (
+                <dl className="property-facts property-facts-terms">
+                  {terms.map((term) => (
+                    <Fact key={term.label} label={term.label} value={term.value} />
+                  ))}
+                </dl>
+              )}
+            </DetailSection>
+          )}
 
+          <DetailSection id="locality" icon="pin" title="Locality">
+            <p className="property-locality-name">
+              {place}, {listing.city}
+              {listing.pincode ? ` – ${listing.pincode}` : ''}
+            </p>
+            <p className="property-detail-muted">
+              The exact address is shared by the {role} once you are in touch. Nearby places and
+              travel times are not available for this listing yet.
+            </p>
+            {/* The locality, not the address: the exact address is never public. */}
+            <a
+              className="property-compare-button"
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                `${listing.localityPublic}, ${listing.city}, ${listing.state}`,
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MarketplaceIcon name="locate" className="h-4 w-4" />
+              See {place} on Google Maps
+            </a>
+          </DetailSection>
+
+          <DetailSection id="owner" icon="user" title={`${humanise(role)} overview`}>
+            <ul className="property-owner-facts">
+              <li>
+                <MarketplaceIcon name="user" className="h-4 w-4" />
+                {role === 'owner' ? 'Individual owner, listing without a broker' : `Listed by the ${role}`}
+              </li>
+              {posted && (
+                <li>
+                  <MarketplaceIcon name="calendar" className="h-4 w-4" />
+                  Posted on {posted}
+                </li>
+              )}
+              <li>
+                <MarketplaceIcon name={listing.isVerified ? 'check' : 'file'} className="h-4 w-4" />
+                {listing.isVerified ? 'Ownership document checked by our team' : 'Ownership not yet verified'}
+              </li>
+              <li>
+                <MarketplaceIcon name="lock" className="h-4 w-4" />
+                Name and number shared only after you reveal contact
+              </li>
+            </ul>
             <ReportListing listingCode={listing.listingCode} />
-          </div>
+          </DetailSection>
 
-          <aside className="lg:sticky lg:top-24">
-            <ListingPriceCard listing={listing} />
-          </aside>
+          {similar.length > 0 && (
+            <SimilarListings
+              title={listing.isAvailable ? `Similar listings in ${listing.city}` : 'Still available nearby'}
+              listings={similar}
+            />
+          )}
         </div>
 
-        {similar.length > 0 && (
-          <section aria-labelledby="similar-listings" className="mt-12">
-            <h2 id="similar-listings" className="font-heading font-black text-lg text-on-surface">
-              {listing.isAvailable ? 'Similar properties' : 'Still available nearby'}
-            </h2>
-            <div className="property-card-grid mt-3">
-              {similar.map((item) => (
-                <PropertyCard key={item.listingCode} listing={item} />
-              ))}
-            </div>
-          </section>
-        )}
+        <aside className="property-detail-aside" aria-label="Contact">
+          <ListingSellerCard listing={listing} />
+        </aside>
+
+        <aside className="property-post-band" aria-label="List your property">
+          <div>
+            <h2>Have a property to rent or sell?</h2>
+            <p>List it on Buy N Build and hear from tenants and buyers directly.</p>
+          </div>
+          <Link to="/properties/post" className="property-cta">
+            Post your property
+          </Link>
+        </aside>
       </div>
 
-      {/* On a phone the price card sits below the details; this keeps the price
-          and the way to contact within thumb reach the whole way down. */}
+      {/* On a phone the contact card is far down the page; this keeps the
+          price and the way to contact within thumb reach. */}
       {listing.isAvailable && (
-        <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t border-outline-variant bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
-          <p aria-hidden="true" className="font-heading font-black text-lg text-on-surface tabular-nums">
-            {pricePaise ? formatPropertyPrice(pricePaise) : 'Price on request'}
-            {!isSale && pricePaise ? <span className="text-sm font-bold text-on-surface-variant"> /month</span> : null}
+        <div className="property-contact-bar">
+          <p aria-hidden="true">
+            {price}
+            {!isSale && pricePaise ? <span> / month</span> : null}
           </p>
-          <a
-            href="#contact"
-            className="inline-flex min-h-[44px] items-center rounded-xl bg-primary-container px-5 text-sm font-black text-on-primary-container no-underline"
-          >
-            Contact {contactWord}
+          <a href="#contact" className="property-cta">
+            Contact {role}
           </a>
         </div>
       )}
@@ -229,11 +327,123 @@ export function PublicListingDetail({ listing, similar = [] }: PublicListingDeta
   );
 }
 
-function Spec({ label, value }: { label: string; value: string }) {
+/** True once the element has scrolled up under the site header. */
+function useIsScrolledPast(element: RefObject<HTMLElement | null>): boolean {
+  const [isPast, setIsPast] = useState(false);
+
+  useEffect(() => {
+    const target = element.current;
+    if (!target || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsPast(!entry.isIntersecting && entry.boundingClientRect.top < 0),
+      // The site header covers the top 72px.
+      { rootMargin: '-72px 0px 0px 0px' },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [element]);
+
+  return isPast;
+}
+
+/** Jump links to each section, marking the one being read. */
+function SectionTabs({ sections }: { sections: Array<{ id: string; label: string }> }) {
+  const [active, setActive] = useState(sections[0]?.id ?? '');
+  const ids = sections.map((section) => section.id).join(' ');
+
+  useEffect(() => {
+    // Without it the tabs still jump; they just do not follow the scroll.
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.find((entry) => entry.isIntersecting);
+        if (visible) setActive(visible.target.id);
+      },
+      // The band just under the sticky header, bar and tabs.
+      { rootMargin: '-200px 0px -55% 0px' },
+    );
+    ids.split(' ').forEach((id) => {
+      const element = document.getElementById(id);
+      if (element) observer.observe(element);
+    });
+    return () => observer.disconnect();
+  }, [ids]);
+
   return (
-    <div className="bg-white px-4 py-3">
-      <dt className="text-xs font-semibold text-on-surface-variant">{label}</dt>
-      <dd className="text-base font-black text-on-surface mt-0.5">{value}</dd>
+    <nav aria-label="Sections" className="property-section-tabs">
+      <ul>
+        {sections.map((section) => (
+          <li key={section.id}>
+            <a href={`#${section.id}`} aria-current={active === section.id ? 'location' : undefined}>
+              {section.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+function DetailSection({
+  id,
+  icon,
+  title,
+  children,
+}: {
+  id: string;
+  icon: MarketplaceIconName;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} className="property-detail-card property-detail-section">
+      <h2 id={`${id}-title`}>
+        <span aria-hidden="true">
+          <MarketplaceIcon name={icon} className="h-4 w-4" />
+        </span>
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
     </div>
+  );
+}
+
+function SimilarListings({ title, listings }: { title: string; listings: PublicListing[] }) {
+  const track = useRef<HTMLUListElement>(null);
+  const scroll = (direction: 1 | -1) =>
+    track.current?.scrollBy({ left: direction * track.current.clientWidth * 0.9, behavior: 'smooth' });
+
+  return (
+    <section id="similar" aria-labelledby="similar-title" className="property-detail-card property-similar">
+      <div className="property-similar-head">
+        <h2 id="similar-title">{title}</h2>
+        {listings.length > 1 && (
+          <div>
+            <button type="button" onClick={() => scroll(-1)} aria-label="Previous listings">
+              <MarketplaceIcon name="chevron" className="h-5 w-5 rotate-90" />
+            </button>
+            <button type="button" onClick={() => scroll(1)} aria-label="More listings">
+              <MarketplaceIcon name="chevron" className="h-5 w-5 -rotate-90" />
+            </button>
+          </div>
+        )}
+      </div>
+      <ul ref={track} className="property-similar-track">
+        {listings.map((item) => (
+          <li key={item.listingCode}>
+            <PropertyCard listing={item} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

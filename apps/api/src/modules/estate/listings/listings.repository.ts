@@ -10,6 +10,9 @@ const MAX_SHORTLIST = 200;
 /** A row of cards on a listing page, not a second search. */
 const MAX_SIMILAR = 6;
 
+/** 400 pages of 25. Past this, a search should be narrowed, not paged. */
+const MAX_SEARCH_OFFSET = 10_000;
+
 /** What a buyer may still see of a listing they saved: live, or since sold. */
 const SHORTLIST_VISIBLE_STATUSES = ['published', 'unavailable'] as const;
 
@@ -39,6 +42,8 @@ export interface ListingSearch {
   pets?: boolean;
   nonVeg?: boolean;
   limit?: number;
+  /** Rows to skip, for page 2 onwards. Capped, so a crafted link cannot ask for a deep scan. */
+  offset?: number;
   /** Integer paise, matched against whichever price the listing carries. */
   maxPricePaise?: number;
   minPricePaise?: number;
@@ -335,7 +340,8 @@ export class EstateRepository {
         .leftJoin(listingMedia, and(eq(listingMedia.listingId, listings.id), COVER_PHOTO_JOIN))
         .where(where)
         .orderBy(orderBy)
-        .limit(Math.min(filters.limit ?? 24, 60)),
+        .limit(Math.min(filters.limit ?? 24, 60))
+        .offset(Math.min(filters.offset ?? 0, MAX_SEARCH_OFFSET)),
       this.database.select({ value: count() }).from(listings).where(where),
     ]);
 

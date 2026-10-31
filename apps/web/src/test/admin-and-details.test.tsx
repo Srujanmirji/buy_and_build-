@@ -329,7 +329,10 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
 
     expect(await screen.findByTestId('property-detail-page')).toBeInTheDocument();
     expect(memoryRouter.state.location.pathname).toBe('/properties/PROP-2026-000001');
-    expect(screen.getByText('A real posted listing')).toBeInTheDocument();
+    // The title is also the last breadcrumb; the page's own heading is the one that counts.
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'A real posted listing' }),
+    ).toBeInTheDocument();
   });
 
   it("navigates from a provider card to that provider's own page", async () => {

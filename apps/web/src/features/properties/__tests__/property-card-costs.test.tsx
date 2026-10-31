@@ -112,7 +112,7 @@ describe('the listing page', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('heading', { name: 'Moving in' })).toBeInTheDocument();
+    expect(screen.getByText('Deposit')).toBeInTheDocument();
     expect(screen.getByText('₹54,000')).toBeInTheDocument();
     expect(screen.getByText('₹1,500/month')).toBeInTheDocument();
     expect(screen.queryByText(/EMI/)).not.toBeInTheDocument();
