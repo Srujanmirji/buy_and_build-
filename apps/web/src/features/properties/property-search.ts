@@ -20,8 +20,14 @@ export const HOME_TYPES = [
   { value: 'villa', label: 'Independent house / Villa' },
 ] as const;
 
+/** A section of the properties landing page for a city, such as `localities`. */
+export function landingUrl(city: string, section: string): string {
+  return `/properties?${new URLSearchParams({ city })}#${section}`;
+}
+
+/** A search, on the results page. */
 export function propertyUrl(city: string, values: Record<string, string> = {}): string {
-  return `/properties?${new URLSearchParams({ city, ...values })}`;
+  return `/properties/search?${new URLSearchParams({ city, ...values })}`;
 }
 
 export function isPropertyTab(value: string): value is PropertyTab {

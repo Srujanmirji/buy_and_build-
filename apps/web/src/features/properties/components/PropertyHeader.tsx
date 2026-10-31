@@ -5,7 +5,12 @@ import { placeLabel, useSelectedPlace } from '../../../shared/stores/location.st
 import { LocationPickerModal } from '../../../shared/components/LocationPickerModal';
 import { tabFromParams } from '../property-filters';
 import { propertyUrl } from '../property-search';
-import { BUYER_CATEGORIES, PROPERTY_NAV, navigationContent } from '../property-navigation';
+import {
+  BUYER_CATEGORIES,
+  CATEGORY_SECTION,
+  PROPERTY_NAV,
+  navigationContent,
+} from '../property-navigation';
 import { PropertyMegaMenu } from './PropertyMegaMenu';
 import { PropertyIcon } from './PropertyIcon';
 
@@ -75,8 +80,10 @@ export function PropertyHeader() {
   function changeCity(value: string) {
     const next = new URLSearchParams(params);
     next.set('city', value);
+    next.delete('page');
     // A listing page has no city filter to change, so go to the search.
-    if (location.pathname === '/properties') setParams(next);
+    if (location.pathname === '/properties' || location.pathname === '/properties/search')
+      setParams(next);
     else navigate(`/properties?${next}`);
     closeMenus();
   }
@@ -169,7 +176,9 @@ export function PropertyHeader() {
             if (data.get('tab') === 'rent') next.set('tab', 'rent');
             else next.delete('tab');
             next.set('city', city);
-            navigate(`/properties?${next}#recommendations`);
+            next.delete('page');
+            // Scrolled down, this is the sticky search bar: it always lands on results.
+            navigate(`/properties/search?${next}`);
           }}
         >
           <label className="sr-only" htmlFor="compact-intent">
@@ -266,7 +275,7 @@ export function PropertyHeader() {
                   {item}
                   <PropertyIcon name="chevron" />
                 </summary>
-                {item === 'For Buyers'
+                {item === CATEGORY_SECTION
                   ? BUYER_CATEGORIES.map((buyerCategory) => {
                       const buyerContent = navigationContent(item, buyerCategory, city);
                       return (

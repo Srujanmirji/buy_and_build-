@@ -18,6 +18,8 @@ export interface ListingFilters {
   pets?: string;
   nonVeg?: string;
   limit?: number;
+  /** Rows to skip: page 2 of 24 is offset 24. */
+  offset?: number;
   maxPricePaise?: number;
   minPricePaise?: number;
   propertyType?: string;

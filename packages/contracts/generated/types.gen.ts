@@ -2531,6 +2531,10 @@ export type SearchListingsData = {
         availableBy?: string;
         sort?: 'recent' | 'price_low_high' | 'price_high_low';
         limit?: number;
+        /**
+         * Rows to skip, for the second page onwards. Capped at 10000.
+         */
+        offset?: number;
     };
     url: '/v1/listings/search';
 };

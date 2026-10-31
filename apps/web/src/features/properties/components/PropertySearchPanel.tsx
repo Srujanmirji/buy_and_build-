@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Fragment, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { LocationPickerModal } from '../../../shared/components/LocationPickerModal';
 import { budgetsFor } from '../budget-bands';
 import {
@@ -21,7 +21,13 @@ import { PropertyIcon } from './PropertyIcon';
 /** Keys a tab change clears: each means something different, or nothing, on the other tab. */
 const TAB_SPECIFIC = ['type', 'budget', 'bhk', 'furnishing', 'possession', 'parking', 'available', 'tenant', 'pets', 'nonveg'];
 
-export function PropertySearchPanel({ city }: { city: string }) {
+interface PropertySearchPanelProps {
+  city: string;
+  /** The results page shows filters in its sidebar, so the panel drops its chips there. */
+  showQuickFilters?: boolean;
+}
+
+export function PropertySearchPanel({ city, showQuickFilters = true }: PropertySearchPanelProps) {
   const [params] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -32,16 +38,22 @@ export function PropertySearchPanel({ city }: { city: string }) {
   );
   const tab = tabFromParams(params);
   const isHome = tab === 'buy' || tab === 'rent';
+  const isNewLaunch = tab === 'buy' && params.get('possession') === 'under_construction';
 
-  /** Writes the search into the URL — the loader reads it from there. */
+  /**
+   * Writes the search into the URL — the loader reads it from there. A search
+   * goes to the results page; a tab or city change keeps the visitor where
+   * they are. Either way the list starts again at page one.
+   */
   function update(values: Record<string, string>, showResults = true, clear: string[] = []) {
     const next = new URLSearchParams(params);
+    next.delete('page');
     for (const key of clear) next.delete(key);
     for (const [key, value] of Object.entries(values)) {
       if (value) next.set(key, value);
       else next.delete(key);
     }
-    navigate(`/properties?${next}${showResults ? '#recommendations' : ''}`, {
+    navigate(`${showResults ? '/properties/search' : location.pathname}?${next}`, {
       preventScrollReset: !showResults,
     });
   }
@@ -93,19 +105,35 @@ export function PropertySearchPanel({ city }: { city: string }) {
   ];
 
   return (
-    <div className="property-search-wrap property-container">
+    <div className="property-search-wrap property-container" data-variant={showQuickFilters ? 'hero' : 'bar'}>
       <section className="property-search-panel" aria-label="Find a property">
         <div className="property-search-tabs" role="group" aria-label="Property search category">
           {SEARCH_TABS.map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={tab === id}
-              onClick={() => update({ tab: id === 'buy' ? '' : id }, false, TAB_SPECIFIC)}
-            >
-              {label}
-            </button>
+            <Fragment key={id}>
+              <button
+                type="button"
+                aria-pressed={tab === id && !isNewLaunch}
+                onClick={() => update({ tab: id === 'buy' ? '' : id }, false, TAB_SPECIFIC)}
+              >
+                {label}
+              </button>
+              {/* We hold no launch dates, so a new launch is a home still being built. */}
+              {id === 'rent' && (
+                <button
+                  type="button"
+                  aria-pressed={isNewLaunch}
+                  onClick={() =>
+                    update({ tab: '', possession: 'under_construction' }, false, TAB_SPECIFIC)
+                  }
+                >
+                  New Launch
+                </button>
+              )}
+            </Fragment>
           ))}
+          <Link className="property-search-tab-link" to="/properties/projects">
+            Projects
+          </Link>
           <a className="property-search-post" href="/properties/post">
             Post Property <span>Free</span>
           </a>
@@ -200,6 +228,8 @@ export function PropertySearchPanel({ city }: { city: string }) {
           </button>
         </form>
       </section>
+      {showQuickFilters && (
+      <>
       <div className="property-quick-heading">
         <span>Refine your search</span>
         <button
@@ -250,6 +280,8 @@ export function PropertySearchPanel({ city }: { city: string }) {
           </select>
         )}
       </div>
+      </>
+      )}
       <LocationPickerModal
         isOpen={isLocationOpen}
         onClose={() => setIsLocationOpen(false)}

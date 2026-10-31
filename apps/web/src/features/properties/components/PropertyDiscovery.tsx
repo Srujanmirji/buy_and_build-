@@ -101,7 +101,7 @@ export function PropertyDiscovery({ city }: { city: string }) {
             <Link
               className="property-city-card"
               key={item.name}
-              to={propertyUrl(item.name) + '#recommendations'}
+              to={propertyUrl(item.name)}
             >
               <img
                 src={item.image}
@@ -276,7 +276,7 @@ export function PropertyDiscovery({ city }: { city: string }) {
             ].map((item) => (
               <Link
                 key={item.key}
-                to={propertyUrl(city, { possession: item.key }) + '#recommendations'}
+                to={propertyUrl(city, { possession: item.key })}
               >
                 <span className="property-round-icon">
                   <PropertyIcon name={item.icon as 'key' | 'building'} />
@@ -301,7 +301,7 @@ export function PropertyDiscovery({ city }: { city: string }) {
             {BUDGET_LINKS.map((budget) => (
               <Link
                 key={budget.id}
-                to={propertyUrl(city, { budget: budget.id }) + '#recommendations'}
+                to={propertyUrl(city, { budget: budget.id })}
               >
                 <strong>{budget.label}</strong>
                 <span>
@@ -387,7 +387,7 @@ export function PropertyDiscovery({ city }: { city: string }) {
               image: string;
               values: Record<string, string>;
             }) => (
-              <Link key={item.title} to={propertyUrl(city, item.values) + '#recommendations'}>
+              <Link key={item.title} to={propertyUrl(city, item.values)}>
                 <img src={item.image} alt="" loading="lazy" />
                 <span>
                   <strong>{item.title}</strong>

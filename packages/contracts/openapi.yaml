@@ -998,6 +998,10 @@ paths:
         - name: limit
           in: query
           schema: { type: integer, minimum: 1, maximum: 60, default: 24 }
+        - name: offset
+          in: query
+          description: Rows to skip, for the second page onwards. Capped at 10000.
+          schema: { type: integer, minimum: 0, maximum: 10000, default: 0 }
       responses:
         '200':
           description: Matching published listings.
