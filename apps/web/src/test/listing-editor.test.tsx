@@ -192,7 +192,7 @@ describe('the page of a listing that has been sold', () => {
     );
 
     expect(screen.getByRole('status')).toHaveTextContent('This property has been sold');
-    expect(screen.queryByRole('heading', { name: 'Contact the seller' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /^Contact the / })).not.toBeInTheDocument();
     // The page itself stays — the URL has been shared and indexed.
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('3 BHK near Gokul Road');
   });
@@ -205,6 +205,6 @@ describe('the page of a listing that has been sold', () => {
     );
 
     expect(screen.queryByText(/has been sold/)).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Contact the seller' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Contact the / })).toBeInTheDocument();
   });
 });

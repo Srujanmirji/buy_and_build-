@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link } from 'react-router';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { formatPropertyPrice } from '@buybuild/utils/formatters';
@@ -7,7 +7,7 @@ import { ListingGallery } from './ListingGallery';
 import { CompareButton } from './CompareButton';
 import { RECENTLY_VIEWED, readList, withFirst, writeList } from '../browser-lists';
 import { propertyUrl } from '../property-search';
-import { ListingPriceCard, ListingSellerCard, postedOn } from './ListingPriceCard';
+import { ListingPriceCard, ListingQuickActions, ListingSellerCard, postedOn } from './ListingPriceCard';
 import { PropertyCard } from './PropertyCard';
 import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 import {
@@ -27,9 +27,11 @@ import { placeName } from '../../../shared/lib/place-name';
  * listing holds: no seller name, no phone, no exact address, no map point.
  * Contact goes through the reveal flow rather than being printed here.
  *
- * Photos and the overview sit side by side on a wide screen; below them a
- * row of tabs jumps to each section. A tab and its section appear only when
- * the listing has something to put there: there is no travel-time or
+ * Photos and the overview sit side by side on a wide screen. Below them the
+ * sections run in one column, with the contact card kept in view beside
+ * them; once the top has scrolled away, a slim bar keeps the title, price
+ * and contact above the section tabs. A tab and its section appear only
+ * when the listing has something to put there: there is no travel-time or
  * locality-statistics data, so those sections are left out, not invented.
  */
 interface PublicListingDetailProps {
@@ -74,8 +76,12 @@ export function PublicListingDetail({ listing, similar = [] }: PublicListingDeta
     );
   }, [listing.listingCode]);
 
+  const top = useRef<HTMLDivElement>(null);
+  const isPastTop = useIsScrolledPast(top);
+
   const isSale = listing.purpose === 'sale';
   const pricePaise = isSale ? listing.salePricePaise : listing.monthlyRentPaise;
+  const price = pricePaise ? formatPropertyPrice(pricePaise) : 'Price on request';
   const closedWord = isSale ? 'sold' : 'rented';
   const facts = listingFacts(listing);
   const badges = houseRuleBadges(listing);
@@ -84,16 +90,17 @@ export function PublicListingDetail({ listing, similar = [] }: PublicListingDeta
   const furnishing = furnishingLabel(listing.furnishing);
   const role = listing.listedBy ?? 'owner';
   const place = placeName(listing.localityPublic, listing.city);
+  const posted = postedOn(listing.publishedAt);
   // The single-listing read sends every photo; fall back to the cover alone.
   const photos =
     listing.photos ?? (listing.coverImageUrl ? [{ id: 'cover', url: listing.coverImageUrl }] : []);
 
   const sections: Array<{ id: string; label: string; isShown: boolean }> = [
-    { id: 'details', label: 'Property details', isShown: true },
-    { id: 'amenities', label: 'Amenities', isShown: amenities.length > 0 },
-    { id: 'locality', label: 'Locality', isShown: true },
-    { id: 'rules', label: 'House rules', isShown: badges.length + terms.length > 0 },
+    { id: 'details', label: 'Overview', isShown: true },
     { id: 'furnishing', label: 'Furnishing', isShown: furnishing !== null },
+    { id: 'amenities', label: 'Amenities', isShown: amenities.length > 0 },
+    { id: 'rules', label: 'House rules', isShown: badges.length + terms.length > 0 },
+    { id: 'locality', label: 'Locality', isShown: true },
     { id: 'owner', label: `${humanise(role)} overview`, isShown: true },
     { id: 'similar', label: 'Similar listings', isShown: similar.length > 0 },
   ];
@@ -127,40 +134,76 @@ export function PublicListingDetail({ listing, similar = [] }: PublicListingDeta
           </p>
         )}
 
-        <div className="property-detail-top">
+        <div ref={top} className="property-detail-top">
           <ListingGallery title={listing.title} photos={photos} />
           <div className="property-detail-side">
             <ListingPriceCard listing={listing} />
-            <ListingSellerCard listing={listing} />
+            <ListingQuickActions listing={listing} />
           </div>
         </div>
       </div>
 
-      <SectionTabs sections={shown} />
+      <div className="property-sticky-nav">
+        {/* Shown on a wide screen once the overview has scrolled away; the
+            phone has its own bar at the bottom instead. */}
+        <div className="property-compact-bar" data-shown={isPastTop} aria-hidden={!isPastTop}>
+          <div>
+            <p className="property-compact-title">{listing.title}</p>
+            <p className="property-compact-price">
+              <strong>{price}</strong>
+              {!isSale && pricePaise ? ' / month' : ''}
+              {!isSale && listing.securityDepositPaise ? (
+                <span> · Deposit {formatPropertyPrice(listing.securityDepositPaise)}</span>
+              ) : null}
+            </p>
+          </div>
+          {listing.isAvailable && (
+            <a href="#contact" className="property-cta" tabIndex={isPastTop ? undefined : -1}>
+              <MarketplaceIcon name="phone" className="h-4 w-4" />
+              Contact {role}
+            </a>
+          )}
+        </div>
+        <SectionTabs sections={shown} />
+      </div>
 
       <div className="property-detail-shell property-detail-sections">
         <div className="property-detail-column">
-          <DetailSection id="details" icon="file" title="Property details">
+          <DetailSection id="details" icon="file" title="Property information">
+            {listing.description && <p className="property-detail-prose">{listing.description}</p>}
             <dl className="property-facts">
+              <Fact label="Listing type" value={isSale ? 'Sale' : 'Rent'} />
               <Fact label="Property type" value={propertyTypeLabel(listing.propertyType)} />
-              <Fact label="Listing for" value={isSale ? 'Sale' : 'Rent'} />
               <Fact label="City" value={listing.city} />
               <Fact label="Locality" value={place} />
+              {listing.bedrooms != null && <Fact label="Bedrooms" value={`${listing.bedrooms}`} />}
+              {listing.bathrooms != null && <Fact label="Bathrooms" value={`${listing.bathrooms}`} />}
               {facts.map((fact) => (
                 <Fact key={fact.label} label={fact.label} value={fact.value} />
               ))}
+              {posted && <Fact label="Posted on" value={posted} />}
               <Fact label="Listing code" value={listing.listingCode} />
             </dl>
-            {listing.description && (
-              <>
-                <h3 className="property-detail-subhead">About this property</h3>
-                <p className="property-detail-prose">{listing.description}</p>
-              </>
-            )}
             <div className="property-detail-actions">
               <CompareButton listingCode={listing.listingCode} title={listing.title} />
             </div>
           </DetailSection>
+
+          {furnishing && (
+            <DetailSection id="furnishing" icon="box" title="Furnishing details">
+              <ul className="property-icon-tiles">
+                <li>
+                  <MarketplaceIcon name="box" className="h-5 w-5" />
+                  {furnishing}
+                </li>
+              </ul>
+              {listing.furnishing !== 'unfurnished' && (
+                <p className="property-detail-muted">
+                  The {role} has not listed the items included. Ask when you get in touch.
+                </p>
+              )}
+            </DetailSection>
+          )}
 
           {amenities.length > 0 && (
             <DetailSection id="amenities" icon="star" title="Amenities">
@@ -172,6 +215,28 @@ export function PublicListingDetail({ listing, similar = [] }: PublicListingDeta
                   </li>
                 ))}
               </ul>
+            </DetailSection>
+          )}
+
+          {badges.length + terms.length > 0 && (
+            <DetailSection id="rules" icon="key" title="House rules">
+              {badges.length > 0 && (
+                <ul className="property-rule-badges">
+                  {badges.map((badge) => (
+                    <li key={badge.label} data-allowed={badge.isAllowed}>
+                      <MarketplaceIcon name={badge.isAllowed ? 'check' : 'ban'} className="h-4 w-4" />
+                      {badge.label}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {terms.length > 0 && (
+                <dl className="property-facts property-facts-terms">
+                  {terms.map((term) => (
+                    <Fact key={term.label} label={term.label} value={term.value} />
+                  ))}
+                </dl>
+              )}
             </DetailSection>
           )}
 
@@ -197,46 +262,6 @@ export function PublicListingDetail({ listing, similar = [] }: PublicListingDeta
               See {place} on Google Maps
             </a>
           </DetailSection>
-        </div>
-
-        <div className="property-detail-column">
-          {badges.length + terms.length > 0 && (
-            <DetailSection id="rules" icon="key" title="House rules">
-              {badges.length > 0 && (
-                <ul className="property-rule-badges">
-                  {badges.map((badge) => (
-                    <li key={badge.label} data-allowed={badge.isAllowed}>
-                      <MarketplaceIcon name={badge.isAllowed ? 'check' : 'ban'} className="h-4 w-4" />
-                      {badge.label}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {terms.length > 0 && (
-                <dl className="property-facts property-facts-single">
-                  {terms.map((term) => (
-                    <Fact key={term.label} label={term.label} value={term.value} />
-                  ))}
-                </dl>
-              )}
-            </DetailSection>
-          )}
-
-          {furnishing && (
-            <DetailSection id="furnishing" icon="box" title="Furnishing">
-              <ul className="property-icon-tiles">
-                <li>
-                  <MarketplaceIcon name="box" className="h-5 w-5" />
-                  {furnishing}
-                </li>
-              </ul>
-              {listing.furnishing !== 'unfurnished' && (
-                <p className="property-detail-muted">
-                  The {role} has not listed the items included. Ask when you get in touch.
-                </p>
-              )}
-            </DetailSection>
-          )}
 
           <DetailSection id="owner" icon="user" title={`${humanise(role)} overview`}>
             <ul className="property-owner-facts">
@@ -244,10 +269,10 @@ export function PublicListingDetail({ listing, similar = [] }: PublicListingDeta
                 <MarketplaceIcon name="user" className="h-4 w-4" />
                 {role === 'owner' ? 'Individual owner, listing without a broker' : `Listed by the ${role}`}
               </li>
-              {postedOn(listing.publishedAt) && (
+              {posted && (
                 <li>
                   <MarketplaceIcon name="calendar" className="h-4 w-4" />
-                  Posted on {postedOn(listing.publishedAt)}
+                  Posted on {posted}
                 </li>
               )}
               <li>
@@ -261,14 +286,18 @@ export function PublicListingDetail({ listing, similar = [] }: PublicListingDeta
             </ul>
             <ReportListing listingCode={listing.listingCode} />
           </DetailSection>
+
+          {similar.length > 0 && (
+            <SimilarListings
+              title={listing.isAvailable ? `Similar listings in ${listing.city}` : 'Still available nearby'}
+              listings={similar}
+            />
+          )}
         </div>
 
-        {similar.length > 0 && (
-          <SimilarListings
-            title={listing.isAvailable ? `Similar listings in ${listing.city}` : 'Still available nearby'}
-            listings={similar}
-          />
-        )}
+        <aside className="property-detail-aside" aria-label="Contact">
+          <ListingSellerCard listing={listing} />
+        </aside>
 
         <aside className="property-post-band" aria-label="List your property">
           <div>
@@ -281,12 +310,12 @@ export function PublicListingDetail({ listing, similar = [] }: PublicListingDeta
         </aside>
       </div>
 
-      {/* On a phone the contact card sits above the fold only briefly; this
-          keeps the price and the way to contact within thumb reach. */}
+      {/* On a phone the contact card is far down the page; this keeps the
+          price and the way to contact within thumb reach. */}
       {listing.isAvailable && (
         <div className="property-contact-bar">
           <p aria-hidden="true">
-            {pricePaise ? formatPropertyPrice(pricePaise) : 'Price on request'}
+            {price}
             {!isSale && pricePaise ? <span> / month</span> : null}
           </p>
           <a href="#contact" className="property-cta">
@@ -296,6 +325,25 @@ export function PublicListingDetail({ listing, similar = [] }: PublicListingDeta
       )}
     </div>
   );
+}
+
+/** True once the element has scrolled up under the site header. */
+function useIsScrolledPast(element: RefObject<HTMLElement | null>): boolean {
+  const [isPast, setIsPast] = useState(false);
+
+  useEffect(() => {
+    const target = element.current;
+    if (!target || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsPast(!entry.isIntersecting && entry.boundingClientRect.top < 0),
+      // The site header covers the top 72px.
+      { rootMargin: '-72px 0px 0px 0px' },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [element]);
+
+  return isPast;
 }
 
 /** Jump links to each section, marking the one being read. */
@@ -311,8 +359,8 @@ function SectionTabs({ sections }: { sections: Array<{ id: string; label: string
         const visible = entries.find((entry) => entry.isIntersecting);
         if (visible) setActive(visible.target.id);
       },
-      // The band just under the sticky header and tabs.
-      { rootMargin: '-140px 0px -60% 0px' },
+      // The band just under the sticky header, bar and tabs.
+      { rootMargin: '-200px 0px -55% 0px' },
     );
     ids.split(' ').forEach((id) => {
       const element = document.getElementById(id);
@@ -375,7 +423,7 @@ function SimilarListings({ title, listings }: { title: string; listings: PublicL
     track.current?.scrollBy({ left: direction * track.current.clientWidth * 0.9, behavior: 'smooth' });
 
   return (
-    <section id="similar" aria-labelledby="similar-title" className="property-similar">
+    <section id="similar" aria-labelledby="similar-title" className="property-detail-card property-similar">
       <div className="property-similar-head">
         <h2 id="similar-title">{title}</h2>
         {listings.length > 1 && (

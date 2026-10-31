@@ -2879,6 +2879,8 @@
 /* ── Listing detail page (redesign 2026-10-31) ──────────────────────────── */
 .property-detail-page {
   --property-tabs-top: 72px;
+  /* Header, tabs and a little air above a section reached from a tab. */
+  --property-section-offset: 140px;
   padding-bottom: 40px;
 }
 .property-detail-page.has-contact-bar {
@@ -3300,15 +3302,39 @@
   margin: 12px 0 0;
   color: var(--property-muted);
 }
-.property-seller-actions {
+.property-quick-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
 }
-.property-seller-actions .property-compare-button {
+.property-quick-actions > .property-cta {
+  flex: 1 1 100%;
+}
+.property-quick-actions .property-compare-button {
   gap: 6px;
+}
+.property-seller-tips {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 12px;
+  border-radius: var(--property-card-radius);
+  background: var(--property-mist);
+  list-style: none;
+  font-size: var(--property-text-xs);
+}
+.property-seller-tips li {
+  display: flex;
+  gap: 8px;
+}
+.property-seller-tips svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--property-sage);
+}
+.property-seller-tips li:last-child svg {
+  color: var(--property-action);
 }
 .property-seller-note {
   color: var(--property-green);
@@ -3317,7 +3343,7 @@
 }
 
 /* Section tabs */
-.property-section-tabs {
+.property-sticky-nav {
   position: sticky;
   top: var(--property-tabs-top);
   z-index: 40;
@@ -3325,6 +3351,26 @@
   border-top: 1px solid var(--property-border);
   border-bottom: 1px solid var(--property-border);
   background: var(--property-white);
+  box-shadow: 0 4px 12px rgb(10 41 54 / 4%);
+}
+.property-compact-bar {
+  display: none;
+}
+.property-compact-title {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--property-text-base);
+  font-weight: 800;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.property-compact-price {
+  margin: 0;
+  color: var(--property-muted);
+}
+.property-compact-price strong {
+  color: var(--property-ink);
+  font-size: var(--property-text-lg);
 }
 .property-section-tabs ul {
   display: flex;
@@ -3368,8 +3414,9 @@
   align-content: start;
   min-width: 0;
 }
-.property-detail-section {
-  scroll-margin-top: calc(var(--property-tabs-top) + 64px);
+.property-detail-section,
+.property-similar {
+  scroll-margin-top: var(--property-section-offset);
 }
 .property-detail-section h2 {
   display: flex;
@@ -3394,7 +3441,7 @@
   font-weight: 700;
 }
 .property-detail-prose {
-  margin: 0;
+  margin: 0 0 4px;
   max-width: 65ch;
   color: var(--property-muted);
   white-space: pre-line;
@@ -3406,25 +3453,28 @@
 }
 .property-facts {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
   margin: 0;
-  column-gap: 32px;
 }
 .property-facts > div {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
-  padding: 10px 0;
+  padding: 12px 0;
   border-bottom: 1px solid var(--property-border);
 }
 .property-facts dt {
   color: var(--property-muted);
+  font-size: var(--property-text-xs);
 }
 .property-facts dd {
-  margin: 0;
-  font-weight: 600;
+  margin: 2px 0 0;
+  font-size: var(--property-text-base);
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
-.property-facts-single {
+.property-detail-prose + .property-facts {
+  margin-top: 12px;
+}
+.property-facts-terms {
   margin-top: 12px;
 }
 .property-icon-tiles {
@@ -3606,8 +3656,8 @@
   .property-section-tabs ul {
     padding: 0 24px;
   }
-  .property-facts:not(.property-facts-single) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .property-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -3627,10 +3677,6 @@
   .property-detail-top {
     grid-template-columns: minmax(0, 1fr) 420px;
     align-items: start;
-  }
-  .property-detail-side {
-    position: sticky;
-    top: 88px;
   }
   .property-gallery-swipe {
     display: none;
@@ -3665,22 +3711,52 @@
   .property-gallery button:hover img {
     transform: scale(1.03);
   }
+  .property-detail-page {
+    /* Header, compact bar, tabs and a little air. */
+    --property-section-offset: 210px;
+  }
   .property-detail-sections {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 380px;
     align-items: start;
   }
-  .property-similar,
+  .property-detail-aside {
+    position: sticky;
+    top: calc(var(--property-tabs-top) + 136px);
+  }
   .property-post-band {
     grid-column: 1 / -1;
   }
-  .property-similar-track {
-    grid-auto-columns: calc((100% - 36px) / 4);
+  .property-compact-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    max-width: var(--property-container);
+    max-height: 0;
+    margin: 0 auto;
+    padding: 0 32px;
+    overflow: hidden;
+    opacity: 0;
+    transition:
+      max-height 200ms ease,
+      opacity 200ms ease;
+  }
+  .property-compact-bar > div {
+    min-width: 0;
+  }
+  .property-compact-bar[data-shown='true'] {
+    max-height: 80px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--property-border);
+    opacity: 1;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .property-gallery img,
-  .property-cta {
+  .property-cta,
+  .property-compact-bar {
     transition: none;
   }
   .property-gallery button:hover img {

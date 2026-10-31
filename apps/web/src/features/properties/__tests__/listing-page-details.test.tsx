@@ -99,7 +99,7 @@ describe('the listing details', () => {
   it('shows the details the poster gave', () => {
     renderPage(FLAT);
 
-    const details = within(screen.getByRole('region', { name: 'Property details' }));
+    const details = within(screen.getByRole('region', { name: 'Property information' }));
     expect(details.getByText('Carpet area')).toBeInTheDocument();
     expect(details.getByText('2nd of 4')).toBeInTheDocument();
     expect(details.getByText('South east')).toBeInTheDocument();

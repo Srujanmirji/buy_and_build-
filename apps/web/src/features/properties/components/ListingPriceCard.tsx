@@ -98,6 +98,11 @@ export function ListingPriceCard({ listing }: { listing: PublicListing }) {
         {placeName(listing.localityPublic, listing.city)}, {listing.state}
         {listing.pincode ? ` – ${listing.pincode}` : ''}
       </p>
+      {listing.isVerified && (
+        <p className="property-overview-note">
+          Ownership checked: our team has seen a document showing who owns this property.
+        </p>
+      )}
 
       <div className="property-overview-price">
         <p>
@@ -207,13 +212,44 @@ export function ListingSellerCard({ listing }: { listing: PublicListing }) {
         <p className="property-seller-closed">This listing is closed and not taking enquiries.</p>
       )}
 
-      <div className="property-seller-actions">
-        {listing.isAvailable && (
-          <ShortlistButton listingCode={listing.listingCode} title={listing.title} variant="inline" />
-        )}
-        <ShareButton title={listing.title} />
-      </div>
+      {listing.isAvailable && (
+        <ul className="property-seller-tips" aria-label={`When you call the ${role}`}>
+          <li>
+            <MarketplaceIcon name="phone" className="h-4 w-4" />
+            Check it is still available before planning a visit.
+          </li>
+          <li>
+            <MarketplaceIcon name="message" className="h-4 w-4" />
+            Ask about {listing.purpose === 'rent' ? 'rent, deposit, maintenance and move-in date' : 'price, paperwork and possession'}.
+          </li>
+          <li>
+            <MarketplaceIcon name="alert" className="h-4 w-4" />
+            Never pay a token or visit fee before you have seen the property.
+          </li>
+        </ul>
+      )}
     </section>
+  );
+}
+
+/**
+ * Under the overview: a way to the contact card, which sits further down
+ * on a phone and beside the sections on a wide screen, plus save and share.
+ */
+export function ListingQuickActions({ listing }: { listing: PublicListing }) {
+  return (
+    <div className="property-quick-actions">
+      {listing.isAvailable && (
+        <>
+          <a href="#contact" className="property-cta">
+            <MarketplaceIcon name="phone" className="h-4 w-4" />
+            Contact {listing.listedBy ?? 'owner'}
+          </a>
+          <ShortlistButton listingCode={listing.listingCode} title={listing.title} variant="inline" />
+        </>
+      )}
+      <ShareButton title={listing.title} />
+    </div>
   );
 }
 
@@ -242,7 +278,7 @@ function ShareButton({ title }: { title: string }) {
         <MarketplaceIcon name="arrow" className="h-4 w-4 -rotate-45" />
         Share
       </button>
-      <span role="status" className="property-seller-note">
+      <span aria-live="polite" className="property-seller-note">
         {note}
       </span>
     </>
