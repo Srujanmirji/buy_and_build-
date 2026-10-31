@@ -7,6 +7,9 @@ import { listingMedia, listings, shortlistedListings } from '../estate.schema.js
 /** A saved list long enough for any real search; the read stays bounded. */
 const MAX_SHORTLIST = 200;
 
+/** A row of cards on a listing page, not a second search. */
+const MAX_SIMILAR = 6;
+
 /** What a buyer may still see of a listing they saved: live, or since sold. */
 const SHORTLIST_VISIBLE_STATUSES = ['published', 'unavailable'] as const;
 
@@ -327,6 +330,56 @@ export class EstateRepository {
       .limit(1);
 
     return row ?? null;
+  }
+
+  /**
+   * Live listings like the one with this code: same city and purpose, ranked
+   * by same locality, same type, same bedrooms, then nearest price. Null when
+   * no visible listing has the code.
+   */
+  async findSimilarTo(listingCode: string) {
+    const price = sql`coalesce(${listings.salePricePaise}, ${listings.monthlyRentPaise})`;
+    const [subject] = await this.database
+      .select({
+        id: listings.id,
+        city: listings.city,
+        purpose: listings.purpose,
+        propertyType: listings.propertyType,
+        localityPublic: listings.localityPublic,
+        bedrooms: listings.bedrooms,
+        price: sql<string | null>`${price}`,
+      })
+      .from(listings)
+      .where(
+        and(
+          eq(listings.listingCode, listingCode),
+          inArray(listings.status, [...SHORTLIST_VISIBLE_STATUSES]),
+        ),
+      )
+      .limit(1);
+    if (!subject) return null;
+
+    return this.database
+      .select(SELECT_PUBLIC)
+      .from(listings)
+      .leftJoin(listingMedia, and(eq(listingMedia.listingId, listings.id), COVER_PHOTO_JOIN))
+      .where(
+        and(
+          eq(listings.status, 'published'),
+          sql`lower(${listings.city}) = lower(${subject.city})`,
+          eq(listings.purpose, subject.purpose),
+          sql`${listings.id} <> ${subject.id}`,
+        ),
+      )
+      .orderBy(
+        // Booleans sort false before true, so each preference is descending.
+        sql`(lower(${listings.localityPublic}) = lower(${subject.localityPublic})) desc`,
+        sql`(${listings.propertyType} = ${subject.propertyType}) desc`,
+        sql`(${listings.bedrooms} = ${subject.bedrooms}) desc nulls last`,
+        sql`abs(${price} - ${subject.price}::bigint) asc nulls last`,
+        desc(listings.publishedAt),
+      )
+      .limit(MAX_SIMILAR);
   }
 
   /**

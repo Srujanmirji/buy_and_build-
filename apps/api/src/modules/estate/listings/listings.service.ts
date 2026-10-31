@@ -5,6 +5,7 @@ import type {
   ListingSearchResult,
   PublicListing,
   Shortlist,
+  SimilarListings,
   ModerateListingRequest,
   ModerationResult,
   SetListingAvailabilityRequest,
@@ -35,6 +36,7 @@ type Repository = Pick<
   | 'addToShortlist'
   | 'removeFromShortlist'
   | 'listShortlist'
+  | 'findSimilarTo'
 >;
 
 type Row = Awaited<ReturnType<EstateRepository['create']>>;
@@ -197,6 +199,13 @@ export class EstateService {
   ): Promise<ListingSearchResult> {
     const { rows, total } = await this.repository.searchPublished(filters);
     return { items: rows.map(toPublicListing), total };
+  }
+
+  /** What a buyer on this listing's page might look at next. */
+  async similar(listingCode: string): Promise<SimilarListings> {
+    const rows = await this.repository.findSimilarTo(listingCode);
+    if (!rows) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
+    return { items: rows.map(toPublicListing) };
   }
 
   /** A buyer's saved listings. */

@@ -5,7 +5,7 @@ import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { breadcrumbs } from '../../../shared/lib/breadcrumbs';
 import { formatArea, formatPropertyPrice } from '@buybuild/utils/formatters';
 import { loaded } from '../../../shared/api/problem';
-import { fetchPublicListing } from '../../../shared/api/listings-search.api';
+import { fetchPublicListing, fetchSimilarListings } from '../../../shared/api/listings-search.api';
 import { PublicListingDetail } from '../components/PublicListingDetail';
 
 /**
@@ -24,6 +24,7 @@ import { PublicListingDetail } from '../components/PublicListingDetail';
  */
 interface PropertyDetailLoaderData {
   listing: PublicListing;
+  similar: PublicListing[];
   canonicalUrl: string;
 }
 
@@ -31,7 +32,13 @@ export async function loader({
   params,
   request,
 }: LoaderFunctionArgs): Promise<PropertyDetailLoaderData> {
-  const listing = await loaded(fetchPublicListing(params.propertySlug ?? ''));
+  const code = params.propertySlug ?? '';
+  const [listing, similar] = await Promise.all([
+    loaded(fetchPublicListing(code)),
+    // Extra, not essential: if it fails the page loses a row of cards, not
+    // the listing. A missing listing 404s below either way.
+    fetchSimilarListings(code).catch((): PublicListing[] => []),
+  ]);
 
   /**
    * A listing that is not published is not found, and says so with a 404.
@@ -47,6 +54,7 @@ export async function loader({
 
   return {
     listing,
+    similar,
     canonicalUrl: `${url.origin}/properties/${listing.listingCode}`,
   };
 }
@@ -106,7 +114,7 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 };
 
 export function PropertyDetailPage({ loaderData }: { loaderData: PropertyDetailLoaderData }) {
-  return <PublicListingDetail listing={loaderData.listing} />;
+  return <PublicListingDetail listing={loaderData.listing} similar={loaderData.similar} />;
 }
 
 // Route module: the framework renders the default export for this path.

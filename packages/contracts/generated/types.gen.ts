@@ -838,6 +838,10 @@ export type ContactRevealSummary = {
     items: Array<ContactRevealEntry>;
 };
 
+export type SimilarListings = {
+    items: Array<PublicListing>;
+};
+
 export type Shortlist = {
     items: Array<PublicListing>;
 };
@@ -2500,6 +2504,33 @@ export type GetPublicListingResponses = {
 };
 
 export type GetPublicListingResponse = GetPublicListingResponses[keyof GetPublicListingResponses];
+
+export type GetSimilarListingsData = {
+    body?: never;
+    path: {
+        listingCode: string;
+    };
+    query?: never;
+    url: '/v1/listings/public/{listingCode}/similar';
+};
+
+export type GetSimilarListingsErrors = {
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetSimilarListingsError = GetSimilarListingsErrors[keyof GetSimilarListingsErrors];
+
+export type GetSimilarListingsResponses = {
+    /**
+     * Up to six listings; empty when nothing is alike.
+     */
+    200: SimilarListings;
+};
+
+export type GetSimilarListingsResponse = GetSimilarListingsResponses[keyof GetSimilarListingsResponses];
 
 export type GetShortlistData = {
     body?: never;

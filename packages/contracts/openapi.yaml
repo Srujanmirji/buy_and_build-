@@ -1020,6 +1020,31 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/listings/public/{listingCode}/similar:
+    get:
+      tags:
+        - Estate
+      operationId: getSimilarListings
+      summary: Live listings like this one, for the listing page
+      description: >-
+        Up to six, from the same city and for the same purpose, never the
+        listing itself. Same locality first, then same property type, then
+        same bedrooms, then the nearest price. Public, in the search shape.
+      parameters:
+        - name: listingCode
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Up to six listings; empty when nothing is alike.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimilarListings'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /v1/listings/shortlist:
     get:
       tags:
@@ -5104,6 +5129,16 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ContactRevealEntry'
+    SimilarListings:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 6
+          items:
+            $ref: '#/components/schemas/PublicListing'
     Shortlist:
       type: object
       additionalProperties: false

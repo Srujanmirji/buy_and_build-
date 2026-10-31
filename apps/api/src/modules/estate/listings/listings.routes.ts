@@ -24,6 +24,7 @@ type Estate = Pick<
   | 'shortlist'
   | 'addToShortlist'
   | 'removeFromShortlist'
+  | 'similar'
 >;
 type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
 
@@ -94,6 +95,10 @@ export function createEstateRouter(estate: Estate, identity: Identity): Router {
 
   router.get('/public/:listingCode', async (request, response) => {
     response.status(200).json(await estate.findPublic(request.params.listingCode));
+  });
+
+  router.get('/public/:listingCode/similar', async (request, response) => {
+    response.status(200).json(await estate.similar(request.params.listingCode));
   });
 
   /** A buyer's saved listings. Declared before any '/:listingId' route can claim the path. */

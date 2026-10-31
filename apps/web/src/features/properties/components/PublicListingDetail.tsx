@@ -11,6 +11,7 @@ import { formatArea, formatINR, formatPropertyPrice } from '@buybuild/utils/form
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
 import { ReportListing } from './ReportListing';
 import { ListingGallery } from './ListingGallery';
+import { PropertyCard } from './PropertyCard';
 import { ShortlistButton } from '../../../shared/components/ShortlistButton';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { LAND_TYPES, humanise, listingFacts } from '../listing-facts';
@@ -26,9 +27,11 @@ import { LAND_TYPES, humanise, listingFacts } from '../listing-facts';
  */
 interface PublicListingDetailProps {
   listing: PublicListing;
+  /** Live listings like this one; none means the section is left out. */
+  similar?: PublicListing[];
 }
 
-export function PublicListingDetail({ listing }: PublicListingDetailProps) {
+export function PublicListingDetail({ listing, similar = [] }: PublicListingDetailProps) {
   const isSale = listing.purpose === 'sale';
   const pricePaise = isSale ? listing.salePricePaise : listing.monthlyRentPaise;
   const closedWord = isSale ? 'sold' : 'rented';
@@ -230,6 +233,19 @@ export function PublicListingDetail({ listing }: PublicListingDetailProps) {
         )}
 
         <ReportListing listingCode={listing.listingCode} />
+
+        {similar.length > 0 && (
+          <section aria-labelledby="similar-listings" className="mt-10">
+            <h2 id="similar-listings" className="font-heading font-black text-lg text-on-surface">
+              {listing.isAvailable ? 'Similar properties' : 'Still available nearby'}
+            </h2>
+            <div className="property-card-grid mt-3">
+              {similar.map((item) => (
+                <PropertyCard key={item.listingCode} listing={item} />
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );

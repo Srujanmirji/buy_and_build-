@@ -16,6 +16,7 @@ import * as notFound from '../app/errors/not-found';
 vi.mock('../shared/api/listings-search.api', () => ({
   searchListings: vi.fn(),
   fetchPublicListing: vi.fn(),
+  fetchSimilarListings: vi.fn(async () => []),
 }));
 
 const LISTING: PublicListing = {

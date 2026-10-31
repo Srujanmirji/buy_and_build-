@@ -966,6 +966,10 @@ export const zContactRevealSummary = z.object({
     items: z.array(zContactRevealEntry)
 });
 
+export const zSimilarListings = z.object({
+    items: z.array(zPublicListing).max(6)
+});
+
 export const zShortlist = z.object({
     items: z.array(zPublicListing)
 });
@@ -1848,6 +1852,15 @@ export const zGetPublicListingPath = z.object({
  * The listing.
  */
 export const zGetPublicListingResponse = zPublicListing;
+
+export const zGetSimilarListingsPath = z.object({
+    listingCode: z.string()
+});
+
+/**
+ * Up to six listings; empty when nothing is alike.
+ */
+export const zGetSimilarListingsResponse = zSimilarListings;
 
 /**
  * Up to 200 saved listings.
