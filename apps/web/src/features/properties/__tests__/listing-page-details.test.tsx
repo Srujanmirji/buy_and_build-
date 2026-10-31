@@ -120,3 +120,37 @@ describe('the listing details', () => {
     expect(screen.getByText('₹5,000')).toBeInTheDocument();
   });
 });
+
+describe('similar properties', () => {
+  const OTHER: PublicListing = { ...FLAT, id: 'uuid-2', listingCode: 'PROP-2026-000002', title: '3 BHK by the park' };
+
+  it('shows each one as a card linking to its page', () => {
+    render(
+      <MemoryRouter>
+        <PublicListingDetail listing={FLAT} similar={[OTHER]} />
+      </MemoryRouter>,
+    );
+
+    const section = within(screen.getByRole('region', { name: 'Similar properties' }));
+    expect(section.getByRole('link', { name: '3 BHK by the park' })).toHaveAttribute(
+      'href',
+      '/properties/PROP-2026-000002',
+    );
+  });
+
+  it('leaves the section out when there is nothing alike', () => {
+    renderPage(FLAT);
+
+    expect(screen.queryByRole('region', { name: 'Similar properties' })).not.toBeInTheDocument();
+  });
+
+  it('offers what is still available when this one has sold', () => {
+    render(
+      <MemoryRouter>
+        <PublicListingDetail listing={{ ...FLAT, isAvailable: false }} similar={[OTHER]} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('region', { name: 'Still available nearby' })).toBeInTheDocument();
+  });
+});

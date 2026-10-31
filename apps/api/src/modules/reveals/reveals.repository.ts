@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, ne, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, ne, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { users } from '../identity/identity.schema.js';
@@ -138,6 +138,31 @@ export class RevealsRepository {
    * their own listing. `owned` is what the owner posts now, so a listing that
    * changes hands shows its new owner the leads from then on.
    */
+  /**
+   * How many other people asked for the number on each of an owner's
+   * subjects. Every reveal counts, shared or not: a number names nobody.
+   */
+  async countReceived(ownerUserId: string, owned: OwnedCodes) {
+    const ownsSubject = or(
+      ...(Object.entries(owned) as [SubjectType, string[]][])
+        .filter(([, codes]) => codes.length > 0)
+        .map(([type, codes]) =>
+          and(eq(contactReveals.subjectType, type), inArray(contactReveals.subjectCode, codes)),
+        ),
+    );
+    if (ownsSubject === undefined) return [];
+
+    return this.database
+      .select({
+        subjectType: contactReveals.subjectType,
+        subjectCode: contactReveals.subjectCode,
+        count: count(),
+      })
+      .from(contactReveals)
+      .where(and(ne(contactReveals.userId, ownerUserId), ownsSubject))
+      .groupBy(contactReveals.subjectType, contactReveals.subjectCode);
+  }
+
   async listReceived(ownerUserId: string, owned: OwnedCodes, limit = 50) {
     const ownsSubject = or(
       ...(Object.entries(owned) as [SubjectType, string[]][])

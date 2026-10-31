@@ -7,8 +7,14 @@ import { listingMedia, listings, shortlistedListings } from '../estate.schema.js
 /** A saved list long enough for any real search; the read stays bounded. */
 const MAX_SHORTLIST = 200;
 
+/** A row of cards on a listing page, not a second search. */
+const MAX_SIMILAR = 6;
+
 /** What a buyer may still see of a listing they saved: live, or since sold. */
 const SHORTLIST_VISIBLE_STATUSES = ['published', 'unavailable'] as const;
+
+/** Who a rental is open to; an empty list on a listing means anyone. */
+export type TenantKind = 'family' | 'bachelor_men' | 'bachelor_women' | 'company';
 
 type Furnishing = NonNullable<(typeof listings.furnishing.enumValues)[number]>;
 export type PossessionStatus = 'ready' | 'under_construction';
@@ -28,6 +34,10 @@ export interface ListingSearch {
   parking?: 'two_wheeler' | 'four_wheeler';
   possession?: PossessionStatus;
   verified?: boolean;
+  /** Open to this kind of tenant; a listing open to anyone matches every kind. */
+  tenant?: TenantKind;
+  pets?: boolean;
+  nonVeg?: boolean;
   limit?: number;
   /** Integer paise, matched against whichever price the listing carries. */
   maxPricePaise?: number;
@@ -44,6 +54,14 @@ export interface ListingSearch {
 export interface ListingDetails {
   amenities?: string[];
   availableFrom?: string;
+  preferredTenants?: TenantKind[];
+  nonVegAllowed?: boolean;
+  petsAllowed?: boolean;
+  isMaintenanceIncluded?: boolean;
+  waterSupply?: 'corporation' | 'borewell' | 'both';
+  hasGatedSecurity?: boolean;
+  lockInMonths?: number;
+  noticeMonths?: number;
   balconies?: number;
   bathrooms?: number;
   bedrooms?: number;
@@ -130,6 +148,14 @@ export const SELECT_PUBLIC = {
   securityDepositPaise: listings.securityDepositPaise,
   isPriceNegotiable: listings.isPriceNegotiable,
   availableFrom: listings.availableFrom,
+  preferredTenants: listings.preferredTenants,
+  nonVegAllowed: listings.nonVegAllowed,
+  petsAllowed: listings.petsAllowed,
+  isMaintenanceIncluded: listings.isMaintenanceIncluded,
+  waterSupply: listings.waterSupply,
+  hasGatedSecurity: listings.hasGatedSecurity,
+  lockInMonths: listings.lockInMonths,
+  noticeMonths: listings.noticeMonths,
   possessionStatus: listings.possessionStatus,
   // Owner, agent or builder — read as a category, never as who posted it.
   relationship: listings.relationship,
@@ -220,6 +246,14 @@ export class EstateRepository {
         amenities: input.amenities,
         isPriceNegotiable: input.isPriceNegotiable,
         availableFrom: input.availableFrom,
+        preferredTenants: input.preferredTenants,
+        nonVegAllowed: input.nonVegAllowed,
+        petsAllowed: input.petsAllowed,
+        isMaintenanceIncluded: input.isMaintenanceIncluded,
+        waterSupply: input.waterSupply,
+        hasGatedSecurity: input.hasGatedSecurity,
+        lockInMonths: input.lockInMonths,
+        noticeMonths: input.noticeMonths,
         possessionStatus: input.possessionStatus,
       })
       .returning(SELECT_LISTING);
@@ -275,6 +309,11 @@ export class EstateRepository {
       filters.parking ? inArray(listings.parking, [filters.parking, 'both']) : undefined,
       filters.listedBy === 'owner' ? eq(listings.relationship, 'owner') : undefined,
       filters.verified ? eq(listings.isVerified, true) : undefined,
+      filters.tenant
+        ? sql`(cardinality(${listings.preferredTenants}) = 0 or ${filters.tenant} = any(${listings.preferredTenants}))`
+        : undefined,
+      filters.pets ? eq(listings.petsAllowed, true) : undefined,
+      filters.nonVeg ? eq(listings.nonVegAllowed, true) : undefined,
       // No date given means the poster did not restrict it — treated as
       // available rather than hidden from every "available now" search.
       filters.availableBy
@@ -327,6 +366,56 @@ export class EstateRepository {
       .limit(1);
 
     return row ?? null;
+  }
+
+  /**
+   * Live listings like the one with this code: same city and purpose, ranked
+   * by same locality, same type, same bedrooms, then nearest price. Null when
+   * no visible listing has the code.
+   */
+  async findSimilarTo(listingCode: string) {
+    const price = sql`coalesce(${listings.salePricePaise}, ${listings.monthlyRentPaise})`;
+    const [subject] = await this.database
+      .select({
+        id: listings.id,
+        city: listings.city,
+        purpose: listings.purpose,
+        propertyType: listings.propertyType,
+        localityPublic: listings.localityPublic,
+        bedrooms: listings.bedrooms,
+        price: sql<string | null>`${price}`,
+      })
+      .from(listings)
+      .where(
+        and(
+          eq(listings.listingCode, listingCode),
+          inArray(listings.status, [...SHORTLIST_VISIBLE_STATUSES]),
+        ),
+      )
+      .limit(1);
+    if (!subject) return null;
+
+    return this.database
+      .select(SELECT_PUBLIC)
+      .from(listings)
+      .leftJoin(listingMedia, and(eq(listingMedia.listingId, listings.id), COVER_PHOTO_JOIN))
+      .where(
+        and(
+          eq(listings.status, 'published'),
+          sql`lower(${listings.city}) = lower(${subject.city})`,
+          eq(listings.purpose, subject.purpose),
+          sql`${listings.id} <> ${subject.id}`,
+        ),
+      )
+      .orderBy(
+        // Booleans sort false before true, so each preference is descending.
+        sql`(lower(${listings.localityPublic}) = lower(${subject.localityPublic})) desc`,
+        sql`(${listings.propertyType} = ${subject.propertyType}) desc`,
+        sql`(${listings.bedrooms} = ${subject.bedrooms}) desc nulls last`,
+        sql`abs(${price} - ${subject.price}::bigint) asc nulls last`,
+        desc(listings.publishedAt),
+      )
+      .limit(MAX_SIMILAR);
   }
 
   /**
@@ -612,6 +701,14 @@ export class EstateRepository {
         amenities: patch.amenities,
         isPriceNegotiable: patch.isPriceNegotiable,
         availableFrom: patch.availableFrom,
+        preferredTenants: patch.preferredTenants,
+        nonVegAllowed: patch.nonVegAllowed,
+        petsAllowed: patch.petsAllowed,
+        isMaintenanceIncluded: patch.isMaintenanceIncluded,
+        waterSupply: patch.waterSupply,
+        hasGatedSecurity: patch.hasGatedSecurity,
+        lockInMonths: patch.lockInMonths,
+        noticeMonths: patch.noticeMonths,
         possessionStatus: patch.possessionStatus,
         reviewedAt: null,
         updatedAt: new Date(),
@@ -641,8 +738,10 @@ export class EstateRepository {
 
   async listForUser(userId: string, limit = 100) {
     return this.database
-      .select(SELECT_LISTING)
+      .select({ ...SELECT_LISTING, coverImageUrl: listingMedia.url })
       .from(listings)
+      // The cover, so an owner can tell their listings apart at a glance.
+      .leftJoin(listingMedia, and(eq(listingMedia.listingId, listings.id), COVER_PHOTO_JOIN))
       .where(eq(listings.postedByUserId, userId))
       .orderBy(desc(listings.createdAt))
       .limit(limit);

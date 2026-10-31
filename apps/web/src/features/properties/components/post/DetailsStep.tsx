@@ -1,11 +1,24 @@
-import type { OwnerListingDraft } from '../../post-property';
-import { ChoiceGroup, TextField } from './PostFields';
+import {
+  AMENITY_OPTIONS,
+  FACING_OPTIONS,
+  TENANT_OPTIONS,
+  type OwnerListingDraft,
+  type YesNo,
+} from '../../post-property';
+import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
 
 interface StepProps {
   draft: OwnerListingDraft;
   errors: Partial<Record<keyof OwnerListingDraft, string>>;
   update: (patch: Partial<OwnerListingDraft>) => void;
 }
+
+const digits = (text: string, max: number) => text.replace(/\D/g, '').slice(0, max);
+
+const RULE = (yes: string, no: string): ReadonlyArray<{ value: Exclude<YesNo, ''>; label: string }> => [
+  { value: 'yes', label: yes },
+  { value: 'no', label: no },
+];
 
 const BEDROOMS = [
   { value: '0', label: '1 RK' },
@@ -129,6 +142,154 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
       )}
 
       {isPlot ? null : (
+        <>
+          <h2 className="property-post-subhead">More about it</h2>
+          <div className="property-post-row">
+            <TextField
+              id="post-carpet"
+              label="Carpet area"
+              inputMode="numeric"
+              value={draft.carpetArea}
+              onChange={(text) => update({ carpetArea: text.replace(/[^\d,]/g, '') })}
+              hint="Inside the walls, in square feet."
+              optional
+            />
+            {isHome ? (
+              <TextField
+                id="post-balconies"
+                label="Balconies"
+                inputMode="numeric"
+                value={draft.balconies}
+                onChange={(text) => update({ balconies: digits(text, 2) })}
+                optional
+              />
+            ) : null}
+          </div>
+          <div className="property-post-row">
+            <TextField
+              id="post-floor"
+              label="Floor"
+              value={draft.floor}
+              onChange={(text) => update({ floor: text.replace(/[^\dgG]/g, '').slice(0, 3) })}
+              hint="G for the ground floor."
+              optional
+            />
+            <TextField
+              id="post-total-floors"
+              label="Floors in the building"
+              inputMode="numeric"
+              value={draft.totalFloors}
+              onChange={(text) => update({ totalFloors: digits(text, 3) })}
+              optional
+            />
+          </div>
+          <ChoiceGroup
+            name="facing"
+            legend="Facing"
+            options={FACING_OPTIONS}
+            value={draft.facing}
+            onChange={(facing) => update({ facing })}
+            optional
+          />
+          <TextField
+            id="post-age"
+            label="Age of the building"
+            inputMode="numeric"
+            value={draft.ageYears}
+            onChange={(text) => update({ ageYears: digits(text, 3) })}
+            hint="In years. 0 if it is new."
+            optional
+          />
+          <ChoiceGroup
+            name="water"
+            legend="Water supply"
+            options={[
+              { value: 'corporation', label: 'Corporation' },
+              { value: 'borewell', label: 'Borewell' },
+              { value: 'both', label: 'Both' },
+            ]}
+            value={draft.waterSupply}
+            onChange={(waterSupply) => update({ waterSupply })}
+            optional
+          />
+          <ChoiceGroup
+            name="gated"
+            legend="Gated, with security"
+            options={RULE('Yes', 'No')}
+            value={draft.gatedSecurity}
+            onChange={(gatedSecurity) => update({ gatedSecurity })}
+            optional
+          />
+          <CheckGroup
+            name="amenities"
+            legend="Amenities"
+            options={AMENITY_OPTIONS}
+            values={draft.amenities}
+            onChange={(amenities) => update({ amenities })}
+          />
+        </>
+      )}
+
+      {isRent ? (
+        <>
+          {/* Rules the owner sets for the home, not labels on the people who ask. */}
+          <h2 className="property-post-subhead">House rules</h2>
+          <CheckGroup
+            name="tenants"
+            legend="Who can rent it"
+            options={TENANT_OPTIONS}
+            values={draft.tenants}
+            onChange={(tenants) => update({ tenants })}
+            hint="Leave all unticked if anyone can."
+          />
+          <ChoiceGroup
+            name="non-veg"
+            legend="Non-veg cooking"
+            options={RULE('Allowed', 'Not allowed')}
+            value={draft.nonVeg}
+            onChange={(nonVeg) => update({ nonVeg })}
+            optional
+          />
+          <ChoiceGroup
+            name="pets"
+            legend="Pets"
+            options={RULE('Allowed', 'Not allowed')}
+            value={draft.pets}
+            onChange={(pets) => update({ pets })}
+            optional
+          />
+          <ChoiceGroup
+            name="maintenance-included"
+            legend="Is maintenance included in the rent?"
+            options={[...RULE('Yes, included', 'No, extra'), { value: 'none', label: 'No maintenance' }]}
+            value={draft.maintenanceIncluded}
+            onChange={(maintenanceIncluded) => update({ maintenanceIncluded })}
+            optional
+          />
+          <div className="property-post-row">
+            <TextField
+              id="post-lock-in"
+              label="Lock-in period"
+              inputMode="numeric"
+              value={draft.lockInMonths}
+              onChange={(text) => update({ lockInMonths: digits(text, 2) })}
+              hint="In months. 0 for none."
+              optional
+            />
+            <TextField
+              id="post-notice"
+              label="Notice period"
+              inputMode="numeric"
+              value={draft.noticeMonths}
+              onChange={(text) => update({ noticeMonths: digits(text, 2) })}
+              hint="In months."
+              optional
+            />
+          </div>
+        </>
+      ) : null}
+
+      {isPlot || draft.maintenanceIncluded === 'yes' || draft.maintenanceIncluded === 'none' ? null : (
         <TextField
           id="post-maintenance"
           label="Maintenance a month"

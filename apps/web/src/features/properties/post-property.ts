@@ -48,6 +48,46 @@ export const CATEGORIES: ReadonlyArray<{
   },
 ];
 
+export type YesNo = '' | 'yes' | 'no';
+export type TenantKind = 'family' | 'bachelor_men' | 'bachelor_women' | 'company';
+export type Facing = 'north' | 'south' | 'east' | 'west' | 'north_east' | 'north_west' | 'south_east' | 'south_west';
+
+export const TENANT_OPTIONS: ReadonlyArray<{ value: TenantKind; label: string }> = [
+  { value: 'family', label: 'Family' },
+  { value: 'bachelor_men', label: 'Bachelors (men)' },
+  { value: 'bachelor_women', label: 'Bachelors (women)' },
+  { value: 'company', label: 'Company lease' },
+];
+
+export const FACING_OPTIONS: ReadonlyArray<{ value: Facing; label: string }> = [
+  { value: 'east', label: 'East' },
+  { value: 'north', label: 'North' },
+  { value: 'north_east', label: 'North-east' },
+  { value: 'north_west', label: 'North-west' },
+  { value: 'south', label: 'South' },
+  { value: 'south_east', label: 'South-east' },
+  { value: 'south_west', label: 'South-west' },
+  { value: 'west', label: 'West' },
+];
+
+/** Stored as these keys and shown in words; the listing page humanises them. */
+export const AMENITY_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
+  { value: 'lift', label: 'Lift' },
+  { value: 'power_backup', label: 'Power backup' },
+  { value: 'security', label: '24×7 security' },
+  { value: 'cctv', label: 'CCTV' },
+  { value: 'gym', label: 'Gym' },
+  { value: 'swimming_pool', label: 'Swimming pool' },
+  { value: 'park', label: 'Park' },
+  { value: 'children_play_area', label: 'Play area' },
+  { value: 'club_house', label: 'Club house' },
+  { value: 'intercom', label: 'Intercom' },
+  { value: 'gas_pipeline', label: 'Piped gas' },
+  { value: 'rain_water_harvesting', label: 'Rainwater harvesting' },
+  { value: 'visitor_parking', label: 'Visitor parking' },
+  { value: 'internet', label: 'Internet' },
+];
+
 export interface OwnerListingDraft {
   purpose: 'rent' | 'sale';
   category: Category;
@@ -68,6 +108,23 @@ export interface OwnerListingDraft {
   deposit: string;
   maintenance: string;
   possession: '' | 'ready' | 'under_construction';
+  carpetArea: string;
+  floor: string;
+  totalFloors: string;
+  facing: '' | Facing;
+  ageYears: string;
+  balconies: string;
+  amenities: string[];
+  /** Rental house rules. '' is unanswered, which is not the same as 'no'. */
+  tenants: TenantKind[];
+  nonVeg: YesNo;
+  pets: YesNo;
+  /** 'none' is a home with no maintenance charge at all. */
+  maintenanceIncluded: YesNo | 'none';
+  waterSupply: '' | 'corporation' | 'borewell' | 'both';
+  gatedSecurity: YesNo;
+  lockInMonths: string;
+  noticeMonths: string;
   title: string;
   description: string;
   isOwner: boolean;
@@ -91,6 +148,21 @@ export const EMPTY_DRAFT: OwnerListingDraft = {
   deposit: '',
   maintenance: '',
   possession: '',
+  carpetArea: '',
+  floor: '',
+  totalFloors: '',
+  facing: '',
+  ageYears: '',
+  balconies: '',
+  amenities: [],
+  tenants: [],
+  nonVeg: '',
+  pets: '',
+  maintenanceIncluded: '',
+  waterSupply: '',
+  gatedSecurity: '',
+  lockInMonths: '',
+  noticeMonths: '',
   title: '',
   description: '',
   isOwner: false,
@@ -181,7 +253,11 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
     salePricePaise: isRent ? undefined : price,
     monthlyRentPaise: isRent ? price : undefined,
     securityDepositPaise: isRent ? money(draft.deposit) : undefined,
-    maintenancePaise: isPlot(draft) ? undefined : money(draft.maintenance),
+    maintenancePaise: isPlot(draft)
+      ? undefined
+      : draft.maintenanceIncluded === 'none'
+        ? 0
+        : money(draft.maintenance),
     availableFrom: isRent ? draft.availableFrom || undefined : undefined,
     bedrooms: isHome(draft) && draft.bedrooms !== '' ? Number(draft.bedrooms) : undefined,
     bathrooms: isHome(draft) ? wholeNumber(draft.bathrooms) : undefined,
@@ -190,7 +266,38 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
     furnishing: isPlot(draft) ? undefined : draft.furnishing || undefined,
     parking: isPlot(draft) ? undefined : draft.parking || undefined,
     possession: isRent ? undefined : draft.possession || undefined,
+    carpetAreaSqft: isPlot(draft) ? undefined : wholeNumber(draft.carpetArea),
+    propertyFloor: isPlot(draft) ? undefined : floorNumber(draft.floor),
+    totalFloors: isPlot(draft) ? undefined : wholeNumber(draft.totalFloors),
+    facing: draft.facing || undefined,
+    propertyAgeYears: isPlot(draft) ? undefined : countOf(draft.ageYears),
+    balconies: isHome(draft) ? countOf(draft.balconies) : undefined,
+    amenities: draft.amenities,
+    preferredTenants: isRent && draft.tenants.length ? draft.tenants : undefined,
+    nonVegAllowed: isRent ? yesNo(draft.nonVeg) : undefined,
+    petsAllowed: isRent ? yesNo(draft.pets) : undefined,
+    isMaintenanceIncluded:
+      isRent && draft.maintenanceIncluded !== 'none' ? yesNo(draft.maintenanceIncluded) : undefined,
+    waterSupply: isPlot(draft) ? undefined : draft.waterSupply || undefined,
+    hasGatedSecurity: isPlot(draft) ? undefined : yesNo(draft.gatedSecurity),
+    lockInMonths: isRent ? countOf(draft.lockInMonths) : undefined,
+    noticeMonths: isRent ? countOf(draft.noticeMonths) : undefined,
   };
+}
+
+/** A count where 0 is a real answer: a new building, no balcony, no lock-in. */
+function countOf(text: string): number | undefined {
+  const value = Number(text.trim());
+  return text.trim() !== '' && Number.isInteger(value) && value >= 0 ? value : undefined;
+}
+
+/** "G" or 0 is the ground floor. */
+function floorNumber(text: string): number | undefined {
+  return /^g$/i.test(text.trim()) ? 0 : countOf(text);
+}
+
+function yesNo(answer: YesNo): boolean | undefined {
+  return answer === '' ? undefined : answer === 'yes';
 }
 
 const DRAFT_KEY = 'buybuild_owner_listing_draft_v1';
@@ -218,6 +325,13 @@ export function loadDraft(): OwnerListingDraft {
     if (restored.purpose !== 'rent' && restored.purpose !== 'sale') restored.purpose = EMPTY_DRAFT.purpose;
     if (!category) restored.category = EMPTY_DRAFT.category;
     if (!category?.types.some((option) => option.value === restored.propertyType)) restored.propertyType = '';
+    // Lists from an older or edited draft keep only values this form offers.
+    restored.amenities = Array.isArray(saved.amenities)
+      ? saved.amenities.filter((value): value is string => AMENITY_OPTIONS.some((option) => option.value === value))
+      : [];
+    restored.tenants = Array.isArray(saved.tenants)
+      ? saved.tenants.filter((value): value is TenantKind => TENANT_OPTIONS.some((option) => option.value === value))
+      : [];
     return restored;
   } catch {
     return EMPTY_DRAFT;

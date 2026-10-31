@@ -194,6 +194,16 @@ test('photos of a hidden listing are served to its owner and admins only', async
   await photos.file(photo.id, { id: admin, role: 'admin' });
 });
 
+// A sold or rented listing keeps its public page, so its photos stay public too.
+test('photos of a sold or rented listing are still served to anyone', async () => {
+  const { pg, photos, listing, owner } = await setup();
+  const photo = await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');
+
+  await pg.query(`update estate.listings set status = 'unavailable' where id = $1`, [listing.id]);
+
+  await photos.file(photo.id, null);
+});
+
 test('a taken-down listing takes no more photos', async () => {
   const { pg, photos, listing, owner, filesOnDisk } = await setup();
   await pg.query(`update estate.listings set status = 'rejected' where id = $1`, [listing.id]);

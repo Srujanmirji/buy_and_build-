@@ -947,6 +947,18 @@ paths:
         - name: maxPricePaise
           in: query
           schema: { type: integer, minimum: 0 }
+        - name: tenant
+          in: query
+          description: Listings open to this kind of tenant, including those open to anyone.
+          schema: { type: string, enum: [family, bachelor_men, bachelor_women, company] }
+        - name: pets
+          in: query
+          description: Only listings that allow pets.
+          schema: { type: string, enum: ['true'] }
+        - name: nonVeg
+          in: query
+          description: Only listings where non-veg cooking is allowed.
+          schema: { type: string, enum: ['true'] }
         - name: bedrooms
           in: query
           description: >-
@@ -1017,6 +1029,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PublicListing'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/listings/public/{listingCode}/similar:
+    get:
+      tags:
+        - Estate
+      operationId: getSimilarListings
+      summary: Live listings like this one, for the listing page
+      description: >-
+        Up to six, from the same city and for the same purpose, never the
+        listing itself. Same locality first, then same property type, then
+        same bedrooms, then the nearest price. Public, in the search shape.
+      parameters:
+        - name: listingCode
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Up to six listings; empty when nothing is alike.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimilarListings'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -1570,6 +1607,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReceivedContactReveals'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/contact-reveals/received/counts:
+    get:
+      operationId: getReceivedContactRevealCounts
+      summary: How many people asked on each of the signed-in owner's listings
+      description: >-
+        One row per listing or business that anyone other than the owner has
+        revealed; none for the rest. Every reveal counts, whether or not the
+        buyer shared their details, since a count names nobody.
+      tags: [reveals]
+      responses:
+        '200':
+          description: Counts per subject
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceivedRevealCounts'
         '401':
           $ref: '#/components/responses/Unauthenticated'
   /v1/premium:
@@ -4079,6 +4134,19 @@ components:
         securityDepositPaise: { type: integer, minimum: 0 }
         isPriceNegotiable: { type: boolean }
         availableFrom: { type: string, format: date }
+        preferredTenants:
+          type: array
+          maxItems: 4
+          uniqueItems: true
+          description: Who the owner will let to. Empty or absent means anyone.
+          items: { type: string, enum: [family, bachelor_men, bachelor_women, company] }
+        nonVegAllowed: { type: boolean, description: A house rule the owner sets, not a label on tenants. }
+        petsAllowed: { type: boolean }
+        isMaintenanceIncluded: { type: boolean, description: True when the rent already covers maintenance. }
+        waterSupply: { type: string, enum: [corporation, borewell, both] }
+        hasGatedSecurity: { type: boolean }
+        lockInMonths: { type: integer, minimum: 0, maximum: 60 }
+        noticeMonths: { type: integer, minimum: 0, maximum: 12 }
         possessionStatus:
           type: string
           enum: [ready, under_construction]
@@ -4136,6 +4204,10 @@ components:
         referralCode:
           type: string
           nullable: true
+        coverImageUrl:
+          type: string
+          nullable: true
+          description: The cover photo, on the owner's own list only.
         reviewerFeedback:
           type: string
           nullable: true
@@ -4200,6 +4272,19 @@ components:
         securityDepositPaise: { type: integer, minimum: 0 }
         isPriceNegotiable: { type: boolean }
         availableFrom: { type: string, format: date }
+        preferredTenants:
+          type: array
+          maxItems: 4
+          uniqueItems: true
+          description: Who the owner will let to. Empty or absent means anyone.
+          items: { type: string, enum: [family, bachelor_men, bachelor_women, company] }
+        nonVegAllowed: { type: boolean, description: A house rule the owner sets, not a label on tenants. }
+        petsAllowed: { type: boolean }
+        isMaintenanceIncluded: { type: boolean, description: True when the rent already covers maintenance. }
+        waterSupply: { type: string, enum: [corporation, borewell, both] }
+        hasGatedSecurity: { type: boolean }
+        lockInMonths: { type: integer, minimum: 0, maximum: 60 }
+        noticeMonths: { type: integer, minimum: 0, maximum: 12 }
         possessionStatus:
           type: string
           enum: [ready, under_construction]
@@ -4469,6 +4554,16 @@ components:
         securityDepositPaise: { type: integer, nullable: true }
         isPriceNegotiable: { type: boolean }
         availableFrom: { type: string, format: date, nullable: true }
+        preferredTenants:
+          type: array
+          items: { type: string, enum: [family, bachelor_men, bachelor_women, company] }
+        nonVegAllowed: { type: boolean, nullable: true }
+        petsAllowed: { type: boolean, nullable: true }
+        isMaintenanceIncluded: { type: boolean, nullable: true }
+        waterSupply: { type: string, nullable: true, enum: [corporation, borewell, both, null] }
+        hasGatedSecurity: { type: boolean, nullable: true }
+        lockInMonths: { type: integer, nullable: true }
+        noticeMonths: { type: integer, nullable: true }
         possessionStatus:
           type: string
           nullable: true
@@ -5104,6 +5199,16 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ContactRevealEntry'
+    SimilarListings:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 6
+          items:
+            $ref: '#/components/schemas/PublicListing'
     Shortlist:
       type: object
       additionalProperties: false
@@ -5113,6 +5218,21 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PublicListing'
+    ReceivedRevealCounts:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [subjectType, subjectCode, count]
+            properties:
+              subjectType: { type: string, enum: [listing, provider] }
+              subjectCode: { type: string }
+              count: { type: integer, minimum: 1 }
     ReceivedContactReveals:
       type: object
       required: [items]

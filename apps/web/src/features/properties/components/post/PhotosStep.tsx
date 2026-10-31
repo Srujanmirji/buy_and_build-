@@ -1,5 +1,4 @@
 import { useId } from 'react';
-import { formatArea, formatPropertyPrice, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import {
   LISTING_PHOTO_MAX_BYTES,
   LISTING_PHOTO_TYPES,
@@ -179,36 +178,7 @@ export function PhotosStep({
         </div>
       </div>
 
-      <ListingPreview draft={draft} cover={photos[0]?.url} title={draft.title.trim() || suggestion} />
     </div>
   );
 }
 
-/** The card as buyers will see it in search: what the owner is about to publish. */
-function ListingPreview({ draft, cover, title }: { draft: OwnerListingDraft; cover?: string; title: string }) {
-  const price = parseRupeesToPaise(draft.price);
-  const area = Number(draft.area.replace(/[,\s]/g, ''));
-
-  return (
-    <aside className="property-post-preview" aria-label="How your listing will look">
-      <p className="property-post-preview-label">How buyers will see it</p>
-      <div className="property-post-preview-card">
-        <div className="property-post-preview-image">
-          {cover ? <img src={cover} alt="" /> : <span>No photo yet</span>}
-        </div>
-        <div className="property-post-preview-body">
-          <strong>
-            {price === null
-              ? 'Price not set'
-              : `${formatPropertyPrice(price)}${draft.purpose === 'rent' ? ' / month' : ''}`}
-          </strong>
-          <p>{title}</p>
-          <small>
-            {[draft.locality.trim(), draft.city].filter(Boolean).join(', ') || 'Locality not set'}
-            {Number.isInteger(area) && area > 0 ? ` · ${formatArea(area)}` : ''}
-          </small>
-        </div>
-      </div>
-    </aside>
-  );
-}

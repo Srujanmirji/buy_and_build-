@@ -44,8 +44,8 @@ export function navigationContent(section: string, category: string, city: strin
       title: 'Your property, your workspace',
       links: [
         link('Post Property', '/properties/post'),
-        link('Manage Listings', '/account#your-listings'),
-        link('View Enquiries', '/account#leads'),
+        link('Manage Listings', '/account/listings'),
+        link('View Enquiries', '/account/leads'),
       ],
       popular: [link('Account and membership', '/account'), link('Verification help', '/support')],
     };

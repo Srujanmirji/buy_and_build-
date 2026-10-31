@@ -9,6 +9,7 @@ import {
   FURNISHING_OPTIONS,
   PARKING_OPTIONS,
   POSSESSION_OPTIONS,
+  TENANT_FILTERS,
   activeFilterCount,
   filterStateFromParams,
   tabFromParams,
@@ -18,7 +19,7 @@ import { HOME_TYPES, SEARCH_TABS } from '../property-search';
 import { PropertyIcon } from './PropertyIcon';
 
 /** Keys a tab change clears: each means something different, or nothing, on the other tab. */
-const TAB_SPECIFIC = ['type', 'budget', 'bhk', 'furnishing', 'possession', 'parking', 'available'];
+const TAB_SPECIFIC = ['type', 'budget', 'bhk', 'furnishing', 'possession', 'parking', 'available', 'tenant', 'pets', 'nonveg'];
 
 export function PropertySearchPanel({ city }: { city: string }) {
   const [params] = useSearchParams();
@@ -75,6 +76,17 @@ export function PropertySearchPanel({ city }: { city: string }) {
           pressed: state.parking === option.value,
           toggle: () => toggle('parking', option.value),
         }))
+      : []),
+    ...(tab === 'rent'
+      ? [
+          ...TENANT_FILTERS.map((option) => ({
+            label: option.label,
+            pressed: state.tenant === option.value,
+            toggle: () => toggle('tenant', option.value),
+          })),
+          { label: 'Pets allowed', pressed: state.petsOnly, toggle: () => toggle('pets', '1') },
+          { label: 'Non-veg OK', pressed: state.nonVegOnly, toggle: () => toggle('nonveg', '1') },
+        ]
       : []),
     { label: 'Owner listings', pressed: state.ownerOnly, toggle: () => toggle('owner', '1') },
     { label: 'Verified', pressed: state.verifiedOnly, toggle: () => toggle('verified', '1') },

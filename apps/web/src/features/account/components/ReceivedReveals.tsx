@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import type { ReceivedContactReveal } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
 import { formatPhone } from '@buybuild/utils/formatters';
@@ -17,6 +17,10 @@ export function ReceivedReveals() {
   const [leads, setLeads] = useState<ReceivedContactReveal[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  // Opened from one listing's card: show that listing's leads only.
+  const [params] = useSearchParams();
+  const only = params.get('listing');
+  const shown = only ? leads.filter((lead) => lead.subjectCode === only) : leads;
 
   useEffect(() => {
     let isCurrent = true;
@@ -45,6 +49,13 @@ export function ReceivedReveals() {
         Who asked for your number
       </h2>
 
+      {only && !isLoading && !error ? (
+        <p className="text-sm text-on-surface-variant">
+          Leads for one listing. The count on your listing includes buyers who chose not to share their details, so it
+          can be higher. <Link to="/account/leads" className="font-bold text-primary">Show all leads</Link>
+        </p>
+      ) : null}
+
       {isLoading ? (
         <Card>
           <p role="status" className="text-sm font-bold text-on-surface-variant py-6 text-center">
@@ -57,7 +68,7 @@ export function ReceivedReveals() {
             {error}
           </p>
         </Card>
-      ) : leads.length === 0 ? (
+      ) : shown.length === 0 ? (
         <Card>
           <p className="text-sm text-on-surface-variant py-6 text-center">
             Nobody yet. When someone reveals your number on a property or business you have
@@ -66,7 +77,7 @@ export function ReceivedReveals() {
         </Card>
       ) : (
         <ul className="space-y-3" data-testid="received-reveals">
-          {leads.map((lead) => (
+          {shown.map((lead) => (
             <li key={lead.id}>
               <Card padding="none" className="p-5 flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">

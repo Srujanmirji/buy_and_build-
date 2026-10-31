@@ -534,7 +534,7 @@ export function PropertiesMegaMenu({
                 <li>
                   <button
                     type="button"
-                    onClick={() => handleItemClick('/account#your-listings')}
+                    onClick={() => handleItemClick('/account/listings')}
                     className="text-slate-600 hover:text-amber-600 hover:translate-x-0.5 transition text-left w-full cursor-pointer"
                   >
                     Your listings

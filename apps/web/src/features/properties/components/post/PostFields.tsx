@@ -103,3 +103,49 @@ export function ChoiceGroup<T extends string>({
     </fieldset>
   );
 }
+
+interface CheckGroupProps<T extends string> {
+  name: string;
+  legend: string;
+  options: ReadonlyArray<{ value: T; label: string }>;
+  values: readonly T[];
+  onChange: (values: T[]) => void;
+  hint?: string;
+}
+
+/** Choose several: the same chips as a ChoiceGroup, as checkboxes. Always optional. */
+export function CheckGroup<T extends string>({ name, legend, options, values, onChange, hint }: CheckGroupProps<T>) {
+  return (
+    <fieldset className="property-post-choices" aria-describedby={hint ? `${name}-hint` : undefined}>
+      <legend>
+        {legend}
+        <span className="property-post-optional"> (optional)</span>
+      </legend>
+      <div>
+        {options.map((option) => (
+          <label key={option.value}>
+            <input
+              type="checkbox"
+              name={name}
+              value={option.value}
+              checked={values.includes(option.value)}
+              onChange={(event) =>
+                onChange(
+                  event.target.checked
+                    ? [...values, option.value]
+                    : values.filter((value) => value !== option.value),
+                )
+              }
+            />
+            <span>{option.label}</span>
+          </label>
+        ))}
+      </div>
+      {hint ? (
+        <p id={`${name}-hint`} className="property-post-hint">
+          {hint}
+        </p>
+      ) : null}
+    </fieldset>
+  );
+}

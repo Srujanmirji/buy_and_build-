@@ -61,6 +61,22 @@ export function findNearestPlace(latitude: number, longitude: number): Promise<P
   return get(`/v1/geo/nearest?lat=${latitude}&lng=${longitude}`, zPlace, 'Could not find your area.');
 }
 
+/** A desktop finds itself over Wi-Fi, and the first fix can take well over ten seconds. */
+const LOCATION_TIMEOUT_MS = 20_000;
+
+/** Each way the browser can fail needs a different next step from the person. */
+function locationErrorMessage(error: GeolocationPositionError): string {
+  switch (error.code) {
+    case error.PERMISSION_DENIED:
+      return 'Location access was declined. Enter a pincode instead.';
+    case error.TIMEOUT:
+      return 'Finding your location took too long. Try again, or enter a pincode.';
+    default:
+      // On a Mac this is usually Location Services being off for the browser.
+      return 'Your device could not find where you are. Check that Location Services is on for this browser, or enter a pincode.';
+  }
+}
+
 /**
  * Asks the browser where the user is, then names the nearest serviceable area.
  *
@@ -80,15 +96,9 @@ export function detectMyPlace(): Promise<Place> {
         findNearestPlace(position.coords.latitude, position.coords.longitude).then(resolve, reject);
       },
       (error) => {
-        reject(
-          new Error(
-            error.code === error.PERMISSION_DENIED
-              ? 'Location access was declined. Enter a pincode instead.'
-              : 'Could not read your location. Enter a pincode instead.',
-          ),
-        );
+        reject(new Error(locationErrorMessage(error)));
       },
-      { timeout: 10_000, maximumAge: 300_000 },
+      { timeout: LOCATION_TIMEOUT_MS, maximumAge: 300_000 },
     );
   });
 }

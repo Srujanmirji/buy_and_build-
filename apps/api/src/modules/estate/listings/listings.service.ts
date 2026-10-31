@@ -5,6 +5,7 @@ import type {
   ListingSearchResult,
   PublicListing,
   Shortlist,
+  SimilarListings,
   ModerateListingRequest,
   ModerationResult,
   SetListingAvailabilityRequest,
@@ -15,7 +16,7 @@ import type {
 import type { AuditRepository } from '../../admin/audit.repository.js';
 import type { ReferralService } from '../../referral/referral.service.js';
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
-import type { EstateRepository } from './listings.repository.js';
+import type { EstateRepository, TenantKind } from './listings.repository.js';
 
 type Repository = Pick<
   EstateRepository,
@@ -35,6 +36,7 @@ type Repository = Pick<
   | 'addToShortlist'
   | 'removeFromShortlist'
   | 'listShortlist'
+  | 'findSimilarTo'
 >;
 
 type Row = Awaited<ReturnType<EstateRepository['create']>>;
@@ -108,6 +110,14 @@ export function toPublicListing(row: PublicRow): PublicListing {
       row.securityDepositPaise === null ? null : Number(row.securityDepositPaise),
     isPriceNegotiable: row.isPriceNegotiable,
     availableFrom: row.availableFrom,
+    preferredTenants: row.preferredTenants as TenantKind[],
+    nonVegAllowed: row.nonVegAllowed,
+    petsAllowed: row.petsAllowed,
+    isMaintenanceIncluded: row.isMaintenanceIncluded,
+    waterSupply: row.waterSupply as PublicListing['waterSupply'],
+    hasGatedSecurity: row.hasGatedSecurity,
+    lockInMonths: row.lockInMonths,
+    noticeMonths: row.noticeMonths,
     possessionStatus: row.possessionStatus as PublicListing['possessionStatus'],
     listedBy: LISTED_BY[row.relationship],
     isVerified: row.isVerified,
@@ -197,6 +207,13 @@ export class EstateService {
   ): Promise<ListingSearchResult> {
     const { rows, total } = await this.repository.searchPublished(filters);
     return { items: rows.map(toPublicListing), total };
+  }
+
+  /** What a buyer on this listing's page might look at next. */
+  async similar(listingCode: string): Promise<SimilarListings> {
+    const rows = await this.repository.findSimilarTo(listingCode);
+    if (!rows) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
+    return { items: rows.map(toPublicListing) };
   }
 
   /** A buyer's saved listings. */
@@ -289,7 +306,10 @@ export class EstateService {
   }
 
   async listMine(userId: string): Promise<Listing[]> {
-    return (await this.repository.listForUser(userId)).map(toListing);
+    return (await this.repository.listForUser(userId)).map((row) => ({
+      ...toListing(row),
+      coverImageUrl: row.coverImageUrl,
+    }));
   }
 
   /** For contact reveals: a published listing's title and owner. Never the phone. */

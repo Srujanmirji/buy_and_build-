@@ -186,3 +186,28 @@ test('nobody sees the leads on somebody else’s listing', async () => {
   assert.deepEqual(await reveals.received(stranger), []);
   assert.deepEqual(await reveals.received(buyer), []);
 });
+
+test('an owner sees how many people asked on each listing, counting only other people', async () => {
+  const { pg, user, owner, post, reveals } = await setup();
+  const busy = await post('Busy flat');
+  const quiet = await post('Quiet flat');
+  for (const name of ['Asha', 'Ravi']) {
+    await reveals.reveal({ userId: await user(name), subjectType: 'listing', subjectCode: busy.listingCode });
+  }
+  await reveals.reveal({ userId: owner, subjectType: 'listing', subjectCode: busy.listingCode });
+  // A reveal from before buyers were told still counts: a number names nobody.
+  await pg.query(`update reveals.contact_reveals set shared_with_owner = false`);
+
+  const counts = await reveals.receivedCounts(owner);
+
+  assert.deepEqual(counts, [{ subjectType: 'listing', subjectCode: busy.listingCode, count: 2 }]);
+  assert.ok(!counts.some((item) => item.subjectCode === quiet.listingCode));
+});
+
+test('nobody sees counts for somebody else’s listings', async () => {
+  const { user, post, reveals } = await setup();
+  const listing = await post('Flat');
+  await reveals.reveal({ userId: await user('Asha'), subjectType: 'listing', subjectCode: listing.listingCode });
+
+  assert.deepEqual(await reveals.receivedCounts(await user('Stranger')), []);
+});

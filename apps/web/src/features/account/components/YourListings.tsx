@@ -2,17 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
-import { formatINR } from '@buybuild/utils/formatters';
 import { fetchMyListings } from '../../../shared/api/listings.api';
-import { ListingEditor } from '../../../shared/components/ListingEditor';
+import { fetchReceivedRevealCounts } from '../../../shared/api/reveals.api';
+import { MyListingCard } from './MyListingCard';
 
-const STATUS: Record<string, { label: string; style: string }> = {
-  published: { label: 'Live', style: 'bg-emerald-100 text-emerald-800' },
-  unavailable: { label: 'Sold or rented', style: 'bg-slate-200 text-slate-700' },
-  rejected: { label: 'Taken down', style: 'bg-rose-100 text-rose-800' },
-  paused: { label: 'Paused for a check', style: 'bg-amber-100 text-amber-900' },
-  archived: { label: 'Archived', style: 'bg-slate-200 text-slate-700' },
-};
 
 /**
  * The properties this account has posted.
@@ -24,12 +17,19 @@ const STATUS: Record<string, { label: string; style: string }> = {
  */
 export function YourListings() {
   const [listings, setListings] = useState<Listing[] | null>(null);
+  // Null when the counts could not be read: the listings still show, without them.
+  const [askedCounts, setAskedCounts] = useState<Record<string, number> | null>(null);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     setError('');
     try {
-      setListings(await fetchMyListings());
+      const [mine, counts] = await Promise.all([
+        fetchMyListings(),
+        fetchReceivedRevealCounts().catch(() => null),
+      ]);
+      setListings(mine);
+      setAskedCounts(counts);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not load your listings.');
     }
@@ -80,62 +80,24 @@ export function YourListings() {
         </Card>
       ) : (
         <ul className="space-y-3" data-testid="your-listings">
-          {listings.map((listing) => {
-            const status = STATUS[listing.status] ?? {
-              label: listing.status.replace(/_/g, ' '),
-              style: 'bg-slate-100 text-slate-700',
-            };
-            const price = listing.purpose === 'sale' ? listing.salePricePaise : listing.monthlyRentPaise;
-
-            return (
-              <li key={listing.id}>
-                <Card padding="none" className="p-5 space-y-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${status.style}`}
-                    >
-                      {status.label}
-                    </span>
-                    {listing.isVerified ? (
-                      <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                        Verified
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="font-heading font-black text-base text-on-surface">
-                    {listing.status === 'published' ? (
-                      <Link to={`/properties/${listing.listingCode}`} className="hover:underline">
-                        {listing.title}
-                      </Link>
-                    ) : (
-                      listing.title
-                    )}
-                  </p>
-                  <p className="text-xs text-on-surface-variant">
-                    {listing.localityPublic}, {listing.city} ·{' '}
-                    {price ? `${formatINR(price)}${listing.purpose === 'rent' ? ' a month' : ''}` : 'No price given'}{' '}
-                    · posted {new Date(listing.createdAt).toLocaleDateString('en-IN')}
-                  </p>
-
-                  {/* The reviewer's note is the only thing that says why a listing went. */}
-                  {listing.status === 'rejected' && listing.reviewerFeedback ? (
-                    <p className="text-xs font-bold text-rose-900 bg-rose-50 border border-rose-200 rounded-lg p-3">
-                      Taken down: {listing.reviewerFeedback}
-                    </p>
-                  ) : null}
-
-                  {listing.status !== 'rejected' && listing.status !== 'archived' ? (
-                    <ListingEditor
-                      listing={listing}
-                      onChanged={(saved) =>
-                        setListings((current) => current?.map((item) => (item.id === saved.id ? saved : item)) ?? null)
-                      }
-                    />
-                  ) : null}
-                </Card>
-              </li>
-            );
-          })}
+          {listings.map((listing) => (
+            <li key={listing.id}>
+              <MyListingCard
+                listing={listing}
+                askedCount={askedCounts === null ? null : (askedCounts[listing.listingCode] ?? 0)}
+                // An edit returns the listing without its cover; keep the one on screen.
+                onSaved={(saved) =>
+                  setListings(
+                    (current) =>
+                      current?.map((item) =>
+                        item.id === saved.id ? { ...saved, coverImageUrl: item.coverImageUrl } : item,
+                      ) ?? null,
+                  )
+                }
+                onPhotosChanged={() => void load()}
+              />
+            </li>
+          ))}
         </ul>
       )}
     </section>

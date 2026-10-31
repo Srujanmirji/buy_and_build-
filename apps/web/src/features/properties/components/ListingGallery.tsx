@@ -36,9 +36,18 @@ export function ListingGallery({ title, photos }: ListingGalleryProps) {
   const current = photos[Math.min(index, count - 1)];
   const step = (by: number) => setIndex((at) => (at + by + count) % count);
 
+  // On a wide screen the next two photos sit beside the main one, so a buyer
+  // sees there is more without hunting for the arrows.
+  const sideTiles = photos.slice(1, 3);
+  const hiddenCount = count - 1 - sideTiles.length;
+
   return (
-    <section aria-label="Photos" className="mt-4">
-      <div className="relative rounded-2xl overflow-hidden bg-slate-100 h-64 sm:h-80">
+    <section aria-label="Photos" className="mt-4 lg:grid lg:grid-cols-[2fr_1fr] lg:gap-2">
+      <div
+        className={`relative overflow-hidden bg-slate-100 h-64 sm:h-96 lg:h-[26rem] rounded-2xl ${
+          sideTiles.length > 0 ? 'lg:rounded-r-none' : ''
+        }`}
+      >
         <img
           src={current.url}
           alt={count > 1 ? `${title} — photo ${index + 1} of ${count}` : title}
@@ -62,8 +71,39 @@ export function ListingGallery({ title, photos }: ListingGalleryProps) {
         )}
       </div>
 
+      {sideTiles.length > 0 && (
+        // A mouse shortcut to the same photos the thumbnails below reach; the
+        // thumbnails are the keyboard and screen-reader route, so these are hidden from both.
+        <div
+          aria-hidden="true"
+          className={`hidden lg:grid gap-2 h-[26rem] ${sideTiles.length > 1 ? 'grid-rows-2' : 'grid-rows-1'}`}
+        >
+          {sideTiles.map((photo, at) => {
+            const isLast = at === sideTiles.length - 1;
+            return (
+              <button
+                key={photo.id}
+                type="button"
+                tabIndex={-1}
+                onClick={() => setIndex(at + 1)}
+                className={`relative overflow-hidden bg-slate-100 cursor-pointer ${at === 0 ? 'rounded-tr-2xl' : ''} ${
+                  isLast ? 'rounded-br-2xl' : ''
+                }`}
+              >
+                <img src={photo.url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                {isLast && hiddenCount > 0 && (
+                  <span className="absolute inset-0 flex items-center justify-center bg-slate-900/55 text-lg font-black text-white">
+                    +{hiddenCount} more
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {count > 1 && (
-        <ul className="mt-3 flex gap-2 overflow-x-auto pb-1">
+        <ul className="mt-3 flex gap-2 overflow-x-auto pb-1 lg:col-span-2">
           {photos.map((photo, at) => (
             <li key={photo.id} className="shrink-0">
               <button

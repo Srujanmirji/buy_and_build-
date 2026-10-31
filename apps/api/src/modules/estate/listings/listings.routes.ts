@@ -24,6 +24,7 @@ type Estate = Pick<
   | 'shortlist'
   | 'addToShortlist'
   | 'removeFromShortlist'
+  | 'similar'
 >;
 type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
 
@@ -86,6 +87,9 @@ export function createEstateRouter(estate: Estate, identity: Identity): Router {
         parking: asEnum(query.parking, ['two_wheeler', 'four_wheeler'] as const),
         listedBy: asEnum(query.listedBy, ['owner'] as const),
         verified: query.verified === 'true' ? true : undefined,
+        tenant: asEnum(query.tenant, ['family', 'bachelor_men', 'bachelor_women', 'company'] as const),
+        pets: query.pets === 'true' ? true : undefined,
+        nonVeg: query.nonVeg === 'true' ? true : undefined,
         availableBy: isCalendarDate(query.availableBy) ? query.availableBy : undefined,
         limit: Number.isFinite(Number(query.limit)) ? Number(query.limit) : undefined,
       }),
@@ -94,6 +98,10 @@ export function createEstateRouter(estate: Estate, identity: Identity): Router {
 
   router.get('/public/:listingCode', async (request, response) => {
     response.status(200).json(await estate.findPublic(request.params.listingCode));
+  });
+
+  router.get('/public/:listingCode/similar', async (request, response) => {
+    response.status(200).json(await estate.similar(request.params.listingCode));
   });
 
   /** A buyer's saved listings. Declared before any '/:listingId' route can claim the path. */

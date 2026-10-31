@@ -361,7 +361,7 @@ export function PropertyDiscovery({ city }: { city: string }) {
               Post Property
               <PropertyIcon name="arrow" />
             </Link>
-            <Link className="property-light-button" to="/account#your-listings">
+            <Link className="property-light-button" to="/account/listings">
               Your listings
             </Link>
           </div>

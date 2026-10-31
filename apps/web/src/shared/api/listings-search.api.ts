@@ -1,6 +1,6 @@
 import { apiUrl } from './api-origin';
 import { problemError } from './problem';
-import { zListingSearchResult, zPublicListing } from '@buybuild/contracts/schemas';
+import { zListingSearchResult, zPublicListing, zSimilarListings } from '@buybuild/contracts/schemas';
 import type { ListingSearchResult, PublicListing } from '@buybuild/contracts/types';
 
 export interface ListingFilters {
@@ -14,6 +14,9 @@ export interface ListingFilters {
   parking?: string;
   possession?: string;
   verified?: string;
+  tenant?: string;
+  pets?: string;
+  nonVeg?: string;
   limit?: number;
   maxPricePaise?: number;
   minPricePaise?: number;
@@ -60,4 +63,19 @@ export async function fetchPublicListing(listingCode: string): Promise<PublicLis
   const parsed = zPublicListing.safeParse(json);
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
+}
+
+/** Live listings like this one, for the bottom of its page. */
+export async function fetchSimilarListings(listingCode: string): Promise<PublicListing[]> {
+  const response = await fetch(
+    apiUrl(`/v1/listings/public/${encodeURIComponent(listingCode)}/similar`),
+  );
+  const json: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw problemError(response, json, 'Could not load similar properties.');
+  }
+
+  const parsed = zSimilarListings.safeParse(json);
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data.items;
 }

@@ -8,6 +8,14 @@ import type { ListingFilters } from '../../shared/api/listings-search.api';
  * URL speaks a shopper's language ("4+ BHK", "available within 15 days"), the
  * API speaks counts and dates.
  */
+/** Who a rental is open to, as the search chips name them. */
+export const TENANT_FILTERS = [
+  { value: 'family', label: 'Family' },
+  { value: 'bachelor_men', label: 'Bachelors (men)' },
+  { value: 'bachelor_women', label: 'Bachelors (women)' },
+  { value: 'company', label: 'Company lease' },
+] as const;
+
 export interface PropertyFilterState {
   /** "2,3" — 4 stands for four or more. */
   bhk: string;
@@ -19,6 +27,10 @@ export interface PropertyFilterState {
   verifiedOnly: boolean;
   /** '' | 'now' | '15' | '30' — days from today. */
   available: string;
+  /** Rent only: '' or who it must be open to — family, bachelor_men, bachelor_women, company. */
+  tenant: string;
+  petsOnly: boolean;
+  nonVegOnly: boolean;
 }
 
 export const BHK_OPTIONS = [
@@ -91,6 +103,10 @@ export function apiFilters(
     verified: state.verifiedOnly ? 'true' : undefined,
     availableBy:
       tab === 'rent' && state.available && Number.isFinite(days) ? dateAfter(today, days) : undefined,
+    // House rules belong to rentals; a stale key in a shared link must not empty "Buy".
+    tenant: tab === 'rent' && state.tenant ? state.tenant : undefined,
+    pets: tab === 'rent' && state.petsOnly ? 'true' : undefined,
+    nonVeg: tab === 'rent' && state.nonVegOnly ? 'true' : undefined,
   };
 }
 
@@ -103,6 +119,9 @@ export const FILTER_KEYS = [
   'owner',
   'verified',
   'available',
+  'tenant',
+  'pets',
+  'nonveg',
 ];
 
 export const PROPERTY_TABS = ['buy', 'rent', 'commercial', 'plots'] as const;
@@ -130,6 +149,9 @@ export function filterStateFromParams(params: URLSearchParams): PropertyFilterSt
     ownerOnly: params.get('owner') === '1',
     verifiedOnly: params.get('verified') === '1',
     available: params.get('available') ?? '',
+    tenant: TENANT_FILTERS.some((option) => option.value === params.get('tenant')) ? params.get('tenant')! : '',
+    petsOnly: params.get('pets') === '1',
+    nonVegOnly: params.get('nonveg') === '1',
   };
 }
 
@@ -183,8 +205,10 @@ function homeType(params: URLSearchParams): string | undefined {
 export function activeFilterCount(state: PropertyFilterState): number {
   return (
     state.bhk.split(',').filter(Boolean).length +
-    [state.furnishing, state.possession, state.parking, state.available].filter(Boolean).length +
+    [state.furnishing, state.possession, state.parking, state.available, state.tenant].filter(Boolean).length +
     Number(state.ownerOnly) +
-    Number(state.verifiedOnly)
+    Number(state.verifiedOnly) +
+    Number(state.petsOnly) +
+    Number(state.nonVegOnly)
   );
 }

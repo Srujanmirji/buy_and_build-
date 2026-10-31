@@ -6,6 +6,7 @@ import { formatPropertyPrice } from '@buybuild/utils/formatters';
 import { fetchShortlist } from '../../../shared/api/shortlist.api';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { setSaved } from '../../../shared/stores/shortlist.store';
+import { placeName } from '../../../shared/lib/place-name';
 
 /**
  * Properties this buyer saved to come back to, newest first.
@@ -118,7 +119,7 @@ function SavedRow({ listing, onRemove }: { listing: PublicListing; onRemove: () 
             </Link>
           </p>
           <p className="text-xs text-on-surface-variant truncate">
-            {listing.localityPublic}, {listing.city} ·{' '}
+            {placeName(listing.localityPublic, listing.city)} ·{' '}
             {pricePaise
               ? `${formatPropertyPrice(pricePaise)}${listing.purpose === 'rent' ? ' a month' : ''}`
               : 'Price on request'}

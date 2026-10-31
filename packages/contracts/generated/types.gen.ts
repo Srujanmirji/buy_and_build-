@@ -288,6 +288,23 @@ export type SubmitListingRequest = {
     securityDepositPaise?: number;
     isPriceNegotiable?: boolean;
     availableFrom?: string;
+    /**
+     * Who the owner will let to. Empty or absent means anyone.
+     */
+    preferredTenants?: Array<'family' | 'bachelor_men' | 'bachelor_women' | 'company'>;
+    /**
+     * A house rule the owner sets
+     */
+    nonVegAllowed?: boolean;
+    petsAllowed?: boolean;
+    /**
+     * True when the rent already covers maintenance.
+     */
+    isMaintenanceIncluded?: boolean;
+    waterSupply?: 'corporation' | 'borewell' | 'both';
+    hasGatedSecurity?: boolean;
+    lockInMonths?: number;
+    noticeMonths?: number;
     possessionStatus?: 'ready' | 'under_construction';
 };
 
@@ -309,6 +326,10 @@ export type Listing = {
     salePricePaise?: number | null;
     monthlyRentPaise?: number | null;
     referralCode?: string | null;
+    /**
+     * The cover photo, on the owner's own list only.
+     */
+    coverImageUrl?: string | null;
     reviewerFeedback?: string | null;
     createdAt: string;
 };
@@ -349,6 +370,23 @@ export type UpdateListingRequest = {
     securityDepositPaise?: number;
     isPriceNegotiable?: boolean;
     availableFrom?: string;
+    /**
+     * Who the owner will let to. Empty or absent means anyone.
+     */
+    preferredTenants?: Array<'family' | 'bachelor_men' | 'bachelor_women' | 'company'>;
+    /**
+     * A house rule the owner sets
+     */
+    nonVegAllowed?: boolean;
+    petsAllowed?: boolean;
+    /**
+     * True when the rent already covers maintenance.
+     */
+    isMaintenanceIncluded?: boolean;
+    waterSupply?: 'corporation' | 'borewell' | 'both';
+    hasGatedSecurity?: boolean;
+    lockInMonths?: number;
+    noticeMonths?: number;
     possessionStatus?: 'ready' | 'under_construction';
 };
 
@@ -506,6 +544,14 @@ export type PublicListing = {
     securityDepositPaise?: number | null;
     isPriceNegotiable?: boolean;
     availableFrom?: string | null;
+    preferredTenants?: Array<'family' | 'bachelor_men' | 'bachelor_women' | 'company'>;
+    nonVegAllowed?: boolean | null;
+    petsAllowed?: boolean | null;
+    isMaintenanceIncluded?: boolean | null;
+    waterSupply?: 'corporation' | 'borewell' | 'both' | null;
+    hasGatedSecurity?: boolean | null;
+    lockInMonths?: number | null;
+    noticeMonths?: number | null;
     possessionStatus?: 'ready' | 'under_construction' | null;
     /**
      * Who posted it, in a buyer's words. Never who they are.
@@ -838,8 +884,20 @@ export type ContactRevealSummary = {
     items: Array<ContactRevealEntry>;
 };
 
+export type SimilarListings = {
+    items: Array<PublicListing>;
+};
+
 export type Shortlist = {
     items: Array<PublicListing>;
+};
+
+export type ReceivedRevealCounts = {
+    items: Array<{
+        subjectType: 'listing' | 'provider';
+        subjectCode: string;
+        count: number;
+    }>;
 };
 
 export type ReceivedContactReveals = {
@@ -2438,6 +2496,18 @@ export type SearchListingsData = {
         minPricePaise?: number;
         maxPricePaise?: number;
         /**
+         * Listings open to this kind of tenant, including those open to anyone.
+         */
+        tenant?: 'family' | 'bachelor_men' | 'bachelor_women' | 'company';
+        /**
+         * Only listings that allow pets.
+         */
+        pets?: 'true';
+        /**
+         * Only listings where non-veg cooking is allowed.
+         */
+        nonVeg?: 'true';
+        /**
          * Comma-separated bedroom counts, e.g. `2,3`. `0` is a 1 RK, `4` means four or more. A listing without a bedroom count matches none of them.
          */
         bedrooms?: string;
@@ -2500,6 +2570,33 @@ export type GetPublicListingResponses = {
 };
 
 export type GetPublicListingResponse = GetPublicListingResponses[keyof GetPublicListingResponses];
+
+export type GetSimilarListingsData = {
+    body?: never;
+    path: {
+        listingCode: string;
+    };
+    query?: never;
+    url: '/v1/listings/public/{listingCode}/similar';
+};
+
+export type GetSimilarListingsErrors = {
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetSimilarListingsError = GetSimilarListingsErrors[keyof GetSimilarListingsErrors];
+
+export type GetSimilarListingsResponses = {
+    /**
+     * Up to six listings; empty when nothing is alike.
+     */
+    200: SimilarListings;
+};
+
+export type GetSimilarListingsResponse = GetSimilarListingsResponses[keyof GetSimilarListingsResponses];
 
 export type GetShortlistData = {
     body?: never;
@@ -3126,6 +3223,31 @@ export type GetReceivedContactRevealsResponses = {
 };
 
 export type GetReceivedContactRevealsResponse = GetReceivedContactRevealsResponses[keyof GetReceivedContactRevealsResponses];
+
+export type GetReceivedContactRevealCountsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/contact-reveals/received/counts';
+};
+
+export type GetReceivedContactRevealCountsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type GetReceivedContactRevealCountsError = GetReceivedContactRevealCountsErrors[keyof GetReceivedContactRevealCountsErrors];
+
+export type GetReceivedContactRevealCountsResponses = {
+    /**
+     * Counts per subject
+     */
+    200: ReceivedRevealCounts;
+};
+
+export type GetReceivedContactRevealCountsResponse = GetReceivedContactRevealCountsResponses[keyof GetReceivedContactRevealCountsResponses];
 
 export type GetPremiumData = {
     body?: never;

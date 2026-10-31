@@ -11,6 +11,7 @@ import { BasicsStep } from '../components/post/BasicsStep';
 import { DetailsStep } from '../components/post/DetailsStep';
 import { PhotosStep, type PickedPhoto } from '../components/post/PhotosStep';
 import { PostDone } from '../components/post/PostDone';
+import { PostPreview } from '../components/post/PostPreview';
 import {
   EMPTY_DRAFT,
   POST_STEPS,
@@ -27,7 +28,8 @@ export const meta: MetaFunction = () => [
   { title: 'Post your property for free — Buy N Build' },
   {
     name: 'description',
-    content: 'List your flat, house, shop or plot for rent or sale. Free, and live as soon as you post.',
+    content:
+      'List your flat, house, shop or plot for rent or sale. Free, and live as soon as you post.',
   },
 ];
 
@@ -67,7 +69,9 @@ export function PostPropertyPage() {
   const heading = useRef<HTMLHeadingElement>(null);
 
   const requested = params.get('step');
-  const step: PostStep = POST_STEPS.includes(requested as PostStep) ? (requested as PostStep) : 'basics';
+  const step: PostStep = POST_STEPS.includes(requested as PostStep)
+    ? (requested as PostStep)
+    : 'basics';
   const stepIndex = POST_STEPS.indexOf(step);
   const errors = showErrors ? stepErrors(step, draft) : {};
 
@@ -113,7 +117,9 @@ export function PostPropertyPage() {
 
   const focusFirstError = () =>
     requestAnimationFrame(() =>
-      document.querySelector<HTMLElement>('[aria-invalid="true"] input, input[aria-invalid="true"]')?.focus(),
+      document
+        .querySelector<HTMLElement>('[aria-invalid="true"] input, input[aria-invalid="true"]')
+        ?.focus(),
     );
 
   const next = () => {
@@ -137,7 +143,10 @@ export function PostPropertyPage() {
   const upload = async (listing: Listing, queue: PickedPhoto[]) => {
     const failed: PickedPhoto[] = [];
     for (const [index, photo] of queue.entries()) {
-      setSubmission({ state: 'sending', message: `Uploading photo ${index + 1} of ${queue.length}…` });
+      setSubmission({
+        state: 'sending',
+        message: `Uploading photo ${index + 1} of ${queue.length}…`,
+      });
       // One at a time: the first to arrive becomes the cover, so the order
       // the owner chose is the order the server keeps.
       await uploadListingPhoto(listing.id, photo.file).catch(() => failed.push(photo));
@@ -180,6 +189,7 @@ export function PostPropertyPage() {
       <div className="property-container property-post">
         <PostDone
           listing={submission.listing}
+          uploadedPhotos={photos.length - submission.failed.length}
           failed={submission.failed}
           isRetrying={submission.isRetrying}
           onRetry={() => void retryPhotos()}
@@ -194,75 +204,98 @@ export function PostPropertyPage() {
     <div className="property-container property-post">
       <header className="property-post-header">
         <p className="property-post-eyebrow">Post your property · Free</p>
+      </header>
+
+      <div className="property-post-layout">
         <ol className="property-post-steps" aria-label="Steps">
           {POST_STEPS.map((name, index) => (
-            <li key={name} aria-current={index === stepIndex ? 'step' : undefined} data-done={index < stepIndex}>
+            <li
+              key={name}
+              aria-current={index === stepIndex ? 'step' : undefined}
+              data-done={index < stepIndex}
+            >
               <span>{index + 1}</span>
               {STEP_TITLES[name]}
             </li>
           ))}
         </ol>
-      </header>
 
-      <form
-        className="property-post-card"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!isSending) next();
-        }}
-      >
-        <h1 ref={heading} tabIndex={-1}>
-          <span className="property-post-step-count">
-            Step {stepIndex + 1} of {POST_STEPS.length}
-          </span>
-          {STEP_TITLES[step]}
-        </h1>
+        <form
+          className="property-post-card"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!isSending) next();
+          }}
+        >
+          <h1 ref={heading} tabIndex={-1}>
+            <span className="property-post-step-count">
+              Step {stepIndex + 1} of {POST_STEPS.length}
+            </span>
+            {STEP_TITLES[step]}
+          </h1>
 
-        {step === 'basics' ? <BasicsStep draft={draft} errors={errors} update={update} /> : null}
-        {step === 'details' ? <DetailsStep draft={draft} errors={errors} update={update} /> : null}
-        {step === 'photos' ? (
-          <PhotosStep
-            draft={draft}
-            errors={errors}
-            update={update}
-            photos={photos}
-            onPhotosChange={setPhotos}
-            photoProblem={photoProblem}
-            onPhotoProblem={setPhotoProblem}
-          />
-        ) : null}
-
-        {submission.state === 'failed' ? (
-          <p className="property-post-error property-post-submit-error" role="alert">
-            {submission.message}
-          </p>
-        ) : null}
-
-        <div className="property-post-actions">
-          {stepIndex > 0 ? (
-            <button
-              type="button"
-              className="property-outline-button"
-              disabled={isSending}
-              onClick={() => goTo(POST_STEPS[stepIndex - 1]!)}
-            >
-              Back
-            </button>
+          {step === 'basics' ? <BasicsStep draft={draft} errors={errors} update={update} /> : null}
+          {step === 'details' ? (
+            <DetailsStep draft={draft} errors={errors} update={update} />
           ) : null}
-          <button type="submit" className="property-primary-button" disabled={isSending} aria-disabled={isSending}>
-            {isSending ? submission.message : step === 'photos' ? 'Post listing' : 'Continue'}
-          </button>
-        </div>
+          {step === 'photos' ? (
+            <PhotosStep
+              draft={draft}
+              errors={errors}
+              update={update}
+              photos={photos}
+              onPhotosChange={setPhotos}
+              photoProblem={photoProblem}
+              onPhotoProblem={setPhotoProblem}
+            />
+          ) : null}
 
-        <p className="property-post-hint" role="status">
-          {isSending
-            ? ''
-            : canSave
-              ? 'Saved on this device as you go. Photos are not kept until you post.'
-              : 'This browser is not saving your answers. Finish in one go, or allow site storage.'}
-        </p>
-      </form>
+          {submission.state === 'failed' ? (
+            <p className="property-post-error property-post-submit-error" role="alert">
+              {submission.message}
+            </p>
+          ) : null}
+
+          <div className="property-post-actions">
+            {stepIndex > 0 ? (
+              <button
+                type="button"
+                className="property-outline-button"
+                disabled={isSending}
+                onClick={() => goTo(POST_STEPS[stepIndex - 1]!)}
+              >
+                Back
+              </button>
+            ) : null}
+            <button
+              type="submit"
+              className="property-primary-button"
+              disabled={isSending}
+              aria-disabled={isSending}
+            >
+              {isSending ? submission.message : step === 'photos' ? 'Post listing' : 'Continue'}
+            </button>
+          </div>
+
+          <p className="property-post-hint" role="status">
+            {isSending
+              ? ''
+              : canSave
+                ? 'Saved on this device as you go. Photos are not kept until you post.'
+                : 'This browser is not saving your answers. Finish in one go, or allow site storage.'}
+          </p>
+        </form>
+
+        <div className="property-post-side">
+          <PostPreview
+            draft={draft}
+            photoCount={photos.length}
+            coverUrl={photos[0]?.url ?? null}
+            showCardOnPhone={step === 'photos'}
+          />
+        </div>
+      </div>
 
       <p className="property-post-aside">
         Agent, builder or developer? <Link to="/agent">Post from the agent portal</Link> instead.
