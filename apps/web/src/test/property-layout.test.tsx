@@ -4,6 +4,13 @@ import { RouterProvider, createMemoryRouter } from 'react-router';
 import { appRoutes } from './appRouter';
 import { listingQueryFromParams } from '../features/properties/property-filters';
 
+// The landing page also asks for the city's localities; these tests are about the list.
+vi.mock('../features/properties/places.api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../features/properties/places.api')>()),
+  fetchPlace: vi.fn().mockResolvedValue(null),
+  fetchPlaceCities: vi.fn().mockResolvedValue([]),
+}));
+
 vi.mock('../shared/api/listings-search.api', () => ({
   searchListings: vi.fn().mockResolvedValue({ items: [], total: 0 }),
   fetchPublicListing: vi.fn(),

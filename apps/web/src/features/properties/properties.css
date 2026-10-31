@@ -2488,6 +2488,8 @@
 }
 .property-search-toolbar h1 {
   margin: 0;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   font-size: var(--property-text-xl);
   line-height: 1.2;
 }
@@ -2747,6 +2749,8 @@
 }
 .property-page-intro h1 {
   margin: 0 0 8px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   font-size: var(--property-text-2xl);
   line-height: 1.15;
 }
@@ -2768,6 +2772,7 @@
 }
 .property-tool h2 {
   margin: 0 0 16px;
+  font-weight: 700;
   font-size: var(--property-text-lg);
 }
 .property-tool-fields {

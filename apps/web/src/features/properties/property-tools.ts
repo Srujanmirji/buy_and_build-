@@ -60,9 +60,10 @@ export function affordability(
     Math.floor(monthlyIncomePaise * AFFORDABLE_SHARE_OF_INCOME) - existingEmiPaise,
   );
   const loanPaise = loanForEmiPaise(emiPaise, annualRatePercent, years);
-  // The ceiling depends on the price, so try each band and keep the highest that fits.
+  // The ceiling depends on the price, so try each band and keep the highest
+  // that fits, to the nearest ₹1,000: an estimate should not look exact.
   const pricePaise = [0.9, 0.8, 0.75]
-    .map((ratio) => Math.round(loanPaise / ratio / 100) * 100)
+    .map((ratio) => Math.ceil(loanPaise / ratio / 1_000_00) * 1_000_00)
     .filter((price) => loanPaise <= price * loanToValue(price) + 100)
     .reduce((best, price) => Math.max(best, price), loanPaise);
   return { emiPaise, loanPaise, pricePaise };

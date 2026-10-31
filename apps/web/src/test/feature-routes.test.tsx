@@ -23,6 +23,13 @@ vi.mock('../shared/api/otp-auth.api', () => ({
 
 // /properties is served by a route loader now, so the search is stubbed here
 // rather than left to reach a server that is not running.
+// The landing page also asks for the city's localities; these tests are about the list.
+vi.mock('../features/properties/places.api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../features/properties/places.api')>()),
+  fetchPlace: vi.fn().mockResolvedValue(null),
+  fetchPlaceCities: vi.fn().mockResolvedValue([]),
+}));
+
 vi.mock('../shared/api/listings-search.api', () => ({
   searchListings: vi.fn(),
   fetchPublicListing: vi.fn(),

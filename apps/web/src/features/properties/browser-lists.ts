@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 
 /**
  * Small lists one visitor keeps in their own browser: recently viewed
@@ -73,9 +73,13 @@ function subscribe(onChange: () => void) {
 
 /** The list, kept current across tabs. Empty on the server and on first paint. */
 export function useBrowserList<T>(key: string): T[] {
-  return useSyncExternalStore(
-    subscribe,
-    () => readList<T>(key),
-    () => EMPTY as T[],
-  );
+  const [items, setItems] = useState<T[]>(EMPTY);
+
+  useEffect(() => {
+    const read = () => setItems(readList<T>(key));
+    read();
+    return subscribe(read);
+  }, [key]);
+
+  return items;
 }
