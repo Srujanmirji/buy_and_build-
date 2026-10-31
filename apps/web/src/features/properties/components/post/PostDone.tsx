@@ -1,10 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
+import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 import type { PickedPhoto } from './PhotosStep';
 
 interface PostDoneProps {
   listing: Listing;
+  /** How many photos went up with it, so the next steps fit this listing. */
+  uploadedPhotos: number;
   failed: PickedPhoto[];
   isRetrying: boolean;
   onRetry: () => void;
@@ -12,29 +15,45 @@ interface PostDoneProps {
 
 /**
  * Live, and what happens next. Listings are checked after they go live, not
- * before, so the owner is told both — and how to earn the Verified badge.
+ * before, so the owner is told both — how to share it, and how to earn the
+ * Verified badge.
  */
-export function PostDone({ listing, failed, isRetrying, onRetry }: PostDoneProps) {
+export function PostDone({ listing, uploadedPhotos, failed, isRetrying, onRetry }: PostDoneProps) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const path = `/properties/${listing.listingCode}`;
+  // Only ever rendered in the browser, after posting.
+  const url = typeof window === 'undefined' ? path : `${window.location.origin}${path}`;
+  const whatsApp = `https://wa.me/?text=${encodeURIComponent(`${listing.title} — ${url}`)}`;
 
   // The form that had focus is gone; put the reader on the outcome.
   useEffect(() => heading.current?.focus(), []);
 
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopyState('copied');
+    } catch {
+      setCopyState('failed');
+    }
+  }
+
   return (
     <div className="property-post-done">
+      <span className="property-post-done-mark" aria-hidden="true">
+        <MarketplaceIcon name="check" className="h-6 w-6" />
+      </span>
       <h2 ref={heading} tabIndex={-1}>
         Your listing is live
       </h2>
       <p>
-        Buyers can find <strong>{listing.title}</strong> now. Our team will check it shortly; if
-        anything needs changing, you will see a note on your account.
+        Buyers can find <strong>{listing.title}</strong> now. Our team checks new listings after they
+        go live; if anything needs changing, you will see a note in your account.
       </p>
 
       {failed.length > 0 ? (
         <div className="property-post-warning" role="alert">
-          <p>
-            {failed.length === 1 ? 'One photo' : `${failed.length} photos`} did not upload.
-          </p>
+          <p>{failed.length === 1 ? 'One photo' : `${failed.length} photos`} did not upload.</p>
           <button type="button" className="property-outline-button" onClick={onRetry} disabled={isRetrying}>
             {isRetrying ? 'Uploading…' : 'Try again'}
           </button>
@@ -42,18 +61,55 @@ export function PostDone({ listing, failed, isRetrying, onRetry }: PostDoneProps
       ) : null}
 
       <div className="property-post-actions">
-        <Link className="property-primary-button" to={`/properties/${listing.listingCode}`}>
+        <Link className="property-primary-button" to={path}>
           See your listing
         </Link>
-        <Link className="property-outline-button" to="/account#your-listings">
-          Manage it from your account
+        <Link className="property-outline-button" to="/account/listings">
+          Manage your listings
         </Link>
       </div>
 
-      <p className="property-post-hint">
-        Want the <strong>Verified</strong> badge? Upload a document showing you own it, such as a
-        sale deed or tax receipt, from your account. Only our team sees it.
-      </p>
+      <section className="property-post-share" aria-labelledby="post-share-heading">
+        <h3 id="post-share-heading">Share it</h3>
+        <div className="property-post-share-actions">
+          <a className="property-outline-button" href={whatsApp} target="_blank" rel="noopener noreferrer">
+            Share on WhatsApp
+          </a>
+          <button type="button" className="property-outline-button" onClick={() => void copyLink()}>
+            Copy link
+          </button>
+        </div>
+        <p className="property-post-hint" role="status">
+          {copyState === 'copied'
+            ? 'Link copied.'
+            : copyState === 'failed'
+              ? `Could not copy. The link is ${url}`
+              : ''}
+        </p>
+      </section>
+
+      <section className="property-post-next" aria-labelledby="post-next-heading">
+        <h3 id="post-next-heading">Next steps</h3>
+        <ul>
+          {uploadedPhotos < 3 && (
+            <li>
+              <strong>Add more photos.</strong> Listings with a few clear photos of each room get looked at
+              first. You can add them from your listings.
+            </li>
+          )}
+          <li>
+            <strong>Get the Verified badge.</strong> Upload a document showing you own it, such as a sale
+            deed or tax receipt. Only our team sees it.
+          </li>
+          <li>
+            <strong>Mark it rented or sold</strong> when it is, so nobody calls about it.
+          </li>
+        </ul>
+      </section>
+
+      <Link className="property-post-textlink" to="/properties/post" reloadDocument>
+        Post another property
+      </Link>
     </div>
   );
 }

@@ -1842,6 +1842,146 @@
   max-width: 760px;
   padding-block: 32px 64px;
 }
+/* Steps, form, and the strength and preview beside it. One column on a phone,
+   with strength above the form; three on a wide screen. */
+.property-post-layout {
+  display: grid;
+  gap: 20px;
+}
+.property-post-layout > .property-post-steps {
+  order: 1;
+}
+.property-post-side {
+  order: 2;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.property-post-layout > form {
+  order: 3;
+}
+@media (min-width: 1024px) {
+  .property-post {
+    max-width: 1200px;
+  }
+  .property-post-layout {
+    grid-template-columns: 200px minmax(0, 1fr) 300px;
+    gap: 32px;
+    align-items: start;
+  }
+  .property-post-layout > .property-post-steps,
+  .property-post-layout > form,
+  .property-post-side {
+    order: 0;
+  }
+  .property-post-layout > .property-post-steps {
+    position: sticky;
+    top: 100px;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .property-post-layout > .property-post-steps li {
+    flex: none;
+    padding: 10px 0 10px 14px;
+    border-top: 0;
+    border-left: 3px solid var(--property-border);
+    font-size: var(--property-text-sm);
+  }
+  .property-post-layout > .property-post-steps li[aria-current='step'] {
+    border-left-color: var(--property-action);
+  }
+  .property-post-layout > .property-post-steps li[data-done='true'] {
+    border-left-color: var(--property-green);
+  }
+  .property-post-side {
+    position: sticky;
+    top: 100px;
+  }
+}
+
+/* Listing strength: the bar fills as the owner adds what buyers look for. */
+.property-post-strength {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  background: var(--property-white);
+  border: 1px solid var(--property-border);
+  border-radius: var(--property-panel-radius);
+}
+.property-post-strength-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.property-post-strength h2,
+.property-post-sample h2 {
+  font-size: var(--property-text-sm);
+  font-weight: 700;
+}
+.property-post-strength-head span {
+  font-size: var(--property-text-lg);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.property-post-strength-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--property-mist);
+  border: 1px solid var(--property-border);
+}
+.property-post-strength-track span {
+  display: block;
+  height: 100%;
+  background: var(--property-green);
+  transition: width 200ms ease-out;
+}
+.property-post-strength ul,
+.property-post-strength p {
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+  font-size: var(--property-text-sm);
+  color: var(--property-muted);
+}
+.property-post-strength p {
+  padding-left: 0;
+}
+.property-post-sample {
+  display: grid;
+  gap: 8px;
+}
+@media (max-width: 1023px) {
+  /* Strength sits above the form and the card below it, so the sidebar's two
+     parts take their own places in the column. */
+  .property-post-side {
+    display: contents;
+  }
+  .property-post-strength {
+    order: 2;
+  }
+  .property-post-sample[data-phone='hide'] {
+    display: none;
+  }
+  .property-post-sample {
+    order: 4;
+  }
+  /* Back and Continue stay within thumb reach on a long step. */
+  .property-post-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin-inline: -16px;
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+    background: var(--property-white);
+    border-top: 1px solid var(--property-border);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .property-post-strength-track span {
+    transition: none;
+  }
+}
 .property-post-header {
   display: grid;
   gap: 16px;
@@ -2185,62 +2325,6 @@
   background: var(--property-orange-pale);
 }
 
-/* The preview: the one bold thing here — the card, as buyers will see it. */
-.property-post-preview {
-  display: grid;
-  gap: 8px;
-  align-content: start;
-}
-.property-post-preview-label {
-  font-size: var(--property-text-xs);
-  font-weight: 600;
-  color: var(--property-muted);
-}
-.property-post-preview-card {
-  overflow: hidden;
-  border: 1px solid var(--property-border);
-  border-radius: var(--property-card-radius);
-  background: var(--property-white);
-  box-shadow: var(--property-shadow);
-}
-.property-post-preview-image {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 4 / 3;
-  background: var(--property-mist);
-  color: var(--property-muted);
-  font-size: var(--property-text-xs);
-}
-.property-post-preview-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.property-post-preview-body {
-  display: grid;
-  gap: 4px;
-  padding: 12px;
-}
-.property-post-preview-body strong {
-  font-size: var(--property-text-lg);
-}
-.property-post-preview-body small {
-  color: var(--property-muted);
-}
-@media (min-width: 900px) {
-  .property-post:has(.property-post-photos-layout) {
-    max-width: 1040px;
-  }
-  .property-post-photos-layout {
-    grid-template-columns: minmax(0, 1fr) 280px;
-    gap: 32px;
-  }
-  .property-post-preview {
-    position: sticky;
-    top: 100px;
-  }
-}
-
 /* Done */
 .property-post-done {
   display: grid;
@@ -2254,6 +2338,50 @@
 .property-post-done h2 {
   font-size: var(--property-text-xl);
   color: var(--property-green);
+}
+/* A single outcome, not a three-column form: keep it a readable width. */
+.property-post-done {
+  max-width: 640px;
+  margin-inline: auto;
+}
+.property-post-done-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--property-green-pale);
+  color: var(--property-green);
+}
+.property-post-share,
+.property-post-next {
+  display: grid;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--property-border);
+}
+.property-post-share h3,
+.property-post-next h3 {
+  font-size: var(--property-text-base);
+  font-weight: 700;
+}
+.property-post-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.property-post-share-actions > * {
+  flex: 1 1 160px;
+}
+.property-post-next ul {
+  display: grid;
+  gap: 8px;
+  padding-left: 18px;
+  font-size: var(--property-text-sm);
+  color: var(--property-muted);
+}
+.property-post-next strong {
+  color: var(--property-ink);
 }
 .property-post-done h2:focus {
   outline: none;
