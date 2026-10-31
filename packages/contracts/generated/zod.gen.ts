@@ -309,6 +309,10 @@ export const zSubmitListingRequest = z.object({
     city: z.string().min(1).max(120),
     state: z.string().min(1).max(120),
     pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
+    latitude: z.number().gte(6).lte(38).register(z.globalRegistry, {
+        description: 'Where the property is, from the poster\'s device. Sent together with longitude or not at all. Kept private: the public listing carries only a rounded area point.'
+    }).optional(),
+    longitude: z.number().gte(68).lte(98).optional(),
     salePricePaise: z.int().gte(0).optional(),
     monthlyRentPaise: z.int().gte(0).optional(),
     referralCode: z.string().regex(/^[A-Z0-9]{4,16}$/).register(z.globalRegistry, {
@@ -393,6 +397,8 @@ export const zListing = z.object({
     city: z.string(),
     state: z.string(),
     pincode: z.string().nullish(),
+    latitude: z.number().nullish(),
+    longitude: z.number().nullish(),
     salePricePaise: z.int().nullish(),
     monthlyRentPaise: z.int().nullish(),
     referralCode: z.string().nullish(),
@@ -421,6 +427,8 @@ export const zUpdateListingRequest = z.object({
     city: z.string().min(1).max(120).optional(),
     state: z.string().min(1).max(120).optional(),
     pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
+    latitude: z.number().gte(6).lte(38).nullish(),
+    longitude: z.number().gte(68).lte(98).nullish(),
     salePricePaise: z.int().gte(0).optional(),
     monthlyRentPaise: z.int().gte(0).optional(),
     bedrooms: z.int().gte(0).lte(50).optional(),
@@ -607,6 +615,8 @@ export const zPublicListing = z.object({
     city: z.string(),
     state: z.string(),
     pincode: z.string().nullish(),
+    areaLatitude: z.number().nullish(),
+    areaLongitude: z.number().nullish(),
     bedrooms: z.int().nullish(),
     bathrooms: z.int().nullish(),
     balconies: z.int().nullish(),

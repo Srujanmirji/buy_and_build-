@@ -4095,6 +4095,15 @@ components:
         pincode:
           type: string
           pattern: '^[1-9][0-9]{5}$'
+        latitude:
+          type: number
+          minimum: 6
+          maximum: 38
+          description: >-
+            Where the property is, from the poster's device. Sent together with
+            longitude or not at all. Kept private: the public listing carries
+            only a rounded area point.
+        longitude: { type: number, minimum: 68, maximum: 98 }
         salePricePaise:
           type: integer
           minimum: 0
@@ -4199,6 +4208,11 @@ components:
         pincode:
           type: string
           nullable: true
+        latitude:
+          type: number
+          nullable: true
+          description: The exact point the poster gave. Only ever returned to the poster and staff.
+        longitude: { type: number, nullable: true }
         salePricePaise:
           type: integer
           nullable: true
@@ -4244,6 +4258,13 @@ components:
         city: { type: string, minLength: 1, maxLength: 120 }
         state: { type: string, minLength: 1, maxLength: 120 }
         pincode: { type: string, pattern: '^[1-9][0-9]{5}$' }
+        latitude:
+          type: number
+          nullable: true
+          minimum: 6
+          maximum: 38
+          description: Sent together with longitude; null for both removes the point.
+        longitude: { type: number, nullable: true, minimum: 68, maximum: 98 }
         salePricePaise: { type: integer, minimum: 0 }
         monthlyRentPaise: { type: integer, minimum: 0 }
         bedrooms: { type: integer, minimum: 0, maximum: 50 }
@@ -4532,6 +4553,14 @@ components:
         city: { type: string }
         state: { type: string }
         pincode: { type: string, nullable: true }
+        areaLatitude:
+          type: number
+          nullable: true
+          description: >-
+            The poster's point rounded to two decimal places, about a kilometre,
+            so a map can show the area without giving away the house. Null when
+            the poster gave no location.
+        areaLongitude: { type: number, nullable: true }
         bedrooms: { type: integer, nullable: true }
         bathrooms: { type: integer, nullable: true }
         balconies: { type: integer, nullable: true }

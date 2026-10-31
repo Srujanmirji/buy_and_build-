@@ -2160,6 +2160,51 @@
   display: grid;
   gap: 24px;
 }
+.property-post-pin {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.property-post-pin-label {
+  margin: 0;
+  font-weight: 700;
+}
+.property-post-pin-label span,
+.property-post-pin-hint {
+  color: var(--property-muted);
+  font-weight: 400;
+}
+.property-post-pin-hint {
+  margin: 0;
+  font-size: var(--property-text-xs);
+}
+.property-post-pin .property-compare-button {
+  gap: 6px;
+}
+.property-post-pin-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--property-green);
+  font-weight: 700;
+}
+.property-post-pin-done button {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--property-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.property-post-pin-error {
+  margin: 0;
+  color: var(--property-action);
+  font-size: var(--property-text-xs);
+  font-weight: 600;
+}
 @media (min-width: 640px) {
   .property-post-card {
     padding: 32px;
@@ -3525,6 +3570,34 @@
 }
 .property-locality-name {
   margin: 0;
+  font-weight: 700;
+}
+.property-area-map {
+  position: relative;
+  margin-top: 12px;
+  border: 1px solid var(--property-border);
+  border-radius: var(--property-card-radius);
+  overflow: hidden;
+}
+.property-area-map iframe {
+  display: block;
+  width: 100%;
+  height: 260px;
+  border: 0;
+}
+.property-area-map a {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--property-white);
+  box-shadow: var(--property-shadow);
+  color: var(--property-ink);
+  font-size: var(--property-text-xs);
   font-weight: 700;
 }
 .property-locality-name + p + a {

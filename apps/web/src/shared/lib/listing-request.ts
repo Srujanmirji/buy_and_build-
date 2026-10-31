@@ -17,6 +17,9 @@ export interface ListingFields {
   city: string;
   state: string;
   pincode?: string;
+  /** From the poster's device; sent only as a pair. */
+  latitude?: number;
+  longitude?: number;
   referralCode?: string;
   salePricePaise?: number;
   monthlyRentPaise?: number;
@@ -68,6 +71,8 @@ export function toListingRequest(fields: ListingFields): SubmitListingRequest {
   const pincode = fields.pincode?.trim();
   const referralCode = fields.referralCode?.trim().toUpperCase();
   const amenities = (fields.amenities ?? []).map((amenity) => amenity.trim()).filter(Boolean);
+  // Half a point places the property nowhere, and the server refuses it.
+  const hasPoint = Number.isFinite(fields.latitude) && Number.isFinite(fields.longitude);
 
   return {
     title: fields.title.trim(),
@@ -79,6 +84,8 @@ export function toListingRequest(fields: ListingFields): SubmitListingRequest {
     state: fields.state.trim(),
     relationship: fields.relationship,
     pincode: pincode || undefined,
+    latitude: hasPoint ? fields.latitude : undefined,
+    longitude: hasPoint ? fields.longitude : undefined,
     referralCode: referralCode || undefined,
 
     salePricePaise: isSale ? count(fields.salePricePaise) : undefined,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
-import { lookupPincode } from '../../../../shared/api/geo.api';
+import { currentPosition, lookupPincode } from '../../../../shared/api/geo.api';
+import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 import { CATEGORIES, type Category, type OwnerListingDraft } from '../../post-property';
 import { ChoiceGroup, TextField } from './PostFields';
 
@@ -97,6 +98,8 @@ export function BasicsStep({ draft, errors, update }: StepProps) {
         )}
       </div>
 
+      <PinLocation draft={draft} update={update} />
+
       <TextField
         id="post-price"
         label={draft.purpose === 'rent' ? 'Monthly rent' : 'Asking price'}
@@ -113,6 +116,71 @@ export function BasicsStep({ draft, errors, update }: StepProps) {
 }
 
 const LOCALITY_OPTIONS_ID = 'post-locality-options';
+
+/** Six places is about ten centimetres, finer than any phone's fix. */
+const COORD_DECIMALS = 6;
+
+/**
+ * An optional pin from the poster's own device, for when they are standing
+ * at the property. It is kept private: buyers see only the rough area.
+ */
+function PinLocation({ draft, update }: Pick<StepProps, 'draft' | 'update'>) {
+  const [status, setStatus] = useState<{ state: 'idle' | 'finding' } | { state: 'failed'; message: string }>({
+    state: 'idle',
+  });
+  const isPinned = draft.latitude !== '' && draft.longitude !== '';
+
+  const pin = async () => {
+    setStatus({ state: 'finding' });
+    try {
+      // A fresh, precise fix: a cached one could be from somewhere else.
+      const coords = await currentPosition({ enableHighAccuracy: true, maximumAge: 0 });
+      update({
+        latitude: coords.latitude.toFixed(COORD_DECIMALS),
+        longitude: coords.longitude.toFixed(COORD_DECIMALS),
+      });
+      setStatus({ state: 'idle' });
+    } catch (cause) {
+      setStatus({ state: 'failed', message: cause instanceof Error ? cause.message : 'Could not find your location.' });
+    }
+  };
+
+  return (
+    <div className="property-post-pin" role="group" aria-labelledby="post-pin-label">
+      <p id="post-pin-label" className="property-post-pin-label">
+        Pin the property on a map <span>(optional)</span>
+      </p>
+      <p className="property-post-pin-hint">
+        Standing at the property? Use your phone's location. Buyers see only the rough area on a map,
+        never the exact spot.
+      </p>
+      {isPinned ? (
+        <p className="property-post-pin-done" role="status">
+          <MarketplaceIcon name="check" className="h-4 w-4" />
+          Location pinned
+          <button type="button" onClick={() => update({ latitude: '', longitude: '' })}>
+            Remove
+          </button>
+        </p>
+      ) : (
+        <button
+          type="button"
+          className="property-compare-button"
+          onClick={() => void pin()}
+          disabled={status.state === 'finding'}
+        >
+          <MarketplaceIcon name="locate" className="h-4 w-4" />
+          {status.state === 'finding' ? 'Finding your location…' : 'Use my current location'}
+        </button>
+      )}
+      {status.state === 'failed' && (
+        <p role="alert" className="property-post-pin-error">
+          {status.message}
+        </p>
+      )}
+    </div>
+  );
+}
 const NO_LOCALITIES: readonly string[] = [];
 
 type Lookup =

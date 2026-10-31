@@ -78,27 +78,31 @@ function locationErrorMessage(error: GeolocationPositionError): string {
 }
 
 /**
+ * Asks the browser where the device is. A refusal or a timeout rejects with a
+ * message that says what to do next.
+ */
+export function currentPosition(options: PositionOptions = {}): Promise<GeolocationCoordinates> {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error('This browser cannot share your location. Enter a pincode instead.'));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) => resolve(position.coords),
+      (error) => reject(new Error(locationErrorMessage(error))),
+      { timeout: LOCATION_TIMEOUT_MS, maximumAge: 300_000, ...options },
+    );
+  });
+}
+
+/**
  * Asks the browser where the user is, then names the nearest serviceable area.
  *
  * The browser prompts for permission, and a refusal is an ordinary outcome
  * rather than a failure — the caller falls back to typing a pincode. Nothing
  * is stored beyond the pincode this resolves to.
  */
-export function detectMyPlace(): Promise<Place> {
-  return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) {
-      reject(new Error('This browser cannot share your location. Enter a pincode instead.'));
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        findNearestPlace(position.coords.latitude, position.coords.longitude).then(resolve, reject);
-      },
-      (error) => {
-        reject(new Error(locationErrorMessage(error)));
-      },
-      { timeout: LOCATION_TIMEOUT_MS, maximumAge: 300_000 },
-    );
-  });
+export async function detectMyPlace(): Promise<Place> {
+  const coords = await currentPosition();
+  return findNearestPlace(coords.latitude, coords.longitude);
 }

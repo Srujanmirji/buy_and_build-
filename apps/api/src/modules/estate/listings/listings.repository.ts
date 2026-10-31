@@ -92,6 +92,9 @@ export interface ListingEdit extends ListingDetails {
   localityPublic?: string;
   monthlyRentPaise?: number;
   pincode?: string;
+  /** Null removes the point; the two always travel together. */
+  latitude?: number | null;
+  longitude?: number | null;
   propertyType?: (typeof listings.propertyType.enumValues)[number];
   salePricePaise?: number;
   state?: string;
@@ -104,6 +107,8 @@ export interface NewListing extends ListingDetails {
   localityPublic: string;
   monthlyRentPaise?: number;
   pincode?: string;
+  latitude?: number;
+  longitude?: number;
   postedByUserId: string;
   propertyType: (typeof listings.propertyType.enumValues)[number];
   purpose: 'sale' | 'rent';
@@ -134,6 +139,10 @@ export const SELECT_PUBLIC = {
   city: listings.city,
   state: listings.state,
   pincode: listings.pincode,
+  // Rounded in the database, so the exact point never leaves it on a public
+  // read: two decimal places is roughly a kilometre, an area, not a house.
+  areaLatitude: sql<number | null>`round(${listings.latitude}::numeric, 2)::float8`,
+  areaLongitude: sql<number | null>`round(${listings.longitude}::numeric, 2)::float8`,
   bedrooms: listings.bedrooms,
   bathrooms: listings.bathrooms,
   balconies: listings.balconies,
@@ -191,6 +200,8 @@ const SELECT_LISTING = {
   city: listings.city,
   state: listings.state,
   pincode: listings.pincode,
+  latitude: listings.latitude,
+  longitude: listings.longitude,
   salePricePaise: listings.salePricePaise,
   monthlyRentPaise: listings.monthlyRentPaise,
   referralCode: listings.referralCode,
@@ -215,6 +226,8 @@ export class EstateRepository {
         city: input.city,
         state: input.state,
         pincode: input.pincode,
+        latitude: input.latitude,
+        longitude: input.longitude,
         postedByUserId: input.postedByUserId,
         relationship: input.relationship,
         referralCode: input.referralCode,
@@ -688,6 +701,8 @@ export class EstateRepository {
         city: patch.city,
         state: patch.state,
         pincode: patch.pincode,
+        latitude: patch.latitude,
+        longitude: patch.longitude,
         salePricePaise: paise(patch.salePricePaise),
         monthlyRentPaise: paise(patch.monthlyRentPaise),
         maintenancePaise: paise(patch.maintenancePaise),
