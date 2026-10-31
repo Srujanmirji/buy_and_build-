@@ -14,7 +14,8 @@ import { ListingGallery } from './ListingGallery';
 import { PropertyCard } from './PropertyCard';
 import { ShortlistButton } from '../../../shared/components/ShortlistButton';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
-import { LAND_TYPES, humanise, listingFacts } from '../listing-facts';
+import { LAND_TYPES, humanise, listingFacts, ratePerSqft } from '../listing-facts';
+import { placeName } from '../../../shared/lib/place-name';
 
 /**
  * The detail page for a listing that came from the database.
@@ -38,7 +39,7 @@ export function PublicListingDetail({ listing, similar = [] }: PublicListingDeta
   const isLand = LAND_TYPES.has(listing.propertyType);
   // Land is priced and compared by its plot; a building by its built-up area.
   const areaSqft = isLand ? listing.plotAreaSqft : listing.builtUpAreaSqft;
-  const perSqft = isSale && pricePaise && areaSqft ? Math.round(pricePaise / 100 / areaSqft) : null;
+  const perSqft = ratePerSqft(listing);
   const emi = isSale ? estimateEmi(pricePaise, listing.propertyType) : null;
   const available = isSale ? null : availabilityLabel(listing.availableFrom);
   const facts = listingFacts(listing);
@@ -102,7 +103,7 @@ export function PublicListingDetail({ listing, similar = [] }: PublicListingDeta
               </p>
             )}
             <p className="text-sm text-on-surface-variant font-semibold mt-1">
-              <MarketplaceIcon name="pin" className="inline h-3.5 w-3.5 align-text-bottom" /> {listing.localityPublic}, {listing.city}, {listing.state}
+              <MarketplaceIcon name="pin" className="inline h-3.5 w-3.5 align-text-bottom" /> {placeName(listing.localityPublic, listing.city)}, {listing.state}
               {listing.pincode ? ` — ${listing.pincode}` : ''}
             </p>
           </div>
@@ -110,6 +111,7 @@ export function PublicListingDetail({ listing, similar = [] }: PublicListingDeta
           <div className="shrink-0 text-right">
             <span className="block font-heading font-black text-3xl text-on-surface">
               {pricePaise ? formatPropertyPrice(pricePaise) : 'Price on request'}
+              {!isSale && pricePaise ? <span className="text-base font-bold text-on-surface-variant"> /month</span> : null}
             </span>
             {pricePaise && listing.isPriceNegotiable ? (
               <span className="text-xs font-bold text-on-surface-variant">Negotiable</span>

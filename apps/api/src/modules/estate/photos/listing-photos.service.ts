@@ -135,7 +135,9 @@ export class ListingPhotosService {
     const visible =
       photo !== null &&
       photo.storageKey !== null &&
+      // A sold or rented listing keeps its public page, and the page its photos.
       (photo.listingStatus === 'published' ||
+        photo.listingStatus === 'unavailable' ||
         viewer?.role === 'admin' ||
         viewer?.id === photo.postedByUserId);
 

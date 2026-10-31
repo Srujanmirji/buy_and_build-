@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { floorLabel, humanise, listingFacts } from '../listing-facts';
+import { floorLabel, humanise, listingFacts, ratePerSqft } from '../listing-facts';
+import { placeName } from '../../../shared/lib/place-name';
 
 const BASE: PublicListing = {
   id: 'uuid-1',
@@ -97,5 +98,36 @@ describe('listingFacts', () => {
       label: 'Parking',
       value: 'None',
     });
+  });
+});
+
+describe('placeName', () => {
+  it('names the locality and the city', () => {
+    expect(placeName('Vidyanagar', 'Hubballi')).toBe('Vidyanagar, Hubballi');
+  });
+
+  // India Post names many areas after their town: "Dharwad Vidyagiri".
+  it('does not say the city twice when the locality already starts with it', () => {
+    expect(placeName('Dharwad Vidyagiri', 'Dharwad')).toBe('Dharwad Vidyagiri');
+    expect(placeName('dharwad', 'Dharwad')).toBe('dharwad');
+  });
+
+  it('keeps a locality that merely begins with the same letters', () => {
+    expect(placeName('Dharwadkar Colony', 'Dharwad')).toBe('Dharwadkar Colony, Dharwad');
+  });
+});
+
+describe('ratePerSqft', () => {
+  it('prices a flat by its built-up area', () => {
+    expect(ratePerSqft({ ...BASE, salePricePaise: 60_00_000_00, builtUpAreaSqft: 1200 })).toBe(5000);
+  });
+
+  it('prices a plot by its plot area', () => {
+    expect(ratePerSqft({ ...BASE, propertyType: 'plot', salePricePaise: 1_00_00_000_00, plotAreaSqft: 2000 })).toBe(5000);
+  });
+
+  it('gives no rate for a rental, or without a price and an area', () => {
+    expect(ratePerSqft({ ...BASE, purpose: 'rent', monthlyRentPaise: 15_000_00, builtUpAreaSqft: 900 })).toBeNull();
+    expect(ratePerSqft({ ...BASE, builtUpAreaSqft: 900 })).toBeNull();
   });
 });

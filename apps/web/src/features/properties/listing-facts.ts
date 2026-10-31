@@ -77,3 +77,11 @@ export function listingFacts(listing: PublicListing): ListingFact[] {
     .filter((candidate): candidate is [string, string] => candidate[1] !== null)
     .map(([label, value]) => ({ label, value }));
 }
+
+
+/** Sale price per square foot, in rupees: plots by plot area, buildings by built-up. */
+export function ratePerSqft(listing: PublicListing): number | null {
+  if (listing.purpose !== 'sale' || !listing.salePricePaise) return null;
+  const area = LAND_TYPES.has(listing.propertyType) ? listing.plotAreaSqft : listing.builtUpAreaSqft;
+  return area ? Math.round(listing.salePricePaise / 100 / area) : null;
+}

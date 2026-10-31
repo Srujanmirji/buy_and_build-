@@ -4,6 +4,8 @@ import { availabilityLabel, estimateEmi } from '../../../shared/lib/emi';
 import { formatArea, formatINR, formatPropertyPrice } from '@buybuild/utils/formatters';
 import { PropertyIcon } from './PropertyIcon';
 import { ShortlistButton } from '../../../shared/components/ShortlistButton';
+import { ratePerSqft } from '../listing-facts';
+import { placeName } from '../../../shared/lib/place-name';
 
 /**
  * One listing on the marketplace, from the server.
@@ -26,10 +28,7 @@ export function PropertyCard({ listing }: PropertyCardProps) {
   const href = `/properties/${listing.listingCode}`;
   const isSale = listing.purpose === 'sale';
   const pricePaise = isSale ? listing.salePricePaise : listing.monthlyRentPaise;
-  const perSqft =
-    isSale && listing.builtUpAreaSqft && pricePaise
-      ? Math.round(pricePaise / 100 / listing.builtUpAreaSqft)
-      : null;
+  const perSqft = ratePerSqft(listing);
   const emi = isSale ? estimateEmi(pricePaise, listing.propertyType) : null;
   const available = isSale ? null : availabilityLabel(listing.availableFrom);
   const furnishing = listing.furnishing ? FURNISHING_LABEL[listing.furnishing] : undefined;
@@ -70,7 +69,7 @@ export function PropertyCard({ listing }: PropertyCardProps) {
         </h3>
         <p>
           <PropertyIcon name="pin" />
-          {listing.localityPublic}, {listing.city}
+          {placeName(listing.localityPublic, listing.city)}
         </p>
         <div className="property-card-specs">
           {/* A tenant weighs rooms and furnishing; area would invite rent per square foot. */}

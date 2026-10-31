@@ -5,6 +5,7 @@ import { Card } from '@buybuild/ui/Card';
 import { formatINR } from '@buybuild/utils/formatters';
 import { fetchMyListings } from '../../../shared/api/listings.api';
 import { ListingEditor } from '../../../shared/components/ListingEditor';
+import { placeName } from '../../../shared/lib/place-name';
 
 const STATUS: Record<string, { label: string; style: string }> = {
   published: { label: 'Live', style: 'bg-emerald-100 text-emerald-800' },
@@ -112,7 +113,7 @@ export function YourListings() {
                     )}
                   </p>
                   <p className="text-xs text-on-surface-variant">
-                    {listing.localityPublic}, {listing.city} ·{' '}
+                    {placeName(listing.localityPublic, listing.city)} ·{' '}
                     {price ? `${formatINR(price)}${listing.purpose === 'rent' ? ' a month' : ''}` : 'No price given'}{' '}
                     · posted {new Date(listing.createdAt).toLocaleDateString('en-IN')}
                   </p>
