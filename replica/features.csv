@@ -1,0 +1,43 @@
+feature,area,priority,class,evidence,original,clone,notes
+Dedicated properties navbar with mega menus,nav,must,MUST,observed,yes,no,Reference image labels: Buy / Rent / New Projects / Commercial / Plots-Land / For Buyers / For Owners / For Agents-Builders / Insights
+Compact sticky header on scroll,nav,must,MUST,assumed,yes,no,Spec item
+Hero with headline and one CTA,landing,must,MUST,observed,yes,yes,Exists; featured-project card in reference is fabricated content - replaced by nothing
+Floating search with tabs Buy/Rent/New Launch/Commercial/Plots/Projects,landing,must,MUST,observed,yes,no,New Launch = under-construction homes for sale; Projects = honest unavailable page
+Quick filter pills,landing,must,MUST,observed,yes,yes,Exists
+Recommended properties 4 per row + guest panel,landing,must,MUST,observed,yes,yes,Exists; only real listings
+Popular cities strip,landing,must,MUST,observed,yes,yes,Exists with credited Wikimedia photos
+App promo without store badges,landing,should,SHOULD,observed,yes,yes,Exists; no fake badges
+Localities in city,landing,should,SHOULD,observed,yes,yes,Exists; counts only when real
+Explore by budget / possession,landing,should,SHOULD,observed,yes,yes,Exists
+Insights and articles,landing,should,EXTERNAL DATA,observed,yes,yes,No articles exist - honest unavailable state kept
+Sell your property CTA,landing,must,MUST,observed,yes,yes,Exists
+Property footer,landing,must,MUST,observed,yes,yes,Exists
+Search results page,results,must,MUST,observed,yes,no,New route /properties/search
+Breadcrumbs,results,must,MUST,observed,yes,no,
+Filter sidebar (budget/type/BHK/furnishing/possession/posted by/verified/parking),results,must,MUST,observed,yes,no,Server-side via existing API params
+Mobile filter drawer,results,must,MUST,assumed,yes,no,Native dialog
+Grid / list toggle,results,should,SHOULD,assumed,yes,no,URL view=list
+Sort (newest/price),results,must,MUST,observed,yes,yes,Area sort needs API - deferred
+Pagination,results,must,NEW BACKEND,observed,yes,no,Add offset to /v1/listings/search
+Four list states,results,must,MUST,assumed,yes,no,AGENTS.md rule
+Localities / zones filter,results,could,OPTIONAL,observed,yes,no,Free-text q covers up to 3 localities today
+Amenities filter,results,could,NEW BACKEND,observed,yes,no,API has no amenity filter
+Detail gallery + full-screen viewer,detail,must,MUST,observed,yes,no,Gallery exists; viewer new
+Detail specs,detail,must,MUST,observed,yes,yes,Exists
+Detail map,detail,should,EXTERNAL DATA,observed,yes,no,No coordinates; link to locality on a map instead
+Seller panel with gated contact,detail,must,MUST,observed,yes,yes,Exists via POST /leads/reveal
+Share,detail,must,MUST,observed,yes,yes,Exists
+Compare,detail,should,SHOULD,observed,yes,no,Up to 3 listings in browser storage
+Similar properties,detail,must,MUST,observed,yes,yes,Exists
+Recently viewed,supporting,should,SHOULD,assumed,yes,no,Browser storage per viewer
+Saved searches,supporting,should,SHOULD,assumed,yes,no,Browser storage now; server table later
+Projects and builders directory,supporting,should,NEW BACKEND,observed,yes,no,No data model - honest page
+EMI calculator,tools,should,SHOULD,observed,yes,no,
+Affordability calculator,tools,should,SHOULD,observed,yes,no,
+Price per sq ft calculator,tools,could,OPTIONAL,assumed,yes,no,
+Map / nearby places,tools,could,EXTERNAL DATA,observed,yes,no,Needs geodata provider
+Valuation report,supporting,skip,OUT OF SCOPE,observed,yes,no,Needs transaction data
+Price trends / transactions,supporting,skip,EXTERNAL DATA,observed,yes,no,No data; never invent
+RERA badges,detail,skip,EXTERNAL DATA,observed,yes,no,No RERA data stored
+Ratings and reviews,detail,skip,OUT OF SCOPE,observed,yes,no,
+Direct phone reveal without gate,detail,skip,OUT OF SCOPE,observed,yes,no,Violates contact gating
