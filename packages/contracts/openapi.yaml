@@ -947,6 +947,18 @@ paths:
         - name: maxPricePaise
           in: query
           schema: { type: integer, minimum: 0 }
+        - name: tenant
+          in: query
+          description: Listings open to this kind of tenant, including those open to anyone.
+          schema: { type: string, enum: [family, bachelor_men, bachelor_women, company] }
+        - name: pets
+          in: query
+          description: Only listings that allow pets.
+          schema: { type: string, enum: ['true'] }
+        - name: nonVeg
+          in: query
+          description: Only listings where non-veg cooking is allowed.
+          schema: { type: string, enum: ['true'] }
         - name: bedrooms
           in: query
           description: >-
@@ -4122,6 +4134,19 @@ components:
         securityDepositPaise: { type: integer, minimum: 0 }
         isPriceNegotiable: { type: boolean }
         availableFrom: { type: string, format: date }
+        preferredTenants:
+          type: array
+          maxItems: 4
+          uniqueItems: true
+          description: Who the owner will let to. Empty or absent means anyone.
+          items: { type: string, enum: [family, bachelor_men, bachelor_women, company] }
+        nonVegAllowed: { type: boolean, description: A house rule the owner sets, not a label on tenants. }
+        petsAllowed: { type: boolean }
+        isMaintenanceIncluded: { type: boolean, description: True when the rent already covers maintenance. }
+        waterSupply: { type: string, enum: [corporation, borewell, both] }
+        hasGatedSecurity: { type: boolean }
+        lockInMonths: { type: integer, minimum: 0, maximum: 60 }
+        noticeMonths: { type: integer, minimum: 0, maximum: 12 }
         possessionStatus:
           type: string
           enum: [ready, under_construction]
@@ -4243,6 +4268,19 @@ components:
         securityDepositPaise: { type: integer, minimum: 0 }
         isPriceNegotiable: { type: boolean }
         availableFrom: { type: string, format: date }
+        preferredTenants:
+          type: array
+          maxItems: 4
+          uniqueItems: true
+          description: Who the owner will let to. Empty or absent means anyone.
+          items: { type: string, enum: [family, bachelor_men, bachelor_women, company] }
+        nonVegAllowed: { type: boolean, description: A house rule the owner sets, not a label on tenants. }
+        petsAllowed: { type: boolean }
+        isMaintenanceIncluded: { type: boolean, description: True when the rent already covers maintenance. }
+        waterSupply: { type: string, enum: [corporation, borewell, both] }
+        hasGatedSecurity: { type: boolean }
+        lockInMonths: { type: integer, minimum: 0, maximum: 60 }
+        noticeMonths: { type: integer, minimum: 0, maximum: 12 }
         possessionStatus:
           type: string
           enum: [ready, under_construction]
@@ -4512,6 +4550,16 @@ components:
         securityDepositPaise: { type: integer, nullable: true }
         isPriceNegotiable: { type: boolean }
         availableFrom: { type: string, format: date, nullable: true }
+        preferredTenants:
+          type: array
+          items: { type: string, enum: [family, bachelor_men, bachelor_women, company] }
+        nonVegAllowed: { type: boolean, nullable: true }
+        petsAllowed: { type: boolean, nullable: true }
+        isMaintenanceIncluded: { type: boolean, nullable: true }
+        waterSupply: { type: string, nullable: true, enum: [corporation, borewell, both, null] }
+        hasGatedSecurity: { type: boolean, nullable: true }
+        lockInMonths: { type: integer, nullable: true }
+        noticeMonths: { type: integer, nullable: true }
         possessionStatus:
           type: string
           nullable: true

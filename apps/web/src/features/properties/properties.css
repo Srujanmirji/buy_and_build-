@@ -2056,6 +2056,13 @@
 .property-post-card h1:focus {
   outline: none;
 }
+.property-post-subhead {
+  margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--property-border);
+  font-size: var(--property-text-lg);
+  font-weight: 700;
+}
 .property-post-step-count {
   font-size: var(--property-text-xs);
   font-weight: 500;

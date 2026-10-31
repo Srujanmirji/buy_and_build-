@@ -109,6 +109,19 @@ export const listings = estateSchema.table(
     isPriceNegotiable: boolean('is_price_negotiable').notNull().default(false),
     availableFrom: date('available_from'),
     /**
+     * House rules for a rental, as the owner sets them. Each is null until the
+     * owner answers, so an unanswered question never reads as a "no".
+     * An empty preferred-tenants list means anyone.
+     */
+    preferredTenants: text('preferred_tenants').array().notNull().default(sql`'{}'::text[]`),
+    nonVegAllowed: boolean('non_veg_allowed'),
+    petsAllowed: boolean('pets_allowed'),
+    isMaintenanceIncluded: boolean('is_maintenance_included'),
+    waterSupply: text('water_supply'),
+    hasGatedSecurity: boolean('has_gated_security'),
+    lockInMonths: smallint('lock_in_months'),
+    noticeMonths: smallint('notice_months'),
+    /**
      * Ready to move in, or still being built. Null when the poster did not
      * say — a rental or a plot rarely needs it, and a guess would be a lie.
      */
@@ -127,6 +140,13 @@ export const listings = estateSchema.table(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    check(
+      'listings_preferred_tenants_check',
+      sql`${table.preferredTenants} <@ array['family', 'bachelor_men', 'bachelor_women', 'company']::text[]`,
+    ),
+    check('listings_water_supply_check', sql`${table.waterSupply} in ('corporation', 'borewell', 'both')`),
+    check('listings_lock_in_check', sql`${table.lockInMonths} between 0 and 60`),
+    check('listings_notice_check', sql`${table.noticeMonths} between 0 and 12`),
     check('listings_latitude_check', sql`${table.latitude} between -90 and 90`),
     check('listings_longitude_check', sql`${table.longitude} between -180 and 180`),
     check('listings_bedrooms_check', sql`${table.bedrooms} >= 0`),

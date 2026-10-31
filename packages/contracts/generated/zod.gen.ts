@@ -353,6 +353,29 @@ export const zSubmitListingRequest = z.object({
     securityDepositPaise: z.int().gte(0).optional(),
     isPriceNegotiable: z.boolean().optional(),
     availableFrom: z.iso.date().optional(),
+    preferredTenants: z.array(z.enum([
+        'family',
+        'bachelor_men',
+        'bachelor_women',
+        'company'
+    ])).max(4).register(z.globalRegistry, {
+        description: 'Who the owner will let to. Empty or absent means anyone.'
+    }).optional(),
+    nonVegAllowed: z.boolean().register(z.globalRegistry, {
+        description: 'A house rule the owner sets'
+    }).optional(),
+    petsAllowed: z.boolean().optional(),
+    isMaintenanceIncluded: z.boolean().register(z.globalRegistry, {
+        description: 'True when the rent already covers maintenance.'
+    }).optional(),
+    waterSupply: z.enum([
+        'corporation',
+        'borewell',
+        'both'
+    ]).optional(),
+    hasGatedSecurity: z.boolean().optional(),
+    lockInMonths: z.int().gte(0).lte(60).optional(),
+    noticeMonths: z.int().gte(0).lte(12).optional(),
     possessionStatus: z.enum(['ready', 'under_construction']).optional()
 });
 
@@ -438,6 +461,29 @@ export const zUpdateListingRequest = z.object({
     securityDepositPaise: z.int().gte(0).optional(),
     isPriceNegotiable: z.boolean().optional(),
     availableFrom: z.iso.date().optional(),
+    preferredTenants: z.array(z.enum([
+        'family',
+        'bachelor_men',
+        'bachelor_women',
+        'company'
+    ])).max(4).register(z.globalRegistry, {
+        description: 'Who the owner will let to. Empty or absent means anyone.'
+    }).optional(),
+    nonVegAllowed: z.boolean().register(z.globalRegistry, {
+        description: 'A house rule the owner sets'
+    }).optional(),
+    petsAllowed: z.boolean().optional(),
+    isMaintenanceIncluded: z.boolean().register(z.globalRegistry, {
+        description: 'True when the rent already covers maintenance.'
+    }).optional(),
+    waterSupply: z.enum([
+        'corporation',
+        'borewell',
+        'both'
+    ]).optional(),
+    hasGatedSecurity: z.boolean().optional(),
+    lockInMonths: z.int().gte(0).lte(60).optional(),
+    noticeMonths: z.int().gte(0).lte(12).optional(),
     possessionStatus: z.enum(['ready', 'under_construction']).optional()
 }).register(z.globalRegistry, {
     description: 'Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.'
@@ -583,6 +629,23 @@ export const zPublicListing = z.object({
     securityDepositPaise: z.int().nullish(),
     isPriceNegotiable: z.boolean().optional(),
     availableFrom: z.iso.date().nullish(),
+    preferredTenants: z.array(z.enum([
+        'family',
+        'bachelor_men',
+        'bachelor_women',
+        'company'
+    ])).optional(),
+    nonVegAllowed: z.boolean().nullish(),
+    petsAllowed: z.boolean().nullish(),
+    isMaintenanceIncluded: z.boolean().nullish(),
+    waterSupply: z.enum([
+        'corporation',
+        'borewell',
+        'both'
+    ]).nullish(),
+    hasGatedSecurity: z.boolean().nullish(),
+    lockInMonths: z.int().nullish(),
+    noticeMonths: z.int().nullish(),
     possessionStatus: z.enum(['ready', 'under_construction']).nullish(),
     listedBy: z.enum([
         'owner',
@@ -1822,6 +1885,20 @@ export const zSearchListingsQuery = z.object({
         description: 'Matched against the sale price or the monthly rent, whichever the listing has.'
     }).optional(),
     maxPricePaise: z.int().gte(0).optional(),
+    tenant: z.enum([
+        'family',
+        'bachelor_men',
+        'bachelor_women',
+        'company'
+    ]).register(z.globalRegistry, {
+        description: 'Listings open to this kind of tenant, including those open to anyone.'
+    }).optional(),
+    pets: z.enum(['true']).register(z.globalRegistry, {
+        description: 'Only listings that allow pets.'
+    }).optional(),
+    nonVeg: z.enum(['true']).register(z.globalRegistry, {
+        description: 'Only listings where non-veg cooking is allowed.'
+    }).optional(),
     bedrooms: z.string().regex(/^[0-4](,[0-4])*$/).register(z.globalRegistry, {
         description: 'Comma-separated bedroom counts, e.g. `2,3`. `0` is a 1 RK, `4` means four or more. A listing without a bedroom count matches none of them.'
     }).optional(),

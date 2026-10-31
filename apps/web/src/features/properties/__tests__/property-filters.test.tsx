@@ -5,6 +5,7 @@ import { MemoryRouter, useLocation } from 'react-router';
 import { PropertiesPage } from '../routes/PropertiesPage';
 import {
   apiFilters,
+  filterStateFromParams,
   toggleBhk,
   type PropertyFilterState,
 } from '../property-filters';
@@ -23,6 +24,9 @@ const NONE: PropertyFilterState = {
   ownerOnly: false,
   verifiedOnly: false,
   available: '',
+  tenant: '',
+  petsOnly: false,
+  nonVegOnly: false,
 };
 // A Thursday, mid-month — far from any month or year boundary.
 const TODAY = new Date(2026, 9, 15);
@@ -107,6 +111,31 @@ async function renderPage(entry = '/properties') {
 
 const lastSearch = (mock: Awaited<ReturnType<typeof renderPage>>) =>
   mock.mock.calls[mock.mock.calls.length - 1]?.[0];
+
+describe('house-rule filters', () => {
+  test('reach the API on the rent tab', () => {
+    expect(apiFilters({ ...NONE, tenant: 'bachelor_women', petsOnly: true, nonVegOnly: true }, 'rent', TODAY)).toMatchObject({
+      tenant: 'bachelor_women',
+      pets: 'true',
+      nonVeg: 'true',
+    });
+  });
+
+  test('are ignored anywhere but rent, so a shared link cannot empty Buy', () => {
+    const filters = apiFilters({ ...NONE, tenant: 'family', petsOnly: true }, 'buy', TODAY);
+    expect(filters.tenant).toBeUndefined();
+    expect(filters.pets).toBeUndefined();
+  });
+
+  test('are read from the URL, and an unknown tenant kind is dropped', () => {
+    expect(filterStateFromParams(new URLSearchParams('tenant=family&pets=1&nonveg=1'))).toMatchObject({
+      tenant: 'family',
+      petsOnly: true,
+      nonVegOnly: true,
+    });
+    expect(filterStateFromParams(new URLSearchParams('tenant=anyone-else')).tenant).toBe('');
+  });
+});
 
 describe('the filter bar on the page', () => {
   beforeEach(() => vi.clearAllMocks());

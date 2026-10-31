@@ -24,6 +24,19 @@ const POSSESSION: Record<NonNullable<PublicListing['possessionStatus']>, string>
   under_construction: 'Under construction',
 };
 
+const WATER: Record<NonNullable<PublicListing['waterSupply']>, string> = {
+  corporation: 'Corporation',
+  borewell: 'Borewell',
+  both: 'Corporation and borewell',
+};
+
+const TENANTS: Record<string, string> = {
+  family: 'Family',
+  bachelor_men: 'Bachelors (men)',
+  bachelor_women: 'Bachelors (women)',
+  company: 'Company lease',
+};
+
 /** Land is measured by its plot; anything built on it, by the building. */
 export const LAND_TYPES: ReadonlySet<PublicListing['propertyType']> = new Set(['plot', 'agricultural']);
 
@@ -71,6 +84,8 @@ export function listingFacts(listing: PublicListing): ListingFact[] {
     ['Furnishing', listing.furnishing ? FURNISHING[listing.furnishing] : null],
     ['Parking', listing.parking ? (PARKING[listing.parking] ?? humanise(listing.parking)) : null],
     ['Possession', listing.possessionStatus ? POSSESSION[listing.possessionStatus] : null],
+    ['Water supply', listing.waterSupply ? WATER[listing.waterSupply] : null],
+    ['Gated security', listing.hasGatedSecurity == null ? null : listing.hasGatedSecurity ? 'Yes' : 'No'],
   ];
 
   return candidates
@@ -84,4 +99,30 @@ export function ratePerSqft(listing: PublicListing): number | null {
   if (listing.purpose !== 'sale' || !listing.salePricePaise) return null;
   const area = LAND_TYPES.has(listing.propertyType) ? listing.plotAreaSqft : listing.builtUpAreaSqft;
   return area ? Math.round(listing.salePricePaise / 100 / area) : null;
+}
+
+const months = (n: number) => (n === 1 ? '1 month' : `${n} months`);
+const allowed = (answer: boolean | null | undefined) => (answer == null ? null : answer ? 'Allowed' : 'Not allowed');
+
+/**
+ * A rental's house rules, as the owner set them: rules for the home, not
+ * labels on tenants. Only answered questions are shown; a sale has none.
+ */
+export function houseRules(listing: PublicListing): ListingFact[] {
+  if (listing.purpose !== 'rent') return [];
+  const tenants = listing.preferredTenants ?? [];
+  const candidates: Array<[string, string | null]> = [
+    ['Who can rent', tenants.length ? tenants.map((kind) => TENANTS[kind] ?? humanise(kind)).join(', ') : null],
+    ['Non-veg cooking', allowed(listing.nonVegAllowed)],
+    ['Pets', allowed(listing.petsAllowed)],
+    [
+      'Maintenance',
+      listing.isMaintenanceIncluded == null ? null : listing.isMaintenanceIncluded ? 'Included in rent' : 'Extra',
+    ],
+    ['Lock-in', listing.lockInMonths == null ? null : listing.lockInMonths === 0 ? 'None' : months(listing.lockInMonths)],
+    ['Notice period', listing.noticeMonths == null ? null : months(listing.noticeMonths)],
+  ];
+  return candidates
+    .filter((candidate): candidate is [string, string] => candidate[1] !== null)
+    .map(([label, value]) => ({ label, value }));
 }

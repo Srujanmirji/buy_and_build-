@@ -16,7 +16,7 @@ import type {
 import type { AuditRepository } from '../../admin/audit.repository.js';
 import type { ReferralService } from '../../referral/referral.service.js';
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
-import type { EstateRepository } from './listings.repository.js';
+import type { EstateRepository, TenantKind } from './listings.repository.js';
 
 type Repository = Pick<
   EstateRepository,
@@ -110,6 +110,14 @@ export function toPublicListing(row: PublicRow): PublicListing {
       row.securityDepositPaise === null ? null : Number(row.securityDepositPaise),
     isPriceNegotiable: row.isPriceNegotiable,
     availableFrom: row.availableFrom,
+    preferredTenants: row.preferredTenants as TenantKind[],
+    nonVegAllowed: row.nonVegAllowed,
+    petsAllowed: row.petsAllowed,
+    isMaintenanceIncluded: row.isMaintenanceIncluded,
+    waterSupply: row.waterSupply as PublicListing['waterSupply'],
+    hasGatedSecurity: row.hasGatedSecurity,
+    lockInMonths: row.lockInMonths,
+    noticeMonths: row.noticeMonths,
     possessionStatus: row.possessionStatus as PublicListing['possessionStatus'],
     listedBy: LISTED_BY[row.relationship],
     isVerified: row.isVerified,

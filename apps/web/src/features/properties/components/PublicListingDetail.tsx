@@ -6,7 +6,7 @@ import { ListingGallery } from './ListingGallery';
 import { ListingPriceCard } from './ListingPriceCard';
 import { PropertyCard } from './PropertyCard';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
-import { LAND_TYPES, humanise, listingFacts } from '../listing-facts';
+import { LAND_TYPES, houseRules, humanise, listingFacts } from '../listing-facts';
 import { placeName } from '../../../shared/lib/place-name';
 
 /**
@@ -35,6 +35,7 @@ export function PublicListingDetail({ listing, similar = [] }: PublicListingDeta
   // Land is measured by its plot; a building by its built-up area.
   const areaSqft = isLand ? listing.plotAreaSqft : listing.builtUpAreaSqft;
   const facts = listingFacts(listing);
+  const rules = houseRules(listing);
   const amenities = listing.amenities ?? [];
   // The single-listing read sends every photo; fall back to the cover alone.
   const photos =
@@ -142,6 +143,25 @@ export function PublicListingDetail({ listing, similar = [] }: PublicListingDeta
                     >
                       <dt className="text-sm text-on-surface-variant">{fact.label}</dt>
                       <dd className="text-sm font-bold text-on-surface text-right">{fact.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
+
+            {rules.length > 0 && (
+              <section aria-labelledby="listing-rules">
+                <h2 id="listing-rules" className="font-heading font-black text-lg text-on-surface">
+                  House rules
+                </h2>
+                <dl className="mt-3 grid sm:grid-cols-2 sm:gap-x-8">
+                  {rules.map((rule) => (
+                    <div
+                      key={rule.label}
+                      className="flex items-baseline justify-between gap-4 py-2.5 border-b border-outline-variant"
+                    >
+                      <dt className="text-sm text-on-surface-variant">{rule.label}</dt>
+                      <dd className="text-sm font-bold text-on-surface text-right">{rule.value}</dd>
                     </div>
                   ))}
                 </dl>

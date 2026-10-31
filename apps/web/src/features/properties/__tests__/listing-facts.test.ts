@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { floorLabel, humanise, listingFacts, ratePerSqft } from '../listing-facts';
+import { floorLabel, houseRules, humanise, listingFacts, ratePerSqft } from '../listing-facts';
 import { placeName } from '../../../shared/lib/place-name';
 
 const BASE: PublicListing = {
@@ -129,5 +129,46 @@ describe('ratePerSqft', () => {
   it('gives no rate for a rental, or without a price and an area', () => {
     expect(ratePerSqft({ ...BASE, purpose: 'rent', monthlyRentPaise: 15_000_00, builtUpAreaSqft: 900 })).toBeNull();
     expect(ratePerSqft({ ...BASE, builtUpAreaSqft: 900 })).toBeNull();
+  });
+});
+
+describe('houseRules', () => {
+  const RENTAL: PublicListing = { ...BASE, purpose: 'rent', monthlyRentPaise: 15_000_00, salePricePaise: null };
+
+  it('says nothing the owner did not answer', () => {
+    expect(houseRules(RENTAL)).toEqual([]);
+  });
+
+  it('puts the owner’s answers in words', () => {
+    expect(
+      houseRules({
+        ...RENTAL,
+        preferredTenants: ['family', 'company'],
+        nonVegAllowed: false,
+        petsAllowed: true,
+        isMaintenanceIncluded: true,
+        lockInMonths: 11,
+        noticeMonths: 1,
+      }),
+    ).toEqual([
+      { label: 'Who can rent', value: 'Family, Company lease' },
+      { label: 'Non-veg cooking', value: 'Not allowed' },
+      { label: 'Pets', value: 'Allowed' },
+      { label: 'Maintenance', value: 'Included in rent' },
+      { label: 'Lock-in', value: '11 months' },
+      { label: 'Notice period', value: '1 month' },
+    ]);
+  });
+
+  it('has no house rules for a sale', () => {
+    expect(houseRules({ ...BASE, petsAllowed: true })).toEqual([]);
+  });
+});
+
+describe('water and security in the details', () => {
+  it('lists them with the other facts', () => {
+    const facts = listingFacts({ ...BASE, waterSupply: 'both', hasGatedSecurity: true });
+    expect(facts).toContainEqual({ label: 'Water supply', value: 'Corporation and borewell' });
+    expect(facts).toContainEqual({ label: 'Gated security', value: 'Yes' });
   });
 });

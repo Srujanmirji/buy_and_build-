@@ -14,6 +14,9 @@ export interface ListingFilters {
   parking?: string;
   possession?: string;
   verified?: string;
+  tenant?: string;
+  pets?: string;
+  nonVeg?: string;
   limit?: number;
   maxPricePaise?: number;
   minPricePaise?: number;

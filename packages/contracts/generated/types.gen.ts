@@ -288,6 +288,23 @@ export type SubmitListingRequest = {
     securityDepositPaise?: number;
     isPriceNegotiable?: boolean;
     availableFrom?: string;
+    /**
+     * Who the owner will let to. Empty or absent means anyone.
+     */
+    preferredTenants?: Array<'family' | 'bachelor_men' | 'bachelor_women' | 'company'>;
+    /**
+     * A house rule the owner sets
+     */
+    nonVegAllowed?: boolean;
+    petsAllowed?: boolean;
+    /**
+     * True when the rent already covers maintenance.
+     */
+    isMaintenanceIncluded?: boolean;
+    waterSupply?: 'corporation' | 'borewell' | 'both';
+    hasGatedSecurity?: boolean;
+    lockInMonths?: number;
+    noticeMonths?: number;
     possessionStatus?: 'ready' | 'under_construction';
 };
 
@@ -349,6 +366,23 @@ export type UpdateListingRequest = {
     securityDepositPaise?: number;
     isPriceNegotiable?: boolean;
     availableFrom?: string;
+    /**
+     * Who the owner will let to. Empty or absent means anyone.
+     */
+    preferredTenants?: Array<'family' | 'bachelor_men' | 'bachelor_women' | 'company'>;
+    /**
+     * A house rule the owner sets
+     */
+    nonVegAllowed?: boolean;
+    petsAllowed?: boolean;
+    /**
+     * True when the rent already covers maintenance.
+     */
+    isMaintenanceIncluded?: boolean;
+    waterSupply?: 'corporation' | 'borewell' | 'both';
+    hasGatedSecurity?: boolean;
+    lockInMonths?: number;
+    noticeMonths?: number;
     possessionStatus?: 'ready' | 'under_construction';
 };
 
@@ -506,6 +540,14 @@ export type PublicListing = {
     securityDepositPaise?: number | null;
     isPriceNegotiable?: boolean;
     availableFrom?: string | null;
+    preferredTenants?: Array<'family' | 'bachelor_men' | 'bachelor_women' | 'company'>;
+    nonVegAllowed?: boolean | null;
+    petsAllowed?: boolean | null;
+    isMaintenanceIncluded?: boolean | null;
+    waterSupply?: 'corporation' | 'borewell' | 'both' | null;
+    hasGatedSecurity?: boolean | null;
+    lockInMonths?: number | null;
+    noticeMonths?: number | null;
     possessionStatus?: 'ready' | 'under_construction' | null;
     /**
      * Who posted it, in a buyer's words. Never who they are.
@@ -2449,6 +2491,18 @@ export type SearchListingsData = {
          */
         minPricePaise?: number;
         maxPricePaise?: number;
+        /**
+         * Listings open to this kind of tenant, including those open to anyone.
+         */
+        tenant?: 'family' | 'bachelor_men' | 'bachelor_women' | 'company';
+        /**
+         * Only listings that allow pets.
+         */
+        pets?: 'true';
+        /**
+         * Only listings where non-veg cooking is allowed.
+         */
+        nonVeg?: 'true';
         /**
          * Comma-separated bedroom counts, e.g. `2,3`. `0` is a 1 RK, `4` means four or more. A listing without a bedroom count matches none of them.
          */

@@ -13,6 +13,9 @@ const MAX_SIMILAR = 6;
 /** What a buyer may still see of a listing they saved: live, or since sold. */
 const SHORTLIST_VISIBLE_STATUSES = ['published', 'unavailable'] as const;
 
+/** Who a rental is open to; an empty list on a listing means anyone. */
+export type TenantKind = 'family' | 'bachelor_men' | 'bachelor_women' | 'company';
+
 type Furnishing = NonNullable<(typeof listings.furnishing.enumValues)[number]>;
 export type PossessionStatus = 'ready' | 'under_construction';
 
@@ -31,6 +34,10 @@ export interface ListingSearch {
   parking?: 'two_wheeler' | 'four_wheeler';
   possession?: PossessionStatus;
   verified?: boolean;
+  /** Open to this kind of tenant; a listing open to anyone matches every kind. */
+  tenant?: TenantKind;
+  pets?: boolean;
+  nonVeg?: boolean;
   limit?: number;
   /** Integer paise, matched against whichever price the listing carries. */
   maxPricePaise?: number;
@@ -47,6 +54,14 @@ export interface ListingSearch {
 export interface ListingDetails {
   amenities?: string[];
   availableFrom?: string;
+  preferredTenants?: TenantKind[];
+  nonVegAllowed?: boolean;
+  petsAllowed?: boolean;
+  isMaintenanceIncluded?: boolean;
+  waterSupply?: 'corporation' | 'borewell' | 'both';
+  hasGatedSecurity?: boolean;
+  lockInMonths?: number;
+  noticeMonths?: number;
   balconies?: number;
   bathrooms?: number;
   bedrooms?: number;
@@ -133,6 +148,14 @@ export const SELECT_PUBLIC = {
   securityDepositPaise: listings.securityDepositPaise,
   isPriceNegotiable: listings.isPriceNegotiable,
   availableFrom: listings.availableFrom,
+  preferredTenants: listings.preferredTenants,
+  nonVegAllowed: listings.nonVegAllowed,
+  petsAllowed: listings.petsAllowed,
+  isMaintenanceIncluded: listings.isMaintenanceIncluded,
+  waterSupply: listings.waterSupply,
+  hasGatedSecurity: listings.hasGatedSecurity,
+  lockInMonths: listings.lockInMonths,
+  noticeMonths: listings.noticeMonths,
   possessionStatus: listings.possessionStatus,
   // Owner, agent or builder — read as a category, never as who posted it.
   relationship: listings.relationship,
@@ -223,6 +246,14 @@ export class EstateRepository {
         amenities: input.amenities,
         isPriceNegotiable: input.isPriceNegotiable,
         availableFrom: input.availableFrom,
+        preferredTenants: input.preferredTenants,
+        nonVegAllowed: input.nonVegAllowed,
+        petsAllowed: input.petsAllowed,
+        isMaintenanceIncluded: input.isMaintenanceIncluded,
+        waterSupply: input.waterSupply,
+        hasGatedSecurity: input.hasGatedSecurity,
+        lockInMonths: input.lockInMonths,
+        noticeMonths: input.noticeMonths,
         possessionStatus: input.possessionStatus,
       })
       .returning(SELECT_LISTING);
@@ -278,6 +309,11 @@ export class EstateRepository {
       filters.parking ? inArray(listings.parking, [filters.parking, 'both']) : undefined,
       filters.listedBy === 'owner' ? eq(listings.relationship, 'owner') : undefined,
       filters.verified ? eq(listings.isVerified, true) : undefined,
+      filters.tenant
+        ? sql`(cardinality(${listings.preferredTenants}) = 0 or ${filters.tenant} = any(${listings.preferredTenants}))`
+        : undefined,
+      filters.pets ? eq(listings.petsAllowed, true) : undefined,
+      filters.nonVeg ? eq(listings.nonVegAllowed, true) : undefined,
       // No date given means the poster did not restrict it — treated as
       // available rather than hidden from every "available now" search.
       filters.availableBy
@@ -665,6 +701,14 @@ export class EstateRepository {
         amenities: patch.amenities,
         isPriceNegotiable: patch.isPriceNegotiable,
         availableFrom: patch.availableFrom,
+        preferredTenants: patch.preferredTenants,
+        nonVegAllowed: patch.nonVegAllowed,
+        petsAllowed: patch.petsAllowed,
+        isMaintenanceIncluded: patch.isMaintenanceIncluded,
+        waterSupply: patch.waterSupply,
+        hasGatedSecurity: patch.hasGatedSecurity,
+        lockInMonths: patch.lockInMonths,
+        noticeMonths: patch.noticeMonths,
         possessionStatus: patch.possessionStatus,
         reviewedAt: null,
         updatedAt: new Date(),

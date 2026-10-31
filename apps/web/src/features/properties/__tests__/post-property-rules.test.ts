@@ -1,0 +1,87 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { toListingRequest } from '../../../shared/lib/listing-request';
+import { EMPTY_DRAFT, loadDraft, toFields, type OwnerListingDraft } from '../post-property';
+
+/** The extra details and house rules, from the form to what the API receives. */
+const RENTAL: OwnerListingDraft = {
+  ...EMPTY_DRAFT,
+  purpose: 'rent',
+  category: 'residential',
+  propertyType: 'apartment',
+  pincode: '580031',
+  city: 'Dharwad',
+  state: 'Karnataka',
+  locality: 'Vidyanagar',
+  price: '15,000',
+  title: '2 BHK in Vidyanagar',
+  isOwner: true,
+};
+
+afterEach(() => localStorage.clear());
+
+describe('the extra details and house rules', () => {
+  it('reach the request as the owner answered them', () => {
+    const request = toListingRequest(
+      toFields({
+        ...RENTAL,
+        carpetArea: '880',
+        floor: 'G',
+        totalFloors: '4',
+        facing: 'north_east',
+        ageYears: '0',
+        balconies: '2',
+        amenities: ['lift', 'power_backup'],
+        tenants: ['family', 'company'],
+        nonVeg: 'no',
+        pets: 'yes',
+        maintenanceIncluded: 'yes',
+        waterSupply: 'borewell',
+        gatedSecurity: 'yes',
+        lockInMonths: '11',
+        noticeMonths: '1',
+      }),
+    );
+
+    expect(request).toMatchObject({
+      carpetAreaSqft: 880,
+      propertyFloor: 0,
+      totalFloors: 4,
+      facing: 'north_east',
+      propertyAgeYears: 0,
+      balconies: 2,
+      amenities: ['lift', 'power_backup'],
+      preferredTenants: ['family', 'company'],
+      nonVegAllowed: false,
+      petsAllowed: true,
+      isMaintenanceIncluded: true,
+      waterSupply: 'borewell',
+      hasGatedSecurity: true,
+      lockInMonths: 11,
+      noticeMonths: 1,
+    });
+  });
+
+  it('sends nothing for a question left unanswered', () => {
+    const request = toListingRequest(toFields(RENTAL));
+
+    expect(request.petsAllowed).toBeUndefined();
+    expect(request.nonVegAllowed).toBeUndefined();
+    expect(request.preferredTenants).toBeUndefined();
+  });
+
+  it('never sends house rules for a sale', () => {
+    const request = toListingRequest(toFields({ ...RENTAL, purpose: 'sale', pets: 'yes', tenants: ['family'] }));
+
+    expect(request.petsAllowed).toBeUndefined();
+    expect(request.preferredTenants).toBeUndefined();
+  });
+
+  it('drops anything a saved draft holds that the form does not offer', () => {
+    localStorage.setItem(
+      'buybuild_owner_listing_draft_v1',
+      JSON.stringify({ ...RENTAL, tenants: ['family', 'nobody'], amenities: ['lift', 'moat'] }),
+    );
+
+    expect(loadDraft()).toMatchObject({ tenants: ['family'], amenities: ['lift'] });
+  });
+});

@@ -32,6 +32,20 @@ export interface ListingFields {
   parking?: string;
   possession?: 'ready' | 'under_construction';
   amenities?: string[];
+  carpetAreaSqft?: number;
+  propertyFloor?: number;
+  totalFloors?: number;
+  facing?: SubmitListingRequest['facing'];
+  propertyAgeYears?: number;
+  balconies?: number;
+  preferredTenants?: SubmitListingRequest['preferredTenants'];
+  nonVegAllowed?: boolean;
+  petsAllowed?: boolean;
+  isMaintenanceIncluded?: boolean;
+  waterSupply?: SubmitListingRequest['waterSupply'];
+  hasGatedSecurity?: boolean;
+  lockInMonths?: number;
+  noticeMonths?: number;
 }
 
 /** A positive whole number, or nothing — 0 and blanks mean "not said". */
@@ -85,5 +99,20 @@ export function toListingRequest(fields: ListingFields): SubmitListingRequest {
     parking: PARKING.find((value) => value === fields.parking),
     possessionStatus: isSale ? fields.possession : undefined,
     amenities: amenities.length ? amenities : undefined,
+    carpetAreaSqft: count(fields.carpetAreaSqft),
+    propertyFloor: fields.propertyFloor,
+    totalFloors: count(fields.totalFloors),
+    facing: fields.facing,
+    propertyAgeYears: fields.propertyAgeYears,
+    balconies: fields.balconies,
+    // House rules only mean anything for a rental.
+    preferredTenants: isSale ? undefined : fields.preferredTenants,
+    nonVegAllowed: isSale ? undefined : fields.nonVegAllowed,
+    petsAllowed: isSale ? undefined : fields.petsAllowed,
+    isMaintenanceIncluded: isSale ? undefined : fields.isMaintenanceIncluded,
+    waterSupply: fields.waterSupply,
+    hasGatedSecurity: fields.hasGatedSecurity,
+    lockInMonths: isSale ? undefined : fields.lockInMonths,
+    noticeMonths: isSale ? undefined : fields.noticeMonths,
   };
 }
