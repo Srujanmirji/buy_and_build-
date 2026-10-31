@@ -1887,18 +1887,16 @@
     flex-direction: column;
     gap: 4px;
   }
+  /* A column of steps: the numbered circle carries the state, not a rail. */
   .property-post-layout > .property-post-steps li {
     flex: none;
-    padding: 10px 0 10px 14px;
+    padding: 8px 10px;
     border-top: 0;
-    border-left: 3px solid var(--property-border);
+    border-radius: var(--property-card-radius);
     font-size: var(--property-text-sm);
   }
   .property-post-layout > .property-post-steps li[aria-current='step'] {
-    border-left-color: var(--property-action);
-  }
-  .property-post-layout > .property-post-steps li[data-done='true'] {
-    border-left-color: var(--property-green);
+    background: var(--property-orange-pale);
   }
   .property-post-side {
     position: sticky;
@@ -1941,7 +1939,14 @@
   display: block;
   height: 100%;
   background: var(--property-green);
-  transition: width 200ms ease-out;
+  /* Filled by scaleX from the left, so the bar animates without relayout. */
+  transform-origin: left;
+  transition: transform 200ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .property-post-strength-track span {
+    transition: none;
+  }
 }
 .property-post-strength ul,
 .property-post-strength p {
@@ -2035,6 +2040,16 @@
   border: 1px solid var(--property-border);
   font-weight: 600;
   flex-shrink: 0;
+}
+.property-post-steps li[aria-current='step'] span {
+  border-color: var(--property-action);
+  background: var(--property-action);
+  color: var(--property-white);
+}
+.property-post-steps li[data-done='true'] span {
+  border-color: var(--property-green);
+  background: var(--property-green);
+  color: var(--property-white);
 }
 /* On a phone only the current step's name fits; the bar still shows all three. */
 @media (max-width: 639px) {
@@ -2348,7 +2363,6 @@
   padding: 32px 16px;
   background: var(--property-white);
   border: 1px solid var(--property-border);
-  border-top: 4px solid var(--property-green);
   border-radius: var(--property-panel-radius);
 }
 .property-post-done h2 {
