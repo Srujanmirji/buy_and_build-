@@ -173,3 +173,14 @@ export function houseRules(listing: PublicListing): ListingFact[] {
     .filter((candidate): candidate is [string, string] => candidate[1] !== null)
     .map(([label, value]) => ({ label, value }));
 }
+
+/** Within this many percent either way, a price reads as "about the median". */
+const ABOUT_MEDIAN_PERCENT = 5;
+
+/** "12% below the median", "about the median", or null when there is nothing to compare. */
+export function versusMedian(value: number | null | undefined, median: number | null | undefined): string | null {
+  if (!value || !median) return null;
+  const percent = Math.round(((value - median) / median) * 100);
+  if (Math.abs(percent) < ABOUT_MEDIAN_PERCENT) return 'about the median';
+  return `${Math.abs(percent)}% ${percent > 0 ? 'above' : 'below'} the median`;
+}

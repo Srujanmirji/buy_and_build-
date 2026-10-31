@@ -1,5 +1,5 @@
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
-import type { PublicListing } from '@buybuild/contracts/types';
+import type { PlaceSummary, PublicListing } from '@buybuild/contracts/types';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { breadcrumbs } from '../../../shared/lib/breadcrumbs';
@@ -7,6 +7,7 @@ import { formatArea, formatPropertyPrice } from '@buybuild/utils/formatters';
 import { loaded } from '../../../shared/api/problem';
 import { fetchPublicListing, fetchSimilarListings } from '../../../shared/api/listings-search.api';
 import { PublicListingDetail } from '../components/PublicListingDetail';
+import { fetchPlace, placeSlug } from '../places.api';
 
 /**
  * The detail page for one listing, rendered on the server.
@@ -25,7 +26,17 @@ import { PublicListingDetail } from '../components/PublicListingDetail';
 interface PropertyDetailLoaderData {
   listing: PublicListing;
   similar: PublicListing[];
+  /** Live figures for the listing's locality; null when it has too few listings for a page. */
+  place: PlaceSummary | null;
   canonicalUrl: string;
+}
+
+/** The locality's own summary, or null: extra, so a failure costs a section, not the page. */
+function localityOf(listing: PublicListing | null): Promise<PlaceSummary | null> {
+  const citySlug = listing ? placeSlug(listing.city) : '';
+  const localitySlug = listing ? placeSlug(listing.localityPublic) : '';
+  if (!citySlug || !localitySlug) return Promise.resolve(null);
+  return fetchPlace(citySlug, localitySlug).catch((): null => null);
 }
 
 export async function loader({
@@ -33,11 +44,14 @@ export async function loader({
   request,
 }: LoaderFunctionArgs): Promise<PropertyDetailLoaderData> {
   const code = params.propertySlug ?? '';
-  const [listing, similar] = await Promise.all([
-    loaded(fetchPublicListing(code)),
+  const listingRead = loaded(fetchPublicListing(code));
+  const [listing, similar, place] = await Promise.all([
+    listingRead,
     // Extra, not essential: if it fails the page loses a row of cards, not
     // the listing. A missing listing 404s below either way.
     fetchSimilarListings(code).catch((): PublicListing[] => []),
+    // Needs the listing's locality, so it follows the listing rather than waiting on similar.
+    listingRead.then(localityOf, (): null => null),
   ]);
 
   /**
@@ -55,6 +69,7 @@ export async function loader({
   return {
     listing,
     similar,
+    place,
     canonicalUrl: `${url.origin}/properties/${listing.listingCode}`,
   };
 }
@@ -114,7 +129,9 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 };
 
 export function PropertyDetailPage({ loaderData }: { loaderData: PropertyDetailLoaderData }) {
-  return <PublicListingDetail listing={loaderData.listing} similar={loaderData.similar} />;
+  return (
+    <PublicListingDetail listing={loaderData.listing} similar={loaderData.similar} locality={loaderData.place} />
+  );
 }
 
 // Route module: the framework renders the default export for this path.

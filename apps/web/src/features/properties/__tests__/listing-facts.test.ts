@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { floorLabel, houseRules, humanise, listingFacts, ratePerSqft } from '../listing-facts';
+import { floorLabel, houseRules, humanise, listingFacts, ratePerSqft, versusMedian } from '../listing-facts';
 import { placeName } from '../../../shared/lib/place-name';
 
 const BASE: PublicListing = {
@@ -176,5 +176,21 @@ describe('water and security in the details', () => {
 describe('no maintenance charge', () => {
   it('reads as None in the house rules', () => {
     expect(houseRules({ ...BASE, purpose: 'rent', maintenancePaise: 0 })).toContainEqual({ label: 'Maintenance', value: 'None' });
+  });
+});
+
+describe('versusMedian', () => {
+  it('says how far a price is from the median, rounded', () => {
+    expect(versusMedian(5_000, 6_000)).toBe('17% below the median');
+    expect(versusMedian(7_200, 6_000)).toBe('20% above the median');
+  });
+
+  it('calls a near miss the median', () => {
+    expect(versusMedian(6_150, 6_000)).toBe('about the median');
+  });
+
+  it('compares nothing when either side is missing', () => {
+    expect(versusMedian(null, 6_000)).toBeNull();
+    expect(versusMedian(5_000, null)).toBeNull();
   });
 });

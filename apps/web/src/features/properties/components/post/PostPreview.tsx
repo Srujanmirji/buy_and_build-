@@ -32,7 +32,7 @@ export function PostPreview({ draft, photoCount, coverUrl, showCardOnPhone }: Po
           aria-valuemax={100}
           aria-valuenow={percent}
         >
-          <span style={{ width: `${percent}%` }} />
+          <span style={{ transform: `scaleX(${percent / 100})` }} />
         </div>
         {tips.length > 0 ? (
           <ul>

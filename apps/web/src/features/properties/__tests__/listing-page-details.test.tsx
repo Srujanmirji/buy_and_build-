@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import type { PublicListing } from '@buybuild/contracts/types';
+import type { PlaceSummary, PublicListing } from '@buybuild/contracts/types';
 import { PublicListingDetail } from '../components/PublicListingDetail';
 
 /**
@@ -126,6 +126,41 @@ describe('the listing details', () => {
     const map = screen.getByTitle(/^Map of the area around Unkal/);
     expect(map.getAttribute('src')).toContain('bbox=75.0000,15.4400,75.0200,15.4600');
     expect(map.getAttribute('src')).not.toContain('marker');
+  });
+
+  it('compares a rental with the median rent of its locality', () => {
+    const locality: PlaceSummary = {
+      city: 'Hubballi',
+      citySlug: 'hubballi',
+      locality: 'Unkal',
+      localitySlug: 'unkal',
+      total: 7,
+      saleCount: 2,
+      rentCount: 5,
+      medianPricePerSqftPaise: null,
+      medianMonthlyRentPaise: 20_000_00,
+      listings: [],
+      localities: [],
+    };
+    render(
+      <MemoryRouter>
+        <PublicListingDetail listing={{ ...FLAT, purpose: 'rent', monthlyRentPaise: 17_000_00 }} locality={locality} />
+      </MemoryRouter>,
+    );
+
+    const insights = within(screen.getByRole('region', { name: 'Locality insights: Unkal' }));
+    expect(insights.getByText('15% below the median')).toBeInTheDocument();
+    expect(insights.getByText(/Across the 5 rentals listed in Unkal now/)).toBeInTheDocument();
+    expect(insights.getByRole('link', { name: 'See all properties in Unkal' })).toHaveAttribute(
+      'href',
+      '/properties/in/hubballi/unkal',
+    );
+  });
+
+  it('leaves out insights for a locality with too few listings', () => {
+    renderPage(FLAT);
+
+    expect(screen.queryByRole('region', { name: /Locality insights/ })).not.toBeInTheDocument();
   });
 
   it('draws no map when the poster gave no location', () => {

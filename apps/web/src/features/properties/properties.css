@@ -1887,18 +1887,16 @@
     flex-direction: column;
     gap: 4px;
   }
+  /* A column of steps: the numbered circle carries the state, not a rail. */
   .property-post-layout > .property-post-steps li {
     flex: none;
-    padding: 10px 0 10px 14px;
+    padding: 8px 10px;
     border-top: 0;
-    border-left: 3px solid var(--property-border);
+    border-radius: var(--property-card-radius);
     font-size: var(--property-text-sm);
   }
   .property-post-layout > .property-post-steps li[aria-current='step'] {
-    border-left-color: var(--property-action);
-  }
-  .property-post-layout > .property-post-steps li[data-done='true'] {
-    border-left-color: var(--property-green);
+    background: var(--property-orange-pale);
   }
   .property-post-side {
     position: sticky;
@@ -1941,7 +1939,14 @@
   display: block;
   height: 100%;
   background: var(--property-green);
-  transition: width 200ms ease-out;
+  /* Filled by scaleX from the left, so the bar animates without relayout. */
+  transform-origin: left;
+  transition: transform 200ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .property-post-strength-track span {
+    transition: none;
+  }
 }
 .property-post-strength ul,
 .property-post-strength p {
@@ -2035,6 +2040,16 @@
   border: 1px solid var(--property-border);
   font-weight: 600;
   flex-shrink: 0;
+}
+.property-post-steps li[aria-current='step'] span {
+  border-color: var(--property-action);
+  background: var(--property-action);
+  color: var(--property-white);
+}
+.property-post-steps li[data-done='true'] span {
+  border-color: var(--property-green);
+  background: var(--property-green);
+  color: var(--property-white);
 }
 /* On a phone only the current step's name fits; the bar still shows all three. */
 @media (max-width: 639px) {
@@ -2348,7 +2363,6 @@
   padding: 32px 16px;
   background: var(--property-white);
   border: 1px solid var(--property-border);
-  border-top: 4px solid var(--property-green);
   border-radius: var(--property-panel-radius);
 }
 .property-post-done h2 {
@@ -2973,6 +2987,22 @@
   height: 100%;
   object-fit: cover;
 }
+/* The mosaic and the swipe strip clip anything drawn outside a photo, and a
+   single colour vanishes on some photos: an inset white ring edged in ink. */
+.property-marketplace .property-gallery button:focus-visible {
+  outline: none;
+}
+.property-gallery button:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 3px solid var(--property-white);
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 2px var(--property-ink),
+    inset 0 0 0 2px var(--property-ink);
+  pointer-events: none;
+}
 .property-gallery-swipe {
   position: relative;
   margin: 0 -16px;
@@ -3399,6 +3429,9 @@
 .property-section-tabs a:hover {
   color: var(--property-ink);
 }
+.property-marketplace .property-section-tabs a:focus-visible {
+  outline-offset: -3px;
+}
 .property-section-tabs a[aria-current='location'] {
   border-bottom-color: var(--property-orange);
   color: var(--property-ink);
@@ -3548,7 +3581,7 @@
   bottom: 8px;
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: 999px;
   background: var(--property-white);
@@ -3559,6 +3592,40 @@
 }
 .property-locality-name + p + a {
   gap: 6px;
+}
+.property-insights {
+  display: grid;
+  gap: 12px;
+}
+.property-insights > div {
+  padding: 16px;
+  border: 1px solid var(--property-border);
+  border-radius: var(--property-card-radius);
+  background: var(--property-mist);
+}
+.property-insight-label,
+.property-insight-note {
+  margin: 0;
+  color: var(--property-muted);
+  font-size: var(--property-text-xs);
+}
+.property-insight-value {
+  margin: 4px 0;
+  font-size: var(--property-text-xl);
+  font-weight: 800;
+}
+.property-insight-value span {
+  color: var(--property-muted);
+  font-size: var(--property-text-sm);
+  font-weight: 600;
+}
+.property-insight-note strong {
+  color: var(--property-ink);
+}
+@media (min-width: 640px) {
+  .property-insights {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .property-owner-facts {
   display: grid;
@@ -3613,8 +3680,10 @@
   grid-auto-flow: column;
   grid-auto-columns: minmax(240px, 80%);
   gap: 12px;
-  margin: 12px 0 0;
-  padding: 0 0 8px;
+  /* Padding inside the scroll box so card focus rings are not clipped. */
+  margin: 6px -6px 0;
+  padding: 6px 6px 12px;
+  scroll-padding: 0 6px;
   list-style: none;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
