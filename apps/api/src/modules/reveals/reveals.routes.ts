@@ -31,6 +31,13 @@ export function createRevealsRouter(service: RevealsService, identity: Identity)
     response.status(200).json({ items: await service.received(user.id) });
   });
 
+  /** How many people asked on each of the owner's listings, for their dashboard. */
+  router.get('/received/counts', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response.status(200).json({ items: await service.receivedCounts(user.id) });
+  });
+
   router.post('/', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
     const body = (request.body ?? {}) as Record<string, unknown>;

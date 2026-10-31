@@ -55,7 +55,7 @@ export function PropertyLayout() {
               title: 'For owners & agents',
               links: [
                 ['Post Property', '/properties/post'],
-                ['Your listings', '/account#your-listings'],
+                ['Your listings', '/account/listings'],
                 ['Become an agent', '/agent'],
                 ['My account', '/account'],
               ],

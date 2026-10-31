@@ -1,6 +1,7 @@
 import { problemFrom } from './problem';
 import {
   zContactRevealSummary,
+  zReceivedRevealCounts,
   zReceivedContactReveals,
   zRevealedContact,
 } from '@buybuild/contracts/schemas';
@@ -45,4 +46,16 @@ export async function fetchReceivedReveals(): Promise<ReceivedContactReveal[]> {
   const parsed = zReceivedContactReveals.safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data.items;
+}
+
+/** How many people asked on each of the signed-in owner's listings, by code. */
+export async function fetchReceivedRevealCounts(): Promise<Record<string, number>> {
+  const response = await fetch('/v1/contact-reveals/received/counts', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load how many people asked.');
+
+  const parsed = zReceivedRevealCounts.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return Object.fromEntries(
+    parsed.data.items.filter((item) => item.subjectType === 'listing').map((item) => [item.subjectCode, item.count]),
+  );
 }

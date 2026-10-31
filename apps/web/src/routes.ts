@@ -59,7 +59,16 @@ export default [
 
     // Signed in, any role.
     layout('app/guards/RequireAuthLayout.tsx', [
-      route('account', 'features/account/routes/AccountPage.tsx'),
+      // The account dashboard: an overview, and each part at its own address.
+      route('account', 'features/account/routes/AccountLayout.tsx', [
+        index('features/account/routes/AccountOverviewPage.tsx'),
+        route('listings', 'features/account/routes/AccountListingsPage.tsx'),
+        route('leads', 'features/account/routes/AccountLeadsPage.tsx'),
+        route('saved', 'features/account/routes/AccountSavedPage.tsx'),
+        route('contacts', 'features/account/routes/AccountContactsPage.tsx'),
+        route('orders', 'features/account/routes/AccountOrdersPage.tsx'),
+        route('profile', 'features/account/routes/AccountProfilePage.tsx'),
+      ]),
       // The page is a seller's own shop, and the endpoints behind it refuse
       // anybody without an approved application.
       route('seller/materials', 'features/seller/routes/SellerMaterialsPage.tsx'),

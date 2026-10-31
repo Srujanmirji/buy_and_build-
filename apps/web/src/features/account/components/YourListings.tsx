@@ -4,6 +4,7 @@ import type { Listing } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
 import { formatINR } from '@buybuild/utils/formatters';
 import { fetchMyListings } from '../../../shared/api/listings.api';
+import { fetchReceivedRevealCounts } from '../../../shared/api/reveals.api';
 import { ListingEditor } from '../../../shared/components/ListingEditor';
 import { placeName } from '../../../shared/lib/place-name';
 
@@ -25,12 +26,19 @@ const STATUS: Record<string, { label: string; style: string }> = {
  */
 export function YourListings() {
   const [listings, setListings] = useState<Listing[] | null>(null);
+  // Null when the counts could not be read: the listings still show, without them.
+  const [askedCounts, setAskedCounts] = useState<Record<string, number> | null>(null);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     setError('');
     try {
-      setListings(await fetchMyListings());
+      const [mine, counts] = await Promise.all([
+        fetchMyListings(),
+        fetchReceivedRevealCounts().catch(() => null),
+      ]);
+      setListings(mine);
+      setAskedCounts(counts);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not load your listings.');
     }
@@ -117,6 +125,20 @@ export function YourListings() {
                     {price ? `${formatINR(price)}${listing.purpose === 'rent' ? ' a month' : ''}` : 'No price given'}{' '}
                     · posted {new Date(listing.createdAt).toLocaleDateString('en-IN')}
                   </p>
+
+                  {askedCounts !== null && listing.status !== 'rejected' ? (
+                    <p className="text-xs font-semibold text-on-surface">
+                      {(askedCounts[listing.listingCode] ?? 0) === 0 ? (
+                        'Nobody has asked for your number yet'
+                      ) : (
+                        <Link to="/account/leads" className="hover:underline">
+                          {askedCounts[listing.listingCode] === 1
+                            ? '1 person asked for your number'
+                            : `${askedCounts[listing.listingCode]} people asked for your number`}
+                        </Link>
+                      )}
+                    </p>
+                  ) : null}
 
                   {/* The reviewer's note is the only thing that says why a listing went. */}
                   {listing.status === 'rejected' && listing.reviewerFeedback ? (

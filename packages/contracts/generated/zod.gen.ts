@@ -974,6 +974,14 @@ export const zShortlist = z.object({
     items: z.array(zPublicListing)
 });
 
+export const zReceivedRevealCounts = z.object({
+    items: z.array(z.object({
+        subjectType: z.enum(['listing', 'provider']),
+        subjectCode: z.string(),
+        count: z.int().gte(1)
+    }))
+});
+
 export const zReceivedContactReveal = z.object({
     id: z.uuid(),
     subjectType: z.enum(['listing', 'provider']),
@@ -2065,6 +2073,11 @@ export const zRevealContactResponse = zRevealedContact;
  * The most recent 50
  */
 export const zGetReceivedContactRevealsResponse = zReceivedContactReveals;
+
+/**
+ * Counts per subject
+ */
+export const zGetReceivedContactRevealCountsResponse = zReceivedRevealCounts;
 
 /**
  * What this visitor may see about membership

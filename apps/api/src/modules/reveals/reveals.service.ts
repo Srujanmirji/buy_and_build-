@@ -5,7 +5,7 @@ import type { RevealsRepository, SubjectType } from './reveals.repository.js';
 
 type Repository = Pick<
   RevealsRepository,
-  'countThisMonth' | 'findExisting' | 'findPhone' | 'listForUser' | 'listReceived' | 'spend'
+  'countThisMonth' | 'countReceived' | 'findExisting' | 'findPhone' | 'listForUser' | 'listReceived' | 'spend'
 >;
 type Notifications = Pick<NotificationsService, 'record'>;
 
@@ -82,6 +82,15 @@ export class RevealsService {
    * Who asked for this person's number, on what — the buyer's details are what
    * they agreed to share when they pressed reveal.
    */
+  /** How many people asked on each of the owner's listings and businesses. */
+  async receivedCounts(ownerUserId: string) {
+    const [listing, provider] = await Promise.all([
+      this.subjects.listing.listCodesPostedBy(ownerUserId),
+      this.subjects.provider.listCodesPostedBy(ownerUserId),
+    ]);
+    return this.repository.countReceived(ownerUserId, { listing, provider });
+  }
+
   async received(ownerUserId: string) {
     const [listing, provider] = await Promise.all([
       this.subjects.listing.listCodesPostedBy(ownerUserId),

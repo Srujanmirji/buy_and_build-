@@ -846,6 +846,14 @@ export type Shortlist = {
     items: Array<PublicListing>;
 };
 
+export type ReceivedRevealCounts = {
+    items: Array<{
+        subjectType: 'listing' | 'provider';
+        subjectCode: string;
+        count: number;
+    }>;
+};
+
 export type ReceivedContactReveals = {
     items: Array<ReceivedContactReveal>;
 };
@@ -3157,6 +3165,31 @@ export type GetReceivedContactRevealsResponses = {
 };
 
 export type GetReceivedContactRevealsResponse = GetReceivedContactRevealsResponses[keyof GetReceivedContactRevealsResponses];
+
+export type GetReceivedContactRevealCountsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/contact-reveals/received/counts';
+};
+
+export type GetReceivedContactRevealCountsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type GetReceivedContactRevealCountsError = GetReceivedContactRevealCountsErrors[keyof GetReceivedContactRevealCountsErrors];
+
+export type GetReceivedContactRevealCountsResponses = {
+    /**
+     * Counts per subject
+     */
+    200: ReceivedRevealCounts;
+};
+
+export type GetReceivedContactRevealCountsResponse = GetReceivedContactRevealCountsResponses[keyof GetReceivedContactRevealCountsResponses];
 
 export type GetPremiumData = {
     body?: never;

@@ -1597,6 +1597,24 @@ paths:
                 $ref: '#/components/schemas/ReceivedContactReveals'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+  /v1/contact-reveals/received/counts:
+    get:
+      operationId: getReceivedContactRevealCounts
+      summary: How many people asked on each of the signed-in owner's listings
+      description: >-
+        One row per listing or business that anyone other than the owner has
+        revealed; none for the rest. Every reveal counts, whether or not the
+        buyer shared their details, since a count names nobody.
+      tags: [reveals]
+      responses:
+        '200':
+          description: Counts per subject
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceivedRevealCounts'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/premium:
     get:
       operationId: getPremium
@@ -5148,6 +5166,21 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PublicListing'
+    ReceivedRevealCounts:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [subjectType, subjectCode, count]
+            properties:
+              subjectType: { type: string, enum: [listing, provider] }
+              subjectCode: { type: string }
+              count: { type: integer, minimum: 1 }
     ReceivedContactReveals:
       type: object
       required: [items]
