@@ -92,6 +92,8 @@ export function createEstateRouter(estate: Estate, identity: Identity): Router {
         nonVeg: query.nonVeg === 'true' ? true : undefined,
         availableBy: isCalendarDate(query.availableBy) ? query.availableBy : undefined,
         limit: Number.isFinite(Number(query.limit)) ? Number(query.limit) : undefined,
+        // A whole number of rows, read with the same check as an amount.
+        offset: asPaise(query.offset),
       }),
     );
   });
