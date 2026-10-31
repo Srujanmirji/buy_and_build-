@@ -24,6 +24,8 @@ export function toSubmitRequest(listing: AgentPropertyListing): SubmitListingReq
     city: location.city,
     state: location.state,
     pincode: location.pincode,
+    latitude: location.latitude,
+    longitude: location.longitude,
     referralCode: listing.referralCode,
     salePricePaise: pricing.salePricePaise,
     monthlyRentPaise: pricing.monthlyRentPaise,

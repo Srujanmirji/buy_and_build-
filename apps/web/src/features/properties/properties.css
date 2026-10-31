@@ -2160,57 +2160,14 @@
   display: grid;
   gap: 24px;
 }
-.property-post-pin {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-}
-.property-post-pin-label {
-  margin: 0;
-  font-weight: 700;
-}
-.property-post-pin-label span,
-.property-post-pin-hint {
-  color: var(--property-muted);
-  font-weight: 400;
-}
-.property-post-pin-hint {
-  margin: 0;
-  font-size: var(--property-text-xs);
-}
-.property-post-pin .property-compare-button {
-  gap: 6px;
-}
-.property-post-pin-done {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  color: var(--property-green);
-  font-weight: 700;
-}
-.property-post-pin-done button {
-  min-height: 44px;
-  padding: 0 8px;
-  border: 0;
-  background: none;
-  color: var(--property-ink);
-  font-weight: 600;
-  text-decoration: underline;
-  cursor: pointer;
-}
-.property-post-pin-error {
-  margin: 0;
-  color: var(--property-action);
-  font-size: var(--property-text-xs);
-  font-weight: 600;
-}
 @media (min-width: 640px) {
   .property-post-card {
     padding: 32px;
   }
   .property-post-row {
-    grid-template-columns: 1fr 1fr;
+    /* minmax(0, …): a bare 1fr grows to its input's natural width and the
+       two columns overlap on a mid-sized screen. */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
   }
 }

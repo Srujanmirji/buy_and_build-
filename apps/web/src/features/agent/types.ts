@@ -111,8 +111,9 @@ export interface AgentPropertyListing {
     state: string;
     landmark?: string;
     pincode: string;
-    latitudePlaceholder?: number;
-    longitudePlaceholder?: number;
+    /** From the agent's device at the property; private, buyers see only the area. */
+    latitude?: number;
+    longitude?: number;
   };
 
   specifications: {

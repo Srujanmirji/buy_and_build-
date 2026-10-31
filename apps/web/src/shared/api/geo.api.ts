@@ -64,32 +64,44 @@ export function findNearestPlace(latitude: number, longitude: number): Promise<P
 /** A desktop finds itself over Wi-Fi, and the first fix can take well over ten seconds. */
 const LOCATION_TIMEOUT_MS = 20_000;
 
-/** Each way the browser can fail needs a different next step from the person. */
-function locationErrorMessage(error: GeolocationPositionError): string {
-  switch (error.code) {
-    case error.PERMISSION_DENIED:
-      return 'Location access was declined. Enter a pincode instead.';
-    case error.TIMEOUT:
-      return 'Finding your location took too long. Try again, or enter a pincode.';
-    default:
-      // On a Mac this is usually Location Services being off for the browser.
-      return 'Your device could not find where you are. Check that Location Services is on for this browser, or enter a pincode.';
+export type LocationFailure = 'unsupported' | 'denied' | 'timeout' | 'unavailable';
+
+/** A failed fix, with why, so each caller can say its own next step. */
+export class LocationError extends Error {
+  constructor(
+    readonly reason: LocationFailure,
+    message: string,
+  ) {
+    super(message);
   }
 }
 
-/**
- * Asks the browser where the device is. A refusal or a timeout rejects with a
- * message that says what to do next.
- */
+/** Each way the browser can fail needs a different next step from the person. */
+function locationError(error: GeolocationPositionError): LocationError {
+  switch (error.code) {
+    case error.PERMISSION_DENIED:
+      return new LocationError('denied', 'Location access was declined. Enter a pincode instead.');
+    case error.TIMEOUT:
+      return new LocationError('timeout', 'Finding your location took too long. Try again, or enter a pincode.');
+    default:
+      // On a Mac this is usually Location Services being off for the browser.
+      return new LocationError(
+        'unavailable',
+        'Your device could not find where you are. Check that Location Services is on for this browser, or enter a pincode.',
+      );
+  }
+}
+
+/** Asks the browser where the device is. Rejects with a LocationError. */
 export function currentPosition(options: PositionOptions = {}): Promise<GeolocationCoordinates> {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
-      reject(new Error('This browser cannot share your location. Enter a pincode instead.'));
+      reject(new LocationError('unsupported', 'This browser cannot share your location. Enter a pincode instead.'));
       return;
     }
     navigator.geolocation.getCurrentPosition(
       (position) => resolve(position.coords),
-      (error) => reject(new Error(locationErrorMessage(error))),
+      (error) => reject(locationError(error)),
       { timeout: LOCATION_TIMEOUT_MS, maximumAge: 300_000, ...options },
     );
   });
