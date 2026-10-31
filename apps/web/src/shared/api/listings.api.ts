@@ -1,4 +1,4 @@
-import { problemError } from './problem';
+import { problemError, problemFrom } from './problem';
 import {
   zListing,
   zListingDocument,
@@ -300,4 +300,38 @@ export function uploadListingPhoto(listingId: string, file: File): Promise<Listi
     zListingPhoto,
     'Could not upload that photo.',
   );
+}
+
+/** The owner's photos of one listing, cover first. */
+export async function fetchListingPhotos(listingId: string): Promise<ListingPhoto[]> {
+  const response = await fetch(`/v1/listings/${encodeURIComponent(listingId)}/photos`, { credentials: 'include' });
+  const json: unknown = await response.json().catch(() => null);
+  if (!response.ok) throw problemError(response, json, 'Could not load the photos.');
+
+  const parsed = zListingPhoto.array().safeParse(json);
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** Makes this photo the cover; the old cover stays as an ordinary photo. */
+export async function setListingCover(listingId: string, photoId: string): Promise<void> {
+  const response = await fetch(
+    `/v1/listings/${encodeURIComponent(listingId)}/photos/${encodeURIComponent(photoId)}`,
+    {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ isCover: true }),
+    },
+  );
+  if (!response.ok) throw await problemFrom(response, 'Could not make that the cover photo.');
+}
+
+/** Removes a photo; if it was the cover, the next one takes its place. */
+export async function deleteListingPhoto(listingId: string, photoId: string): Promise<void> {
+  const response = await fetch(
+    `/v1/listings/${encodeURIComponent(listingId)}/photos/${encodeURIComponent(photoId)}`,
+    { method: 'DELETE', credentials: 'include' },
+  );
+  if (!response.ok) throw await problemFrom(response, 'Could not remove that photo.');
 }

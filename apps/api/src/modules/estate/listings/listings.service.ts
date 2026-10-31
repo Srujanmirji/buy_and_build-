@@ -306,7 +306,10 @@ export class EstateService {
   }
 
   async listMine(userId: string): Promise<Listing[]> {
-    return (await this.repository.listForUser(userId)).map(toListing);
+    return (await this.repository.listForUser(userId)).map((row) => ({
+      ...toListing(row),
+      coverImageUrl: row.coverImageUrl,
+    }));
   }
 
   /** For contact reveals: a published listing's title and owner. Never the phone. */

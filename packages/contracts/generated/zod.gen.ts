@@ -396,6 +396,7 @@ export const zListing = z.object({
     salePricePaise: z.int().nullish(),
     monthlyRentPaise: z.int().nullish(),
     referralCode: z.string().nullish(),
+    coverImageUrl: z.string().nullish(),
     reviewerFeedback: z.string().nullish(),
     createdAt: z.iso.datetime()
 });

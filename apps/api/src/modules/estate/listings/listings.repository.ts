@@ -738,8 +738,10 @@ export class EstateRepository {
 
   async listForUser(userId: string, limit = 100) {
     return this.database
-      .select(SELECT_LISTING)
+      .select({ ...SELECT_LISTING, coverImageUrl: listingMedia.url })
       .from(listings)
+      // The cover, so an owner can tell their listings apart at a glance.
+      .leftJoin(listingMedia, and(eq(listingMedia.listingId, listings.id), COVER_PHOTO_JOIN))
       .where(eq(listings.postedByUserId, userId))
       .orderBy(desc(listings.createdAt))
       .limit(limit);

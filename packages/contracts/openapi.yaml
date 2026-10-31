@@ -4204,6 +4204,10 @@ components:
         referralCode:
           type: string
           nullable: true
+        coverImageUrl:
+          type: string
+          nullable: true
+          description: The cover photo, on the owner's own list only.
         reviewerFeedback:
           type: string
           nullable: true

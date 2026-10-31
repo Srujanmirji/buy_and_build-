@@ -1,0 +1,163 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+import type { Listing } from '@buybuild/contracts/types';
+import { Card } from '@buybuild/ui/Card';
+import { formatINR } from '@buybuild/utils/formatters';
+import { ListingDocuments } from '../../../shared/components/ListingDocuments';
+import { ListingEditor } from '../../../shared/components/ListingEditor';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { placeName } from '../../../shared/lib/place-name';
+import { ListingPhotoManager } from './ListingPhotoManager';
+
+const STATUS: Record<string, { label: string; style: string }> = {
+  published: { label: 'Live', style: 'bg-emerald-100 text-emerald-800' },
+  unavailable: { label: 'Sold or rented', style: 'bg-slate-200 text-slate-700' },
+  rejected: { label: 'Taken down', style: 'bg-rose-100 text-rose-800' },
+  paused: { label: 'Paused for a check', style: 'bg-amber-100 text-amber-900' },
+  archived: { label: 'Archived', style: 'bg-slate-200 text-slate-700' },
+};
+
+const ACTION =
+  'inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-outline-variant px-3.5 text-sm font-bold text-on-surface no-underline cursor-pointer hover:bg-surface-container-low';
+
+interface MyListingCardProps {
+  listing: Listing;
+  /** Null when the counts could not be read. */
+  askedCount: number | null;
+  onSaved: (listing: Listing) => void;
+  onPhotosChanged: () => void;
+}
+
+/** One of the owner's listings, and everything they can do with it. */
+export function MyListingCard({ listing, askedCount, onSaved, onPhotosChanged }: MyListingCardProps) {
+  const [panel, setPanel] = useState<'photos' | 'verify' | null>(null);
+  const [copyState, setCopyState] = useState<'' | 'copied' | 'failed'>('');
+  const status = STATUS[listing.status] ?? { label: listing.status.replace(/_/g, ' '), style: 'bg-slate-100 text-slate-700' };
+  const price = listing.purpose === 'sale' ? listing.salePricePaise : listing.monthlyRentPaise;
+  const isPublic = listing.status === 'published' || listing.status === 'unavailable';
+  const isEditable = listing.status !== 'rejected' && listing.status !== 'archived';
+  const path = `/properties/${listing.listingCode}`;
+  const url = typeof window === 'undefined' ? path : `${window.location.origin}${path}`;
+  const toggle = (next: 'photos' | 'verify') => setPanel((open) => (open === next ? null : next));
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopyState('copied');
+    } catch {
+      setCopyState('failed');
+    }
+  }
+
+  return (
+    <Card padding="none" className="p-5 space-y-3">
+      <div className="flex gap-4">
+        <div className="h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-slate-100 flex items-center justify-center">
+          {listing.coverImageUrl ? (
+            <img src={listing.coverImageUrl} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <MarketplaceIcon name="camera" className="h-6 w-6 text-slate-400" />
+          )}
+        </div>
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${status.style}`}>{status.label}</span>
+            {listing.isVerified ? (
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Verified</span>
+            ) : isEditable ? (
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-900">Not verified</span>
+            ) : null}
+          </div>
+          <p className="font-heading font-black text-base text-on-surface">
+            {isPublic ? (
+              <Link to={path} className="hover:underline">
+                {listing.title}
+              </Link>
+            ) : (
+              listing.title
+            )}
+          </p>
+          <p className="text-xs text-on-surface-variant">
+            {placeName(listing.localityPublic, listing.city)} ·{' '}
+            {price ? `${formatINR(price)}${listing.purpose === 'rent' ? ' a month' : ''}` : 'No price given'} · posted{' '}
+            {new Date(listing.createdAt).toLocaleDateString('en-IN')}
+          </p>
+          {askedCount !== null && listing.status !== 'rejected' ? (
+            <p className="text-xs font-semibold text-on-surface">
+              {askedCount === 0 ? (
+                'Nobody has asked for your number yet'
+              ) : (
+                <Link to={`/account/leads?listing=${encodeURIComponent(listing.listingCode)}`} className="hover:underline">
+                  {askedCount === 1 ? '1 person asked for your number' : `${askedCount} people asked for your number`}
+                </Link>
+              )}
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      {/* The reviewer's note is the only thing that says why a listing went. */}
+      {listing.status === 'rejected' && listing.reviewerFeedback ? (
+        <p className="text-xs font-bold text-rose-900 bg-rose-50 border border-rose-200 rounded-lg p-3">
+          Taken down: {listing.reviewerFeedback}
+        </p>
+      ) : null}
+
+      {isEditable ? <ListingEditor listing={listing} onChanged={onSaved} /> : null}
+
+      <div className="flex flex-wrap gap-2">
+        {isPublic && (
+          <Link to={path} className={ACTION}>
+            <MarketplaceIcon name="eye" className="h-4 w-4" />
+            View
+          </Link>
+        )}
+        {isEditable && (
+          <button type="button" className={ACTION} aria-expanded={panel === 'photos'} onClick={() => toggle('photos')}>
+            <MarketplaceIcon name="camera" className="h-4 w-4" />
+            Photos
+          </button>
+        )}
+        {isEditable && !listing.isVerified && (
+          <button type="button" className={ACTION} aria-expanded={panel === 'verify'} onClick={() => toggle('verify')}>
+            <MarketplaceIcon name="shield" className="h-4 w-4" />
+            Get verified
+          </button>
+        )}
+        {listing.status === 'published' && (
+          <>
+            <a
+              className={ACTION}
+              href={`https://wa.me/?text=${encodeURIComponent(`${listing.title} — ${url}`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MarketplaceIcon name="message" className="h-4 w-4" />
+              Share on WhatsApp
+            </a>
+            <button type="button" className={ACTION} onClick={() => void copyLink()}>
+              <MarketplaceIcon name="file" className="h-4 w-4" />
+              Copy link
+            </button>
+          </>
+        )}
+      </div>
+      <p role="status" className="text-xs font-semibold text-on-surface-variant">
+        {copyState === 'copied' ? 'Link copied.' : copyState === 'failed' ? `Could not copy. The link is ${url}` : ''}
+      </p>
+
+      {panel === 'photos' && (
+        <ListingPhotoManager listingId={listing.id} title={listing.title} onChanged={onPhotosChanged} />
+      )}
+      {panel === 'verify' && (
+        <div className="rounded-xl border border-outline-variant p-4 space-y-2">
+          <p className="text-sm text-on-surface-variant">
+            Upload a document showing you own it, such as a sale deed or a tax receipt. Only our team sees it; once
+            checked, the listing gets the Verified badge.
+          </p>
+          <ListingDocuments listingId={listing.id} />
+        </div>
+      )}
+    </Card>
+  );
+}

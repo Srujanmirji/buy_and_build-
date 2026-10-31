@@ -326,6 +326,10 @@ export type Listing = {
     salePricePaise?: number | null;
     monthlyRentPaise?: number | null;
     referralCode?: string | null;
+    /**
+     * The cover photo, on the owner's own list only.
+     */
+    coverImageUrl?: string | null;
     reviewerFeedback?: string | null;
     createdAt: string;
 };
