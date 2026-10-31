@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link } from 'react-router';
-import type { PublicListing } from '@buybuild/contracts/types';
+import type { PlaceSummary, PublicListing } from '@buybuild/contracts/types';
 import { formatPropertyPrice } from '@buybuild/utils/formatters';
 import { ReportListing } from './ReportListing';
 import { ListingGallery } from './ListingGallery';
@@ -17,6 +17,8 @@ import {
   humanise,
   listingFacts,
   propertyTypeLabel,
+  ratePerSqft,
+  versusMedian,
 } from '../listing-facts';
 import { placeName } from '../../../shared/lib/place-name';
 
@@ -38,6 +40,8 @@ interface PublicListingDetailProps {
   listing: PublicListing;
   /** Live listings like this one; none means the section is left out. */
   similar?: PublicListing[];
+  /** Live figures for the listing's locality; none means the section is left out. */
+  locality?: PlaceSummary | null;
 }
 
 const AMENITY_ICON: Record<string, MarketplaceIconName> = {
@@ -67,7 +71,7 @@ const AMENITY_LABEL: Record<string, string> = {
 // The yes-or-no rules are badges; these three are terms, listed beside them.
 const BADGE_RULES = new Set(['Who can rent', 'Non-veg cooking', 'Pets']);
 
-export function PublicListingDetail({ listing, similar = [] }: PublicListingDetailProps) {
+export function PublicListingDetail({ listing, similar = [], locality = null }: PublicListingDetailProps) {
   // Remembered in this browser for the landing page's "Recently viewed".
   useEffect(() => {
     writeList(
@@ -101,6 +105,7 @@ export function PublicListingDetail({ listing, similar = [] }: PublicListingDeta
     { id: 'amenities', label: 'Amenities', isShown: amenities.length > 0 },
     { id: 'rules', label: 'House rules', isShown: badges.length + terms.length > 0 },
     { id: 'locality', label: 'Locality', isShown: true },
+    { id: 'insights', label: 'Locality insights', isShown: locality !== null },
     { id: 'owner', label: `${humanise(role)} overview`, isShown: true },
     { id: 'similar', label: 'Similar listings', isShown: similar.length > 0 },
   ];
@@ -267,6 +272,8 @@ export function PublicListingDetail({ listing, similar = [] }: PublicListingDeta
             </a>
           </DetailSection>
 
+          {locality && <LocalityInsights listing={listing} place={locality} />}
+
           <DetailSection id="owner" icon="user" title={`${humanise(role)} overview`}>
             <ul className="property-owner-facts">
               <li>
@@ -409,6 +416,61 @@ function DetailSection({
       </h2>
       {children}
     </section>
+  );
+}
+
+/**
+ * What a home here usually costs, from the listings live in the same
+ * locality right now. The API sends a median only once enough listings back
+ * it, and the page says plainly where the figures come from.
+ */
+function LocalityInsights({ listing, place }: { listing: PublicListing; place: PlaceSummary }) {
+  const isSale = listing.purpose === 'sale';
+  const locality = place.locality ?? listing.localityPublic;
+  const median = isSale ? place.medianPricePerSqftPaise : place.medianMonthlyRentPaise;
+  const own = isSale ? ratePerSqft(listing) : listing.monthlyRentPaise;
+  // ratePerSqft is in rupees; the median is in paise.
+  const comparison = versusMedian(own, median === null ? null : isSale ? median / 100 : median);
+
+  return (
+    <DetailSection id="insights" icon="chart" title={`Locality insights: ${locality}`}>
+      <div className="property-insights">
+        {median !== null && (
+          <div>
+            <p className="property-insight-label">{isSale ? 'Median price per sq ft' : 'Median rent'}</p>
+            <p className="property-insight-value">
+              {isSale ? `₹${Math.round(median / 100).toLocaleString('en-IN')}` : formatPropertyPrice(median)}
+              {isSale ? '' : <span> / month</span>}
+            </p>
+            <p className="property-insight-note">
+              Across the {isSale ? 'sales' : `${place.rentCount} rentals`} listed in {locality} now.
+              {comparison && (
+                <>
+                  {' '}
+                  This one is <strong>{comparison}</strong>.
+                </>
+              )}
+            </p>
+          </div>
+        )}
+        <div>
+          <p className="property-insight-label">Listed in {locality}</p>
+          <p className="property-insight-value">{place.total}</p>
+          <p className="property-insight-note">
+            {place.rentCount} for rent · {place.saleCount} for sale
+          </p>
+        </div>
+      </div>
+      <p className="property-detail-muted">
+        From live listings on Buy N Build, not market data. Homes of every size and type are counted
+        together.
+      </p>
+      {place.localitySlug && (
+        <Link className="property-compare-button" to={`/properties/in/${place.citySlug}/${place.localitySlug}`}>
+          See all properties in {locality}
+        </Link>
+      )}
+    </DetailSection>
   );
 }
 

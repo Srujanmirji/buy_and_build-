@@ -3560,6 +3560,40 @@
 .property-locality-name + p + a {
   gap: 6px;
 }
+.property-insights {
+  display: grid;
+  gap: 12px;
+}
+.property-insights > div {
+  padding: 16px;
+  border: 1px solid var(--property-border);
+  border-radius: var(--property-card-radius);
+  background: var(--property-mist);
+}
+.property-insight-label,
+.property-insight-note {
+  margin: 0;
+  color: var(--property-muted);
+  font-size: var(--property-text-xs);
+}
+.property-insight-value {
+  margin: 4px 0;
+  font-size: var(--property-text-xl);
+  font-weight: 800;
+}
+.property-insight-value span {
+  color: var(--property-muted);
+  font-size: var(--property-text-sm);
+  font-weight: 600;
+}
+.property-insight-note strong {
+  color: var(--property-ink);
+}
+@media (min-width: 640px) {
+  .property-insights {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .property-owner-facts {
   display: grid;
   gap: 10px;
