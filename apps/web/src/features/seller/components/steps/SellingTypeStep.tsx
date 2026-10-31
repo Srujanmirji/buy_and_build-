@@ -64,7 +64,7 @@ export function SellingTypeStep({
         <Card
           interactive
           onClick={() => toggleType('materials')}
-          className={`p-5 cursor-pointer border-2 transition-all flex flex-col justify-between ${
+          className={`p-5 cursor-pointer border-2 transition flex flex-col justify-between ${
             formData.selectedTypes.includes('materials')
               ? 'border-amber-500 bg-amber-50/40 shadow-sm'
               : 'border-slate-200 bg-white hover:border-slate-300'
@@ -103,7 +103,7 @@ export function SellingTypeStep({
         <Card
           interactive
           onClick={() => toggleType('services')}
-          className={`p-5 cursor-pointer border-2 transition-all flex flex-col justify-between ${
+          className={`p-5 cursor-pointer border-2 transition flex flex-col justify-between ${
             formData.selectedTypes.includes('services')
               ? 'border-amber-500 bg-amber-50/40 shadow-sm'
               : 'border-slate-200 bg-white hover:border-slate-300'

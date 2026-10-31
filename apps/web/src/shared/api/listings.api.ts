@@ -1,4 +1,4 @@
-import { problemMessage } from './problem';
+import { problemError } from './problem';
 import {
   zListing,
   zListingDocument,
@@ -43,7 +43,7 @@ async function request<T>(
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(problemMessage(json, fallback));
+    throw problemError(response, json, fallback);
   }
 
   const parsed = schema.safeParse(json);
@@ -272,7 +272,7 @@ async function requestList(path: string, fallback: string): Promise<ListingDocum
   const response = await fetch(path, { credentials: 'include' });
   const json: unknown = await response.json().catch(() => null);
 
-  if (!response.ok) throw new Error(problemMessage(json, fallback));
+  if (!response.ok) throw problemError(response, json, fallback);
 
   const parsed = Array.isArray(json)
     ? json.map((row) => zListingDocument.safeParse(row))

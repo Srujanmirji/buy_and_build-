@@ -16,6 +16,7 @@ interface StepProps {
  */
 export function BasicsStep({ draft, errors, update }: StepProps) {
   const lookup = usePincodePlace(draft.pincode, update);
+  const localities = lookup.status === 'idle' ? lookup.localities : [];
   const category = CATEGORIES.find((option) => option.id === draft.category) ?? CATEGORIES[0]!;
   const price = parseRupeesToPaise(draft.price);
 
@@ -74,11 +75,26 @@ export function BasicsStep({ draft, errors, update }: StepProps) {
           autoComplete="address-level3"
           maxLength={160}
           placeholder="e.g. Vidyanagar"
+          // The browser's own suggestion list: filters as they type, works
+          // with the keyboard and on phones, and never stops them typing a
+          // name India Post does not use.
+          list={localities.length > 0 ? LOCALITY_OPTIONS_ID : undefined}
           value={draft.locality}
           onChange={(locality) => update({ locality })}
-          hint="Shown on the listing. Your exact address is never shown."
+          hint={
+            localities.length > 0
+              ? `Areas in ${draft.pincode} appear as you type. Shown on the listing; your exact address never is.`
+              : 'Shown on the listing. Your exact address is never shown.'
+          }
           error={errors.locality}
         />
+        {localities.length > 0 && (
+          <datalist id={LOCALITY_OPTIONS_ID}>
+            {localities.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
+        )}
       </div>
 
       <TextField
@@ -96,18 +112,25 @@ export function BasicsStep({ draft, errors, update }: StepProps) {
   );
 }
 
-type Lookup = { status: 'idle' | 'looking' } | { status: 'failed'; message: string };
+const LOCALITY_OPTIONS_ID = 'post-locality-options';
+const NO_LOCALITIES: readonly string[] = [];
+
+type Lookup =
+  | { status: 'idle'; localities: readonly string[] }
+  | { status: 'looking' }
+  | { status: 'failed'; message: string };
 
 /**
  * City and state from India Post's pincode list, so nobody types "Bangalore"
- * where the listings say "Bengaluru Urban" and becomes unfindable.
+ * where the listings say "Bengaluru Urban" and becomes unfindable — and the
+ * areas that pincode covers, to suggest as the locality.
  */
 function usePincodePlace(pincode: string, update: StepProps['update']): Lookup {
-  const [lookup, setLookup] = useState<Lookup>({ status: 'idle' });
+  const [lookup, setLookup] = useState<Lookup>({ status: 'idle', localities: NO_LOCALITIES });
 
   useEffect(() => {
     if (!/^[1-9]\d{5}$/.test(pincode)) {
-      setLookup({ status: 'idle' });
+      setLookup({ status: 'idle', localities: NO_LOCALITIES });
       return;
     }
 
@@ -117,7 +140,7 @@ function usePincodePlace(pincode: string, update: StepProps['update']): Lookup {
       .then((place) => {
         if (!isCurrent) return;
         update({ city: place.district, state: place.state });
-        setLookup({ status: 'idle' });
+        setLookup({ status: 'idle', localities: place.localities });
       })
       .catch((cause: unknown) => {
         if (!isCurrent) return;

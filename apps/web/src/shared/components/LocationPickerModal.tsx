@@ -219,7 +219,7 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search any district or 6-digit pincode…"
-              className="w-full pl-9 pr-3 py-2.5 bg-slate-100/80 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition-all"
+              className="w-full pl-9 pr-3 py-2.5 bg-slate-100/80 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition"
             />
           </div>
 
@@ -243,7 +243,7 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
                       key={`${place.pincode}-${place.district}`}
                       type="button"
                       onClick={() => handleSelect(place)}
-                      className={`w-full p-3 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer ${
+                      className={`w-full p-3 rounded-xl border text-left flex items-center justify-between transition cursor-pointer ${
                         isSelected
                           ? 'border-amber-500 bg-amber-50/60 font-black text-slate-900 shadow-sm'
                           : 'border-slate-100 bg-white hover:bg-slate-50 text-slate-700 font-semibold'

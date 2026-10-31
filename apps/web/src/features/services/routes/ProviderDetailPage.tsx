@@ -1,4 +1,4 @@
-import { problemMessage } from '../../../shared/api/problem';
+import { problemError } from '../../../shared/api/problem';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import type { PublicProvider } from '@buybuild/contracts/types';
@@ -20,7 +20,7 @@ async function fetchProvider(listingCode: string): Promise<PublicProvider | null
 
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error(problemMessage(json, 'Could not load the provider.'));
+    throw problemError(response, json, 'Could not load the provider.');
   }
 
   const parsed = zPublicProvider.safeParse(json);

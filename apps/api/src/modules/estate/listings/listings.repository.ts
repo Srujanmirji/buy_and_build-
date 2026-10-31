@@ -2,7 +2,13 @@ import type { Executor } from '../../notifications/notifications.repository.js';
 import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { listingMedia, listings } from '../estate.schema.js';
+import { listingMedia, listings, shortlistedListings } from '../estate.schema.js';
+
+/** A saved list long enough for any real search; the read stays bounded. */
+const MAX_SHORTLIST = 200;
+
+/** What a buyer may still see of a listing they saved: live, or since sold. */
+const SHORTLIST_VISIBLE_STATUSES = ['published', 'unavailable'] as const;
 
 type Furnishing = NonNullable<(typeof listings.furnishing.enumValues)[number]>;
 export type PossessionStatus = 'ready' | 'under_construction';
@@ -321,6 +327,62 @@ export class EstateRepository {
       .limit(1);
 
     return row ?? null;
+  }
+
+  /**
+   * Saves a listing for a buyer. False when there is no listing they could
+   * see under that code; saving one already saved is a no-op, not an error.
+   */
+  async addToShortlist(userId: string, listingCode: string): Promise<boolean> {
+    const [listing] = await this.database
+      .select({ id: listings.id })
+      .from(listings)
+      .where(
+        and(
+          eq(listings.listingCode, listingCode),
+          inArray(listings.status, [...SHORTLIST_VISIBLE_STATUSES]),
+        ),
+      )
+      .limit(1);
+    if (!listing) return false;
+
+    await this.database
+      .insert(shortlistedListings)
+      .values({ userId, listingId: listing.id })
+      .onConflictDoNothing();
+    return true;
+  }
+
+  async removeFromShortlist(userId: string, listingCode: string): Promise<void> {
+    await this.database
+      .delete(shortlistedListings)
+      .where(
+        and(
+          eq(shortlistedListings.userId, userId),
+          inArray(
+            shortlistedListings.listingId,
+            this.database.select({ id: listings.id }).from(listings).where(eq(listings.listingCode, listingCode)),
+          ),
+        ),
+      );
+  }
+
+  /** A buyer's saved listings, newest save first, in the public shape. */
+  async listShortlist(userId: string) {
+    return this.database
+      .select(SELECT_PUBLIC)
+      .from(shortlistedListings)
+      .innerJoin(listings, eq(listings.id, shortlistedListings.listingId))
+      .leftJoin(listingMedia, and(eq(listingMedia.listingId, listings.id), COVER_PHOTO_JOIN))
+      .where(
+        and(
+          eq(shortlistedListings.userId, userId),
+          // A listing taken down after it was saved drops out quietly.
+          inArray(listings.status, [...SHORTLIST_VISIBLE_STATUSES]),
+        ),
+      )
+      .orderBy(desc(shortlistedListings.createdAt))
+      .limit(MAX_SHORTLIST);
   }
 
   /**

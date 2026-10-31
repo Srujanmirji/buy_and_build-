@@ -1,3 +1,4 @@
+import { data } from 'react-router';
 import { zProblem } from '@buybuild/contracts/schemas';
 
 /**
@@ -26,6 +27,42 @@ export function problemMessage(json: unknown, fallback: string): string {
  * success path too, and a `Response` body cannot be read twice — so a helper
  * that consumes the response cannot serve them.
  */
-export async function problemFrom(response: Response, fallback: string): Promise<Error> {
-  return new Error(problemMessage(await response.json().catch(() => null), fallback));
+export async function problemFrom(response: Response, fallback: string): Promise<ApiError> {
+  return problemError(response, await response.json().catch(() => null), fallback);
+}
+
+/**
+ * A failed API call that remembers its HTTP status, so an error page can
+ * tell "the service is down" (503) from "this does not exist" (404) from a
+ * bug (500). A plain Error would lose that and every failure would read as
+ * "something went wrong".
+ */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+/** The error to throw for a response that was not ok, once its body is read. */
+export function problemError(response: Response, json: unknown, fallback: string): ApiError {
+  return new ApiError(response.status, problemMessage(json, fallback));
+}
+
+/**
+ * For a route loader's API call. A server-rendered page hands its error to
+ * the browser as message only — React Router rebuilds nothing but built-in
+ * error types — so an ApiError's status would be gone by the time the error
+ * page hydrates. A `data()` error keeps it.
+ */
+export async function loaded<T>(pending: Promise<T>): Promise<T> {
+  try {
+    return await pending;
+  } catch (error) {
+    if (error instanceof ApiError) throw data(error.message, { status: error.status });
+    throw error;
+  }
 }

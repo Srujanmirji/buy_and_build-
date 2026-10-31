@@ -244,7 +244,7 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
                   >
                     Mobile number
                   </label>
-                  <div className="flex items-stretch rounded-xl border-2 border-outline-variant bg-surface-container-lowest focus-within:border-primary-container focus-within:ring-4 focus-within:ring-primary-container/25 transition-all">
+                  <div className="flex items-stretch rounded-xl border-2 border-outline-variant bg-surface-container-lowest focus-within:border-primary-container focus-within:ring-4 focus-within:ring-primary-container/25 transition">
                     <span className="inline-flex items-center px-4 text-sm font-black text-on-surface-variant border-r border-outline-variant select-none">
                       +91
                     </span>

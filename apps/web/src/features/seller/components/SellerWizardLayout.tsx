@@ -77,7 +77,7 @@ export function SellerWizardLayout({
               <p className="text-xs text-slate-500 font-semibold">{progressPercent}% Completed</p>
               <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                 <div
-                  className="bg-amber-500 h-full transition-all duration-300"
+                  className="bg-amber-500 h-full transition-[width] duration-300"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>

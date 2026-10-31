@@ -35,6 +35,12 @@ export const pincodes = geoSchema.table(
     latitude: doublePrecision('latitude'),
     longitude: doublePrecision('longitude'),
     isDeliverable: boolean('is_deliverable').notNull().default(true),
+    /**
+     * The areas this pincode covers, from India Post's office names with the
+     * "S.O"/"B.O" suffixes stripped — what people actually call the place.
+     * Offered as suggestions when someone types a locality.
+     */
+    localities: text('localities').array().notNull().default(sql`'{}'::text[]`),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

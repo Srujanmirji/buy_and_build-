@@ -181,7 +181,7 @@ export function ServicesPage() {
                   key={item.label}
                   type="button"
                   onClick={() => setActiveCategory(isSelected ? 'All' : item.label)}
-                  className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl transition-all cursor-pointer ${
+                  className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl transition cursor-pointer ${
                     isSelected
                       ? 'bg-emerald-50 border border-emerald-300 scale-105'
                       : 'hover:bg-slate-50'

@@ -128,7 +128,7 @@ export const AgentTypeStep: React.FC<AgentTypeStepProps> = ({
             <Card
               key={item.type}
               onClick={() => setSelectedType(item.type)}
-              className={`p-6 cursor-pointer border-2 transition-all flex flex-col justify-between rounded-2xl ${
+              className={`p-6 cursor-pointer border-2 transition flex flex-col justify-between rounded-2xl ${
                 isSelected
                   ? 'border-amber-500 bg-amber-50/40 ring-2 ring-amber-400/20 shadow-md'
                   : 'border-slate-200 bg-white hover:border-slate-300'

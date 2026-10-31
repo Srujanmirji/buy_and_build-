@@ -101,7 +101,7 @@ export function OtpInput({
             onKeyDown={(e) => handleKeyDown(index, e)}
             onFocus={(e) => e.target.select()}
             className={`h-14 w-full min-w-0 rounded-xl border-2 text-center font-heading text-xl font-black
-              text-on-surface transition-all duration-200 outline-none
+              text-on-surface transition duration-200 outline-none
               disabled:opacity-60 disabled:cursor-not-allowed
               ${
                 hasError

@@ -1,4 +1,4 @@
-import { problemMessage } from '../../shared/api/problem';
+import { problemError } from '../../shared/api/problem';
 import {
   zProviderSearchResult,
   zPublicProvider,
@@ -27,7 +27,7 @@ export async function searchProviders(filters: ProviderFilters): Promise<Provide
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(problemMessage(json, 'Could not load providers.'));
+    throw problemError(response, json, 'Could not load providers.');
   }
 
   const parsed = zProviderSearchResult.safeParse(json);
@@ -52,7 +52,7 @@ export async function listProvider(input: ListProviderRequest): Promise<PublicPr
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(problemMessage(json, 'Could not list your business.'));
+    throw problemError(response, json, 'Could not list your business.');
   }
 
   const parsed = zPublicProvider.safeParse(json);

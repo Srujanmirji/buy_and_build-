@@ -1,4 +1,4 @@
-import { problemMessage } from './problem';
+import { problemError } from './problem';
 import {
   zAdminWithdrawalRequest,
   zReferralAdminAgent,
@@ -31,7 +31,7 @@ import type {
  */
 async function readProblem(response: Response, fallback: string): Promise<never> {
   const json: unknown = await response.json().catch(() => null);
-  throw new Error(problemMessage(json, fallback));
+  throw problemError(response, json, fallback);
 }
 
 export async function fetchReferralSummary(): Promise<ReferralSummary> {

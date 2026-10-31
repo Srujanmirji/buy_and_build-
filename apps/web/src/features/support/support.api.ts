@@ -1,6 +1,6 @@
 import { zSupportTicketReceipt } from '@buybuild/contracts/schemas';
 import type { SupportTicketReceipt } from '@buybuild/contracts/types';
-import { problemMessage } from '../../shared/api/problem';
+import { problemError } from '../../shared/api/problem';
 
 export interface NewTicket {
   name: string;
@@ -31,7 +31,7 @@ export async function openSupportTicket(ticket: NewTicket): Promise<SupportTicke
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(problemMessage(json, 'Could not send your message. Please try again.'));
+    throw problemError(response, json, 'Could not send your message. Please try again.');
   }
 
   const parsed = zSupportTicketReceipt.safeParse(json);

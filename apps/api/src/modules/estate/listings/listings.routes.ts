@@ -21,6 +21,9 @@ type Estate = Pick<
   | 'setAvailability'
   | 'submit'
   | 'update'
+  | 'shortlist'
+  | 'addToShortlist'
+  | 'removeFromShortlist'
 >;
 type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
 
@@ -91,6 +94,27 @@ export function createEstateRouter(estate: Estate, identity: Identity): Router {
 
   router.get('/public/:listingCode', async (request, response) => {
     response.status(200).json(await estate.findPublic(request.params.listingCode));
+  });
+
+  /** A buyer's saved listings. Declared before any '/:listingId' route can claim the path. */
+  router.get('/shortlist', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response.status(200).json(await estate.shortlist(user.id));
+  });
+
+  router.put('/shortlist/:listingCode', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    await estate.addToShortlist(user.id, request.params.listingCode);
+    response.status(204).end();
+  });
+
+  router.delete('/shortlist/:listingCode', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    await estate.removeFromShortlist(user.id, request.params.listingCode);
+    response.status(204).end();
   });
 
   router.post('/', async (request, response) => {

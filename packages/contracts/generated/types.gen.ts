@@ -838,6 +838,10 @@ export type ContactRevealSummary = {
     items: Array<ContactRevealEntry>;
 };
 
+export type Shortlist = {
+    items: Array<PublicListing>;
+};
+
 export type ReceivedContactReveals = {
     items: Array<ReceivedContactReveal>;
 };
@@ -955,6 +959,13 @@ export type Place = {
     latitude?: number | null;
     longitude?: number | null;
     isDeliverable: boolean;
+};
+
+export type PincodePlace = Place & {
+    /**
+     * The areas this pincode covers, from India Post's office names, alphabetical. Empty when the reference data has none.
+     */
+    localities: Array<string>;
 };
 
 export type PlaceSuggestion = Place & {
@@ -2489,6 +2500,89 @@ export type GetPublicListingResponses = {
 };
 
 export type GetPublicListingResponse = GetPublicListingResponses[keyof GetPublicListingResponses];
+
+export type GetShortlistData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/listings/shortlist';
+};
+
+export type GetShortlistErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type GetShortlistError = GetShortlistErrors[keyof GetShortlistErrors];
+
+export type GetShortlistResponses = {
+    /**
+     * Up to 200 saved listings.
+     */
+    200: Shortlist;
+};
+
+export type GetShortlistResponse = GetShortlistResponses[keyof GetShortlistResponses];
+
+export type RemoveFromShortlistData = {
+    body?: never;
+    path: {
+        listingCode: string;
+    };
+    query?: never;
+    url: '/v1/listings/shortlist/{listingCode}';
+};
+
+export type RemoveFromShortlistErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type RemoveFromShortlistError = RemoveFromShortlistErrors[keyof RemoveFromShortlistErrors];
+
+export type RemoveFromShortlistResponses = {
+    /**
+     * Removed, or was never saved.
+     */
+    204: void;
+};
+
+export type RemoveFromShortlistResponse = RemoveFromShortlistResponses[keyof RemoveFromShortlistResponses];
+
+export type AddToShortlistData = {
+    body?: never;
+    path: {
+        listingCode: string;
+    };
+    query?: never;
+    url: '/v1/listings/shortlist/{listingCode}';
+};
+
+export type AddToShortlistErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type AddToShortlistError = AddToShortlistErrors[keyof AddToShortlistErrors];
+
+export type AddToShortlistResponses = {
+    /**
+     * Saved.
+     */
+    204: void;
+};
+
+export type AddToShortlistResponse = AddToShortlistResponses[keyof AddToShortlistResponses];
 
 export type ListListingPhotosData = {
     body?: never;
@@ -4890,9 +4984,9 @@ export type LookupPincodeError = LookupPincodeErrors[keyof LookupPincodeErrors];
 
 export type LookupPincodeResponses = {
     /**
-     * The place that pincode belongs to.
+     * The place that pincode belongs to, and the areas it covers.
      */
-    200: Place;
+    200: PincodePlace;
 };
 
 export type LookupPincodeResponse = LookupPincodeResponses[keyof LookupPincodeResponses];

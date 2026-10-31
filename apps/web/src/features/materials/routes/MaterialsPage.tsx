@@ -239,7 +239,7 @@ export function MaterialsPage() {
           </div>
 
           <div className="w-full md:max-w-xl relative">
-            <div className="flex items-center gap-2 bg-slate-100 rounded-2xl px-4 py-2.5 border border-slate-200 focus-within:border-brand-ink focus-within:bg-white transition-all shadow-sm">
+            <div className="flex items-center gap-2 bg-slate-100 rounded-2xl px-4 py-2.5 border border-slate-200 focus-within:border-brand-ink focus-within:bg-white transition shadow-sm">
               <MarketplaceIcon name="search" className="h-4 w-4 shrink-0 text-slate-400" />
               <input
                 type="text"
@@ -332,7 +332,7 @@ export function MaterialsPage() {
                   key={cat.label}
                   type="button"
                   onClick={() => setSelectedCategory(isSelected ? 'All' : cat.label)}
-                  className={`p-3 rounded-2xl text-center transition-all cursor-pointer border flex flex-col items-center justify-center gap-1.5 ${
+                  className={`p-3 rounded-2xl text-center transition cursor-pointer border flex flex-col items-center justify-center gap-1.5 ${
                     isSelected
                       ? 'bg-brand-ink text-white border-brand-ink shadow-md scale-105'
                       : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
@@ -685,7 +685,7 @@ export function MaterialsPage() {
               )}
               <div className="w-full bg-emerald-200 h-2 rounded-full overflow-hidden">
                 <div
-                  className="bg-brand-ink h-full transition-all duration-300"
+                  className="bg-brand-ink h-full transition-[width] duration-300"
                   style={{
                     width: `${Math.min(100, (cartTotalPaise / freeDeliveryThresholdPaise) * 100)}%`,
                   }}

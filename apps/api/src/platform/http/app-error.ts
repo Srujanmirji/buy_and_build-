@@ -73,3 +73,9 @@ export class UpstreamServiceError extends AppError {
     super(502, code, 'Bad Gateway', detail, options);
   }
 }
+
+export class ServiceUnavailableError extends AppError {
+  constructor(code: string, detail?: string, options?: ErrorOptions) {
+    super(503, code, 'Service Unavailable', detail, options);
+  }
+}

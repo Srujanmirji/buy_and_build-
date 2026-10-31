@@ -1,6 +1,6 @@
-import { problemMessage } from './problem';
-import { zPlace, zPlaceSuggestion } from '@buybuild/contracts/schemas';
-import type { Place, PlaceSuggestion } from '@buybuild/contracts/types';
+import { problemError } from './problem';
+import { zPincodePlace, zPlace, zPlaceSuggestion } from '@buybuild/contracts/schemas';
+import type { PincodePlace, Place, PlaceSuggestion } from '@buybuild/contracts/types';
 
 /**
  * Places, from the India Post dataset the server holds.
@@ -18,7 +18,7 @@ async function get<T>(
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(problemMessage(json, fallback));
+    throw problemError(response, json, fallback);
   }
 
   const parsed = schema.safeParse(json);
@@ -49,10 +49,10 @@ export function suggestPlaces(query: string): Promise<PlaceSuggestion[]> {
   );
 }
 
-export function lookupPincode(pincode: string): Promise<Place> {
+export function lookupPincode(pincode: string): Promise<PincodePlace> {
   return get(
     `/v1/geo/pincodes/${encodeURIComponent(pincode)}`,
-    zPlace,
+    zPincodePlace,
     'Could not look up that pincode.',
   );
 }

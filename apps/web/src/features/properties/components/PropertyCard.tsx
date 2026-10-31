@@ -3,6 +3,7 @@ import type { PublicListing } from '@buybuild/contracts/types';
 import { availabilityLabel, estimateEmi } from '../../../shared/lib/emi';
 import { formatArea, formatINR, formatPropertyPrice } from '@buybuild/utils/formatters';
 import { PropertyIcon } from './PropertyIcon';
+import { ShortlistButton } from '../../../shared/components/ShortlistButton';
 
 /**
  * One listing on the marketplace, from the server.
@@ -49,6 +50,7 @@ export function PropertyCard({ listing }: PropertyCardProps) {
           )}
         </Link>
         <span className="property-card-status">For {isSale ? 'sale' : 'rent'}</span>
+        <ShortlistButton listingCode={listing.listingCode} title={listing.title} />
       </div>
       <div className="property-card-body">
         <strong className="property-price">

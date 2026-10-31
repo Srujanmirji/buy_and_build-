@@ -1,5 +1,5 @@
 import { apiUrl } from './api-origin';
-import { problemMessage } from './problem';
+import { problemError } from './problem';
 import { zListingSearchResult, zPublicListing } from '@buybuild/contracts/schemas';
 import type { ListingSearchResult, PublicListing } from '@buybuild/contracts/types';
 
@@ -39,7 +39,7 @@ export async function searchListings(filters: ListingFilters): Promise<ListingSe
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(problemMessage(json, 'Could not load listings.'));
+    throw problemError(response, json, 'Could not load listings.');
   }
 
   const parsed = zListingSearchResult.safeParse(json);
@@ -54,7 +54,7 @@ export async function fetchPublicListing(listingCode: string): Promise<PublicLis
 
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error(problemMessage(json, 'Could not load the listing.'));
+    throw problemError(response, json, 'Could not load the listing.');
   }
 
   const parsed = zPublicListing.safeParse(json);

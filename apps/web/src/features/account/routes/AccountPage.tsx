@@ -7,6 +7,7 @@ import { ProfileForm } from '../components/ProfileForm';
 import { OrderHistory } from '../components/OrderHistory';
 import { ReceivedReveals } from '../components/ReceivedReveals';
 import { YourListings } from '../components/YourListings';
+import { SavedListings } from '../components/SavedListings';
 import { signOut, useSession } from '../../../shared/stores/session.store';
 import { usePremium } from '../../../shared/api/premium.api';
 import { fetchContactReveals } from '../../../shared/api/reveals.api';
@@ -84,6 +85,8 @@ export function AccountPage() {
 
       {/* First: it is where "someone asked for your number" lands. */}
       <ReceivedReveals />
+
+      <SavedListings />
 
       <YourListings />
 
