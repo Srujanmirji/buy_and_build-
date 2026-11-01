@@ -3,10 +3,11 @@ import { performance } from 'node:perf_hooks';
 
 import type { HealthResponse } from '@buybuild/contracts/types';
 import express, { type Express, type Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import type { Logger } from 'pino';
 
 import { NotFoundError, TooManyRequestsError } from './platform/http/app-error.js';
+import { clientIp } from './platform/http/client-ip.js';
 import { createErrorHandler } from './platform/http/error.middleware.js';
 
 const MAX_REQUEST_ID_LENGTH = 128;
@@ -25,6 +26,12 @@ function ipLimit(windowMs: number, limit: number, code: string) {
     limit,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
+    // ipKeyGenerator folds an IPv6 address to its /56, so one household cannot
+    // walk its own address block to get a fresh bucket per request.
+    keyGenerator: (request) => ipKeyGenerator(clientIp(request)),
+    // We key on X-Real-IP, so the library's check of how X-Forwarded-For and
+    // `trust proxy` line up does not apply.
+    validate: { xForwardedForHeader: false },
     handler: (_request, _response, next, options) => {
       next(
         new TooManyRequestsError(
@@ -57,9 +64,6 @@ export function createApp(
   const app = express();
 
   app.disable('x-powered-by');
-  // Railway's edge is the one hop in front of us. Without this, request.ip is
-  // the proxy's address and every visitor shares a single rate-limit bucket.
-  app.set('trust proxy', 1);
 
   app.use((request, response, next) => {
     const suppliedRequestId = request.get('x-request-id')?.trim();
