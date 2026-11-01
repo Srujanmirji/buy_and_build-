@@ -263,7 +263,11 @@ export function ListingEditor({ listing, onChanged }: ListingEditorProps) {
             />
           </div>
 
-          <LocationPin point={point} onChange={setPoint} />
+          <LocationPin
+            point={point}
+            onChange={setPoint}
+            near={[form.localityPublic, form.city, form.state, form.pincode].filter(Boolean).join(', ')}
+          />
 
           <div className="flex flex-wrap gap-2">
             <Button type="submit" variant="primary" size="sm" className="text-xs" disabled={isSaving}>

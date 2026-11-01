@@ -3,6 +3,24 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LocationPin } from '../components/LocationPin';
 
+const mapsAvailable = vi.hoisted(() => ({ value: false }));
+
+vi.mock('../api/google-maps.api', () => ({
+  INDIA_CENTER: { lat: 22.5, lng: 79 },
+  isMapPickerAvailable: () => mapsAvailable.value,
+  geocode: async () => ({ lat: 15.4589, lng: 75.0078 }),
+  // A map whose centre is wherever the poster dragged it to.
+  loadGoogleMaps: async () => ({
+    Map: class {
+      getCenter() {
+        return { lat: () => 15.45891234, lng: () => 75.00784567 };
+      }
+      panTo() {}
+      setZoom() {}
+    },
+  }),
+}));
+
 function fakeGeolocation(outcome: { coords: { latitude: number; longitude: number } } | { code: number }) {
   vi.stubGlobal('navigator', {
     ...navigator,
@@ -15,7 +33,33 @@ function fakeGeolocation(outcome: { coords: { latitude: number; longitude: numbe
   });
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  mapsAvailable.value = false;
+});
+
+describe('pinning on the map', () => {
+  it('saves the point under the centre pin', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    mapsAvailable.value = true;
+    render(<LocationPin point={null} onChange={onChange} near="Vidyagiri, Dharwad" />);
+
+    await user.click(screen.getByRole('button', { name: 'Pin on map' }));
+    const confirm = await screen.findByRole('button', { name: 'Confirm location' });
+    await vi.waitFor(() => expect(confirm).toBeEnabled());
+    await user.click(confirm);
+
+    expect(onChange).toHaveBeenCalledWith({ latitude: 15.458912, longitude: 75.007846 });
+  });
+
+  it('is not offered without a Maps key', () => {
+    render(<LocationPin point={null} onChange={vi.fn()} />);
+
+    expect(screen.queryByRole('button', { name: 'Pin on map' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Use my current location' })).toBeInTheDocument();
+  });
+});
 
 describe('pinning a property', () => {
   it('hands back the device position', async () => {

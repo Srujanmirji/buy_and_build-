@@ -404,6 +404,7 @@ export function AgentPropertyFormPage() {
             </div>
 
             <LocationPin
+              near={[listing.location.localityPublic, listing.location.city].filter(Boolean).join(', ')}
               point={
                 listing.location.latitude != null && listing.location.longitude != null
                   ? { latitude: listing.location.latitude, longitude: listing.location.longitude }

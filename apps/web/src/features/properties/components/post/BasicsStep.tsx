@@ -99,6 +99,7 @@ export function BasicsStep({ draft, errors, update }: StepProps) {
       </div>
 
       <LocationPin
+        near={[draft.locality, draft.city, draft.state, draft.pincode].filter(Boolean).join(', ')}
         // Kept as text in the draft so a saved draft restores it.
         point={draft.latitude && draft.longitude ? { latitude: Number(draft.latitude), longitude: Number(draft.longitude) } : null}
         onChange={(point) =>
