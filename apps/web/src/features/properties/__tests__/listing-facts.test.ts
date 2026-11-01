@@ -200,6 +200,14 @@ describe('sellerBadgeKind', () => {
     expect(sellerBadgeKind({ listedBy: 'owner', postedByApprovedAgent: true })).toBe('owner');
   });
 
+  it('verifies an owner only on a passed DigiLocker check', () => {
+    expect(sellerBadgeKind({ listedBy: 'owner', postedByVerifiedOwner: true })).toBe('owner_verified');
+    expect(sellerBadgeKind({ listedBy: 'owner', postedByVerifiedOwner: false })).toBe('owner');
+    expect(sellerBadgeKind({ listedBy: 'owner' })).toBe('owner');
+    // An agent's ID check is not the agent approval.
+    expect(sellerBadgeKind({ listedBy: 'agent', postedByVerifiedOwner: true })).toBe('agent');
+  });
+
   it('calls an agent verified only when the review approved them', () => {
     expect(sellerBadgeKind({ listedBy: 'agent', postedByApprovedAgent: true })).toBe('agent_verified');
     expect(sellerBadgeKind({ listedBy: 'builder', postedByApprovedAgent: true })).toBe('agent_verified');

@@ -522,6 +522,15 @@ export type Problem = {
     requestId?: string;
 };
 
+export type IdentityVerification = {
+    isVerified: boolean;
+    verifiedAt: string | null;
+    /**
+     * False until the DigiLocker connection is live; the page then says verification is coming rather than offering a button that fails.
+     */
+    canStart: boolean;
+};
+
 /**
  * A listing as shown to the public. Deliberately smaller than Listing — it carries no poster id, no exact address and no contact details.
  */
@@ -577,6 +586,10 @@ export type PublicListing = {
      * Who posted it, in a buyer's words. Never who they are.
      */
     listedBy?: 'owner' | 'agent' | 'builder';
+    /**
+     * True when an owner's listing was posted by someone who verified their identity with DigiLocker. Proves who they are, not that they own the property.
+     */
+    postedByVerifiedOwner?: boolean;
     /**
      * True when the poster's agent application was approved by our team after identity and professional review. Set only by that review, never by anything the poster types. Says nothing about who they are.
      */
@@ -1687,6 +1700,31 @@ export type RequestOtpResponses = {
 
 export type RequestOtpResponse = RequestOtpResponses[keyof RequestOtpResponses];
 
+export type GetIdentityVerificationData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/verification';
+};
+
+export type GetIdentityVerificationErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type GetIdentityVerificationError = GetIdentityVerificationErrors[keyof GetIdentityVerificationErrors];
+
+export type GetIdentityVerificationResponses = {
+    /**
+     * The user's verification, and whether it can be started yet.
+     */
+    200: IdentityVerification;
+};
+
+export type GetIdentityVerificationResponse = GetIdentityVerificationResponses[keyof GetIdentityVerificationResponses];
+
 export type GetCurrentSessionData = {
     body?: never;
     path?: never;
@@ -2550,7 +2588,7 @@ export type SearchListingsData = {
         listedBy?: 'owner';
         verified?: boolean;
         /**
-         * Comma-separated; a listing matching any of them is kept. `owner_unverified` is an owner's listing our team has not checked; `agent_verified` is an agent's or builder's listing whose poster has an approved agent application.
+         * Comma-separated; a listing matching any of them is kept. `owner_unverified` is an owner's listing from someone who has not verified their identity; `owner_verified` one from someone who has; `agent_verified` is an agent's or builder's listing whose poster has an approved agent application.
          */
         postedBy?: string;
         /**

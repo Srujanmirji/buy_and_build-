@@ -4345,6 +4345,7 @@ details.property-filter-group {
   background: var(--property-orange-pale);
   color: var(--property-action);
 }
+.property-seller-badge[data-kind='owner_verified'],
 .property-seller-badge[data-kind='agent_verified'] {
   border-color: var(--property-badge-agent-line);
   background: var(--property-badge-agent-bg);
@@ -4354,4 +4355,35 @@ details.property-filter-group {
   border-color: var(--property-badge-bnb-line);
   background: var(--property-badge-bnb-bg);
   color: var(--property-badge-bnb-ink);
+}
+
+/* Post form: the optional DigiLocker offer on the last step. */
+.property-post-verify {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--property-badge-agent-line);
+  border-radius: var(--property-card-radius);
+  background: var(--property-badge-agent-bg);
+  color: var(--property-badge-agent-ink);
+}
+.property-post-verify > svg {
+  width: 22px;
+  height: 22px;
+}
+.property-post-verify h2 {
+  margin: 0;
+  font-size: var(--property-text-base);
+  font-weight: 700;
+}
+.property-post-verify h2 span {
+  font-weight: 400;
+}
+.property-post-verify p {
+  margin: 4px 0 0;
+  font-size: var(--property-text-sm);
+}
+.property-post-verify-soon {
+  font-weight: 600;
 }

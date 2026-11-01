@@ -10,6 +10,7 @@ import { useSession } from '../../../shared/stores/session.store';
 import { BasicsStep } from '../components/post/BasicsStep';
 import { DetailsStep } from '../components/post/DetailsStep';
 import { PhotosStep, type PickedPhoto } from '../components/post/PhotosStep';
+import { OwnerVerificationCard } from '../components/post/OwnerVerificationCard';
 import { PostDone } from '../components/post/PostDone';
 import { PostPreview } from '../components/post/PostPreview';
 import {
@@ -250,6 +251,7 @@ export function PostPropertyPage() {
               onPhotoProblem={setPhotoProblem}
             />
           ) : null}
+          {step === 'photos' ? <OwnerVerificationCard /> : null}
 
           {submission.state === 'failed' ? (
             <p className="property-post-error property-post-submit-error" role="alert">

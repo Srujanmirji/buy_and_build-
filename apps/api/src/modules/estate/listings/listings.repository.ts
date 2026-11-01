@@ -34,7 +34,7 @@ export interface ListingSearch {
   furnishing?: Furnishing[];
   listedBy?: 'owner';
   /** Any of these: an owner's listing not yet checked, or one from an approved agent. */
-  postedBy?: Array<'owner_unverified' | 'agent_verified'>;
+  postedBy?: Array<'owner_unverified' | 'owner_verified' | 'agent_verified'>;
   /** A listing with room for both kinds of vehicle matches either. */
   parking?: 'two_wheeler' | 'four_wheeler';
   possession?: PossessionStatus;
@@ -138,6 +138,17 @@ const APPROVED_AGENT = sql<boolean>`exists (
 )`;
 
 /**
+ * Whether the poster verified their identity with DigiLocker. The same narrow,
+ * read-only exception as APPROVED_AGENT: one row of
+ * identity.identity_verifications keyed by the poster's user id, read in SQL
+ * so the verified-owner filter keeps search totals and pages right.
+ */
+const VERIFIED_PERSON = sql<boolean>`exists (
+  select 1 from identity.identity_verifications iv
+  where iv.user_id = ${listings.postedByUserId}
+)`;
+
+/**
  * The only columns a stranger may see.
  *
  * Shared by search and by the single-listing read so the two can never drift
@@ -190,6 +201,7 @@ export const SELECT_PUBLIC = {
   possessionStatus: listings.possessionStatus,
   // Owner, agent or builder — read as a category, never as who posted it.
   relationship: listings.relationship,
+  postedByVerifiedOwner: sql<boolean>`(${listings.relationship} = 'owner' and ${VERIFIED_PERSON})`,
   postedByApprovedAgent: APPROVED_AGENT,
   isVerified: listings.isVerified,
   // Published or unavailable — the detail page reads this to say whether the
@@ -232,11 +244,11 @@ const SELECT_LISTING = {
 /** The seller-badge filters, any of them. */
 function postedByMatch(kinds: ListingSearch['postedBy']): SQL | undefined {
   if (!kinds?.length) return undefined;
-  const each = kinds.map((kind) =>
-    kind === 'owner_unverified'
-      ? and(eq(listings.relationship, 'owner'), eq(listings.isVerified, false))
-      : and(ne(listings.relationship, 'owner'), APPROVED_AGENT),
-  );
+  const each = kinds.map((kind) => {
+    if (kind === 'owner_unverified') return and(eq(listings.relationship, 'owner'), sql`not ${VERIFIED_PERSON}`);
+    if (kind === 'owner_verified') return and(eq(listings.relationship, 'owner'), VERIFIED_PERSON);
+    return and(ne(listings.relationship, 'owner'), APPROVED_AGENT);
+  });
   return or(...each);
 }
 

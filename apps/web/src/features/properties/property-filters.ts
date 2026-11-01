@@ -67,10 +67,15 @@ export const AVAILABILITY_OPTIONS = [
 ] as const;
 
 /** The seller-badge filters, in the URL's words and the API's. */
-const POSTED_BY_QUERY: Record<string, string> = { owner: 'owner_unverified', agent: 'agent_verified' };
+const POSTED_BY_QUERY: Record<string, string> = {
+  owner: 'owner_unverified',
+  verified_owner: 'owner_verified',
+  agent: 'agent_verified',
+};
 
 export const POSTED_BY_FILTERS = [
   { value: 'owner', label: 'Posted by Owner (Not Verified)' },
+  { value: 'verified_owner', label: 'Verified Owner (ID checked)' },
   { value: 'agent', label: 'Posted by Agent (Verified)' },
 ] as const;
 

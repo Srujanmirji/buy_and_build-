@@ -124,6 +124,24 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
 
+  /v1/auth/verification:
+    get:
+      tags:
+        - Authentication
+      operationId: getIdentityVerification
+      summary: Whether the signed-in user has verified their identity with DigiLocker
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The user's verification, and whether it can be started yet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityVerification'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
   /v1/auth/me:
     get:
       tags:
@@ -987,7 +1005,8 @@ paths:
           in: query
           description: >-
             Comma-separated; a listing matching any of them is kept.
-            `owner_unverified` is an owner's listing our team has not checked;
+            `owner_unverified` is an owner's listing from someone who has not
+            verified their identity; `owner_verified` one from someone who has;
             `agent_verified` is an agent's or builder's listing whose poster
             has an approved agent application.
           schema: { type: string, example: 'owner_unverified,agent_verified' }
@@ -4525,6 +4544,19 @@ components:
         requestId:
           type: string
 
+    IdentityVerification:
+      type: object
+      additionalProperties: false
+      required: [isVerified, verifiedAt, canStart]
+      properties:
+        isVerified: { type: boolean }
+        verifiedAt: { type: string, format: date-time, nullable: true }
+        canStart:
+          type: boolean
+          description: >-
+            False until the DigiLocker connection is live; the page then says
+            verification is coming rather than offering a button that fails.
+
     PublicListing:
       type: object
       additionalProperties: false
@@ -4613,6 +4645,12 @@ components:
           type: string
           enum: [owner, agent, builder]
           description: Who posted it, in a buyer's words. Never who they are.
+        postedByVerifiedOwner:
+          type: boolean
+          description: >-
+            True when an owner's listing was posted by someone who verified
+            their identity with DigiLocker. Proves who they are, not that they
+            own the property.
         postedByApprovedAgent:
           type: boolean
           description: >-

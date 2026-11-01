@@ -581,6 +581,14 @@ export const zProblem = z.object({
     requestId: z.string().optional()
 });
 
+export const zIdentityVerification = z.object({
+    isVerified: z.boolean(),
+    verifiedAt: z.iso.datetime().nullable(),
+    canStart: z.boolean().register(z.globalRegistry, {
+        description: 'False until the DigiLocker connection is live; the page then says verification is coming rather than offering a button that fails.'
+    })
+});
+
 export const zListingPhoto = z.object({
     id: z.uuid(),
     url: z.string().register(z.globalRegistry, {
@@ -664,6 +672,9 @@ export const zPublicListing = z.object({
         'builder'
     ]).register(z.globalRegistry, {
         description: 'Who posted it, in a buyer\'s words. Never who they are.'
+    }).optional(),
+    postedByVerifiedOwner: z.boolean().register(z.globalRegistry, {
+        description: 'True when an owner\'s listing was posted by someone who verified their identity with DigiLocker. Proves who they are, not that they own the property.'
     }).optional(),
     postedByApprovedAgent: z.boolean().register(z.globalRegistry, {
         description: 'True when the poster\'s agent application was approved by our team after identity and professional review. Set only by that review, never by anything the poster types. Says nothing about who they are.'
@@ -1656,6 +1667,11 @@ export const zRequestOtpBody = zRequestOtpRequest;
 export const zRequestOtpResponse = zOtpRequestResult;
 
 /**
+ * The user's verification, and whether it can be started yet.
+ */
+export const zGetIdentityVerificationResponse = zIdentityVerification;
+
+/**
  * The current session is valid.
  */
 export const zGetCurrentSessionResponse = zUserProfile;
@@ -1928,7 +1944,7 @@ export const zSearchListingsQuery = z.object({
     }).optional(),
     verified: z.boolean().optional(),
     postedBy: z.string().register(z.globalRegistry, {
-        description: 'Comma-separated; a listing matching any of them is kept. `owner_unverified` is an owner\'s listing our team has not checked; `agent_verified` is an agent\'s or builder\'s listing whose poster has an approved agent application.'
+        description: 'Comma-separated; a listing matching any of them is kept. `owner_unverified` is an owner\'s listing from someone who has not verified their identity; `owner_verified` one from someone who has; `agent_verified` is an agent\'s or builder\'s listing whose poster has an approved agent application.'
     }).optional(),
     availableBy: z.iso.date().register(z.globalRegistry, {
         description: 'A date. Keeps listings available on or before it, and those that did not give a date. For "available now", send today.'

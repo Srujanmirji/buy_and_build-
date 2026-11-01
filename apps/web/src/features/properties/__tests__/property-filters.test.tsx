@@ -97,6 +97,7 @@ describe('the filter state becomes API filters', () => {
     expect(apiFilters(state, 'rent', TODAY).postedBy).toBe('agent_verified,owner_unverified');
     expect(apiFilters(NONE, 'rent', TODAY).postedBy).toBeUndefined();
     expect(filterStateFromParams(new URLSearchParams('posted=owner,admin,agent')).posted).toBe('owner,agent');
+    expect(apiFilters({ ...NONE, posted: 'verified_owner' }, 'buy', TODAY).postedBy).toBe('owner_verified');
   });
 });
 

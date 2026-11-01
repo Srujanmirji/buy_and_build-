@@ -230,6 +230,33 @@ export const agentApplications = identitySchema.table(
 );
 
 /**
+ * A person's identity, confirmed with DigiLocker eKYC. One row per user,
+ * written only after a check passes, so no row means not verified.
+ *
+ * Never the Aadhaar number or a document (DECISIONS.md, "No raw Aadhaar
+ * storage"): the name DigiLocker returned, the last four digits, whether the
+ * PAN matched, and DigiLocker's own reference for the check.
+ */
+export const identityVerifications = identitySchema.table(
+  'identity_verifications',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    provider: text('provider').notNull().default('digilocker'),
+    verifiedName: text('verified_name').notNull(),
+    aadhaarLast4: text('aadhaar_last4').notNull(),
+    panConfirmed: boolean('pan_confirmed').notNull().default(false),
+    providerReference: text('provider_reference').notNull(),
+    verifiedAt: timestamp('verified_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check('identity_verifications_aadhaar_last4_check', sql`${table.aadhaarLast4} ~ '^[0-9]{4}$'`),
+    check('identity_verifications_provider_check', sql`${table.provider} in ('digilocker')`),
+  ],
+);
+
+/**
  * The scans on an agent application, one per kind.
  *
  * The same shape and limits as seller documents, and stored in the same `kyc`
