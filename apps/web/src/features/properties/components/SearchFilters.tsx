@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { budgetsFor } from '../budget-bands';
 import {
@@ -52,21 +52,36 @@ export function SearchFilters() {
   }
 
   function radios(name: string, legend: string, options: readonly Option[], value: string) {
+    return group(
+      legend,
+      value !== '',
+      options.map((option) => (
+        <label key={option.value} className="property-filter-option">
+          <input
+            type="radio"
+            name={`${id}-${name}`}
+            checked={value === option.value}
+            onChange={() => set({ [name]: option.value })}
+          />
+          {option.label}
+        </label>
+      )),
+    );
+  }
+
+  /** A section that folds away; a dot on its heading says a filter is set inside. */
+  function group(legend: string, isActive: boolean, body: ReactNode) {
     return (
-      <fieldset className="property-filter-group">
-        <legend>{legend}</legend>
-        {options.map((option) => (
-          <label key={option.value} className="property-filter-option">
-            <input
-              type="radio"
-              name={`${id}-${name}`}
-              checked={value === option.value}
-              onChange={() => set({ [name]: option.value })}
-            />
-            {option.label}
-          </label>
-        ))}
-      </fieldset>
+      <details className="property-filter-group" open>
+        <summary>
+          {legend}
+          {isActive && <span className="property-filter-dot" aria-label="(filter set)" />}
+        </summary>
+        <fieldset>
+          <legend className="sr-only">{legend}</legend>
+          {body}
+        </fieldset>
+      </details>
     );
   }
 
@@ -109,23 +124,24 @@ export function SearchFilters() {
           params.get('type') ?? '',
         )}
 
-      {isHome && (
-        <fieldset className="property-filter-group">
-          <legend>Bedrooms</legend>
-          <div className="property-filter-pills">
-            {BHK_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={state.bhk.split(',').includes(option.value)}
-                onClick={() => set({ bhk: toggleBhk(state.bhk, option.value) })}
-              >
+      {isHome &&
+        group(
+          'Bedrooms',
+          state.bhk !== '',
+          BHK_OPTIONS.map((option) => {
+            const isOn = state.bhk.split(',').includes(option.value);
+            return (
+              <label key={option.value} className="property-filter-option">
+                <input
+                  type="checkbox"
+                  checked={isOn}
+                  onChange={() => set({ bhk: toggleBhk(state.bhk, option.value) })}
+                />
                 {option.label}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-      )}
+              </label>
+            );
+          }),
+        )}
 
       {isHome && radios('furnishing', 'Furnishing', FURNISHING_OPTIONS, state.furnishing)}
 
@@ -151,11 +167,14 @@ export function SearchFilters() {
             [{ value: '', label: 'Anyone' }, ...TENANT_FILTERS],
             state.tenant,
           )}
-          <fieldset className="property-filter-group">
-            <legend>House rules</legend>
-            {check('pets', 'Pets allowed', state.petsOnly)}
-            {check('nonveg', 'Non-veg OK', state.nonVegOnly)}
-          </fieldset>
+          {group(
+            'House rules',
+            state.petsOnly || state.nonVegOnly,
+            <>
+              {check('pets', 'Pets allowed', state.petsOnly)}
+              {check('nonveg', 'Non-veg OK', state.nonVegOnly)}
+            </>,
+          )}
         </>
       )}
 
@@ -167,11 +186,14 @@ export function SearchFilters() {
           state.parking,
         )}
 
-      <fieldset className="property-filter-group">
-        <legend>Posted by and checks</legend>
-        {check('owner', 'Owner listings only', state.ownerOnly)}
-        {check('verified', 'Verified listings only', state.verifiedOnly)}
-      </fieldset>
+      {group(
+        'Posted by and checks',
+        state.ownerOnly || state.verifiedOnly,
+        <>
+          {check('owner', 'Owner listings only', state.ownerOnly)}
+          {check('verified', 'Verified listings only', state.verifiedOnly)}
+        </>,
+      )}
     </div>
   );
 }

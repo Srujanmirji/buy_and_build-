@@ -27,6 +27,13 @@ export function PropertyBrand() {
   );
 }
 
+const SECTION_NAV = {
+  buy: 'Buy',
+  rent: 'Rent',
+  commercial: 'Commercial',
+  plots: 'Plots / Land',
+} as const;
+
 export function PropertyHeader() {
   const session = useSession();
   const [params, setParams] = useSearchParams();
@@ -39,6 +46,9 @@ export function PropertyHeader() {
   const [category, setCategory] = useState('Buy a Home');
   const [compact, setCompact] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  // On the results page, the menu for the section being browsed stays marked.
+  const current =
+    location.pathname === '/properties/search' ? SECTION_NAV[tabFromParams(params)] : null;
   const header = useRef<HTMLElement>(null);
   const drawer = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
@@ -138,6 +148,7 @@ export function PropertyHeader() {
               aria-expanded={active === item}
               aria-controls="property-mega-panel"
               data-active={active === item}
+              aria-current={current === item ? 'page' : undefined}
               onMouseEnter={() => openMenu(item)}
               onKeyDown={(event) => {
                 if (event.key === 'ArrowDown') {
