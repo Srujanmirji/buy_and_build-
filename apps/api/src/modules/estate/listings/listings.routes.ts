@@ -4,7 +4,7 @@ import {
   zSubmitListingRequest,
   zUpdateListingRequest,
 } from '@buybuild/contracts/schemas';
-import { Router } from 'express';
+import { type RequestHandler, Router } from 'express';
 
 import { BadRequestError } from '../../../platform/http/app-error.js';
 import type { IdentityService } from '../../identity/identity.service.js';
@@ -28,6 +28,12 @@ type Estate = Pick<
 >;
 type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
 
+/**
+ * Browse responses are identical for every viewer — no session is read and no
+ * phone is ever in them — so browsers and any CDN may reuse them briefly.
+ */
+const PUBLIC_CACHE = 'public, max-age=30, s-maxage=60';
+
 /** YYYY-MM-DD that is a real day — 2026-02-30 is not a date to filter by. */
 function isCalendarDate(value: string | undefined): value is string {
   if (value === undefined || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -35,8 +41,31 @@ function isCalendarDate(value: string | undefined): value is string {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value);
 }
 
-export function createEstateRouter(estate: Estate, identity: Identity): Router {
+const passThrough: RequestHandler = (_request, _response, next) => next();
+
+const publicCacheHeader: RequestHandler = (_request, response, next) => {
+  response.set('Cache-Control', PUBLIC_CACHE);
+  next();
+};
+
+/**
+ * `cache` is the shared Redis response cache for the public reads below; it
+ * is only safe on them for the same reason as PUBLIC_CACHE.
+ */
+export function createEstateRouter(
+  estate: Estate,
+  identity: Identity,
+  cache: RequestHandler = passThrough,
+): Router {
   const router = Router();
+
+  // The viewer-independent reads, and only those: anything that reads the
+  // session must never be cached by URL.
+  router.get(
+    ['/search', '/public/:listingCode', '/public/:listingCode/similar'],
+    publicCacheHeader,
+    cache,
+  );
 
   /**
    * Public browse. Declared before '/' so the authenticated my-listings route
