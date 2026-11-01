@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { formatArea, formatINR, formatPropertyPrice } from '@buybuild/utils/formatters';
 import {
@@ -11,6 +12,7 @@ import { placeName } from '../../../shared/lib/place-name';
 import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
 import { ShortlistButton } from '../../../shared/components/ShortlistButton';
+import { SellerVerificationBadge } from './SellerVerificationBadge';
 import { LAND_TYPES, furnishingLabel, humanise, parkingLabel, ratePerSqft } from '../listing-facts';
 
 const LISTED_BY: Record<string, string> = { owner: 'Owner', agent: 'Agent', builder: 'Builder' };
@@ -84,6 +86,7 @@ export function ListingPriceCard({ listing }: { listing: PublicListing }) {
     <section aria-labelledby="listing-title" className="property-detail-card property-overview">
       <div className="property-overview-badges">
         <span>{isSale ? 'For sale' : 'For rent'}</span>
+        <SellerVerificationBadge listing={listing} />
         {listing.isVerified && (
           // A badge that does not say what it checked is decoration.
           <span data-tone="verified" title="Our team has seen a document showing who owns this property">
@@ -180,9 +183,32 @@ export function ListingPriceCard({ listing }: { listing: PublicListing }) {
  * and no number, so this card names the role only. The number arrives
  * through the reveal flow, never in these props.
  */
-export function ListingSellerCard({ listing }: { listing: PublicListing }) {
+export function ListingSellerCard({ listing, isMine = false }: { listing: PublicListing; isMine?: boolean }) {
   const role = listing.listedBy ?? 'owner';
   const roleName = LISTED_BY[role] ?? 'Owner';
+
+  // The poster looking at their own page: nothing to reveal, something to manage.
+  if (isMine) {
+    return (
+      <section id="contact" aria-label="Your listing" className="property-detail-card property-seller">
+        <div className="property-seller-who">
+          <span aria-hidden="true" className="property-seller-avatar">
+            <MarketplaceIcon name="user" className="h-6 w-6" />
+          </span>
+          <div>
+            <p className="property-seller-name">Your listing</p>
+            <SellerVerificationBadge listing={listing} />
+          </div>
+        </div>
+        <p className="property-seller-closed">
+          This is how buyers see it. They contact you from this card.
+        </p>
+        <Link to="/account/listings" className="property-cta mt-3 w-full">
+          Manage your listing
+        </Link>
+      </section>
+    );
+  }
 
   return (
     <section aria-label={`Contact the ${role}`} className="property-detail-card property-seller">
@@ -192,9 +218,7 @@ export function ListingSellerCard({ listing }: { listing: PublicListing }) {
         </span>
         <div>
           <p className="property-seller-name">{roleName}</p>
-          <p className="property-seller-role">
-            {role === 'owner' ? 'Listing directly, no broker' : `Listed by the ${role}`}
-          </p>
+          <SellerVerificationBadge listing={listing} />
         </div>
       </div>
 
@@ -236,14 +260,19 @@ export function ListingSellerCard({ listing }: { listing: PublicListing }) {
  * Under the overview: a way to the contact card, which sits further down
  * on a phone and beside the sections on a wide screen, plus save and share.
  */
-export function ListingQuickActions({ listing }: { listing: PublicListing }) {
+export function ListingQuickActions({ listing, isMine = false }: { listing: PublicListing; isMine?: boolean }) {
   return (
     <div className="property-quick-actions">
-      {listing.isAvailable && (
+      {isMine && (
+        <Link to="/account/listings" className="property-cta">
+          Manage listing
+        </Link>
+      )}
+      {listing.isAvailable && !isMine && (
         <>
           <a href="#contact" className="property-cta">
             <MarketplaceIcon name="phone" className="h-4 w-4" />
-            Contact {listing.listedBy ?? 'owner'}
+            Contact {humanise(listing.listedBy ?? 'owner')}
           </a>
           <ShortlistButton listingCode={listing.listingCode} title={listing.title} variant="inline" />
         </>

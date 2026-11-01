@@ -22,7 +22,7 @@ const rental = {
 } as PublicListing;
 
 function renderCard(listing: PublicListing) {
-  render(
+  return render(
     <MemoryRouter>
       <PropertyListCard listing={listing} />
     </MemoryRouter>,
@@ -43,12 +43,28 @@ describe('a listing row', () => {
 
   it('says verified only when the listing is', () => {
     renderCard(rental);
-    expect(screen.queryByText('Verified')).not.toBeInTheDocument();
+    expect(screen.queryByText('Verified listing')).not.toBeInTheDocument();
+  });
+
+  it('badges the seller from the review fields, with no check for an owner', () => {
+    renderCard({ ...rental, listedBy: 'owner', postedByApprovedAgent: true });
+    expect(screen.getByText('Posted by Owner')).toBeInTheDocument();
+    expect(screen.queryByText(/Verified/)).not.toBeInTheDocument();
+  });
+
+  it('badges an approved agent, and an unapproved one without a check', () => {
+    const { unmount } = renderCard({ ...rental, listedBy: 'agent', postedByApprovedAgent: true });
+    expect(screen.getByText('Posted by Agent · Verified')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Contact Agent' })).toBeInTheDocument();
+    unmount();
+
+    renderCard({ ...rental, listedBy: 'agent', postedByApprovedAgent: false });
+    expect(screen.getByText('Posted by Agent')).toBeInTheDocument();
   });
 
   it('never carries a phone number', () => {
     renderCard({ ...rental, isVerified: true });
-    expect(screen.getByText('Verified')).toBeInTheDocument();
+    expect(screen.getByText('Verified listing')).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/\d{5}\s?\d{5}/);
   });
 });

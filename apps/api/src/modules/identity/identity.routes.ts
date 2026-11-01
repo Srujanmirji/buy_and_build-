@@ -15,6 +15,7 @@ type Service = Pick<
   IdentityService,
   | 'completeOnboarding'
   | 'getProfile'
+  | 'getVerification'
   | 'requestOtp'
   | 'sendOtp'
   | 'logout'
@@ -121,6 +122,10 @@ export function createIdentityRouter(service: Service): Router {
       .clearCookie(SESSION_COOKIE, SESSION_COOKIE_OPTIONS)
       .status(204)
       .end();
+  });
+
+  router.get('/verification', async (request, response) => {
+    response.status(200).json(await service.getVerification(readSessionToken(request)));
   });
 
   router.get('/me', async (request, response) => {

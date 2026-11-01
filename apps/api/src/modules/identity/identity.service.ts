@@ -17,6 +17,7 @@ type Repository = Pick<
   IdentityRepository,
   | 'completeOnboarding'
   | 'createSession'
+  | 'findVerification'
   | 'findOrCreateVerifiedUser'
   | 'clearOtpAttempts'
   | 'findOtpLock'
@@ -260,6 +261,22 @@ export class IdentityService {
    * not allowed. Hiding the admin UI in the client is not a control — this is.
    */
   /** The signed-in user's own profile. */
+  /**
+   * Whether the signed-in user has verified their identity with DigiLocker,
+   * and whether they can start doing so. The DigiLocker connection waits on the
+   * client's requester-partner registration and sandbox access, so until it is
+   * built nobody can start, and the page says so instead of failing.
+   */
+  async getVerification(sessionToken: string | undefined) {
+    const user = await this.requireUser(sessionToken);
+    const verification = await this.repository.findVerification(user.id);
+    return {
+      isVerified: verification !== null,
+      verifiedAt: verification?.verifiedAt.toISOString() ?? null,
+      canStart: false,
+    };
+  }
+
   async getProfile(sessionToken: string | undefined) {
     const user = await this.requireUser(sessionToken);
     const profile = await this.repository.findProfile(user.id);

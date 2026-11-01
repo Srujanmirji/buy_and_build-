@@ -12,6 +12,7 @@ import {
   propertyTypeLabel,
 } from '../listing-facts';
 import { PropertyIcon } from './PropertyIcon';
+import { SellerVerificationBadge } from './SellerVerificationBadge';
 
 type IconName = Parameters<typeof PropertyIcon>[0]['name'];
 
@@ -112,12 +113,12 @@ export function PropertyListCard({ listing }: { listing: PublicListing }) {
 
         <div className="property-row-foot">
           <p className="property-row-poster">
-            <PropertyIcon name="user" />
-            Posted by {poster}
+            <SellerVerificationBadge listing={listing} />
+            {/* The property's paperwork, not the seller: a separate check. */}
             {listing.isVerified && (
               <span className="property-row-verified">
                 <PropertyIcon name="shield" />
-                Verified
+                Verified listing
               </span>
             )}
           </p>

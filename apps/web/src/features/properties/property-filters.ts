@@ -25,6 +25,8 @@ export interface PropertyFilterState {
   parking: string;
   ownerOnly: boolean;
   verifiedOnly: boolean;
+  /** Seller badges, any of them: "owner" (not verified) and "agent" (approved agent). */
+  posted: string;
   /** '' | 'now' | '15' | '30' — days from today. */
   available: string;
   /** Rent only: '' or who it must be open to — family, bachelor_men, bachelor_women, company. */
@@ -64,6 +66,24 @@ export const AVAILABILITY_OPTIONS = [
   { value: '30', label: 'Within 30 days' },
 ] as const;
 
+/** The seller-badge filters, in the URL's words and the API's. */
+const POSTED_BY_QUERY: Record<string, string> = {
+  owner: 'owner_unverified',
+  verified_owner: 'owner_verified',
+  agent: 'agent_verified',
+};
+
+export const POSTED_BY_FILTERS = [
+  { value: 'owner', label: 'Posted by Owner (Not Verified)' },
+  { value: 'verified_owner', label: 'Verified Owner (ID checked)' },
+  { value: 'agent', label: 'Posted by Agent (Verified)' },
+] as const;
+
+function postedByQuery(posted: string): string | undefined {
+  const kinds = posted.split(',').map((value) => POSTED_BY_QUERY[value]).filter(Boolean);
+  return kinds.length ? kinds.join(',') : undefined;
+}
+
 /** Adds or removes one BHK choice, keeping the list sorted and free of repeats. */
 export function toggleBhk(current: string, value: string): string {
   const chosen = new Set(current.split(',').filter(Boolean));
@@ -101,6 +121,7 @@ export function apiFilters(
     parking: tab !== 'plots' && state.parking ? state.parking : undefined,
     listedBy: state.ownerOnly ? 'owner' : undefined,
     verified: state.verifiedOnly ? 'true' : undefined,
+    postedBy: postedByQuery(state.posted),
     availableBy:
       tab === 'rent' && state.available && Number.isFinite(days) ? dateAfter(today, days) : undefined,
     // House rules belong to rentals; a stale key in a shared link must not empty "Buy".
@@ -148,6 +169,11 @@ export function filterStateFromParams(params: URLSearchParams): PropertyFilterSt
     parking: params.get('parking') ?? '',
     ownerOnly: params.get('owner') === '1',
     verifiedOnly: params.get('verified') === '1',
+    // Only the values this page offers, so an edited link cannot send junk.
+    posted: (params.get('posted') ?? '')
+      .split(',')
+      .filter((value) => value in POSTED_BY_QUERY)
+      .join(','),
     available: params.get('available') ?? '',
     tenant: TENANT_FILTERS.some((option) => option.value === params.get('tenant')) ? params.get('tenant')! : '',
     petsOnly: params.get('pets') === '1',
@@ -208,6 +234,7 @@ export function activeFilterCount(state: PropertyFilterState): number {
     [state.furnishing, state.possession, state.parking, state.available, state.tenant].filter(Boolean).length +
     Number(state.ownerOnly) +
     Number(state.verifiedOnly) +
+    state.posted.split(',').filter(Boolean).length +
     Number(state.petsOnly) +
     Number(state.nonVegOnly)
   );

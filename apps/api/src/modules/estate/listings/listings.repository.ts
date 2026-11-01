@@ -1,5 +1,5 @@
 import type { Executor } from '../../notifications/notifications.repository.js';
-import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { listingMedia, listings, shortlistedListings } from '../estate.schema.js';
@@ -33,6 +33,8 @@ export interface ListingSearch {
   city?: string;
   furnishing?: Furnishing[];
   listedBy?: 'owner';
+  /** Any of these: an owner's listing not yet checked, or one from an approved agent. */
+  postedBy?: Array<'owner_unverified' | 'owner_verified' | 'agent_verified'>;
   /** A listing with room for both kinds of vehicle matches either. */
   parking?: 'two_wheeler' | 'four_wheeler';
   possession?: PossessionStatus;
@@ -121,6 +123,32 @@ export interface NewListing extends ListingDetails {
 
 
 /**
+ * Whether the poster's agent application was approved by staff review.
+ *
+ * A deliberate, read-only exception to the one-schema rule: estate reads one
+ * status column of identity.agent_applications, keyed by the poster's user id
+ * (the users FK it already holds). Doing this through the identity service
+ * would make "verified agents" unfilterable in SQL, so search totals and
+ * pages would be wrong. The listing's `relationship` is typed by the poster
+ * and proves nothing; only this review does.
+ */
+const APPROVED_AGENT = sql<boolean>`exists (
+  select 1 from identity.agent_applications aa
+  where aa.user_id = ${listings.postedByUserId} and aa.status = 'approved'
+)`;
+
+/**
+ * Whether the poster verified their identity with DigiLocker. The same narrow,
+ * read-only exception as APPROVED_AGENT: one row of
+ * identity.identity_verifications keyed by the poster's user id, read in SQL
+ * so the verified-owner filter keeps search totals and pages right.
+ */
+const VERIFIED_PERSON = sql<boolean>`exists (
+  select 1 from identity.identity_verifications iv
+  where iv.user_id = ${listings.postedByUserId}
+)`;
+
+/**
  * The only columns a stranger may see.
  *
  * Shared by search and by the single-listing read so the two can never drift
@@ -139,10 +167,10 @@ export const SELECT_PUBLIC = {
   city: listings.city,
   state: listings.state,
   pincode: listings.pincode,
-  // Rounded in the database, so the exact point never leaves it on a public
-  // read: two decimal places is roughly a kilometre, an area, not a house.
-  areaLatitude: sql<number | null>`round(${listings.latitude}::numeric, 2)::float8`,
-  areaLongitude: sql<number | null>`round(${listings.longitude}::numeric, 2)::float8`,
+  // The pinned point, exact: the owner chose a precise public pin (2026-11-01).
+  // The written address and the phone number stay private.
+  latitude: listings.latitude,
+  longitude: listings.longitude,
   bedrooms: listings.bedrooms,
   bathrooms: listings.bathrooms,
   balconies: listings.balconies,
@@ -173,6 +201,8 @@ export const SELECT_PUBLIC = {
   possessionStatus: listings.possessionStatus,
   // Owner, agent or builder — read as a category, never as who posted it.
   relationship: listings.relationship,
+  postedByVerifiedOwner: sql<boolean>`(${listings.relationship} = 'owner' and ${VERIFIED_PERSON})`,
+  postedByApprovedAgent: APPROVED_AGENT,
   isVerified: listings.isVerified,
   // Published or unavailable — the detail page reads this to say whether the
   // property is still going. Search never asks: it selects published only.
@@ -210,6 +240,17 @@ const SELECT_LISTING = {
   postedByUserId: listings.postedByUserId,
   reviewedAt: listings.reviewedAt,
 };
+
+/** The seller-badge filters, any of them. */
+function postedByMatch(kinds: ListingSearch['postedBy']): SQL | undefined {
+  if (!kinds?.length) return undefined;
+  const each = kinds.map((kind) => {
+    if (kind === 'owner_unverified') return and(eq(listings.relationship, 'owner'), sql`not ${VERIFIED_PERSON}`);
+    if (kind === 'owner_verified') return and(eq(listings.relationship, 'owner'), VERIFIED_PERSON);
+    return and(ne(listings.relationship, 'owner'), APPROVED_AGENT);
+  });
+  return or(...each);
+}
 
 export class EstateRepository {
   constructor(private readonly database: NodePgDatabase) {}
@@ -327,6 +368,7 @@ export class EstateRepository {
       filters.parking ? inArray(listings.parking, [filters.parking, 'both']) : undefined,
       filters.listedBy === 'owner' ? eq(listings.relationship, 'owner') : undefined,
       filters.verified ? eq(listings.isVerified, true) : undefined,
+      postedByMatch(filters.postedBy),
       filters.tenant
         ? sql`(cardinality(${listings.preferredTenants}) = 0 or ${filters.tenant} = any(${listings.preferredTenants}))`
         : undefined,

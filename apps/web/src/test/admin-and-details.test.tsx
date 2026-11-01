@@ -46,6 +46,8 @@ const LIVE_PROVIDER = {
 vi.mock('../shared/api/listings.api', () => ({
   fetchModerationQueue: vi.fn(),
   moderateListing: vi.fn(),
+  // A listing page asks whether the viewer posted it.
+  fetchMyListings: vi.fn().mockResolvedValue([]),
   // The editor and the review queue also load a listing's documents now.
   fetchMyListingDocuments: vi.fn().mockResolvedValue([]),
   fetchListingDocumentsForReview: vi.fn().mockResolvedValue([]),

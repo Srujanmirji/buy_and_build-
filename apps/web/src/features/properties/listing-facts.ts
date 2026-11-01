@@ -184,3 +184,39 @@ export function versusMedian(value: number | null | undefined, median: number | 
   if (Math.abs(percent) < ABOUT_MEDIAN_PERCENT) return 'about the median';
   return `${Math.abs(percent)}% ${percent > 0 ? 'above' : 'below'} the median`;
 }
+
+/**
+ * The one seller-status badge a listing carries.
+ *
+ * - `owner`: posted by its owner who has not verified their ID. No checkmark.
+ * - `owner_verified`: the owner verified their ID with DigiLocker. Proves who
+ *   they are, not that they own the property.
+ * - `bnb_verified_agent`: the Buy N Build Verified Agent designation. The API
+ *   has no such field yet, so nothing maps here until staff can grant it.
+ * - `agent_verified`: an agent or builder whose agent application our team
+ *   approved after review. Only that review counts, never the poster's say-so.
+ * - `agent` / `builder`: posted by one, not (or not yet) approved. No checkmark.
+ */
+export type SellerBadgeKind =
+  | 'owner'
+  | 'owner_verified'
+  | 'bnb_verified_agent'
+  | 'agent_verified'
+  | 'agent'
+  | 'builder';
+
+export function sellerBadgeKind(
+  listing: Pick<PublicListing, 'listedBy' | 'postedByApprovedAgent' | 'postedByVerifiedOwner'>,
+): SellerBadgeKind | null {
+  switch (listing.listedBy) {
+    case 'owner':
+      // Strictly true: only a passed DigiLocker check earns the checkmark.
+      return listing.postedByVerifiedOwner === true ? 'owner_verified' : 'owner';
+    case 'agent':
+    case 'builder':
+      // Strictly true: missing, pending, rejected or unknown all read as not approved.
+      return listing.postedByApprovedAgent === true ? 'agent_verified' : listing.listedBy;
+    default:
+      return null;
+  }
+}

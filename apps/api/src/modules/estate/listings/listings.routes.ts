@@ -116,6 +116,7 @@ export function createEstateRouter(
         parking: asEnum(query.parking, ['two_wheeler', 'four_wheeler'] as const),
         listedBy: asEnum(query.listedBy, ['owner'] as const),
         verified: query.verified === 'true' ? true : undefined,
+        postedBy: asList(query.postedBy, ['owner_unverified', 'owner_verified', 'agent_verified'] as const),
         tenant: asEnum(query.tenant, ['family', 'bachelor_men', 'bachelor_women', 'company'] as const),
         pets: query.pets === 'true' ? true : undefined,
         nonVeg: query.nonVeg === 'true' ? true : undefined,

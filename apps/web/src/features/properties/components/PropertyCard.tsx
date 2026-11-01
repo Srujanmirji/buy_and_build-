@@ -3,6 +3,7 @@ import type { PublicListing } from '@buybuild/contracts/types';
 import { availabilityLabel, estimateEmi } from '../../../shared/lib/emi';
 import { formatArea, formatINR, formatPropertyPrice } from '@buybuild/utils/formatters';
 import { PropertyIcon } from './PropertyIcon';
+import { SellerVerificationBadge } from './SellerVerificationBadge';
 import { CompareButton } from './CompareButton';
 import { ShortlistButton } from '../../../shared/components/ShortlistButton';
 import { ratePerSqft } from '../listing-facts';
@@ -72,6 +73,7 @@ export function PropertyCard({ listing }: PropertyCardProps) {
           <PropertyIcon name="pin" />
           {placeName(listing.localityPublic, listing.city)}
         </p>
+        <SellerVerificationBadge listing={listing} />
         <div className="property-card-specs">
           {/* A tenant weighs rooms and furnishing; area would invite rent per square foot. */}
           {isSale && listing.builtUpAreaSqft ? (

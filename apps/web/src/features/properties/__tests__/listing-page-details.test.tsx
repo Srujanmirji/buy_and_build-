@@ -1,9 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { PlaceSummary, PublicListing } from '@buybuild/contracts/types';
 import { PublicListingDetail } from '../components/PublicListingDetail';
+
+// A Maps key is set; the script itself never loads in a test.
+vi.mock('../../../shared/api/google-maps.api', () => ({
+  isMapPickerAvailable: () => true,
+  loadGoogleMaps: () => new Promise(() => {}),
+}));
 
 /**
  * Everything the poster told us reaches the page: every photo, and the
@@ -120,12 +126,14 @@ describe('the listing details', () => {
     expect(tabs.queryByRole('link', { name: 'House rules' })).not.toBeInTheDocument();
   });
 
-  it('maps the rough area, never a pinned spot', () => {
-    renderPage({ ...FLAT, areaLatitude: 15.45, areaLongitude: 75.01 });
+  it('pins the property where its poster pinned it, and links to it in Google Maps', () => {
+    renderPage({ ...FLAT, latitude: 15.458912, longitude: 75.007846 });
 
-    const map = screen.getByTitle(/^Map of the area around Unkal/);
-    expect(map.getAttribute('src')).toContain('bbox=75.0000,15.4400,75.0200,15.4600');
-    expect(map.getAttribute('src')).not.toContain('marker');
+    expect(screen.getByRole('region', { name: /^Map of where the property is/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open in Google Maps' })).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps/search/?api=1&query=15.458912%2C75.007846',
+    );
   });
 
   it('compares a rental with the median rent of its locality', () => {
@@ -166,7 +174,8 @@ describe('the listing details', () => {
   it('draws no map when the poster gave no location', () => {
     renderPage(FLAT);
 
-    expect(screen.queryByTitle(/Map of the area/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /Map of the area/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /on Google Maps$/ })).toBeInTheDocument();
   });
 
   it('shows the type the way the post form names it', () => {
