@@ -20,11 +20,15 @@ const ABORT_AFTER_MS = 10_000;
 function contentSecurityPolicy(nonce: string): string {
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}'`,
+    // The MSG91 sign-in widget: its script, then its API and the backup host it
+    // falls back to. Its tracking script (pass.hostnsoft.com) stays blocked; the
+    // widget works without it. If captcha is ever switched on for the widget in
+    // MSG91, hCaptcha or reCAPTCHA must be added here too.
+    `script-src 'self' 'nonce-${nonce}' https://verify.msg91.com`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: https:",
-    "connect-src 'self'",
+    "connect-src 'self' https://control.msg91.com https://msg91backup.phone91.com",
     // The area map on a listing page, and nothing else may be framed.
     'frame-src https://www.openstreetmap.org',
     "frame-ancestors 'none'",
