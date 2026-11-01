@@ -22,7 +22,7 @@
   /* Sage carries icons and quiet fills only: 3.4:1 on white is too low for text. */
   --property-sage: #3d9b7a;
   --property-sage-pale: #e5eee8;
-  --property-container: 1360px;
+  --property-container: 1440px;
   --property-overlay: rgb(5 23 34 / 78%);
   --property-shadow: 0 8px 24px rgb(10 41 54 / 10%);
   --property-menu-shadow: 0 18px 40px rgb(10 41 54 / 18%);
@@ -3932,6 +3932,399 @@
     gap: 4px;
   }
   .property-header .property-brand small {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Results page, 2026-11 redesign: a wide row card per listing,
+ * folding filter sections. Placed last so it settles the earlier rules.
+ * ------------------------------------------------------------------------- */
+
+/* Navbar: the section being browsed keeps an orange underline. */
+.property-header .property-desktop-nav > button[aria-current='page'] {
+  font-weight: 700;
+  border-bottom-color: var(--property-orange);
+}
+
+/* Results header. */
+.property-search-intro h1 {
+  margin: 0;
+  font-size: var(--property-text-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.property-search-intro p {
+  margin: 6px 0 0;
+  max-width: 72ch;
+  color: var(--property-muted);
+  font-size: var(--property-text-sm);
+}
+.property-search-toolbar {
+  align-items: center;
+  margin: 16px 0 12px;
+}
+.property-search-count {
+  margin: 0;
+  font-weight: 700;
+  color: var(--property-ink) !important;
+}
+.property-view-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+}
+.property-view-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+.property-type-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.property-type-chips button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--property-border);
+  border-radius: 999px;
+  background: var(--property-white);
+  color: var(--property-ink);
+  font-size: var(--property-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.property-type-chips button:hover {
+  border-color: var(--property-control-border);
+}
+.property-type-chips button[aria-pressed='true'] {
+  border-color: var(--property-action);
+  background: var(--property-orange-pale);
+  color: var(--property-action);
+}
+
+/* Filters: each section folds; a dot marks one with a filter set. */
+details.property-filter-group {
+  padding: 0;
+}
+.property-filter-group > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  font-weight: 700;
+  font-size: var(--property-text-sm);
+  cursor: pointer;
+  list-style: none;
+}
+.property-filter-group > summary::-webkit-details-marker {
+  display: none;
+}
+.property-filter-group > summary::after {
+  content: '';
+  margin-left: auto;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  rotate: -45deg;
+  transition: rotate 160ms;
+}
+.property-filter-group[open] > summary::after {
+  rotate: 45deg;
+}
+.property-filter-group > fieldset {
+  margin: 0;
+  padding: 0 0 12px;
+  border: 0;
+  min-width: 0;
+}
+.property-filter-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--property-action);
+}
+.property-filter-option {
+  min-height: 36px;
+  font-size: var(--property-text-sm);
+}
+.property-filter-option input {
+  accent-color: var(--property-action);
+}
+
+/* The row card: photo, facts, then poster and contact. Stacks on a phone. */
+.property-row-card {
+  display: grid;
+  background: var(--property-white);
+  border: 1px solid var(--property-border);
+  border-radius: 12px;
+  overflow: hidden;
+  min-width: 0;
+  transition:
+    border-color 180ms,
+    box-shadow 180ms;
+}
+.property-row-card:hover {
+  border-color: var(--property-control-border);
+  box-shadow: var(--property-shadow);
+}
+.property-row-photo {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: var(--property-mist);
+}
+.property-row-photo > a,
+.property-row-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.property-row-body {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 16px;
+  min-width: 0;
+}
+.property-row-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.property-row-head h3 {
+  margin: 0;
+  font-size: var(--property-text-lg);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.property-row-head h3 a {
+  color: var(--property-ink);
+  text-decoration: none;
+}
+.property-row-head h3 a:hover {
+  text-decoration: underline;
+}
+.property-row-head p {
+  margin: 4px 0 0;
+  color: var(--property-muted);
+  font-size: var(--property-text-sm);
+}
+.property-row-map {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  flex-shrink: 0;
+  color: var(--property-ink);
+  font-size: var(--property-text-sm);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.property-row-map svg {
+  width: 16px;
+  height: 16px;
+  color: var(--property-action);
+}
+.property-row-price {
+  font-size: var(--property-text-xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--property-ink);
+}
+.property-row-price small {
+  font-size: var(--property-text-sm);
+  font-weight: 500;
+  color: var(--property-muted);
+}
+.property-row-specs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin: 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--property-border);
+  border-bottom: 1px solid var(--property-border);
+}
+.property-row-specs > div {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: center;
+}
+.property-row-specs svg {
+  grid-row: span 2;
+  width: 22px;
+  height: 22px;
+  color: var(--property-muted);
+}
+.property-row-specs dt {
+  font-size: var(--property-text-xs);
+  color: var(--property-muted);
+}
+.property-row-specs dd {
+  margin: 0;
+  font-size: var(--property-text-sm);
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.property-row-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.property-row-poster {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--property-text-sm);
+  color: var(--property-ink);
+}
+.property-row-poster svg {
+  width: 18px;
+  height: 18px;
+  color: var(--property-muted);
+}
+.property-row-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--property-green-pale);
+  color: var(--property-green);
+  font-size: var(--property-text-xs);
+  font-weight: 700;
+}
+.property-row-verified svg {
+  width: 14px;
+  height: 14px;
+  color: var(--property-sage);
+}
+.property-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.property-row-actions a {
+  flex: 1 1 auto;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.property-row-actions svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Results take the whole width beside the filters, not a narrow column. */
+.property-search-results .property-card-grid[data-view='list'] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.property-search-results .property-card-grid:not([data-view='list']) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+}
+
+/* Three facts a row only when the card itself is wide enough to show them whole. */
+.property-row-body {
+  container-type: inline-size;
+}
+@container (min-width: 560px) {
+  .property-row-specs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 768px) {
+  .property-row-card {
+    grid-template-columns: minmax(240px, 36%) minmax(0, 1fr);
+  }
+  .property-row-photo {
+    aspect-ratio: auto;
+    min-height: 240px;
+  }
+  .property-row-body {
+    padding: 16px 20px;
+  }
+  .property-row-actions a {
+    flex: 0 0 auto;
+  }
+}
+@media (min-width: 1024px) {
+  .property-search-layout {
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .property-row-card,
+  .property-filter-group > summary::after {
+    transition: none;
+  }
+}
+
+/* Phone and tablet: one sticky row of Filters, sort and layout above the results. */
+@media (max-width: 1023px) {
+  .property-search-toolbar {
+    position: sticky;
+    top: 72px;
+    z-index: 20;
+    margin-inline: -16px;
+    padding: 8px 16px;
+    background: var(--property-mist);
+    border-bottom: 1px solid var(--property-border);
+  }
+  .property-search-actions {
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+  .property-search-actions .property-sort {
+    flex: 1;
+    min-width: 0;
+  }
+  .property-search-actions .property-sort select {
+    width: 100%;
+  }
+  .property-type-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    scrollbar-width: none;
+  }
+  .property-type-chips button {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 639px) {
+  /* Icons only on a phone; the words stay for screen readers. */
+  .property-wide-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .property-search-actions .property-outline-button,
+  .property-view-toggle button {
+    min-width: 44px;
+    padding-inline: 12px;
+  }
+  .property-search-intro p {
     display: none;
   }
 }

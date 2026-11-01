@@ -26,7 +26,9 @@ import {
   useListingSearch,
   type ListingSearchLoaderData,
 } from '../use-listing-search';
+import { HOME_TYPES } from '../property-search';
 import { PropertyCard } from '../components/PropertyCard';
+import { PropertyListCard } from '../components/PropertyListCard';
 import { PropertyIcon } from '../components/PropertyIcon';
 import { PropertySearchPanel } from '../components/PropertySearchPanel';
 import { SearchFilters } from '../components/SearchFilters';
@@ -83,12 +85,13 @@ export const meta: MetaFunction<typeof loader> = ({ location }) => {
 };
 
 export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchLoaderData }) {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const location = useLocation();
   const place = useSelectedPlace();
   const [city] = useUrlFilter('city', placeLabel(place));
   const [sortBy, setSortBy] = useUrlFilter('sort', 'Relevance');
-  const [view, setView] = useUrlFilter('view', 'grid', ['grid', 'list'] as const);
+  const [view, setView] = useUrlFilter('view', 'list', ['list', 'grid'] as const);
+  const homeType = params.get('type') ?? '';
   const tab = tabFromParams(params);
   const page = pageFromParams(params);
   const filterCount = activeFilterCount(filterStateFromParams(params));
@@ -151,17 +154,23 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
         </aside>
 
         <section className="property-search-results" aria-labelledby="property-search-title">
+          <div className="property-search-intro">
+            <h1 id="property-search-title">{heading}</h1>
+            <p>
+              {TAB_NOUN[tab]} in {city} posted by owners, agents and builders. Every listing below
+              is live; contact details open on the listing page.
+            </p>
+          </div>
           <div className="property-search-toolbar">
-            <div>
-              <h1 id="property-search-title">{heading}</h1>
-              <p aria-live="polite">
-                {isLoading
-                  ? 'Loading listings…'
-                  : results.total === 0
-                    ? 'No published listings match'
-                    : `Showing ${first}–${last} of ${results.total} published ${results.total === 1 ? 'listing' : 'listings'}`}
-              </p>
-            </div>
+            <p aria-live="polite" className="property-search-count">
+              {isLoading
+                ? 'Loading listings…'
+                : results.total === 0
+                  ? 'No published listings match'
+                  : results.total <= PAGE_SIZE
+                    ? `Showing ${results.total} ${results.total === 1 ? 'listing' : 'listings'}`
+                    : `Showing ${first}–${last} of ${results.total} listings`}
+            </p>
             <div className="property-search-actions">
               <button
                 type="button"
@@ -178,12 +187,15 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
                 onClick={toggleSaved}
               >
                 <PropertyIcon name="heart" />
-                {isSaved ? 'Search saved' : 'Save search'}
+                <span className="property-wide-label">
+                  {isSaved ? 'Search saved' : 'Save search'}
+                </span>
               </button>
               <label className="property-sort">
-                Sort
+                <span className="property-wide-label">Sort by</span>
                 <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
-                  <option value="Relevance">Newest</option>
+                  {/* The API orders by newest or by price; there is no relevance score to sell. */}
+                  <option value="Relevance">Newest first</option>
                   <option value="PriceLowHigh">Price: low to high</option>
                   <option value="PriceHighLow">Price: high to low</option>
                 </select>
@@ -191,21 +203,50 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
               <div className="property-view-toggle" role="group" aria-label="Layout">
                 <button
                   type="button"
-                  aria-pressed={view === 'grid'}
-                  onClick={() => setView('grid')}
-                >
-                  Grid
-                </button>
-                <button
-                  type="button"
                   aria-pressed={view === 'list'}
                   onClick={() => setView('list')}
                 >
-                  List
+                  <PropertyIcon name="menu" />
+                  <span className="property-wide-label">List</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={view === 'grid'}
+                  onClick={() => setView('grid')}
+                >
+                  <PropertyIcon name="building" />
+                  <span className="property-wide-label">Grid</span>
                 </button>
               </div>
             </div>
           </div>
+
+          {(tab === 'buy' || tab === 'rent') && (
+            <div className="property-type-chips" role="group" aria-label="Property type">
+              {[{ value: '', label: 'All' }, ...HOME_TYPES].map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={homeType === option.value}
+                  onClick={() =>
+                    // A new type is a new result set: back to page one, like the sidebar.
+                    setParams(
+                      (current) => {
+                        const next = new URLSearchParams(current);
+                        next.delete('page');
+                        if (option.value) next.set('type', option.value);
+                        else next.delete('type');
+                        return next;
+                      },
+                      { replace: true, preventScrollReset: true },
+                    )
+                  }
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          )}
 
           {isLoading && (
             <div
@@ -247,9 +288,13 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
           {!isLoading && !loadError && results.items.length > 0 && (
             <>
               <div className="property-card-grid" data-view={view}>
-                {results.items.map((listing) => (
-                  <PropertyCard key={listing.id} listing={listing} />
-                ))}
+                {results.items.map((listing) =>
+                  view === 'list' ? (
+                    <PropertyListCard key={listing.id} listing={listing} />
+                  ) : (
+                    <PropertyCard key={listing.id} listing={listing} />
+                  ),
+                )}
               </div>
               <SearchPagination page={page} total={results.total} pageSize={PAGE_SIZE} />
             </>
