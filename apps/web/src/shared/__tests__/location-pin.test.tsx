@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { LocationPin } from '../components/LocationPin';
 
 const mapsAvailable = vi.hoisted(() => ({ value: false }));
+const movePin = vi.hoisted(() => ({ current: () => {} }));
 
 vi.mock('../api/google-maps.api', () => ({
   INDIA_CENTER: { lat: 22.5, lng: 79 },
@@ -17,6 +18,18 @@ vi.mock('../api/google-maps.api', () => ({
       }
       panTo() {}
       setZoom() {}
+      addListener() {}
+    },
+    // A pin that reports being dropped a little north-east of where it was.
+    Marker: class {
+      addListener(event: string, handler: (event: unknown) => void) {
+        if (event === 'dragend') movePin.current = () => handler({ latLng: { lat: () => 15.46123456, lng: () => 75.01234567 } });
+      }
+      getPosition() {
+        return null;
+      }
+      setPosition() {}
+      setMap() {}
     },
   }),
 }));
@@ -51,6 +64,18 @@ describe('pinning on the map', () => {
     await user.click(confirm);
 
     expect(onChange).toHaveBeenCalledWith({ latitude: 15.458912, longitude: 75.007846 });
+  });
+
+  it('shows a small map once pinned, where dragging the pin moves it', async () => {
+    const onChange = vi.fn();
+    mapsAvailable.value = true;
+    render(<LocationPin point={{ latitude: 15.45, longitude: 75.01 }} onChange={onChange} />);
+
+    expect(screen.getByRole('region', { name: /Map of the pinned location/ })).toBeInTheDocument();
+    await vi.waitFor(() => {
+      movePin.current();
+      expect(onChange).toHaveBeenCalledWith({ latitude: 15.461235, longitude: 75.012346 });
+    });
   });
 
   it('is not offered without a Maps key', () => {

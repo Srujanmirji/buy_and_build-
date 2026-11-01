@@ -3,6 +3,7 @@ import { Button } from '@buybuild/ui/Button';
 import { LocationError, currentPosition, type LocationFailure } from '../api/geo.api';
 import { isMapPickerAvailable } from '../api/google-maps.api';
 import { MapPicker } from './MapPicker';
+import { PinnedMap } from './PinnedMap';
 import { MarketplaceIcon } from './MarketplaceIcon';
 
 export interface MapPoint {
@@ -69,23 +70,35 @@ export function LocationPin({ point, onChange, near }: LocationPinProps) {
         Buyers see only the rough area on a map, never the exact spot.
       </p>
       {point ? (
-        <p
-          ref={pinned}
-          role="status"
-          tabIndex={-1}
-          className="inline-flex flex-wrap items-center gap-2 text-sm font-bold text-emerald-900"
-        >
-          <MarketplaceIcon name="check" className="h-4 w-4" />
-          Location pinned
-          {hasMap && (
-            <Button variant="ghost" size="md" className="text-xs underline" onClick={() => setIsMapOpen(true)}>
-              Adjust on map
+        <>
+          <p
+            ref={pinned}
+            role="status"
+            tabIndex={-1}
+            className="inline-flex flex-wrap items-center gap-2 text-sm font-bold text-emerald-900"
+          >
+            <MarketplaceIcon name="check" className="h-4 w-4" />
+            Location pinned
+            <Button
+              variant="ghost"
+              size="md"
+              className="text-xs underline"
+              onClick={() => void pin()}
+              disabled={status.state === 'finding'}
+            >
+              {status.state === 'finding' ? 'Finding your location…' : 'Use my current location'}
             </Button>
+            <Button variant="ghost" size="md" className="text-xs underline" onClick={() => onChange(null)}>
+              Remove
+            </Button>
+          </p>
+          {hasMap && (
+            <PinnedMap
+              point={point}
+              onMove={(moved) => onChange({ latitude: round(moved.latitude), longitude: round(moved.longitude) })}
+            />
           )}
-          <Button variant="ghost" size="md" className="text-xs underline" onClick={() => onChange(null)}>
-            Remove
-          </Button>
-        </p>
+        </>
       ) : (
         <div className="flex flex-wrap gap-2">
           {hasMap && (
