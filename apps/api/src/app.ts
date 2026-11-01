@@ -3,12 +3,39 @@ import { performance } from 'node:perf_hooks';
 
 import type { HealthResponse } from '@buybuild/contracts/types';
 import express, { type Express, type Router } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import type { Logger } from 'pino';
 
-import { NotFoundError } from './platform/http/app-error.js';
+import { NotFoundError, TooManyRequestsError } from './platform/http/app-error.js';
 import { createErrorHandler } from './platform/http/error.middleware.js';
 
 const MAX_REQUEST_ID_LENGTH = 128;
+
+const MINUTE_MS = 60_000;
+
+/**
+ * Per-IP ceilings. The per-number OTP lock in IdentityService stops one phone
+ * being flooded; these stop one machine spraying many numbers, or scraping.
+ * In-memory, so each replica counts on its own — swap in a Redis store if
+ * the counts ever need to be shared.
+ */
+function ipLimit(windowMs: number, limit: number, code: string) {
+  return rateLimit({
+    windowMs,
+    limit,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler: (_request, _response, next, options) => {
+      next(
+        new TooManyRequestsError(
+          code,
+          'Too many requests from this network. Try again shortly.',
+          Math.ceil(options.windowMs / 1000),
+        ),
+      );
+    },
+  });
+}
 
 export function createApp(
   logger: Logger,
@@ -30,6 +57,9 @@ export function createApp(
   const app = express();
 
   app.disable('x-powered-by');
+  // Railway's edge is the one hop in front of us. Without this, request.ip is
+  // the proxy's address and every visitor shares a single rate-limit bucket.
+  app.set('trust proxy', 1);
 
   app.use((request, response, next) => {
     const suppliedRequestId = request.get('x-request-id')?.trim();
@@ -63,6 +93,10 @@ export function createApp(
   });
 
   app.use(express.json({ limit: '16kb' }));
+
+  app.use('/v1', ipLimit(MINUTE_MS, 300, 'RATE_LIMITED'));
+  // Only the calls that send a code or exchange one: /me is read on every page.
+  app.use(['/v1/auth/otp', '/v1/auth/msg91'], ipLimit(15 * MINUTE_MS, 20, 'SIGN_IN_RATE_LIMITED'));
 
   if (identityRouter) {
     app.use('/v1/auth', identityRouter);
