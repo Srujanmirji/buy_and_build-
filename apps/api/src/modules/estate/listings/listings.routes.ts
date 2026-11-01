@@ -4,7 +4,7 @@ import {
   zSubmitListingRequest,
   zUpdateListingRequest,
 } from '@buybuild/contracts/schemas';
-import { Router } from 'express';
+import { type RequestHandler, Router } from 'express';
 
 import { BadRequestError } from '../../../platform/http/app-error.js';
 import type { IdentityService } from '../../identity/identity.service.js';
@@ -41,8 +41,31 @@ function isCalendarDate(value: string | undefined): value is string {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value);
 }
 
-export function createEstateRouter(estate: Estate, identity: Identity): Router {
+const passThrough: RequestHandler = (_request, _response, next) => next();
+
+const publicCacheHeader: RequestHandler = (_request, response, next) => {
+  response.set('Cache-Control', PUBLIC_CACHE);
+  next();
+};
+
+/**
+ * `cache` is the shared Redis response cache for the public reads below; it
+ * is only safe on them for the same reason as PUBLIC_CACHE.
+ */
+export function createEstateRouter(
+  estate: Estate,
+  identity: Identity,
+  cache: RequestHandler = passThrough,
+): Router {
   const router = Router();
+
+  // The viewer-independent reads, and only those: anything that reads the
+  // session must never be cached by URL.
+  router.get(
+    ['/search', '/public/:listingCode', '/public/:listingCode/similar'],
+    publicCacheHeader,
+    cache,
+  );
 
   /**
    * Public browse. Declared before '/' so the authenticated my-listings route
@@ -73,7 +96,6 @@ export function createEstateRouter(estate: Estate, identity: Identity): Router {
       return picked.length ? [...new Set(picked)] : undefined;
     };
 
-    response.set('Cache-Control', PUBLIC_CACHE);
     response.status(200).json(
       await estate.search({
         city: query.city?.trim() || undefined,
@@ -106,12 +128,10 @@ export function createEstateRouter(estate: Estate, identity: Identity): Router {
   });
 
   router.get('/public/:listingCode', async (request, response) => {
-    response.set('Cache-Control', PUBLIC_CACHE);
     response.status(200).json(await estate.findPublic(request.params.listingCode));
   });
 
   router.get('/public/:listingCode/similar', async (request, response) => {
-    response.set('Cache-Control', PUBLIC_CACHE);
     response.status(200).json(await estate.similar(request.params.listingCode));
   });
 

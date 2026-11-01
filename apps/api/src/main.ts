@@ -1,5 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import pino from 'pino';
+import { connectRedis, responseCache } from './platform/cache/response-cache.js';
 import { StorageService } from './platform/storage/storage.service.js';
 import { NotificationsRepository } from './modules/notifications/notifications.repository.js';
 import { NotificationsService } from './modules/notifications/notifications.service.js';
@@ -173,7 +174,14 @@ const estateService = new EstateService(
   notificationsService,
   referralService,
 );
-const estateRouter = createEstateRouter(estateService, identityService);
+// Optional: without REDIS_URL (local dev, tests) public reads go straight to Postgres.
+const redisUrl = process.env.REDIS_URL?.trim();
+const PUBLIC_READ_TTL_SECONDS = 60;
+const estateRouter = createEstateRouter(
+  estateService,
+  identityService,
+  responseCache(redisUrl ? connectRedis(redisUrl, logger) : undefined, logger, PUBLIC_READ_TTL_SECONDS),
+);
 // City and locality pages. First, so `/places/...` is never read as a listing id.
 estateRouter.use(createPlacesRouter(new PlacesService(new PlacesRepository(database))));
 // Same /v1/listings prefix: photos are part of a listing, not a module of their own.
