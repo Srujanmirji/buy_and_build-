@@ -1,6 +1,8 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Button } from '@buybuild/ui/Button';
 import { LocationError, currentPosition, type LocationFailure } from '../api/geo.api';
+import { isMapPickerAvailable } from '../api/google-maps.api';
+import { MapPicker } from './MapPicker';
 import { MarketplaceIcon } from './MarketplaceIcon';
 
 export interface MapPoint {
@@ -11,6 +13,8 @@ export interface MapPoint {
 interface LocationPinProps {
   point: MapPoint | null;
   onChange: (point: MapPoint | null) => void;
+  /** The address typed so far, so the map opens on the right area. */
+  near?: string;
 }
 
 /** Six places is about ten centimetres, finer than any phone's fix. */
@@ -28,13 +32,17 @@ const FAILURE: Record<LocationFailure, string> = {
 };
 
 /**
- * An optional pin from the poster's own device, for when they are standing
- * at the property. Shared by the owner's post form, their edit form and the
- * agent portal. The point stays private: buyers see only the rough area.
+ * An optional pin, dropped on a map or taken from the poster's own device when
+ * they are standing at the property. Shared by the owner's post form, their
+ * edit form and the agent portal. The point stays private: buyers see only the
+ * rough area.
  */
-export function LocationPin({ point, onChange }: LocationPinProps) {
+export function LocationPin({ point, onChange, near }: LocationPinProps) {
   const labelId = useId();
   const [status, setStatus] = useState<Status>({ state: 'idle' });
+  const [isMapOpen, setIsMapOpen] = useState(false);
+  const pinned = useRef<HTMLParagraphElement>(null);
+  const hasMap = isMapPickerAvailable();
 
   const pin = async () => {
     setStatus({ state: 'finding' });
@@ -55,33 +63,69 @@ export function LocationPin({ point, onChange }: LocationPinProps) {
         Pin the property on a map <span className="font-normal text-on-surface-variant">(optional)</span>
       </p>
       <p className="text-xs text-on-surface-variant">
-        Standing at the property? Use your phone&apos;s location. Buyers see only the rough area on a
-        map, never the exact spot.
+        {hasMap
+          ? 'Find it on the map, or use your phone’s location if you are standing there.'
+          : 'Standing at the property? Use your phone’s location.'}{' '}
+        Buyers see only the rough area on a map, never the exact spot.
       </p>
       {point ? (
-        <p role="status" className="inline-flex items-center gap-2 text-sm font-bold text-emerald-900">
+        <p
+          ref={pinned}
+          role="status"
+          tabIndex={-1}
+          className="inline-flex flex-wrap items-center gap-2 text-sm font-bold text-emerald-900"
+        >
           <MarketplaceIcon name="check" className="h-4 w-4" />
           Location pinned
+          {hasMap && (
+            <Button variant="ghost" size="md" className="text-xs underline" onClick={() => setIsMapOpen(true)}>
+              Adjust on map
+            </Button>
+          )}
           <Button variant="ghost" size="md" className="text-xs underline" onClick={() => onChange(null)}>
             Remove
           </Button>
         </p>
       ) : (
-        <Button
-          variant="outline"
-          size="md"
-          className="text-xs gap-1.5"
-          onClick={() => void pin()}
-          disabled={status.state === 'finding'}
-        >
-          <MarketplaceIcon name="locate" className="h-4 w-4" />
-          {status.state === 'finding' ? 'Finding your location…' : 'Use my current location'}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {hasMap && (
+            <Button variant="outline" size="md" className="text-xs gap-1.5" onClick={() => setIsMapOpen(true)}>
+              <MarketplaceIcon name="pin" className="h-4 w-4" />
+              Pin on map
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            size="md"
+            className="text-xs gap-1.5"
+            onClick={() => void pin()}
+            disabled={status.state === 'finding'}
+          >
+            <MarketplaceIcon name="locate" className="h-4 w-4" />
+            {status.state === 'finding' ? 'Finding your location…' : 'Use my current location'}
+          </Button>
+        </div>
       )}
       {status.state === 'failed' && (
         <p role="alert" className="text-xs font-semibold text-rose-900">
           {status.message}
         </p>
+      )}
+      {isMapOpen && (
+        <MapPicker
+          point={point}
+          near={near}
+          onConfirm={(picked) => {
+            onChange({ latitude: round(picked.latitude), longitude: round(picked.longitude) });
+            setStatus({ state: 'idle' });
+          }}
+          onClose={() => {
+            setIsMapOpen(false);
+            // The button that opened the map is gone once a pin is set, so focus
+            // would otherwise fall to the page; land it on the pinned notice.
+            requestAnimationFrame(() => pinned.current?.focus());
+          }}
+        />
       )}
     </div>
   );

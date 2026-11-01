@@ -23,12 +23,13 @@ function contentSecurityPolicy(nonce: string): string {
     // The MSG91 sign-in widget: its script, then its API and the backup host it
     // falls back to. Its tracking script (pass.hostnsoft.com) stays blocked; the
     // widget works without it. If captcha is ever switched on for the widget in
-    // MSG91, hCaptcha or reCAPTCHA must be added here too.
-    `script-src 'self' 'nonce-${nonce}' https://verify.msg91.com`,
+    // MSG91, hCaptcha or reCAPTCHA must be added here too. Google Maps serves
+    // the map picker's script and data; its tiles are images, already allowed.
+    `script-src 'self' 'nonce-${nonce}' https://verify.msg91.com https://maps.googleapis.com`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: https:",
-    "connect-src 'self' https://control.msg91.com https://msg91backup.phone91.com",
+    "connect-src 'self' https://control.msg91.com https://msg91backup.phone91.com https://maps.googleapis.com",
     // The area map on a listing page, and nothing else may be framed.
     'frame-src https://www.openstreetmap.org',
     "frame-ancestors 'none'",
