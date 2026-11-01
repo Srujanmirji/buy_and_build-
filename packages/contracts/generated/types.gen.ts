@@ -550,10 +550,10 @@ export type PublicListing = {
     state: string;
     pincode?: string | null;
     /**
-     * The poster's point rounded to two decimal places, about a kilometre, so a map can show the area without giving away the house. Null when the poster gave no location.
+     * Where the poster pinned the property, shown as a pin on its map. Public by the owner's decision (2026-11-01); the written address and contact stay private. Null when the poster gave no location.
      */
-    areaLatitude?: number | null;
-    areaLongitude?: number | null;
+    latitude?: number | null;
+    longitude?: number | null;
     bedrooms?: number | null;
     bathrooms?: number | null;
     balconies?: number | null;

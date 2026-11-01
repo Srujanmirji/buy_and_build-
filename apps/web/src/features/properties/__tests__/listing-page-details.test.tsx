@@ -126,13 +126,13 @@ describe('the listing details', () => {
     expect(tabs.queryByRole('link', { name: 'House rules' })).not.toBeInTheDocument();
   });
 
-  it('maps the rounded area, and links to it in Google Maps', () => {
-    renderPage({ ...FLAT, areaLatitude: 15.45, areaLongitude: 75.01 });
+  it('pins the property where its poster pinned it, and links to it in Google Maps', () => {
+    renderPage({ ...FLAT, latitude: 15.458912, longitude: 75.007846 });
 
-    expect(screen.getByRole('region', { name: /^Map of the area around Unkal/ })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /^Map of where the property is/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open in Google Maps' })).toHaveAttribute(
       'href',
-      'https://www.google.com/maps/search/?api=1&query=15.45%2C75.01',
+      'https://www.google.com/maps/search/?api=1&query=15.458912%2C75.007846',
     );
   });
 

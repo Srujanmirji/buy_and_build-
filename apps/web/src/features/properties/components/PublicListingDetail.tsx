@@ -100,7 +100,7 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
   const place = placeName(listing.localityPublic, listing.city);
   const posted = postedOn(listing.publishedAt);
   // No Maps key, no map: the link below still opens the area in Google Maps.
-  const hasAreaPoint = listing.areaLatitude != null && listing.areaLongitude != null;
+  const hasAreaPoint = listing.latitude != null && listing.longitude != null;
   const showsMap = hasAreaPoint && isMapPickerAvailable();
   // The single-listing read sends every photo; fall back to the cover alone.
   const photos =
@@ -257,20 +257,20 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
               {place}, {listing.city}
               {listing.pincode ? ` – ${listing.pincode}` : ''}
             </p>
-            {showsMap && listing.areaLatitude != null && listing.areaLongitude != null && (
-              <ListingAreaMap latitude={listing.areaLatitude} longitude={listing.areaLongitude} place={place} />
+            {showsMap && listing.latitude != null && listing.longitude != null && (
+              <ListingAreaMap latitude={listing.latitude} longitude={listing.longitude} place={place} />
             )}
             <p className="property-detail-muted">
-              {hasAreaPoint ? 'The pin marks the area, to within about a kilometre. ' : ''}
-              The exact address is shared by the {role} once you are in touch. Nearby places and
+              {hasAreaPoint ? 'The pin shows where the property is. ' : ''}
+              The full address is shared by the {role} once you are in touch. Nearby places and
               travel times are not available for this listing yet.
             </p>
-            {/* The rounded area point, or the locality by name: the exact address is never public. */}
+            {/* The pinned point, or the locality by name when there is no pin. */}
             <a
               className="property-compare-button"
               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
                 hasAreaPoint
-                  ? `${listing.areaLatitude},${listing.areaLongitude}`
+                  ? `${listing.latitude},${listing.longitude}`
                   : `${listing.localityPublic}, ${listing.city}, ${listing.state}`,
               )}`}
               target="_blank"

@@ -167,10 +167,10 @@ export const SELECT_PUBLIC = {
   city: listings.city,
   state: listings.state,
   pincode: listings.pincode,
-  // Rounded in the database, so the exact point never leaves it on a public
-  // read: two decimal places is roughly a kilometre, an area, not a house.
-  areaLatitude: sql<number | null>`round(${listings.latitude}::numeric, 2)::float8`,
-  areaLongitude: sql<number | null>`round(${listings.longitude}::numeric, 2)::float8`,
+  // The pinned point, exact: the owner chose a precise public pin (2026-11-01).
+  // The written address and the phone number stay private.
+  latitude: listings.latitude,
+  longitude: listings.longitude,
   bedrooms: listings.bedrooms,
   bathrooms: listings.bathrooms,
   balconies: listings.balconies,

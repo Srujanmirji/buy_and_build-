@@ -4593,14 +4593,14 @@ components:
         city: { type: string }
         state: { type: string }
         pincode: { type: string, nullable: true }
-        areaLatitude:
+        latitude:
           type: number
           nullable: true
           description: >-
-            The poster's point rounded to two decimal places, about a kilometre,
-            so a map can show the area without giving away the house. Null when
-            the poster gave no location.
-        areaLongitude: { type: number, nullable: true }
+            Where the poster pinned the property, shown as a pin on its map.
+            Public by the owner's decision (2026-11-01); the written address and
+            contact stay private. Null when the poster gave no location.
+        longitude: { type: number, nullable: true }
         bedrooms: { type: integer, nullable: true }
         bathrooms: { type: integer, nullable: true }
         balconies: { type: integer, nullable: true }
