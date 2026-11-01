@@ -170,7 +170,7 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
           {listing.isAvailable && (
             <a href="#contact" className="property-cta" tabIndex={isPastTop ? undefined : -1}>
               <MarketplaceIcon name="phone" className="h-4 w-4" />
-              Contact {role}
+              Contact {humanise(role)}
             </a>
           )}
         </div>
@@ -337,7 +337,7 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
             {!isSale && pricePaise ? <span> / month</span> : null}
           </p>
           <a href="#contact" className="property-cta">
-            Contact {role}
+            Contact {humanise(role)}
           </a>
         </div>
       )}

@@ -577,6 +577,10 @@ export type PublicListing = {
      * Who posted it, in a buyer's words. Never who they are.
      */
     listedBy?: 'owner' | 'agent' | 'builder';
+    /**
+     * True when the poster's agent application was approved by our team after identity and professional review. Set only by that review, never by anything the poster types. Says nothing about who they are.
+     */
+    postedByApprovedAgent?: boolean;
     isVerified: boolean;
     coverImageUrl?: string | null;
     publishedAt: string | null;
@@ -2545,6 +2549,10 @@ export type SearchListingsData = {
          */
         listedBy?: 'owner';
         verified?: boolean;
+        /**
+         * Comma-separated; a listing matching any of them is kept. `owner_unverified` is an owner's listing our team has not checked; `agent_verified` is an agent's or builder's listing whose poster has an approved agent application.
+         */
+        postedBy?: string;
         /**
          * A date. Keeps listings available on or before it, and those that did not give a date. For "available now", send today.
          */

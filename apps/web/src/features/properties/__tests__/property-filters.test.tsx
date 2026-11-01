@@ -23,6 +23,7 @@ const NONE: PropertyFilterState = {
   parking: '',
   ownerOnly: false,
   verifiedOnly: false,
+  posted: '',
   available: '',
   tenant: '',
   petsOnly: false,
@@ -89,6 +90,13 @@ describe('the filter state becomes API filters', () => {
     for (const tab of ['buy', 'rent', 'commercial', 'plots'] as const) {
       expect(apiFilters(state, tab, TODAY)).toMatchObject({ listedBy: 'owner', verified: 'true' });
     }
+  });
+
+  test('seller-badge choices reach the API in its own words, and nothing else does', () => {
+    const state = { ...NONE, posted: 'agent,owner' };
+    expect(apiFilters(state, 'rent', TODAY).postedBy).toBe('agent_verified,owner_unverified');
+    expect(apiFilters(NONE, 'rent', TODAY).postedBy).toBeUndefined();
+    expect(filterStateFromParams(new URLSearchParams('posted=owner,admin,agent')).posted).toBe('owner,agent');
   });
 });
 

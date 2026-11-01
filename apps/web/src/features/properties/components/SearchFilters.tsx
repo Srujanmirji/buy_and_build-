@@ -11,6 +11,7 @@ import {
   TENANT_FILTERS,
   filterStateFromParams,
   tabFromParams,
+  POSTED_BY_FILTERS,
   toggleBhk,
 } from '../property-filters';
 import { HOME_TYPES } from '../property-search';
@@ -188,8 +189,21 @@ export function SearchFilters() {
 
       {group(
         'Posted by and checks',
-        state.ownerOnly || state.verifiedOnly,
+        state.ownerOnly || state.verifiedOnly || state.posted !== '',
         <>
+          {POSTED_BY_FILTERS.map((option) => {
+            const isOn = state.posted.split(',').includes(option.value);
+            return (
+              <label key={option.value} className="property-filter-option">
+                <input
+                  type="checkbox"
+                  checked={isOn}
+                  onChange={() => set({ posted: toggleBhk(state.posted, option.value) })}
+                />
+                {option.label}
+              </label>
+            );
+          })}
           {check('owner', 'Owner listings only', state.ownerOnly)}
           {check('verified', 'Verified listings only', state.verifiedOnly)}
         </>,

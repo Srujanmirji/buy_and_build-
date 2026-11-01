@@ -14,6 +14,8 @@ export interface ListingFilters {
   parking?: string;
   possession?: string;
   verified?: string;
+  /** Seller badges, comma-separated: owner_unverified, agent_verified. */
+  postedBy?: string;
   tenant?: string;
   pets?: string;
   nonVeg?: string;

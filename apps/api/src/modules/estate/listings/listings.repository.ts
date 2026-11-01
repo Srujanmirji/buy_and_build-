@@ -1,5 +1,5 @@
 import type { Executor } from '../../notifications/notifications.repository.js';
-import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { listingMedia, listings, shortlistedListings } from '../estate.schema.js';
@@ -33,6 +33,8 @@ export interface ListingSearch {
   city?: string;
   furnishing?: Furnishing[];
   listedBy?: 'owner';
+  /** Any of these: an owner's listing not yet checked, or one from an approved agent. */
+  postedBy?: Array<'owner_unverified' | 'agent_verified'>;
   /** A listing with room for both kinds of vehicle matches either. */
   parking?: 'two_wheeler' | 'four_wheeler';
   possession?: PossessionStatus;
@@ -121,6 +123,21 @@ export interface NewListing extends ListingDetails {
 
 
 /**
+ * Whether the poster's agent application was approved by staff review.
+ *
+ * A deliberate, read-only exception to the one-schema rule: estate reads one
+ * status column of identity.agent_applications, keyed by the poster's user id
+ * (the users FK it already holds). Doing this through the identity service
+ * would make "verified agents" unfilterable in SQL, so search totals and
+ * pages would be wrong. The listing's `relationship` is typed by the poster
+ * and proves nothing; only this review does.
+ */
+const APPROVED_AGENT = sql<boolean>`exists (
+  select 1 from identity.agent_applications aa
+  where aa.user_id = ${listings.postedByUserId} and aa.status = 'approved'
+)`;
+
+/**
  * The only columns a stranger may see.
  *
  * Shared by search and by the single-listing read so the two can never drift
@@ -173,6 +190,7 @@ export const SELECT_PUBLIC = {
   possessionStatus: listings.possessionStatus,
   // Owner, agent or builder — read as a category, never as who posted it.
   relationship: listings.relationship,
+  postedByApprovedAgent: APPROVED_AGENT,
   isVerified: listings.isVerified,
   // Published or unavailable — the detail page reads this to say whether the
   // property is still going. Search never asks: it selects published only.
@@ -210,6 +228,17 @@ const SELECT_LISTING = {
   postedByUserId: listings.postedByUserId,
   reviewedAt: listings.reviewedAt,
 };
+
+/** The seller-badge filters, any of them. */
+function postedByMatch(kinds: ListingSearch['postedBy']): SQL | undefined {
+  if (!kinds?.length) return undefined;
+  const each = kinds.map((kind) =>
+    kind === 'owner_unverified'
+      ? and(eq(listings.relationship, 'owner'), eq(listings.isVerified, false))
+      : and(ne(listings.relationship, 'owner'), APPROVED_AGENT),
+  );
+  return or(...each);
+}
 
 export class EstateRepository {
   constructor(private readonly database: NodePgDatabase) {}
@@ -327,6 +356,7 @@ export class EstateRepository {
       filters.parking ? inArray(listings.parking, [filters.parking, 'both']) : undefined,
       filters.listedBy === 'owner' ? eq(listings.relationship, 'owner') : undefined,
       filters.verified ? eq(listings.isVerified, true) : undefined,
+      postedByMatch(filters.postedBy),
       filters.tenant
         ? sql`(cardinality(${listings.preferredTenants}) = 0 or ${filters.tenant} = any(${listings.preferredTenants}))`
         : undefined,

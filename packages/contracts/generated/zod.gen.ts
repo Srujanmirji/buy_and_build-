@@ -665,6 +665,9 @@ export const zPublicListing = z.object({
     ]).register(z.globalRegistry, {
         description: 'Who posted it, in a buyer\'s words. Never who they are.'
     }).optional(),
+    postedByApprovedAgent: z.boolean().register(z.globalRegistry, {
+        description: 'True when the poster\'s agent application was approved by our team after identity and professional review. Set only by that review, never by anything the poster types. Says nothing about who they are.'
+    }).optional(),
     isVerified: z.boolean(),
     coverImageUrl: z.string().nullish(),
     publishedAt: z.iso.datetime().nullable(),
@@ -1924,6 +1927,9 @@ export const zSearchListingsQuery = z.object({
         description: '`owner` keeps only listings posted by the owner themselves.'
     }).optional(),
     verified: z.boolean().optional(),
+    postedBy: z.string().register(z.globalRegistry, {
+        description: 'Comma-separated; a listing matching any of them is kept. `owner_unverified` is an owner\'s listing our team has not checked; `agent_verified` is an agent\'s or builder\'s listing whose poster has an approved agent application.'
+    }).optional(),
     availableBy: z.iso.date().register(z.globalRegistry, {
         description: 'A date. Keeps listings available on or before it, and those that did not give a date. For "available now", send today.'
     }).optional(),

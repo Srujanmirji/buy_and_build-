@@ -124,6 +124,7 @@ export function toPublicListing(row: PublicRow): PublicListing {
     noticeMonths: row.noticeMonths,
     possessionStatus: row.possessionStatus as PublicListing['possessionStatus'],
     listedBy: LISTED_BY[row.relationship],
+    postedByApprovedAgent: row.postedByApprovedAgent,
     isVerified: row.isVerified,
     isAvailable: row.status === 'published',
     coverImageUrl: row.coverImageUrl,

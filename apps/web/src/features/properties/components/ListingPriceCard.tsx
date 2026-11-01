@@ -11,6 +11,7 @@ import { placeName } from '../../../shared/lib/place-name';
 import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
 import { ShortlistButton } from '../../../shared/components/ShortlistButton';
+import { SellerVerificationBadge } from './SellerVerificationBadge';
 import { LAND_TYPES, furnishingLabel, humanise, parkingLabel, ratePerSqft } from '../listing-facts';
 
 const LISTED_BY: Record<string, string> = { owner: 'Owner', agent: 'Agent', builder: 'Builder' };
@@ -84,6 +85,7 @@ export function ListingPriceCard({ listing }: { listing: PublicListing }) {
     <section aria-labelledby="listing-title" className="property-detail-card property-overview">
       <div className="property-overview-badges">
         <span>{isSale ? 'For sale' : 'For rent'}</span>
+        <SellerVerificationBadge listing={listing} />
         {listing.isVerified && (
           // A badge that does not say what it checked is decoration.
           <span data-tone="verified" title="Our team has seen a document showing who owns this property">
@@ -192,9 +194,7 @@ export function ListingSellerCard({ listing }: { listing: PublicListing }) {
         </span>
         <div>
           <p className="property-seller-name">{roleName}</p>
-          <p className="property-seller-role">
-            {role === 'owner' ? 'Listing directly, no broker' : `Listed by the ${role}`}
-          </p>
+          <SellerVerificationBadge listing={listing} />
         </div>
       </div>
 
@@ -243,7 +243,7 @@ export function ListingQuickActions({ listing }: { listing: PublicListing }) {
         <>
           <a href="#contact" className="property-cta">
             <MarketplaceIcon name="phone" className="h-4 w-4" />
-            Contact {listing.listedBy ?? 'owner'}
+            Contact {humanise(listing.listedBy ?? 'owner')}
           </a>
           <ShortlistButton listingCode={listing.listingCode} title={listing.title} variant="inline" />
         </>
