@@ -751,12 +751,7 @@ export const zListingSearchResult = z.object({
  */
 export const zListProviderRequest = z.object({
     businessName: z.string().min(2).max(120),
-    category: z.enum([
-        'architects',
-        'plumbers',
-        'electricians',
-        'contractors'
-    ]),
+    category: z.string().min(2),
     about: z.string().max(2000).optional(),
     locality: z.string().min(2).max(80),
     city: z.string().min(2).max(80),
@@ -774,12 +769,7 @@ export const zPublicProvider = z.object({
     id: z.uuid(),
     listingCode: z.string(),
     businessName: z.string(),
-    category: z.enum([
-        'architects',
-        'plumbers',
-        'electricians',
-        'contractors'
-    ]),
+    category: z.string().min(2),
     about: z.string().optional(),
     locality: z.string(),
     city: z.string(),
@@ -1621,6 +1611,479 @@ export const zOrder = z.object({
     placedAt: z.iso.datetime()
 });
 
+export const zExpertType = z.enum([
+    'Civil Engineer',
+    'Structural Engineer',
+    'Architect',
+    'Interior Designer',
+    'Project Manager',
+    'Construction Consultant',
+    'Quantity Surveyor',
+    'Site Engineer',
+    'Quality Control (QC) Engineer',
+    'Safety Officer (HSE Engineer)',
+    'Building Inspector',
+    'Electrical Engineer',
+    'Plumbing Engineer',
+    'Construction Auditor',
+    'Building Consultant',
+    'Valuation Engineer',
+    'Contracts Manager',
+    'Planning Engineer',
+    'Fire Safety Consultant',
+    'Building Services Consultant',
+    'Vastu Shastra Consultant'
+]);
+
+export const zSaveProfessionalProfile = z.object({
+    isExpert: z.boolean(),
+    headline: z.string().min(3).max(160),
+    expertTypes: z.array(zExpertType).max(21),
+    specializations: z.array(z.string().min(2).max(100)).max(30),
+    languages: z.array(z.string().min(2).max(50)).max(10),
+    consultationModes: z.array(z.enum([
+        'video',
+        'chat',
+        'site_visit'
+    ])).max(3),
+    credentials: z.string().min(0).max(2000),
+    isActive: z.boolean()
+});
+
+export const zProfessionalProfile = z.object({
+    providerId: z.uuid(),
+    isExpert: z.boolean(),
+    headline: z.string().min(3).max(160),
+    expertTypes: z.array(zExpertType).max(21),
+    specializations: z.array(z.string().min(2).max(100)).max(30),
+    languages: z.array(z.string().min(2).max(50)).max(10),
+    consultationModes: z.array(z.enum([
+        'video',
+        'chat',
+        'site_visit'
+    ])).max(3),
+    credentials: z.string().min(0).max(2000),
+    isActive: z.boolean()
+});
+
+export const zSavePortfolioItem = z.object({
+    title: z.string().min(3).max(160),
+    description: z.string().min(10).max(4000),
+    imageUrl: z.string().min(0).max(2000),
+    category: z.string().min(2).max(100),
+    year: z.int().gte(1900).lte(2100),
+    city: z.string().min(2).max(100)
+});
+
+export const zPortfolioItem = z.object({
+    id: z.uuid(),
+    providerId: z.uuid(),
+    title: z.string(),
+    description: z.string(),
+    imageUrl: z.string(),
+    category: z.string(),
+    year: z.int().gte(1),
+    city: z.string()
+});
+
+export const zProfessionalSettings = z.object({
+    profile: zProfessionalProfile.nullable(),
+    portfolio: z.array(zPortfolioItem).max(50)
+});
+
+export const zPublicServiceReview = z.object({
+    id: z.uuid(),
+    rating: z.int().gte(1).lte(5),
+    body: z.string()
+});
+
+export const zExpertCard = z.object({
+    provider: zPublicProvider,
+    profile: zProfessionalProfile,
+    consultationFeePaise: z.int().gte(1).nullable()
+});
+
+export const zExpertSearchResult = z.object({
+    items: z.array(zExpertCard).max(60),
+    total: z.int().gte(0)
+});
+
+export const zBookExpertConsultation = z.object({
+    offeringId: z.uuid(),
+    slotId: z.uuid(),
+    mode: z.enum([
+        'video',
+        'chat',
+        'site_visit'
+    ]),
+    notes: z.string().min(0).max(2000).optional(),
+    address: z.string().min(5).max(500).optional(),
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
+    idempotencyKey: z.uuid()
+});
+
+export const zServiceJobMessage = z.object({
+    id: z.uuid(),
+    senderRole: z.enum(['customer', 'provider']),
+    body: z.string(),
+    createdAt: z.iso.datetime()
+});
+
+export const zServiceSession = z.object({
+    jobId: z.uuid(),
+    meetingUrl: z.string().nullable(),
+    messages: z.array(zServiceJobMessage).max(200)
+});
+
+export const zSendJobMessage = z.object({
+    body: z.string().min(1).max(2000)
+});
+
+export const zSaveMeetingLink = z.object({
+    meetingUrl: z.url().max(2000)
+});
+
+export const zProviderEnquiry = z.object({
+    name: z.string().min(2).max(100),
+    phone: z.string().regex(/^(\+91)?[6-9][0-9]{9}$/),
+    email: z.email().max(254)
+});
+
+export const zProviderEnquiryItem = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    phone: z.string(),
+    email: z.string(),
+    status: z.enum([
+        'new',
+        'contacted',
+        'closed'
+    ]),
+    createdAt: z.iso.datetime()
+});
+
+export const zReviewProviderEnquiry = z.object({
+    status: z.enum([
+        'new',
+        'contacted',
+        'closed'
+    ]),
+    reason: z.string().min(5).max(2000)
+});
+
+export const zServiceDefinition = z.object({
+    id: z.string(),
+    category: z.string(),
+    name: z.string(),
+    mode: z.enum([
+        'contact',
+        'quote',
+        'package'
+    ]),
+    niche: z.enum([
+        'project',
+        'repair',
+        'visit',
+        'recurring',
+        'consultation'
+    ]),
+    description: z.string(),
+    isActive: z.boolean()
+});
+
+export const zServiceCategory = z.object({
+    slug: z.string(),
+    name: z.string(),
+    group: z.string(),
+    isActive: z.boolean()
+});
+
+export const zServiceCatalogue = z.object({
+    categories: z.array(zServiceCategory),
+    services: z.array(zServiceDefinition)
+});
+
+export const zServiceSlot = z.object({
+    id: z.uuid(),
+    startsAt: z.string(),
+    endsAt: z.string(),
+    capacity: z.int().gte(1),
+    reserved: z.int().gte(0)
+});
+
+export const zServiceOffering = z.object({
+    id: z.uuid(),
+    providerId: z.uuid(),
+    providerCode: z.string(),
+    providerName: z.string(),
+    serviceId: z.string(),
+    title: z.string(),
+    pricePaise: z.int().gte(1),
+    unit: z.string(),
+    inclusions: z.string(),
+    pincodes: z.array(z.string()),
+    isActive: z.boolean(),
+    slots: z.array(zServiceSlot)
+});
+
+export const zProfessionalDetail = z.object({
+    provider: zPublicProvider,
+    profile: zProfessionalProfile.nullable(),
+    portfolio: z.array(zPortfolioItem).max(50),
+    offerings: z.array(zServiceOffering).max(500),
+    reviews: z.array(zPublicServiceReview).max(100)
+});
+
+export const zServiceQuote = z.object({
+    id: z.uuid(),
+    requestId: z.uuid(),
+    providerId: z.uuid(),
+    providerName: z.string(),
+    pricePaise: z.int().gte(1),
+    scope: z.string(),
+    exclusions: z.string(),
+    materials: z.string(),
+    expiresAt: z.string(),
+    status: z.string()
+});
+
+export const zServiceMessage = z.object({
+    id: z.uuid(),
+    providerId: z.uuid(),
+    senderRole: z.enum(['customer', 'provider']),
+    body: z.string(),
+    createdAt: z.string()
+});
+
+export const zServiceAttachment = z.object({
+    id: z.uuid(),
+    fileName: z.string()
+});
+
+export const zServiceRequest = z.object({
+    id: z.uuid(),
+    serviceId: z.string(),
+    serviceName: z.string(),
+    brief: z.string(),
+    pincode: z.string(),
+    address: z.string(),
+    preferredDate: z.string().nullable(),
+    status: z.string(),
+    viewerRole: z.enum([
+        'customer',
+        'provider',
+        'admin'
+    ]),
+    recipients: z.array(z.object({
+        id: z.uuid(),
+        code: z.string(),
+        name: z.string()
+    })),
+    quotes: z.array(zServiceQuote),
+    messages: z.array(zServiceMessage),
+    attachments: z.array(zServiceAttachment)
+});
+
+export const zServiceEvent = z.object({
+    id: z.uuid(),
+    action: z.string(),
+    detail: z.string(),
+    createdAt: z.string()
+});
+
+export const zServiceJob = z.object({
+    id: z.uuid(),
+    serviceId: z.string(),
+    serviceName: z.string(),
+    providerId: z.uuid(),
+    providerName: z.string(),
+    requestId: z.uuid().nullable(),
+    quoteId: z.uuid().nullable(),
+    slotId: z.uuid().nullable(),
+    scheduledStart: z.iso.datetime().nullable(),
+    scheduledEnd: z.iso.datetime().nullable(),
+    quantity: z.int().gte(1),
+    pricePaise: z.int().gte(1),
+    scope: z.string(),
+    address: z.string(),
+    pincode: z.string(),
+    niche: z.string(),
+    status: z.string(),
+    arrivalCode: z.string().nullable(),
+    paymentStatus: z.string(),
+    pendingPricePaise: z.int().gte(1).nullable(),
+    pendingScope: z.string().nullable(),
+    viewerRole: z.enum([
+        'customer',
+        'provider',
+        'admin'
+    ]),
+    events: z.array(zServiceEvent),
+    review: z.object({
+        rating: z.int().gte(1).lte(5),
+        body: z.string()
+    }).nullable()
+});
+
+export const zServiceWorkspace = z.object({
+    requests: z.array(zServiceRequest),
+    jobs: z.array(zServiceJob),
+    offerings: z.array(zServiceOffering)
+});
+
+export const zCreateServiceRequest = z.object({
+    serviceId: z.string().min(2).max(80),
+    providerCodes: z.array(z.string().min(3).max(40)).min(1).max(5),
+    brief: z.string().min(10).max(4000),
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/),
+    address: z.string().min(5).max(500),
+    preferredDate: z.iso.date().optional()
+});
+
+export const zCreateServiceQuote = z.object({
+    providerId: z.uuid(),
+    pricePaise: z.int().gte(1).lte(2000000000),
+    scope: z.string().min(5).max(4000),
+    exclusions: z.string().max(2000),
+    materials: z.string().min(2).max(1000),
+    expiresAt: z.iso.datetime()
+});
+
+export const zAcceptServiceQuote = z.object({
+    idempotencyKey: z.uuid()
+});
+
+export const zBookServicePackage = z.object({
+    offeringId: z.uuid(),
+    slotId: z.uuid(),
+    quantity: z.int().gte(1).lte(100),
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/),
+    address: z.string().min(5).max(500),
+    idempotencyKey: z.uuid()
+});
+
+export const zSaveServiceOffering = z.object({
+    providerId: z.uuid(),
+    serviceId: z.string(),
+    title: z.string().min(3).max(100),
+    pricePaise: z.int().gte(1).lte(2000000000),
+    unit: z.string().min(1).max(40),
+    inclusions: z.string().min(5).max(2000),
+    pincodes: z.array(z.string().regex(/^[1-9][0-9]{5}$/)).min(1).max(100)
+});
+
+export const zAddServiceSlot = z.object({
+    startsAt: z.iso.datetime(),
+    endsAt: z.iso.datetime(),
+    capacity: z.int().gte(1).lte(50)
+});
+
+export const zServiceJobAction = z.object({
+    resolution: z.enum(['resume', 'cancel']).optional(),
+    action: z.enum([
+        'accept',
+        'reject',
+        'schedule',
+        'on_the_way',
+        'arrived',
+        'start',
+        'site_visit',
+        'planning',
+        'milestone_work',
+        'milestone_review',
+        'approve_milestone',
+        'inspection',
+        'propose_variation',
+        'approve_variation',
+        'repairing',
+        'testing',
+        'next_visit',
+        'start_session',
+        'request_completion',
+        'complete',
+        'cancel',
+        'dispute',
+        'resolve',
+        'payment_reported',
+        'payment_acknowledged'
+    ]),
+    startsAt: z.iso.datetime().optional(),
+    endsAt: z.iso.datetime().optional(),
+    code: z.string().regex(/^[0-9]{6}$/).optional(),
+    reason: z.string().max(2000).optional(),
+    pricePaise: z.int().gte(1).lte(2000000000).optional(),
+    scope: z.string().min(5).max(4000).optional()
+});
+
+export const zSendServiceMessage = z.object({
+    providerId: z.uuid(),
+    body: z.string().min(1).max(2000)
+});
+
+export const zReviewServiceJob = z.object({
+    rating: z.int().gte(1).lte(5),
+    body: z.string().min(3).max(2000)
+});
+
+export const zUpdateServiceDefinition = z.object({
+    name: z.string().min(3).max(100),
+    description: z.string().min(5).max(1000),
+    isActive: z.boolean()
+});
+
+export const zServiceMutationResult = z.object({
+    id: z.string()
+});
+
+export const zSaveServiceDefinition = z.object({
+    id: z.string().regex(/^[a-z][a-z0-9_]{1,79}$/),
+    category: z.string().regex(/^[a-z][a-z0-9_]{1,59}$/),
+    categoryName: z.string().min(2).max(100),
+    group: z.enum([
+        'Construction',
+        'Repairs',
+        'Home',
+        'Other',
+        'Experts'
+    ]),
+    name: z.string().min(3).max(100),
+    mode: z.enum([
+        'contact',
+        'quote',
+        'package'
+    ]),
+    niche: z.enum([
+        'project',
+        'repair',
+        'visit',
+        'recurring',
+        'consultation'
+    ]),
+    description: z.string().min(5).max(1000),
+    isActive: z.boolean()
+});
+
+export const zServiceProviderReview = z.object({
+    status: z.enum(['published', 'paused']),
+    isVerified: z.boolean(),
+    reason: z.string().min(10).max(2000)
+});
+
+export const zServiceProviderReviewItem = z.object({
+    id: z.uuid(),
+    listingCode: z.string(),
+    businessName: z.string(),
+    category: z.string(),
+    city: z.string(),
+    status: z.string(),
+    isVerified: z.boolean(),
+    reviewerFeedback: z.string().nullable()
+});
+
+export const zServiceOfferingActive = z.object({
+    isActive: z.boolean()
+});
+
 /**
  * The API process is healthy.
  */
@@ -1634,6 +2097,11 @@ export const zVerifyMsg91AccessTokenBody = zVerifyMsg91AccessTokenRequest;
 export const zVerifyMsg91AccessTokenResponse = zSessionResponse;
 
 export const zSendOtpBody = zRequestOtpRequest;
+
+/**
+ * Whether a code was sent, or how long the number is locked
+ */
+export const zSendOtpResponse = zOtpRequestResult;
 
 export const zRequestOtpBody = zRequestOtpRequest;
 
@@ -2064,18 +2532,18 @@ export const zResolveListingReportsPath = z.object({
 export const zResolveListingReportsResponse = zResolveListingReportsResult;
 
 export const zSearchProvidersQuery = z.object({
-    city: z.string().max(80).optional(),
-    category: z.enum([
-        'architects',
-        'plumbers',
-        'electricians',
-        'contractors'
-    ]).optional(),
+    city: z.string().max(2000).register(z.globalRegistry, {
+        description: 'Comma-separated city or district names; matches any selected location.'
+    }).optional(),
+    category: z.string().min(2).max(2000).register(z.globalRegistry, {
+        description: 'Comma-separated category slugs; matches any selected category.'
+    }).optional(),
     q: z.string().max(120).optional(),
     sort: z.enum([
         'rating',
         'experience',
-        'recent'
+        'recent',
+        'lowest_rating'
     ]).optional().default('rating'),
     limit: z.int().gte(1).lte(60).optional().default(24),
     offset: z.int().gte(0).lte(10000).register(z.globalRegistry, {
@@ -2862,3 +3330,326 @@ export const zGetMyOrderPath = z.object({
  * The order.
  */
 export const zGetMyOrderResponse = zOrder;
+
+export const zProfessionalSettingsPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Own professional settings
+ */
+export const zProfessionalSettingsResponse = zProfessionalSettings;
+
+export const zSearchExpertsQuery = z.object({
+    type: z.string().max(2000).register(z.globalRegistry, {
+        description: 'Comma-separated expert types; matches any selected type.'
+    }).optional(),
+    city: z.string().max(2000).register(z.globalRegistry, {
+        description: 'Comma-separated city names; matches any selected location.'
+    }).optional(),
+    q: z.string().max(160).optional(),
+    sort: z.enum([
+        'latest',
+        'rating',
+        'fee_asc',
+        'fee_desc'
+    ]).optional(),
+    offset: z.int().gte(0).lte(10000).optional(),
+    minPricePaise: z.int().gte(0).lte(2000000000).optional(),
+    maxPricePaise: z.int().gte(0).lte(2000000000).optional()
+});
+
+/**
+ * Success
+ */
+export const zSearchExpertsResponse = zExpertSearchResult;
+
+export const zProfessionalDetailPath = z.object({
+    code: z.string()
+});
+
+/**
+ * Success
+ */
+export const zProfessionalDetailResponse = zProfessionalDetail;
+
+export const zSaveProfessionalProfileBody = zSaveProfessionalProfile;
+
+export const zSaveProfessionalProfilePath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Success
+ */
+export const zSaveProfessionalProfileResponse = zServiceMutationResult;
+
+export const zAddProfessionalPortfolioBody = zSavePortfolioItem;
+
+export const zAddProfessionalPortfolioPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Success
+ */
+export const zAddProfessionalPortfolioResponse = zServiceMutationResult;
+
+export const zDeleteProfessionalPortfolioPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Success
+ */
+export const zDeleteProfessionalPortfolioResponse = zServiceMutationResult;
+
+export const zBookExpertConsultationBody = zBookExpertConsultation;
+
+/**
+ * Success
+ */
+export const zBookExpertConsultationResponse = zServiceMutationResult;
+
+export const zGetServiceSessionPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Success
+ */
+export const zGetServiceSessionResponse = zServiceSession;
+
+export const zSendJobMessageBody = zSendJobMessage;
+
+export const zSendJobMessagePath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Success
+ */
+export const zSendJobMessageResponse = zServiceMutationResult;
+
+export const zSaveMeetingLinkBody = zSaveMeetingLink;
+
+export const zSaveMeetingLinkPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Success
+ */
+export const zSaveMeetingLinkResponse = zServiceMutationResult;
+
+export const zSubmitProviderEnquiryBody = zProviderEnquiry;
+
+/**
+ * Success
+ */
+export const zSubmitProviderEnquiryResponse = zServiceMutationResult;
+
+/**
+ * Success
+ */
+export const zListProviderEnquiriesResponse = z.array(zProviderEnquiryItem).max(200).register(z.globalRegistry, {
+    description: 'Success'
+});
+
+export const zReviewProviderEnquiryBody = zReviewProviderEnquiry;
+
+export const zReviewProviderEnquiryPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Success
+ */
+export const zReviewProviderEnquiryResponse = zServiceMutationResult;
+
+/**
+ * Success
+ */
+export const zServiceCatalogueResponse = zServiceCatalogue;
+
+/**
+ * Success
+ */
+export const zServiceOfferingsResponse = z.array(zServiceOffering).register(z.globalRegistry, {
+    description: 'Success'
+});
+
+export const zSaveServiceOfferingBody = zSaveServiceOffering;
+
+/**
+ * Success
+ */
+export const zSaveServiceOfferingResponse = zServiceMutationResult;
+
+export const zAddServiceSlotBody = zAddServiceSlot;
+
+export const zAddServiceSlotPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Success
+ */
+export const zAddServiceSlotResponse = zServiceMutationResult;
+
+export const zSetServiceOfferingActiveBody = zServiceOfferingActive;
+
+export const zSetServiceOfferingActivePath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Success
+ */
+export const zSetServiceOfferingActiveResponse = zServiceMutationResult;
+
+export const zCreateServiceRequestBody = zCreateServiceRequest;
+
+/**
+ * Success
+ */
+export const zCreateServiceRequestResponse = zServiceMutationResult;
+
+/**
+ * Success
+ */
+export const zServiceWorkspaceResponse = zServiceWorkspace;
+
+export const zCreateServiceQuoteBody = zCreateServiceQuote;
+
+export const zCreateServiceQuotePath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Success
+ */
+export const zCreateServiceQuoteResponse = zServiceMutationResult;
+
+export const zAcceptServiceQuoteBody = zAcceptServiceQuote;
+
+export const zAcceptServiceQuotePath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Success
+ */
+export const zAcceptServiceQuoteResponse = zServiceMutationResult;
+
+export const zBookServicePackageBody = zBookServicePackage;
+
+/**
+ * Success
+ */
+export const zBookServicePackageResponse = zServiceMutationResult;
+
+export const zServiceJobActionBody = zServiceJobAction;
+
+export const zServiceJobActionPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Success
+ */
+export const zServiceJobActionResponse = zServiceMutationResult;
+
+export const zSendServiceMessageBody = zSendServiceMessage;
+
+export const zSendServiceMessagePath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Success
+ */
+export const zSendServiceMessageResponse = zServiceMutationResult;
+
+export const zReviewServiceJobBody = zReviewServiceJob;
+
+export const zReviewServiceJobPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Success
+ */
+export const zReviewServiceJobResponse = zServiceMutationResult;
+
+/**
+ * Success
+ */
+export const zAdminServiceCatalogueResponse = zServiceCatalogue;
+
+export const zCreateServiceDefinitionBody = zSaveServiceDefinition;
+
+/**
+ * Success
+ */
+export const zCreateServiceDefinitionResponse = zServiceMutationResult;
+
+export const zUpdateServiceDefinitionBody = zUpdateServiceDefinition;
+
+export const zUpdateServiceDefinitionPath = z.object({
+    serviceId: z.string()
+});
+
+/**
+ * Success
+ */
+export const zUpdateServiceDefinitionResponse = zServiceMutationResult;
+
+/**
+ * Success
+ */
+export const zAdminServiceWorkspaceResponse = zServiceWorkspace;
+
+/**
+ * Success
+ */
+export const zServiceProviderReviewListResponse = z.array(zServiceProviderReviewItem).register(z.globalRegistry, {
+    description: 'Success'
+});
+
+export const zReviewServiceProviderBody = zServiceProviderReview;
+
+export const zReviewServiceProviderPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Success
+ */
+export const zReviewServiceProviderResponse = zServiceMutationResult;
+
+export const zAttachServiceRequestFileBody = z.string();
+
+export const zAttachServiceRequestFileHeaders = z.object({
+    'x-file-name': z.string().max(120).optional()
+});
+
+export const zAttachServiceRequestFilePath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Stored attachment
+ */
+export const zAttachServiceRequestFileResponse = zServiceMutationResult;
+
+export const zDownloadServiceRequestFilePath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Private file download with no-store and attachment disposition
+ */
+export const zDownloadServiceRequestFileResponse = z.string().register(z.globalRegistry, {
+    description: 'Private file download with no-store and attachment disposition'
+});

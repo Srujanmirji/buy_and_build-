@@ -36,6 +36,9 @@ export default [
     route('checkout', 'features/materials/routes/CheckoutPage.tsx'),
 
     route('services/list-your-business', 'features/services/routes/ListYourBusinessPage.tsx'),
+    route('services/experts', 'features/services/routes/ExpertsPage.tsx'),
+    route('services/experts/:providerCode', 'features/services/routes/ExpertProfilePage.tsx'),
+    route('services/become-a-provider', 'features/services/routes/ProviderEnquiryPage.tsx'),
     route('services/:providerCode', 'features/services/routes/ProviderDetailPage.tsx'),
     route('services', 'features/services/routes/ServicesPage.tsx'),
 
@@ -59,6 +62,12 @@ export default [
 
     // Signed in, any role.
     layout('app/guards/RequireAuthLayout.tsx', [
+      route(
+        'services/experts/:providerCode/book',
+        'features/services/routes/ConsultationBookingPage.tsx',
+      ),
+      route('services/request', 'features/services/routes/ServiceRequestPage.tsx'),
+      route('services/workspace', 'features/services/routes/ServiceWorkspacePage.tsx'),
       // The account dashboard: an overview, and each part at its own address.
       route('account', 'features/account/routes/AccountLayout.tsx', [
         index('features/account/routes/AccountOverviewPage.tsx'),
@@ -76,7 +85,10 @@ export default [
 
     // Operations staff only. Kept in its own layout so the console's code
     // never reaches an anonymous marketplace visitor.
-    layout('app/guards/RequireAdminLayout.tsx', [route('admin', 'features/admin/routes/AdminPage.tsx')]),
+    layout('app/guards/RequireAdminLayout.tsx', [
+      route('admin', 'features/admin/routes/AdminPage.tsx'),
+      route('admin/services', 'features/services/routes/AdminServicesPage.tsx'),
+    ]),
 
     // Approved referral agents, checked against the agents table.
     layout('features/agent/components/layout/AgentWorkspaceLayout.tsx', [

@@ -56,7 +56,7 @@ describe('Services directory', () => {
   test('5. Organic providers keep the order the server returned', async () => {
     await renderDirectory();
 
-    const titles = within(screen.getByRole('main'))
+    const titles = within(screen.getByRole('region', { name: 'Service provider results' }))
       .getAllByRole('heading', { level: 3 })
       .map((heading) => heading.textContent ?? '');
 
@@ -72,13 +72,12 @@ describe('Services directory', () => {
     expect(screen.queryByText(/1,240\+|890\+|450\+|50,000\+/)).not.toBeInTheDocument();
   });
 
-  test('10. Listing a business is one link that works, and nothing promises reach we do not have', async () => {
+  test('10. Provider onboarding opens the enquiry dialog without invented reach claims', async () => {
     await renderDirectory();
-
-    expect(screen.getByRole('link', { name: 'List your business free' })).toHaveAttribute(
-      'href',
-      '/services/list-your-business',
-    );
+    screen.getByRole('button', { name: 'Become a service provider' }).click();
+    expect(
+      await screen.findByRole('dialog', { name: 'Become a service provider' }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Advertise With Us/i })).not.toBeInTheDocument();
   });
 

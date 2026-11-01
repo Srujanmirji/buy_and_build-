@@ -1,0 +1,17 @@
+feature,area,priority,original,clone,notes
+Construction service taxonomy,catalogue,must,claimed,partial,Go BuildMart primary listing; four current backend categories
+Nearby worker discovery,discovery,must,claimed,partial,KaaMate public listing; actual distance search not implemented
+Contact reveal,discovery,must,different,yes,Preserve BuyNBuild quota and privacy model
+Service-specific brief,requests,must,claimed,no,Original forms per niche
+Provider quotations,quotes,must,unverified,no,User requested; full competitor quote flow not observed
+Quote comparison and acceptance,quotes,must,unverified,no,Transaction and frozen terms required
+Package and quantity selection,booking,must,observed,no,BookMyMitra public bathroom package page
+Appliance selection,booking,must,observed,no,BookMyMitra public repair page
+Date and address selection,booking,must,claimed,no,Runtime not exercised
+Job status lifecycle,jobs,must,claimed,no,KaaMate public description
+Customer arrival code,jobs,should,claimed,no,KaaMate; not delivery OTP reuse
+Provider work inbox,provider,must,inferred,no,Needed for real fulfillment
+Request messages,messaging,should,claimed,no,KaaMate; scoped private threads
+Completed-job reviews,trust,should,claimed,no,Must require actual completed booking
+Locality filters and shortlist,ux,should,claimed,no,Square Yards pattern; visual inspection pending
+Competitor provider records and assets,inventory,skip,owned,skip,Not BuyNBuild providers or licensed content

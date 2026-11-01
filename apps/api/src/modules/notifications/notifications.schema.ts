@@ -10,6 +10,7 @@ export const notificationsSchema = pgSchema('notifications');
  * code — see docs/architecture/notifications.md for where each is written and who gets it.
  */
 export const NOTIFICATION_KINDS = [
+  'service_update',
   'order_confirmed',
   'order_received',
   'order_dispatched',

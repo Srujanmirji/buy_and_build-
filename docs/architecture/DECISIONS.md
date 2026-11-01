@@ -15,7 +15,7 @@ Write an entry when you make a choice someone (including the AI, including futur
 **Who decided:** the client, directly.
 
 **Why the original argument mostly does not survive.** It was about distribution, not
-technology: a *separate staff app* would mean Play Store review or WhatsApping an APK
+technology: a _separate staff app_ would mean Play Store review or WhatsApping an APK
 for every update, where a PWA is a link. But drivers use the **same** app as buyers,
 signed in with a different role — there is no separate staff app to distribute. One
 install, one listing, and staff who already have the app install nothing twice.
@@ -35,7 +35,7 @@ install, one listing, and staff who already have the app install nothing twice.
 OS camera gives a capture/review/retake flow that would have been a week to approximate
 in a browser.
 
-**What did not change:** no GPS (see below — the app makes location *easier* to add,
+**What did not change:** no GPS (see below — the app makes location _easier_ to add,
 which is why that decision is now restated in three places), the Railway volume for
 photos, and the admin Deliveries page, which is a website page either way.
 
@@ -84,7 +84,7 @@ six-digit code the customer reads to the driver, plus the photograph when the
 customer is absent.
 
 **Why the code is better evidence than a coordinate:** GPS proves a phone was at
-a place. A driver could stand outside a gate and tap *delivered*. The delivery
+a place. A driver could stand outside a gate and tap _delivered_. The delivery
 code proves the customer was in front of the driver, because the customer is the
 only person who has it — they read it off their own order screen.
 
@@ -167,7 +167,7 @@ its own account.
 the delivery agent photographs them after unloading at the customer's. If one
 party is unavailable the other uploads, and both sets are kept until the window
 closes. **Loading is the seller's responsibility and unloading is the
-platform's** — so the two sets of photographs decide *who pays* for damage, not
+platform's** — so the two sets of photographs decide _who pays_ for damage, not
 merely whether damage occurred. Damage visible at loading comes out of the
 seller's held money; damage that appears only after unloading is the platform's
 own cost.
@@ -187,7 +187,7 @@ own cost.
   then never touches stock, and no cancellation flow is needed to release it.
 - There is no delivery side to this system at all — no delivery role, no
   assignment, no agent screen, no proof-of-delivery record. Note that `agent`
-  already means *referral agent* in `users.role`; a delivery person needs a
+  already means _referral agent_ in `users.role`; a delivery person needs a
   different word or the two become impossible to talk about.
 
 **Superseded:** per-seller delivery charges, built 2026-09-04 and shipped in
@@ -206,8 +206,8 @@ client's position is that watching the goods is the customer's responsibility.
 That means **two kinds of delivery confirmation with different evidential
 weight**, and the order should record which one happened:
 
-- *OTP given* — the customer was present and acknowledged receipt.
-- *Photograph only* — the goods were left per instructions and nobody
+- _OTP given_ — the customer was present and acknowledged receipt.
+- _Photograph only_ — the goods were left per instructions and nobody
   acknowledged anything.
 
 A damage claim against the second rests entirely on one photograph taken by the
@@ -250,10 +250,10 @@ be attributed **before the seller's money leaves**.
 
 **Delivery agents are staff, not a contractor** (confirmed 2026-09-06). They
 need accounts in this system, which is where the naming collision bites: `agent`
-in `users.role` already means *referral agent* — the people earning ₹400 per
+in `users.role` already means _referral agent_ — the people earning ₹400 per
 approved property listing. `users.role` is a Postgres enum of
 `buyer | agent | admin`, so a delivery role is a migration and a word that is
-not "agent". *Rider*, *driver* or *delivery partner*; anything but the one
+not "agent". _Rider_, _driver_ or _delivery partner_; anything but the one
 already spent.
 
 **Still open:** the exact number of days, 2 or 3.
@@ -277,8 +277,8 @@ instruction, and it is now the latter.
 
 **Consequences:**
 
-- `brand` is free text on the product row today, so nothing stops *UltraTech*,
-  *Ultratech* and *ULTRA TECH* existing as three brands. If brand is a level
+- `brand` is free text on the product row today, so nothing stops _UltraTech_,
+  _Ultratech_ and _ULTRA TECH_ existing as three brands. If brand is a level
   buyers navigate, it has to become a list the client picks from, as categories
   are. **Not yet agreed with the client.**
 - `catalogue.skus.category` is a Postgres enum of eight values. A category tree
@@ -466,7 +466,7 @@ Regional variation on the seller side needs no table at all: prices differ acros
 
 Blocked: an agent earning from their own listings. Not blocked: anything else.
 
-**Why:** Client, 2026-08-12, after two rounds of clarification: *"its 400 per listing no matter if its a new user or old user."*
+**Why:** Client, 2026-08-12, after two rounds of clarification: _"its 400 per listing no matter if its a new user or old user."_
 
 Payment lands on **approval**, never on submission. Paying on submission would let anyone mint ₹400 by posting junk; a human already gates every listing, so moderation is the natural control point. The side effect is that approving is now a spending decision, so the queue shows the ₹400 cost on the card before the click.
 
@@ -599,3 +599,33 @@ Stored as an append-only ledger; balance is always `sum(points)`, never a stored
 **Rejected:** Razorpay everywhere. Would fail App Store review.
 
 **Revisit if:** Apple's rules change, or regulatory action in India forces alternative payment options in-app.
+
+## 2026-10-31 — Services marketplace with direct provider payment
+
+The user approved directory/contact reveal, private requests/provider quotes and package booking with niche job lifecycles. Extend the existing trades domain and generated OpenAPI contracts; preserve the React Router website shell and shared design. A seeded relational catalogue replaces the four-category enum while preserving existing provider codes and records.
+
+Providers supply their own prices, coverage and availability. Quote acceptance freezes terms; package totals and capacity are checked transactionally. Customers approve additional repair costs, project milestones and completion. Requests, per-provider conversations, attachments and arrival codes require participant authorization. Job history is append-only.
+
+Service payments remain between customer and provider. Reported/acknowledged payment states are bookkeeping acknowledgements. They do not charge through BuyNBuild, create a settlement, guarantee protection or alter materials/subscription payment processing.
+
+Reference research is documented in replica/recon.md. Generic service categories were seeded; competitor providers, prices, private APIs, proprietary assets and inventory were not imported. Android runtime parity was not verified.
+
+## 2026-11-01 — Expert consultations within the services domain
+
+User approved adding Go BuildMart services/expert functionality while preserving
+existing BuyNBuild services and design. Keep professional profiles/portfolio,
+private provider enquiries and consultation messages/meeting links in trades.
+Expert appointments reuse capacity-protected offerings, slots and service jobs,
+with an explicit consultation niche. Remote sessions require no physical address
+or arrival code. Site visits require an address and covered pincode.
+
+Reuse existing identity/onboarding and contact entitlements. Experts cannot grant
+themselves verification. All work payments remain direct to provider. For video,
+providers share a participant-only HTTPS meeting room; no new video vendor, native
+media service or platform payment collection was introduced. Requests/quotes and
+physical service jobs remain available. Public reference data/assets are archived
+outside the application and are not imported as BuyNBuild inventory.
+
+React Router wraps default route exports with route props. Shared views receiving
+custom props must be imported by named export: the admin services wrapper uses the
+named ServiceWorkspacePage so its admin mode survives production route transforms.

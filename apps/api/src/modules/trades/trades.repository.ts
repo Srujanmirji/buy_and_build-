@@ -1,16 +1,17 @@
-import { and, asc, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { providers } from './trades.schema.js';
+import { BadRequestError } from '../../platform/http/app-error.js';
+import { serviceCategories, providers } from './trades.schema.js';
 
 export interface ProviderSearch {
-  category?: (typeof providers.category.enumValues)[number];
+  category?: string;
   city?: string;
   limit?: number;
   /** Rows to skip, for the next page. */
   offset?: number;
   q?: string;
-  sort?: 'rating' | 'experience' | 'recent';
+  sort?: 'rating' | 'experience' | 'recent' | 'lowest_rating';
 }
 
 /**
@@ -41,7 +42,7 @@ const SELECT_PUBLIC = {
 export interface NewProvider {
   about?: string;
   businessName: string;
-  category: (typeof providers.category.enumValues)[number];
+  category: string;
   city: string;
   experienceYears?: number;
   locality: string;
@@ -60,14 +61,23 @@ export class TradesRepository {
       // city, and a city sits inside a district.
       filters.city
         ? or(
-            ilike(providers.city, filters.city),
-            sql`exists (
+            ...filters.city.split(',').map((city) =>
+              or(
+                ilike(providers.city, city.trim()),
+                sql`exists (
               select 1 from geo.pincodes gp
-              where gp.pincode = ${providers.pincode} and gp.district ilike ${filters.city}
+              where gp.pincode = ${providers.pincode} and gp.district ilike ${city.trim()}
             )`,
+              ),
+            ),
           )
         : undefined,
-      filters.category ? eq(providers.category, filters.category) : undefined,
+      filters.category
+        ? inArray(
+            providers.category,
+            filters.category.split(',').map((category) => category.trim()),
+          )
+        : sql`${providers.category} <> 'expert_advisory'`,
       filters.q
         ? or(
             ilike(providers.businessName, `%${filters.q}%`),
@@ -85,11 +95,13 @@ export class TradesRepository {
      */
     const averageRating = sql`${providers.ratingSum}::numeric / nullif(${providers.ratingCount}, 0)`;
     const orderBy =
-      filters.sort === 'experience'
-        ? desc(providers.experienceYears)
-        : filters.sort === 'recent'
-          ? desc(providers.publishedAt)
-          : sql`${averageRating} desc nulls last`;
+      filters.sort === 'lowest_rating'
+        ? sql`${averageRating} asc nulls last`
+        : filters.sort === 'experience'
+          ? desc(providers.experienceYears)
+          : filters.sort === 'recent'
+            ? desc(providers.publishedAt)
+            : sql`${averageRating} desc nulls last`;
 
     const [rows, [totals]] = await Promise.all([
       this.database
@@ -116,6 +128,13 @@ export class TradesRepository {
    * them — publishing is not the same as vouching for them.
    */
   async create(input: NewProvider) {
+    const category = await this.database
+      .select()
+      .from(serviceCategories)
+      .where(and(eq(serviceCategories.slug, input.category), eq(serviceCategories.isActive, true)))
+      .limit(1);
+    if (!category.length)
+      throw new BadRequestError('INVALID_CATEGORY', 'Choose an active service category.');
     const [row] = await this.database
       .insert(providers)
       .values({
@@ -149,10 +168,7 @@ export class TradesRepository {
   }
 
   /** One business per person per trade — the guard against listing spam. */
-  async findByOwnerAndCategory(
-    userId: string,
-    category: (typeof providers.category.enumValues)[number],
-  ) {
+  async findByOwnerAndCategory(userId: string, category: string) {
     const [row] = await this.database
       .select({ listingCode: providers.listingCode })
       .from(providers)

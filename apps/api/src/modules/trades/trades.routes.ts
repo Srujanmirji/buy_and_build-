@@ -47,6 +47,17 @@ export function createTradesRouter(trades: Trades, identity: Identity): Router {
 
   router.get('/search', async (request, response) => {
     const query = request.query as Record<string, string | undefined>;
+    for (const key of ['city', 'category', 'q']) {
+      const value = query[key];
+      if (
+        value !== undefined &&
+        (typeof value !== 'string' ||
+          value.length > (key === 'q' ? 120 : 2000) ||
+          (key !== 'q' &&
+            (value.split(',').length > 50 || value.split(',').some((part) => !part.trim()))))
+      )
+        throw new BadRequestError('INVALID_FILTER', 'Use a valid filter value.');
+    }
     const asEnum = <T extends string>(value: string | undefined, allowed: readonly T[]) =>
       value !== undefined && (allowed as readonly string[]).includes(value)
         ? (value as T)
@@ -56,13 +67,8 @@ export function createTradesRouter(trades: Trades, identity: Identity): Router {
       await trades.search({
         city: query.city?.trim() || undefined,
         q: query.q?.trim() || undefined,
-        category: asEnum(query.category, [
-          'architects',
-          'plumbers',
-          'electricians',
-          'contractors',
-        ] as const),
-        sort: asEnum(query.sort, ['rating', 'experience', 'recent'] as const),
+        category: query.category?.trim() || undefined,
+        sort: asEnum(query.sort, ['rating', 'experience', 'recent', 'lowest_rating'] as const),
         limit: Number.isFinite(Number(query.limit)) ? Number(query.limit) : undefined,
         offset: asOffset(query.offset),
       }),

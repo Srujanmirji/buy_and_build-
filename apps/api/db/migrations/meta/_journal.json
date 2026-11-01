@@ -253,6 +253,41 @@
       "when": 1793433818548,
       "tag": "0035_reflective_serpent_society",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1793454615288,
+      "tag": "0036_short_blindfold",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1793455687123,
+      "tag": "0037_old_joseph",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1793456157537,
+      "tag": "0038_kind_layla_miller",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1793456304329,
+      "tag": "0039_stale_spot",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1793507326137,
+      "tag": "0040_serious_ben_parker",
+      "breakpoints": true
     }
   ]
 }

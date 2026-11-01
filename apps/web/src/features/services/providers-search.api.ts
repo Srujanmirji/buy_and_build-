@@ -1,8 +1,5 @@
 import { problemError } from '../../shared/api/problem';
-import {
-  zProviderSearchResult,
-  zPublicProvider,
-} from '@buybuild/contracts/schemas';
+import { zProviderSearchResult, zPublicProvider } from '@buybuild/contracts/schemas';
 import type {
   ListProviderRequest,
   ProviderSearchResult,
@@ -14,6 +11,8 @@ export interface ProviderFilters {
   city?: string;
   q?: string;
   sort?: string;
+  limit?: number;
+  offset?: number;
 }
 
 /** The public trade directory. Unauthenticated by design. */
@@ -34,7 +33,6 @@ export async function searchProviders(filters: ProviderFilters): Promise<Provide
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
 }
-
 
 /**
  * Lists the signed-in user's business.
@@ -58,4 +56,11 @@ export async function listProvider(input: ListProviderRequest): Promise<PublicPr
   const parsed = zPublicProvider.safeParse(json);
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
+}
+
+export async function findProvider(code: string): Promise<PublicProvider> {
+  const response = await fetch(`/v1/providers/${encodeURIComponent(code)}`);
+  const json: unknown = await response.json().catch(() => null);
+  if (!response.ok) throw problemError(response, json, 'Could not load the chosen provider.');
+  return zPublicProvider.parse(json);
 }

@@ -4,6 +4,16 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { ListYourBusinessPage } from '../routes/ListYourBusinessPage';
 
+vi.mock('../services.api', () => ({
+  catalogue: vi.fn().mockResolvedValue({
+    categories: [{ slug: 'plumbers', name: 'Plumbing', group: 'Repairs', isActive: true }],
+    services: [],
+  }),
+  mutateService: vi.fn().mockResolvedValue({ id: '11111111-1111-4111-8111-111111111111' }),
+  myBusinesses: vi.fn().mockResolvedValue([]),
+  serviceCall: vi.fn().mockResolvedValue({ profile: null, portfolio: [] }),
+}));
+
 vi.mock('../providers-search.api', () => ({
   listProvider: vi.fn(),
   searchProviders: vi.fn(),
@@ -86,5 +96,105 @@ describe('Listing your business', () => {
     );
 
     expect(screen.getByText(/verified badge is a separate check/i)).toBeInTheDocument();
+  });
+  it('creates the selected expert profile after listing the business, without self-verification', async () => {
+    const user = userEvent.setup();
+    const { listProvider } = await import('../providers-search.api');
+    const { catalogue, mutateService } = await import('../services.api');
+    vi.mocked(catalogue).mockResolvedValueOnce({
+      categories: [
+        { slug: 'expert_advisory', name: 'Expert advisory', group: 'Experts', isActive: true },
+      ],
+      services: [],
+    });
+    vi.mocked(listProvider).mockResolvedValue({
+      id: '11111111-1111-4111-8111-111111111111',
+      listingCode: 'EXPERT-NEW',
+    } as never);
+    render(
+      <MemoryRouter initialEntries={['/services/list-your-business?category=expert_advisory']}>
+        <ListYourBusinessPage />
+      </MemoryRouter>,
+    );
+    await fill(user);
+    await user.type(screen.getByLabelText('Professional headline'), 'Civil planning advice');
+    await user.selectOptions(screen.getByLabelText('Professional title'), 'Civil Engineer');
+    await user.click(screen.getByRole('button', { name: 'Create expert profile' }));
+    await waitFor(() =>
+      expect(mutateService).toHaveBeenCalledWith(
+        '/professionals/11111111-1111-4111-8111-111111111111/profile',
+        expect.objectContaining({
+          isExpert: true,
+          headline: 'Civil planning advice',
+          expertTypes: ['Civil Engineer'],
+          consultationModes: ['video', 'chat'],
+        }),
+        'PUT',
+      ),
+    );
+    expect(vi.mocked(mutateService).mock.calls[0]?.[1]).not.toHaveProperty('isVerified');
+  });
+  it('keeps saved business fields locked and retries only the expert profile after a partial failure', async () => {
+    const user = userEvent.setup();
+    const { listProvider } = await import('../providers-search.api');
+    const { catalogue, mutateService } = await import('../services.api');
+    vi.mocked(catalogue).mockResolvedValueOnce({
+      categories: [
+        { slug: 'expert_advisory', name: 'Expert advisory', group: 'Experts', isActive: true },
+      ],
+      services: [],
+    });
+    vi.mocked(listProvider).mockResolvedValue({
+      id: '11111111-1111-4111-8111-111111111111',
+      listingCode: 'EXPERT-NEW',
+    } as never);
+    vi.mocked(mutateService)
+      .mockRejectedValueOnce(new Error('Please retry the profile'))
+      .mockResolvedValueOnce({ id: '11111111-1111-4111-8111-111111111111' });
+    render(
+      <MemoryRouter initialEntries={['/services/list-your-business?category=expert_advisory']}>
+        <ListYourBusinessPage />
+      </MemoryRouter>,
+    );
+    await fill(user);
+    await user.type(screen.getByLabelText('Professional headline'), 'Civil planning advice');
+    await user.click(screen.getByRole('button', { name: 'Create expert profile' }));
+    expect(await screen.findByText('Please retry the profile')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Business name/)).toBeDisabled();
+    expect(screen.getByText(/Business details are saved/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Create expert profile' }));
+    await waitFor(() => expect(mutateService).toHaveBeenCalledTimes(2));
+    expect(listProvider).toHaveBeenCalledTimes(1);
+  });
+  it('resumes a saved business even when catalogue loading fails', async () => {
+    const user = userEvent.setup();
+    const { listProvider } = await import('../providers-search.api');
+    const { catalogue, myBusinesses, mutateService } = await import('../services.api');
+    vi.mocked(catalogue).mockRejectedValueOnce(new Error('Catalogue temporarily unavailable'));
+    vi.mocked(myBusinesses).mockResolvedValueOnce([
+      {
+        id: '11111111-1111-4111-8111-111111111111',
+        listingCode: 'EXPERT-RESUME',
+        businessName: 'Saved Advisory',
+        category: 'expert_advisory',
+        city: 'Hubballi',
+        locality: 'Vidyanagar',
+        pincode: '580021',
+        experienceYears: 5,
+        projectsCompleted: 0,
+        about: '',
+      },
+    ] as never);
+    render(
+      <MemoryRouter initialEntries={['/services/list-your-business?category=expert_advisory']}>
+        <ListYourBusinessPage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByDisplayValue('Saved Advisory')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Reload categories' })).toBeEnabled();
+    await user.type(screen.getByLabelText('Professional headline'), 'Resumed civil planning');
+    await user.click(screen.getByRole('button', { name: 'Create expert profile' }));
+    await waitFor(() => expect(mutateService).toHaveBeenCalled());
+    expect(listProvider).not.toHaveBeenCalled();
   });
 });
