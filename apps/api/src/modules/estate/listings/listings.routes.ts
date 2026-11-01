@@ -28,6 +28,12 @@ type Estate = Pick<
 >;
 type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
 
+/**
+ * Browse responses are identical for every viewer — no session is read and no
+ * phone is ever in them — so browsers and any CDN may reuse them briefly.
+ */
+const PUBLIC_CACHE = 'public, max-age=30, s-maxage=60';
+
 /** YYYY-MM-DD that is a real day — 2026-02-30 is not a date to filter by. */
 function isCalendarDate(value: string | undefined): value is string {
   if (value === undefined || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -67,6 +73,7 @@ export function createEstateRouter(estate: Estate, identity: Identity): Router {
       return picked.length ? [...new Set(picked)] : undefined;
     };
 
+    response.set('Cache-Control', PUBLIC_CACHE);
     response.status(200).json(
       await estate.search({
         city: query.city?.trim() || undefined,
@@ -99,10 +106,12 @@ export function createEstateRouter(estate: Estate, identity: Identity): Router {
   });
 
   router.get('/public/:listingCode', async (request, response) => {
+    response.set('Cache-Control', PUBLIC_CACHE);
     response.status(200).json(await estate.findPublic(request.params.listingCode));
   });
 
   router.get('/public/:listingCode/similar', async (request, response) => {
+    response.set('Cache-Control', PUBLIC_CACHE);
     response.status(200).json(await estate.similar(request.params.listingCode));
   });
 

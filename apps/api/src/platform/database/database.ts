@@ -22,9 +22,17 @@ if (hostname.endsWith('.railway.internal') && !process.env.RAILWAY_ENVIRONMENT) 
   );
 }
 
+// pg defaults to 10 connections, which caps the API long before Node does.
+// Keep max × replicas under Postgres's max_connections (100 on Railway).
+const DEFAULT_POOL_MAX = 20;
+const poolMax = Number(process.env.DB_POOL_MAX) || DEFAULT_POOL_MAX;
+
 export const databasePool = new Pool({
   connectionString: databaseUrl,
   ssl: usesRailwayProxy ? { rejectUnauthorized: false } : undefined,
+  max: poolMax,
+  // A saturated pool should fail a request in seconds, not hang it forever.
+  connectionTimeoutMillis: 5_000,
 });
 
 export const database = drizzle({ client: databasePool });
