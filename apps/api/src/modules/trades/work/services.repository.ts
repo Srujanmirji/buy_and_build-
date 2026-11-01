@@ -502,7 +502,12 @@ export class ServicesRepository {
         ? or(
             ...filters.type
               .split(',')
-              .map((type) => sql`${professionalProfiles.expertTypes} ? ${type.trim()}`),
+              .map((type) =>
+                or(
+                  sql`${professionalProfiles.expertTypes} ? ${type.trim()}`,
+                  sql`${professionalProfiles.specializations} ? ${type.trim()}`,
+                ),
+              ),
           )
         : undefined,
       filters.city

@@ -12,6 +12,8 @@ export interface ProviderFilters {
   q?: string;
   sort?: string;
   limit?: number;
+  maxPricePaise?: number;
+  minPricePaise?: number;
   offset?: number;
 }
 

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { ExpertSearchResult, ProviderSearchResult } from '@buybuild/contracts/types';
-import { zExpertSearchResult, zExpertType } from '@buybuild/contracts/schemas';
+import { zExpertSearchResult } from '@buybuild/contracts/schemas';
 import { parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { searchProviders } from '../providers-search.api';
-import { catalogue, serviceCall } from '../services.api';
+import { serviceCall } from '../services.api';
+import { expertSpecializations, groupedServiceOptions } from '../service-types';
 import {
   CheckboxFilters,
   ReferenceProfessionalCard,
@@ -13,31 +14,6 @@ import {
 } from './ReferenceServices';
 import '../services-reference.css';
 
-const executionTypes = [
-  ['electricians', 'Electrician'],
-  ['plumbers', 'Plumber'],
-  ['carpenters', 'Carpenter'],
-  ['painting', 'Painter'],
-  ['hvac', 'HVAC technician'],
-  ['masonry', 'Mason'],
-  ['contractors', 'Civil contractor'],
-  ['waterproofing', 'Waterproofing applicator'],
-  ['flooring', 'Tile setter'],
-  ['marble_installers', 'Marble installer'],
-  ['false_ceiling', 'False ceiling installer'],
-  ['pop_installers', 'POP installer'],
-  ['fabrication', 'Metal fabricator'],
-  ['interiors', 'Interior contractor'],
-  ['solar', 'Solar technician'],
-  ['cctv', 'CCTV technician'],
-  ['pest_control', 'Pest control technician'],
-  ['gardening', 'Gardener'],
-  ['landscapers', 'Landscaper'],
-  ['roofing', 'Roofing'],
-  ['aluminium_fabrication', 'Aluminium fabricator'],
-  ['elevators', 'Elevator services'],
-  ['doors_windows', 'Glass window installer'],
-].map(([value, label]) => ({ value, label }));
 const cities = [
   'Hubballi',
   'Dharwad',
@@ -55,7 +31,6 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
   const [params, setParams] = useSearchParams();
   const [providers, setProviders] = useState<ProviderSearchResult>({ items: [], total: 0 });
   const [experts, setExperts] = useState<ExpertSearchResult>({ items: [], total: 0 });
-  const [categories, setCategories] = useState(executionTypes);
   const [loading, setLoading] = useState(true),
     [error, setError] = useState(''),
     [attempt, retry] = useState(0),
@@ -65,23 +40,6 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
   const offset = Math.max(0, Math.min(9990, Number(params.get('offset') ?? 0) || 0));
   const size = 10,
     grid = expert && params.get('view') !== 'list';
-  useEffect(() => {
-    if (expert) return;
-    let current = true;
-    catalogue()
-      .then((data) => {
-        if (current) {
-          const all = data.categories
-            .filter((category) => category.slug !== 'expert_advisory')
-            .map((category) => ({ value: category.slug, label: category.name }));
-          setCategories(executionTypes.filter((item) => all.some((c) => c.value === item.value)));
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      current = false;
-    };
-  }, [expert]);
   useEffect(() => {
     let current = true;
     setLoading(true);
@@ -94,8 +52,14 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
         })
       : searchProviders({
           city: query.get('city') || undefined,
-          category: query.get('category') || executionTypes.map((item) => item.value).join(','),
+          category: query.get('category') || undefined,
           q: query.get('q') || undefined,
+          minPricePaise: query.has('minPricePaise')
+            ? Number(query.get('minPricePaise'))
+            : undefined,
+          maxPricePaise: query.has('maxPricePaise')
+            ? Number(query.get('maxPricePaise'))
+            : undefined,
           sort: query.get('sort') || 'recent',
           limit: size,
           offset: Math.max(0, Math.min(9990, Number(query.get('offset') ?? 0) || 0)),
@@ -135,14 +99,12 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
   };
   const total = expert ? experts.total : providers.total;
   const count = expert ? experts.items.length : providers.items.length;
-  const options = expert
-    ? zExpertType.options.map((value) => ({ value, label: value }))
-    : categories;
+  const options = expert ? expertSpecializations.map((value) => ({ value, label: value })) : [];
   return (
     <div className="services-reference">
-      <ReferenceServicesNav />
       <ServicesBanner expert={expert} />
       <div className="service-directory-content">
+        <ReferenceServicesNav />
         <div className="service-results-toolbar">
           <div>
             <p role="status">
@@ -227,13 +189,45 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
                 ×
               </button>
             </div>
-            <CheckboxFilters
-              heading={expert ? 'Expert type' : 'Service type'}
-              options={options}
-              selected={split(params.get(typeKey))}
-              onChange={(value) => toggle(typeKey, value)}
-              moreLabel={expert ? 'expert types' : 'service types'}
-            />
+            {expert ? (
+              <CheckboxFilters
+                heading="Expert type"
+                options={options}
+                selected={split(params.get(typeKey))}
+                onChange={(value) => toggle(typeKey, value)}
+                moreLabel={expert ? 'expert types' : 'service types'}
+              />
+            ) : (
+              <fieldset className="service-filter-panel">
+                <legend>Service type</legend>
+                {groupedServiceOptions.map(({ heading, options: services }) => (
+                  <details
+                    className="service-niche"
+                    key={heading}
+                    open={
+                      services.some(({ value }) => split(params.get('category')).includes(value)) ||
+                      undefined
+                    }
+                  >
+                    <summary>{heading}</summary>
+                    <div className="service-subtype-options">
+                      {services.map(({ label, value }) => {
+                        return (
+                          <label className="service-filter-option" key={value}>
+                            <input
+                              type="checkbox"
+                              checked={split(params.get('category')).includes(value)}
+                              onChange={() => toggle('category', value)}
+                            />
+                            {label}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </details>
+                ))}
+              </fieldset>
+            )}
             <CheckboxFilters
               heading="Location"
               options={[...new Set([...cities, ...split(params.get('city'))])].map((value) => ({
@@ -244,73 +238,71 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
               onChange={(value) => toggle('city', value)}
               moreLabel="locations"
             />
-            {expert ? (
-              <form
-                className="service-filter-panel service-price-filter"
-                key={`${params.get('minPricePaise')}-${params.get('maxPricePaise')}`}
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const form = new FormData(event.currentTarget),
-                    next = new URLSearchParams(params);
-                  const minimum = String(form.get('min') ?? ''),
-                    maximum = String(form.get('max') ?? '');
-                  if (minimum && maximum && Number(minimum) > Number(maximum)) {
-                    event.currentTarget
-                      .querySelector<HTMLInputElement>('[name=max]')
-                      ?.setCustomValidity('Maximum must be at least the minimum.');
-                    event.currentTarget.reportValidity();
-                    return;
-                  }
-                  for (const [name, field] of [
-                    ['minPricePaise', minimum],
-                    ['maxPricePaise', maximum],
-                  ]) {
-                    if (field) next.set(name, String(parseRupeesToPaise(field)));
-                    else next.delete(name);
-                  }
-                  next.delete('offset');
-                  setParams(next);
-                }}
-              >
-                <h2>Consultation fee</h2>
-                <div>
-                  <label>
-                    Minimum fee (₹)
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      name="min"
-                      onChange={(event) =>
-                        event.currentTarget.form
-                          ?.querySelector<HTMLInputElement>('[name=max]')
-                          ?.setCustomValidity('')
-                      }
-                      placeholder="Min"
-                      defaultValue={
-                        params.has('minPricePaise') ? Number(params.get('minPricePaise')) / 100 : ''
-                      }
-                    />
-                  </label>
-                  <span>–</span>
-                  <label>
-                    Maximum fee (₹)
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      name="max"
-                      placeholder="Max"
-                      onChange={(e) => e.currentTarget.setCustomValidity('')}
-                      defaultValue={
-                        params.has('maxPricePaise') ? Number(params.get('maxPricePaise')) / 100 : ''
-                      }
-                    />
-                  </label>
-                </div>
-                <button className="service-button service-button-primary">Apply price range</button>
-              </form>
-            ) : null}
+            <form
+              className="service-filter-panel service-price-filter"
+              key={`${params.get('minPricePaise')}-${params.get('maxPricePaise')}`}
+              onSubmit={(event) => {
+                event.preventDefault();
+                const form = new FormData(event.currentTarget),
+                  next = new URLSearchParams(params);
+                const minimum = String(form.get('min') ?? ''),
+                  maximum = String(form.get('max') ?? '');
+                if (minimum && maximum && Number(minimum) > Number(maximum)) {
+                  event.currentTarget
+                    .querySelector<HTMLInputElement>('[name=max]')
+                    ?.setCustomValidity('Maximum must be at least the minimum.');
+                  event.currentTarget.reportValidity();
+                  return;
+                }
+                for (const [name, field] of [
+                  ['minPricePaise', minimum],
+                  ['maxPricePaise', maximum],
+                ]) {
+                  if (field) next.set(name, String(parseRupeesToPaise(field)));
+                  else next.delete(name);
+                }
+                next.delete('offset');
+                setParams(next);
+              }}
+            >
+              <h2>{expert ? 'Consultation fee' : 'Service rate'}</h2>
+              <div>
+                <label>
+                  Minimum fee (₹)
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    name="min"
+                    onChange={(event) =>
+                      event.currentTarget.form
+                        ?.querySelector<HTMLInputElement>('[name=max]')
+                        ?.setCustomValidity('')
+                    }
+                    placeholder="Min"
+                    defaultValue={
+                      params.has('minPricePaise') ? Number(params.get('minPricePaise')) / 100 : ''
+                    }
+                  />
+                </label>
+                <span>–</span>
+                <label>
+                  Maximum fee (₹)
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    name="max"
+                    placeholder="Max"
+                    onChange={(e) => e.currentTarget.setCustomValidity('')}
+                    defaultValue={
+                      params.has('maxPricePaise') ? Number(params.get('maxPricePaise')) / 100 : ''
+                    }
+                  />
+                </label>
+              </div>
+              <button className="service-button service-button-primary">Apply price range</button>
+            </form>
           </aside>
           <section
             className="service-directory-results"

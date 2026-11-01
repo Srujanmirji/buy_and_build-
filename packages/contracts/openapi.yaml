@@ -1381,9 +1381,18 @@ paths:
         - name: q
           in: query
           schema: { type: string, maxLength: 120 }
+        - name: minPricePaise
+          in: query
+          description: Minimum active service rate, in paise.
+          schema: { type: integer, minimum: 0, maximum: 100000000 }
+        - name: maxPricePaise
+          in: query
+          description: Maximum active service rate, in paise.
+          schema: { type: integer, minimum: 0, maximum: 100000000 }
         - name: sort
           in: query
-          schema: { type: string, enum: [rating, experience, recent, lowest_rating], default: rating }
+          schema:
+            { type: string, enum: [rating, experience, recent, lowest_rating], default: rating }
         - name: limit
           in: query
           schema: { type: integer, minimum: 1, maximum: 60, default: 24 }
@@ -2684,7 +2693,7 @@ paths:
           description: A category slug. Omit for all categories.
         - in: query
           name: status
-          schema: { type: string, enum: [all, active, retired] , default: all }
+          schema: { type: string, enum: [all, active, retired], default: all }
         - in: query
           name: needs
           schema: { type: string, enum: [brand, gst] }
@@ -3509,30 +3518,30 @@ paths:
             type: string
             format: uuid
       responses:
-        "200":
+        '200':
           description: Own professional settings
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ProfessionalSettings"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ProfessionalSettings'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/services/experts:
     get:
       operationId: searchExperts
       tags:
         - services
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ExpertSearchResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ExpertSearchResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
       parameters:
         - name: type
           in: query
@@ -3590,16 +3599,16 @@ paths:
           schema:
             type: string
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ProfessionalDetail"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ProfessionalDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/services/professionals/{id}/profile:
     put:
       operationId: saveProfessionalProfile
@@ -3617,18 +3626,18 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/SaveProfessionalProfile"
+              $ref: '#/components/schemas/SaveProfessionalProfile'
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceMutationResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/services/professionals/{id}/portfolio:
     post:
       operationId: addProfessionalPortfolio
@@ -3646,18 +3655,18 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/SavePortfolioItem"
+              $ref: '#/components/schemas/SavePortfolioItem'
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceMutationResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/services/portfolio/{id}:
     delete:
       operationId: deleteProfessionalPortfolio
@@ -3671,16 +3680,16 @@ paths:
             type: string
             format: uuid
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceMutationResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/services/consultations:
     post:
       operationId: bookExpertConsultation
@@ -3691,18 +3700,18 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/BookExpertConsultation"
+              $ref: '#/components/schemas/BookExpertConsultation'
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceMutationResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/services/jobs/{id}/session:
     get:
       operationId: getServiceSession
@@ -3716,16 +3725,16 @@ paths:
             type: string
             format: uuid
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceSession"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceSession'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/services/jobs/{id}/messages:
     post:
       operationId: sendJobMessage
@@ -3743,18 +3752,18 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/SendJobMessage"
+              $ref: '#/components/schemas/SendJobMessage'
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceMutationResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/services/jobs/{id}/meeting:
     put:
       operationId: saveMeetingLink
@@ -3772,18 +3781,18 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/SaveMeetingLink"
+              $ref: '#/components/schemas/SaveMeetingLink'
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceMutationResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/services/provider-enquiries:
     post:
       operationId: submitProviderEnquiry
@@ -3794,37 +3803,37 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ProviderEnquiry"
+              $ref: '#/components/schemas/ProviderEnquiry'
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceMutationResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/services/admin/enquiries:
     get:
       operationId: listProviderEnquiries
       tags:
         - services
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/ProviderEnquiryItem"
+                  $ref: '#/components/schemas/ProviderEnquiryItem'
                 maxItems: 200
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/services/admin/enquiries/{id}:
     put:
       operationId: reviewProviderEnquiry
@@ -3842,87 +3851,87 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ReviewProviderEnquiry"
+              $ref: '#/components/schemas/ReviewProviderEnquiry'
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceMutationResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/services/catalogue:
     get:
       operationId: serviceCatalogue
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceCatalogue"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceCatalogue'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/services/offerings:
     get:
       operationId: serviceOfferings
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/ServiceOffering"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                  $ref: '#/components/schemas/ServiceOffering'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
     post:
       operationId: saveServiceOffering
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceMutationResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/SaveServiceOffering"
+              $ref: '#/components/schemas/SaveServiceOffering'
   /v1/services/offerings/{id}/slots:
     post:
       operationId: addServiceSlot
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceMutationResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AddServiceSlot"
+              $ref: '#/components/schemas/AddServiceSlot'
       parameters:
         - name: id
           in: path
@@ -3934,16 +3943,16 @@ paths:
     put:
       operationId: setServiceOfferingActive
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceMutationResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
       parameters:
         - name: id
           in: path
@@ -3956,61 +3965,61 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ServiceOfferingActive"
+              $ref: '#/components/schemas/ServiceOfferingActive'
   /v1/services/requests:
     post:
       operationId: createServiceRequest
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceMutationResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateServiceRequest"
+              $ref: '#/components/schemas/CreateServiceRequest'
   /v1/services/workspace:
     get:
       operationId: serviceWorkspace
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceWorkspace"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceWorkspace'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/services/requests/{id}/quotes:
     post:
       operationId: createServiceQuote
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceMutationResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateServiceQuote"
+              $ref: '#/components/schemas/CreateServiceQuote'
       parameters:
         - name: id
           in: path
@@ -4022,22 +4031,22 @@ paths:
     post:
       operationId: acceptServiceQuote
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceMutationResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AcceptServiceQuote"
+              $ref: '#/components/schemas/AcceptServiceQuote'
       parameters:
         - name: id
           in: path
@@ -4049,42 +4058,42 @@ paths:
     post:
       operationId: bookServicePackage
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceMutationResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/BookServicePackage"
+              $ref: '#/components/schemas/BookServicePackage'
   /v1/services/jobs/{id}/actions:
     post:
       operationId: serviceJobAction
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceMutationResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ServiceJobAction"
+              $ref: '#/components/schemas/ServiceJobAction'
       parameters:
         - name: id
           in: path
@@ -4096,22 +4105,22 @@ paths:
     post:
       operationId: sendServiceMessage
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceMutationResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/SendServiceMessage"
+              $ref: '#/components/schemas/SendServiceMessage'
       parameters:
         - name: id
           in: path
@@ -4123,22 +4132,22 @@ paths:
     post:
       operationId: reviewServiceJob
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceMutationResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ReviewServiceJob"
+              $ref: '#/components/schemas/ReviewServiceJob'
       parameters:
         - name: id
           in: path
@@ -4150,16 +4159,16 @@ paths:
     get:
       operationId: adminServiceCatalogue
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceCatalogue"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceCatalogue'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
     post:
       operationId: createServiceDefinition
       requestBody:
@@ -4167,38 +4176,38 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/SaveServiceDefinition"
+              $ref: '#/components/schemas/SaveServiceDefinition'
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceMutationResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/services/admin/catalogue/{serviceId}:
     put:
       operationId: updateServiceDefinition
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceMutationResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateServiceDefinition"
+              $ref: '#/components/schemas/UpdateServiceDefinition'
       parameters:
         - name: serviceId
           in: path
@@ -4209,32 +4218,32 @@ paths:
     get:
       operationId: adminServiceWorkspace
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceWorkspace"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceWorkspace'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/services/admin/providers:
     get:
       operationId: serviceProviderReviewList
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/ServiceProviderReviewItem"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                  $ref: '#/components/schemas/ServiceProviderReviewItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/services/admin/providers/{id}:
     put:
       operationId: reviewServiceProvider
@@ -4243,18 +4252,18 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ServiceProviderReview"
+              $ref: '#/components/schemas/ServiceProviderReview'
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceMutationResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
       parameters:
         - name: id
           in: path
@@ -4300,16 +4309,16 @@ paths:
               type: string
               format: binary
       responses:
-        "200":
+        '200':
           description: Stored attachment
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ServiceMutationResult"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/services/attachments/{id}:
     get:
       operationId: downloadServiceRequestFile
@@ -4324,15 +4333,15 @@ paths:
             type: string
             format: uuid
       responses:
-        "200":
+        '200':
           description: Private file download with no-store and attachment disposition
           content:
             application/octet-stream:
               schema:
                 type: string
                 format: binary
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
 components:
   securitySchemes:
     sessionCookie:
@@ -4977,9 +4986,11 @@ components:
           uniqueItems: true
           description: Who the owner will let to. Empty or absent means anyone.
           items: { type: string, enum: [family, bachelor_men, bachelor_women, company] }
-        nonVegAllowed: { type: boolean, description: A house rule the owner sets, not a label on tenants. }
+        nonVegAllowed:
+          { type: boolean, description: A house rule the owner sets, not a label on tenants. }
         petsAllowed: { type: boolean }
-        isMaintenanceIncluded: { type: boolean, description: True when the rent already covers maintenance. }
+        isMaintenanceIncluded:
+          { type: boolean, description: True when the rent already covers maintenance. }
         waterSupply: { type: string, enum: [corporation, borewell, both] }
         hasGatedSecurity: { type: boolean }
         lockInMonths: { type: integer, minimum: 0, maximum: 60 }
@@ -5115,9 +5126,11 @@ components:
           uniqueItems: true
           description: Who the owner will let to. Empty or absent means anyone.
           items: { type: string, enum: [family, bachelor_men, bachelor_women, company] }
-        nonVegAllowed: { type: boolean, description: A house rule the owner sets, not a label on tenants. }
+        nonVegAllowed:
+          { type: boolean, description: A house rule the owner sets, not a label on tenants. }
         petsAllowed: { type: boolean }
-        isMaintenanceIncluded: { type: boolean, description: True when the rent already covers maintenance. }
+        isMaintenanceIncluded:
+          { type: boolean, description: True when the rent already covers maintenance. }
         waterSupply: { type: string, enum: [corporation, borewell, both] }
         hasGatedSecurity: { type: boolean }
         lockInMonths: { type: integer, minimum: 0, maximum: 60 }
@@ -5360,7 +5373,17 @@ components:
         purpose: { type: string, enum: [sale, rent] }
         propertyType:
           type: string
-          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural]
+          enum:
+            [
+              apartment,
+              villa,
+              plot,
+              commercial_office,
+              commercial_shop,
+              warehouse,
+              industrial,
+              agricultural,
+            ]
         localityPublic: { type: string }
         city: { type: string }
         state: { type: string }
@@ -5466,7 +5489,8 @@ components:
     ReportedListingSummary:
       type: object
       additionalProperties: false
-      required: [listingId, listingCode, title, isHidden, openReports, reasons, notes, firstReportedAt]
+      required:
+        [listingId, listingCode, title, isHidden, openReports, reasons, notes, firstReportedAt]
       properties:
         listingId: { type: string, format: uuid }
         listingCode: { type: string }
@@ -5644,8 +5668,21 @@ components:
     SupportTicket:
       type: object
       required:
-        [id, ticketCode, name, email, phone, accountPhone, category, priority, message,
-         status, responseNote, respondedAt, createdAt]
+        [
+          id,
+          ticketCode,
+          name,
+          email,
+          phone,
+          accountPhone,
+          category,
+          priority,
+          message,
+          status,
+          responseNote,
+          respondedAt,
+          createdAt,
+        ]
       properties:
         id:
           type: string
@@ -5707,8 +5744,14 @@ components:
     AgentApplicationType:
       type: string
       enum:
-        [independent_agent, agency_owner, agency_team_member, property_consultant,
-         developer_representative, builder_representative]
+        [
+          independent_agent,
+          agency_owner,
+          agency_team_member,
+          property_consultant,
+          developer_representative,
+          builder_representative,
+        ]
     AgentApplicationStatus:
       type: object
       required: [referenceNumber, status, agentType, primaryCity, submittedAt, reviewerFeedback]
@@ -5769,8 +5812,19 @@ components:
     AgentApplicationReview:
       type: object
       required:
-        [id, referenceNumber, agentType, status, primaryCity, aadhaarLast4, panLast4,
-         displayName, applicantName, applicantPhone, submittedAt]
+        [
+          id,
+          referenceNumber,
+          agentType,
+          status,
+          primaryCity,
+          aadhaarLast4,
+          panLast4,
+          displayName,
+          applicantName,
+          applicantPhone,
+          submittedAt,
+        ]
       properties:
         id:
           type: string
@@ -5859,8 +5913,21 @@ components:
     SellerApplicationReview:
       type: object
       required:
-        [id, referenceNumber, status, sellerTypes, businessName, businessType, gstin,
-         primaryCity, aadhaarLast4, bankAccountLast4, applicantName, applicantPhone, submittedAt]
+        [
+          id,
+          referenceNumber,
+          status,
+          sellerTypes,
+          businessName,
+          businessType,
+          gstin,
+          primaryCity,
+          aadhaarLast4,
+          bankAccountLast4,
+          applicantName,
+          applicantPhone,
+          submittedAt,
+        ]
       properties:
         id:
           type: string
@@ -5903,8 +5970,19 @@ components:
     AdminUser:
       type: object
       required:
-        [id, phone, fullName, role, city, isOnboarded, disabledAt, createdAt,
-         listingCount, providerCount, orderCount]
+        [
+          id,
+          phone,
+          fullName,
+          role,
+          city,
+          isOnboarded,
+          disabledAt,
+          createdAt,
+          listingCount,
+          providerCount,
+          orderCount,
+        ]
       properties:
         id:
           type: string
@@ -5962,9 +6040,18 @@ components:
     AdminLedger:
       type: object
       required:
-        [collectedPaise, collectedThisMonthPaise, awaitingPaymentPaise, paidOrderCount,
-         unpaidOrderCount, contactRevealsThisMonth, contactRevealsAllTime,
-         membershipRevenuePaise, isMembershipOnSale, recentOrders]
+        [
+          collectedPaise,
+          collectedThisMonthPaise,
+          awaitingPaymentPaise,
+          paidOrderCount,
+          unpaidOrderCount,
+          contactRevealsThisMonth,
+          contactRevealsAllTime,
+          membershipRevenuePaise,
+          isMembershipOnSale,
+          recentOrders,
+        ]
       properties:
         collectedPaise:
           type: integer
@@ -6085,8 +6172,10 @@ components:
         id: { type: string, format: uuid }
         subjectType: { type: string, enum: [listing, provider] }
         subjectCode: { type: string }
-        subjectName: { type: string, description: The listing or business as it was named when revealed. }
-        buyerName: { type: string, nullable: true, description: Null when the buyer has not given one. }
+        subjectName:
+          { type: string, description: The listing or business as it was named when revealed. }
+        buyerName:
+          { type: string, nullable: true, description: Null when the buyer has not given one. }
         buyerPhone: { type: string }
         revealedAt: { type: string, format: date-time }
     PremiumPriceNotice:
@@ -6590,8 +6679,16 @@ components:
       additionalProperties: false
       description: All amounts are integer paise.
       required:
-        [sellerId, sellerName, awaitingDeliveryPaise, heldPaise, releasablePaise,
-         paidOutPaise, adjustmentPaise, owedNowPaise]
+        [
+          sellerId,
+          sellerName,
+          awaitingDeliveryPaise,
+          heldPaise,
+          releasablePaise,
+          paidOutPaise,
+          adjustmentPaise,
+          owedNowPaise,
+        ]
       properties:
         sellerId: { type: string, format: uuid }
         sellerName: { type: string }
@@ -7068,13 +7165,13 @@ components:
       properties:
         profile:
           allOf:
-            - $ref: "#/components/schemas/ProfessionalProfile"
+            - $ref: '#/components/schemas/ProfessionalProfile'
           nullable: true
         portfolio:
           type: array
           maxItems: 50
           items:
-            $ref: "#/components/schemas/PortfolioItem"
+            $ref: '#/components/schemas/PortfolioItem'
       required:
         - profile
         - portfolio
@@ -7115,7 +7212,7 @@ components:
         expertTypes:
           type: array
           items:
-            $ref: "#/components/schemas/ExpertType"
+            $ref: '#/components/schemas/ExpertType'
           maxItems: 21
         specializations:
           type: array
@@ -7171,7 +7268,7 @@ components:
         expertTypes:
           type: array
           items:
-            $ref: "#/components/schemas/ExpertType"
+            $ref: '#/components/schemas/ExpertType'
           maxItems: 21
         specializations:
           type: array
@@ -7301,26 +7398,26 @@ components:
       additionalProperties: false
       properties:
         provider:
-          $ref: "#/components/schemas/PublicProvider"
+          $ref: '#/components/schemas/PublicProvider'
         profile:
           allOf:
-            - $ref: "#/components/schemas/ProfessionalProfile"
+            - $ref: '#/components/schemas/ProfessionalProfile'
           nullable: true
         portfolio:
           type: array
           maxItems: 50
           items:
-            $ref: "#/components/schemas/PortfolioItem"
+            $ref: '#/components/schemas/PortfolioItem'
         offerings:
           type: array
           maxItems: 500
           items:
-            $ref: "#/components/schemas/ServiceOffering"
+            $ref: '#/components/schemas/ServiceOffering'
         reviews:
           type: array
           maxItems: 100
           items:
-            $ref: "#/components/schemas/PublicServiceReview"
+            $ref: '#/components/schemas/PublicServiceReview'
       required:
         - provider
         - profile
@@ -7332,9 +7429,9 @@ components:
       additionalProperties: false
       properties:
         provider:
-          $ref: "#/components/schemas/PublicProvider"
+          $ref: '#/components/schemas/PublicProvider'
         profile:
-          $ref: "#/components/schemas/ProfessionalProfile"
+          $ref: '#/components/schemas/ProfessionalProfile'
         consultationFeePaise:
           type: integer
           minimum: 1
@@ -7350,7 +7447,7 @@ components:
         items:
           type: array
           items:
-            $ref: "#/components/schemas/ExpertCard"
+            $ref: '#/components/schemas/ExpertCard'
           maxItems: 60
         total:
           type: integer
@@ -7428,7 +7525,7 @@ components:
         messages:
           type: array
           items:
-            $ref: "#/components/schemas/ServiceJobMessage"
+            $ref: '#/components/schemas/ServiceJobMessage'
           maxItems: 200
       required:
         - jobId
@@ -7579,11 +7676,11 @@ components:
         categories:
           type: array
           items:
-            $ref: "#/components/schemas/ServiceCategory"
+            $ref: '#/components/schemas/ServiceCategory'
         services:
           type: array
           items:
-            $ref: "#/components/schemas/ServiceDefinition"
+            $ref: '#/components/schemas/ServiceDefinition'
       required:
         - categories
         - services
@@ -7644,7 +7741,7 @@ components:
         slots:
           type: array
           items:
-            $ref: "#/components/schemas/ServiceSlot"
+            $ref: '#/components/schemas/ServiceSlot'
       required:
         - id
         - providerId
@@ -7782,15 +7879,15 @@ components:
         quotes:
           type: array
           items:
-            $ref: "#/components/schemas/ServiceQuote"
+            $ref: '#/components/schemas/ServiceQuote'
         messages:
           type: array
           items:
-            $ref: "#/components/schemas/ServiceMessage"
+            $ref: '#/components/schemas/ServiceMessage'
         attachments:
           type: array
           items:
-            $ref: "#/components/schemas/ServiceAttachment"
+            $ref: '#/components/schemas/ServiceAttachment'
       required:
         - id
         - serviceId
@@ -7896,7 +7993,7 @@ components:
         events:
           type: array
           items:
-            $ref: "#/components/schemas/ServiceEvent"
+            $ref: '#/components/schemas/ServiceEvent'
         review:
           type: object
           additionalProperties: false
@@ -7943,15 +8040,15 @@ components:
         requests:
           type: array
           items:
-            $ref: "#/components/schemas/ServiceRequest"
+            $ref: '#/components/schemas/ServiceRequest'
         jobs:
           type: array
           items:
-            $ref: "#/components/schemas/ServiceJob"
+            $ref: '#/components/schemas/ServiceJob'
         offerings:
           type: array
           items:
-            $ref: "#/components/schemas/ServiceOffering"
+            $ref: '#/components/schemas/ServiceOffering'
       required:
         - requests
         - jobs

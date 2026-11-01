@@ -72,13 +72,27 @@ describe('Services directory', () => {
     expect(screen.queryByText(/1,240\+|890\+|450\+|50,000\+/)).not.toBeInTheDocument();
   });
 
-  test('10. Provider onboarding opens the enquiry dialog without invented reach claims', async () => {
+  test('10. The directory uses a compact switch without the removed onboarding row', async () => {
     await renderDirectory();
-    screen.getByRole('button', { name: 'Become a service provider' }).click();
+    expect(screen.getByRole('link', { name: 'Service providers', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.getByRole('link', { name: 'Expert advisors', exact: true })).toHaveAttribute(
+      'href',
+      '/services/experts',
+    );
     expect(
-      await screen.findByRole('dialog', { name: 'Become a service provider' }),
-    ).toBeInTheDocument();
+      screen.queryByRole('button', { name: 'Become a service provider' }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Advertise With Us/i })).not.toBeInTheDocument();
+  });
+
+  test('11. Service providers can filter by an offered service rate', async () => {
+    await renderDirectory();
+    expect(screen.getByRole('heading', { name: 'Service rate' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Minimum fee (₹)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Maximum fee (₹)')).toBeInTheDocument();
   });
 
   test('12. The directory makes no third-party request', async () => {

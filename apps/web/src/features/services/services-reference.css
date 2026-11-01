@@ -1229,3 +1229,57 @@
     padding: 10px;
   }
 }
+.service-subtype-options {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+}
+
+.service-subtype-options .service-filter-option {
+  margin: 0;
+  padding: 4px 0;
+}
+
+.service-filter-panel summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.service-niche {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-border, #c5d4db);
+}
+
+.service-niche:last-child {
+  border-bottom: 0;
+}
+
+.service-niche .service-subtype-options {
+  padding-left: 12px;
+}
+.service-directory-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  border: 1px solid var(--svc-border);
+  border-radius: 12px;
+  background: var(--svc-surface, #fff);
+}
+
+.service-directory-switch a {
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--svc-muted);
+}
+
+.service-directory-switch a.active {
+  background: var(--color-primary, #004e72);
+  color: white;
+}
+
+.service-directory-switch a:focus-visible {
+  outline: 2px solid var(--color-accent, #ff6e42);
+  outline-offset: 2px;
+}

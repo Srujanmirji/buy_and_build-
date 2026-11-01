@@ -2539,6 +2539,12 @@ export const zSearchProvidersQuery = z.object({
         description: 'Comma-separated category slugs; matches any selected category.'
     }).optional(),
     q: z.string().max(120).optional(),
+    minPricePaise: z.int().gte(0).lte(100000000).register(z.globalRegistry, {
+        description: 'Minimum active service rate, in paise.'
+    }).optional(),
+    maxPricePaise: z.int().gte(0).lte(100000000).register(z.globalRegistry, {
+        description: 'Maximum active service rate, in paise.'
+    }).optional(),
     sort: z.enum([
         'rating',
         'experience',

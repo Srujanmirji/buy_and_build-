@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, NavLink } from 'react-router';
 import type { ProfessionalDetail, PublicProvider } from '@buybuild/contracts/types';
 import { formatINR } from '@buybuild/utils/formatters';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
-import { ProviderEnquiryForm } from './ProviderEnquiryForm';
 import '../services-reference.css';
 
 export function ServicesDialog({
@@ -49,27 +48,13 @@ export function ServicesDialog({
 }
 
 export function ReferenceServicesNav() {
-  const [enquiry, setEnquiry] = useState(false);
   return (
-    <>
-      <nav className="service-section-nav" aria-label="Services navigation">
-        <div>
-          <Link to="/services">Service providers</Link>
-          <Link to="/services/experts">Expert advisors</Link>
-        </div>
-        <div>
-          <button type="button" onClick={() => setEnquiry(true)}>
-            Become a service provider
-          </button>
-          <Link to="/services/list-your-business?category=expert_advisory">Become an expert</Link>
-        </div>
-      </nav>
-      {enquiry ? (
-        <ServicesDialog title="Become a service provider" onClose={() => setEnquiry(false)}>
-          <ProviderEnquiryForm onClose={() => setEnquiry(false)} />
-        </ServicesDialog>
-      ) : null}
-    </>
+    <nav className="service-directory-switch" aria-label="Services navigation">
+      <NavLink end to="/services">
+        Service providers
+      </NavLink>
+      <NavLink to="/services/experts">Expert advisors</NavLink>
+    </nav>
   );
 }
 

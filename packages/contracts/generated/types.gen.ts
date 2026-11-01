@@ -3335,6 +3335,14 @@ export type SearchProvidersData = {
          */
         category?: string;
         q?: string;
+        /**
+         * Minimum active service rate, in paise.
+         */
+        minPricePaise?: number;
+        /**
+         * Maximum active service rate, in paise.
+         */
+        maxPricePaise?: number;
         sort?: 'rating' | 'experience' | 'recent' | 'lowest_rating';
         limit?: number;
         /**

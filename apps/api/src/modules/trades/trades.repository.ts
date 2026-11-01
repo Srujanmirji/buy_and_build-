@@ -7,6 +7,8 @@ import { serviceCategories, providers } from './trades.schema.js';
 export interface ProviderSearch {
   category?: string;
   city?: string;
+  maxPricePaise?: number;
+  minPricePaise?: number;
   limit?: number;
   /** Rows to skip, for the next page. */
   offset?: number;
@@ -55,8 +57,17 @@ export class TradesRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
   async searchPublished(filters: ProviderSearch) {
+    const minimumServiceRate = sql<number | null>`(
+      select min(o.price_paise)
+      from trades.service_offerings o
+      join trades.service_definitions d on d.id = o.service_id
+      where o.provider_id = ${providers.id}
+        and o.is_active = true
+        and d.is_active = true
+    )`;
     const where = and(
       eq(providers.status, 'published'),
+      sql`${providers.category} <> 'expert_advisory'`,
       // Same as listings: the picker gives a district, the provider typed a
       // city, and a city sits inside a district.
       filters.city
@@ -72,10 +83,25 @@ export class TradesRepository {
             ),
           )
         : undefined,
+      filters.minPricePaise === undefined
+        ? undefined
+        : sql`${minimumServiceRate} >= ${filters.minPricePaise}`,
+      filters.maxPricePaise === undefined
+        ? undefined
+        : sql`${minimumServiceRate} <= ${filters.maxPricePaise}`,
       filters.category
-        ? inArray(
-            providers.category,
-            filters.category.split(',').map((category) => category.trim()),
+        ? or(
+            inArray(
+              providers.category,
+              filters.category.split(',').map((category) => category.trim()),
+            ),
+            ...filters.category.split(',').map((category) => {
+              const phrase = category.trim().replaceAll('_', ' ');
+              return or(
+                ilike(providers.businessName, `%${phrase}%`),
+                ilike(providers.about, `%${phrase}%`),
+              );
+            }),
           )
         : sql`${providers.category} <> 'expert_advisory'`,
       filters.q
