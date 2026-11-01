@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { formatArea, formatINR, formatPropertyPrice } from '@buybuild/utils/formatters';
 import {
@@ -182,9 +183,32 @@ export function ListingPriceCard({ listing }: { listing: PublicListing }) {
  * and no number, so this card names the role only. The number arrives
  * through the reveal flow, never in these props.
  */
-export function ListingSellerCard({ listing }: { listing: PublicListing }) {
+export function ListingSellerCard({ listing, isMine = false }: { listing: PublicListing; isMine?: boolean }) {
   const role = listing.listedBy ?? 'owner';
   const roleName = LISTED_BY[role] ?? 'Owner';
+
+  // The poster looking at their own page: nothing to reveal, something to manage.
+  if (isMine) {
+    return (
+      <section id="contact" aria-label="Your listing" className="property-detail-card property-seller">
+        <div className="property-seller-who">
+          <span aria-hidden="true" className="property-seller-avatar">
+            <MarketplaceIcon name="user" className="h-6 w-6" />
+          </span>
+          <div>
+            <p className="property-seller-name">Your listing</p>
+            <SellerVerificationBadge listing={listing} />
+          </div>
+        </div>
+        <p className="property-seller-closed">
+          This is how buyers see it. They contact you from this card.
+        </p>
+        <Link to="/account/listings" className="property-cta mt-3 w-full">
+          Manage your listing
+        </Link>
+      </section>
+    );
+  }
 
   return (
     <section aria-label={`Contact the ${role}`} className="property-detail-card property-seller">
@@ -236,10 +260,15 @@ export function ListingSellerCard({ listing }: { listing: PublicListing }) {
  * Under the overview: a way to the contact card, which sits further down
  * on a phone and beside the sections on a wide screen, plus save and share.
  */
-export function ListingQuickActions({ listing }: { listing: PublicListing }) {
+export function ListingQuickActions({ listing, isMine = false }: { listing: PublicListing; isMine?: boolean }) {
   return (
     <div className="property-quick-actions">
-      {listing.isAvailable && (
+      {isMine && (
+        <Link to="/account/listings" className="property-cta">
+          Manage listing
+        </Link>
+      )}
+      {listing.isAvailable && !isMine && (
         <>
           <a href="#contact" className="property-cta">
             <MarketplaceIcon name="phone" className="h-4 w-4" />

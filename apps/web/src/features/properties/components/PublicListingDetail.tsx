@@ -23,6 +23,7 @@ import {
   versusMedian,
 } from '../listing-facts';
 import { placeName } from '../../../shared/lib/place-name';
+import { useIsOwnListing } from '../use-is-own-listing';
 
 /**
  * The detail page for a listing that came from the database.
@@ -83,6 +84,7 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
   }, [listing.listingCode]);
 
   const top = useRef<HTMLDivElement>(null);
+  const isMine = useIsOwnListing(listing.listingCode);
   const isPastTop = useIsScrolledPast(top);
 
   const isSale = listing.purpose === 'sale';
@@ -148,7 +150,7 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
           <ListingGallery title={listing.title} photos={photos} />
           <div className="property-detail-side">
             <ListingPriceCard listing={listing} />
-            <ListingQuickActions listing={listing} />
+            <ListingQuickActions listing={listing} isMine={isMine} />
           </div>
         </div>
       </div>
@@ -167,7 +169,7 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
               ) : null}
             </p>
           </div>
-          {listing.isAvailable && (
+          {listing.isAvailable && !isMine && (
             <a href="#contact" className="property-cta" tabIndex={isPastTop ? undefined : -1}>
               <MarketplaceIcon name="phone" className="h-4 w-4" />
               Contact {humanise(role)}
@@ -314,7 +316,7 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
         </div>
 
         <aside className="property-detail-aside" aria-label="Contact">
-          <ListingSellerCard listing={listing} />
+          <ListingSellerCard listing={listing} isMine={isMine} />
         </aside>
 
         <aside className="property-post-band" aria-label="List your property">
@@ -336,9 +338,15 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
             {price}
             {!isSale && pricePaise ? <span> / month</span> : null}
           </p>
-          <a href="#contact" className="property-cta">
-            Contact {humanise(role)}
-          </a>
+          {isMine ? (
+            <Link to="/account/listings" className="property-cta">
+              Manage listing
+            </Link>
+          ) : (
+            <a href="#contact" className="property-cta">
+              Contact {humanise(role)}
+            </a>
+          )}
         </div>
       )}
     </div>
