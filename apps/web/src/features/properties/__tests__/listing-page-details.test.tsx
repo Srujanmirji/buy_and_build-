@@ -136,6 +136,41 @@ describe('the listing details', () => {
     );
   });
 
+  it('compares a rental with the median rent of its locality', () => {
+    const locality: PlaceSummary = {
+      city: 'Hubballi',
+      citySlug: 'hubballi',
+      locality: 'Unkal',
+      localitySlug: 'unkal',
+      total: 7,
+      saleCount: 2,
+      rentCount: 5,
+      medianPricePerSqftPaise: null,
+      medianMonthlyRentPaise: 20_000_00,
+      listings: [],
+      localities: [],
+    };
+    render(
+      <MemoryRouter>
+        <PublicListingDetail listing={{ ...FLAT, purpose: 'rent', monthlyRentPaise: 17_000_00 }} locality={locality} />
+      </MemoryRouter>,
+    );
+
+    const insights = within(screen.getByRole('region', { name: 'Locality insights: Unkal' }));
+    expect(insights.getByText('15% below the median')).toBeInTheDocument();
+    expect(insights.getByText(/Across the 5 rentals listed in Unkal now/)).toBeInTheDocument();
+    expect(insights.getByRole('link', { name: 'See all properties in Unkal' })).toHaveAttribute(
+      'href',
+      '/properties/in/hubballi/unkal',
+    );
+  });
+
+  it('leaves out insights for a locality with too few listings', () => {
+    renderPage(FLAT);
+
+    expect(screen.queryByRole('region', { name: /Locality insights/ })).not.toBeInTheDocument();
+  });
+
   it('draws no map when the poster gave no location', () => {
     renderPage(FLAT);
 
