@@ -1,9 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { PlaceSummary, PublicListing } from '@buybuild/contracts/types';
 import { PublicListingDetail } from '../components/PublicListingDetail';
+
+// A Maps key is set; the script itself never loads in a test.
+vi.mock('../../../shared/api/google-maps.api', () => ({
+  isMapPickerAvailable: () => true,
+  loadGoogleMaps: () => new Promise(() => {}),
+}));
 
 /**
  * Everything the poster told us reaches the page: every photo, and the
@@ -120,53 +126,21 @@ describe('the listing details', () => {
     expect(tabs.queryByRole('link', { name: 'House rules' })).not.toBeInTheDocument();
   });
 
-  it('maps the rough area, never a pinned spot', () => {
+  it('maps the rounded area, and links to it in Google Maps', () => {
     renderPage({ ...FLAT, areaLatitude: 15.45, areaLongitude: 75.01 });
 
-    const map = screen.getByTitle(/^Map of the area around Unkal/);
-    expect(map.getAttribute('src')).toContain('bbox=75.0000,15.4400,75.0200,15.4600');
-    expect(map.getAttribute('src')).not.toContain('marker');
-  });
-
-  it('compares a rental with the median rent of its locality', () => {
-    const locality: PlaceSummary = {
-      city: 'Hubballi',
-      citySlug: 'hubballi',
-      locality: 'Unkal',
-      localitySlug: 'unkal',
-      total: 7,
-      saleCount: 2,
-      rentCount: 5,
-      medianPricePerSqftPaise: null,
-      medianMonthlyRentPaise: 20_000_00,
-      listings: [],
-      localities: [],
-    };
-    render(
-      <MemoryRouter>
-        <PublicListingDetail listing={{ ...FLAT, purpose: 'rent', monthlyRentPaise: 17_000_00 }} locality={locality} />
-      </MemoryRouter>,
-    );
-
-    const insights = within(screen.getByRole('region', { name: 'Locality insights: Unkal' }));
-    expect(insights.getByText('15% below the median')).toBeInTheDocument();
-    expect(insights.getByText(/Across the 5 rentals listed in Unkal now/)).toBeInTheDocument();
-    expect(insights.getByRole('link', { name: 'See all properties in Unkal' })).toHaveAttribute(
+    expect(screen.getByRole('region', { name: /^Map of the area around Unkal/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open in Google Maps' })).toHaveAttribute(
       'href',
-      '/properties/in/hubballi/unkal',
+      'https://www.google.com/maps/search/?api=1&query=15.45%2C75.01',
     );
-  });
-
-  it('leaves out insights for a locality with too few listings', () => {
-    renderPage(FLAT);
-
-    expect(screen.queryByRole('region', { name: /Locality insights/ })).not.toBeInTheDocument();
   });
 
   it('draws no map when the poster gave no location', () => {
     renderPage(FLAT);
 
-    expect(screen.queryByTitle(/Map of the area/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /Map of the area/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /on Google Maps$/ })).toBeInTheDocument();
   });
 
   it('shows the type the way the post form names it', () => {

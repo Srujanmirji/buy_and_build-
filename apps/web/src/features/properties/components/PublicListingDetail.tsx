@@ -9,6 +9,8 @@ import { RECENTLY_VIEWED, readList, withFirst, writeList } from '../browser-list
 import { propertyUrl } from '../property-search';
 import { ListingPriceCard, ListingQuickActions, ListingSellerCard, postedOn } from './ListingPriceCard';
 import { PropertyCard } from './PropertyCard';
+import { ListingAreaMap } from './ListingAreaMap';
+import { isMapPickerAvailable } from '../../../shared/api/google-maps.api';
 import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 import {
   furnishingLabel,
@@ -95,6 +97,9 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
   const role = listing.listedBy ?? 'owner';
   const place = placeName(listing.localityPublic, listing.city);
   const posted = postedOn(listing.publishedAt);
+  // No Maps key, no map: the link below still opens the area in Google Maps.
+  const hasAreaPoint = listing.areaLatitude != null && listing.areaLongitude != null;
+  const showsMap = hasAreaPoint && isMapPickerAvailable();
   // The single-listing read sends every photo; fall back to the cover alone.
   const photos =
     listing.photos ?? (listing.coverImageUrl ? [{ id: 'cover', url: listing.coverImageUrl }] : []);
@@ -250,25 +255,27 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
               {place}, {listing.city}
               {listing.pincode ? ` – ${listing.pincode}` : ''}
             </p>
-            {listing.areaLatitude != null && listing.areaLongitude != null && (
-              <AreaMap latitude={listing.areaLatitude} longitude={listing.areaLongitude} place={place} />
+            {showsMap && listing.areaLatitude != null && listing.areaLongitude != null && (
+              <ListingAreaMap latitude={listing.areaLatitude} longitude={listing.areaLongitude} place={place} />
             )}
             <p className="property-detail-muted">
-              {listing.areaLatitude != null ? 'The map shows the area, to within about a kilometre. ' : ''}
+              {hasAreaPoint ? 'The pin marks the area, to within about a kilometre. ' : ''}
               The exact address is shared by the {role} once you are in touch. Nearby places and
               travel times are not available for this listing yet.
             </p>
-            {/* The locality, not the address: the exact address is never public. */}
+            {/* The rounded area point, or the locality by name: the exact address is never public. */}
             <a
               className="property-compare-button"
               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                `${listing.localityPublic}, ${listing.city}, ${listing.state}`,
+                hasAreaPoint
+                  ? `${listing.areaLatitude},${listing.areaLongitude}`
+                  : `${listing.localityPublic}, ${listing.city}, ${listing.state}`,
               )}`}
               target="_blank"
               rel="noopener noreferrer"
             >
               <MarketplaceIcon name="locate" className="h-4 w-4" />
-              See {place} on Google Maps
+              {hasAreaPoint ? 'Open in Google Maps' : `See ${place} on Google Maps`}
             </a>
           </DetailSection>
 
@@ -471,37 +478,6 @@ function LocalityInsights({ listing, place }: { listing: PublicListing; place: P
         </Link>
       )}
     </DetailSection>
-  );
-}
-
-/** Half the map's width and height, in degrees: about a kilometre each way. */
-const AREA_SPAN = 0.01;
-
-/**
- * The neighbourhood around the listing's rounded point, from OpenStreetMap.
- * No marker: the point is already an area, and a pin would read as the house.
- */
-function AreaMap({ latitude, longitude, place }: { latitude: number; longitude: number; place: string }) {
-  const bbox = [longitude - AREA_SPAN, latitude - AREA_SPAN, longitude + AREA_SPAN, latitude + AREA_SPAN]
-    .map((value) => value.toFixed(4))
-    .join(',');
-
-  return (
-    <div className="property-area-map">
-      <iframe
-        title={`Map of the area around ${place}`}
-        src={`https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik`}
-        loading="lazy"
-        referrerPolicy="no-referrer"
-      />
-      <a
-        href={`https://www.openstreetmap.org/#map=15/${latitude}/${longitude}`}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        View larger map
-      </a>
-    </div>
   );
 }
 
