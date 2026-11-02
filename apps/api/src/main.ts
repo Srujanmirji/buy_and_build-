@@ -17,6 +17,8 @@ import {
 import { EstateRepository } from './modules/estate/listings/listings.repository.js';
 import { createEstateRouter } from './modules/estate/listings/listings.routes.js';
 import { createListingPhotosRouter } from './modules/estate/photos/listing-photos.routes.js';
+import { createListingVideoRouter } from './modules/estate/photos/listing-video.routes.js';
+import { ListingVideoService } from './modules/estate/photos/listing-video.service.js';
 import { ListingReportsRepository } from './modules/estate/reports/listing-reports.repository.js';
 import { createPlacesRouter } from './modules/estate/places/places.routes.js';
 import { PlacesRepository } from './modules/estate/places/places.repository.js';
@@ -177,6 +179,7 @@ const estateService = new EstateService(
 // Optional: without REDIS_URL (local dev, tests) public reads go straight to Postgres.
 const redisUrl = process.env.REDIS_URL?.trim();
 const PUBLIC_READ_TTL_SECONDS = 60;
+const listingVideos = new ListingVideoService(estateRepository, storage);
 const estateRouter = createEstateRouter(
   estateService,
   identityService,
@@ -188,6 +191,7 @@ estateRouter.use(createPlacesRouter(new PlacesService(new PlacesRepository(datab
 estateRouter.use(
   createListingPhotosRouter(new ListingPhotosService(estateRepository, storage), identityService),
 );
+estateRouter.use(createListingVideoRouter(listingVideos, identityService));
 estateRouter.use(
   createListingDocumentsRouter(
     new ListingDocumentsService(

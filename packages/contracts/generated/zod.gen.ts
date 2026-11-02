@@ -641,6 +641,28 @@ export const zSetAgentDesignationRequest = z.object({
     })
 });
 
+export const zListingVideo = z.object({
+    id: z.uuid(),
+    url: z.string().register(z.globalRegistry, {
+        description: 'Served with byte ranges'
+    }),
+    contentType: z.enum(['video/mp4', 'video/webm'])
+});
+
+export const zStartVideoUploadRequest = z.object({
+    contentType: z.enum(['video/mp4', 'video/webm']),
+    sizeBytes: z.int().gte(1).lte(52428800).register(z.globalRegistry, {
+        description: 'At most 50MB.'
+    })
+});
+
+export const zVideoUpload = z.object({
+    uploadId: z.uuid(),
+    pieceBytes: z.int().register(z.globalRegistry, {
+        description: 'Every piece is exactly this size except the last.'
+    })
+});
+
 export const zListingPhoto = z.object({
     id: z.uuid(),
     url: z.string().register(z.globalRegistry, {
@@ -695,6 +717,7 @@ export const zPublicListing = z.object({
     parking: z.string().nullish(),
     amenities: z.array(z.string()).optional(),
     furnishingItems: zFurnishingItems.optional(),
+    video: zListingVideo.nullish(),
     salePricePaise: z.int().nullish(),
     monthlyRentPaise: z.int().nullish(),
     maintenancePaise: z.int().nullish(),
@@ -2087,6 +2110,62 @@ export const zAddListingPhotoPath = z.object({
  * The stored photo.
  */
 export const zAddListingPhotoResponse = zListingPhoto;
+
+export const zRemoveListingVideoPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * Removed
+ */
+export const zRemoveListingVideoResponse = z.void().register(z.globalRegistry, {
+    description: 'Removed'
+});
+
+export const zGetListingVideoPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The finished video, or null when there is none.
+ */
+export const zGetListingVideoResponse = zListingVideo.nullable();
+
+export const zStartListingVideoUploadBody = zStartVideoUploadRequest;
+
+export const zStartListingVideoUploadPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * Where to send the pieces, and how big each must be.
+ */
+export const zStartListingVideoUploadResponse = zVideoUpload;
+
+export const zUploadListingVideoPieceBody = z.string();
+
+export const zUploadListingVideoPiecePath = z.object({
+    listingId: z.uuid(),
+    uploadId: z.uuid(),
+    index: z.int().gte(0)
+});
+
+/**
+ * Stored.
+ */
+export const zUploadListingVideoPieceResponse = z.void().register(z.globalRegistry, {
+    description: 'Stored.'
+});
+
+export const zCompleteListingVideoUploadPath = z.object({
+    listingId: z.uuid(),
+    uploadId: z.uuid()
+});
+
+/**
+ * The finished video.
+ */
+export const zCompleteListingVideoUploadResponse = zListingVideo;
 
 export const zRemoveListingPhotoPath = z.object({
     listingId: z.uuid(),

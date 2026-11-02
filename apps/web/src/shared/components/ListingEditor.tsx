@@ -5,6 +5,7 @@ type PropertyType = NonNullable<UpdateListingRequest['propertyType']>;
 import { Button } from '@buybuild/ui/Button';
 import { Input } from '@buybuild/ui/Input';
 import { ListingDocuments } from './ListingDocuments';
+import { ListingVideoManager } from './ListingVideoManager';
 import { LocationPin, type MapPoint } from './LocationPin';
 import { FurnishingItemsPicker } from './FurnishingItemsPicker';
 import { setListingAvailability, updateListing } from '../api/listings.api';
@@ -200,6 +201,8 @@ export function ListingEditor({ listing, onChanged }: ListingEditorProps) {
       )}
 
       {isEditing && <ListingDocuments listingId={listing.id} />}
+
+      {isEditing && <ListingVideoManager listingId={listing.id} />}
 
       {isEditing && (
         <form className="space-y-3" onSubmit={(event) => void save(event)}>

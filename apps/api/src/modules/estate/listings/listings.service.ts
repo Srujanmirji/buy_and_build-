@@ -21,6 +21,7 @@ import type { EstateRepository, TenantKind } from './listings.repository.js';
 type Repository = Pick<
   EstateRepository,
   | 'findPublishedByCode'
+  | 'findVideo'
   | 'findContactSubject'
   | 'listCodesPostedBy'
   | 'searchPublished'
@@ -254,7 +255,16 @@ export class EstateService {
   async findPublic(listingCode: string): Promise<PublicListing> {
     const row = await this.repository.findPublishedByCode(listingCode);
     if (!row) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
-    return { ...toPublicListing(row), photos: await this.repository.listPhotos(row.id) };
+    const [photos, video] = await Promise.all([this.repository.listPhotos(row.id), this.repository.findVideo(row.id)]);
+    return {
+      ...toPublicListing(row),
+      photos,
+      // Only a finished MP4 or WebM; anything else is left out rather than mislabelled.
+      video:
+        video && (video.contentType === 'video/mp4' || video.contentType === 'video/webm')
+          ? { id: video.id, url: video.url, contentType: video.contentType }
+          : null,
+    };
   }
 
   /**

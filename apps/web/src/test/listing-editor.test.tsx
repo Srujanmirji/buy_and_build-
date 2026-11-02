@@ -12,6 +12,8 @@ import { PublicListingDetail } from '../features/properties/components/PublicLis
  */
 vi.mock('../shared/api/listings.api', () => ({
   updateListing: vi.fn(),
+  // The editor shows the listing's video section too.
+  fetchListingVideo: vi.fn().mockResolvedValue(null),
   setListingAvailability: vi.fn(),
   // The editor and the review queue also load a listing's documents now.
   fetchMyListingDocuments: vi.fn().mockResolvedValue([]),

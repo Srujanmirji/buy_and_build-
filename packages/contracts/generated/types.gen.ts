@@ -581,6 +581,31 @@ export type SetAgentDesignationRequest = {
     reason: string;
 };
 
+export type ListingVideo = {
+    id: string;
+    /**
+     * Served with byte ranges
+     */
+    url: string;
+    contentType: 'video/mp4' | 'video/webm';
+};
+
+export type StartVideoUploadRequest = {
+    contentType: 'video/mp4' | 'video/webm';
+    /**
+     * At most 50MB.
+     */
+    sizeBytes: number;
+};
+
+export type VideoUpload = {
+    uploadId: string;
+    /**
+     * Every piece is exactly this size except the last.
+     */
+    pieceBytes: number;
+};
+
 /**
  * A listing as shown to the public. Deliberately smaller than Listing — it carries no poster id, no exact address and no contact details.
  */
@@ -618,6 +643,10 @@ export type PublicListing = {
     parking?: string | null;
     amenities?: Array<string>;
     furnishingItems?: FurnishingItems;
+    /**
+     * The listing's video, on the single-listing read only.
+     */
+    video?: ListingVideo | null;
     salePricePaise?: number | null;
     monthlyRentPaise?: number | null;
     maintenancePaise?: number | null;
@@ -2875,6 +2904,99 @@ export type AddListingPhotoResponses = {
 };
 
 export type AddListingPhotoResponse = AddListingPhotoResponses[keyof AddListingPhotoResponses];
+
+export type RemoveListingVideoData = {
+    body?: never;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/video';
+};
+
+export type RemoveListingVideoResponses = {
+    /**
+     * Removed
+     */
+    204: void;
+};
+
+export type RemoveListingVideoResponse = RemoveListingVideoResponses[keyof RemoveListingVideoResponses];
+
+export type GetListingVideoData = {
+    body?: never;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/video';
+};
+
+export type GetListingVideoResponses = {
+    /**
+     * The finished video, or null when there is none.
+     */
+    200: ListingVideo | null;
+};
+
+export type GetListingVideoResponse = GetListingVideoResponses[keyof GetListingVideoResponses];
+
+export type StartListingVideoUploadData = {
+    body: StartVideoUploadRequest;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/video/uploads';
+};
+
+export type StartListingVideoUploadResponses = {
+    /**
+     * Where to send the pieces, and how big each must be.
+     */
+    201: VideoUpload;
+};
+
+export type StartListingVideoUploadResponse = StartListingVideoUploadResponses[keyof StartListingVideoUploadResponses];
+
+export type UploadListingVideoPieceData = {
+    body: Blob | File;
+    path: {
+        listingId: string;
+        uploadId: string;
+        index: number;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/video/uploads/{uploadId}/pieces/{index}';
+};
+
+export type UploadListingVideoPieceResponses = {
+    /**
+     * Stored.
+     */
+    204: void;
+};
+
+export type UploadListingVideoPieceResponse = UploadListingVideoPieceResponses[keyof UploadListingVideoPieceResponses];
+
+export type CompleteListingVideoUploadData = {
+    body?: never;
+    path: {
+        listingId: string;
+        uploadId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/video/uploads/{uploadId}/complete';
+};
+
+export type CompleteListingVideoUploadResponses = {
+    /**
+     * The finished video.
+     */
+    200: ListingVideo;
+};
+
+export type CompleteListingVideoUploadResponse = CompleteListingVideoUploadResponses[keyof CompleteListingVideoUploadResponses];
 
 export type RemoveListingPhotoData = {
     body?: never;

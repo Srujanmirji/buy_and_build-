@@ -1212,6 +1212,84 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
 
+  /v1/listings/{listingId}/video:
+    get:
+      operationId: getListingVideo
+      summary: The video on one of the signed-in account's own listings
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The finished video, or null when there is none.
+          content:
+            application/json:
+              schema:
+                nullable: true
+                allOf:
+                  - $ref: '#/components/schemas/ListingVideo'
+    delete:
+      operationId: removeListingVideo
+      summary: Remove the video from one of the account's own listings
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Removed, or there was none. }
+  /v1/listings/{listingId}/video/uploads:
+    post:
+      operationId: startListingVideoUpload
+      summary: Start uploading a video, which then arrives in pieces
+      description: >-
+        Pieces stay under any proxy's body limit. One video per listing;
+        finishing an upload replaces the old one.
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartVideoUploadRequest'
+      responses:
+        '201':
+          description: Where to send the pieces, and how big each must be.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoUpload'
+  /v1/listings/{listingId}/video/uploads/{uploadId}/pieces/{index}:
+    put:
+      operationId: uploadListingVideoPiece
+      summary: One piece of a video, as the raw body, in order from 0
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: uploadId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: index, in: path, required: true, schema: { type: integer, minimum: 0 } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        '204': { description: Stored. }
+  /v1/listings/{listingId}/video/uploads/{uploadId}/complete:
+    post:
+      operationId: completeListingVideoUpload
+      summary: Finish an upload once every piece has arrived
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: uploadId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The finished video.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingVideo'
   /v1/listings/{listingId}/photos/{photoId}:
     patch:
       tags:
@@ -4677,6 +4755,31 @@ components:
           maxLength: 500
           description: Why, in words a colleague could check later.
 
+    ListingVideo:
+      type: object
+      additionalProperties: false
+      required: [id, url, contentType]
+      properties:
+        id: { type: string, format: uuid }
+        url: { type: string, description: Served with byte ranges, so players can seek. }
+        contentType: { type: string, enum: [video/mp4, video/webm] }
+
+    StartVideoUploadRequest:
+      type: object
+      additionalProperties: false
+      required: [contentType, sizeBytes]
+      properties:
+        contentType: { type: string, enum: [video/mp4, video/webm] }
+        sizeBytes: { type: integer, minimum: 1, maximum: 52428800, description: At most 50MB. }
+
+    VideoUpload:
+      type: object
+      additionalProperties: false
+      required: [uploadId, pieceBytes]
+      properties:
+        uploadId: { type: string, format: uuid }
+        pieceBytes: { type: integer, description: Every piece is exactly this size except the last. }
+
     PublicListing:
       type: object
       additionalProperties: false
@@ -4743,6 +4846,11 @@ components:
           items: { type: string }
         furnishingItems:
           $ref: '#/components/schemas/FurnishingItems'
+        video:
+          nullable: true
+          description: The listing's video, on the single-listing read only.
+          allOf:
+            - $ref: '#/components/schemas/ListingVideo'
         salePricePaise: { type: integer, nullable: true }
         monthlyRentPaise: { type: integer, nullable: true }
         maintenancePaise: { type: integer, nullable: true }

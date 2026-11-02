@@ -3,6 +3,8 @@ import {
   zListing,
   zListingDocument,
   zListingPhoto,
+  zListingVideo,
+  zVideoUpload,
   zListingVerificationResult,
   zListingReportReceipt,
   zModerationResult,
@@ -24,6 +26,7 @@ import type {
   ResolveListingReportsRequest,
   ResolveListingReportsResult,
   SubmitListingRequest,
+  ListingVideo,
 } from '@buybuild/contracts/types';
 /**
  * Property listings, read from and written to the server.
@@ -334,4 +337,59 @@ export async function deleteListingPhoto(listingId: string, photoId: string): Pr
     { method: 'DELETE', credentials: 'include' },
   );
   if (!response.ok) throw await problemFrom(response, 'Could not remove that photo.');
+}
+
+/** The owner's finished video on one of their listings, or null. */
+export async function fetchListingVideo(listingId: string): Promise<ListingVideo | null> {
+  const response = await fetch(`/v1/listings/${encodeURIComponent(listingId)}/video`, { credentials: 'include' });
+  const json: unknown = await response.json().catch(() => null);
+  if (!response.ok) throw problemError(response, json, 'Could not load the video.');
+  if (json === null) return null;
+  const parsed = zListingVideo.safeParse(json);
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export async function removeListingVideo(listingId: string): Promise<void> {
+  const response = await fetch(`/v1/listings/${encodeURIComponent(listingId)}/video`, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not remove the video.');
+}
+
+/**
+ * Uploads a video in the pieces the API asks for, in order, reporting the
+ * share sent so far. Pieces keep each request under the proxy's body limit.
+ */
+export async function uploadListingVideo(
+  listingId: string,
+  file: File,
+  onProgress: (fraction: number) => void,
+): Promise<ListingVideo> {
+  const base = `/v1/listings/${encodeURIComponent(listingId)}/video/uploads`;
+  const { uploadId, pieceBytes } = await request(
+    base,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contentType: file.type, sizeBytes: file.size }),
+    },
+    zVideoUpload,
+    'Could not start the upload.',
+  );
+
+  const pieces = Math.ceil(file.size / pieceBytes);
+  for (let index = 0; index < pieces; index += 1) {
+    const response = await fetch(`${base}/${uploadId}/pieces/${index}`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: file.slice(index * pieceBytes, (index + 1) * pieceBytes),
+    });
+    if (!response.ok) throw await problemFrom(response, 'The upload stopped. Try again.');
+    onProgress((index + 1) / pieces);
+  }
+
+  return request(`${base}/${uploadId}/complete`, { method: 'POST' }, zListingVideo, 'Could not finish the upload.');
 }

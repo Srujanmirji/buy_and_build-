@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import type { PlaceSummary, PublicListing } from '@buybuild/contracts/types';
 import { formatPropertyPrice } from '@buybuild/utils/formatters';
 import { ReportListing } from './ReportListing';
-import { ListingGallery } from './ListingGallery';
+import { ListingMedia } from './ListingGallery';
 import { CompareButton } from './CompareButton';
 import { RECENTLY_VIEWED, readList, withFirst, writeList } from '../browser-lists';
 import { propertyUrl } from '../property-search';
@@ -168,7 +168,7 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
         )}
 
         <div ref={top} className="property-detail-top">
-          <ListingGallery title={listing.title} photos={photos} />
+          <ListingMedia title={listing.title} photos={photos} video={listing.video} />
           <div className="property-detail-side">
             <ListingPriceCard listing={listing} />
             <ListingQuickActions listing={listing} isMine={isMine} />

@@ -150,3 +150,45 @@ export function ListingGallery({ title, photos }: ListingGalleryProps) {
     </section>
   );
 }
+
+/**
+ * Photos, and the listing's video when it has one, behind a Photos / Video
+ * switch. With no video this is just the gallery: no tab for nothing.
+ */
+export function ListingMedia({
+  title,
+  photos,
+  video,
+}: ListingGalleryProps & { video: { url: string; contentType: string } | null | undefined }) {
+  const [showing, setShowing] = useState<'photos' | 'video'>('photos');
+  if (!video) return <ListingGallery title={title} photos={photos} />;
+
+  return (
+    <div className="property-media">
+      <div className="property-media-switch" role="group" aria-label="Show">
+        <button type="button" aria-pressed={showing === 'photos'} onClick={() => setShowing('photos')}>
+          <MarketplaceIcon name="camera" className="h-4 w-4" />
+          Photos
+        </button>
+        <button type="button" aria-pressed={showing === 'video'} onClick={() => setShowing('video')}>
+          <MarketplaceIcon name="monitor" className="h-4 w-4" />
+          Video
+        </button>
+      </div>
+      {showing === 'photos' ? (
+        <ListingGallery title={title} photos={photos} />
+      ) : (
+        <video
+          className="property-media-video"
+          controls
+          preload="metadata"
+          poster={photos[0]?.url}
+          aria-label={`${title}, video`}
+        >
+          <source src={video.url} type={video.contentType} />
+          <track kind="captions" />
+        </video>
+      )}
+    </div>
+  );
+}

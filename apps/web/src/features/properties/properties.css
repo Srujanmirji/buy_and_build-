@@ -4443,3 +4443,40 @@ details.property-filter-group {
   font-size: var(--property-text-xs);
 }
 
+
+/* Listing media: the Photos / Video switch, when a listing has a video. */
+.property-media {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.property-media-switch {
+  display: flex;
+  gap: 8px;
+}
+.property-media-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--property-border);
+  border-radius: 999px;
+  background: var(--property-white);
+  color: var(--property-ink);
+  font-size: var(--property-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.property-media-switch button[aria-pressed='true'] {
+  border-color: var(--property-ink);
+  background: var(--property-ink);
+  color: var(--property-white);
+}
+.property-media-video {
+  display: block;
+  width: 100%;
+  max-height: 460px;
+  border-radius: var(--property-panel-radius);
+  background: var(--property-ink);
+}
