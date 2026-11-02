@@ -1,4 +1,4 @@
-import type { SubmitListingRequest } from '@buybuild/contracts/types';
+import type { FurnishingItems, SubmitListingRequest } from '@buybuild/contracts/types';
 import { parseRupeesToPaise } from '@buybuild/utils/formatters';
 import type { ListingFields } from '../../shared/lib/listing-request';
 
@@ -88,6 +88,31 @@ export const AMENITY_OPTIONS: ReadonlyArray<{ value: string; label: string }> = 
   { value: 'internet', label: 'Internet' },
 ];
 
+/** What can come with a furnished home; the keys are the contract's FurnishingItems. */
+export const FURNISHING_ITEMS: ReadonlyArray<{ value: keyof FurnishingItems; label: string }> = [
+  { value: 'fan', label: 'Fan' },
+  { value: 'light', label: 'Light' },
+  { value: 'ac', label: 'AC' },
+  { value: 'bed', label: 'Bed' },
+  { value: 'wardrobe', label: 'Wardrobe' },
+  { value: 'tv', label: 'TV' },
+  { value: 'fridge', label: 'Fridge' },
+  { value: 'washing_machine', label: 'Washing machine' },
+  { value: 'geyser', label: 'Geyser' },
+  { value: 'sofa', label: 'Sofa' },
+  { value: 'dining_table', label: 'Dining table' },
+  { value: 'modular_kitchen', label: 'Modular kitchen' },
+  { value: 'chimney', label: 'Chimney' },
+  { value: 'microwave', label: 'Microwave' },
+  { value: 'water_purifier', label: 'Water purifier' },
+  { value: 'exhaust_fan', label: 'Exhaust fan' },
+  { value: 'curtains', label: 'Curtains' },
+  { value: 'gas_stove', label: 'Gas stove' },
+];
+
+/** The most of any one item a listing can claim; the API refuses more. */
+export const FURNISHING_ITEM_MAX = 20;
+
 export interface OwnerListingDraft {
   purpose: 'rent' | 'sale';
   category: Category;
@@ -118,6 +143,8 @@ export interface OwnerListingDraft {
   ageYears: string;
   balconies: string;
   amenities: string[];
+  /** Item key to count, for a semi- or fully furnished home. Absent is not included. */
+  furnishingItems: Record<string, number>;
   /** Rental house rules. '' is unanswered, which is not the same as 'no'. */
   tenants: TenantKind[];
   nonVeg: YesNo;
@@ -160,6 +187,7 @@ export const EMPTY_DRAFT: OwnerListingDraft = {
   ageYears: '',
   balconies: '',
   amenities: [],
+  furnishingItems: {},
   tenants: [],
   nonVeg: '',
   pets: '',
@@ -280,6 +308,11 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
     propertyAgeYears: isPlot(draft) ? undefined : countOf(draft.ageYears),
     balconies: isHome(draft) ? countOf(draft.balconies) : undefined,
     amenities: draft.amenities,
+    // Only a furnished home has items; switching back to unfurnished drops them.
+    furnishingItems:
+      !isPlot(draft) && (draft.furnishing === 'semi_furnished' || draft.furnishing === 'fully_furnished')
+        ? draft.furnishingItems
+        : undefined,
     preferredTenants: isRent && draft.tenants.length ? draft.tenants : undefined,
     nonVegAllowed: isRent ? yesNo(draft.nonVeg) : undefined,
     petsAllowed: isRent ? yesNo(draft.pets) : undefined,
@@ -336,6 +369,15 @@ export function loadDraft(): OwnerListingDraft {
     restored.amenities = Array.isArray(saved.amenities)
       ? saved.amenities.filter((value): value is string => AMENITY_OPTIONS.some((option) => option.value === value))
       : [];
+    restored.furnishingItems = Object.fromEntries(
+      Object.entries(saved.furnishingItems && typeof saved.furnishingItems === 'object' ? saved.furnishingItems : {}).filter(
+        (entry): entry is [string, number] =>
+          FURNISHING_ITEMS.some((option) => option.value === entry[0]) &&
+          Number.isInteger(entry[1]) &&
+          (entry[1] as number) >= 1 &&
+          (entry[1] as number) <= FURNISHING_ITEM_MAX,
+      ),
+    );
     restored.tenants = Array.isArray(saved.tenants)
       ? saved.tenants.filter((value): value is TenantKind => TENANT_OPTIONS.some((option) => option.value === value))
       : [];

@@ -119,7 +119,7 @@ export function MapPicker({ point, near, onConfirm, onClose }: MapPickerProps) {
               Pin the property
             </h2>
             <p className="text-xs text-on-surface-variant">
-              Drag the map until the pin sits on the property. Buyers see only the rough area.
+              Drag the map until the pin sits on the property. Buyers will see this pin on your listing.
             </p>
           </div>
           <Button

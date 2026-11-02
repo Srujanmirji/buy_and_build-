@@ -4167,6 +4167,8 @@ components:
           type: array
           maxItems: 40
           items: { type: string, minLength: 1, maxLength: 60 }
+        furnishingItems:
+          $ref: '#/components/schemas/FurnishingItems'
         maintenancePaise:
           type: integer
           minimum: 0
@@ -4320,6 +4322,8 @@ components:
           type: array
           maxItems: 40
           items: { type: string, minLength: 1, maxLength: 60 }
+        furnishingItems:
+          $ref: '#/components/schemas/FurnishingItems'
         maintenancePaise: { type: integer, minimum: 0, description: Per month. }
         securityDepositPaise: { type: integer, minimum: 0 }
         isPriceNegotiable: { type: boolean }
@@ -4557,6 +4561,32 @@ components:
             False until the DigiLocker connection is live; the page then says
             verification is coming rather than offering a button that fails.
 
+    FurnishingItems:
+      type: object
+      additionalProperties: false
+      description: >-
+        What comes with a furnished home, and how many of each. An item left
+        out is not included; there is no zero.
+      properties:
+        fan: { type: integer, minimum: 1, maximum: 20 }
+        light: { type: integer, minimum: 1, maximum: 20 }
+        ac: { type: integer, minimum: 1, maximum: 20 }
+        bed: { type: integer, minimum: 1, maximum: 20 }
+        wardrobe: { type: integer, minimum: 1, maximum: 20 }
+        tv: { type: integer, minimum: 1, maximum: 20 }
+        fridge: { type: integer, minimum: 1, maximum: 20 }
+        washing_machine: { type: integer, minimum: 1, maximum: 20 }
+        geyser: { type: integer, minimum: 1, maximum: 20 }
+        sofa: { type: integer, minimum: 1, maximum: 20 }
+        dining_table: { type: integer, minimum: 1, maximum: 20 }
+        modular_kitchen: { type: integer, minimum: 1, maximum: 20 }
+        chimney: { type: integer, minimum: 1, maximum: 20 }
+        microwave: { type: integer, minimum: 1, maximum: 20 }
+        water_purifier: { type: integer, minimum: 1, maximum: 20 }
+        exhaust_fan: { type: integer, minimum: 1, maximum: 20 }
+        curtains: { type: integer, minimum: 1, maximum: 20 }
+        gas_stove: { type: integer, minimum: 1, maximum: 20 }
+
     PublicListing:
       type: object
       additionalProperties: false
@@ -4621,6 +4651,8 @@ components:
         amenities:
           type: array
           items: { type: string }
+        furnishingItems:
+          $ref: '#/components/schemas/FurnishingItems'
         salePricePaise: { type: integer, nullable: true }
         monthlyRentPaise: { type: integer, nullable: true }
         maintenancePaise: { type: integer, nullable: true }

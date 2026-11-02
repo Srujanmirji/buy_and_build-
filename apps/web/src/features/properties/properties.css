@@ -4387,3 +4387,107 @@ details.property-filter-group {
 .property-post-verify-soon {
   font-weight: 600;
 }
+
+/* Nearby places, under the listing's map. */
+.property-nearby {
+  margin-top: 20px;
+}
+.property-nearby-categories {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 4px;
+  padding-bottom: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.property-nearby-categories button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--property-border);
+  border-radius: 999px;
+  background: var(--property-white);
+  color: var(--property-ink);
+  font-size: var(--property-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.property-marketplace .property-nearby-categories button:focus-visible {
+  outline-offset: -3px;
+}
+.property-nearby-categories button[aria-pressed='true'] {
+  border-color: var(--property-ink);
+  background: var(--property-ink);
+  color: var(--property-white);
+}
+.property-nearby-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.property-nearby-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--property-border);
+}
+.property-nearby-list li span:last-child {
+  flex: none;
+  color: var(--property-muted);
+  font-variant-numeric: tabular-nums;
+}
+.property-nearby-source {
+  margin: 8px 0 0;
+  color: var(--property-muted);
+  font-size: var(--property-text-xs);
+}
+
+/* Post form: furnishing item counters. */
+.property-post-items ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.property-post-items li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 4px 4px 12px;
+  border: 1px solid var(--property-border);
+  border-radius: var(--property-card-radius);
+  font-size: var(--property-text-sm);
+}
+.property-post-items li[data-on='true'] {
+  border-color: var(--property-sage);
+  background: var(--property-green-pale);
+  font-weight: 600;
+}
+.property-post-stepper {
+  display: inline-flex;
+  align-items: center;
+}
+.property-post-stepper button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--property-ink);
+  font-size: var(--property-text-lg);
+  font-weight: 700;
+  cursor: pointer;
+}
+.property-post-stepper button:disabled {
+  color: var(--property-control-border);
+  cursor: default;
+}
+.property-post-stepper output {
+  min-width: 2ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

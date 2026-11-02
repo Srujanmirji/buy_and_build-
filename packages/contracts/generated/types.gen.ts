@@ -286,6 +286,7 @@ export type SubmitListingRequest = {
     facing?: 'north' | 'south' | 'east' | 'west' | 'north_east' | 'north_west' | 'south_east' | 'south_west';
     parking?: 'none' | 'two_wheeler' | 'four_wheeler' | 'both';
     amenities?: Array<string>;
+    furnishingItems?: FurnishingItems;
     /**
      * Per month.
      */
@@ -378,6 +379,7 @@ export type UpdateListingRequest = {
     facing?: 'north' | 'south' | 'east' | 'west' | 'north_east' | 'north_west' | 'south_east' | 'south_west';
     parking?: 'none' | 'two_wheeler' | 'four_wheeler' | 'both';
     amenities?: Array<string>;
+    furnishingItems?: FurnishingItems;
     /**
      * Per month.
      */
@@ -532,6 +534,30 @@ export type IdentityVerification = {
 };
 
 /**
+ * What comes with a furnished home, and how many of each. An item left out is not included; there is no zero.
+ */
+export type FurnishingItems = {
+    fan?: number;
+    light?: number;
+    ac?: number;
+    bed?: number;
+    wardrobe?: number;
+    tv?: number;
+    fridge?: number;
+    washing_machine?: number;
+    geyser?: number;
+    sofa?: number;
+    dining_table?: number;
+    modular_kitchen?: number;
+    chimney?: number;
+    microwave?: number;
+    water_purifier?: number;
+    exhaust_fan?: number;
+    curtains?: number;
+    gas_stove?: number;
+};
+
+/**
  * A listing as shown to the public. Deliberately smaller than Listing — it carries no poster id, no exact address and no contact details.
  */
 export type PublicListing = {
@@ -567,6 +593,7 @@ export type PublicListing = {
     facing?: string | null;
     parking?: string | null;
     amenities?: Array<string>;
+    furnishingItems?: FurnishingItems;
     salePricePaise?: number | null;
     monthlyRentPaise?: number | null;
     maintenancePaise?: number | null;

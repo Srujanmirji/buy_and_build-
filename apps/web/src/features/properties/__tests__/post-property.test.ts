@@ -114,6 +114,22 @@ describe('the listing an owner sends', () => {
   });
 });
 
+describe('furnishing items', () => {
+  test('are sent for a furnished home', () => {
+    const request = toListingRequest(
+      toFields({ ...RENT_FLAT, furnishing: 'semi_furnished', furnishingItems: { fan: 3, geyser: 1 } }),
+    );
+    expect(request.furnishingItems).toEqual({ fan: 3, geyser: 1 });
+  });
+
+  test('are dropped when the home is unfurnished', () => {
+    const request = toListingRequest(
+      toFields({ ...RENT_FLAT, furnishing: 'unfurnished', furnishingItems: { fan: 3 } }),
+    );
+    expect(request.furnishingItems).toBeUndefined();
+  });
+});
+
 describe('a suggested title', () => {
   test('reads the way a listing is written', () => {
     expect(suggestedTitle(RENT_FLAT)).toBe('2 BHK flat for rent in Vidyanagar');
@@ -130,6 +146,15 @@ describe('the draft kept in this browser', () => {
   test('comes back as it was saved', () => {
     saveDraft(RENT_FLAT);
     expect(loadDraft()).toEqual(RENT_FLAT);
+  });
+
+  test('keeps only furnishing items this form offers, with sensible counts', () => {
+    localStorage.setItem(
+      'buybuild_owner_listing_draft_v1',
+      JSON.stringify({ ...RENT_FLAT, furnishingItems: { fan: 3, jacuzzi: 1, geyser: 0, light: 99, ac: 'two' } }),
+    );
+
+    expect(loadDraft().furnishingItems).toEqual({ fan: 3 });
   });
 
   test('a stale or edited choice is dropped, not sent', () => {

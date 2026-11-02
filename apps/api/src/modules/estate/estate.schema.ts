@@ -7,6 +7,7 @@ import {
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgSchema,
   primaryKey,
   smallint,
@@ -102,6 +103,11 @@ export const listings = estateSchema.table(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
+    /** Item key to count, e.g. { "fan": 3, "geyser": 1 }; the contract lists the keys. */
+    furnishingItems: jsonb('furnishing_items')
+      .$type<Record<string, number>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     salePricePaise: bigint('sale_price_paise', { mode: 'bigint' }),
     monthlyRentPaise: bigint('monthly_rent_paise', { mode: 'bigint' }),
     maintenancePaise: bigint('maintenance_paise', { mode: 'bigint' }),
@@ -147,6 +153,7 @@ export const listings = estateSchema.table(
     check('listings_water_supply_check', sql`${table.waterSupply} in ('corporation', 'borewell', 'both')`),
     check('listings_lock_in_check', sql`${table.lockInMonths} between 0 and 60`),
     check('listings_notice_check', sql`${table.noticeMonths} between 0 and 12`),
+    check('listings_furnishing_items_check', sql`jsonb_typeof(${table.furnishingItems}) = 'object'`),
     check('listings_latitude_check', sql`${table.latitude} between -90 and 90`),
     check('listings_longitude_check', sql`${table.longitude} between -180 and 180`),
     check('listings_bedrooms_check', sql`${table.bedrooms} >= 0`),
