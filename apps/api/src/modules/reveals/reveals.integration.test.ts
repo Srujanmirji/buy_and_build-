@@ -157,7 +157,11 @@ test('an owner opening their own listing is not a lead', async () => {
   const { owner, post, reveals, inbox } = await setup();
   const listing = await post('Mine');
 
-  await reveals.reveal({ userId: owner, subjectType: 'listing', subjectCode: listing.listingCode });
+  // Refused outright, so it neither spends a reveal nor makes a lead.
+  await assert.rejects(
+    () => reveals.reveal({ userId: owner, subjectType: 'listing', subjectCode: listing.listingCode }),
+    /This is your own listing/,
+  );
 
   assert.deepEqual(await inbox(), []);
   assert.deepEqual(await reveals.received(owner), []);

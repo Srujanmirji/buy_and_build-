@@ -35,8 +35,8 @@ const FAILURE: Record<LocationFailure, string> = {
 /**
  * An optional pin, dropped on a map or taken from the poster's own device when
  * they are standing at the property. Shared by the owner's post form, their
- * edit form and the agent portal. The point stays private: buyers see only the
- * rough area.
+ * edit form and the agent portal. Buyers see the pin on the listing's map (the
+ * owner's decision, 2026-11-01); the written address and phone stay private.
  */
 export function LocationPin({ point, onChange, near }: LocationPinProps) {
   const labelId = useId();
@@ -67,7 +67,7 @@ export function LocationPin({ point, onChange, near }: LocationPinProps) {
         {hasMap
           ? 'Find it on the map, or use your phone’s location if you are standing there.'
           : 'Standing at the property? Use your phone’s location.'}{' '}
-        Buyers see only the rough area on a map, never the exact spot.
+        Buyers see the pin on the listing’s map; your full address and number stay private.
       </p>
       {point ? (
         <>

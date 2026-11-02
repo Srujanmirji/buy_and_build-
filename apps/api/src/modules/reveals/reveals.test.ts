@@ -186,3 +186,22 @@ test('the month starts at the first, not thirty days ago', async () => {
     '2026-08-01T00:00:00.000Z',
   );
 });
+
+test('refuses to reveal your own listing, and spends nothing', async () => {
+  const { service, spent } = buildService();
+
+  await assert.rejects(
+    () => service.reveal({ userId: 'owner-1', subjectType: 'listing', subjectCode: 'prp-900' }),
+    /This is your own listing/,
+  );
+  assert.equal(spent().length, 0);
+});
+
+test('refuses to reveal your own business, too', async () => {
+  const { service } = buildService();
+
+  await assert.rejects(
+    () => service.reveal({ userId: 'owner-1', subjectType: 'provider', subjectCode: 'prp-900' }),
+    /This is your own business/,
+  );
+});

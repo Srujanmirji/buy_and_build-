@@ -142,6 +142,15 @@ export class RevealsService {
       throw new NotFoundError('SUBJECT_NOT_FOUND', 'That listing is no longer available.');
     }
 
+    // Your own number is not a lead, and must not spend a reveal. Checked after
+    // the lookup, so it says nothing about listings that are not public.
+    if (subject.ownerUserId === input.userId) {
+      throw new BadRequestError(
+        'OWN_SUBJECT',
+        subjectType === 'listing' ? 'This is your own listing.' : 'This is your own business.',
+      );
+    }
+
     const already = await this.repository.findExisting(input.userId, subjectType, subjectCode);
     if (already !== null) {
       return {
@@ -155,7 +164,7 @@ export class RevealsService {
     }
 
     const now = input.now ?? new Date();
-    const notifications = subject.ownerUserId === input.userId ? undefined : this.notifications;
+    const notifications = this.notifications;
     const spent = await this.repository.spend({
       userId: input.userId,
       subjectType,
@@ -164,8 +173,7 @@ export class RevealsService {
       phone: subject.phone,
       monthlyQuota: FREE_MONTHLY_REVEALS,
       now,
-      // In the reveal's transaction: told if and only if it was recorded. An
-      // owner looking up their own listing is not a lead.
+      // In the reveal's transaction: told if and only if it was recorded.
       onSpent: notifications
         ? (tx) =>
             notifications.record(
