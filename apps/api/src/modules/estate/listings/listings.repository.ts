@@ -34,7 +34,7 @@ export interface ListingSearch {
   furnishing?: Furnishing[];
   listedBy?: 'owner';
   /** Any of these: an owner's listing not yet checked, or one from an approved agent. */
-  postedBy?: Array<'owner_unverified' | 'owner_verified' | 'agent_verified'>;
+  postedBy?: Array<'owner_unverified' | 'owner_verified' | 'agent_verified' | 'bnb_verified_agent'>;
   /** A listing with room for both kinds of vehicle matches either. */
   parking?: 'two_wheeler' | 'four_wheeler';
   possession?: PossessionStatus;
@@ -140,6 +140,17 @@ const APPROVED_AGENT = sql<boolean>`exists (
 )`;
 
 /**
+ * Approved, and designated a Buy N Build Verified Agent by staff. Lapses with
+ * the approval, since both are read together.
+ */
+const BNB_VERIFIED_AGENT = sql<boolean>`exists (
+  select 1 from identity.agent_applications aa
+  where aa.user_id = ${listings.postedByUserId}
+    and aa.status = 'approved'
+    and aa.bnb_verified_at is not null
+)`;
+
+/**
  * Whether the poster verified their identity with DigiLocker. The same narrow,
  * read-only exception as APPROVED_AGENT: one row of
  * identity.identity_verifications keyed by the poster's user id, read in SQL
@@ -206,6 +217,7 @@ export const SELECT_PUBLIC = {
   relationship: listings.relationship,
   postedByVerifiedOwner: sql<boolean>`(${listings.relationship} = 'owner' and ${VERIFIED_PERSON})`,
   postedByApprovedAgent: APPROVED_AGENT,
+  postedByBnbVerifiedAgent: sql<boolean>`(${listings.relationship} <> 'owner' and ${BNB_VERIFIED_AGENT})`,
   isVerified: listings.isVerified,
   // Published or unavailable — the detail page reads this to say whether the
   // property is still going. Search never asks: it selects published only.
@@ -252,7 +264,9 @@ function postedByMatch(kinds: ListingSearch['postedBy']): SQL | undefined {
   const each = kinds.map((kind) => {
     if (kind === 'owner_unverified') return and(eq(listings.relationship, 'owner'), sql`not ${VERIFIED_PERSON}`);
     if (kind === 'owner_verified') return and(eq(listings.relationship, 'owner'), VERIFIED_PERSON);
-    return and(ne(listings.relationship, 'owner'), APPROVED_AGENT);
+    if (kind === 'bnb_verified_agent') return and(ne(listings.relationship, 'owner'), BNB_VERIFIED_AGENT);
+    // Approved but not designated: the designated ones carry their own badge and filter.
+    return and(ne(listings.relationship, 'owner'), APPROVED_AGENT, sql`not ${BNB_VERIFIED_AGENT}`);
   });
   return or(...each);
 }

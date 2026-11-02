@@ -129,6 +129,7 @@ export function toPublicListing(row: PublicRow): PublicListing {
     listedBy: LISTED_BY[row.relationship],
     postedByVerifiedOwner: row.postedByVerifiedOwner,
     postedByApprovedAgent: row.postedByApprovedAgent,
+    postedByBnbVerifiedAgent: row.postedByBnbVerifiedAgent,
     isVerified: row.isVerified,
     isAvailable: row.status === 'published',
     coverImageUrl: row.coverImageUrl,

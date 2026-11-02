@@ -559,6 +559,28 @@ export type FurnishingItems = {
     gas_stove?: number;
 };
 
+export type ApprovedAgent = {
+    id: string;
+    referenceNumber: string;
+    displayName: string | null;
+    applicantName: string | null;
+    primaryCity: string | null;
+    reviewedAt: string | null;
+    /**
+     * When staff granted the designation; null when not designated.
+     */
+    bnbVerifiedAt: string | null;
+    bnbVerifiedReason: string | null;
+};
+
+export type SetAgentDesignationRequest = {
+    grant: boolean;
+    /**
+     * Why, in words a colleague could check later.
+     */
+    reason: string;
+};
+
 /**
  * A listing as shown to the public. Deliberately smaller than Listing — it carries no poster id, no exact address and no contact details.
  */
@@ -619,6 +641,10 @@ export type PublicListing = {
      * True when an owner's listing was posted by someone who verified their identity with DigiLocker. Proves who they are, not that they own the property.
      */
     postedByVerifiedOwner?: boolean;
+    /**
+     * True when the poster is an approved agent that staff have also designated a Buy N Build Verified Agent.
+     */
+    postedByBnbVerifiedAgent?: boolean;
     /**
      * True when the poster's agent application was approved by our team after identity and professional review. Set only by that review, never by anything the poster types. Says nothing about who they are.
      */
@@ -2617,7 +2643,7 @@ export type SearchListingsData = {
         listedBy?: 'owner';
         verified?: boolean;
         /**
-         * Comma-separated; a listing matching any of them is kept. `owner_unverified` is an owner's listing from someone who has not verified their identity; `owner_verified` one from someone who has; `agent_verified` is an agent's or builder's listing whose poster has an approved agent application.
+         * Comma-separated; a listing matching any of them is kept. `owner_unverified` is an owner's listing from someone who has not verified their identity; `owner_verified` one from someone who has; `agent_verified` is an agent's or builder's listing whose poster has an approved agent application; `bnb_verified_agent` one whose poster also holds the Buy N Build Verified Agent designation.
          */
         postedBy?: string;
         /**
@@ -3890,6 +3916,74 @@ export type ListAgentApplicationsForReviewResponses = {
 };
 
 export type ListAgentApplicationsForReviewResponse = ListAgentApplicationsForReviewResponses[keyof ListAgentApplicationsForReviewResponses];
+
+export type ListApprovedAgentsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/agent-applications/admin/approved';
+};
+
+export type ListApprovedAgentsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListApprovedAgentsError = ListApprovedAgentsErrors[keyof ListApprovedAgentsErrors];
+
+export type ListApprovedAgentsResponses = {
+    /**
+     * Most recently approved first.
+     */
+    200: Array<ApprovedAgent>;
+};
+
+export type ListApprovedAgentsResponse = ListApprovedAgentsResponses[keyof ListApprovedAgentsResponses];
+
+export type SetAgentDesignationData = {
+    body: SetAgentDesignationRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/agent-applications/admin/{id}/designation';
+};
+
+export type SetAgentDesignationErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type SetAgentDesignationError = SetAgentDesignationErrors[keyof SetAgentDesignationErrors];
+
+export type SetAgentDesignationResponses = {
+    /**
+     * The agent after the change
+     */
+    200: ApprovedAgent;
+};
+
+export type SetAgentDesignationResponse = SetAgentDesignationResponses[keyof SetAgentDesignationResponses];
 
 export type ListAgentApplicationDocumentsForReviewData = {
     body?: never;

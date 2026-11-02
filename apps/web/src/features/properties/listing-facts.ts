@@ -191,8 +191,8 @@ export function versusMedian(value: number | null | undefined, median: number | 
  * - `owner`: posted by its owner who has not verified their ID. No checkmark.
  * - `owner_verified`: the owner verified their ID with DigiLocker. Proves who
  *   they are, not that they own the property.
- * - `bnb_verified_agent`: the Buy N Build Verified Agent designation. The API
- *   has no such field yet, so nothing maps here until staff can grant it.
+ * - `bnb_verified_agent`: an approved agent whom staff also designated a Buy N
+ *   Build Verified Agent, with a written reason. The highest-trust badge.
  * - `agent_verified`: an agent or builder whose agent application our team
  *   approved after review. Only that review counts, never the poster's say-so.
  * - `agent` / `builder`: posted by one, not (or not yet) approved. No checkmark.
@@ -206,7 +206,7 @@ export type SellerBadgeKind =
   | 'builder';
 
 export function sellerBadgeKind(
-  listing: Pick<PublicListing, 'listedBy' | 'postedByApprovedAgent' | 'postedByVerifiedOwner'>,
+  listing: Pick<PublicListing, 'listedBy' | 'postedByApprovedAgent' | 'postedByVerifiedOwner' | 'postedByBnbVerifiedAgent'>,
 ): SellerBadgeKind | null {
   switch (listing.listedBy) {
     case 'owner':
@@ -215,6 +215,7 @@ export function sellerBadgeKind(
     case 'agent':
     case 'builder':
       // Strictly true: missing, pending, rejected or unknown all read as not approved.
+      if (listing.postedByBnbVerifiedAgent === true) return 'bnb_verified_agent';
       return listing.postedByApprovedAgent === true ? 'agent_verified' : listing.listedBy;
     default:
       return null;

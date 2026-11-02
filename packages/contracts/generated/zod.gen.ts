@@ -623,6 +623,24 @@ export const zModerationResult = z.object({
     award: zReferralAwardOutcome
 });
 
+export const zApprovedAgent = z.object({
+    id: z.uuid(),
+    referenceNumber: z.string(),
+    displayName: z.string().nullable(),
+    applicantName: z.string().nullable(),
+    primaryCity: z.string().nullable(),
+    reviewedAt: z.iso.datetime().nullable(),
+    bnbVerifiedAt: z.iso.datetime().nullable(),
+    bnbVerifiedReason: z.string().nullable()
+});
+
+export const zSetAgentDesignationRequest = z.object({
+    grant: z.boolean(),
+    reason: z.string().min(10).max(500).register(z.globalRegistry, {
+        description: 'Why, in words a colleague could check later.'
+    })
+});
+
 export const zListingPhoto = z.object({
     id: z.uuid(),
     url: z.string().register(z.globalRegistry, {
@@ -710,6 +728,9 @@ export const zPublicListing = z.object({
     }).optional(),
     postedByVerifiedOwner: z.boolean().register(z.globalRegistry, {
         description: 'True when an owner\'s listing was posted by someone who verified their identity with DigiLocker. Proves who they are, not that they own the property.'
+    }).optional(),
+    postedByBnbVerifiedAgent: z.boolean().register(z.globalRegistry, {
+        description: 'True when the poster is an approved agent that staff have also designated a Buy N Build Verified Agent.'
     }).optional(),
     postedByApprovedAgent: z.boolean().register(z.globalRegistry, {
         description: 'True when the poster\'s agent application was approved by our team after identity and professional review. Set only by that review, never by anything the poster types. Says nothing about who they are.'
@@ -1979,7 +2000,7 @@ export const zSearchListingsQuery = z.object({
     }).optional(),
     verified: z.boolean().optional(),
     postedBy: z.string().register(z.globalRegistry, {
-        description: 'Comma-separated; a listing matching any of them is kept. `owner_unverified` is an owner\'s listing from someone who has not verified their identity; `owner_verified` one from someone who has; `agent_verified` is an agent\'s or builder\'s listing whose poster has an approved agent application.'
+        description: 'Comma-separated; a listing matching any of them is kept. `owner_unverified` is an owner\'s listing from someone who has not verified their identity; `owner_verified` one from someone who has; `agent_verified` is an agent\'s or builder\'s listing whose poster has an approved agent application; `bnb_verified_agent` one whose poster also holds the Buy N Build Verified Agent designation.'
     }).optional(),
     availableBy: z.iso.date().register(z.globalRegistry, {
         description: 'A date. Keeps listings available on or before it, and those that did not give a date. For "available now", send today.'
@@ -2419,6 +2440,24 @@ export const zRemoveAgentApplicationDocumentResponse = z.void().register(z.globa
 export const zListAgentApplicationsForReviewResponse = z.array(zAgentApplicationReview).register(z.globalRegistry, {
     description: 'Oldest first. PAN as its last four only.'
 });
+
+/**
+ * Most recently approved first.
+ */
+export const zListApprovedAgentsResponse = z.array(zApprovedAgent).register(z.globalRegistry, {
+    description: 'Most recently approved first.'
+});
+
+export const zSetAgentDesignationBody = zSetAgentDesignationRequest;
+
+export const zSetAgentDesignationPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * The agent after the change
+ */
+export const zSetAgentDesignationResponse = zApprovedAgent;
 
 export const zListAgentApplicationDocumentsForReviewPath = z.object({
     id: z.uuid()

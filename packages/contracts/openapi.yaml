@@ -1008,7 +1008,8 @@ paths:
             `owner_unverified` is an owner's listing from someone who has not
             verified their identity; `owner_verified` one from someone who has;
             `agent_verified` is an agent's or builder's listing whose poster
-            has an approved agent application.
+            has an approved agent application; `bnb_verified_agent` one whose
+            poster also holds the Buy N Build Verified Agent designation.
           schema: { type: string, example: 'owner_unverified,agent_verified' }
         - name: availableBy
           in: query
@@ -2128,6 +2129,59 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/agent-applications/admin/approved:
+    get:
+      operationId: listApprovedAgents
+      summary: Approved agents, with whether each holds the Buy N Build Verified Agent designation
+      tags: [admin]
+      responses:
+        '200':
+          description: Most recently approved first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApprovedAgent'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/agent-applications/admin/{id}/designation:
+    post:
+      operationId: setAgentDesignation
+      summary: Grant or revoke the Buy N Build Verified Agent designation
+      description: >-
+        Staff only, with a written reason either way, recorded in the audit
+        log. Refused unless the application is approved; the designation also
+        stops showing on its own if the approval later lapses.
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetAgentDesignationRequest'
+      responses:
+        '200':
+          description: The agent after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovedAgent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/agent-applications/admin/{id}/documents:
     get:
       operationId: listAgentApplicationDocumentsForReview
@@ -4593,6 +4647,36 @@ components:
         curtains: { type: integer, minimum: 1, maximum: 20 }
         gas_stove: { type: integer, minimum: 1, maximum: 20 }
 
+    ApprovedAgent:
+      type: object
+      additionalProperties: false
+      required: [id, referenceNumber, displayName, applicantName, primaryCity, reviewedAt, bnbVerifiedAt, bnbVerifiedReason]
+      properties:
+        id: { type: string, format: uuid }
+        referenceNumber: { type: string }
+        displayName: { type: string, nullable: true }
+        applicantName: { type: string, nullable: true }
+        primaryCity: { type: string, nullable: true }
+        reviewedAt: { type: string, format: date-time, nullable: true }
+        bnbVerifiedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: When staff granted the designation; null when not designated.
+        bnbVerifiedReason: { type: string, nullable: true }
+
+    SetAgentDesignationRequest:
+      type: object
+      additionalProperties: false
+      required: [grant, reason]
+      properties:
+        grant: { type: boolean }
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 500
+          description: Why, in words a colleague could check later.
+
     PublicListing:
       type: object
       additionalProperties: false
@@ -4689,6 +4773,11 @@ components:
             True when an owner's listing was posted by someone who verified
             their identity with DigiLocker. Proves who they are, not that they
             own the property.
+        postedByBnbVerifiedAgent:
+          type: boolean
+          description: >-
+            True when the poster is an approved agent that staff have also
+            designated a Buy N Build Verified Agent.
         postedByApprovedAgent:
           type: boolean
           description: >-
