@@ -60,6 +60,8 @@ export interface ListingSearch {
 /** What a poster may say about a property beyond the basics. All optional. */
 export interface ListingDetails {
   amenities?: string[];
+  /** Item key to count; the contract allows only the known keys, 1 to 20 each. */
+  furnishingItems?: Record<string, number>;
   availableFrom?: string;
   preferredTenants?: TenantKind[];
   nonVegAllowed?: boolean;
@@ -184,6 +186,7 @@ export const SELECT_PUBLIC = {
   facing: listings.facing,
   parking: listings.parking,
   amenities: listings.amenities,
+  furnishingItems: listings.furnishingItems,
   salePricePaise: listings.salePricePaise,
   monthlyRentPaise: listings.monthlyRentPaise,
   maintenancePaise: listings.maintenancePaise,
@@ -303,6 +306,7 @@ export class EstateRepository {
         facing: input.facing,
         parking: input.parking,
         amenities: input.amenities,
+        furnishingItems: input.furnishingItems,
         isPriceNegotiable: input.isPriceNegotiable,
         availableFrom: input.availableFrom,
         preferredTenants: input.preferredTenants,
@@ -762,6 +766,7 @@ export class EstateRepository {
         facing: patch.facing,
         parking: patch.parking,
         amenities: patch.amenities,
+        furnishingItems: patch.furnishingItems,
         isPriceNegotiable: patch.isPriceNegotiable,
         availableFrom: patch.availableFrom,
         preferredTenants: patch.preferredTenants,

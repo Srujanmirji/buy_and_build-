@@ -178,6 +178,15 @@ describe('the listing details', () => {
     expect(screen.getByRole('link', { name: /on Google Maps$/ })).toBeInTheDocument();
   });
 
+  it('lists what comes with a furnished home, with counts', () => {
+    renderPage({ ...FLAT, furnishing: 'semi_furnished', furnishingItems: { geyser: 1, fan: 3 } });
+
+    const furnishing = within(screen.getByRole('region', { name: 'Furnishing details' }));
+    expect(furnishing.getByText('Fan × 3')).toBeInTheDocument();
+    expect(furnishing.getByText('Geyser')).toBeInTheDocument();
+    expect(furnishing.queryByText(/has not listed the items/)).not.toBeInTheDocument();
+  });
+
   it('shows the type the way the post form names it', () => {
     renderPage({ ...FLAT, propertyType: 'villa' });
 

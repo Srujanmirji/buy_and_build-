@@ -283,106 +283,6 @@ export const zReferralAdminOverview = z.object({
     pendingWithdrawals: z.array(zAdminWithdrawalRequest)
 });
 
-export const zSubmitListingRequest = z.object({
-    relationship: z.enum([
-        'owner',
-        'authorized_agent',
-        'exclusive_agent',
-        'developer_rep'
-    ]).register(z.globalRegistry, {
-        description: 'How the poster is entitled to list this property. Required, and deliberately not defaulted — who is authorised to sell a property is a legal question, not a form convenience.'
-    }),
-    title: z.string().min(3).max(200),
-    description: z.string().max(5000).optional(),
-    purpose: z.enum(['sale', 'rent']),
-    propertyType: z.enum([
-        'apartment',
-        'villa',
-        'plot',
-        'commercial_office',
-        'commercial_shop',
-        'warehouse',
-        'industrial',
-        'agricultural'
-    ]),
-    localityPublic: z.string().min(1).max(160),
-    city: z.string().min(1).max(120),
-    state: z.string().min(1).max(120),
-    pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
-    latitude: z.number().gte(6).lte(38).register(z.globalRegistry, {
-        description: 'Where the property is, from the poster\'s device. Sent together with longitude or not at all. Kept private: the public listing carries only a rounded area point.'
-    }).optional(),
-    longitude: z.number().gte(68).lte(98).optional(),
-    salePricePaise: z.int().gte(0).optional(),
-    monthlyRentPaise: z.int().gte(0).optional(),
-    referralCode: z.string().regex(/^[A-Z0-9]{4,16}$/).register(z.globalRegistry, {
-        description: 'The agent code quoted while posting. Paid only on approval.'
-    }).optional(),
-    bedrooms: z.int().gte(0).lte(50).optional(),
-    bathrooms: z.int().gte(0).lte(50).optional(),
-    balconies: z.int().gte(0).lte(50).optional(),
-    builtUpAreaSqft: z.int().gte(1).lte(10000000).optional(),
-    carpetAreaSqft: z.int().gte(1).lte(10000000).optional(),
-    plotAreaSqft: z.int().gte(1).lte(100000000).optional(),
-    furnishing: z.enum([
-        'unfurnished',
-        'semi_furnished',
-        'fully_furnished'
-    ]).optional(),
-    propertyAgeYears: z.int().gte(0).lte(200).optional(),
-    totalFloors: z.int().gte(0).lte(200).optional(),
-    propertyFloor: z.int().gte(-5).lte(200).register(z.globalRegistry, {
-        description: '0 is the ground floor; negative numbers are basements.'
-    }).optional(),
-    facing: z.enum([
-        'north',
-        'south',
-        'east',
-        'west',
-        'north_east',
-        'north_west',
-        'south_east',
-        'south_west'
-    ]).optional(),
-    parking: z.enum([
-        'none',
-        'two_wheeler',
-        'four_wheeler',
-        'both'
-    ]).optional(),
-    amenities: z.array(z.string().min(1).max(60)).max(40).optional(),
-    maintenancePaise: z.int().gte(0).register(z.globalRegistry, {
-        description: 'Per month.'
-    }).optional(),
-    securityDepositPaise: z.int().gte(0).optional(),
-    isPriceNegotiable: z.boolean().optional(),
-    availableFrom: z.iso.date().optional(),
-    preferredTenants: z.array(z.enum([
-        'family',
-        'bachelor_men',
-        'bachelor_women',
-        'company'
-    ])).max(4).register(z.globalRegistry, {
-        description: 'Who the owner will let to. Empty or absent means anyone.'
-    }).optional(),
-    nonVegAllowed: z.boolean().register(z.globalRegistry, {
-        description: 'A house rule the owner sets'
-    }).optional(),
-    petsAllowed: z.boolean().optional(),
-    isMaintenanceIncluded: z.boolean().register(z.globalRegistry, {
-        description: 'True when the rent already covers maintenance.'
-    }).optional(),
-    waterSupply: z.enum([
-        'corporation',
-        'borewell',
-        'both'
-    ]).optional(),
-    hasGatedSecurity: z.boolean().optional(),
-    lockInMonths: z.int().gte(0).lte(60).optional(),
-    noticeMonths: z.int().gte(0).lte(12).optional(),
-    possessionStatus: z.enum(['ready', 'under_construction']).optional()
-});
-
 export const zListing = z.object({
     id: z.uuid(),
     listingCode: z.string(),
@@ -405,97 +305,6 @@ export const zListing = z.object({
     coverImageUrl: z.string().nullish(),
     reviewerFeedback: z.string().nullish(),
     createdAt: z.iso.datetime()
-});
-
-/**
- * Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.
- */
-export const zUpdateListingRequest = z.object({
-    title: z.string().min(3).max(200).optional(),
-    description: z.string().max(5000).optional(),
-    propertyType: z.enum([
-        'apartment',
-        'villa',
-        'plot',
-        'commercial_office',
-        'commercial_shop',
-        'warehouse',
-        'industrial',
-        'agricultural'
-    ]).optional(),
-    localityPublic: z.string().min(1).max(160).optional(),
-    city: z.string().min(1).max(120).optional(),
-    state: z.string().min(1).max(120).optional(),
-    pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
-    latitude: z.number().gte(6).lte(38).nullish(),
-    longitude: z.number().gte(68).lte(98).nullish(),
-    salePricePaise: z.int().gte(0).optional(),
-    monthlyRentPaise: z.int().gte(0).optional(),
-    bedrooms: z.int().gte(0).lte(50).optional(),
-    bathrooms: z.int().gte(0).lte(50).optional(),
-    balconies: z.int().gte(0).lte(50).optional(),
-    builtUpAreaSqft: z.int().gte(1).lte(10000000).optional(),
-    carpetAreaSqft: z.int().gte(1).lte(10000000).optional(),
-    plotAreaSqft: z.int().gte(1).lte(100000000).optional(),
-    furnishing: z.enum([
-        'unfurnished',
-        'semi_furnished',
-        'fully_furnished'
-    ]).optional(),
-    propertyAgeYears: z.int().gte(0).lte(200).optional(),
-    totalFloors: z.int().gte(0).lte(200).optional(),
-    propertyFloor: z.int().gte(-5).lte(200).register(z.globalRegistry, {
-        description: '0 is the ground floor; negative numbers are basements.'
-    }).optional(),
-    facing: z.enum([
-        'north',
-        'south',
-        'east',
-        'west',
-        'north_east',
-        'north_west',
-        'south_east',
-        'south_west'
-    ]).optional(),
-    parking: z.enum([
-        'none',
-        'two_wheeler',
-        'four_wheeler',
-        'both'
-    ]).optional(),
-    amenities: z.array(z.string().min(1).max(60)).max(40).optional(),
-    maintenancePaise: z.int().gte(0).register(z.globalRegistry, {
-        description: 'Per month.'
-    }).optional(),
-    securityDepositPaise: z.int().gte(0).optional(),
-    isPriceNegotiable: z.boolean().optional(),
-    availableFrom: z.iso.date().optional(),
-    preferredTenants: z.array(z.enum([
-        'family',
-        'bachelor_men',
-        'bachelor_women',
-        'company'
-    ])).max(4).register(z.globalRegistry, {
-        description: 'Who the owner will let to. Empty or absent means anyone.'
-    }).optional(),
-    nonVegAllowed: z.boolean().register(z.globalRegistry, {
-        description: 'A house rule the owner sets'
-    }).optional(),
-    petsAllowed: z.boolean().optional(),
-    isMaintenanceIncluded: z.boolean().register(z.globalRegistry, {
-        description: 'True when the rent already covers maintenance.'
-    }).optional(),
-    waterSupply: z.enum([
-        'corporation',
-        'borewell',
-        'both'
-    ]).optional(),
-    hasGatedSecurity: z.boolean().optional(),
-    lockInMonths: z.int().gte(0).lte(60).optional(),
-    noticeMonths: z.int().gte(0).lte(12).optional(),
-    possessionStatus: z.enum(['ready', 'under_construction']).optional()
-}).register(z.globalRegistry, {
-    description: 'Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.'
 });
 
 export const zSetListingAvailabilityRequest = z.object({
@@ -589,6 +398,225 @@ export const zIdentityVerification = z.object({
     })
 });
 
+/**
+ * What comes with a furnished home, and how many of each. An item left out is not included; there is no zero.
+ */
+export const zFurnishingItems = z.object({
+    fan: z.int().gte(1).lte(20).optional(),
+    light: z.int().gte(1).lte(20).optional(),
+    ac: z.int().gte(1).lte(20).optional(),
+    bed: z.int().gte(1).lte(20).optional(),
+    wardrobe: z.int().gte(1).lte(20).optional(),
+    tv: z.int().gte(1).lte(20).optional(),
+    fridge: z.int().gte(1).lte(20).optional(),
+    washing_machine: z.int().gte(1).lte(20).optional(),
+    geyser: z.int().gte(1).lte(20).optional(),
+    sofa: z.int().gte(1).lte(20).optional(),
+    dining_table: z.int().gte(1).lte(20).optional(),
+    modular_kitchen: z.int().gte(1).lte(20).optional(),
+    chimney: z.int().gte(1).lte(20).optional(),
+    microwave: z.int().gte(1).lte(20).optional(),
+    water_purifier: z.int().gte(1).lte(20).optional(),
+    exhaust_fan: z.int().gte(1).lte(20).optional(),
+    curtains: z.int().gte(1).lte(20).optional(),
+    gas_stove: z.int().gte(1).lte(20).optional()
+}).register(z.globalRegistry, {
+    description: 'What comes with a furnished home, and how many of each. An item left out is not included; there is no zero.'
+});
+
+export const zSubmitListingRequest = z.object({
+    relationship: z.enum([
+        'owner',
+        'authorized_agent',
+        'exclusive_agent',
+        'developer_rep'
+    ]).register(z.globalRegistry, {
+        description: 'How the poster is entitled to list this property. Required, and deliberately not defaulted — who is authorised to sell a property is a legal question, not a form convenience.'
+    }),
+    title: z.string().min(3).max(200),
+    description: z.string().max(5000).optional(),
+    purpose: z.enum(['sale', 'rent']),
+    propertyType: z.enum([
+        'apartment',
+        'villa',
+        'plot',
+        'commercial_office',
+        'commercial_shop',
+        'warehouse',
+        'industrial',
+        'agricultural'
+    ]),
+    localityPublic: z.string().min(1).max(160),
+    city: z.string().min(1).max(120),
+    state: z.string().min(1).max(120),
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
+    latitude: z.number().gte(6).lte(38).register(z.globalRegistry, {
+        description: 'Where the property is, from the poster\'s device. Sent together with longitude or not at all. Kept private: the public listing carries only a rounded area point.'
+    }).optional(),
+    longitude: z.number().gte(68).lte(98).optional(),
+    salePricePaise: z.int().gte(0).optional(),
+    monthlyRentPaise: z.int().gte(0).optional(),
+    referralCode: z.string().regex(/^[A-Z0-9]{4,16}$/).register(z.globalRegistry, {
+        description: 'The agent code quoted while posting. Paid only on approval.'
+    }).optional(),
+    bedrooms: z.int().gte(0).lte(50).optional(),
+    bathrooms: z.int().gte(0).lte(50).optional(),
+    balconies: z.int().gte(0).lte(50).optional(),
+    builtUpAreaSqft: z.int().gte(1).lte(10000000).optional(),
+    carpetAreaSqft: z.int().gte(1).lte(10000000).optional(),
+    plotAreaSqft: z.int().gte(1).lte(100000000).optional(),
+    furnishing: z.enum([
+        'unfurnished',
+        'semi_furnished',
+        'fully_furnished'
+    ]).optional(),
+    propertyAgeYears: z.int().gte(0).lte(200).optional(),
+    totalFloors: z.int().gte(0).lte(200).optional(),
+    propertyFloor: z.int().gte(-5).lte(200).register(z.globalRegistry, {
+        description: '0 is the ground floor; negative numbers are basements.'
+    }).optional(),
+    facing: z.enum([
+        'north',
+        'south',
+        'east',
+        'west',
+        'north_east',
+        'north_west',
+        'south_east',
+        'south_west'
+    ]).optional(),
+    parking: z.enum([
+        'none',
+        'two_wheeler',
+        'four_wheeler',
+        'both'
+    ]).optional(),
+    amenities: z.array(z.string().min(1).max(60)).max(40).optional(),
+    furnishingItems: zFurnishingItems.optional(),
+    maintenancePaise: z.int().gte(0).register(z.globalRegistry, {
+        description: 'Per month.'
+    }).optional(),
+    securityDepositPaise: z.int().gte(0).optional(),
+    isPriceNegotiable: z.boolean().optional(),
+    availableFrom: z.iso.date().optional(),
+    preferredTenants: z.array(z.enum([
+        'family',
+        'bachelor_men',
+        'bachelor_women',
+        'company'
+    ])).max(4).register(z.globalRegistry, {
+        description: 'Who the owner will let to. Empty or absent means anyone.'
+    }).optional(),
+    nonVegAllowed: z.boolean().register(z.globalRegistry, {
+        description: 'A house rule the owner sets'
+    }).optional(),
+    petsAllowed: z.boolean().optional(),
+    isMaintenanceIncluded: z.boolean().register(z.globalRegistry, {
+        description: 'True when the rent already covers maintenance.'
+    }).optional(),
+    waterSupply: z.enum([
+        'corporation',
+        'borewell',
+        'both'
+    ]).optional(),
+    hasGatedSecurity: z.boolean().optional(),
+    lockInMonths: z.int().gte(0).lte(60).optional(),
+    noticeMonths: z.int().gte(0).lte(12).optional(),
+    possessionStatus: z.enum(['ready', 'under_construction']).optional()
+});
+
+/**
+ * Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.
+ */
+export const zUpdateListingRequest = z.object({
+    title: z.string().min(3).max(200).optional(),
+    description: z.string().max(5000).optional(),
+    propertyType: z.enum([
+        'apartment',
+        'villa',
+        'plot',
+        'commercial_office',
+        'commercial_shop',
+        'warehouse',
+        'industrial',
+        'agricultural'
+    ]).optional(),
+    localityPublic: z.string().min(1).max(160).optional(),
+    city: z.string().min(1).max(120).optional(),
+    state: z.string().min(1).max(120).optional(),
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
+    latitude: z.number().gte(6).lte(38).nullish(),
+    longitude: z.number().gte(68).lte(98).nullish(),
+    salePricePaise: z.int().gte(0).optional(),
+    monthlyRentPaise: z.int().gte(0).optional(),
+    bedrooms: z.int().gte(0).lte(50).optional(),
+    bathrooms: z.int().gte(0).lte(50).optional(),
+    balconies: z.int().gte(0).lte(50).optional(),
+    builtUpAreaSqft: z.int().gte(1).lte(10000000).optional(),
+    carpetAreaSqft: z.int().gte(1).lte(10000000).optional(),
+    plotAreaSqft: z.int().gte(1).lte(100000000).optional(),
+    furnishing: z.enum([
+        'unfurnished',
+        'semi_furnished',
+        'fully_furnished'
+    ]).optional(),
+    propertyAgeYears: z.int().gte(0).lte(200).optional(),
+    totalFloors: z.int().gte(0).lte(200).optional(),
+    propertyFloor: z.int().gte(-5).lte(200).register(z.globalRegistry, {
+        description: '0 is the ground floor; negative numbers are basements.'
+    }).optional(),
+    facing: z.enum([
+        'north',
+        'south',
+        'east',
+        'west',
+        'north_east',
+        'north_west',
+        'south_east',
+        'south_west'
+    ]).optional(),
+    parking: z.enum([
+        'none',
+        'two_wheeler',
+        'four_wheeler',
+        'both'
+    ]).optional(),
+    amenities: z.array(z.string().min(1).max(60)).max(40).optional(),
+    furnishingItems: zFurnishingItems.optional(),
+    maintenancePaise: z.int().gte(0).register(z.globalRegistry, {
+        description: 'Per month.'
+    }).optional(),
+    securityDepositPaise: z.int().gte(0).optional(),
+    isPriceNegotiable: z.boolean().optional(),
+    availableFrom: z.iso.date().optional(),
+    preferredTenants: z.array(z.enum([
+        'family',
+        'bachelor_men',
+        'bachelor_women',
+        'company'
+    ])).max(4).register(z.globalRegistry, {
+        description: 'Who the owner will let to. Empty or absent means anyone.'
+    }).optional(),
+    nonVegAllowed: z.boolean().register(z.globalRegistry, {
+        description: 'A house rule the owner sets'
+    }).optional(),
+    petsAllowed: z.boolean().optional(),
+    isMaintenanceIncluded: z.boolean().register(z.globalRegistry, {
+        description: 'True when the rent already covers maintenance.'
+    }).optional(),
+    waterSupply: z.enum([
+        'corporation',
+        'borewell',
+        'both'
+    ]).optional(),
+    hasGatedSecurity: z.boolean().optional(),
+    lockInMonths: z.int().gte(0).lte(60).optional(),
+    noticeMonths: z.int().gte(0).lte(12).optional(),
+    possessionStatus: z.enum(['ready', 'under_construction']).optional()
+}).register(z.globalRegistry, {
+    description: 'Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.'
+});
+
 export const zListingPhoto = z.object({
     id: z.uuid(),
     url: z.string().register(z.globalRegistry, {
@@ -642,6 +670,7 @@ export const zPublicListing = z.object({
     facing: z.string().nullish(),
     parking: z.string().nullish(),
     amenities: z.array(z.string()).optional(),
+    furnishingItems: zFurnishingItems.optional(),
     salePricePaise: z.int().nullish(),
     monthlyRentPaise: z.int().nullish(),
     maintenancePaise: z.int().nullish(),

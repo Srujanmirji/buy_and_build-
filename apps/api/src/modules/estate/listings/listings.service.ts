@@ -107,6 +107,7 @@ export function toPublicListing(row: PublicRow): PublicListing {
     facing: row.facing,
     parking: row.parking,
     amenities: row.amenities,
+    furnishingItems: row.furnishingItems,
     salePricePaise: row.salePricePaise === null ? null : Number(row.salePricePaise),
     monthlyRentPaise: row.monthlyRentPaise === null ? null : Number(row.monthlyRentPaise),
     maintenancePaise: row.maintenancePaise === null ? null : Number(row.maintenancePaise),

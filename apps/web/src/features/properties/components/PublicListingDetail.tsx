@@ -24,6 +24,7 @@ import {
   versusMedian,
 } from '../listing-facts';
 import { placeName } from '../../../shared/lib/place-name';
+import { FURNISHING_ITEMS } from '../post-property';
 import { useIsOwnListing } from '../use-is-own-listing';
 
 /**
@@ -72,6 +73,21 @@ const AMENITY_LABEL: Record<string, string> = {
   rain_water_harvesting: 'Rainwater harvesting',
 };
 
+const FURNISHING_ICON: Record<string, MarketplaceIconName> = {
+  light: 'bulb',
+  ac: 'sun',
+  tv: 'monitor',
+  geyser: 'droplet',
+  water_purifier: 'droplet',
+  washing_machine: 'refresh',
+  exhaust_fan: 'refresh',
+  fan: 'refresh',
+  bed: 'home',
+  modular_kitchen: 'grid',
+  gas_stove: 'zap',
+  microwave: 'zap',
+};
+
 // The yes-or-no rules are badges; these three are terms, listed beside them.
 const BADGE_RULES = new Set(['Who can rent', 'Non-veg cooking', 'Pets']);
 
@@ -97,6 +113,10 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
   const terms = houseRules(listing).filter((rule) => !BADGE_RULES.has(rule.label));
   const amenities = listing.amenities ?? [];
   const furnishing = furnishingLabel(listing.furnishing);
+  // In the post form's order; only items the poster said come with it.
+  const furnishingItems = FURNISHING_ITEMS.filter((item) => (listing.furnishingItems?.[item.value] ?? 0) > 0).map(
+    (item) => ({ ...item, count: listing.furnishingItems?.[item.value] ?? 0 }),
+  );
   const role = listing.listedBy ?? 'owner';
   const place = placeName(listing.localityPublic, listing.city);
   const posted = postedOn(listing.publishedAt);
@@ -209,8 +229,14 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
                   <MarketplaceIcon name="box" className="h-5 w-5" />
                   {furnishing}
                 </li>
+                {furnishingItems.map((item) => (
+                  <li key={item.value}>
+                    <MarketplaceIcon name={FURNISHING_ICON[item.value] ?? 'check'} className="h-5 w-5" />
+                    {item.count > 1 ? `${item.label} × ${item.count}` : item.label}
+                  </li>
+                ))}
               </ul>
-              {listing.furnishing !== 'unfurnished' && (
+              {listing.furnishing !== 'unfurnished' && furnishingItems.length === 0 && (
                 <p className="property-detail-muted">
                   The {role} has not listed the items included. Ask when you get in touch.
                 </p>

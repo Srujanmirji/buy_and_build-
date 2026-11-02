@@ -35,6 +35,7 @@ export interface ListingFields {
   parking?: string;
   possession?: 'ready' | 'under_construction';
   amenities?: string[];
+  furnishingItems?: Record<string, number>;
   carpetAreaSqft?: number;
   propertyFloor?: number;
   totalFloors?: number;
@@ -49,6 +50,12 @@ export interface ListingFields {
   hasGatedSecurity?: boolean;
   lockInMonths?: number;
   noticeMonths?: number;
+}
+
+/** Items with a count of at least one, or nothing when none are. */
+function furnishingItems(items: Record<string, number> | undefined): Record<string, number> | undefined {
+  const kept = Object.entries(items ?? {}).filter(([, n]) => Number.isInteger(n) && n > 0);
+  return kept.length ? Object.fromEntries(kept) : undefined;
 }
 
 /** A positive whole number, or nothing — 0 and blanks mean "not said". */
@@ -107,6 +114,7 @@ export function toListingRequest(fields: ListingFields): SubmitListingRequest {
     parking: PARKING.find((value) => value === fields.parking),
     possessionStatus: isSale ? fields.possession : undefined,
     amenities: amenities.length ? amenities : undefined,
+    furnishingItems: furnishingItems(fields.furnishingItems),
     carpetAreaSqft: count(fields.carpetAreaSqft),
     propertyFloor: fields.propertyFloor,
     totalFloors: count(fields.totalFloors),

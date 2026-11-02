@@ -1,0 +1,2 @@
+ALTER TABLE "estate"."listings" ADD COLUMN "furnishing_items" jsonb DEFAULT '{}'::jsonb NOT NULL;--> statement-breakpoint
+ALTER TABLE "estate"."listings" ADD CONSTRAINT "listings_furnishing_items_check" CHECK (jsonb_typeof("estate"."listings"."furnishing_items") = 'object');
