@@ -9,7 +9,7 @@ interface NearbyPlacesProps {
 /** Google Places types per category; a category matches any of them. */
 const CATEGORIES = [
   { id: 'schools', label: 'Schools', types: ['school', 'primary_school', 'secondary_school'] },
-  { id: 'hospitals', label: 'Hospitals', types: ['hospital'] },
+  { id: 'hospitals', label: 'Hospitals & clinics', types: ['hospital'] },
   { id: 'transit', label: 'Bus & train', types: ['bus_station', 'train_station', 'transit_station'] },
   { id: 'atms', label: 'ATMs', types: ['atm'] },
   { id: 'banks', label: 'Banks', types: ['bank'] },
@@ -103,7 +103,8 @@ export function NearbyPlaces({ latitude, longitude }: NearbyPlacesProps) {
         const types = CATEGORIES.find((option) => option.id === category)?.types ?? [];
         const { places } = await Place.searchNearby({
           fields: ['id', 'displayName', 'location'],
-          includedTypes: [...types],
+          // Primary type only: "hospital" should not bring back a pharmacy.
+          includedPrimaryTypes: [...types],
           locationRestriction: { center, radius: SEARCH_RADIUS },
           maxResultCount: MAX_RESULTS,
           rankPreference: SearchNearbyRankPreference.DISTANCE,

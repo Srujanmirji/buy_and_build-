@@ -51,7 +51,7 @@ describe('nearby places', () => {
     expect(rows[0]).toHaveTextContent('320 m');
     expect(rows[1]).toHaveTextContent('1.1 km');
     expect(searchNearby).toHaveBeenCalledWith(
-      expect.objectContaining({ includedTypes: ['school', 'primary_school', 'secondary_school'], maxResultCount: 5 }),
+      expect.objectContaining({ includedPrimaryTypes: ['school', 'primary_school', 'secondary_school'], maxResultCount: 5 }),
     );
   });
 
@@ -61,11 +61,11 @@ describe('nearby places', () => {
     render(<NearbyPlaces {...PIN} />);
     await screen.findByText('No schools found within 3 km.');
 
-    await user.click(screen.getByRole('button', { name: 'Hospitals' }));
+    await user.click(screen.getByRole('button', { name: 'Hospitals & clinics' }));
 
-    expect(screen.getByRole('button', { name: 'Hospitals' })).toHaveAttribute('aria-pressed', 'true');
-    expect(await screen.findByText('No hospitals found within 3 km.')).toBeInTheDocument();
-    expect(searchNearby).toHaveBeenLastCalledWith(expect.objectContaining({ includedTypes: ['hospital'] }));
+    expect(screen.getByRole('button', { name: 'Hospitals & clinics' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await screen.findByText('No hospitals & clinics found within 3 km.')).toBeInTheDocument();
+    expect(searchNearby).toHaveBeenLastCalledWith(expect.objectContaining({ includedPrimaryTypes: ['hospital'] }));
   });
 
   it('is left out when Google Places will not answer', async () => {
