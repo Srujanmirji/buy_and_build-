@@ -30,7 +30,8 @@ function contentSecurityPolicy(nonce: string): string {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: https:",
-    "connect-src 'self' https://control.msg91.com https://msg91backup.phone91.com https://maps.googleapis.com",
+    // places.googleapis.com: the listing page's nearby places (Places API, New).
+    "connect-src 'self' https://control.msg91.com https://msg91backup.phone91.com https://maps.googleapis.com https://places.googleapis.com",
     "frame-ancestors 'none'",
     "object-src 'none'",
     "base-uri 'self'",

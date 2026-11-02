@@ -4387,3 +4387,58 @@ details.property-filter-group {
 .property-post-verify-soon {
   font-weight: 600;
 }
+
+/* Nearby places, under the listing's map. */
+.property-nearby {
+  margin-top: 20px;
+}
+.property-nearby-categories {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 4px;
+  padding-bottom: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.property-nearby-categories button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--property-border);
+  border-radius: 999px;
+  background: var(--property-white);
+  color: var(--property-ink);
+  font-size: var(--property-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.property-marketplace .property-nearby-categories button:focus-visible {
+  outline-offset: -3px;
+}
+.property-nearby-categories button[aria-pressed='true'] {
+  border-color: var(--property-ink);
+  background: var(--property-ink);
+  color: var(--property-white);
+}
+.property-nearby-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.property-nearby-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--property-border);
+}
+.property-nearby-list li span:last-child {
+  flex: none;
+  color: var(--property-muted);
+  font-variant-numeric: tabular-nums;
+}
+.property-nearby-source {
+  margin: 8px 0 0;
+  color: var(--property-muted);
+  font-size: var(--property-text-xs);
+}

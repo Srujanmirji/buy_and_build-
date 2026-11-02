@@ -10,6 +10,7 @@ import { propertyUrl } from '../property-search';
 import { ListingPriceCard, ListingQuickActions, ListingSellerCard, postedOn } from './ListingPriceCard';
 import { PropertyCard } from './PropertyCard';
 import { ListingAreaMap } from './ListingAreaMap';
+import { NearbyPlaces } from './NearbyPlaces';
 import { isMapPickerAvailable } from '../../../shared/api/google-maps.api';
 import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 import {
@@ -252,7 +253,7 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
             </DetailSection>
           )}
 
-          <DetailSection id="locality" icon="pin" title="Locality">
+          <DetailSection id="locality" icon="pin" title={showsMap ? 'Locality & nearby places' : 'Locality'}>
             <p className="property-locality-name">
               {place}, {listing.city}
               {listing.pincode ? ` – ${listing.pincode}` : ''}
@@ -262,8 +263,8 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
             )}
             <p className="property-detail-muted">
               {hasAreaPoint ? 'The pin shows where the property is. ' : ''}
-              The full address is shared by the {role} once you are in touch. Nearby places and
-              travel times are not available for this listing yet.
+              The full address is shared by the {role} once you are in touch.
+              {showsMap ? '' : ' Nearby places are not available for this listing yet.'}
             </p>
             {/* The pinned point, or the locality by name when there is no pin. */}
             <a
@@ -279,6 +280,9 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
               <MarketplaceIcon name="locate" className="h-4 w-4" />
               {hasAreaPoint ? 'Open in Google Maps' : `See ${place} on Google Maps`}
             </a>
+            {showsMap && listing.latitude != null && listing.longitude != null && (
+              <NearbyPlaces latitude={listing.latitude} longitude={listing.longitude} />
+            )}
           </DetailSection>
 
           {locality && <LocalityInsights listing={listing} place={locality} />}
