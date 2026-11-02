@@ -60,6 +60,8 @@ function toListing(row: Row): Listing {
     pincode: row.pincode,
     latitude: row.latitude,
     longitude: row.longitude,
+    furnishing: row.furnishing,
+    furnishingItems: row.furnishingItems,
     salePricePaise: row.salePricePaise === null ? null : Number(row.salePricePaise),
     monthlyRentPaise: row.monthlyRentPaise === null ? null : Number(row.monthlyRentPaise),
     referralCode: row.referralCode,

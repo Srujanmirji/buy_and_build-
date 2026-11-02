@@ -334,6 +334,8 @@ export type Listing = {
      */
     latitude?: number | null;
     longitude?: number | null;
+    furnishing?: 'unfurnished' | 'semi_furnished' | 'fully_furnished' | null;
+    furnishingItems?: FurnishingItems;
     salePricePaise?: number | null;
     monthlyRentPaise?: number | null;
     referralCode?: string | null;

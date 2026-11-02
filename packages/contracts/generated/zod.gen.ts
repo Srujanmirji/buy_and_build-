@@ -283,30 +283,6 @@ export const zReferralAdminOverview = z.object({
     pendingWithdrawals: z.array(zAdminWithdrawalRequest)
 });
 
-export const zListing = z.object({
-    id: z.uuid(),
-    listingCode: z.string(),
-    isVerified: z.boolean().register(z.globalRegistry, {
-        description: 'Granted only after a reviewer has opened an ownership document — see PATCH /v1/listings/admin/{listingId}/verification.'
-    }),
-    title: z.string(),
-    purpose: z.enum(['sale', 'rent']),
-    propertyType: z.string(),
-    status: z.string(),
-    localityPublic: z.string(),
-    city: z.string(),
-    state: z.string(),
-    pincode: z.string().nullish(),
-    latitude: z.number().nullish(),
-    longitude: z.number().nullish(),
-    salePricePaise: z.int().nullish(),
-    monthlyRentPaise: z.int().nullish(),
-    referralCode: z.string().nullish(),
-    coverImageUrl: z.string().nullish(),
-    reviewerFeedback: z.string().nullish(),
-    createdAt: z.iso.datetime()
-});
-
 export const zSetListingAvailabilityRequest = z.object({
     isAvailable: z.boolean().register(z.globalRegistry, {
         description: 'False once the property is sold or rented. True puts it back in search, for the sale that fell through.'
@@ -372,11 +348,6 @@ export const zReferralAwardOutcome = z.object({
     ]).register(z.globalRegistry, {
         description: 'Why nothing was paid, when paid is false.'
     }).optional()
-});
-
-export const zModerationResult = z.object({
-    listing: zListing,
-    award: zReferralAwardOutcome
 });
 
 export const zProblem = z.object({
@@ -525,6 +496,36 @@ export const zSubmitListingRequest = z.object({
     possessionStatus: z.enum(['ready', 'under_construction']).optional()
 });
 
+export const zListing = z.object({
+    id: z.uuid(),
+    listingCode: z.string(),
+    isVerified: z.boolean().register(z.globalRegistry, {
+        description: 'Granted only after a reviewer has opened an ownership document — see PATCH /v1/listings/admin/{listingId}/verification.'
+    }),
+    title: z.string(),
+    purpose: z.enum(['sale', 'rent']),
+    propertyType: z.string(),
+    status: z.string(),
+    localityPublic: z.string(),
+    city: z.string(),
+    state: z.string(),
+    pincode: z.string().nullish(),
+    latitude: z.number().nullish(),
+    longitude: z.number().nullish(),
+    furnishing: z.enum([
+        'unfurnished',
+        'semi_furnished',
+        'fully_furnished'
+    ]).nullish(),
+    furnishingItems: zFurnishingItems.optional(),
+    salePricePaise: z.int().nullish(),
+    monthlyRentPaise: z.int().nullish(),
+    referralCode: z.string().nullish(),
+    coverImageUrl: z.string().nullish(),
+    reviewerFeedback: z.string().nullish(),
+    createdAt: z.iso.datetime()
+});
+
 /**
  * Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.
  */
@@ -615,6 +616,11 @@ export const zUpdateListingRequest = z.object({
     possessionStatus: z.enum(['ready', 'under_construction']).optional()
 }).register(z.globalRegistry, {
     description: 'Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.'
+});
+
+export const zModerationResult = z.object({
+    listing: zListing,
+    award: zReferralAwardOutcome
 });
 
 export const zListingPhoto = z.object({

@@ -4242,6 +4242,12 @@ components:
           nullable: true
           description: The exact point the poster gave. Only ever returned to the poster and staff.
         longitude: { type: number, nullable: true }
+        furnishing:
+          type: string
+          nullable: true
+          enum: [unfurnished, semi_furnished, fully_furnished, null]
+        furnishingItems:
+          $ref: '#/components/schemas/FurnishingItems'
         salePricePaise:
           type: integer
           nullable: true

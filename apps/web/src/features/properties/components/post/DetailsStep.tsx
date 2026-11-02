@@ -1,13 +1,12 @@
 import {
   AMENITY_OPTIONS,
   FACING_OPTIONS,
-  FURNISHING_ITEMS,
-  FURNISHING_ITEM_MAX,
   TENANT_OPTIONS,
   type OwnerListingDraft,
   type YesNo,
 } from '../../post-property';
 import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
+import { FurnishingItemsPicker } from '../../../../shared/components/FurnishingItemsPicker';
 
 interface StepProps {
   draft: OwnerListingDraft;
@@ -93,7 +92,7 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
             optional
           />
           {draft.furnishing === 'semi_furnished' || draft.furnishing === 'fully_furnished' ? (
-            <FurnishingItemsField
+            <FurnishingItemsPicker
               items={draft.furnishingItems}
               onChange={(furnishingItems) => update({ furnishingItems })}
             />
@@ -313,59 +312,3 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
   );
 }
 
-/**
- * How many of each item comes with a furnished home, so a buyer reads
- * "Fan × 3, Geyser" rather than guessing what "semi-furnished" means.
- */
-function FurnishingItemsField({
-  items,
-  onChange,
-}: {
-  items: Record<string, number>;
-  onChange: (items: Record<string, number>) => void;
-}) {
-  // A new object each time, and an item at zero is left out entirely.
-  const set = (key: string, count: number) =>
-    onChange(
-      Object.fromEntries(
-        Object.entries({ ...items, [key]: Math.min(count, FURNISHING_ITEM_MAX) }).filter(([, n]) => n > 0),
-      ),
-    );
-
-  return (
-    <fieldset className="property-post-choices property-post-items">
-      <legend>
-        What comes with it <span className="property-post-optional">(optional)</span>
-      </legend>
-      <ul>
-        {FURNISHING_ITEMS.map((item) => {
-          const count = items[item.value] ?? 0;
-          return (
-            <li key={item.value} data-on={count > 0}>
-              <span>{item.label}</span>
-              <span className="property-post-stepper">
-                <button
-                  type="button"
-                  aria-label={`One fewer ${item.label.toLowerCase()}`}
-                  disabled={count === 0}
-                  onClick={() => set(item.value, count - 1)}
-                >
-                  −
-                </button>
-                <output aria-label={`${item.label}: ${count}`}>{count}</output>
-                <button
-                  type="button"
-                  aria-label={`One more ${item.label.toLowerCase()}`}
-                  disabled={count >= FURNISHING_ITEM_MAX}
-                  onClick={() => set(item.value, count + 1)}
-                >
-                  +
-                </button>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </fieldset>
-  );
-}

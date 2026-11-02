@@ -235,6 +235,8 @@ const SELECT_LISTING = {
   pincode: listings.pincode,
   latitude: listings.latitude,
   longitude: listings.longitude,
+  furnishing: listings.furnishing,
+  furnishingItems: listings.furnishingItems,
   salePricePaise: listings.salePricePaise,
   monthlyRentPaise: listings.monthlyRentPaise,
   referralCode: listings.referralCode,
