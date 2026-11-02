@@ -130,9 +130,10 @@ export function toPublicListing(row: PublicRow): PublicListing {
     listedBy: LISTED_BY[row.relationship],
     postedByVerifiedOwner: row.postedByVerifiedOwner,
     postedByApprovedAgent: row.postedByApprovedAgent,
-    sellerName: row.sellerName,
-    // Raw SQL hands back a string or a Date depending on the driver path.
-    sellerSince: row.sellerSince === null ? null : new Date(row.sellerSince).toISOString(),
+    sellerName: row.sellerName ?? null,
+    // Raw SQL hands back a string or a Date depending on the driver path; a
+    // poster with no account row (or an older caller's row) has none.
+    sellerSince: row.sellerSince == null ? null : new Date(row.sellerSince).toISOString(),
     postedByBnbVerifiedAgent: row.postedByBnbVerifiedAgent,
     isVerified: row.isVerified,
     isAvailable: row.status === 'published',
