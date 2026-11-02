@@ -749,6 +749,8 @@ export const zPublicListing = z.object({
     ]).register(z.globalRegistry, {
         description: 'Who posted it, in a buyer\'s words. Never who they are.'
     }).optional(),
+    sellerName: z.string().nullish(),
+    sellerSince: z.iso.datetime().nullish(),
     postedByVerifiedOwner: z.boolean().register(z.globalRegistry, {
         description: 'True when an owner\'s listing was posted by someone who verified their identity with DigiLocker. Proves who they are, not that they own the property.'
     }).optional(),

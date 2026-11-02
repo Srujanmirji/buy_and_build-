@@ -667,6 +667,14 @@ export type PublicListing = {
      */
     listedBy?: 'owner' | 'agent' | 'builder';
     /**
+     * Who posted it, as the public sees them: an agent's approved business name, otherwise first name and last initial ("Ramesh K."). Never the phone number, which stays behind a reveal.
+     */
+    sellerName?: string | null;
+    /**
+     * When the poster's account was created, for "Member since".
+     */
+    sellerSince?: string | null;
+    /**
      * True when an owner's listing was posted by someone who verified their identity with DigiLocker. Proves who they are, not that they own the property.
      */
     postedByVerifiedOwner?: boolean;

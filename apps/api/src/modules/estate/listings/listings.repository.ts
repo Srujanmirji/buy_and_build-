@@ -151,6 +151,27 @@ const BNB_VERIFIED_AGENT = sql<boolean>`exists (
 )`;
 
 /**
+ * The poster as the public sees them (decided 2026-11-02): an approved agent's
+ * business name, otherwise first name and last initial, "Ramesh K.". Read via
+ * the users FK, as the module rule allows; never the phone.
+ */
+const SELLER_NAME = sql<string | null>`coalesce(
+  case when ${listings.relationship} <> 'owner' then (
+    select nullif(trim(aa.wizard_data -> 'professional' ->> 'publicDisplayName'), '')
+    from identity.agent_applications aa
+    where aa.user_id = ${listings.postedByUserId} and aa.status = 'approved'
+  ) end,
+  (
+    select nullif(trim(
+      split_part(trim(u.full_name), ' ', 1) ||
+      coalesce(' ' || nullif(upper(left(regexp_replace(trim(u.full_name), '^\\S+\\s*', ''), 1)), '') || '.', '')
+    ), '')
+    from identity.users u
+    where u.id = ${listings.postedByUserId}
+  )
+)`;
+
+/**
  * Whether the poster verified their identity with DigiLocker. The same narrow,
  * read-only exception as APPROVED_AGENT: one row of
  * identity.identity_verifications keyed by the poster's user id, read in SQL
@@ -217,6 +238,8 @@ export const SELECT_PUBLIC = {
   relationship: listings.relationship,
   postedByVerifiedOwner: sql<boolean>`(${listings.relationship} = 'owner' and ${VERIFIED_PERSON})`,
   postedByApprovedAgent: APPROVED_AGENT,
+  sellerName: sql<string | null>`(${SELLER_NAME})`,
+  sellerSince: sql<string | null>`(select u.created_at from identity.users u where u.id = ${listings.postedByUserId})`,
   postedByBnbVerifiedAgent: sql<boolean>`(${listings.relationship} <> 'owner' and ${BNB_VERIFIED_AGENT})`,
   isVerified: listings.isVerified,
   // Published or unavailable — the detail page reads this to say whether the

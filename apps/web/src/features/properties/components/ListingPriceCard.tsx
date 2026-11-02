@@ -17,6 +17,11 @@ import { LAND_TYPES, furnishingLabel, humanise, parkingLabel, ratePerSqft } from
 
 const LISTED_BY: Record<string, string> = { owner: 'Owner', agent: 'Agent', builder: 'Builder' };
 
+/** "Member since Aug 2026", in India's time zone so server and browser agree. */
+export function memberSince(iso: string): string {
+  return `Member since ${new Date(iso).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}`;
+}
+
 /** "31 Oct 2026", the same on the server and in the browser. */
 export function postedOn(iso: string | null | undefined): string | null {
   if (!iso) return null;
@@ -217,7 +222,10 @@ export function ListingSellerCard({ listing, isMine = false }: { listing: Public
           <MarketplaceIcon name="user" className="h-6 w-6" />
         </span>
         <div>
-          <p className="property-seller-name">{roleName}</p>
+          <p className="property-seller-name">{listing.sellerName ?? roleName}</p>
+          {listing.sellerSince && (
+            <p className="property-seller-role">{memberSince(listing.sellerSince)}</p>
+          )}
           <SellerVerificationBadge listing={listing} />
         </div>
       </div>

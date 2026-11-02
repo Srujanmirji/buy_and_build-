@@ -4875,6 +4875,18 @@ components:
           type: string
           enum: [owner, agent, builder]
           description: Who posted it, in a buyer's words. Never who they are.
+        sellerName:
+          type: string
+          nullable: true
+          description: >-
+            Who posted it, as the public sees them: an agent's approved business
+            name, otherwise first name and last initial ("Ramesh K."). Never the
+            phone number, which stays behind a reveal.
+        sellerSince:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the poster's account was created, for "Member since".
         postedByVerifiedOwner:
           type: boolean
           description: >-

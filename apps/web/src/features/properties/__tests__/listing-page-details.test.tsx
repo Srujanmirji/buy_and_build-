@@ -201,6 +201,15 @@ describe('the listing details', () => {
     expect(rules.getByText('Non-veg allowed')).toBeInTheDocument();
   });
 
+  it('names the seller as the API gives it, with when they joined, and no number', () => {
+    renderPage({ ...FLAT, sellerName: 'Ramesh K.', sellerSince: '2026-08-18T05:22:13.787Z' });
+
+    const contact = within(screen.getByRole('region', { name: 'Contact the owner' }));
+    expect(contact.getByText('Ramesh K.')).toBeInTheDocument();
+    expect(contact.getByText('Member since Aug 2026')).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/\d{5}\s?\d{5}/);
+  });
+
   it('names no seller and prints no number', () => {
     renderPage(FLAT);
 
