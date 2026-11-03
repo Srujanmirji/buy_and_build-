@@ -16,7 +16,11 @@
       "bundleIdentifier": "in.buynbuild.app",
       "supportsTablet": false
     },
-    "plugins": ["expo-router", "expo-secure-store"],
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-video"
+    ],
     "experiments": {
       "typedRoutes": true
     },

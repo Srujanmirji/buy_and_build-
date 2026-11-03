@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   furnishedItems,
   furnishingLabel,
@@ -10,6 +10,8 @@ import {
   propertyTypeLabel,
   sellerBadge,
 } from '@/features/estate/listingDisplay';
+import { ListingMap } from '@/features/estate/ListingMap';
+import { ListingVideo } from '@/features/estate/ListingVideo';
 import { PhotoStrip } from '@/features/estate/PhotoStrip';
 import { useListing, useMyListings } from '@/features/estate/useListings';
 import { ContactPanel } from '@/features/reveals/ContactPanel';
@@ -90,12 +92,7 @@ export default function PropertyDetail() {
       </View>
       <Text style={styles.muted}>{listingFacts(listing).join(' · ')}</Text>
 
-      {mapLink || videoLink ? (
-        <View style={styles.actions}>
-          {videoLink ? <LinkButton label="Watch the video" url={videoLink} /> : null}
-          {mapLink ? <LinkButton label="See on map" url={mapLink} /> : null}
-        </View>
-      ) : null}
+      {videoLink ? <ListingVideo uri={videoLink} title={listing.title} /> : null}
 
       <View style={styles.card}>
         <Detail label="Type" value={propertyTypeLabel(listing.propertyType)} />
@@ -109,6 +106,15 @@ export default function PropertyDetail() {
         {listedOn ? <Detail label="Listed on" value={listedOn} /> : null}
         <Detail label="Listing" value={listing.listingCode} />
       </View>
+
+      {mapLink && listing.latitude != null && listing.longitude != null ? (
+        <ListingMap
+          latitude={listing.latitude}
+          longitude={listing.longitude}
+          title={listing.title}
+          mapsUrl={mapLink}
+        />
+      ) : null}
 
       {listing.furnishing !== 'unfurnished' && items.length > 0 ? (
         <View style={styles.card}>
@@ -150,18 +156,6 @@ export default function PropertyDetail() {
   );
 }
 
-function LinkButton({ label, url }: { label: string; url: string }) {
-  return (
-    <Pressable
-      style={({ pressed }) => [styles.linkButton, pressed && styles.pressed]}
-      onPress={() => void Linking.openURL(url)}
-      accessibilityRole="link"
-    >
-      <Text style={styles.linkButtonText}>{label}</Text>
-    </Pressable>
-  );
-}
-
 function Detail({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.detailRow}>
@@ -184,19 +178,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginBottom: 6,
   },
-  actions: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  linkButton: {
-    flex: 1,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-    backgroundColor: '#fff',
-  },
-  pressed: { opacity: 0.7 },
-  linkButtonText: { fontSize: 13, fontWeight: '700', color: '#0f172a' },
   sellerName: { fontSize: 16, fontWeight: '800', color: '#0f172a' },
   badge: { fontSize: 12, fontWeight: '700', color: '#475569' },
   badgeVerified: { color: '#065f46' },
