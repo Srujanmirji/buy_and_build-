@@ -95,3 +95,79 @@ export function listingStatusLabel(status: string): string {
 export function isListingPublic(status: string): boolean {
   return status === 'published';
 }
+
+/**
+ * Who posted it, and only what was actually checked: an owner's DigiLocker
+ * pass, our team's agent approval, or the staff-granted designation. The same
+ * words as the website, so a listing does not read differently on a phone.
+ */
+export function sellerBadge(
+  listing: Pick<PublicListing, 'listedBy' | 'postedByApprovedAgent' | 'postedByVerifiedOwner' | 'postedByBnbVerifiedAgent'>,
+): { label: string; isVerified: boolean } | null {
+  switch (listing.listedBy) {
+    case 'owner':
+      return listing.postedByVerifiedOwner === true
+        ? { label: 'Verified Owner · ID checked', isVerified: true }
+        : { label: 'Posted by Owner', isVerified: false };
+    case 'agent':
+    case 'builder': {
+      if (listing.postedByBnbVerifiedAgent === true) return { label: 'Buy N Build Verified Agent', isVerified: true };
+      const who = listing.listedBy === 'agent' ? 'Agent' : 'Builder';
+      return listing.postedByApprovedAgent === true
+        ? { label: `Posted by ${who} · Verified`, isVerified: true }
+        : { label: `Posted by ${who}`, isVerified: false };
+    }
+    default:
+      return null;
+  }
+}
+
+const FURNISHING: Record<NonNullable<PublicListing['furnishing']>, string> = {
+  unfurnished: 'Unfurnished',
+  semi_furnished: 'Semi-furnished',
+  fully_furnished: 'Fully furnished',
+};
+
+export function furnishingLabel(listing: Pick<PublicListing, 'furnishing'>): string | null {
+  return listing.furnishing ? FURNISHING[listing.furnishing] : null;
+}
+
+/** The website's list and order (shared/lib/furnishing-items.ts). */
+const FURNISHING_ITEMS: readonly { key: keyof NonNullable<PublicListing['furnishingItems']>; label: string }[] = [
+  { key: 'fan', label: 'Fan' },
+  { key: 'light', label: 'Light' },
+  { key: 'ac', label: 'AC' },
+  { key: 'bed', label: 'Bed' },
+  { key: 'wardrobe', label: 'Wardrobe' },
+  { key: 'tv', label: 'TV' },
+  { key: 'fridge', label: 'Fridge' },
+  { key: 'washing_machine', label: 'Washing machine' },
+  { key: 'geyser', label: 'Geyser' },
+  { key: 'sofa', label: 'Sofa' },
+  { key: 'dining_table', label: 'Dining table' },
+  { key: 'modular_kitchen', label: 'Modular kitchen' },
+  { key: 'chimney', label: 'Chimney' },
+  { key: 'microwave', label: 'Microwave' },
+  { key: 'water_purifier', label: 'Water purifier' },
+  { key: 'exhaust_fan', label: 'Exhaust fan' },
+  { key: 'curtains', label: 'Curtains' },
+  { key: 'gas_stove', label: 'Gas stove' },
+];
+
+/** What comes with it: "3 × Fan", or just "AC" for one. Nothing the poster left at zero. */
+export function furnishedItems(listing: Pick<PublicListing, 'furnishingItems'>): string[] {
+  return FURNISHING_ITEMS.flatMap(({ key, label }) => {
+    const count = listing.furnishingItems?.[key] ?? 0;
+    if (count <= 0) return [];
+    return [count === 1 ? label : `${count} × ${label}`];
+  });
+}
+
+/**
+ * The poster's pin, opened in Google Maps (the app if installed, else the
+ * browser). The pin is public by the owner's decision; the address is not.
+ */
+export function mapsUrl(listing: Pick<PublicListing, 'latitude' | 'longitude'>): string | null {
+  if (listing.latitude == null || listing.longitude == null) return null;
+  return `https://www.google.com/maps/search/?api=1&query=${listing.latitude},${listing.longitude}`;
+}

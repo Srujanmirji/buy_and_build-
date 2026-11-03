@@ -2,12 +2,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PublicListing } from '@buybuild/contracts/types';
 import {
+  furnishedItems,
+  furnishingLabel,
   isListingPublic,
   listingFacts,
   listingPlace,
   listingPrice,
   listingStatusLabel,
+  mapsUrl,
   propertyTypeLabel,
+  sellerBadge,
 } from './listingDisplay.ts';
 
 const listing = (over: Partial<PublicListing> = {}): PublicListing => ({
@@ -91,4 +95,37 @@ test('only a published listing has a public page to open', () => {
   for (const status of ['draft', 'pending_review', 'rejected', 'paused']) {
     assert.equal(isListingPublic(status), false, status);
   }
+});
+
+test('the seller badge says only what was checked', () => {
+  assert.deepEqual(sellerBadge(listing({ listedBy: 'owner' })), { label: 'Posted by Owner', isVerified: false });
+  assert.deepEqual(
+    sellerBadge(listing({ listedBy: 'owner', postedByVerifiedOwner: true })),
+    { label: 'Verified Owner · ID checked', isVerified: true },
+  );
+  assert.deepEqual(
+    sellerBadge(listing({ listedBy: 'agent', postedByApprovedAgent: true, postedByBnbVerifiedAgent: true })),
+    { label: 'Buy N Build Verified Agent', isVerified: true },
+  );
+  assert.deepEqual(sellerBadge(listing({ listedBy: 'builder', postedByApprovedAgent: true })), {
+    label: 'Posted by Builder · Verified',
+    isVerified: true,
+  });
+  assert.deepEqual(sellerBadge(listing({ listedBy: 'agent' })), { label: 'Posted by Agent', isVerified: false });
+  assert.equal(sellerBadge(listing({ listedBy: undefined })), null);
+});
+
+test('furnishing lists only what comes with it, counted', () => {
+  const furnished = listing({ furnishing: 'semi_furnished', furnishingItems: { fan: 3, ac: 1, tv: 0 } });
+  assert.equal(furnishingLabel(furnished), 'Semi-furnished');
+  assert.deepEqual(furnishedItems(furnished), ['3 × Fan', 'AC']);
+  assert.deepEqual(furnishedItems(listing()), []);
+});
+
+test('a map link needs both coordinates', () => {
+  assert.equal(
+    mapsUrl(listing({ latitude: 15.432228, longitude: 75.0123 })),
+    'https://www.google.com/maps/search/?api=1&query=15.432228,75.0123',
+  );
+  assert.equal(mapsUrl(listing({ latitude: 15.4 })), null);
 });

@@ -14,7 +14,7 @@ import type { PublicListing } from '@buybuild/contracts/types';
 import type { ListingPurpose } from '@/features/estate/estate.client';
 import { listingFacts, listingPlace, listingPrice } from '@/features/estate/listingDisplay';
 import { useListings } from '@/features/estate/useListings';
-import { ASSET_BASE_URL } from '@/lib/config';
+import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 
 const PURPOSES: readonly { id: ListingPurpose; label: string; empty: string }[] = [
@@ -96,7 +96,7 @@ export default function Properties() {
 }
 
 function ListingCard({ listing }: { listing: PublicListing }) {
-  const uri = imageUri(listing.coverImageUrl, ASSET_BASE_URL);
+  const uri = imageUri(listing.coverImageUrl, API_BASE_URL);
   const price = listingPrice(listing);
   const place = listingPlace(listing);
 
@@ -108,8 +108,8 @@ function ListingCard({ listing }: { listing: PublicListing }) {
       // Read as one sentence, not as five unrelated fragments.
       accessibilityLabel={`${listing.title}, ${price}, ${place}`}
     >
-      {/* No photo means no photo box — none of today's listings have one, and
-          eight grey rectangles read as eight broken images. */}
+      {/* Listing photos are served by the API, not the website. No photo means
+          no photo box: a grey rectangle reads as a broken image. */}
       {uri ? <Image source={{ uri }} style={styles.image} resizeMode="cover" /> : null}
 
       <View style={styles.cardBody}>

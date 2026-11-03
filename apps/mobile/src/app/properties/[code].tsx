@@ -1,17 +1,23 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
+  furnishedItems,
+  furnishingLabel,
   listingFacts,
   listingPlace,
   listingPrice,
+  mapsUrl,
   propertyTypeLabel,
+  sellerBadge,
 } from '@/features/estate/listingDisplay';
-import { useListing } from '@/features/estate/useListings';
+import { PhotoStrip } from '@/features/estate/PhotoStrip';
+import { useListing, useMyListings } from '@/features/estate/useListings';
 import { ContactPanel } from '@/features/reveals/ContactPanel';
 import { ApiError } from '@/lib/api';
-import { ASSET_BASE_URL } from '@/lib/config';
+import { API_BASE_URL } from '@/lib/config';
+import { formatMemberSince, formatShortDate } from '@/lib/dates';
 import { imageUri } from '@/lib/images';
-import { formatShortDate } from '@/lib/dates';
+import { useSession } from '@/lib/sessionContext';
 import { formatArea } from '@buybuild/utils/formatters';
 
 /**
@@ -23,6 +29,11 @@ import { formatArea } from '@buybuild/utils/formatters';
 export default function PropertyDetail() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const { data: listing, error, isPending } = useListing(code ?? '');
+  const { user } = useSession();
+  // The public listing never says who posted it, so ask the viewer's own
+  // listings. A failed check leaves contact offered, as it always was.
+  const { data: mine } = useMyListings(user?.id ?? null);
+  const isOwn = mine?.some((own) => own.listingCode === code) ?? false;
 
   if (isPending) {
     return (
@@ -47,14 +58,27 @@ export default function PropertyDetail() {
     );
   }
 
-  const uri = imageUri(listing.coverImageUrl, ASSET_BASE_URL);
   const listedOn = formatShortDate(listing.publishedAt);
+  const photos =
+    listing.photos ?? (listing.coverImageUrl ? [{ id: 'cover', url: listing.coverImageUrl, isCover: true }] : []);
+  const mapLink = mapsUrl(listing);
+  const videoLink = listing.video ? imageUri(listing.video.url, API_BASE_URL) : null;
+  const furnishing = furnishingLabel(listing);
+  const items = furnishedItems(listing);
+  const badge = sellerBadge(listing);
+  const memberSince = formatMemberSince(listing.sellerSince);
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <Stack.Screen options={{ headerShown: true, title: listing.city }} />
 
-      {uri ? <Image source={{ uri }} style={styles.image} resizeMode="cover" /> : null}
+      <PhotoStrip title={listing.title} photos={photos} />
+
+      {!listing.isAvailable ? (
+        <Text style={styles.gone}>
+          {listing.purpose === 'rent' ? 'Already rented out' : 'Already sold'} — the poster marked it unavailable.
+        </Text>
+      ) : null}
 
       <Text style={styles.purpose}>{listing.purpose === 'rent' ? 'For rent' : 'For sale'}</Text>
       <Text style={styles.title}>{listing.title}</Text>
@@ -66,6 +90,13 @@ export default function PropertyDetail() {
       </View>
       <Text style={styles.muted}>{listingFacts(listing).join(' · ')}</Text>
 
+      {mapLink || videoLink ? (
+        <View style={styles.actions}>
+          {videoLink ? <LinkButton label="Watch the video" url={videoLink} /> : null}
+          {mapLink ? <LinkButton label="See on map" url={mapLink} /> : null}
+        </View>
+      ) : null}
+
       <View style={styles.card}>
         <Detail label="Type" value={propertyTypeLabel(listing.propertyType)} />
         {listing.bedrooms ? <Detail label="Bedrooms" value={String(listing.bedrooms)} /> : null}
@@ -73,12 +104,41 @@ export default function PropertyDetail() {
         {listing.builtUpAreaSqft ? (
           <Detail label="Built-up area" value={formatArea(listing.builtUpAreaSqft)} />
         ) : null}
+        {furnishing ? <Detail label="Furnishing" value={furnishing} /> : null}
         {listing.pincode ? <Detail label="Pincode" value={listing.pincode} /> : null}
         {listedOn ? <Detail label="Listed on" value={listedOn} /> : null}
         <Detail label="Listing" value={listing.listingCode} />
       </View>
 
-      <ContactPanel subjectType="listing" subjectCode={listing.listingCode} who="the owner" />
+      {listing.furnishing !== 'unfurnished' && items.length > 0 ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>What comes with it</Text>
+          <Text style={styles.cardBody}>{items.join(' · ')}</Text>
+        </View>
+      ) : null}
+
+      {listing.sellerName || badge ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Posted by</Text>
+          {listing.sellerName ? <Text style={styles.sellerName}>{listing.sellerName}</Text> : null}
+          {badge ? (
+            <Text style={[styles.badge, badge.isVerified && styles.badgeVerified]}>{badge.label}</Text>
+          ) : null}
+          {memberSince ? <Text style={styles.muted}>{memberSince}</Text> : null}
+          <Text style={styles.muted}>Phone number shared only after you reveal contact.</Text>
+        </View>
+      ) : null}
+
+      {isOwn ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Your listing</Text>
+          <Text style={styles.cardBody}>
+            This is how buyers see it. They reveal your number from here; you can’t reveal your own.
+          </Text>
+        </View>
+      ) : (
+        <ContactPanel subjectType="listing" subjectCode={listing.listingCode} who="the owner" />
+      )}
 
       {listing.description ? (
         <View style={styles.card}>
@@ -87,6 +147,18 @@ export default function PropertyDetail() {
         </View>
       ) : null}
     </ScrollView>
+  );
+}
+
+function LinkButton({ label, url }: { label: string; url: string }) {
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.linkButton, pressed && styles.pressed]}
+      onPress={() => void Linking.openURL(url)}
+      accessibilityRole="link"
+    >
+      <Text style={styles.linkButtonText}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -102,7 +174,32 @@ function Detail({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   page: { padding: 20, paddingBottom: 40, gap: 6, backgroundColor: '#f8fafc' },
   centre: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  image: { width: '100%', height: 220, borderRadius: 14, backgroundColor: '#f1f5f9', marginBottom: 10 },
+  gone: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#9a3412',
+    backgroundColor: '#ffedd5',
+    padding: 10,
+    borderRadius: 10,
+    overflow: 'hidden',
+    marginBottom: 6,
+  },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  linkButton: {
+    flex: 1,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    backgroundColor: '#fff',
+  },
+  pressed: { opacity: 0.7 },
+  linkButtonText: { fontSize: 13, fontWeight: '700', color: '#0f172a' },
+  sellerName: { fontSize: 16, fontWeight: '800', color: '#0f172a' },
+  badge: { fontSize: 12, fontWeight: '700', color: '#475569' },
+  badgeVerified: { color: '#065f46' },
   purpose: { fontSize: 11, fontWeight: '700', color: '#64748b', textTransform: 'uppercase' },
   title: { fontSize: 24, fontWeight: '800', color: '#0f172a' },
   place: { fontSize: 13, color: '#475569' },
