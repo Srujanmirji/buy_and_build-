@@ -11,6 +11,7 @@ import { colors } from '@/lib/theme';
  */
 const PATHS = {
   home: 'm3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9',
+  search: 'M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
   pin: 'M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
   arrow: 'M4 12h16m-6-6 6 6-6 6',
   user: 'M20 21a8 8 0 0 0-16 0M17 7a5 5 0 1 1-10 0 5 5 0 0 1 10 0',

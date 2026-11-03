@@ -24,6 +24,8 @@ export const colors = {
   primary: '#004E72',
   primaryPale: '#DCEEF4',
   page: '#F8FAF7',
+  /** The page colour over a photograph, so ink text keeps full contrast on it. */
+  pageWash: 'rgba(248, 250, 247, 0.82)',
   surface: '#FFFFFF',
   /** Photo placeholders and quiet fills. */
   surfaceDim: '#EAF1F3',

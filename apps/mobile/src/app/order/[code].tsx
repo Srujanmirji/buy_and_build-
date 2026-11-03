@@ -98,7 +98,7 @@ export default function OrderDetail() {
         <Text style={styles.muted}>Paying from the app arrives with task 3.5.</Text>
       )}
 
-      <Pressable onPress={() => router.replace('/')} accessibilityRole="button">
+      <Pressable onPress={() => router.replace('/materials')} accessibilityRole="button">
         <Text style={styles.link}>Back to materials</Text>
       </Pressable>
     </ScrollView>

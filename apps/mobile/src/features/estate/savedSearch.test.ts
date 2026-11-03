@@ -12,6 +12,7 @@ import { EMPTY_FILTERS } from './searchFilters.ts';
 const twoBhkInHubballi = {
   ...EMPTY_FILTERS,
   city: 'Hubballi',
+  q: 'near park',
   propertyTypes: ['apartment' as const],
   bedrooms: ['2', '3'],
   budget: '10k-25k',
@@ -24,7 +25,7 @@ const twoBhkInHubballi = {
 test('the website URL uses the website’s own keys', () => {
   assert.equal(
     webSearchUrl('rent', twoBhkInHubballi),
-    '/properties/search?tab=rent&city=Hubballi&budget=10k-25k&type=apartment&bhk=2%2C3' +
+    '/properties/search?tab=rent&city=Hubballi&q=near%20park&budget=10k-25k&type=apartment&bhk=2%2C3' +
       '&furnishing=semi_furnished&owner=1&posted=verified_owner%2Cbnb_agent%2Cagent&sort=PriceLowHigh',
   );
   assert.equal(webSearchUrl('sale', EMPTY_FILTERS), '/properties/search?tab=buy');
@@ -68,7 +69,7 @@ test('junk in a URL is dropped, and a non-search URL is not a search', () => {
 test('the label reads as a sentence about the search', () => {
   assert.equal(
     savedSearchLabel('rent', twoBhkInHubballi),
-    'To rent in Hubballi · Apartment · 2 BHK, 3 BHK · ₹10k – 25k · Semi-furnished · Owners only · Verified sellers',
+    'To rent in Hubballi · “near park” · Apartment · 2 BHK, 3 BHK · ₹10k – 25k · Semi-furnished · Owners only · Verified sellers',
   );
   assert.equal(savedSearchLabel('sale', EMPTY_FILTERS), 'For sale');
 });

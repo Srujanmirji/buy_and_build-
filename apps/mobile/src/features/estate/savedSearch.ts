@@ -39,6 +39,7 @@ export function webSearchUrl(purpose: Purpose, filters: SearchFilters): string {
   const params: [string, string | undefined][] = [
     ['tab', purpose === 'rent' ? 'rent' : 'buy'],
     ['city', filters.city.trim() || undefined],
+    ['q', filters.q.trim() || undefined],
     [
       'budget',
       BUDGETS[purpose].some((band) => band.id === filters.budget) ? filters.budget : undefined,
@@ -77,6 +78,7 @@ export function searchFromWebUrl(url: string): { purpose: Purpose; filters: Sear
     filters: {
       ...EMPTY_FILTERS,
       city: params.city?.trim() ?? '',
+      q: params.q?.trim() ?? '',
       propertyTypes:
         TAB_TYPES[tab ?? ''] ?? (type === 'apartment' || type === 'villa' ? [type] : []),
       bedrooms: [...new Set(list('bhk').filter((count) => BEDROOMS.includes(count)))],
@@ -133,6 +135,7 @@ export function savedSearchLabel(purpose: Purpose, filters: SearchFilters): stri
 
   return [
     `${purpose === 'rent' ? 'To rent' : 'For sale'}${city ? ` in ${city}` : ''}`,
+    filters.q.trim() ? `“${filters.q.trim()}”` : undefined,
     types.length > 2 ? `${types.length} property types` : types.join(', '),
     [...filters.bedrooms]
       .sort()

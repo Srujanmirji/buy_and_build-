@@ -38,7 +38,7 @@ export default function Cart() {
       {!isPending && lines.length === 0 && (
         <View style={styles.empty}>
           <Text style={styles.emptyText}>Your cart is empty.</Text>
-          <Pressable onPress={() => router.replace('/')} accessibilityRole="button">
+          <Pressable onPress={() => router.replace('/materials')} accessibilityRole="button">
             <Text style={styles.link}>Browse materials</Text>
           </Pressable>
         </View>

@@ -9,6 +9,7 @@ test('no filters asks for the purpose alone', () => {
 test('every filter becomes the parameter the API reads', () => {
   const query = searchQuery('rent', {
     city: '  Hubballi ',
+    q: ' villa ',
     propertyTypes: ['apartment', 'villa'],
     bedrooms: ['2', '4'],
     budget: '10k-25k',
@@ -20,7 +21,7 @@ test('every filter becomes the parameter the API reads', () => {
 
   assert.equal(
     query,
-    'purpose=rent&limit=60&city=Hubballi&propertyType=apartment%2Cvilla&bedrooms=2%2C4' +
+    'purpose=rent&limit=60&city=Hubballi&q=villa&propertyType=apartment%2Cvilla&bedrooms=2%2C4' +
       '&minPricePaise=1000000&maxPricePaise=2500000&furnishing=semi_furnished&listedBy=owner' +
       '&postedBy=owner_verified%2Cagent_verified%2Cbnb_verified_agent&sort=price_low_high',
   );
@@ -40,8 +41,14 @@ test('open-ended budgets send one bound', () => {
 test('the badge counts filters, not values, and ignores sort', () => {
   assert.equal(activeFilterCount(EMPTY_FILTERS), 0);
   assert.equal(
-    activeFilterCount({ ...EMPTY_FILTERS, propertyTypes: ['villa', 'plot'], isOwnerOnly: true, sort: 'price_high_low' }),
-    2,
+    activeFilterCount({
+      ...EMPTY_FILTERS,
+      q: 'garden',
+      propertyTypes: ['villa', 'plot'],
+      isOwnerOnly: true,
+      sort: 'price_high_low',
+    }),
+    3,
   );
 });
 

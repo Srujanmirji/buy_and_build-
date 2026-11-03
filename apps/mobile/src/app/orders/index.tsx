@@ -52,7 +52,7 @@ export default function Orders() {
           <View style={styles.state}>
             <Text style={styles.emptyTitle}>No orders yet.</Text>
             <Text style={styles.muted}>Orders you place appear here, newest first.</Text>
-            <Pressable onPress={() => router.push('/')} style={styles.button} accessibilityRole="button">
+            <Pressable onPress={() => router.push('/materials')} style={styles.button} accessibilityRole="button">
               <Text style={styles.buttonText}>Browse materials</Text>
             </Pressable>
           </View>

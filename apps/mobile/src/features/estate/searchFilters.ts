@@ -12,6 +12,8 @@ export type SortOrder = 'recent' | 'price_low_high' | 'price_high_low';
  */
 export interface SearchFilters {
   city: string;
+  /** Free text, matched by the API against the title, locality and description. */
+  q: string;
   propertyTypes: PropertyType[];
   /** '0' is a studio or 1 RK; '4' means four or more, as the API reads it. */
   bedrooms: string[];
@@ -25,6 +27,7 @@ export interface SearchFilters {
 
 export const EMPTY_FILTERS: SearchFilters = {
   city: '',
+  q: '',
   propertyTypes: [],
   bedrooms: [],
   budget: '',
@@ -79,6 +82,7 @@ export function searchParams(purpose: Purpose, filters: SearchFilters): Record<s
   const params: [string, string | number | undefined][] = [
     ['purpose', purpose],
     ['city', city || undefined],
+    ['q', filters.q.trim() || undefined],
     ['propertyType', filters.propertyTypes.join(',') || undefined],
     ['bedrooms', filters.bedrooms.join(',') || undefined],
     ['minPricePaise', budget?.minPaise],
@@ -113,6 +117,7 @@ export function searchQuery(purpose: Purpose, filters: SearchFilters): string {
 export function activeFilterCount(filters: SearchFilters): number {
   return [
     filters.city.trim() !== '',
+    filters.q.trim() !== '',
     filters.propertyTypes.length > 0,
     filters.bedrooms.length > 0,
     filters.budget !== '',
