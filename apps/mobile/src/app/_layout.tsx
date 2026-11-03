@@ -46,7 +46,8 @@ const queryClient = new QueryClient({
 function RouteGuard({ children }: { children: React.ReactNode }) {
   const { user, isRestoring } = useSession();
   const segments = useSegments();
-  const route = segments[0] ?? '';
+  // The first real segment: a group like "(tabs)" names no screen.
+  const route = segments.find((segment) => !segment.startsWith('(')) ?? '';
   const path = usePathname();
   const params = useGlobalSearchParams<{ next?: string | string[] }>();
   const next = typeof params.next === 'string' ? params.next : undefined;

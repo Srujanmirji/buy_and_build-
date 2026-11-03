@@ -7,7 +7,7 @@ import { Icon } from '@/features/ui/Icon';
 import { useSession } from '@/lib/sessionContext';
 import { colors, fonts, radius } from '@/lib/theme';
 
-const LOGO = require('../../assets/home/logo-mark.png');
+const LOGO = require('../../../assets/home/logo-mark.png');
 
 /**
  * The front door, laid out as the website's home: the brand bar, the promise
