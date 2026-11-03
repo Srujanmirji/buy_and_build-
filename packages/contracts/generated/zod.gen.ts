@@ -641,6 +641,23 @@ export const zSetAgentDesignationRequest = z.object({
     })
 });
 
+export const zSavedSearch = z.object({
+    id: z.uuid(),
+    label: z.string(),
+    url: z.string().register(z.globalRegistry, {
+        description: 'Where it opens on the site'
+    }),
+    createdAt: z.iso.datetime()
+});
+
+export const zCreateSavedSearchRequest = z.object({
+    label: z.string().min(1).max(120),
+    url: z.string().max(600),
+    query: z.record(z.string(), z.string()).register(z.globalRegistry, {
+        description: 'The filters exactly as sent to /v1/listings/search.'
+    })
+});
+
 export const zListingVideo = z.object({
     id: z.uuid(),
     url: z.string().register(z.globalRegistry, {
@@ -2112,6 +2129,31 @@ export const zAddListingPhotoPath = z.object({
  * The stored photo.
  */
 export const zAddListingPhotoResponse = zListingPhoto;
+
+/**
+ * Newest first.
+ */
+export const zListSavedSearchesResponse = z.array(zSavedSearch).register(z.globalRegistry, {
+    description: 'Newest first.'
+});
+
+export const zCreateSavedSearchBody = zCreateSavedSearchRequest;
+
+/**
+ * The saved search
+ */
+export const zCreateSavedSearchResponse = zSavedSearch;
+
+export const zDeleteSavedSearchPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Removed
+ */
+export const zDeleteSavedSearchResponse = z.void().register(z.globalRegistry, {
+    description: 'Removed'
+});
 
 export const zRemoveListingVideoPath = z.object({
     listingId: z.uuid()

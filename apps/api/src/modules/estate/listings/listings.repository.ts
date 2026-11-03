@@ -1,5 +1,5 @@
 import type { Executor } from '../../notifications/notifications.repository.js';
-import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { listingMedia, listings, shortlistedListings } from '../estate.schema.js';
@@ -35,6 +35,8 @@ export interface ListingSearch {
   listedBy?: 'owner';
   /** Any of these: an owner's listing not yet checked, or one from an approved agent. */
   postedBy?: Array<'owner_unverified' | 'owner_verified' | 'agent_verified' | 'bnb_verified_agent'>;
+  /** Only listings published after this: what is new since a saved search was last checked. */
+  publishedAfter?: Date;
   /** A listing with room for both kinds of vehicle matches either. */
   parking?: 'two_wheeler' | 'four_wheeler';
   possession?: PossessionStatus;
@@ -412,6 +414,7 @@ export class EstateRepository {
       filters.listedBy === 'owner' ? eq(listings.relationship, 'owner') : undefined,
       filters.verified ? eq(listings.isVerified, true) : undefined,
       postedByMatch(filters.postedBy),
+      filters.publishedAfter ? gt(listings.publishedAt, filters.publishedAfter) : undefined,
       filters.tenant
         ? sql`(cardinality(${listings.preferredTenants}) = 0 or ${filters.tenant} = any(${listings.preferredTenants}))`
         : undefined,

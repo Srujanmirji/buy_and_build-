@@ -581,6 +581,27 @@ export type SetAgentDesignationRequest = {
     reason: string;
 };
 
+export type SavedSearch = {
+    id: string;
+    label: string;
+    /**
+     * Where it opens on the site
+     */
+    url: string;
+    createdAt: string;
+};
+
+export type CreateSavedSearchRequest = {
+    label: string;
+    url: string;
+    /**
+     * The filters exactly as sent to /v1/listings/search.
+     */
+    query: {
+        [key: string]: string;
+    };
+};
+
 export type ListingVideo = {
     id: string;
     /**
@@ -2912,6 +2933,63 @@ export type AddListingPhotoResponses = {
 };
 
 export type AddListingPhotoResponse = AddListingPhotoResponses[keyof AddListingPhotoResponses];
+
+export type ListSavedSearchesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/listings/saved-searches';
+};
+
+export type ListSavedSearchesResponses = {
+    /**
+     * Newest first.
+     */
+    200: Array<SavedSearch>;
+};
+
+export type ListSavedSearchesResponse = ListSavedSearchesResponses[keyof ListSavedSearchesResponses];
+
+export type CreateSavedSearchData = {
+    body: CreateSavedSearchRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/listings/saved-searches';
+};
+
+export type CreateSavedSearchErrors = {
+    /**
+     * Already at the limit of 10.
+     */
+    409: unknown;
+};
+
+export type CreateSavedSearchResponses = {
+    /**
+     * The saved search
+     */
+    201: SavedSearch;
+};
+
+export type CreateSavedSearchResponse = CreateSavedSearchResponses[keyof CreateSavedSearchResponses];
+
+export type DeleteSavedSearchData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/listings/saved-searches/{id}';
+};
+
+export type DeleteSavedSearchResponses = {
+    /**
+     * Removed
+     */
+    204: void;
+};
+
+export type DeleteSavedSearchResponse = DeleteSavedSearchResponses[keyof DeleteSavedSearchResponses];
 
 export type RemoveListingVideoData = {
     body?: never;

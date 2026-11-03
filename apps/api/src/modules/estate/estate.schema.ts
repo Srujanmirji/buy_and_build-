@@ -315,3 +315,33 @@ export const shortlistedListings = estateSchema.table(
     index('shortlisted_listings_by_user_idx').on(table.userId, table.createdAt.desc()),
   ],
 );
+
+/**
+ * A buyer's saved search, kept on the server so it can tell them about new
+ * matches. `apiQuery` is exactly what the web sent to /v1/listings/search, so
+ * the alert job runs the same search; `url` is where it opens on the site.
+ */
+export const savedSearches = estateSchema.table(
+  'saved_searches',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    label: text('label').notNull(),
+    url: text('url').notNull(),
+    apiQuery: jsonb('api_query').$type<Record<string, string>>().notNull(),
+    /** Listings published after this are "new" for the next alert. */
+    newSince: timestamp('new_since', { withTimezone: true }).notNull().defaultNow(),
+    /** When the last alert went out; alerts are at most one a day per search. */
+    lastNotifiedAt: timestamp('last_notified_at', { withTimezone: true }),
+    /** When the alert job last looked, so a search with no matches does not starve the rest. */
+    lastCheckedAt: timestamp('last_checked_at', { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('saved_searches_user_url_idx').on(table.userId, table.url),
+    check('saved_searches_url_check', sql`${table.url} ~ '^/properties/[A-Za-z0-9/_?=&,.%+-]*$'`),
+    index('saved_searches_alert_idx').on(table.lastCheckedAt),
+  ],
+);

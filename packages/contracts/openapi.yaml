@@ -1212,6 +1212,52 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
 
+  /v1/listings/saved-searches:
+    get:
+      operationId: listSavedSearches
+      summary: The signed-in buyer's saved searches
+      tags: [listings]
+      responses:
+        '200':
+          description: Newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SavedSearch'
+    post:
+      operationId: createSavedSearch
+      summary: Save a search, to be told about new matches
+      description: >-
+        Alerts arrive in the app, at most one a day per search, when new homes
+        matching it are published. At most 10 saved searches per account;
+        saving the same address twice keeps one.
+      tags: [listings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSavedSearchRequest'
+      responses:
+        '201':
+          description: The saved search
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedSearch'
+        '409':
+          description: Already at the limit of 10.
+  /v1/listings/saved-searches/{id}:
+    delete:
+      operationId: deleteSavedSearch
+      summary: Stop saving a search
+      tags: [listings]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Removed, or it was not theirs to remove. }
   /v1/listings/{listingId}/video:
     get:
       operationId: getListingVideo
@@ -4754,6 +4800,28 @@ components:
           minLength: 10
           maxLength: 500
           description: Why, in words a colleague could check later.
+
+    SavedSearch:
+      type: object
+      additionalProperties: false
+      required: [id, label, url, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        label: { type: string }
+        url: { type: string, description: Where it opens on the site, a path and query under /properties/. }
+        createdAt: { type: string, format: date-time }
+
+    CreateSavedSearchRequest:
+      type: object
+      additionalProperties: false
+      required: [label, url, query]
+      properties:
+        label: { type: string, minLength: 1, maxLength: 120 }
+        url: { type: string, maxLength: 600 }
+        query:
+          type: object
+          description: The filters exactly as sent to /v1/listings/search.
+          additionalProperties: { type: string }
 
     ListingVideo:
       type: object

@@ -69,6 +69,7 @@ export default [
         route('listings', 'features/account/routes/AccountListingsPage.tsx'),
         route('leads', 'features/account/routes/AccountLeadsPage.tsx'),
         route('saved', 'features/account/routes/AccountSavedPage.tsx'),
+        route('searches', 'features/account/routes/AccountSearchesPage.tsx'),
         route('contacts', 'features/account/routes/AccountContactsPage.tsx'),
         route('orders', 'features/account/routes/AccountOrdersPage.tsx'),
         route('profile', 'features/account/routes/AccountProfilePage.tsx'),
