@@ -17,6 +17,7 @@ import { useProfile, useUpdateProfile } from '@/features/account/useProfile';
 import { formatPhone } from '@/features/reveals/contactState';
 import { useContactReveals, useReceivedReveals } from '@/features/reveals/useReveals';
 import { useSession } from '@/lib/sessionContext';
+import { SavedSearchList } from '@/features/estate/SavedSearchList';
 
 /**
  * The account: who you are, the numbers you have revealed, and signing out.
@@ -54,6 +55,8 @@ export default function Account() {
       <WhoAsked />
 
       <RevealedNumbers />
+
+      <SavedSearchList />
 
       <Pressable
         style={styles.signOut}

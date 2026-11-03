@@ -11,7 +11,7 @@ test('every filter becomes the parameter the API reads', () => {
     city: '  Hubballi ',
     propertyTypes: ['apartment', 'villa'],
     bedrooms: ['2', '4'],
-    budget: '10k-20k',
+    budget: '10k-25k',
     furnishing: ['semi_furnished'],
     isOwnerOnly: true,
     isVerifiedOnly: true,
@@ -21,19 +21,19 @@ test('every filter becomes the parameter the API reads', () => {
   assert.equal(
     query,
     'purpose=rent&limit=60&city=Hubballi&propertyType=apartment%2Cvilla&bedrooms=2%2C4' +
-      '&minPricePaise=1000000&maxPricePaise=2000000&furnishing=semi_furnished&listedBy=owner' +
+      '&minPricePaise=1000000&maxPricePaise=2500000&furnishing=semi_furnished&listedBy=owner' +
       '&postedBy=owner_verified%2Cagent_verified%2Cbnb_verified_agent&sort=price_low_high',
   );
 });
 
 test('a budget from the other purpose is ignored, not misapplied', () => {
-  assert.equal(searchQuery('sale', { ...EMPTY_FILTERS, budget: '10k-20k' }), 'purpose=sale&limit=60');
+  assert.equal(searchQuery('sale', { ...EMPTY_FILTERS, budget: '10k-25k' }), 'purpose=sale&limit=60');
 });
 
 test('open-ended budgets send one bound', () => {
   assert.equal(
-    searchQuery('sale', { ...EMPTY_FILTERS, budget: 'over-2cr' }),
-    'purpose=sale&limit=60&minPricePaise=2000000000',
+    searchQuery('sale', { ...EMPTY_FILTERS, budget: '2.5cr-plus' }),
+    'purpose=sale&limit=60&minPricePaise=2500000000',
   );
 });
 

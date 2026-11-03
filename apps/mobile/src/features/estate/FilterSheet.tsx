@@ -1,8 +1,23 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import type { ListingPurpose } from './estate.client';
 import { PROPERTY_TYPES } from './listingDisplay';
-import { BUDGETS, EMPTY_FILTERS, toggled, type SearchFilters, type SortOrder } from './searchFilters';
+import {
+  BUDGETS,
+  EMPTY_FILTERS,
+  toggled,
+  type SearchFilters,
+  type SortOrder,
+} from './searchFilters';
 
 const BEDROOMS = [
   { id: '0', label: '1 RK' },
@@ -53,7 +68,11 @@ export function FilterSheet({
           <Text style={styles.heading} accessibilityRole="header">
             Filters
           </Text>
-          <Pressable onPress={() => setDraft(EMPTY_FILTERS)} style={styles.barButton} accessibilityRole="button">
+          <Pressable
+            onPress={() => setDraft(EMPTY_FILTERS)}
+            style={styles.barButton}
+            accessibilityRole="button"
+          >
             <Text style={styles.barText}>Clear all</Text>
           </Pressable>
         </View>
@@ -112,7 +131,12 @@ export function FilterSheet({
             onChange={(value) => set('isVerifiedOnly', value)}
           />
 
-          <Chips label="Sort by" options={SORTS} isOn={(id) => draft.sort === id} onToggle={(id) => set('sort', id)} />
+          <Chips
+            label="Sort by"
+            options={SORTS}
+            isOn={(id) => draft.sort === id}
+            onToggle={(id) => set('sort', id)}
+          />
         </ScrollView>
 
         <Pressable

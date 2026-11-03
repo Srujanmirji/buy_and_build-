@@ -46,32 +46,38 @@ interface Budget {
   maxPaise?: number;
 }
 
-/** Budgets differ by purpose: a sale price and a monthly rent are not one scale. */
+/**
+ * Budgets differ by purpose: a sale price and a monthly rent are not one scale.
+ * The ids and amounts are the website's (budget-bands.ts), so a saved search's
+ * budget means the same range on both.
+ */
 export const BUDGETS: Record<Purpose, readonly Budget[]> = {
   sale: [
     { id: 'under-50l', label: 'Under ₹50 L', maxPaise: 50 * LAKH },
     { id: '50l-1cr', label: '₹50 L – 1 Cr', minPaise: 50 * LAKH, maxPaise: CRORE },
-    { id: '1cr-2cr', label: '₹1 – 2 Cr', minPaise: CRORE, maxPaise: 2 * CRORE },
-    { id: 'over-2cr', label: 'Over ₹2 Cr', minPaise: 2 * CRORE },
+    { id: '1cr-2.5cr', label: '₹1 – 2.5 Cr', minPaise: CRORE, maxPaise: 2.5 * CRORE },
+    { id: '2.5cr-plus', label: 'Over ₹2.5 Cr', minPaise: 2.5 * CRORE },
   ],
   rent: [
     { id: 'under-10k', label: 'Under ₹10k', maxPaise: 10 * THOUSAND },
-    { id: '10k-20k', label: '₹10k – 20k', minPaise: 10 * THOUSAND, maxPaise: 20 * THOUSAND },
-    { id: '20k-40k', label: '₹20k – 40k', minPaise: 20 * THOUSAND, maxPaise: 40 * THOUSAND },
-    { id: 'over-40k', label: 'Over ₹40k', minPaise: 40 * THOUSAND },
+    { id: '10k-25k', label: '₹10k – 25k', minPaise: 10 * THOUSAND, maxPaise: 25 * THOUSAND },
+    { id: '25k-50k', label: '₹25k – 50k', minPaise: 25 * THOUSAND, maxPaise: 50 * THOUSAND },
+    { id: '50k-plus', label: 'Over ₹50k', minPaise: 50 * THOUSAND },
   ],
 };
 
 /** Every verified kind of poster: a DigiLocker owner, an approved or designated agent. */
 const VERIFIED_POSTERS = ['owner_verified', 'agent_verified', 'bnb_verified_agent'];
 
-/** The search's query string. 60 is the API's ceiling; see searchListings. */
-export function searchQuery(purpose: Purpose, filters: SearchFilters): string {
+/**
+ * What these filters ask /v1/listings/search, as its parameters. Without paging
+ * or order, this is also what a saved search stores and its alert runs.
+ */
+export function searchParams(purpose: Purpose, filters: SearchFilters): Record<string, string> {
   const budget = BUDGETS[purpose].find((option) => option.id === filters.budget);
   const city = filters.city.trim();
   const params: [string, string | number | undefined][] = [
     ['purpose', purpose],
-    ['limit', 60],
     ['city', city || undefined],
     ['propertyType', filters.propertyTypes.join(',') || undefined],
     ['bedrooms', filters.bedrooms.join(',') || undefined],
@@ -80,11 +86,25 @@ export function searchQuery(purpose: Purpose, filters: SearchFilters): string {
     ['furnishing', filters.furnishing.join(',') || undefined],
     ['listedBy', filters.isOwnerOnly ? 'owner' : undefined],
     ['postedBy', filters.isVerifiedOnly ? VERIFIED_POSTERS.join(',') : undefined],
-    ['sort', filters.sort === 'recent' ? undefined : filters.sort],
   ];
 
-  return params
-    .filter((pair): pair is [string, string | number] => pair[1] !== undefined)
+  return Object.fromEntries(
+    params
+      .filter((pair): pair is [string, string | number] => pair[1] !== undefined)
+      .map(([key, value]) => [key, String(value)]),
+  );
+}
+
+/** The search's query string. 60 is the API's ceiling; see searchListings. */
+export function searchQuery(purpose: Purpose, filters: SearchFilters): string {
+  const { purpose: _purpose, ...rest } = searchParams(purpose, filters);
+  const ordered = {
+    purpose,
+    limit: '60',
+    ...rest,
+    ...(filters.sort === 'recent' ? {} : { sort: filters.sort }),
+  };
+  return Object.entries(ordered)
     .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
     .join('&');
 }

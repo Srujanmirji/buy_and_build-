@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Stack, router } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import {
   ActivityIndicator,
   FlatList,
@@ -13,7 +13,13 @@ import {
 import type { PublicListing } from '@buybuild/contracts/types';
 import type { ListingPurpose } from '@/features/estate/estate.client';
 import { FilterSheet } from '@/features/estate/FilterSheet';
-import { EMPTY_FILTERS, activeFilterCount, type SearchFilters } from '@/features/estate/searchFilters';
+import { SaveSearchButton } from '@/features/estate/SaveSearchButton';
+import { searchFromParam } from '@/features/estate/savedSearch';
+import {
+  EMPTY_FILTERS,
+  activeFilterCount,
+  type SearchFilters,
+} from '@/features/estate/searchFilters';
 import { listingFacts, listingPlace, listingPrice } from '@/features/estate/listingDisplay';
 import { useListings } from '@/features/estate/useListings';
 import { API_BASE_URL } from '@/lib/config';
@@ -34,9 +40,24 @@ const PURPOSES: readonly { id: ListingPurpose; label: string; empty: string }[] 
  * prices are not comparable — ₹6 Cr beside ₹25,000/month sorts as nonsense.
  */
 export default function Properties() {
-  const [purpose, setPurpose] = useState<ListingPurpose>('sale');
-  const [filters, setFilters] = useState<SearchFilters>(EMPTY_FILTERS);
+  // A saved search opens here as its website URL. A link can land on this
+  // screen while it is already open, so a new one is read whenever it changes,
+  // during render rather than in an effect that would first show the old list.
+  const { search } = useLocalSearchParams<{ search?: string }>();
+  const opened = searchFromParam(search);
+  const [openedFrom, setOpenedFrom] = useState(search);
+  const [purpose, setPurpose] = useState<ListingPurpose>(opened?.purpose ?? 'sale');
+  const [filters, setFilters] = useState<SearchFilters>(opened?.filters ?? EMPTY_FILTERS);
   const [isFiltering, setIsFiltering] = useState(false);
+  const [saveNote, setSaveNote] = useState('');
+  if (search !== openedFrom) {
+    setOpenedFrom(search);
+    if (opened) {
+      setPurpose(opened.purpose);
+      setFilters(opened.filters);
+      setSaveNote('');
+    }
+  }
   const { data, error, isPending, refetch, isRefetching } = useListings(purpose, filters);
   const filterCount = activeFilterCount(filters);
   const emptyText = PURPOSES.find((option) => option.id === purpose)?.empty;
@@ -45,6 +66,7 @@ export default function Properties() {
   const choosePurpose = (next: ListingPurpose) => {
     setPurpose(next);
     setFilters((current) => ({ ...current, budget: '' }));
+    setSaveNote('');
   };
 
   return (
@@ -78,19 +100,29 @@ export default function Properties() {
 
           <View style={styles.toolbar}>
             <Text style={styles.muted}>
-              {data && data.total > 0 ? `${data.total} ${data.total === 1 ? 'property' : 'properties'}` : ''}
+              {data && data.total > 0
+                ? `${data.total} ${data.total === 1 ? 'property' : 'properties'}`
+                : ''}
             </Text>
-            <Pressable
-              onPress={() => setIsFiltering(true)}
-              style={[styles.filterButton, filterCount > 0 && styles.filterButtonOn]}
-              accessibilityRole="button"
-              accessibilityLabel={filterCount > 0 ? `Filters, ${filterCount} on` : 'Filters'}
-            >
-              <Text style={[styles.filterText, filterCount > 0 && styles.filterTextOn]}>
-                {filterCount > 0 ? `Filters (${filterCount})` : 'Filters'}
-              </Text>
-            </Pressable>
+            <View style={styles.toolbarButtons}>
+              <SaveSearchButton purpose={purpose} filters={filters} onNote={setSaveNote} />
+              <Pressable
+                onPress={() => setIsFiltering(true)}
+                style={[styles.filterButton, filterCount > 0 && styles.filterButtonOn]}
+                accessibilityRole="button"
+                accessibilityLabel={filterCount > 0 ? `Filters, ${filterCount} on` : 'Filters'}
+              >
+                <Text style={[styles.filterText, filterCount > 0 && styles.filterTextOn]}>
+                  {filterCount > 0 ? `Filters (${filterCount})` : 'Filters'}
+                </Text>
+              </Pressable>
+            </View>
           </View>
+          {saveNote ? (
+            <Text style={styles.note} accessibilityLiveRegion="polite">
+              {saveNote}
+            </Text>
+          ) : null}
 
           {isFiltering ? (
             <FilterSheet
@@ -99,6 +131,7 @@ export default function Properties() {
               onClose={() => setIsFiltering(false)}
               onApply={(next) => {
                 setFilters(next);
+                setSaveNote('');
                 setIsFiltering(false);
               }}
             />
@@ -112,24 +145,30 @@ export default function Properties() {
           // A server nobody reached is not the same answer as an empty list.
           <View style={styles.state}>
             <Text style={styles.errorText}>{error.message}</Text>
-            <Pressable onPress={() => void refetch()} style={styles.retry} accessibilityRole="button">
+            <Pressable
+              onPress={() => void refetch()}
+              style={styles.retry}
+              accessibilityRole="button"
+            >
               <Text style={styles.retryText}>Try again</Text>
             </Pressable>
           </View>
+        ) : filterCount > 0 ? (
+          <View style={styles.state}>
+            <Text style={styles.emptyTitle}>No properties match these filters.</Text>
+            <Pressable
+              onPress={() => setFilters(EMPTY_FILTERS)}
+              style={styles.retry}
+              accessibilityRole="button"
+            >
+              <Text style={styles.retryText}>Clear filters</Text>
+            </Pressable>
+          </View>
         ) : (
-          filterCount > 0 ? (
-            <View style={styles.state}>
-              <Text style={styles.emptyTitle}>No properties match these filters.</Text>
-              <Pressable onPress={() => setFilters(EMPTY_FILTERS)} style={styles.retry} accessibilityRole="button">
-                <Text style={styles.retryText}>Clear filters</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <View style={styles.state}>
-              <Text style={styles.emptyTitle}>{emptyText}</Text>
-              <Text style={styles.muted}>New listings appear here as soon as they are posted.</Text>
-            </View>
-          )
+          <View style={styles.state}>
+            <Text style={styles.emptyTitle}>{emptyText}</Text>
+            <Text style={styles.muted}>New listings appear here as soon as they are posted.</Text>
+          </View>
         )
       }
       renderItem={({ item }) => <ListingCard listing={item} />}
@@ -189,6 +228,8 @@ const styles = StyleSheet.create({
   segmentText: { fontSize: 14, fontWeight: '700', color: '#64748b' },
   segmentTextOn: { color: '#0f172a' },
   toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  toolbarButtons: { flexDirection: 'row', gap: 8 },
+  note: { fontSize: 12, color: '#334155' },
   filterButton: {
     minHeight: 44,
     paddingHorizontal: 16,
