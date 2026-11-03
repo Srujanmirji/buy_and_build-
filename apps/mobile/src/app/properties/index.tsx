@@ -12,6 +12,8 @@ import {
 } from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
 import type { ListingPurpose } from '@/features/estate/estate.client';
+import { FilterSheet } from '@/features/estate/FilterSheet';
+import { EMPTY_FILTERS, activeFilterCount, type SearchFilters } from '@/features/estate/searchFilters';
 import { listingFacts, listingPlace, listingPrice } from '@/features/estate/listingDisplay';
 import { useListings } from '@/features/estate/useListings';
 import { API_BASE_URL } from '@/lib/config';
@@ -33,8 +35,17 @@ const PURPOSES: readonly { id: ListingPurpose; label: string; empty: string }[] 
  */
 export default function Properties() {
   const [purpose, setPurpose] = useState<ListingPurpose>('sale');
-  const { data, error, isPending, refetch, isRefetching } = useListings(purpose);
+  const [filters, setFilters] = useState<SearchFilters>(EMPTY_FILTERS);
+  const [isFiltering, setIsFiltering] = useState(false);
+  const { data, error, isPending, refetch, isRefetching } = useListings(purpose, filters);
+  const filterCount = activeFilterCount(filters);
   const emptyText = PURPOSES.find((option) => option.id === purpose)?.empty;
+
+  // A sale budget means nothing for rent, so switching drops it.
+  const choosePurpose = (next: ListingPurpose) => {
+    setPurpose(next);
+    setFilters((current) => ({ ...current, budget: '' }));
+  };
 
   return (
     <FlatList
@@ -52,7 +63,7 @@ export default function Properties() {
               return (
                 <Pressable
                   key={option.id}
-                  onPress={() => setPurpose(option.id)}
+                  onPress={() => choosePurpose(option.id)}
                   style={[styles.segmentButton, isSelected && styles.segmentButtonOn]}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: isSelected }}
@@ -65,10 +76,32 @@ export default function Properties() {
             })}
           </View>
 
-          {data && data.total > 0 ? (
+          <View style={styles.toolbar}>
             <Text style={styles.muted}>
-              {data.total} {data.total === 1 ? 'property' : 'properties'}
+              {data && data.total > 0 ? `${data.total} ${data.total === 1 ? 'property' : 'properties'}` : ''}
             </Text>
+            <Pressable
+              onPress={() => setIsFiltering(true)}
+              style={[styles.filterButton, filterCount > 0 && styles.filterButtonOn]}
+              accessibilityRole="button"
+              accessibilityLabel={filterCount > 0 ? `Filters, ${filterCount} on` : 'Filters'}
+            >
+              <Text style={[styles.filterText, filterCount > 0 && styles.filterTextOn]}>
+                {filterCount > 0 ? `Filters (${filterCount})` : 'Filters'}
+              </Text>
+            </Pressable>
+          </View>
+
+          {isFiltering ? (
+            <FilterSheet
+              purpose={purpose}
+              filters={filters}
+              onClose={() => setIsFiltering(false)}
+              onApply={(next) => {
+                setFilters(next);
+                setIsFiltering(false);
+              }}
+            />
           ) : null}
         </View>
       }
@@ -84,10 +117,19 @@ export default function Properties() {
             </Pressable>
           </View>
         ) : (
-          <View style={styles.state}>
-            <Text style={styles.emptyTitle}>{emptyText}</Text>
-            <Text style={styles.muted}>New listings appear here as soon as they are posted.</Text>
-          </View>
+          filterCount > 0 ? (
+            <View style={styles.state}>
+              <Text style={styles.emptyTitle}>No properties match these filters.</Text>
+              <Pressable onPress={() => setFilters(EMPTY_FILTERS)} style={styles.retry} accessibilityRole="button">
+                <Text style={styles.retryText}>Clear filters</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <View style={styles.state}>
+              <Text style={styles.emptyTitle}>{emptyText}</Text>
+              <Text style={styles.muted}>New listings appear here as soon as they are posted.</Text>
+            </View>
+          )
         )
       }
       renderItem={({ item }) => <ListingCard listing={item} />}
@@ -146,6 +188,19 @@ const styles = StyleSheet.create({
   segmentButtonOn: { backgroundColor: '#fff' },
   segmentText: { fontSize: 14, fontWeight: '700', color: '#64748b' },
   segmentTextOn: { color: '#0f172a' },
+  toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  filterButton: {
+    minHeight: 44,
+    paddingHorizontal: 16,
+    justifyContent: 'center',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    backgroundColor: '#fff',
+  },
+  filterButtonOn: { backgroundColor: '#0f172a', borderColor: '#0f172a' },
+  filterText: { fontSize: 13, fontWeight: '700', color: '#0f172a' },
+  filterTextOn: { color: '#fff' },
   card: {
     backgroundColor: '#fff',
     borderColor: '#e2e8f0',

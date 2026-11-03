@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { EMPTY_FILTERS, activeFilterCount, searchQuery, toggled } from './searchFilters.ts';
+
+test('no filters asks for the purpose alone', () => {
+  assert.equal(searchQuery('sale', EMPTY_FILTERS), 'purpose=sale&limit=60');
+});
+
+test('every filter becomes the parameter the API reads', () => {
+  const query = searchQuery('rent', {
+    city: '  Hubballi ',
+    propertyTypes: ['apartment', 'villa'],
+    bedrooms: ['2', '4'],
+    budget: '10k-20k',
+    furnishing: ['semi_furnished'],
+    isOwnerOnly: true,
+    isVerifiedOnly: true,
+    sort: 'price_low_high',
+  });
+
+  assert.equal(
+    query,
+    'purpose=rent&limit=60&city=Hubballi&propertyType=apartment%2Cvilla&bedrooms=2%2C4' +
+      '&minPricePaise=1000000&maxPricePaise=2000000&furnishing=semi_furnished&listedBy=owner' +
+      '&postedBy=owner_verified%2Cagent_verified%2Cbnb_verified_agent&sort=price_low_high',
+  );
+});
+
+test('a budget from the other purpose is ignored, not misapplied', () => {
+  assert.equal(searchQuery('sale', { ...EMPTY_FILTERS, budget: '10k-20k' }), 'purpose=sale&limit=60');
+});
+
+test('open-ended budgets send one bound', () => {
+  assert.equal(
+    searchQuery('sale', { ...EMPTY_FILTERS, budget: 'over-2cr' }),
+    'purpose=sale&limit=60&minPricePaise=2000000000',
+  );
+});
+
+test('the badge counts filters, not values, and ignores sort', () => {
+  assert.equal(activeFilterCount(EMPTY_FILTERS), 0);
+  assert.equal(
+    activeFilterCount({ ...EMPTY_FILTERS, propertyTypes: ['villa', 'plot'], isOwnerOnly: true, sort: 'price_high_low' }),
+    2,
+  );
+});
+
+test('toggling adds or removes without touching the original', () => {
+  const start = ['1'];
+  assert.deepEqual(toggled(start, '2'), ['1', '2']);
+  assert.deepEqual(toggled(start, '1'), []);
+  assert.deepEqual(start, ['1']);
+});

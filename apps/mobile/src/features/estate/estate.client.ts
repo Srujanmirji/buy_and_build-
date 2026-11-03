@@ -6,6 +6,7 @@ import type {
   SubmitListingRequest,
 } from '@buybuild/contracts/types';
 import { apiRequest, parsedWith } from '@/lib/api';
+import { searchQuery, type SearchFilters } from './searchFilters';
 
 /**
  * Posts a property listing.
@@ -37,9 +38,9 @@ export type ListingPurpose = PublicListing['purpose'];
  * would silently not appear. Fine at eight. Add an offset to the endpoint
  * before the client lists more than about fifty.
  */
-export function searchListings(purpose: ListingPurpose): Promise<ListingSearchResult> {
+export function searchListings(purpose: ListingPurpose, filters: SearchFilters): Promise<ListingSearchResult> {
   return apiRequest(
-    `/v1/listings/search?purpose=${purpose}&limit=60`,
+    `/v1/listings/search?${searchQuery(purpose, filters)}`,
     parsedWith(zListingSearchResult),
     { anonymous: true, fallbackError: 'Could not load properties.' },
   );
