@@ -132,8 +132,10 @@ export function furnishingLabel(listing: Pick<PublicListing, 'furnishing'>): str
   return listing.furnishing ? FURNISHING[listing.furnishing] : null;
 }
 
+type FurnishingItems = NonNullable<PublicListing['furnishingItems']>;
+
 /** The website's list and order (shared/lib/furnishing-items.ts). */
-const FURNISHING_ITEMS: readonly { key: keyof NonNullable<PublicListing['furnishingItems']>; label: string }[] = [
+export const FURNISHING_ITEMS: readonly { key: keyof NonNullable<PublicListing['furnishingItems']>; label: string }[] = [
   { key: 'fan', label: 'Fan' },
   { key: 'light', label: 'Light' },
   { key: 'ac', label: 'AC' },
@@ -153,6 +155,18 @@ const FURNISHING_ITEMS: readonly { key: keyof NonNullable<PublicListing['furnish
   { key: 'curtains', label: 'Curtains' },
   { key: 'gas_stove', label: 'Gas stove' },
 ];
+
+/** The most of any one item a listing can claim; the API refuses more. */
+export const FURNISHING_ITEM_MAX = 20;
+
+/**
+ * The items with one count changed, as a new object: capped at the API's
+ * limit, and an item at zero left out entirely rather than sent as 0.
+ */
+export function withItemCount(items: FurnishingItems, key: keyof FurnishingItems, count: number): FurnishingItems {
+  const next: FurnishingItems = { ...items, [key]: Math.min(Math.max(count, 0), FURNISHING_ITEM_MAX) };
+  return Object.fromEntries(Object.entries(next).filter(([, n]) => (n ?? 0) > 0));
+}
 
 /** What comes with it: "3 × Fan", or just "AC" for one. Nothing the poster left at zero. */
 export function furnishedItems(listing: Pick<PublicListing, 'furnishingItems'>): string[] {

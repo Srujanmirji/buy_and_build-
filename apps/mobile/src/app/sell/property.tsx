@@ -9,8 +9,9 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import type { SubmitListingRequest } from '@buybuild/contracts/types';
+import type { FurnishingItems, SubmitListingRequest } from '@buybuild/contracts/types';
 import { submitListing } from '@/features/estate/estate.client';
+import { FurnishingItemsPicker } from '@/features/estate/FurnishingItemsPicker';
 import { PROPERTY_TYPES } from '@/features/estate/listingDisplay';
 import { ChoiceGroup } from '@/features/forms/ChoiceGroup';
 import type { Choice } from '@/features/forms/ChoiceGroup';
@@ -19,6 +20,7 @@ import { parseRupeesToPaise } from '@buybuild/utils/formatters';
 type Relationship = SubmitListingRequest['relationship'];
 type Purpose = SubmitListingRequest['purpose'];
 type PropertyType = SubmitListingRequest['propertyType'];
+type Furnishing = NonNullable<SubmitListingRequest['furnishing']>;
 
 /**
  * Who is entitled to sell this, in their own words.
@@ -33,6 +35,15 @@ const RELATIONSHIPS: readonly Choice<Relationship>[] = [
   { id: 'exclusive_agent', label: 'I have an exclusive mandate' },
   { id: 'developer_rep', label: 'I represent the developer' },
 ];
+
+const FURNISHINGS: readonly Choice<Furnishing>[] = [
+  { id: 'unfurnished', label: 'Unfurnished' },
+  { id: 'semi_furnished', label: 'Semi-furnished', hint: 'Some fittings, like fans, lights or wardrobes' },
+  { id: 'fully_furnished', label: 'Fully furnished', hint: 'Ready to live in, with furniture and appliances' },
+];
+
+/** Furnishing means something for a home; for a plot or a warehouse it does not. */
+const FURNISHABLE: readonly PropertyType[] = ['apartment', 'villa'];
 
 const PURPOSES: readonly Choice<Purpose>[] = [
   { id: 'sale', label: 'For sale' },
@@ -53,6 +64,8 @@ export default function PostProperty() {
   const [relationship, setRelationship] = useState<Relationship | ''>('');
   const [purpose, setPurpose] = useState<Purpose>('sale');
   const [propertyType, setPropertyType] = useState<PropertyType>('apartment');
+  const [furnishing, setFurnishing] = useState<Furnishing | ''>('');
+  const [furnishingItems, setFurnishingItems] = useState<FurnishingItems>({});
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [locality, setLocality] = useState('');
@@ -65,6 +78,9 @@ export default function PostProperty() {
   const [isPosting, setIsPosting] = useState(false);
 
   const isRent = purpose === 'rent';
+  const isFurnishable = FURNISHABLE.includes(propertyType);
+  // Items only for a furnished home: an unfurnished one with a fridge is a contradiction.
+  const hasItems = isFurnishable && furnishing !== '' && furnishing !== 'unfurnished';
 
   const submit = async () => {
     if (relationship === '') return setError('Say how you are entitled to list this property.');
@@ -99,6 +115,9 @@ export default function PostProperty() {
         city: city.trim(),
         state: state.trim(),
         ...(pincode === '' ? {} : { pincode }),
+        // Left off when not said, or when the type has no furnishing to speak of.
+        ...(isFurnishable && furnishing !== '' ? { furnishing } : {}),
+        ...(hasItems && Object.keys(furnishingItems).length > 0 ? { furnishingItems } : {}),
         ...(isRent ? { monthlyRentPaise: paise } : { salePricePaise: paise }),
         ...(referralCode.trim() === '' ? {} : { referralCode: referralCode.trim().toUpperCase() }),
       });
@@ -144,6 +163,19 @@ export default function PostProperty() {
         onChange={setPropertyType}
         disabled={isPosting}
       />
+
+      {isFurnishable ? (
+        <ChoiceGroup
+          label="Furnishing (optional)"
+          choices={FURNISHINGS}
+          value={furnishing}
+          onChange={setFurnishing}
+          disabled={isPosting}
+        />
+      ) : null}
+      {hasItems ? (
+        <FurnishingItemsPicker items={furnishingItems} onChange={setFurnishingItems} disabled={isPosting} />
+      ) : null}
 
       <Field label="Title" value={title} onChange={setTitle} placeholder="3 BHK in Vidyanagar" editable={!isPosting} />
       <Field

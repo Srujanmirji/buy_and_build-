@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PublicListing } from '@buybuild/contracts/types';
 import {
+  FURNISHING_ITEM_MAX,
   furnishedItems,
   furnishingLabel,
   isListingPublic,
@@ -12,6 +13,7 @@ import {
   mapsUrl,
   propertyTypeLabel,
   sellerBadge,
+  withItemCount,
 } from './listingDisplay.ts';
 
 const listing = (over: Partial<PublicListing> = {}): PublicListing => ({
@@ -128,4 +130,12 @@ test('a map link needs both coordinates', () => {
     'https://www.google.com/maps/search/?api=1&query=15.432228,75.0123',
   );
   assert.equal(mapsUrl(listing({ latitude: 15.4 })), null);
+});
+
+test('counting items never mutates, caps at the limit, and drops zeros', () => {
+  const start = { fan: 2 };
+  assert.deepEqual(withItemCount(start, 'ac', 1), { fan: 2, ac: 1 });
+  assert.deepEqual(withItemCount(start, 'fan', 0), {});
+  assert.deepEqual(withItemCount(start, 'fan', 99), { fan: FURNISHING_ITEM_MAX });
+  assert.deepEqual(start, { fan: 2 });
 });
