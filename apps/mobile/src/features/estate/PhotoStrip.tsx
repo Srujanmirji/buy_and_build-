@@ -3,6 +3,7 @@ import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from '
 import type { ListingPhoto } from '@buybuild/contracts/types';
 import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
+import { colors, fonts, radius } from '@/lib/theme';
 
 const PAGE_PADDING = 20;
 const PHOTO_HEIGHT = 240;
@@ -52,19 +53,19 @@ export function PhotoStrip({ title, photos }: { title: string; photos: readonly 
 }
 
 const styles = StyleSheet.create({
-  strip: { borderRadius: 14, overflow: 'hidden', marginBottom: 10 },
-  photo: { height: PHOTO_HEIGHT, backgroundColor: '#f1f5f9' },
+  strip: { borderRadius: radius.card, overflow: 'hidden', marginBottom: 10 },
+  photo: { height: PHOTO_HEIGHT, backgroundColor: colors.surfaceDim },
   count: {
     position: 'absolute',
     right: 10,
     bottom: 10,
-    color: '#fff',
+    color: colors.white,
     fontSize: 12,
-    fontWeight: '700',
-    backgroundColor: 'rgba(15, 23, 42, 0.7)',
+    fontFamily: fonts.bold,
+    backgroundColor: colors.scrim,
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 6,
+    borderRadius: radius.control,
     overflow: 'hidden',
   },
 });

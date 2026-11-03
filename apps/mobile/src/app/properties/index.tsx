@@ -1,16 +1,14 @@
 import { useState } from 'react';
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   Pressable,
   RefreshControl,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import type { PublicListing } from '@buybuild/contracts/types';
 import type { ListingPurpose } from '@/features/estate/estate.client';
 import { FilterSheet } from '@/features/estate/FilterSheet';
 import { SaveSearchButton } from '@/features/estate/SaveSearchButton';
@@ -20,10 +18,10 @@ import {
   activeFilterCount,
   type SearchFilters,
 } from '@/features/estate/searchFilters';
-import { listingFacts, listingPlace, listingPrice } from '@/features/estate/listingDisplay';
+import { PropertyListCard } from '@/features/estate/PropertyListCard';
+import { Icon } from '@/features/ui/Icon';
 import { useListings } from '@/features/estate/useListings';
-import { API_BASE_URL } from '@/lib/config';
-import { imageUri } from '@/lib/images';
+import { colors, fonts, radius } from '@/lib/theme';
 
 const PURPOSES: readonly { id: ListingPurpose; label: string; empty: string }[] = [
   { id: 'sale', label: 'Buy', empty: 'Nothing for sale here yet.' },
@@ -112,6 +110,7 @@ export default function Properties() {
                 accessibilityRole="button"
                 accessibilityLabel={filterCount > 0 ? `Filters, ${filterCount} on` : 'Filters'}
               >
+                <Icon name="filter" size={18} color={filterCount > 0 ? colors.white : colors.ink} />
                 <Text style={[styles.filterText, filterCount > 0 && styles.filterTextOn]}>
                   {filterCount > 0 ? `Filters (${filterCount})` : 'Filters'}
                 </Text>
@@ -171,111 +170,58 @@ export default function Properties() {
           </View>
         )
       }
-      renderItem={({ item }) => <ListingCard listing={item} />}
+      renderItem={({ item }) => <PropertyListCard listing={item} />}
     />
   );
 }
 
-function ListingCard({ listing }: { listing: PublicListing }) {
-  const uri = imageUri(listing.coverImageUrl, API_BASE_URL);
-  const price = listingPrice(listing);
-  const place = listingPlace(listing);
-
-  return (
-    <Pressable
-      style={styles.card}
-      onPress={() => router.push(`/properties/${listing.listingCode}`)}
-      accessibilityRole="button"
-      // Read as one sentence, not as five unrelated fragments.
-      accessibilityLabel={`${listing.title}, ${price}, ${place}`}
-    >
-      {/* Listing photos are served by the API, not the website. No photo means
-          no photo box: a grey rectangle reads as a broken image. */}
-      {uri ? <Image source={{ uri }} style={styles.image} resizeMode="cover" /> : null}
-
-      <View style={styles.cardBody}>
-        <View style={styles.priceRow}>
-          <Text style={styles.price}>{price}</Text>
-          {listing.isVerified ? <Text style={styles.verified}>Verified</Text> : null}
-        </View>
-        <Text style={styles.title} numberOfLines={2}>
-          {listing.title}
-        </Text>
-        <Text style={styles.place}>{place}</Text>
-        <Text style={styles.facts}>{listingFacts(listing).join(' · ')}</Text>
-      </View>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 40, gap: 12, backgroundColor: '#f8fafc', flexGrow: 1 },
+  page: { padding: 20, paddingBottom: 40, gap: 12, backgroundColor: colors.page, flexGrow: 1 },
   header: { gap: 12, marginBottom: 4 },
+  // The website's search tabs: words on a rule, the chosen one in action orange.
   segment: {
     flexDirection: 'row',
-    backgroundColor: '#e2e8f0',
-    borderRadius: 12,
-    padding: 4,
+    gap: 24,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
   segmentButton: {
-    flex: 1,
     minHeight: 44,
-    borderRadius: 9,
-    alignItems: 'center',
     justifyContent: 'center',
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+    marginBottom: -1,
   },
-  segmentButtonOn: { backgroundColor: '#fff' },
-  segmentText: { fontSize: 14, fontWeight: '700', color: '#64748b' },
-  segmentTextOn: { color: '#0f172a' },
+  segmentButtonOn: { borderBottomColor: colors.action },
+  segmentText: { fontSize: 16, fontFamily: fonts.semibold, color: colors.ink },
+  segmentTextOn: { color: colors.action },
   toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   toolbarButtons: { flexDirection: 'row', gap: 8 },
-  note: { fontSize: 12, color: '#334155' },
+  note: { fontSize: 12, fontFamily: fonts.regular, color: colors.body },
   filterButton: {
     minHeight: 44,
-    paddingHorizontal: 16,
-    justifyContent: 'center',
-    borderRadius: 22,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: radius.control,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    backgroundColor: '#fff',
+    borderColor: colors.control,
+    backgroundColor: colors.surface,
   },
-  filterButtonOn: { backgroundColor: '#0f172a', borderColor: '#0f172a' },
-  filterText: { fontSize: 13, fontWeight: '700', color: '#0f172a' },
-  filterTextOn: { color: '#fff' },
-  card: {
-    backgroundColor: '#fff',
-    borderColor: '#e2e8f0',
-    borderWidth: 1,
-    borderRadius: 12,
-    overflow: 'hidden',
-  },
-  image: { width: '100%', height: 180, backgroundColor: '#f1f5f9' },
-  cardBody: { padding: 14, gap: 4 },
-  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  price: { fontSize: 22, fontWeight: '800', color: '#0f172a' },
-  verified: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#065f46',
-    backgroundColor: '#d1fae5',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    overflow: 'hidden',
-  },
-  title: { fontSize: 15, fontWeight: '700', color: '#0f172a' },
-  place: { fontSize: 13, color: '#475569' },
-  facts: { fontSize: 12, color: '#64748b' },
+  filterButtonOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+  filterText: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
+  filterTextOn: { color: colors.white },
   state: { alignItems: 'center', gap: 10, paddingVertical: 48 },
-  emptyTitle: { fontSize: 15, fontWeight: '700', color: '#0f172a' },
-  muted: { fontSize: 12, color: '#64748b', textAlign: 'center' },
-  errorText: { color: '#9f1239', fontWeight: '700', fontSize: 13, textAlign: 'center' },
+  emptyTitle: { fontSize: 15, fontFamily: fonts.bold, color: colors.ink },
+  muted: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted, textAlign: 'center' },
+  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13, textAlign: 'center' },
   retry: {
     minHeight: 44,
     paddingHorizontal: 20,
     justifyContent: 'center',
-    borderRadius: 10,
-    backgroundColor: '#0f172a',
+    borderRadius: radius.control,
+    backgroundColor: colors.action,
   },
-  retryText: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  retryText: { color: colors.white, fontFamily: fonts.bold, fontSize: 13 },
 });

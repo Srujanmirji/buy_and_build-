@@ -1,5 +1,6 @@
 import { Stack, router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { colors, fonts, radius } from '@/lib/theme';
 
 /**
  * The two things a person can put on the marketplace from the app.
@@ -53,17 +54,17 @@ function Option({ title, body, onPress }: { title: string; body: string; onPress
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 20, gap: 12, backgroundColor: '#f8fafc' },
+  page: { padding: 20, gap: 12, backgroundColor: colors.page },
   card: {
-    backgroundColor: '#fff',
-    borderColor: '#e2e8f0',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.card,
     padding: 16,
     gap: 4,
   },
-  pressed: { backgroundColor: '#f1f5f9' },
-  title: { fontSize: 16, fontWeight: '800', color: '#0f172a' },
-  body: { fontSize: 13, color: '#64748b', lineHeight: 19 },
-  muted: { fontSize: 11, color: '#64748b', lineHeight: 17, marginTop: 8 },
+  pressed: { backgroundColor: colors.surfaceDim },
+  title: { fontSize: 16, fontFamily: fonts.bold, color: colors.ink },
+  body: { fontSize: 13, fontFamily: fonts.regular, color: colors.muted, lineHeight: 19 },
+  muted: { fontSize: 11, fontFamily: fonts.regular, color: colors.muted, lineHeight: 17, marginTop: 8 },
 });

@@ -101,21 +101,25 @@ export function isListingPublic(status: string): boolean {
  * pass, our team's agent approval, or the staff-granted designation. The same
  * words as the website, so a listing does not read differently on a phone.
  */
+export type SellerBadgeKind = 'owner' | 'owner_verified' | 'bnb_verified_agent' | 'agent_verified' | 'agent' | 'builder';
+
 export function sellerBadge(
   listing: Pick<PublicListing, 'listedBy' | 'postedByApprovedAgent' | 'postedByVerifiedOwner' | 'postedByBnbVerifiedAgent'>,
-): { label: string; isVerified: boolean } | null {
+): { label: string; kind: SellerBadgeKind; isVerified: boolean } | null {
   switch (listing.listedBy) {
     case 'owner':
       return listing.postedByVerifiedOwner === true
-        ? { label: 'Verified Owner · ID checked', isVerified: true }
-        : { label: 'Posted by Owner', isVerified: false };
+        ? { label: 'Verified Owner · ID checked', kind: 'owner_verified', isVerified: true }
+        : { label: 'Posted by Owner', kind: 'owner', isVerified: false };
     case 'agent':
     case 'builder': {
-      if (listing.postedByBnbVerifiedAgent === true) return { label: 'Buy N Build Verified Agent', isVerified: true };
+      if (listing.postedByBnbVerifiedAgent === true) {
+        return { label: 'Buy N Build Verified Agent', kind: 'bnb_verified_agent', isVerified: true };
+      }
       const who = listing.listedBy === 'agent' ? 'Agent' : 'Builder';
       return listing.postedByApprovedAgent === true
-        ? { label: `Posted by ${who} · Verified`, isVerified: true }
-        : { label: `Posted by ${who}`, isVerified: false };
+        ? { label: `Posted by ${who} · Verified`, kind: 'agent_verified', isVerified: true }
+        : { label: `Posted by ${who}`, kind: listing.listedBy, isVerified: false };
     }
     default:
       return null;
@@ -184,4 +188,58 @@ export function furnishedItems(listing: Pick<PublicListing, 'furnishingItems'>):
 export function mapsUrl(listing: Pick<PublicListing, 'latitude' | 'longitude'>): string | null {
   if (listing.latitude == null || listing.longitude == null) return null;
   return `https://www.google.com/maps/search/?api=1&query=${listing.latitude},${listing.longitude}`;
+}
+
+/** "north_east" → "North east". */
+function humanise(value: string): string {
+  const words = value.replace(/_/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+function ordinal(n: number): string {
+  const lastTwo = n % 100;
+  if (lastTwo >= 11 && lastTwo <= 13) return `${n}th`;
+  return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+}
+
+const PARKING: Record<string, string> = {
+  none: 'None',
+  two_wheeler: 'Two-wheeler',
+  four_wheeler: 'Car',
+  both: 'Car and two-wheeler',
+};
+
+export type SpecIcon = 'bed' | 'area' | 'home' | 'arrow' | 'building' | 'key';
+
+/**
+ * The website card's six facts, always in the same places so rows compare
+ * down the list. A fact the poster left out is null, drawn as a dash.
+ */
+export function listingSpecs(listing: PublicListing): { icon: SpecIcon; label: string; value: string | null }[] {
+  const bhk = listing.bedrooms != null ? `${listing.bedrooms} BHK` : null;
+  const baths = listing.bathrooms ? `${listing.bathrooms} Bath` : null;
+  const floor =
+    listing.propertyFloor == null
+      ? null
+      : `${listing.propertyFloor === 0 ? 'Ground' : ordinal(listing.propertyFloor)}${
+          listing.totalFloors ? ` of ${listing.totalFloors}` : ''
+        }`;
+
+  return [
+    { icon: 'bed', label: 'Config', value: [bhk, baths].filter(Boolean).join(' + ') || null },
+    { icon: 'area', label: 'Area', value: listing.builtUpAreaSqft ? formatArea(listing.builtUpAreaSqft) : null },
+    { icon: 'home', label: 'Furnishing', value: furnishingLabel(listing) },
+    { icon: 'arrow', label: 'Facing', value: listing.facing ? `${humanise(listing.facing)} facing` : null },
+    { icon: 'building', label: 'Floor', value: floor },
+    { icon: 'key', label: 'Parking', value: listing.parking ? (PARKING[listing.parking] ?? humanise(listing.parking)) : null },
+  ];
+}
+
+/** The price as the website sets it: the amount large, "/ month" small beside it. */
+export function priceParts(
+  listing: Pick<PublicListing, 'purpose' | 'salePricePaise' | 'monthlyRentPaise'>,
+): { amount: string; per: string | null } {
+  const paise = listing.purpose === 'rent' ? listing.monthlyRentPaise : listing.salePricePaise;
+  if (paise == null) return { amount: 'Price on request', per: null };
+  return { amount: formatPropertyPrice(paise), per: listing.purpose === 'rent' ? '/ month' : null };
 }

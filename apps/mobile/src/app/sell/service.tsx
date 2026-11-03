@@ -14,6 +14,7 @@ import { ChoiceGroup } from '@/features/forms/ChoiceGroup';
 import { TRADES } from '@/features/trades/providerDisplay';
 import { PROVIDER_ALREADY_LISTED, listProvider } from '@/features/trades/trades.client';
 import { ApiError } from '@/lib/api';
+import { colors, fonts, radius } from '@/lib/theme';
 
 type Trade = ListProviderRequest['category'];
 
@@ -190,7 +191,7 @@ export default function ListService() {
         accessibilityRole="button"
       >
         {isPosting ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={colors.white} />
         ) : (
           <Text style={styles.buttonText}>List my business</Text>
         )}
@@ -209,35 +210,35 @@ export default function ListService() {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 40, gap: 6, backgroundColor: '#f8fafc' },
+  page: { padding: 20, paddingBottom: 40, gap: 6, backgroundColor: colors.page },
   label: {
     fontSize: 11,
-    fontWeight: '700',
-    color: '#64748b',
+    fontFamily: fonts.bold,
+    color: colors.muted,
     textTransform: 'uppercase',
     marginTop: 14,
   },
   input: {
-    backgroundColor: '#fff',
-    borderColor: '#cbd5e1',
+    backgroundColor: colors.surface,
+    borderColor: colors.control,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.control,
     paddingHorizontal: 14,
     paddingVertical: 14,
-    fontSize: 16,
-    color: '#0f172a',
+    fontSize: 16, fontFamily: fonts.regular,
+    color: colors.ink,
   },
   multiline: { minHeight: 88, textAlignVertical: 'top' },
-  muted: { fontSize: 11, color: '#64748b', lineHeight: 17, marginTop: 12 },
+  muted: { fontSize: 11, fontFamily: fonts.regular, color: colors.muted, lineHeight: 17, marginTop: 12 },
   button: {
-    backgroundColor: '#0f172a',
-    borderRadius: 12,
+    backgroundColor: colors.action,
+    borderRadius: radius.control,
     paddingVertical: 16,
     alignItems: 'center',
     marginTop: 20,
   },
   busy: { opacity: 0.7 },
-  buttonText: { color: '#fff', fontWeight: '800', fontSize: 14 },
-  error: { backgroundColor: '#fff1f2', borderColor: '#fecdd3', borderWidth: 1, borderRadius: 12, padding: 14 },
-  errorText: { color: '#9f1239', fontWeight: '700', fontSize: 13 },
+  buttonText: { color: colors.white, fontFamily: fonts.bold, fontSize: 14 },
+  error: { backgroundColor: colors.errorPale, borderColor: colors.errorLine, borderWidth: 1, borderRadius: radius.card, padding: 14 },
+  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
 });

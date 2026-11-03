@@ -15,6 +15,7 @@ import { useMyOrders } from '@/features/orders/useMyOrders';
 import { formatShortDate } from '@/lib/dates';
 import { formatINR } from '@buybuild/utils/formatters';
 import { useSession } from '@/lib/sessionContext';
+import { colors, fonts, radius } from '@/lib/theme';
 
 /**
  * Every order this account has placed.
@@ -95,32 +96,32 @@ function OrderRow({ order }: { order: Order }) {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 40, gap: 12, backgroundColor: '#f8fafc', flexGrow: 1 },
+  page: { padding: 20, paddingBottom: 40, gap: 12, backgroundColor: colors.page, flexGrow: 1 },
   card: {
-    backgroundColor: '#fff',
-    borderColor: '#e2e8f0',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.card,
     padding: 14,
     gap: 6,
   },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  code: { fontSize: 13, fontWeight: '800', color: '#0f172a' },
-  total: { fontSize: 15, fontWeight: '800', color: '#0f172a' },
-  items: { fontSize: 14, color: '#334155' },
-  status: { fontSize: 12, fontWeight: '700', color: '#0f172a', flexShrink: 1 },
-  statusMuted: { color: '#94a3b8' },
-  date: { fontSize: 12, color: '#64748b' },
+  code: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
+  total: { fontSize: 15, fontFamily: fonts.bold, color: colors.ink },
+  items: { fontSize: 14, fontFamily: fonts.regular, color: colors.body },
+  status: { fontSize: 12, fontFamily: fonts.bold, color: colors.ink, flexShrink: 1 },
+  statusMuted: { color: colors.placeholder },
+  date: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted },
   state: { alignItems: 'center', gap: 10, paddingVertical: 48 },
-  emptyTitle: { fontSize: 15, fontWeight: '700', color: '#0f172a' },
-  muted: { fontSize: 12, color: '#64748b', textAlign: 'center' },
-  errorText: { color: '#9f1239', fontWeight: '700', fontSize: 13, textAlign: 'center' },
+  emptyTitle: { fontSize: 15, fontFamily: fonts.bold, color: colors.ink },
+  muted: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted, textAlign: 'center' },
+  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13, textAlign: 'center' },
   button: {
     minHeight: 44,
     paddingHorizontal: 20,
     justifyContent: 'center',
-    borderRadius: 10,
-    backgroundColor: '#0f172a',
+    borderRadius: radius.control,
+    backgroundColor: colors.action,
   },
-  buttonText: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  buttonText: { color: colors.white, fontFamily: fonts.bold, fontSize: 13 },
 });

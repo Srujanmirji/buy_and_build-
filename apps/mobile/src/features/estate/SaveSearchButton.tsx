@@ -4,7 +4,9 @@ import type { ListingPurpose } from './estate.client';
 import { savedSearchLabel, searchParam, webSearchUrl } from './savedSearch';
 import { searchParams, type SearchFilters } from './searchFilters';
 import { useSavedSearchActions, useSavedSearches } from './useSavedSearches';
+import { Icon } from '@/features/ui/Icon';
 import { useSession } from '@/lib/sessionContext';
+import { colors, fonts, radius } from '@/lib/theme';
 
 /**
  * Saves this search to the account, or removes it if it is already saved.
@@ -66,6 +68,7 @@ export function SaveSearchButton({
       accessibilityLabel={match ? 'Saved search. Remove it' : 'Save this search'}
       accessibilityState={{ disabled: isBusy }}
     >
+      <Icon name="heart" size={18} color={match ? colors.success : colors.ink} />
       <Text style={[styles.text, match && styles.textOn]}>{match ? 'Saved' : 'Save search'}</Text>
     </Pressable>
   );
@@ -74,15 +77,17 @@ export function SaveSearchButton({
 const styles = StyleSheet.create({
   button: {
     minHeight: 44,
-    paddingHorizontal: 16,
-    justifyContent: 'center',
-    borderRadius: 22,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: radius.control,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    backgroundColor: '#fff',
+    borderColor: colors.control,
+    backgroundColor: colors.surface,
   },
-  buttonOn: { borderColor: '#065f46', backgroundColor: '#d1fae5' },
+  buttonOn: { borderColor: colors.success, backgroundColor: colors.successPale },
   pressed: { opacity: 0.7 },
-  text: { fontSize: 13, fontWeight: '700', color: '#0f172a' },
-  textOn: { color: '#065f46' },
+  text: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
+  textOn: { color: colors.success },
 });

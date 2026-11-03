@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { FurnishingItems } from '@buybuild/contracts/types';
 import { FURNISHING_ITEMS, FURNISHING_ITEM_MAX, withItemCount } from './listingDisplay';
+import { colors, fonts, radius } from '@/lib/theme';
 
 /**
  * How many of each item comes with a furnished home, so a buyer reads
@@ -78,25 +79,25 @@ function Step({
 
 const styles = StyleSheet.create({
   group: { gap: 6, marginTop: 14 },
-  label: { fontSize: 11, fontWeight: '700', color: '#64748b', textTransform: 'uppercase' },
-  optional: { fontWeight: '400', textTransform: 'none' },
+  label: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
+  optional: { fontFamily: fonts.regular, textTransform: 'none' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#fff',
-    borderColor: '#cbd5e1',
+    backgroundColor: colors.surface,
+    borderColor: colors.control,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.control,
     paddingLeft: 14,
   },
-  rowOn: { borderColor: '#065f46', backgroundColor: '#ecfdf5' },
-  itemLabel: { fontSize: 13, color: '#0f172a' },
-  itemLabelOn: { fontWeight: '700' },
+  rowOn: { borderColor: colors.success, backgroundColor: colors.successPale },
+  itemLabel: { fontSize: 13, fontFamily: fonts.regular, color: colors.ink },
+  itemLabelOn: { fontFamily: fonts.bold },
   stepper: { flexDirection: 'row', alignItems: 'center' },
   step: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.5 },
-  stepText: { fontSize: 20, fontWeight: '700', color: '#0f172a' },
-  stepTextOff: { color: '#cbd5e1' },
-  count: { minWidth: 20, textAlign: 'center', fontSize: 14, fontWeight: '700', color: '#0f172a' },
+  stepText: { fontSize: 20, fontFamily: fonts.headingBold, color: colors.ink },
+  stepTextOff: { color: colors.placeholder },
+  count: { minWidth: 20, textAlign: 'center', fontSize: 14, fontFamily: fonts.bold, color: colors.ink },
 });

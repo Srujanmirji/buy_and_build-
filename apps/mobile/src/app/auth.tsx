@@ -10,6 +10,7 @@ import {
 import { sendOtp, signInAsDeveloper, verifyOtp } from '@/features/auth/auth.client';
 import type { SessionResponse } from '@buybuild/contracts/types';
 import { useSession } from '@/lib/sessionContext';
+import { colors, fonts, radius } from '@/lib/theme';
 
 /**
  * Phone, then the code that was texted to it.
@@ -163,7 +164,7 @@ export default function AuthScreen() {
         accessibilityRole="button"
       >
         {isBusy ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={colors.white} />
         ) : (
           <Text style={styles.buttonText}>
             {step === 'phone' ? 'Send verification code' : 'Sign in'}
@@ -200,52 +201,52 @@ export default function AuthScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, padding: 24, paddingTop: 80, gap: 16, backgroundColor: '#f8fafc' },
-  title: { fontSize: 30, fontWeight: '800', color: '#0f172a' },
-  subtitle: { fontSize: 13, color: '#64748b', lineHeight: 19 },
+  page: { flex: 1, padding: 24, paddingTop: 80, gap: 16, backgroundColor: colors.page },
+  title: { fontSize: 30, fontFamily: fonts.heading, color: colors.ink },
+  subtitle: { fontSize: 13, fontFamily: fonts.regular, color: colors.muted, lineHeight: 19 },
   field: { gap: 6, marginTop: 8 },
-  label: { fontSize: 11, fontWeight: '700', color: '#64748b', textTransform: 'uppercase' },
+  label: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
   phoneRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
-    borderColor: '#cbd5e1',
+    backgroundColor: colors.surface,
+    borderColor: colors.control,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.control,
     paddingHorizontal: 14,
   },
-  prefix: { fontSize: 16, fontWeight: '700', color: '#475569', marginRight: 8 },
-  phoneInput: { flex: 1, paddingVertical: 14, fontSize: 16, color: '#0f172a' },
+  prefix: { fontSize: 16, fontFamily: fonts.bold, color: colors.muted, marginRight: 8 },
+  phoneInput: { flex: 1, paddingVertical: 14, fontSize: 16, fontFamily: fonts.regular, color: colors.ink },
   input: {
-    backgroundColor: '#fff',
-    borderColor: '#cbd5e1',
+    backgroundColor: colors.surface,
+    borderColor: colors.control,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.control,
     paddingHorizontal: 14,
     paddingVertical: 14,
-    fontSize: 20,
+    fontSize: 20, fontFamily: fonts.headingBold,
     letterSpacing: 6,
-    color: '#0f172a',
+    color: colors.ink,
   },
-  notice: { fontSize: 12, color: '#047857', fontWeight: '600' },
+  notice: { fontSize: 12, color: colors.success, fontFamily: fonts.semibold },
   button: {
-    backgroundColor: '#0f172a',
-    borderRadius: 12,
+    backgroundColor: colors.action,
+    borderRadius: radius.control,
     paddingVertical: 16,
     alignItems: 'center',
     marginTop: 8,
   },
   buttonBusy: { opacity: 0.7 },
-  buttonText: { color: '#fff', fontWeight: '800', fontSize: 14 },
-  link: { color: '#475569', fontWeight: '700', fontSize: 12, textAlign: 'center', paddingVertical: 8 },
+  buttonText: { color: colors.white, fontFamily: fonts.bold, fontSize: 14 },
+  link: { color: colors.muted, fontFamily: fonts.bold, fontSize: 12, textAlign: 'center', paddingVertical: 8 },
   devLink: {
-    color: '#b45309',
-    fontWeight: '700',
+    color: colors.warning,
+    fontFamily: fonts.bold,
     fontSize: 12,
     textAlign: 'center',
     paddingVertical: 12,
     marginTop: 'auto',
   },
-  error: { backgroundColor: '#fff1f2', borderColor: '#fecdd3', borderWidth: 1, borderRadius: 12, padding: 14 },
-  errorText: { color: '#9f1239', fontWeight: '700', fontSize: 13 },
+  error: { backgroundColor: colors.errorPale, borderColor: colors.errorLine, borderWidth: 1, borderRadius: radius.card, padding: 14 },
+  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
 });

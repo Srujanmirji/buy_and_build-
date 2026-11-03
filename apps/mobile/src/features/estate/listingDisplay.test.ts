@@ -9,8 +9,10 @@ import {
   listingFacts,
   listingPlace,
   listingPrice,
+  listingSpecs,
   listingStatusLabel,
   mapsUrl,
+  priceParts,
   propertyTypeLabel,
   sellerBadge,
   withItemCount,
@@ -100,20 +102,21 @@ test('only a published listing has a public page to open', () => {
 });
 
 test('the seller badge says only what was checked', () => {
-  assert.deepEqual(sellerBadge(listing({ listedBy: 'owner' })), { label: 'Posted by Owner', isVerified: false });
+  assert.deepEqual(sellerBadge(listing({ listedBy: 'owner' })), { label: 'Posted by Owner', kind: 'owner', isVerified: false });
   assert.deepEqual(
     sellerBadge(listing({ listedBy: 'owner', postedByVerifiedOwner: true })),
-    { label: 'Verified Owner · ID checked', isVerified: true },
+    { label: 'Verified Owner · ID checked', kind: 'owner_verified', isVerified: true },
   );
   assert.deepEqual(
     sellerBadge(listing({ listedBy: 'agent', postedByApprovedAgent: true, postedByBnbVerifiedAgent: true })),
-    { label: 'Buy N Build Verified Agent', isVerified: true },
+    { label: 'Buy N Build Verified Agent', kind: 'bnb_verified_agent', isVerified: true },
   );
   assert.deepEqual(sellerBadge(listing({ listedBy: 'builder', postedByApprovedAgent: true })), {
     label: 'Posted by Builder · Verified',
+    kind: 'agent_verified',
     isVerified: true,
   });
-  assert.deepEqual(sellerBadge(listing({ listedBy: 'agent' })), { label: 'Posted by Agent', isVerified: false });
+  assert.deepEqual(sellerBadge(listing({ listedBy: 'agent' })), { label: 'Posted by Agent', kind: 'agent', isVerified: false });
   assert.equal(sellerBadge(listing({ listedBy: undefined })), null);
 });
 
@@ -138,4 +141,42 @@ test('counting items never mutates, caps at the limit, and drops zeros', () => {
   assert.deepEqual(withItemCount(start, 'fan', 0), {});
   assert.deepEqual(withItemCount(start, 'fan', 99), { fan: FURNISHING_ITEM_MAX });
   assert.deepEqual(start, { fan: 2 });
+});
+
+test('the card always has its six facts, a dash where one was not given', () => {
+  const specs = listingSpecs(
+    listing({
+      bedrooms: 2,
+      bathrooms: 2,
+      builtUpAreaSqft: 1000,
+      furnishing: 'fully_furnished',
+      facing: 'north_east',
+      propertyFloor: 2,
+      totalFloors: 4,
+      parking: 'both',
+    }),
+  );
+  assert.deepEqual(
+    specs.map((spec) => [spec.label, spec.value]),
+    [
+      ['Config', '2 BHK + 2 Bath'],
+      ['Area', '1,000 sq.ft'],
+      ['Furnishing', 'Fully furnished'],
+      ['Facing', 'North east facing'],
+      ['Floor', '2nd of 4'],
+      ['Parking', 'Car and two-wheeler'],
+    ],
+  );
+  assert.deepEqual(
+    listingSpecs(listing({ propertyFloor: 0 })).map((spec) => spec.value),
+    [null, null, null, null, 'Ground', null],
+  );
+});
+
+test('rent prices carry their period apart from the amount', () => {
+  assert.deepEqual(priceParts(listing({ purpose: 'rent', monthlyRentPaise: 399_900 })), {
+    amount: '₹3,999',
+    per: '/ month',
+  });
+  assert.deepEqual(priceParts(listing({ salePricePaise: null })), { amount: 'Price on request', per: null });
 });

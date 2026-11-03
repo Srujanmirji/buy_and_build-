@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { colors, fonts, radius } from '@/lib/theme';
 
 /**
  * One choice out of a handful, as tappable rows.
@@ -53,16 +54,16 @@ export function ChoiceGroup<T extends string>({
 
 const styles = StyleSheet.create({
   group: { gap: 6, marginTop: 14 },
-  label: { fontSize: 11, fontWeight: '700', color: '#64748b', textTransform: 'uppercase' },
+  label: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
   choice: {
-    backgroundColor: '#fff',
-    borderColor: '#cbd5e1',
+    backgroundColor: colors.surface,
+    borderColor: colors.control,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.control,
     padding: 14,
     gap: 2,
   },
-  chosen: { borderColor: '#0f172a', borderWidth: 2 },
-  choiceLabel: { fontSize: 13, fontWeight: '700', color: '#0f172a' },
-  hint: { fontSize: 12, color: '#64748b' },
+  chosen: { borderColor: colors.ink, borderWidth: 2 },
+  choiceLabel: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
+  hint: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted },
 });

@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { searchFromWebUrl, searchParam } from './savedSearch';
 import { useSavedSearchActions, useSavedSearches } from './useSavedSearches';
 import { useSession } from '@/lib/sessionContext';
+import { colors, fonts, radius } from '@/lib/theme';
 
 /**
  * The account's saved searches: open one on Properties, or remove it. The same
@@ -77,26 +78,26 @@ export function SavedSearchList() {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#fff',
-    borderColor: '#e2e8f0',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.card,
     padding: 14,
     gap: 12,
   },
-  cardTitle: { fontSize: 11, fontWeight: '800', color: '#64748b', textTransform: 'uppercase' },
-  body: { fontSize: 13, color: '#334155', lineHeight: 19 },
+  cardTitle: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
+  body: { fontSize: 13, fontFamily: fonts.regular, color: colors.body, lineHeight: 19 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   open: { flex: 1, minHeight: 44, justifyContent: 'center' },
-  label: { fontSize: 14, fontWeight: '700', color: '#0f172a' },
+  label: { fontSize: 14, fontFamily: fonts.bold, color: colors.ink },
   quiet: {
     minHeight: 44,
     paddingHorizontal: 14,
     justifyContent: 'center',
-    borderRadius: 10,
+    borderRadius: radius.control,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: colors.control,
   },
-  quietText: { fontSize: 13, fontWeight: '700', color: '#0f172a' },
-  errorText: { flex: 1, color: '#9f1239', fontWeight: '700', fontSize: 13 },
+  quietText: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
+  errorText: { flex: 1, color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
 });
