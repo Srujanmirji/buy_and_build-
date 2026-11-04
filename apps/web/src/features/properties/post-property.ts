@@ -13,8 +13,8 @@ import type { ListingFields } from '../../shared/lib/listing-request';
  */
 type PropertyType = SubmitListingRequest['propertyType'];
 export type Category = 'residential' | 'commercial' | 'plot';
-export type PostStep = 'basics' | 'details' | 'photos';
-export const POST_STEPS: readonly PostStep[] = ['basics', 'details', 'photos'];
+export type PostStep = 'basics' | 'location' | 'details' | 'photos' | 'amenities';
+export const POST_STEPS: readonly PostStep[] = ['basics', 'location', 'details', 'photos', 'amenities'];
 
 export const CATEGORIES: ReadonlyArray<{
   id: Category;
@@ -223,15 +223,18 @@ export function stepErrors(step: PostStep, draft: OwnerListingDraft): Partial<Re
 
   if (step === 'basics') {
     if (draft.propertyType === '') errors.propertyType = 'Choose what kind of property it is.';
+  }
+
+  if (step === 'location') {
     if (!/^[1-9]\d{5}$/.test(draft.pincode)) errors.pincode = 'Enter the 6-digit pincode.';
     else if (draft.city === '') errors.pincode = 'We could not find that pincode. Check it and try again.';
     if (draft.locality.trim() === '') errors.locality = 'Enter the area or locality, e.g. Vidyanagar.';
-    if (parseRupeesToPaise(draft.price) === null) {
-      errors.price = draft.purpose === 'rent' ? 'Enter the monthly rent.' : 'Enter the asking price.';
-    }
   }
 
   if (step === 'details') {
+    if (parseRupeesToPaise(draft.price) === null) {
+      errors.price = draft.purpose === 'rent' ? 'Enter the monthly rent.' : 'Enter the asking price.';
+    }
     if (isHome(draft) && draft.bedrooms === '') errors.bedrooms = 'Choose how many bedrooms.';
     if (inSqft(draft.area, draft.areaUnit) === undefined) {
       errors.area = isPlot(draft) ? 'Enter the plot area in sq ft.' : 'Enter the built-up area in sq ft.';
@@ -253,6 +256,9 @@ export function stepErrors(step: PostStep, draft: OwnerListingDraft): Partial<Re
   if (step === 'photos') {
     const title = draft.title.trim();
     if (title.length < 3 || title.length > 200) errors.title = 'Give the listing a title of 3 to 200 characters.';
+  }
+
+  if (step === 'amenities') {
     if (!draft.isOwner) errors.isOwner = 'Confirm that you own this property.';
   }
 

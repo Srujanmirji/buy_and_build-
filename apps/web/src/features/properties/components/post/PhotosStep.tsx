@@ -24,7 +24,7 @@ interface PhotosStepProps {
 }
 
 /**
- * Photos, a title, and the owner saying it is theirs — then a preview of the
+ * Photos and a title — then a preview of the
  * card buyers will see, so nothing about it is a surprise.
  */
 export function PhotosStep({
@@ -155,26 +155,6 @@ export function PhotosStep({
             onChange={(event) => update({ description: event.target.value })}
             placeholder="What makes it a good place to live: light, neighbours, water supply, how far the bus stop is."
           />
-        </div>
-
-        <div className="property-post-field">
-          <label className="property-post-check">
-            <input
-              type="checkbox"
-              checked={draft.isOwner}
-              onChange={(event) => update({ isOwner: event.target.checked })}
-              aria-invalid={errors.isOwner ? true : undefined}
-              aria-describedby={errors.isOwner ? 'post-owner-error' : undefined}
-            />
-            <span>
-              I own this property. <a href="/agent">Agent or builder? Use the agent portal.</a>
-            </span>
-          </label>
-          {errors.isOwner ? (
-            <p id="post-owner-error" className="property-post-error">
-              {errors.isOwner}
-            </p>
-          ) : null}
         </div>
       </div>
 

@@ -2038,7 +2038,25 @@
 .property-post-steps li[data-done='true'] {
   border-top-color: var(--property-green);
 }
-.property-post-steps li span {
+.property-post-steps .property-post-textlink {
+  margin-left: auto;
+  font-size: var(--property-text-xs);
+}
+/* Five across a phone: only the current step is named; the rest are numbers. */
+@media (max-width: 1023px) {
+  .property-post-steps li:not([aria-current='step']) .property-post-step-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .property-post-steps li:not([aria-current='step']) {
+    flex: none;
+  }
+}
+.property-post-steps li > span:first-child {
   display: inline-grid;
   place-items: center;
   width: 22px;
@@ -2049,12 +2067,12 @@
   font-weight: 600;
   flex-shrink: 0;
 }
-.property-post-steps li[aria-current='step'] span {
+.property-post-steps li[aria-current='step'] > span:first-child {
   border-color: var(--property-action);
   background: var(--property-action);
   color: var(--property-white);
 }
-.property-post-steps li[data-done='true'] span {
+.property-post-steps li[data-done='true'] > span:first-child {
   border-color: var(--property-green);
   background: var(--property-green);
   color: var(--property-white);

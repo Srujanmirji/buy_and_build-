@@ -10,7 +10,8 @@ import { useSession } from '../../../shared/stores/session.store';
 import { BasicsStep } from '../components/post/BasicsStep';
 import { DetailsStep } from '../components/post/DetailsStep';
 import { PhotosStep, type PickedPhoto } from '../components/post/PhotosStep';
-import { OwnerVerificationCard } from '../components/post/OwnerVerificationCard';
+import { AmenitiesStep } from '../components/post/AmenitiesStep';
+import { LocationStep } from '../components/post/LocationStep';
 import { PostDone } from '../components/post/PostDone';
 import { PostPreview } from '../components/post/PostPreview';
 import {
@@ -37,8 +38,10 @@ export const meta: MetaFunction = () => [
 
 const STEP_TITLES: Record<PostStep, string> = {
   basics: 'What are you listing?',
-  details: 'Tell buyers about it',
+  location: 'Where is it?',
+  details: 'Property profile',
   photos: 'Photos and a title',
+  amenities: 'Amenities and rules',
 };
 
 type Submission =
@@ -52,8 +55,8 @@ type Submission =
  * button leads to.
  *
  * It used to lead to the materials-seller application, which never reached a
- * listing form at all. Three short steps instead: what and where, the details
- * that kind of property has, then photos and a title. Signing in happens over
+ * listing form at all. Five short steps instead: what, where, the details that
+ * kind of property has, photos and a title, then amenities and rules. Signing in happens over
  * the page after the first step, so the first thing asked is the property,
  * not the person.
  */
@@ -135,7 +138,7 @@ export function PostPropertyPage() {
       setIsSigningIn(true);
       return;
     }
-    if (step === 'photos') {
+    if (step === 'amenities') {
       void publish();
       return;
     }
@@ -217,7 +220,17 @@ export function PostPropertyPage() {
               data-done={index < stepIndex}
             >
               <span>{index + 1}</span>
-              {STEP_TITLES[name]}
+              <span className="property-post-step-name">{STEP_TITLES[name]}</span>
+              {index < stepIndex ? (
+                <button
+                  type="button"
+                  className="property-post-textlink"
+                  disabled={isSending}
+                  onClick={() => goTo(name)}
+                >
+                  Edit<span className="sr-only"> {STEP_TITLES[name]}</span>
+                </button>
+              ) : null}
             </li>
           ))}
         </ol>
@@ -246,6 +259,7 @@ export function PostPropertyPage() {
           </h1>
 
           {step === 'basics' ? <BasicsStep draft={draft} errors={errors} update={update} /> : null}
+          {step === 'location' ? <LocationStep draft={draft} errors={errors} update={update} /> : null}
           {step === 'details' ? (
             <DetailsStep draft={draft} errors={errors} update={update} />
           ) : null}
@@ -260,7 +274,9 @@ export function PostPropertyPage() {
               onPhotoProblem={setPhotoProblem}
             />
           ) : null}
-          {step === 'photos' ? <OwnerVerificationCard /> : null}
+          {step === 'amenities' ? (
+            <AmenitiesStep draft={draft} errors={errors} update={update} />
+          ) : null}
 
           {submission.state === 'failed' ? (
             <p className="property-post-error property-post-submit-error" role="alert">
@@ -285,7 +301,7 @@ export function PostPropertyPage() {
               disabled={isSending}
               aria-disabled={isSending}
             >
-              {isSending ? submission.message : step === 'photos' ? 'Post listing' : 'Continue'}
+              {isSending ? submission.message : step === 'amenities' ? 'Post listing' : 'Continue'}
             </button>
           </div>
 
@@ -303,7 +319,7 @@ export function PostPropertyPage() {
             draft={draft}
             photoCount={photos.length}
             coverUrl={photos[0]?.url ?? null}
-            showCardOnPhone={step === 'photos'}
+            showCardOnPhone={step === 'photos' || step === 'amenities'}
           />
         </div>
       </div>
@@ -319,7 +335,7 @@ export function PostPropertyPage() {
         onSignedIn={() => {
           setIsSigningIn(false);
           // Carry on with what they pressed: the next step, or posting.
-          if (step === 'photos') void publish();
+          if (step === 'amenities') void publish();
           else goTo(POST_STEPS[stepIndex + 1]!);
         }}
       />

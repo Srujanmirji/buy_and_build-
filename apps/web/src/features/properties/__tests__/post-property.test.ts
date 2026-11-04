@@ -30,20 +30,24 @@ const RENT_FLAT: OwnerListingDraft = {
 
 describe('what each step still needs', () => {
   test('a filled-in flat has nothing missing on any step', () => {
-    for (const step of ['basics', 'details', 'photos'] as const) {
+    for (const step of ['basics', 'location', 'details', 'photos', 'amenities'] as const) {
       expect(stepErrors(step, RENT_FLAT)).toEqual({});
     }
   });
 
-  test('basics: type, a pincode we found, a locality and a price', () => {
-    const errors = stepErrors('basics', { ...EMPTY_DRAFT, pincode: '58002' });
+  test('basics needs the type; location a pincode we found and a locality', () => {
+    const draft = { ...EMPTY_DRAFT, pincode: '58002' };
 
-    expect(Object.keys(errors).sort()).toEqual(['locality', 'pincode', 'price', 'propertyType']);
-    expect(errors.price).toBe('Enter the monthly rent.');
+    expect(Object.keys(stepErrors('basics', draft))).toEqual(['propertyType']);
+    expect(Object.keys(stepErrors('location', draft)).sort()).toEqual(['locality', 'pincode']);
+  });
+
+  test('the price is asked with the property profile', () => {
+    expect(stepErrors('details', { ...RENT_FLAT, price: '' }).price).toBe('Enter the monthly rent.');
   });
 
   test('a valid pincode the server did not know is still an error', () => {
-    expect(stepErrors('basics', { ...RENT_FLAT, city: '', state: '' }).pincode).toMatch(/could not find/);
+    expect(stepErrors('location', { ...RENT_FLAT, city: '', state: '' }).pincode).toMatch(/could not find/);
   });
 
   test('bedrooms are asked of homes only, and a plot asks for plot area', () => {
@@ -53,10 +57,11 @@ describe('what each step still needs', () => {
     expect(stepErrors('details', { ...RENT_FLAT, bedrooms: '' }).bedrooms).toBeDefined();
   });
 
-  test('the last step needs a title and the owner saying they own it', () => {
-    const errors = stepErrors('photos', { ...RENT_FLAT, title: 'ab', isOwner: false });
+  test('photos need a title, and the last step the owner saying they own it', () => {
+    const draft = { ...RENT_FLAT, title: 'ab', isOwner: false };
 
-    expect(Object.keys(errors).sort()).toEqual(['isOwner', 'title']);
+    expect(Object.keys(stepErrors('photos', draft))).toEqual(['title']);
+    expect(Object.keys(stepErrors('amenities', draft))).toEqual(['isOwner']);
   });
 });
 

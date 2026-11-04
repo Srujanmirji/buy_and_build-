@@ -58,9 +58,11 @@ describe('posting a property', () => {
 
   test('the pincode offers its areas as suggestions for the locality', async () => {
     const user = userEvent.setup();
-    renderAt();
+    signInAsBuyer();
+    saveDraft({ ...READY, pincode: '', city: '', state: '', locality: '' });
+    renderAt('location');
 
-    await user.type(screen.getByLabelText('Pincode'), '580029');
+    await user.type(await screen.findByLabelText('Pincode'), '580029');
 
     const locality = screen.getByLabelText('Locality');
     await waitFor(() => expect(locality).toHaveAttribute('list', 'post-locality-options'));
@@ -99,7 +101,8 @@ describe('posting a property', () => {
       new File(['b'], 'kitchen.png', { type: 'image/png' }),
     ]);
     await user.click(screen.getByRole('button', { name: /Make cover/ }));
-    await user.click(screen.getByRole('button', { name: 'Post listing' }));
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await user.click(await screen.findByRole('button', { name: 'Post listing' }));
 
     expect(await screen.findByRole('heading', { name: 'Your listing is live' })).toBeInTheDocument();
     expect(listingsApi.submitListing).toHaveBeenCalledWith(
@@ -120,7 +123,8 @@ describe('posting a property', () => {
     await user.upload((await screen.findByLabelText(/^Photos/)) as HTMLInputElement, [
       new File(['a'], 'front.png', { type: 'image/png' }),
     ]);
-    await user.click(screen.getByRole('button', { name: 'Post listing' }));
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await user.click(await screen.findByRole('button', { name: 'Post listing' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('One photo did not upload.');
     await user.click(screen.getByRole('button', { name: 'Try again' }));
@@ -133,7 +137,7 @@ describe('posting a property', () => {
     const user = userEvent.setup();
     signInAsBuyer();
     saveDraft(READY);
-    renderAt('photos');
+    renderAt('amenities');
 
     await user.click(await screen.findByRole('button', { name: 'Post listing' }));
 
