@@ -135,6 +135,8 @@ export interface OwnerListingDraft {
   title: string;
   description: string;
   isOwner: boolean;
+  /** "Price negotiable", as buyers see it beside the price. */
+  isNegotiable: boolean;
 }
 
 export const EMPTY_DRAFT: OwnerListingDraft = {
@@ -176,6 +178,7 @@ export const EMPTY_DRAFT: OwnerListingDraft = {
   title: '',
   description: '',
   isOwner: false,
+  isNegotiable: false,
 };
 
 export const MAX_PHOTOS = 20;
@@ -207,6 +210,13 @@ export function stepErrors(step: PostStep, draft: OwnerListingDraft): Partial<Re
     if (isHome(draft) && draft.bedrooms === '') errors.bedrooms = 'Choose how many bedrooms.';
     if (wholeNumber(draft.area) === undefined) {
       errors.area = isPlot(draft) ? 'Enter the plot area in sq ft.' : 'Enter the built-up area in sq ft.';
+    }
+    // As on the big portals: "furnished" means at least three items, "semi" at least one.
+    const itemKinds = Object.values(draft.furnishingItems).filter((count) => count > 0).length;
+    if (isHome(draft) && draft.furnishing === 'fully_furnished' && itemKinds < 3) {
+      errors.furnishingItems = 'Pick at least three items that come with a fully furnished home.';
+    } else if (isHome(draft) && draft.furnishing === 'semi_furnished' && itemKinds < 1) {
+      errors.furnishingItems = 'Pick at least one item that comes with a semi-furnished home.';
     }
     for (const field of ['deposit', 'maintenance'] as const) {
       if (draft[field].trim() !== '' && parseRupeesToPaise(draft[field]) === null) {
@@ -265,6 +275,7 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
     salePricePaise: isRent ? undefined : price,
     monthlyRentPaise: isRent ? price : undefined,
     securityDepositPaise: isRent ? money(draft.deposit) : undefined,
+    isPriceNegotiable: draft.isNegotiable ? true : undefined,
     maintenancePaise: isPlot(draft)
       ? undefined
       : draft.maintenanceIncluded === 'none'
@@ -380,4 +391,37 @@ export function clearDraft(): void {
   } catch {
     // Nothing to clear in a browser that never stored it.
   }
+}
+
+/** The sale price per sq ft in whole rupees, once both are given; null for rentals. */
+export function ratePerSqft(draft: Pick<OwnerListingDraft, 'purpose' | 'price' | 'area'>): number | null {
+  if (draft.purpose !== 'sale') return null;
+  const paise = parseRupeesToPaise(draft.price);
+  const area = wholeNumber(draft.area);
+  if (paise === null || area === undefined || area <= 0) return null;
+  return Math.round(paise / 100 / area);
+}
+
+/**
+ * How complete the listing is, 0–100, for the meter beside the steps: the
+ * required facts count most, and each optional detail a buyer looks for adds
+ * a little. Listings with more detail get more enquiries; this says so.
+ */
+export function propertyScore(draft: OwnerListingDraft): number {
+  const checks: Array<[boolean, number]> = [
+    [draft.propertyType !== '', 10],
+    [/^[1-9]\d{5}$/.test(draft.pincode) && draft.locality.trim() !== '', 10],
+    [parseRupeesToPaise(draft.price) !== null, 10],
+    [wholeNumber(draft.area) !== undefined, 10],
+    [draft.latitude !== '', 10],
+    [draft.title.trim().length >= 3, 5],
+    [draft.description.trim().length >= 40, 10],
+    [draft.furnishing !== '', 5],
+    [Object.keys(draft.furnishingItems).length > 0, 5],
+    [draft.amenities.length > 0, 10],
+    [draft.facing !== '', 5],
+    [draft.parking !== '', 5],
+    [draft.floor !== '', 5],
+  ];
+  return checks.reduce((total, [isDone, points]) => total + (isDone ? points : 0), 0);
 }

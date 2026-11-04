@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
+import { formatINR, formatPropertyPrice, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { lookupPincode } from '../../../../shared/api/geo.api';
 import { LocationPin } from '../../../../shared/components/LocationPin';
 import { CATEGORIES, type Category, type OwnerListingDraft } from '../../post-property';
@@ -115,9 +115,23 @@ export function BasicsStep({ draft, errors, update }: StepProps) {
         placeholder={draft.purpose === 'rent' ? '15,000' : '45,00,000'}
         value={draft.price}
         onChange={(text) => update({ price: text.replace(/[^\d,.]/g, '') })}
-        hint={price !== null ? `${formatINR(price)}${draft.purpose === 'rent' ? ' a month' : ''}` : undefined}
+        hint={
+          price !== null
+            ? `${formatINR(price)} (${formatPropertyPrice(price)})${draft.purpose === 'rent' ? ' a month' : ''}`
+            : undefined
+        }
         error={errors.price}
       />
+      <div className="property-post-field">
+        <label className="property-post-check">
+          <input
+            type="checkbox"
+            checked={draft.isNegotiable}
+            onChange={(event) => update({ isNegotiable: event.target.checked })}
+          />
+          <span>Price negotiable</span>
+        </label>
+      </div>
     </>
   );
 }

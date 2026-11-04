@@ -2,9 +2,11 @@ import {
   AMENITY_OPTIONS,
   FACING_OPTIONS,
   TENANT_OPTIONS,
+  ratePerSqft,
   type OwnerListingDraft,
   type YesNo,
 } from '../../post-property';
+import { formatINR } from '@buybuild/utils/formatters';
 import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
 import { FurnishingItemsPicker } from '../../../../shared/components/FurnishingItemsPicker';
 
@@ -61,7 +63,10 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
           placeholder={isPlot ? '2400' : '1050'}
           value={draft.area}
           onChange={(text) => update({ area: text.replace(/[^\d,]/g, '') })}
-          hint="In square feet."
+          hint={(() => {
+            const rate = ratePerSqft(draft);
+            return rate === null ? 'In square feet.' : `In square feet. About ${formatINR(rate * 100)} per sq ft.`;
+          })()}
           error={errors.area}
         />
         {isHome ? (
@@ -96,6 +101,11 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
               items={draft.furnishingItems}
               onChange={(furnishingItems) => update({ furnishingItems })}
             />
+          ) : null}
+          {errors.furnishingItems ? (
+            <p className="property-post-error" role="alert">
+              {errors.furnishingItems}
+            </p>
           ) : null}
           <ChoiceGroup
             name="parking"
