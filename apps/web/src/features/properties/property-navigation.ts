@@ -75,11 +75,15 @@ export function navigationContent(section: string, category: string, city: strin
     return {
       title: `New and upcoming homes in ${city}`,
       links: [
-        search('Under-construction homes', { possession: 'under_construction' }),
-        search('Under-construction flats', { possession: 'under_construction', type: 'apartment' }),
-        search('Under-construction villas', { possession: 'under_construction', type: 'villa' }),
+        link('New launches', '/properties/projects?construction=upcoming'),
+        link('Projects under construction', '/properties/projects?construction=under_construction'),
+        link('Ready-to-move projects', '/properties/projects?construction=ready'),
       ],
-      popular: [link('Projects and builders', '/properties/projects')],
+      popular: [
+        link('All projects and builders', '/properties/projects'),
+        // Homes being built are also posted one by one, outside any project.
+        search('Under-construction homes', { possession: 'under_construction' }),
+      ],
     };
   if (section === 'Commercial')
     return {
