@@ -12,16 +12,29 @@ const DRAFT = {
   postedByUserId: 'u1',
 };
 
-function build(options: { isBuilder?: boolean; project?: Partial<typeof DRAFT> | null } = {}) {
-  const calls: { status: unknown[]; configurations: unknown[] } = { status: [], configurations: [] };
+function build(options: { isBuilder?: boolean; project?: Partial<typeof DRAFT> | null; isMoved?: boolean } = {}) {
+  const calls: { status: unknown[]; configurations: unknown[]; notices: unknown[] } = {
+    status: [],
+    configurations: [],
+    notices: [],
+  };
   const project = options.project === null ? null : { ...DRAFT, ...options.project };
   const repository = {
     async findOwn() {
       return project;
     },
-    async setStatus(id: string, from: unknown, to: unknown, extra: unknown) {
+    async setStatus(
+      id: string,
+      from: unknown,
+      to: string,
+      extra: { reviewerFeedback?: string | null },
+      send?: (tx: unknown, row: unknown) => Promise<void>,
+    ) {
       calls.status.push({ id, from, to, extra });
-      return project;
+      if (options.isMoved === false) return null;
+      const row = { ...project, id, status: to, projectCode: 'PRJ-2026-1', name: 'Sky Gardens', ...extra };
+      if (send) await send('tx', row);
+      return row;
     },
     async replaceConfigurations(_id: string, rows: unknown[]) {
       calls.configurations.push(...rows);
@@ -44,7 +57,18 @@ function build(options: { isBuilder?: boolean; project?: Partial<typeof DRAFT> |
       return { stream: null, contentType: 'image/jpeg', sizeBytes: 1 };
     },
   };
-  const service = new ProjectsService(repository as never, storage as never, async () => options.isBuilder ?? true);
+  const notifications = {
+    async record(tx: unknown, notice: unknown) {
+      calls.notices.push({ tx, notice });
+      return 'n1';
+    },
+  };
+  const service = new ProjectsService(
+    repository as never,
+    storage as never,
+    async () => options.isBuilder ?? true,
+    notifications as never,
+  );
   return { service, calls };
 }
 
@@ -107,4 +131,26 @@ test('a draft’s images are its poster’s alone', async () => {
 test('builder slugs are lowercase words joined by hyphens', () => {
   assert.equal(slugify('Prestige Group & Sons'), 'prestige-group-sons');
   assert.equal(slugify('  ***  '), 'builder');
+});
+
+test('the builder hears about the decision, in the same transaction', async () => {
+  const { service, calls } = build();
+  await service.moderate('p1', { decision: 'approve' }).catch(() => undefined);
+  const live = calls.notices[0] as { tx: unknown; notice: { title: string; link: string; userId: string } };
+  assert.equal(live.tx, 'tx');
+  assert.equal(live.notice.title, 'Your project is live');
+  assert.equal(live.notice.link, '/properties/projects/PRJ-2026-1');
+  assert.equal(live.notice.userId, 'u1');
+
+  await service.moderate('p1', { decision: 'request_changes', reviewerFeedback: 'Add the RERA certificate' }).catch(() => undefined);
+  const back = calls.notices[1] as { notice: { title: string; body: string; link: string } };
+  assert.equal(back.notice.title, 'Changes needed on your project');
+  assert.equal(back.notice.body, 'Add the RERA certificate');
+  assert.equal(back.notice.link, '/agent/projects/p1');
+});
+
+test('no notice when the project was not in review', async () => {
+  const { service, calls } = build({ isMoved: false });
+  await assert.rejects(() => service.moderate('p1', { decision: 'approve' }), /No project in review/);
+  assert.equal(calls.notices.length, 0);
 });

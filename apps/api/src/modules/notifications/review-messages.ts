@@ -127,3 +127,30 @@ export function listingRestored(listing: {
     link: `/properties/${listing.listingCode}`,
   };
 }
+
+/**
+ * A builder's project after review. Approved links to the live page; sent back
+ * or taken down links to their own form, where the reviewer's note is shown.
+ */
+export function projectReviewed(
+  status: 'published' | 'changes_required' | 'archived',
+  project: { id: string; postedByUserId: string; projectCode: string; name: string; reviewerFeedback: string | null },
+): NotificationInput {
+  const note = project.reviewerFeedback?.trim();
+  if (status === 'published') {
+    return {
+      userId: project.postedByUserId,
+      kind: 'project_reviewed',
+      title: 'Your project is live',
+      body: project.name,
+      link: `/properties/projects/${project.projectCode}`,
+    };
+  }
+  return {
+    userId: project.postedByUserId,
+    kind: 'project_reviewed',
+    title: status === 'changes_required' ? 'Changes needed on your project' : 'Project taken down',
+    body: note || `"${project.name}" needs attention.`,
+    link: `/agent/projects/${project.id}`,
+  };
+}

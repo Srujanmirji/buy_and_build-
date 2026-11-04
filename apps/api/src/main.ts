@@ -188,7 +188,7 @@ const builderApplications = new AgentApplicationsRepository(database);
 const projectsService = new ProjectsService(new ProjectsRepository(database), storage, async (userId) => {
   const application = await builderApplications.findForUser(userId);
   return application?.status === 'approved' && BUILDER_AGENT_TYPES.has(application.agentType);
-});
+}, notificationsService);
 
 // Optional: without REDIS_URL (local dev, tests) public reads go straight to Postgres.
 const redisUrl = process.env.REDIS_URL?.trim();

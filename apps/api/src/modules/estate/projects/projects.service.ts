@@ -11,6 +11,8 @@ import type {
 } from '@buybuild/contracts/types';
 
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../../platform/http/app-error.js';
+import type { NotificationsService } from '../../notifications/notifications.service.js';
+import { projectReviewed } from '../../notifications/review-messages.js';
 import type { StorageService } from '../../../platform/storage/storage.service.js';
 import { stripImageMetadata } from '../../../platform/storage/strip-metadata.js';
 import type {
@@ -186,6 +188,7 @@ export class ProjectsService {
     private readonly storage: Storage,
     /** True for an approved agent application of builder or developer type. */
     private readonly isApprovedBuilder: (userId: string) => Promise<boolean>,
+    private readonly notifications?: Pick<NotificationsService, 'record'>,
   ) {}
 
   // --- builder profile ------------------------------------------------------
@@ -440,18 +443,28 @@ export class ProjectsService {
     if (body.decision !== 'approve' && feedback === '') {
       throw new BadRequestError('FEEDBACK_REQUIRED', 'Tell the builder what to change or why it was taken down.');
     }
-    const now = new Date();
+    const notifications = this.notifications;
+    // The builder hears about it in the same transaction as the decision.
+    const tell =
+      notifications &&
+      (async (tx: Parameters<typeof notifications.record>[0], row: ProjectRow) => {
+        await notifications.record(tx, projectReviewed(row.status as 'published' | 'changes_required' | 'archived', row));
+      });
     const outcome =
       body.decision === 'approve'
-        ? await this.repository.setStatus(projectId, ['pending_review'], 'published', {
-            publishedAt: now,
-            reviewerFeedback: null,
-          })
+        ? await this.repository.setStatus(
+            projectId,
+            ['pending_review'],
+            'published',
+            { publishedAt: new Date(), reviewerFeedback: null },
+            tell,
+          )
         : await this.repository.setStatus(
             projectId,
             ['pending_review', 'published'],
             body.decision === 'request_changes' ? 'changes_required' : 'archived',
             { reviewerFeedback: feedback },
+            tell,
           );
     if (!outcome) throw new NotFoundError('PROJECT_NOT_PENDING', 'No project in review with that id.');
     return this.ownView(projectId);

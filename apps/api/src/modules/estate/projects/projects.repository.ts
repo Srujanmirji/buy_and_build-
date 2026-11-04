@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import type { Executor } from '../../notifications/notifications.repository.js';
 import { builders, listings, projectConfigurations, projectMedia, projects } from '../estate.schema.js';
 
 export type ProjectRow = typeof projects.$inferSelect;
@@ -144,18 +145,23 @@ export class ProjectsRepository {
     return row ?? null;
   }
 
+  /** Moves a project between states; `send` runs in the same transaction, so a notice is never sent for a change that rolled back. */
   async setStatus(
     projectId: string,
     from: ReadonlyArray<ProjectRow['status']>,
     to: ProjectRow['status'],
     extra: ProjectChanges = {},
+    send?: (tx: Executor, row: ProjectRow) => Promise<void>,
   ): Promise<ProjectRow | null> {
-    const [row] = await this.database
-      .update(projects)
-      .set({ ...extra, status: to, updatedAt: new Date() })
-      .where(and(eq(projects.id, projectId), inArray(projects.status, [...from])))
-      .returning();
-    return row ?? null;
+    return this.database.transaction(async (tx) => {
+      const [row] = await tx
+        .update(projects)
+        .set({ ...extra, status: to, updatedAt: new Date() })
+        .where(and(eq(projects.id, projectId), inArray(projects.status, [...from])))
+        .returning();
+      if (row && send) await send(tx, row);
+      return row ?? null;
+    });
   }
 
   async setReraVerified(projectId: string, at: Date | null): Promise<ProjectRow | null> {
