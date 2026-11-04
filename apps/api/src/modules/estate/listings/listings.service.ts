@@ -3,6 +3,7 @@ import { listingReviewed } from '../../notifications/review-messages.js';
 import type {
   Listing,
   ListingSearchResult,
+  ListingVoiceOver,
   PublicListing,
   Shortlist,
   SimilarListings,
@@ -16,6 +17,7 @@ import type {
 import type { AuditRepository } from '../../admin/audit.repository.js';
 import type { ReferralService } from '../../referral/referral.service.js';
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
+import { AUDIO_EXTENSION_FOR as VOICE_OVER_TYPES } from '../../../platform/storage/storage.service.js';
 import type { EstateRepository, TenantKind } from './listings.repository.js';
 
 type Repository = Pick<
@@ -287,7 +289,11 @@ export class EstateService {
   async findPublic(listingCode: string): Promise<PublicListing> {
     const row = await this.repository.findPublishedByCode(listingCode);
     if (!row) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
-    const [photos, video] = await Promise.all([this.repository.listPhotos(row.id), this.repository.findVideo(row.id)]);
+    const [photos, video, voiceOver] = await Promise.all([
+      this.repository.listPhotos(row.id),
+      this.repository.findVideo(row.id),
+      this.repository.findVideo(row.id, 'voice_over'),
+    ]);
     return {
       ...toPublicListing(row),
       photos,
@@ -295,6 +301,10 @@ export class EstateService {
       video:
         video && (video.contentType === 'video/mp4' || video.contentType === 'video/webm')
           ? { id: video.id, url: video.url, contentType: video.contentType }
+          : null,
+      voiceOver:
+        voiceOver && VOICE_OVER_TYPES.has(voiceOver.contentType ?? '')
+          ? { id: voiceOver.id, url: voiceOver.url, contentType: voiceOver.contentType as ListingVoiceOver['contentType'] }
           : null,
     };
   }

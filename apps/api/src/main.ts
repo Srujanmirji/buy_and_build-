@@ -21,7 +21,7 @@ import { createSavedSearchesRouter } from './modules/estate/saved-searches/saved
 import { SavedSearchesRepository } from './modules/estate/saved-searches/saved-searches.repository.js';
 import { SavedSearchesService } from './modules/estate/saved-searches/saved-searches.service.js';
 import { createListingVideoRouter } from './modules/estate/photos/listing-video.routes.js';
-import { ListingVideoService } from './modules/estate/photos/listing-video.service.js';
+import { LISTING_VOICE_OVER, ListingVideoService } from './modules/estate/photos/listing-video.service.js';
 import { ListingReportsRepository } from './modules/estate/reports/listing-reports.repository.js';
 import { createPlacesRouter } from './modules/estate/places/places.routes.js';
 import { ProjectsRepository } from './modules/estate/projects/projects.repository.js';
@@ -194,6 +194,7 @@ const projectsService = new ProjectsService(new ProjectsRepository(database), st
 const redisUrl = process.env.REDIS_URL?.trim();
 const PUBLIC_READ_TTL_SECONDS = 60;
 const listingVideos = new ListingVideoService(estateRepository, storage);
+const listingVoiceOvers = new ListingVideoService(estateRepository, storage, LISTING_VOICE_OVER);
 const estateRouter = createEstateRouter(
   estateService,
   identityService,
@@ -212,6 +213,9 @@ estateRouter.use(
   createListingPhotosRouter(new ListingPhotosService(estateRepository, storage), identityService),
 );
 estateRouter.use(createListingVideoRouter(listingVideos, identityService));
+estateRouter.use(
+  createListingVideoRouter(listingVoiceOvers, identityService, { single: 'voice-over', files: 'voice-overs' }),
+);
 estateRouter.use(
   createListingDocumentsRouter(
     new ListingDocumentsService(

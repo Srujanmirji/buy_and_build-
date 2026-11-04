@@ -20,7 +20,7 @@ describe('adding a video to a listing', () => {
     const input = await screen.findByLabelText('Add a video');
     await user.upload(input, new File(['x'], 'walk.mp4', { type: 'video/mp4' }));
 
-    expect(upload).toHaveBeenCalledWith('lst-1', expect.any(File), expect.any(Function));
+    expect(upload).toHaveBeenCalledWith('lst-1', expect.any(File), expect.any(Function), 'video');
     expect(await screen.findByLabelText('Replace video')).toBeInTheDocument();
   });
 

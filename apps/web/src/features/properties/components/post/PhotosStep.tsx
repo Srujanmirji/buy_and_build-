@@ -4,6 +4,7 @@ import {
   LISTING_PHOTO_TYPES,
 } from '../../../../shared/api/listings.api';
 import { MAX_PHOTOS, suggestedTitle, type OwnerListingDraft } from '../../post-property';
+import { PostMedia } from './PostMedia';
 import { TextField } from './PostFields';
 
 /** A photo picked but not yet sent: the file, and a local preview of it. */
@@ -21,6 +22,10 @@ interface PhotosStepProps {
   onPhotosChange: (photos: PickedPhoto[]) => void;
   photoProblem: string;
   onPhotoProblem: (message: string) => void;
+  video: File | null;
+  voiceOver: File | null;
+  onVideo: (file: File | null) => void;
+  onVoiceOver: (file: File | null) => void;
 }
 
 /**
@@ -35,6 +40,10 @@ export function PhotosStep({
   onPhotosChange,
   photoProblem,
   onPhotoProblem,
+  video,
+  voiceOver,
+  onVideo,
+  onVoiceOver,
 }: PhotosStepProps) {
   const inputId = useId();
   const suggestion = suggestedTitle(draft);
@@ -126,6 +135,8 @@ export function PhotosStep({
             </ul>
           ) : null}
         </div>
+
+        <PostMedia video={video} voiceOver={voiceOver} onVideo={onVideo} onVoiceOver={onVoiceOver} />
 
         <TextField
           id="post-title"

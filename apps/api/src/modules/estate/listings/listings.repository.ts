@@ -310,6 +310,9 @@ function postedByMatch(kinds: ListingSearch['postedBy']): SQL | undefined {
   return or(...each);
 }
 
+/** Media sent in pieces and played with byte ranges: one of each per listing. */
+export type StreamedMediaKind = 'video' | 'voice_over';
+
 export class EstateRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
@@ -750,21 +753,25 @@ export class EstateRepository {
    * Starting an upload clears the listing's earlier pending ones; the keys
    * returned are files the caller should delete.
    */
-  async startVideo(listingId: string, file: { storageKey: string; contentType: string; sizeBytes: number }) {
+  async startVideo(
+    listingId: string,
+    file: { storageKey: string; contentType: string; sizeBytes: number },
+    kind: StreamedMediaKind = 'video',
+  ) {
     return this.database.transaction(async (tx) => {
       const stale = await tx
         .delete(listingMedia)
-        .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, 'video'), eq(listingMedia.url, '')))
+        .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind), eq(listingMedia.url, '')))
         .returning({ storageKey: listingMedia.storageKey });
       const [row] = await tx
         .insert(listingMedia)
-        .values({ listingId, kind: 'video', url: '', ...file })
+        .values({ listingId, kind, url: '', ...file })
         .returning({ id: listingMedia.id });
       return { id: row.id, staleKeys: stale.map((item) => item.storageKey).filter((key): key is string => key !== null) };
     });
   }
 
-  async findVideoUpload(uploadId: string) {
+  async findVideoUpload(uploadId: string, kind: StreamedMediaKind = 'video') {
     const [row] = await this.database
       .select({
         listingId: listingMedia.listingId,
@@ -773,20 +780,26 @@ export class EstateRepository {
         sizeBytes: listingMedia.sizeBytes,
       })
       .from(listingMedia)
-      .where(and(eq(listingMedia.id, uploadId), eq(listingMedia.kind, 'video'), eq(listingMedia.url, '')))
+      .where(and(eq(listingMedia.id, uploadId), eq(listingMedia.kind, kind), eq(listingMedia.url, '')))
       .limit(1);
     return row ?? null;
   }
 
   /** Marks the upload finished and drops the listing's earlier video; returns its files to delete. */
-  async finishVideo(uploadId: string, listingId: string, storageKey: string, url: string) {
+  async finishVideo(
+    uploadId: string,
+    listingId: string,
+    storageKey: string,
+    url: string,
+    kind: StreamedMediaKind = 'video',
+  ) {
     return this.database.transaction(async (tx) => {
       const old = await tx
         .delete(listingMedia)
         .where(
           and(
             eq(listingMedia.listingId, listingId),
-            eq(listingMedia.kind, 'video'),
+            eq(listingMedia.kind, kind),
             sql`${listingMedia.url} <> ''`,
           ),
         )
@@ -797,25 +810,25 @@ export class EstateRepository {
   }
 
   /** The listing's finished video, if any. */
-  async findVideo(listingId: string) {
+  async findVideo(listingId: string, kind: StreamedMediaKind = 'video') {
     const [row] = await this.database
       .select({ id: listingMedia.id, url: listingMedia.url, contentType: listingMedia.contentType })
       .from(listingMedia)
-      .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, 'video'), sql`${listingMedia.url} <> ''`))
+      .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind), sql`${listingMedia.url} <> ''`))
       .limit(1);
     return row ?? null;
   }
 
-  async removeVideos(listingId: string) {
+  async removeVideos(listingId: string, kind: StreamedMediaKind = 'video') {
     const removed = await this.database
       .delete(listingMedia)
-      .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, 'video')))
+      .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind)))
       .returning({ storageKey: listingMedia.storageKey });
     return removed.map((item) => item.storageKey).filter((key): key is string => key !== null);
   }
 
   /** Like findPhotoFile, for a finished video. */
-  async findVideoFile(videoId: string) {
+  async findVideoFile(videoId: string, kind: StreamedMediaKind = 'video') {
     const [row] = await this.database
       .select({
         storageKey: listingMedia.storageKey,
@@ -824,7 +837,7 @@ export class EstateRepository {
       })
       .from(listingMedia)
       .innerJoin(listings, eq(listings.id, listingMedia.listingId))
-      .where(and(eq(listingMedia.id, videoId), eq(listingMedia.kind, 'video'), sql`${listingMedia.url} <> ''`))
+      .where(and(eq(listingMedia.id, videoId), eq(listingMedia.kind, kind), sql`${listingMedia.url} <> ''`))
       .limit(1);
     return row ?? null;
   }

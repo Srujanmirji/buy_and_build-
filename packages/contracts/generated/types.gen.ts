@@ -797,6 +797,23 @@ export type StartVideoUploadRequest = {
     sizeBytes: number;
 };
 
+export type ListingVoiceOver = {
+    id: string;
+    /**
+     * Served with byte ranges
+     */
+    url: string;
+    contentType: 'audio/webm' | 'audio/mp4' | 'audio/mpeg';
+};
+
+export type StartVoiceOverUploadRequest = {
+    contentType: 'audio/webm' | 'audio/mp4' | 'audio/mpeg';
+    /**
+     * At most 10MB.
+     */
+    sizeBytes: number;
+};
+
 export type VideoUpload = {
     uploadId: string;
     /**
@@ -862,6 +879,10 @@ export type PublicListing = {
      * The listing's video, on the single-listing read only.
      */
     video?: ListingVideo | null;
+    /**
+     * The owner describing the property in their own voice, on the single-listing read only.
+     */
+    voiceOver?: ListingVoiceOver | null;
     salePricePaise?: number | null;
     monthlyRentPaise?: number | null;
     maintenancePaise?: number | null;
@@ -3277,6 +3298,99 @@ export type CompleteListingVideoUploadResponses = {
 };
 
 export type CompleteListingVideoUploadResponse = CompleteListingVideoUploadResponses[keyof CompleteListingVideoUploadResponses];
+
+export type RemoveListingVoiceOverData = {
+    body?: never;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/voice-over';
+};
+
+export type RemoveListingVoiceOverResponses = {
+    /**
+     * Removed
+     */
+    204: void;
+};
+
+export type RemoveListingVoiceOverResponse = RemoveListingVoiceOverResponses[keyof RemoveListingVoiceOverResponses];
+
+export type GetListingVoiceOverData = {
+    body?: never;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/voice-over';
+};
+
+export type GetListingVoiceOverResponses = {
+    /**
+     * The finished voice-over, or null when there is none.
+     */
+    200: ListingVoiceOver | null;
+};
+
+export type GetListingVoiceOverResponse = GetListingVoiceOverResponses[keyof GetListingVoiceOverResponses];
+
+export type StartListingVoiceOverUploadData = {
+    body: StartVoiceOverUploadRequest;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/voice-over/uploads';
+};
+
+export type StartListingVoiceOverUploadResponses = {
+    /**
+     * Where to send the pieces, and how big each must be.
+     */
+    201: VideoUpload;
+};
+
+export type StartListingVoiceOverUploadResponse = StartListingVoiceOverUploadResponses[keyof StartListingVoiceOverUploadResponses];
+
+export type UploadListingVoiceOverPieceData = {
+    body: Blob | File;
+    path: {
+        listingId: string;
+        uploadId: string;
+        index: number;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/voice-over/uploads/{uploadId}/pieces/{index}';
+};
+
+export type UploadListingVoiceOverPieceResponses = {
+    /**
+     * Stored.
+     */
+    204: void;
+};
+
+export type UploadListingVoiceOverPieceResponse = UploadListingVoiceOverPieceResponses[keyof UploadListingVoiceOverPieceResponses];
+
+export type CompleteListingVoiceOverUploadData = {
+    body?: never;
+    path: {
+        listingId: string;
+        uploadId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/voice-over/uploads/{uploadId}/complete';
+};
+
+export type CompleteListingVoiceOverUploadResponses = {
+    /**
+     * The finished voice-over.
+     */
+    200: ListingVoiceOver;
+};
+
+export type CompleteListingVoiceOverUploadResponse = CompleteListingVoiceOverUploadResponses[keyof CompleteListingVoiceOverUploadResponses];
 
 export type RemoveListingPhotoData = {
     body?: never;

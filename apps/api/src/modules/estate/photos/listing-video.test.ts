@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { parseRange } from './listing-video.routes.js';
-import { MAX_VIDEO_BYTES, VIDEO_PIECE_BYTES, ListingVideoService } from './listing-video.service.js';
+import {
+  LISTING_VOICE_OVER,
+  MAX_VIDEO_BYTES,
+  VIDEO_PIECE_BYTES,
+  ListingVideoService,
+} from './listing-video.service.js';
 
 test('reads the byte ranges players ask for', () => {
   assert.deepEqual(parseRange('bytes=0-', 1000), { start: 0, end: 999 });
@@ -14,7 +19,9 @@ test('reads the byte ranges players ask for', () => {
   assert.equal(parseRange(undefined, 1000), null);
 });
 
-function build(options: { owner?: string; status?: string; arrived?: number; upload?: { listingId: string } | null } = {}) {
+function build(
+  options: { owner?: string; status?: string; arrived?: number; upload?: { listingId: string } | null; isVoiceOver?: boolean } = {},
+) {
   const calls: Record<string, unknown[]> = { appendPiece: [], startVideo: [], finishVideo: [], remove: [] };
   const repository = {
     async findListingOwner() {
@@ -52,7 +59,10 @@ function build(options: { owner?: string; status?: string; arrived?: number; upl
       calls.remove.push(key);
     },
   };
-  return { service: new ListingVideoService(repository as never, storage as never), calls };
+  const service = options.isVoiceOver
+    ? new ListingVideoService(repository as never, storage as never, LISTING_VOICE_OVER)
+    : new ListingVideoService(repository as never, storage as never);
+  return { service, calls };
 }
 
 test('starts an upload for the owner and clears an abandoned one', async () => {
@@ -97,4 +107,25 @@ test('finishes only once every byte has arrived, replacing the old video', async
 test('an upload for another listing is not found', async () => {
   const { service } = build({ upload: { listingId: 'lst-2' } });
   await assert.rejects(() => service.complete('lst-1', 'owner-1', 'up-1'), /Start again/);
+});
+
+test('a voice-over takes audio only, up to 10MB, and is kept as its own kind', async () => {
+  const { service, calls } = build({ isVoiceOver: true });
+  await assert.rejects(
+    () => service.start('lst-1', 'owner-1', { contentType: 'video/mp4', sizeBytes: 1000 }),
+    /MP3, M4A or WebM audio/,
+  );
+  await assert.rejects(
+    () => service.start('lst-1', 'owner-1', { contentType: 'audio/mpeg', sizeBytes: 11 * 1024 * 1024 }),
+    /up to 10MB/,
+  );
+  await service.start('lst-1', 'owner-1', { contentType: 'audio/webm', sizeBytes: 1000 });
+  assert.equal((calls.startVideo[0] as unknown[])[2], 'voice_over');
+});
+
+test('a finished voice-over is served from its own path', async () => {
+  const { service, calls } = build({ isVoiceOver: true, arrived: 5_000_000 });
+  const done = await service.complete('lst-1', 'owner-1', 'up-1');
+  assert.equal(done.url, '/v1/listings/voice-overs/up-1');
+  assert.equal((calls.finishVideo[0] as unknown[])[4], 'voice_over');
 });

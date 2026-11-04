@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { MetaFunction } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
-import { submitListing, uploadListingPhoto } from '../../../shared/api/listings.api';
+import { submitListing, uploadListingPhoto, uploadListingVideo, type StreamedMedia } from '../../../shared/api/listings.api';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { SignInDialog } from '../../../shared/components/SignInDialog';
 import { toListingRequest } from '../../../shared/lib/listing-request';
@@ -48,7 +48,10 @@ type Submission =
   | { state: 'editing' }
   | { state: 'sending'; message: string }
   | { state: 'failed'; message: string }
-  | { state: 'done'; listing: Listing; failed: PickedPhoto[]; isRetrying: boolean };
+  | { state: 'done'; listing: Listing; failed: PickedPhoto[]; failedMedia: FailedMedia; isRetrying: boolean };
+
+/** A video or voice-over that did not go up with the listing, kept to try again. */
+type FailedMedia = { media: StreamedMedia; file: File }[];
 
 /**
  * An owner posting their own property — the page every "Post Property"
@@ -69,6 +72,8 @@ export function PostPropertyPage() {
   const [showErrors, setShowErrors] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
+  const [video, setVideo] = useState<File | null>(null);
+  const [voiceOver, setVoiceOver] = useState<File | null>(null);
   const [photoProblem, setPhotoProblem] = useState('');
   const [submission, setSubmission] = useState<Submission>({ state: 'editing' });
   const heading = useRef<HTMLHeadingElement>(null);
@@ -159,6 +164,16 @@ export function PostPropertyPage() {
     return failed;
   };
 
+  const uploadMedia = async (listing: Listing, queue: FailedMedia) => {
+    const failed: FailedMedia = [];
+    for (const item of queue) {
+      const noun = item.media === 'video' ? 'video' : 'voice-over';
+      setSubmission({ state: 'sending', message: `Uploading the ${noun}…` });
+      await uploadListingVideo(listing.id, item.file, () => undefined, item.media).catch(() => failed.push(item));
+    }
+    return failed;
+  };
+
   const publish = async () => {
     setSubmission({ state: 'sending', message: 'Posting your listing…' });
     let listing: Listing;
@@ -175,18 +190,29 @@ export function PostPropertyPage() {
     // Live from here on: nothing below may send it a second time.
     clearDraft();
     const failed = await upload(listing, photos);
-    setSubmission({ state: 'done', listing, failed, isRetrying: false });
+    const media: FailedMedia = [
+      ...(video ? [{ media: 'video' as const, file: video }] : []),
+      ...(voiceOver ? [{ media: 'voice-over' as const, file: voiceOver }] : []),
+    ];
+    const failedMedia = await uploadMedia(listing, media);
+    setSubmission({ state: 'done', listing, failed, failedMedia, isRetrying: false });
   };
 
   const retryPhotos = async () => {
     if (submission.state !== 'done') return;
-    const { listing, failed } = submission;
+    const { listing, failed, failedMedia } = submission;
     setSubmission({ ...submission, isRetrying: true });
     const stillFailed: PickedPhoto[] = [];
     for (const photo of failed) {
       await uploadListingPhoto(listing.id, photo.file).catch(() => stillFailed.push(photo));
     }
-    setSubmission({ state: 'done', listing, failed: stillFailed, isRetrying: false });
+    const stillFailedMedia: FailedMedia = [];
+    for (const item of failedMedia) {
+      await uploadListingVideo(listing.id, item.file, () => undefined, item.media).catch(() =>
+        stillFailedMedia.push(item),
+      );
+    }
+    setSubmission({ state: 'done', listing, failed: stillFailed, failedMedia: stillFailedMedia, isRetrying: false });
   };
 
   if (submission.state === 'done') {
@@ -196,6 +222,7 @@ export function PostPropertyPage() {
           listing={submission.listing}
           uploadedPhotos={photos.length - submission.failed.length}
           failed={submission.failed}
+          failedMedia={submission.failedMedia.map((item) => item.media)}
           isRetrying={submission.isRetrying}
           onRetry={() => void retryPhotos()}
         />
@@ -272,6 +299,10 @@ export function PostPropertyPage() {
               onPhotosChange={setPhotos}
               photoProblem={photoProblem}
               onPhotoProblem={setPhotoProblem}
+              video={video}
+              voiceOver={voiceOver}
+              onVideo={setVideo}
+              onVoiceOver={setVoiceOver}
             />
           ) : null}
           {step === 'amenities' ? (

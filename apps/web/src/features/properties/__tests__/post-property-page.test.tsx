@@ -113,6 +113,30 @@ describe('posting a property', () => {
     expect(localStorage.getItem('buybuild_owner_listing_draft_v1')).toBeNull();
   });
 
+  test('a video and a voice-over go up after the listing exists', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    saveDraft({ ...READY, isOwner: true });
+    const sent: string[] = [];
+    vi.spyOn(listingsApi, 'uploadListingVideo').mockImplementation(async (_id, file, _progress, media) => {
+      sent.push(`${media}:${file.type}`);
+      return { id: 'v', url: '/v', contentType: 'video/mp4' };
+    });
+    renderAt('photos');
+
+    await user.upload((await screen.findByLabelText(/^Video/)) as HTMLInputElement, [
+      new File(['v'], 'tour.mp4', { type: 'video/mp4' }),
+    ]);
+    await user.upload(screen.getByLabelText(/^Voice-over/) as HTMLInputElement, [
+      new File(['a'], 'about.m4a', { type: 'audio/x-m4a' }),
+    ]);
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await user.click(await screen.findByRole('button', { name: 'Post listing' }));
+
+    expect(await screen.findByRole('heading', { name: 'Your listing is live' })).toBeInTheDocument();
+    expect(sent).toEqual(['video:video/mp4', 'voice-over:audio/mp4']);
+  });
+
   test('a photo that fails is offered again, and the listing stays posted', async () => {
     const user = userEvent.setup();
     signInAsBuyer();

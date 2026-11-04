@@ -24,15 +24,24 @@ export function parseRange(header: string | undefined, size: number): { start: n
   return start <= end && start < size ? { start, end } : null;
 }
 
-export function createListingVideoRouter(videos: Videos, identity: Identity): Router {
+/**
+ * `single` is the path under a listing (`video`, `voice-over`); `files` is
+ * where finished files are served (`videos`, `voice-overs`).
+ */
+export function createListingVideoRouter(
+  videos: Videos,
+  identity: Identity,
+  paths: { single: string; files: string } = { single: 'video', files: 'videos' },
+): Router {
   const router = Router();
+  const { single, files } = paths;
 
   /**
    * The video itself, with byte ranges: Safari will not play a video it cannot
    * seek, and every player asks for ranges as it streams. Declared first so
    * `/videos/:id` is never read as a listing id.
    */
-  router.get('/videos/:videoId', async (request, response) => {
+  router.get(`/${files}/:videoId`, async (request, response) => {
     const videoId = uuidParam(request.params.videoId);
     const token = readSessionToken(request);
     const viewer = token ? await identity.requireUser(token).catch(() => null) : null;
@@ -57,18 +66,18 @@ export function createListingVideoRouter(videos: Videos, identity: Identity): Ro
     file.stream.pipe(response);
   });
 
-  router.get('/:listingId/video', async (request, response) => {
+  router.get(`/:listingId/${single}`, async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
     response.status(200).json(await videos.mine(uuidParam(request.params.listingId), user.id));
   });
 
-  router.delete('/:listingId/video', async (request, response) => {
+  router.delete(`/:listingId/${single}`, async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
     await videos.remove(uuidParam(request.params.listingId), user.id);
     response.status(204).end();
   });
 
-  router.post('/:listingId/video/uploads', async (request, response) => {
+  router.post(`/:listingId/${single}/uploads`, async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
     const body = (request.body ?? {}) as Record<string, unknown>;
     response
@@ -78,7 +87,7 @@ export function createListingVideoRouter(videos: Videos, identity: Identity): Ro
 
   /** One piece as the raw body. The limit stops a bigger one arriving at all. */
   router.put(
-    '/:listingId/video/uploads/:uploadId/pieces/:index',
+    `/:listingId/${single}/uploads/:uploadId/pieces/:index`,
     express.raw({ type: 'application/octet-stream', limit: VIDEO_PIECE_BYTES }),
     async (request, response) => {
       const user = await identity.requireUser(readSessionToken(request));
@@ -96,7 +105,7 @@ export function createListingVideoRouter(videos: Videos, identity: Identity): Ro
     },
   );
 
-  router.post('/:listingId/video/uploads/:uploadId/complete', async (request, response) => {
+  router.post(`/:listingId/${single}/uploads/:uploadId/complete`, async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
     response
       .status(200)

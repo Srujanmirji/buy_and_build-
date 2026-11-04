@@ -891,6 +891,29 @@ export const zStartVideoUploadRequest = z.object({
     })
 });
 
+export const zListingVoiceOver = z.object({
+    id: z.uuid(),
+    url: z.string().register(z.globalRegistry, {
+        description: 'Served with byte ranges'
+    }),
+    contentType: z.enum([
+        'audio/webm',
+        'audio/mp4',
+        'audio/mpeg'
+    ])
+});
+
+export const zStartVoiceOverUploadRequest = z.object({
+    contentType: z.enum([
+        'audio/webm',
+        'audio/mp4',
+        'audio/mpeg'
+    ]),
+    sizeBytes: z.int().gte(1).lte(10485760).register(z.globalRegistry, {
+        description: 'At most 10MB.'
+    })
+});
+
 export const zVideoUpload = z.object({
     uploadId: z.uuid(),
     pieceBytes: z.int().register(z.globalRegistry, {
@@ -975,6 +998,7 @@ export const zPublicListing = z.object({
     amenities: z.array(z.string()).optional(),
     furnishingItems: zFurnishingItems.optional(),
     video: zListingVideo.nullish(),
+    voiceOver: zListingVoiceOver.nullish(),
     salePricePaise: z.int().nullish(),
     monthlyRentPaise: z.int().nullish(),
     maintenancePaise: z.int().nullish(),
@@ -2466,6 +2490,62 @@ export const zCompleteListingVideoUploadPath = z.object({
  * The finished video.
  */
 export const zCompleteListingVideoUploadResponse = zListingVideo;
+
+export const zRemoveListingVoiceOverPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * Removed
+ */
+export const zRemoveListingVoiceOverResponse = z.void().register(z.globalRegistry, {
+    description: 'Removed'
+});
+
+export const zGetListingVoiceOverPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The finished voice-over, or null when there is none.
+ */
+export const zGetListingVoiceOverResponse = zListingVoiceOver.nullable();
+
+export const zStartListingVoiceOverUploadBody = zStartVoiceOverUploadRequest;
+
+export const zStartListingVoiceOverUploadPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * Where to send the pieces, and how big each must be.
+ */
+export const zStartListingVoiceOverUploadResponse = zVideoUpload;
+
+export const zUploadListingVoiceOverPieceBody = z.string();
+
+export const zUploadListingVoiceOverPiecePath = z.object({
+    listingId: z.uuid(),
+    uploadId: z.uuid(),
+    index: z.int().gte(0)
+});
+
+/**
+ * Stored.
+ */
+export const zUploadListingVoiceOverPieceResponse = z.void().register(z.globalRegistry, {
+    description: 'Stored.'
+});
+
+export const zCompleteListingVoiceOverUploadPath = z.object({
+    listingId: z.uuid(),
+    uploadId: z.uuid()
+});
+
+/**
+ * The finished voice-over.
+ */
+export const zCompleteListingVoiceOverUploadResponse = zListingVoiceOver;
 
 export const zRemoveListingPhotoPath = z.object({
     listingId: z.uuid(),

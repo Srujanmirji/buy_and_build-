@@ -1336,6 +1336,82 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ListingVideo'
+  /v1/listings/{listingId}/voice-over:
+    get:
+      operationId: getListingVoiceOver
+      summary: The voice-over on one of the signed-in account's own listings
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The finished voice-over, or null when there is none.
+          content:
+            application/json:
+              schema:
+                nullable: true
+                allOf:
+                  - $ref: '#/components/schemas/ListingVoiceOver'
+    delete:
+      operationId: removeListingVoiceOver
+      summary: Remove the voice-over from one of the account's own listings
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Removed, or there was none. }
+  /v1/listings/{listingId}/voice-over/uploads:
+    post:
+      operationId: startListingVoiceOverUpload
+      summary: Start uploading a spoken description, which then arrives in pieces
+      description: The same pieces as a video. One voice-over per listing; finishing replaces the old one.
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartVoiceOverUploadRequest'
+      responses:
+        '201':
+          description: Where to send the pieces, and how big each must be.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoUpload'
+  /v1/listings/{listingId}/voice-over/uploads/{uploadId}/pieces/{index}:
+    put:
+      operationId: uploadListingVoiceOverPiece
+      summary: One piece of a voice-over, as the raw body, in order from 0
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: uploadId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: index, in: path, required: true, schema: { type: integer, minimum: 0 } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        '204': { description: Stored. }
+  /v1/listings/{listingId}/voice-over/uploads/{uploadId}/complete:
+    post:
+      operationId: completeListingVoiceOverUpload
+      summary: Finish a voice-over upload once every piece has arrived
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: uploadId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The finished voice-over.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingVoiceOver'
   /v1/listings/{listingId}/photos/{photoId}:
     patch:
       tags:
@@ -5398,6 +5474,23 @@ components:
         contentType: { type: string, enum: [video/mp4, video/webm] }
         sizeBytes: { type: integer, minimum: 1, maximum: 52428800, description: At most 50MB. }
 
+    ListingVoiceOver:
+      type: object
+      additionalProperties: false
+      required: [id, url, contentType]
+      properties:
+        id: { type: string, format: uuid }
+        url: { type: string, description: Served with byte ranges, so players can seek. }
+        contentType: { type: string, enum: [audio/webm, audio/mp4, audio/mpeg] }
+
+    StartVoiceOverUploadRequest:
+      type: object
+      additionalProperties: false
+      required: [contentType, sizeBytes]
+      properties:
+        contentType: { type: string, enum: [audio/webm, audio/mp4, audio/mpeg] }
+        sizeBytes: { type: integer, minimum: 1, maximum: 10485760, description: At most 10MB. }
+
     VideoUpload:
       type: object
       additionalProperties: false
@@ -5492,6 +5585,11 @@ components:
           description: The listing's video, on the single-listing read only.
           allOf:
             - $ref: '#/components/schemas/ListingVideo'
+        voiceOver:
+          nullable: true
+          description: The owner describing the property in their own voice, on the single-listing read only.
+          allOf:
+            - $ref: '#/components/schemas/ListingVoiceOver'
         salePricePaise: { type: integer, nullable: true }
         monthlyRentPaise: { type: integer, nullable: true }
         maintenancePaise: { type: integer, nullable: true }

@@ -4820,3 +4820,60 @@ details.property-filter-group {
   height: 8px;
   accent-color: var(--property-action);
 }
+
+/* The owner's voice-over, under the description. */
+.property-voice-over {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 20px;
+}
+.property-voice-over figcaption {
+  font-size: var(--property-text-sm);
+  font-weight: 600;
+  color: var(--property-ink);
+}
+.property-voice-over audio {
+  width: 100%;
+  max-width: 420px;
+}
+
+/* A picked video or voice-over on the post form, before it is sent. */
+.property-post-media {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  margin-block: 8px;
+}
+.property-post-media video {
+  width: 100%;
+  max-width: 420px;
+  border-radius: var(--property-card-radius);
+  background: var(--property-ink);
+}
+.property-post-media audio {
+  width: 100%;
+  max-width: 420px;
+}
+.property-post-media-actions {
+  display: grid;
+  gap: 8px;
+}
+.property-post-media-actions button.property-post-upload {
+  width: 100%;
+  font: inherit;
+  font-weight: 600;
+  color: var(--property-ink);
+}
+.property-post-media-actions button.property-post-upload:focus-visible {
+  outline: 2px solid var(--property-action);
+  outline-offset: 3px;
+}
+.property-post-media-actions button.property-post-upload[aria-pressed='true'] {
+  border-style: solid;
+  border-color: var(--property-action);
+  color: var(--property-action);
+}
+.property-post-media-actions [role='status'] {
+  font-size: var(--property-text-xs);
+  color: var(--property-muted);
+}

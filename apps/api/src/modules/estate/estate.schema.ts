@@ -234,7 +234,7 @@ export const listingMedia = estateSchema.table(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    check('listing_media_kind_check', sql`${table.kind} in ('photo', 'floor_plan', 'video')`),
+    check('listing_media_kind_check', sql`${table.kind} in ('photo', 'floor_plan', 'video', 'voice_over')`),
     index('listing_media_listing_idx').on(table.listingId, table.sortOrder),
     uniqueIndex('listing_media_one_cover_idx')
       .on(table.listingId)
