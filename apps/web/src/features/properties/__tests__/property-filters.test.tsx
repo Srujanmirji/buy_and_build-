@@ -28,6 +28,9 @@ const NONE: PropertyFilterState = {
   tenant: '',
   petsOnly: false,
   nonVegOnly: false,
+  pgFor: '',
+  foodOnly: false,
+  sharing: '',
 };
 // A Thursday, mid-month — far from any month or year boundary.
 const TODAY = new Date(2026, 9, 15);

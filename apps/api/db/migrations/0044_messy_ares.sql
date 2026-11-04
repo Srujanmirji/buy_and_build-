@@ -1,0 +1,2 @@
+ALTER TABLE "estate"."listing_media" DROP CONSTRAINT "listing_media_kind_check";--> statement-breakpoint
+ALTER TABLE "estate"."listing_media" ADD CONSTRAINT "listing_media_kind_check" CHECK ("estate"."listing_media"."kind" in ('photo', 'floor_plan', 'video', 'voice_over'));

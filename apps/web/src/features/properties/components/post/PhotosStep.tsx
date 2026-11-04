@@ -4,6 +4,7 @@ import {
   LISTING_PHOTO_TYPES,
 } from '../../../../shared/api/listings.api';
 import { MAX_PHOTOS, suggestedTitle, type OwnerListingDraft } from '../../post-property';
+import { PostMedia } from './PostMedia';
 import { TextField } from './PostFields';
 
 /** A photo picked but not yet sent: the file, and a local preview of it. */
@@ -21,10 +22,14 @@ interface PhotosStepProps {
   onPhotosChange: (photos: PickedPhoto[]) => void;
   photoProblem: string;
   onPhotoProblem: (message: string) => void;
+  video: File | null;
+  voiceOver: File | null;
+  onVideo: (file: File | null) => void;
+  onVoiceOver: (file: File | null) => void;
 }
 
 /**
- * Photos, a title, and the owner saying it is theirs — then a preview of the
+ * Photos and a title — then a preview of the
  * card buyers will see, so nothing about it is a surprise.
  */
 export function PhotosStep({
@@ -35,6 +40,10 @@ export function PhotosStep({
   onPhotosChange,
   photoProblem,
   onPhotoProblem,
+  video,
+  voiceOver,
+  onVideo,
+  onVoiceOver,
 }: PhotosStepProps) {
   const inputId = useId();
   const suggestion = suggestedTitle(draft);
@@ -127,6 +136,8 @@ export function PhotosStep({
           ) : null}
         </div>
 
+        <PostMedia video={video} voiceOver={voiceOver} onVideo={onVideo} onVoiceOver={onVoiceOver} />
+
         <TextField
           id="post-title"
           label="Listing title"
@@ -155,26 +166,6 @@ export function PhotosStep({
             onChange={(event) => update({ description: event.target.value })}
             placeholder="What makes it a good place to live: light, neighbours, water supply, how far the bus stop is."
           />
-        </div>
-
-        <div className="property-post-field">
-          <label className="property-post-check">
-            <input
-              type="checkbox"
-              checked={draft.isOwner}
-              onChange={(event) => update({ isOwner: event.target.checked })}
-              aria-invalid={errors.isOwner ? true : undefined}
-              aria-describedby={errors.isOwner ? 'post-owner-error' : undefined}
-            />
-            <span>
-              I own this property. <a href="/agent">Agent or builder? Use the agent portal.</a>
-            </span>
-          </label>
-          {errors.isOwner ? (
-            <p id="post-owner-error" className="property-post-error">
-              {errors.isOwner}
-            </p>
-          ) : null}
         </div>
       </div>
 

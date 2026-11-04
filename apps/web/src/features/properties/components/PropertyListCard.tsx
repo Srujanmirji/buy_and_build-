@@ -8,8 +8,11 @@ import {
   floorLabel,
   furnishingLabel,
   humanise,
+  mealsLabel,
   parkingLabel,
+  pgForLabel,
   propertyTypeLabel,
+  sharingLabel,
 } from '../listing-facts';
 import { PropertyIcon } from './PropertyIcon';
 import { SellerVerificationBadge } from './SellerVerificationBadge';
@@ -39,13 +42,20 @@ interface Spec {
 export function PropertyListCard({ listing }: { listing: PublicListing }) {
   const href = `/properties/${listing.listingCode}`;
   const isSale = listing.purpose === 'sale';
+  const isPg = listing.propertyType === 'pg';
   const pricePaise = isSale ? listing.salePricePaise : listing.monthlyRentPaise;
   const poster = POSTER[listing.listedBy ?? 'owner'];
   const place = placeName(listing.localityPublic, listing.city);
   const bhk = listing.bedrooms != null ? `${listing.bedrooms} BHK` : null;
   const baths = listing.bathrooms ? `${listing.bathrooms} Bath` : null;
 
-  const specs: Spec[] = [
+  // A PG is beds, food and who it takes, not BHK and floor area.
+  const pgSpecs: Spec[] = [
+    { icon: 'bed', label: 'Rooms', value: (listing.pgRoomOptions ?? []).map((room) => sharingLabel(room.sharing)).join(', ') || null },
+    { icon: 'user', label: 'For', value: pgForLabel(listing.pgFor) },
+    { icon: 'home', label: 'Meals', value: mealsLabel(listing.meals ?? []) },
+  ];
+  const specs: Spec[] = isPg ? pgSpecs : [
     { icon: 'bed', label: 'Config', value: [bhk, baths].filter(Boolean).join(' + ') || null },
     {
       icon: 'area',
@@ -99,8 +109,9 @@ export function PropertyListCard({ listing }: { listing: PublicListing }) {
         </div>
 
         <strong className="property-row-price">
+          {isPg && pricePaise ? <small>From </small> : null}
           {pricePaise ? formatPropertyPrice(pricePaise) : 'Price on request'}
-          {!isSale && pricePaise ? <small> / month</small> : null}
+          {!isSale && pricePaise ? <small>{isPg ? ' / bed a month' : ' / month'}</small> : null}
         </strong>
 
         <dl className="property-row-specs">

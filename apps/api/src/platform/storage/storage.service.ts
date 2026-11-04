@@ -43,8 +43,15 @@ export const VIDEO_EXTENSION_FOR = new Map<string, string>([
   ['video/webm', 'webm'],
 ]);
 
+/** A spoken description of a listing: recorded in the browser (WebM, MP4) or an MP3. Also sent in pieces. */
+export const AUDIO_EXTENSION_FOR = new Map<string, string>([
+  ['audio/webm', 'weba'],
+  ['audio/mp4', 'm4a'],
+  ['audio/mpeg', 'mp3'],
+]);
+
 const TYPE_FOR = new Map(
-  [...EXTENSION_FOR, ...VIDEO_EXTENSION_FOR].map(([type, ext]) => [ext, type]),
+  [...EXTENSION_FOR, ...VIDEO_EXTENSION_FOR, ...AUDIO_EXTENSION_FOR].map(([type, ext]) => [ext, type]),
 );
 
 /**
@@ -119,9 +126,9 @@ export class StorageService {
    * until it is finished.
    */
   async startPieces(contentType: string): Promise<string> {
-    const extension = VIDEO_EXTENSION_FOR.get(contentType);
+    const extension = VIDEO_EXTENSION_FOR.get(contentType) ?? AUDIO_EXTENSION_FOR.get(contentType);
     if (extension === undefined) {
-      throw new BadRequestError('FILE_TYPE_NOT_ALLOWED', 'Send the video as MP4 or WebM.');
+      throw new BadRequestError('FILE_TYPE_NOT_ALLOWED', 'That file type cannot be uploaded.');
     }
     const key = `uploads/${randomUUID()}.${extension}`;
     const target = this.pathFor(key);

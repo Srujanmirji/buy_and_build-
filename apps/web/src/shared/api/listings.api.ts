@@ -4,6 +4,7 @@ import {
   zListingDocument,
   zListingPhoto,
   zListingVideo,
+  zListingVoiceOver,
   zVideoUpload,
   zListingVerificationResult,
   zListingReportReceipt,
@@ -27,6 +28,7 @@ import type {
   ResolveListingReportsResult,
   SubmitListingRequest,
   ListingVideo,
+  ListingVoiceOver,
 } from '@buybuild/contracts/types';
 /**
  * Property listings, read from and written to the server.
@@ -339,35 +341,48 @@ export async function deleteListingPhoto(listingId: string, photoId: string): Pr
   if (!response.ok) throw await problemFrom(response, 'Could not remove that photo.');
 }
 
-/** The owner's finished video on one of their listings, or null. */
-export async function fetchListingVideo(listingId: string): Promise<ListingVideo | null> {
-  const response = await fetch(`/v1/listings/${encodeURIComponent(listingId)}/video`, { credentials: 'include' });
+/** A listing's streamed media: sent in pieces, one of each per listing. */
+export type StreamedMedia = 'video' | 'voice-over';
+type MediaFor = { video: ListingVideo; 'voice-over': ListingVoiceOver };
+const MEDIA_SCHEMA = { video: zListingVideo, 'voice-over': zListingVoiceOver };
+const MEDIA_NAME = { video: 'video', 'voice-over': 'voice-over' };
+
+const mediaPath = (listingId: string, media: StreamedMedia) => `/v1/listings/${encodeURIComponent(listingId)}/${media}`;
+
+/** The owner's finished video (or voice-over) on one of their listings, or null. */
+export async function fetchListingVideo<M extends StreamedMedia = 'video'>(
+  listingId: string,
+  media: M = 'video' as M,
+): Promise<MediaFor[M] | null> {
+  const response = await fetch(mediaPath(listingId, media), { credentials: 'include' });
   const json: unknown = await response.json().catch(() => null);
-  if (!response.ok) throw problemError(response, json, 'Could not load the video.');
+  if (!response.ok) throw problemError(response, json, `Could not load the ${MEDIA_NAME[media]}.`);
   if (json === null) return null;
-  const parsed = zListingVideo.safeParse(json);
+  const parsed = MEDIA_SCHEMA[media].safeParse(json);
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
-  return parsed.data;
+  return parsed.data as MediaFor[M];
 }
 
-export async function removeListingVideo(listingId: string): Promise<void> {
-  const response = await fetch(`/v1/listings/${encodeURIComponent(listingId)}/video`, {
+export async function removeListingVideo(listingId: string, media: StreamedMedia = 'video'): Promise<void> {
+  const response = await fetch(mediaPath(listingId, media), {
     method: 'DELETE',
     credentials: 'include',
   });
-  if (!response.ok) throw await problemFrom(response, 'Could not remove the video.');
+  if (!response.ok) throw await problemFrom(response, `Could not remove the ${MEDIA_NAME[media]}.`);
 }
 
 /**
- * Uploads a video in the pieces the API asks for, in order, reporting the
- * share sent so far. Pieces keep each request under the proxy's body limit.
+ * Uploads a video (or voice-over) in the pieces the API asks for, in order,
+ * reporting the share sent so far. Pieces keep each request under the
+ * proxy's body limit.
  */
-export async function uploadListingVideo(
+export async function uploadListingVideo<M extends StreamedMedia = 'video'>(
   listingId: string,
   file: File,
   onProgress: (fraction: number) => void,
-): Promise<ListingVideo> {
-  const base = `/v1/listings/${encodeURIComponent(listingId)}/video/uploads`;
+  media: M = 'video' as M,
+): Promise<MediaFor[M]> {
+  const base = `${mediaPath(listingId, media)}/uploads`;
   const { uploadId, pieceBytes } = await request(
     base,
     {
@@ -391,5 +406,6 @@ export async function uploadListingVideo(
     onProgress((index + 1) / pieces);
   }
 
-  return request(`${base}/${uploadId}/complete`, { method: 'POST' }, zListingVideo, 'Could not finish the upload.');
+  const schema: { safeParse: (value: unknown) => { success: boolean; data?: MediaFor[M] } } = MEDIA_SCHEMA[media] as never;
+  return request(`${base}/${uploadId}/complete`, { method: 'POST' }, schema, 'Could not finish the upload.');
 }

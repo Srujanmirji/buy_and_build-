@@ -2,7 +2,7 @@ import type { Executor } from '../../notifications/notifications.repository.js';
 import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { listingMedia, listings, shortlistedListings } from '../estate.schema.js';
+import { listingMedia, listings, shortlistedListings, type PgRoomOption } from '../estate.schema.js';
 
 /** A saved list long enough for any real search; the read stays bounded. */
 const MAX_SHORTLIST = 200;
@@ -45,6 +45,12 @@ export interface ListingSearch {
   tenant?: TenantKind;
   pets?: boolean;
   nonVeg?: boolean;
+  /** PGs for men or for women; one for anyone matches both. */
+  pgFor?: 'men' | 'women';
+  /** PGs with at least one meal. */
+  food?: boolean;
+  /** Beds per room, any of which a PG offers. */
+  sharing?: number[];
   limit?: number;
   /** Rows to skip, for page 2 onwards. Capped, so a crafted link cannot ask for a deep scan. */
   offset?: number;
@@ -92,6 +98,14 @@ export interface ListingDetails {
   parking?: string;
   plotAreaSqft?: number;
   possessionStatus?: PossessionStatus;
+  pgFor?: 'men' | 'women' | 'anyone';
+  pgSuitableFor?: Array<'students' | 'working'>;
+  meals?: Array<'breakfast' | 'lunch' | 'dinner'>;
+  /** HH:MM. */
+  gateClosesAt?: string;
+  guestsAllowed?: boolean;
+  pgName?: string;
+  pgRoomOptions?: PgRoomOption[];
   propertyAgeYears?: number;
   propertyFloor?: number;
   securityDepositPaise?: number;
@@ -250,6 +264,13 @@ export const SELECT_PUBLIC = {
   lockInMonths: listings.lockInMonths,
   noticeMonths: listings.noticeMonths,
   possessionStatus: listings.possessionStatus,
+  pgFor: listings.pgFor,
+  pgSuitableFor: listings.pgSuitableFor,
+  meals: listings.meals,
+  gateClosesAt: listings.gateClosesAt,
+  guestsAllowed: listings.guestsAllowed,
+  pgName: listings.pgName,
+  pgRoomOptions: listings.pgRoomOptions,
   // Owner, agent or builder — read as a category, never as who posted it.
   relationship: listings.relationship,
   postedByVerifiedOwner: sql<boolean>`(${listings.relationship} = 'owner' and ${VERIFIED_PERSON})`,
@@ -309,6 +330,9 @@ function postedByMatch(kinds: ListingSearch['postedBy']): SQL | undefined {
   });
   return or(...each);
 }
+
+/** Media sent in pieces and played with byte ranges: one of each per listing. */
+export type StreamedMediaKind = 'video' | 'voice_over';
 
 export class EstateRepository {
   constructor(private readonly database: NodePgDatabase) {}
@@ -380,6 +404,13 @@ export class EstateRepository {
         lockInMonths: input.lockInMonths,
         noticeMonths: input.noticeMonths,
         possessionStatus: input.possessionStatus,
+        pgFor: input.pgFor,
+        pgSuitableFor: input.pgSuitableFor,
+        meals: input.meals,
+        gateClosesAt: input.gateClosesAt,
+        guestsAllowed: input.guestsAllowed,
+        pgName: input.pgName,
+        pgRoomOptions: input.pgRoomOptions,
       })
       .returning(SELECT_LISTING);
 
@@ -441,6 +472,11 @@ export class EstateRepository {
         : undefined,
       filters.pets ? eq(listings.petsAllowed, true) : undefined,
       filters.nonVeg ? eq(listings.nonVegAllowed, true) : undefined,
+      filters.pgFor ? inArray(listings.pgFor, [filters.pgFor, 'anyone']) : undefined,
+      filters.food ? sql`cardinality(${listings.meals}) > 0` : undefined,
+      filters.sharing?.length
+        ? or(...filters.sharing.map((beds) => sql`${listings.pgRoomOptions} @> ${JSON.stringify([{ sharing: beds }])}::jsonb`))
+        : undefined,
       // No date given means the poster did not restrict it — treated as
       // available rather than hidden from every "available now" search.
       filters.availableBy
@@ -750,21 +786,25 @@ export class EstateRepository {
    * Starting an upload clears the listing's earlier pending ones; the keys
    * returned are files the caller should delete.
    */
-  async startVideo(listingId: string, file: { storageKey: string; contentType: string; sizeBytes: number }) {
+  async startVideo(
+    listingId: string,
+    file: { storageKey: string; contentType: string; sizeBytes: number },
+    kind: StreamedMediaKind = 'video',
+  ) {
     return this.database.transaction(async (tx) => {
       const stale = await tx
         .delete(listingMedia)
-        .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, 'video'), eq(listingMedia.url, '')))
+        .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind), eq(listingMedia.url, '')))
         .returning({ storageKey: listingMedia.storageKey });
       const [row] = await tx
         .insert(listingMedia)
-        .values({ listingId, kind: 'video', url: '', ...file })
+        .values({ listingId, kind, url: '', ...file })
         .returning({ id: listingMedia.id });
       return { id: row.id, staleKeys: stale.map((item) => item.storageKey).filter((key): key is string => key !== null) };
     });
   }
 
-  async findVideoUpload(uploadId: string) {
+  async findVideoUpload(uploadId: string, kind: StreamedMediaKind = 'video') {
     const [row] = await this.database
       .select({
         listingId: listingMedia.listingId,
@@ -773,20 +813,26 @@ export class EstateRepository {
         sizeBytes: listingMedia.sizeBytes,
       })
       .from(listingMedia)
-      .where(and(eq(listingMedia.id, uploadId), eq(listingMedia.kind, 'video'), eq(listingMedia.url, '')))
+      .where(and(eq(listingMedia.id, uploadId), eq(listingMedia.kind, kind), eq(listingMedia.url, '')))
       .limit(1);
     return row ?? null;
   }
 
   /** Marks the upload finished and drops the listing's earlier video; returns its files to delete. */
-  async finishVideo(uploadId: string, listingId: string, storageKey: string, url: string) {
+  async finishVideo(
+    uploadId: string,
+    listingId: string,
+    storageKey: string,
+    url: string,
+    kind: StreamedMediaKind = 'video',
+  ) {
     return this.database.transaction(async (tx) => {
       const old = await tx
         .delete(listingMedia)
         .where(
           and(
             eq(listingMedia.listingId, listingId),
-            eq(listingMedia.kind, 'video'),
+            eq(listingMedia.kind, kind),
             sql`${listingMedia.url} <> ''`,
           ),
         )
@@ -797,25 +843,25 @@ export class EstateRepository {
   }
 
   /** The listing's finished video, if any. */
-  async findVideo(listingId: string) {
+  async findVideo(listingId: string, kind: StreamedMediaKind = 'video') {
     const [row] = await this.database
       .select({ id: listingMedia.id, url: listingMedia.url, contentType: listingMedia.contentType })
       .from(listingMedia)
-      .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, 'video'), sql`${listingMedia.url} <> ''`))
+      .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind), sql`${listingMedia.url} <> ''`))
       .limit(1);
     return row ?? null;
   }
 
-  async removeVideos(listingId: string) {
+  async removeVideos(listingId: string, kind: StreamedMediaKind = 'video') {
     const removed = await this.database
       .delete(listingMedia)
-      .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, 'video')))
+      .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind)))
       .returning({ storageKey: listingMedia.storageKey });
     return removed.map((item) => item.storageKey).filter((key): key is string => key !== null);
   }
 
   /** Like findPhotoFile, for a finished video. */
-  async findVideoFile(videoId: string) {
+  async findVideoFile(videoId: string, kind: StreamedMediaKind = 'video') {
     const [row] = await this.database
       .select({
         storageKey: listingMedia.storageKey,
@@ -824,7 +870,7 @@ export class EstateRepository {
       })
       .from(listingMedia)
       .innerJoin(listings, eq(listings.id, listingMedia.listingId))
-      .where(and(eq(listingMedia.id, videoId), eq(listingMedia.kind, 'video'), sql`${listingMedia.url} <> ''`))
+      .where(and(eq(listingMedia.id, videoId), eq(listingMedia.kind, kind), sql`${listingMedia.url} <> ''`))
       .limit(1);
     return row ?? null;
   }
@@ -872,6 +918,8 @@ export class EstateRepository {
         annualDuesPaise: listings.annualDuesPaise,
         propertyFloor: listings.propertyFloor,
         totalFloors: listings.totalFloors,
+        pgFor: listings.pgFor,
+        pgRoomOptions: listings.pgRoomOptions,
       })
       .from(listings)
       .where(and(eq(listings.id, listingId), eq(listings.postedByUserId, userId)))
@@ -940,6 +988,13 @@ export class EstateRepository {
         lockInMonths: patch.lockInMonths,
         noticeMonths: patch.noticeMonths,
         possessionStatus: patch.possessionStatus,
+        pgFor: patch.pgFor,
+        pgSuitableFor: patch.pgSuitableFor,
+        meals: patch.meals,
+        gateClosesAt: patch.gateClosesAt,
+        guestsAllowed: patch.guestsAllowed,
+        pgName: patch.pgName,
+        pgRoomOptions: patch.pgRoomOptions,
         reviewedAt: null,
         updatedAt: new Date(),
       })

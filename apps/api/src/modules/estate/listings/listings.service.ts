@@ -3,6 +3,7 @@ import { listingReviewed } from '../../notifications/review-messages.js';
 import type {
   Listing,
   ListingSearchResult,
+  ListingVoiceOver,
   PublicListing,
   Shortlist,
   SimilarListings,
@@ -16,6 +17,8 @@ import type {
 import type { AuditRepository } from '../../admin/audit.repository.js';
 import type { ReferralService } from '../../referral/referral.service.js';
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
+import { AUDIO_EXTENSION_FOR as VOICE_OVER_TYPES } from '../../../platform/storage/storage.service.js';
+import type { PgRoomOption } from '../estate.schema.js';
 import type { EstateRepository, TenantKind } from './listings.repository.js';
 
 type Repository = Pick<
@@ -134,6 +137,14 @@ export function toPublicListing(row: PublicRow): PublicListing {
     lockInMonths: row.lockInMonths,
     noticeMonths: row.noticeMonths,
     possessionStatus: row.possessionStatus as PublicListing['possessionStatus'],
+    pgFor: row.pgFor as PublicListing['pgFor'],
+    pgSuitableFor: row.pgSuitableFor as NonNullable<PublicListing['pgSuitableFor']>,
+    meals: row.meals as NonNullable<PublicListing['meals']>,
+    // A time column reads back as HH:MM:SS; the contract speaks HH:MM.
+    gateClosesAt: row.gateClosesAt == null ? null : row.gateClosesAt.slice(0, 5),
+    guestsAllowed: row.guestsAllowed,
+    pgName: row.pgName,
+    pgRoomOptions: row.pgRoomOptions,
     listedBy: LISTED_BY[row.relationship],
     postedByVerifiedOwner: row.postedByVerifiedOwner,
     postedByApprovedAgent: row.postedByApprovedAgent,
@@ -225,6 +236,40 @@ function assertCoherent(listing: ListingShape): void {
   }
 }
 
+type PgShape = {
+  purpose: 'sale' | 'rent';
+  propertyType?: string;
+  pgFor?: string | null;
+  pgRoomOptions?: readonly PgRoomOption[] | null;
+};
+
+/**
+ * A PG rents beds: it is a rental, says who it takes, and lists one to six
+ * kinds of room. Anything else carries none of that. Returns the monthly rent
+ * a PG must store, the cheapest bed, so search and sorting price it per bed.
+ */
+export function pgRent(listing: PgShape): number | undefined {
+  const options = listing.pgRoomOptions ?? [];
+  if (listing.propertyType !== 'pg') {
+    if (listing.pgFor != null || options.length > 0) {
+      throw new BadRequestError('NOT_A_PG', 'Only a PG has room options and says who it is for');
+    }
+    return undefined;
+  }
+  if (listing.purpose !== 'rent') throw new BadRequestError('PG_RENT_ONLY', 'A PG is listed for rent');
+  if (listing.pgFor == null) {
+    throw new BadRequestError('PG_FOR_REQUIRED', 'Say whether the PG is for men, women or anyone');
+  }
+  if (options.length < 1 || options.length > 6) {
+    throw new BadRequestError('PG_ROOMS_REQUIRED', 'Add one to six kinds of room, each with its rent per bed');
+  }
+  const kinds = new Set(options.map((room) => `${room.sharing}/${Boolean(room.hasAttachedBath)}/${Boolean(room.hasAc)}`));
+  if (kinds.size < options.length) {
+    throw new BadRequestError('PG_ROOMS_REPEATED', 'Each kind of room appears once');
+  }
+  return Math.min(...options.map((room) => room.rentPaise));
+}
+
 /** Taken down or archived listings are finished with; nothing more changes. */
 const LOCKED_STATUSES = new Set(['rejected', 'archived']);
 
@@ -246,10 +291,12 @@ export class EstateService {
   }
 
   async submit(input: SubmitListingRequest, userId: string): Promise<Listing> {
-    assertCoherent(input);
-    assertWholePoint(input.latitude, input.longitude);
+    const bedRent = pgRent(input);
+    const listing = bedRent === undefined ? input : { ...input, monthlyRentPaise: bedRent };
+    assertCoherent(listing);
+    assertWholePoint(listing.latitude, listing.longitude);
 
-    return toListing(await this.repository.create({ ...input, postedByUserId: userId }));
+    return toListing(await this.repository.create({ ...listing, postedByUserId: userId }));
   }
 
   /** The public marketplace browse. No session, no seller details. */
@@ -287,7 +334,11 @@ export class EstateService {
   async findPublic(listingCode: string): Promise<PublicListing> {
     const row = await this.repository.findPublishedByCode(listingCode);
     if (!row) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
-    const [photos, video] = await Promise.all([this.repository.listPhotos(row.id), this.repository.findVideo(row.id)]);
+    const [photos, video, voiceOver] = await Promise.all([
+      this.repository.listPhotos(row.id),
+      this.repository.findVideo(row.id),
+      this.repository.findVideo(row.id, 'voice_over'),
+    ]);
     return {
       ...toPublicListing(row),
       photos,
@@ -295,6 +346,10 @@ export class EstateService {
       video:
         video && (video.contentType === 'video/mp4' || video.contentType === 'video/webm')
           ? { id: video.id, url: video.url, contentType: video.contentType }
+          : null,
+      voiceOver:
+        voiceOver && VOICE_OVER_TYPES.has(voiceOver.contentType ?? '')
+          ? { id: voiceOver.id, url: voiceOver.url, contentType: voiceOver.contentType as ListingVoiceOver['contentType'] }
           : null,
     };
   }
@@ -312,6 +367,13 @@ export class EstateService {
   ): Promise<Listing> {
     const current = await this.mine(listingId, userId);
     assertWholePoint(patch.latitude, patch.longitude);
+    const bedRent = pgRent({
+      purpose: current.purpose,
+      propertyType: patch.propertyType ?? current.propertyType,
+      pgFor: patch.pgFor === undefined ? current.pgFor : patch.pgFor,
+      pgRoomOptions: patch.pgRoomOptions ?? current.pgRoomOptions,
+    });
+    if (bedRent !== undefined) patch = { ...patch, monthlyRentPaise: bedRent };
 
     assertCoherent({
       purpose: current.purpose,

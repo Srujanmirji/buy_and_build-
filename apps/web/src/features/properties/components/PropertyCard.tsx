@@ -6,7 +6,7 @@ import { PropertyIcon } from './PropertyIcon';
 import { SellerVerificationBadge } from './SellerVerificationBadge';
 import { CompareButton } from './CompareButton';
 import { ShortlistButton } from '../../../shared/components/ShortlistButton';
-import { ratePerSqft } from '../listing-facts';
+import { pgSummary, ratePerSqft } from '../listing-facts';
 import { placeName } from '../../../shared/lib/place-name';
 
 /**
@@ -29,6 +29,7 @@ const FURNISHING_LABEL: Record<string, string> = {
 export function PropertyCard({ listing }: PropertyCardProps) {
   const href = `/properties/${listing.listingCode}`;
   const isSale = listing.purpose === 'sale';
+  const isPg = listing.propertyType === 'pg';
   const pricePaise = isSale ? listing.salePricePaise : listing.monthlyRentPaise;
   const perSqft = ratePerSqft(listing);
   const emi = isSale ? estimateEmi(pricePaise, listing.propertyType) : null;
@@ -55,13 +56,15 @@ export function PropertyCard({ listing }: PropertyCardProps) {
       </div>
       <div className="property-card-body">
         <strong className="property-price">
+          {isPg && pricePaise ? <small>From </small> : null}
           {pricePaise ? formatPropertyPrice(pricePaise) : 'Price on request'}
-          {!isSale && pricePaise ? <small>/month</small> : null}
+          {!isSale && pricePaise ? <small>{isPg ? '/bed a month' : '/month'}</small> : null}
         </strong>
         <span className="property-card-costs">
           {perSqft !== null && <span>₹{perSqft.toLocaleString('en-IN')} / sq.ft</span>}
           {/* "Est." here, the assumptions on the listing page: arithmetic, not a lender's offer. */}
           {emi && <span>Est. EMI {formatINR(emi.emiPaise)}/mo</span>}
+          {isPg ? <span>{pgSummary(listing)}</span> : null}
           {!isSale && listing.securityDepositPaise ? (
             <span>Deposit {formatPropertyPrice(listing.securityDepositPaise)}</span>
           ) : null}

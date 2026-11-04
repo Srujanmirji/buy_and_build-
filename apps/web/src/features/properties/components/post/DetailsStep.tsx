@@ -1,28 +1,14 @@
 import {
-  AMENITY_OPTIONS,
-  FACING_OPTIONS,
-  TENANT_OPTIONS,
   AREA_UNITS,
   ratePerSqft,
-  type OwnerListingDraft,
-  type YesNo,
 } from '../../post-property';
-import { formatINR } from '@buybuild/utils/formatters';
-import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
+import { formatINR, formatPropertyPrice, parseRupeesToPaise } from '@buybuild/utils/formatters';
+import { ChoiceGroup, TextField } from './PostFields';
+import type { StepProps } from './BasicsStep';
+import { PgProfile } from './PgProfile';
 import { FurnishingItemsPicker } from '../../../../shared/components/FurnishingItemsPicker';
 
-interface StepProps {
-  draft: OwnerListingDraft;
-  errors: Partial<Record<keyof OwnerListingDraft, string>>;
-  update: (patch: Partial<OwnerListingDraft>) => void;
-}
-
 const digits = (text: string, max: number) => text.replace(/\D/g, '').slice(0, max);
-
-const RULE = (yes: string, no: string): ReadonlyArray<{ value: Exclude<YesNo, ''>; label: string }> => [
-  { value: 'yes', label: yes },
-  { value: 'no', label: no },
-];
 
 const BEDROOMS = [
   { value: '0', label: '1 RK' },
@@ -42,6 +28,9 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
   const isPlot = draft.category === 'plot';
   const isRent = draft.purpose === 'rent';
   const money = (text: string) => text.replace(/[^\d,.]/g, '');
+  const price = parseRupeesToPaise(draft.price);
+
+  if (draft.propertyType === 'pg') return <PgProfile draft={draft} errors={errors} update={update} />;
 
   return (
     <>
@@ -90,6 +79,50 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
             optional
           />
         ) : null}
+      </div>
+
+      <TextField
+        id="post-price"
+        label={draft.purpose === 'rent' ? 'Monthly rent' : 'Asking price'}
+        prefix="₹"
+        inputMode="numeric"
+        placeholder={draft.purpose === 'rent' ? '15,000' : '45,00,000'}
+        value={draft.price}
+        onChange={(text) => update({ price: text.replace(/[^\d,.]/g, '') })}
+        hint={
+          price !== null
+            ? `${formatINR(price)} (${formatPropertyPrice(price)})${draft.purpose === 'rent' ? ' a month' : ''}`
+            : undefined
+        }
+        error={errors.price}
+      />
+      <div className="property-post-field">
+        <label className="property-post-check">
+          <input
+            type="checkbox"
+            checked={draft.isNegotiable}
+            onChange={(event) => update({ isNegotiable: event.target.checked })}
+          />
+          <span>Price negotiable</span>
+        </label>
+      </div>
+      <div className="property-post-field">
+        <label className="property-post-check">
+          <input
+            type="checkbox"
+            checked={draft.isAllInclusive}
+            onChange={(event) => update({ isAllInclusive: event.target.checked })}
+          />
+          <span>All-inclusive price</span>
+        </label>
+        <label className="property-post-check">
+          <input
+            type="checkbox"
+            checked={draft.isTaxExcluded}
+            onChange={(event) => update({ isTaxExcluded: event.target.checked })}
+          />
+          <span>Taxes and government charges are extra</span>
+        </label>
       </div>
 
       {isPlot ? null : (
@@ -219,111 +252,9 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
               optional
             />
           </div>
-          <ChoiceGroup
-            name="facing"
-            legend="Facing"
-            options={FACING_OPTIONS}
-            value={draft.facing}
-            onChange={(facing) => update({ facing })}
-            optional
-          />
-          <TextField
-            id="post-age"
-            label="Age of the building"
-            inputMode="numeric"
-            value={draft.ageYears}
-            onChange={(text) => update({ ageYears: digits(text, 3) })}
-            hint="In years. 0 if it is new."
-            optional
-          />
-          <ChoiceGroup
-            name="water"
-            legend="Water supply"
-            options={[
-              { value: 'corporation', label: 'Corporation' },
-              { value: 'borewell', label: 'Borewell' },
-              { value: 'both', label: 'Both' },
-            ]}
-            value={draft.waterSupply}
-            onChange={(waterSupply) => update({ waterSupply })}
-            optional
-          />
-          <ChoiceGroup
-            name="gated"
-            legend="Gated, with security"
-            options={RULE('Yes', 'No')}
-            value={draft.gatedSecurity}
-            onChange={(gatedSecurity) => update({ gatedSecurity })}
-            optional
-          />
-          <CheckGroup
-            name="amenities"
-            legend="Amenities"
-            options={AMENITY_OPTIONS}
-            values={draft.amenities}
-            onChange={(amenities) => update({ amenities })}
-          />
         </>
       )}
 
-      {isRent ? (
-        <>
-          {/* Rules the owner sets for the home, not labels on the people who ask. */}
-          <h2 className="property-post-subhead">House rules</h2>
-          <CheckGroup
-            name="tenants"
-            legend="Who can rent it"
-            options={TENANT_OPTIONS}
-            values={draft.tenants}
-            onChange={(tenants) => update({ tenants })}
-            hint="Leave all unticked if anyone can."
-          />
-          <ChoiceGroup
-            name="non-veg"
-            legend="Non-veg cooking"
-            options={RULE('Allowed', 'Not allowed')}
-            value={draft.nonVeg}
-            onChange={(nonVeg) => update({ nonVeg })}
-            optional
-          />
-          <ChoiceGroup
-            name="pets"
-            legend="Pets"
-            options={RULE('Allowed', 'Not allowed')}
-            value={draft.pets}
-            onChange={(pets) => update({ pets })}
-            optional
-          />
-          <ChoiceGroup
-            name="maintenance-included"
-            legend="Is maintenance included in the rent?"
-            options={[...RULE('Yes, included', 'No, extra'), { value: 'none', label: 'No maintenance' }]}
-            value={draft.maintenanceIncluded}
-            onChange={(maintenanceIncluded) => update({ maintenanceIncluded })}
-            optional
-          />
-          <div className="property-post-row">
-            <TextField
-              id="post-lock-in"
-              label="Lock-in period"
-              inputMode="numeric"
-              value={draft.lockInMonths}
-              onChange={(text) => update({ lockInMonths: digits(text, 2) })}
-              hint="In months. 0 for none."
-              optional
-            />
-            <TextField
-              id="post-notice"
-              label="Notice period"
-              inputMode="numeric"
-              value={draft.noticeMonths}
-              onChange={(text) => update({ noticeMonths: digits(text, 2) })}
-              hint="In months."
-              optional
-            />
-          </div>
-        </>
-      ) : null}
 
       {isPlot || draft.maintenanceIncluded === 'yes' || draft.maintenanceIncluded === 'none' ? null : (
         <TextField

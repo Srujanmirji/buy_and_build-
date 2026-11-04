@@ -1,8 +1,8 @@
 import type { ReadStream } from 'node:fs';
 import type { ListingVideo, VideoUpload } from '@buybuild/contracts/types';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
-import { VIDEO_EXTENSION_FOR, type StorageService } from '../../../platform/storage/storage.service.js';
-import type { EstateRepository } from '../listings/listings.repository.js';
+import { AUDIO_EXTENSION_FOR, VIDEO_EXTENSION_FOR, type StorageService } from '../../../platform/storage/storage.service.js';
+import type { EstateRepository, StreamedMediaKind } from '../listings/listings.repository.js';
 
 type Repository = Pick<
   EstateRepository,
@@ -23,7 +23,37 @@ export const VIDEO_PIECE_BYTES = 3 * 1024 * 1024;
 
 const LOCKED_STATUSES = new Set(['rejected', 'archived']);
 
-const videoUrl = (id: string) => `/v1/listings/videos/${id}`;
+/** What differs between a listing's video and its voice-over; the upload and playback are the same. */
+export interface StreamedMedia {
+  kind: StreamedMediaKind;
+  types: ReadonlyMap<string, string>;
+  maxBytes: number;
+  /** Where a finished file is served: `/v1/listings/${filesPath}/:id`. */
+  filesPath: string;
+  typeProblem: string;
+  sizeProblem: string;
+}
+
+export const LISTING_VIDEO: StreamedMedia = {
+  kind: 'video',
+  types: VIDEO_EXTENSION_FOR,
+  maxBytes: MAX_VIDEO_BYTES,
+  filesPath: 'videos',
+  typeProblem: 'Send the video as MP4 or WebM.',
+  sizeProblem: 'A listing video can be up to 50MB.',
+};
+
+/** 10MB: several minutes of speech. */
+export const MAX_VOICE_OVER_BYTES = 10 * 1024 * 1024;
+
+export const LISTING_VOICE_OVER: StreamedMedia = {
+  kind: 'voice_over',
+  types: AUDIO_EXTENSION_FOR,
+  maxBytes: MAX_VOICE_OVER_BYTES,
+  filesPath: 'voice-overs',
+  typeProblem: 'Send the voice-over as MP3, M4A or WebM audio.',
+  sizeProblem: 'A voice-over can be up to 10MB.',
+};
 
 interface Viewer {
   id: string;
@@ -41,27 +71,36 @@ export class ListingVideoService {
   constructor(
     private readonly repository: Repository,
     private readonly storage: Storage,
+    private readonly media: StreamedMedia = LISTING_VIDEO,
   ) {}
+
+  private url(id: string): string {
+    return `/v1/listings/${this.media.filesPath}/${id}`;
+  }
 
   /** The owner's finished video, for the edit form. */
   async mine(listingId: string, userId: string): Promise<ListingVideo | null> {
     await this.ownListing(listingId, userId);
-    return this.toVideo(await this.repository.findVideo(listingId));
+    return this.toVideo(await this.repository.findVideo(listingId, this.media.kind));
   }
 
   async start(listingId: string, userId: string, body: { contentType: unknown; sizeBytes: unknown }): Promise<VideoUpload> {
     await this.ownListing(listingId, userId, true);
     const contentType = typeof body.contentType === 'string' ? body.contentType : '';
     const sizeBytes = Number(body.sizeBytes);
-    if (!VIDEO_EXTENSION_FOR.has(contentType)) {
-      throw new BadRequestError('FILE_TYPE_NOT_ALLOWED', 'Send the video as MP4 or WebM.');
+    if (!this.media.types.has(contentType)) {
+      throw new BadRequestError('FILE_TYPE_NOT_ALLOWED', this.media.typeProblem);
     }
-    if (!Number.isInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > MAX_VIDEO_BYTES) {
-      throw new BadRequestError('FILE_TOO_LARGE', 'A listing video can be up to 50MB.');
+    if (!Number.isInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > this.media.maxBytes) {
+      throw new BadRequestError('FILE_TOO_LARGE', this.media.sizeProblem);
     }
 
     const storageKey = await this.storage.startPieces(contentType);
-    const { id, staleKeys } = await this.repository.startVideo(listingId, { storageKey, contentType, sizeBytes });
+    const { id, staleKeys } = await this.repository.startVideo(
+      listingId,
+      { storageKey, contentType, sizeBytes },
+      this.media.kind,
+    );
     await Promise.all(staleKeys.map((key) => this.storage.remove(key)));
     return { uploadId: id, pieceBytes: VIDEO_PIECE_BYTES };
   }
@@ -84,14 +123,15 @@ export class ListingVideoService {
       throw new ConflictError('UPLOAD_INCOMPLETE', 'Some of the video has not arrived yet.');
     }
     const storageKey = await this.storage.promote(upload.storageKey, 'listings');
-    const oldKeys = await this.repository.finishVideo(uploadId, listingId, storageKey, videoUrl(uploadId));
+    const url = this.url(uploadId);
+    const oldKeys = await this.repository.finishVideo(uploadId, listingId, storageKey, url, this.media.kind);
     await Promise.all(oldKeys.map((key) => this.storage.remove(key)));
-    return { id: uploadId, url: videoUrl(uploadId), contentType: upload.contentType as ListingVideo['contentType'] };
+    return { id: uploadId, url, contentType: upload.contentType as ListingVideo['contentType'] };
   }
 
   async remove(listingId: string, userId: string): Promise<void> {
     await this.ownListing(listingId, userId);
-    const keys = await this.repository.removeVideos(listingId);
+    const keys = await this.repository.removeVideos(listingId, this.media.kind);
     await Promise.all(keys.map((key) => this.storage.remove(key)));
   }
 
@@ -101,7 +141,7 @@ export class ListingVideoService {
     viewer: Viewer | null,
     range?: { start: number; end: number },
   ): Promise<{ contentType: string; sizeBytes: number; stream: ReadStream }> {
-    const video = await this.repository.findVideoFile(videoId);
+    const video = await this.repository.findVideoFile(videoId, this.media.kind);
     const visible =
       video !== null &&
       video.storageKey !== null &&
@@ -123,13 +163,13 @@ export class ListingVideoService {
   }
 
   toVideo(row: { id: string; url: string; contentType: string | null } | null): ListingVideo | null {
-    if (row === null || !VIDEO_EXTENSION_FOR.has(row.contentType ?? '')) return null;
+    if (row === null || !this.media.types.has(row.contentType ?? '')) return null;
     return { id: row.id, url: row.url, contentType: row.contentType as ListingVideo['contentType'] };
   }
 
   private async ownUpload(listingId: string, userId: string, uploadId: string) {
     await this.ownListing(listingId, userId, true);
-    const upload = await this.repository.findVideoUpload(uploadId);
+    const upload = await this.repository.findVideoUpload(uploadId, this.media.kind);
     if (upload === null || upload.listingId !== listingId || upload.storageKey === null || upload.sizeBytes === null) {
       throw new NotFoundError('UPLOAD_NOT_FOUND', 'That upload is not here. Start again.');
     }

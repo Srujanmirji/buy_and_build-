@@ -10,6 +10,7 @@ import { PROPERTY_TABS, type PropertyTab } from './property-filters';
 export const SEARCH_TABS: ReadonlyArray<readonly [PropertyTab, string]> = [
   ['buy', 'Buy'],
   ['rent', 'Rent'],
+  ['pg', 'PG / Co-living'],
   ['commercial', 'Commercial'],
   ['plots', 'Plots / Land'],
 ];

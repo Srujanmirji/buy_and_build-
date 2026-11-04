@@ -12,6 +12,7 @@ import {
   primaryKey,
   smallint,
   text,
+  time,
   timestamp,
   uniqueIndex,
   uuid,
@@ -36,6 +37,15 @@ export const listingStatus = estateSchema.enum('listing_status', [
   'archived',
 ]);
 
+/** One kind of room in a PG: beds per room (4 means four or more) and the rent for one bed. */
+export interface PgRoomOption {
+  sharing: number;
+  rentPaise: number;
+  hasAttachedBath?: boolean;
+  hasAc?: boolean;
+  bedsAvailable?: number | null;
+}
+
 export const listingPurpose = estateSchema.enum('listing_purpose', ['sale', 'rent']);
 
 export const propertyType = estateSchema.enum('property_type', [
@@ -53,6 +63,7 @@ export const propertyType = estateSchema.enum('property_type', [
   'other_residential',
   'hospitality',
   'other_commercial',
+  'pg',
 ]);
 
 export const furnishing = estateSchema.enum('furnishing', [
@@ -150,6 +161,22 @@ export const listings = estateSchema.table(
      * say — a rental or a plot rarely needs it, and a guess would be a lie.
      */
     possessionStatus: text('possession_status'),
+    /**
+     * A PG or co-living place rents beds, not the whole home. These are set on
+     * a PG only; its monthly rent is the cheapest bed, kept in step by the
+     * service, so price search and sorting need nothing new.
+     */
+    pgFor: text('pg_for'),
+    pgSuitableFor: text('pg_suitable_for').array().notNull().default(sql`'{}'::text[]`),
+    meals: text('meals').array().notNull().default(sql`'{}'::text[]`),
+    gateClosesAt: time('gate_closes_at'),
+    guestsAllowed: boolean('guests_allowed'),
+    pgName: text('pg_name'),
+    // ponytail: room options as jsonb, validated in the service; a table if they ever need their own queries.
+    pgRoomOptions: jsonb('pg_room_options')
+      .$type<PgRoomOption[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     relationship: ownerRelationship('relationship').notNull(),
     isVerified: boolean('is_verified').notNull().default(false),
     referralCode: text('referral_code'),
@@ -167,6 +194,19 @@ export const listings = estateSchema.table(
     check(
       'listings_preferred_tenants_check',
       sql`${table.preferredTenants} <@ array['family', 'bachelor_men', 'bachelor_women', 'company']::text[]`,
+    ),
+    check('listings_pg_for_check', sql`${table.pgFor} in ('men', 'women', 'anyone')`),
+    check('listings_pg_suitable_for_check', sql`${table.pgSuitableFor} <@ array['students', 'working']::text[]`),
+    check('listings_meals_check', sql`${table.meals} <@ array['breakfast', 'lunch', 'dinner']::text[]`),
+    check('listings_pg_name_check', sql`char_length(${table.pgName}) <= 120`),
+    check('listings_pg_room_options_check', sql`jsonb_typeof(${table.pgRoomOptions}) = 'array'`),
+    // A PG is rented, says who it takes and has rooms; nothing else carries PG details.
+    // Compared as text: a new enum value cannot be used in the transaction that adds it.
+    check(
+      'listings_pg_shape_check',
+      sql`case when ${table.propertyType}::text = 'pg'
+        then ${table.purpose} = 'rent' and ${table.pgFor} is not null and jsonb_array_length(${table.pgRoomOptions}) between 1 and 6
+        else ${table.pgFor} is null and jsonb_array_length(${table.pgRoomOptions}) = 0 end`,
     ),
     check('listings_water_supply_check', sql`${table.waterSupply} in ('corporation', 'borewell', 'both')`),
     check('listings_lock_in_check', sql`${table.lockInMonths} between 0 and 60`),
@@ -234,7 +274,7 @@ export const listingMedia = estateSchema.table(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    check('listing_media_kind_check', sql`${table.kind} in ('photo', 'floor_plan', 'video')`),
+    check('listing_media_kind_check', sql`${table.kind} in ('photo', 'floor_plan', 'video', 'voice_over')`),
     index('listing_media_listing_idx').on(table.listingId, table.sortOrder),
     uniqueIndex('listing_media_one_cover_idx')
       .on(table.listingId)

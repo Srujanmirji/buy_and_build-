@@ -48,7 +48,8 @@ export const zProjectConfiguration = z.object({
         'farmhouse',
         'other_residential',
         'hospitality',
-        'other_commercial'
+        'other_commercial',
+        'pg'
     ]),
     bedrooms: z.int().gte(0).lte(20).nullish(),
     carpetAreaSqft: z.int().gte(1).nullish(),
@@ -561,6 +562,126 @@ export const zFurnishingItems = z.object({
     description: 'What comes with a furnished home, and how many of each. An item left out is not included; there is no zero.'
 });
 
+export const zListing = z.object({
+    id: z.uuid(),
+    listingCode: z.string(),
+    isVerified: z.boolean().register(z.globalRegistry, {
+        description: 'Granted only after a reviewer has opened an ownership document — see PATCH /v1/listings/admin/{listingId}/verification.'
+    }),
+    title: z.string(),
+    purpose: z.enum(['sale', 'rent']),
+    propertyType: z.string(),
+    status: z.string(),
+    localityPublic: z.string(),
+    city: z.string(),
+    state: z.string(),
+    pincode: z.string().nullish(),
+    latitude: z.number().nullish(),
+    longitude: z.number().nullish(),
+    furnishing: z.enum([
+        'unfurnished',
+        'semi_furnished',
+        'fully_furnished'
+    ]).nullish(),
+    furnishingItems: zFurnishingItems.optional(),
+    salePricePaise: z.int().nullish(),
+    monthlyRentPaise: z.int().nullish(),
+    referralCode: z.string().nullish(),
+    coverImageUrl: z.string().nullish(),
+    reviewerFeedback: z.string().nullish(),
+    createdAt: z.iso.datetime()
+});
+
+export const zModerationResult = z.object({
+    listing: zListing,
+    award: zReferralAwardOutcome
+});
+
+export const zApprovedAgent = z.object({
+    id: z.uuid(),
+    referenceNumber: z.string(),
+    displayName: z.string().nullable(),
+    applicantName: z.string().nullable(),
+    primaryCity: z.string().nullable(),
+    reviewedAt: z.iso.datetime().nullable(),
+    bnbVerifiedAt: z.iso.datetime().nullable(),
+    bnbVerifiedReason: z.string().nullable()
+});
+
+export const zSetAgentDesignationRequest = z.object({
+    grant: z.boolean(),
+    reason: z.string().min(10).max(500).register(z.globalRegistry, {
+        description: 'Why, in words a colleague could check later.'
+    })
+});
+
+export const zSavedSearch = z.object({
+    id: z.uuid(),
+    label: z.string(),
+    url: z.string().register(z.globalRegistry, {
+        description: 'Where it opens on the site'
+    }),
+    createdAt: z.iso.datetime()
+});
+
+export const zCreateSavedSearchRequest = z.object({
+    label: z.string().min(1).max(120),
+    url: z.string().max(600),
+    query: z.record(z.string(), z.string()).register(z.globalRegistry, {
+        description: 'The filters exactly as sent to /v1/listings/search.'
+    })
+});
+
+export const zListingVideo = z.object({
+    id: z.uuid(),
+    url: z.string().register(z.globalRegistry, {
+        description: 'Served with byte ranges'
+    }),
+    contentType: z.enum(['video/mp4', 'video/webm'])
+});
+
+export const zStartVideoUploadRequest = z.object({
+    contentType: z.enum(['video/mp4', 'video/webm']),
+    sizeBytes: z.int().gte(1).lte(52428800).register(z.globalRegistry, {
+        description: 'At most 50MB.'
+    })
+});
+
+export const zListingVoiceOver = z.object({
+    id: z.uuid(),
+    url: z.string().register(z.globalRegistry, {
+        description: 'Served with byte ranges'
+    }),
+    contentType: z.enum([
+        'audio/webm',
+        'audio/mp4',
+        'audio/mpeg'
+    ])
+});
+
+export const zStartVoiceOverUploadRequest = z.object({
+    contentType: z.enum([
+        'audio/webm',
+        'audio/mp4',
+        'audio/mpeg'
+    ]),
+    sizeBytes: z.int().gte(1).lte(10485760).register(z.globalRegistry, {
+        description: 'At most 10MB.'
+    })
+});
+
+export const zPgRoomOption = z.object({
+    sharing: z.int().gte(1).lte(4).register(z.globalRegistry, {
+        description: 'Beds in the room; 4 means four or more.'
+    }),
+    rentPaise: z.int().gte(1).register(z.globalRegistry, {
+        description: 'Per bed'
+    }),
+    hasAttachedBath: z.boolean().optional(),
+    hasAc: z.boolean().optional(),
+    bedsAvailable: z.int().gte(0).lte(500).nullish()
+});
+
 export const zSubmitListingRequest = z.object({
     relationship: z.enum([
         'owner',
@@ -587,7 +708,8 @@ export const zSubmitListingRequest = z.object({
         'farmhouse',
         'other_residential',
         'hospitality',
-        'other_commercial'
+        'other_commercial',
+        'pg'
     ]),
     localityPublic: z.string().min(1).max(160),
     city: z.string().min(1).max(120),
@@ -620,6 +742,35 @@ export const zSubmitListingRequest = z.object({
         'other'
     ]).register(z.globalRegistry, {
         description: 'Where a shop or showroom sits.'
+    }).optional(),
+    pgFor: z.enum([
+        'men',
+        'women',
+        'anyone'
+    ]).register(z.globalRegistry, {
+        description: 'Who a PG takes. Required on a PG, absent on anything else.'
+    }).optional(),
+    pgSuitableFor: z.array(z.enum(['students', 'working'])).max(2).register(z.globalRegistry, {
+        description: 'Empty means either.'
+    }).optional(),
+    meals: z.array(z.enum([
+        'breakfast',
+        'lunch',
+        'dinner'
+    ])).max(3).register(z.globalRegistry, {
+        description: 'Meals included in the rent. Empty means no food.'
+    }).optional(),
+    gateClosesAt: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/).register(z.globalRegistry, {
+        description: 'HH:MM. Absent means no curfew.'
+    }).optional(),
+    guestsAllowed: z.boolean().register(z.globalRegistry, {
+        description: 'Overnight guests.'
+    }).optional(),
+    pgName: z.string().max(120).register(z.globalRegistry, {
+        description: 'The PG\'s own name'
+    }).optional(),
+    pgRoomOptions: z.array(zPgRoomOption).max(6).register(z.globalRegistry, {
+        description: 'A PG\'s beds by kind of room; its monthly rent is the lowest of these.'
     }).optional(),
     isAllInclusivePrice: z.boolean().optional(),
     isTaxExcluded: z.boolean().register(z.globalRegistry, {
@@ -688,36 +839,6 @@ export const zSubmitListingRequest = z.object({
     possessionStatus: z.enum(['ready', 'under_construction']).optional()
 });
 
-export const zListing = z.object({
-    id: z.uuid(),
-    listingCode: z.string(),
-    isVerified: z.boolean().register(z.globalRegistry, {
-        description: 'Granted only after a reviewer has opened an ownership document — see PATCH /v1/listings/admin/{listingId}/verification.'
-    }),
-    title: z.string(),
-    purpose: z.enum(['sale', 'rent']),
-    propertyType: z.string(),
-    status: z.string(),
-    localityPublic: z.string(),
-    city: z.string(),
-    state: z.string(),
-    pincode: z.string().nullish(),
-    latitude: z.number().nullish(),
-    longitude: z.number().nullish(),
-    furnishing: z.enum([
-        'unfurnished',
-        'semi_furnished',
-        'fully_furnished'
-    ]).nullish(),
-    furnishingItems: zFurnishingItems.optional(),
-    salePricePaise: z.int().nullish(),
-    monthlyRentPaise: z.int().nullish(),
-    referralCode: z.string().nullish(),
-    coverImageUrl: z.string().nullish(),
-    reviewerFeedback: z.string().nullish(),
-    createdAt: z.iso.datetime()
-});
-
 /**
  * Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.
  */
@@ -738,7 +859,8 @@ export const zUpdateListingRequest = z.object({
         'farmhouse',
         'other_residential',
         'hospitality',
-        'other_commercial'
+        'other_commercial',
+        'pg'
     ]).optional(),
     localityPublic: z.string().min(1).max(160).optional(),
     city: z.string().min(1).max(120).optional(),
@@ -766,6 +888,35 @@ export const zUpdateListingRequest = z.object({
         'other'
     ]).register(z.globalRegistry, {
         description: 'Where a shop or showroom sits.'
+    }).optional(),
+    pgFor: z.enum([
+        'men',
+        'women',
+        'anyone'
+    ]).register(z.globalRegistry, {
+        description: 'Who a PG takes. Required on a PG, absent on anything else.'
+    }).optional(),
+    pgSuitableFor: z.array(z.enum(['students', 'working'])).max(2).register(z.globalRegistry, {
+        description: 'Empty means either.'
+    }).optional(),
+    meals: z.array(z.enum([
+        'breakfast',
+        'lunch',
+        'dinner'
+    ])).max(3).register(z.globalRegistry, {
+        description: 'Meals included in the rent. Empty means no food.'
+    }).optional(),
+    gateClosesAt: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/).register(z.globalRegistry, {
+        description: 'HH:MM. Absent means no curfew.'
+    }).optional(),
+    guestsAllowed: z.boolean().register(z.globalRegistry, {
+        description: 'Overnight guests.'
+    }).optional(),
+    pgName: z.string().max(120).register(z.globalRegistry, {
+        description: 'The PG\'s own name'
+    }).optional(),
+    pgRoomOptions: z.array(zPgRoomOption).max(6).register(z.globalRegistry, {
+        description: 'A PG\'s beds by kind of room; its monthly rent is the lowest of these.'
     }).optional(),
     isAllInclusivePrice: z.boolean().optional(),
     isTaxExcluded: z.boolean().register(z.globalRegistry, {
@@ -836,61 +987,6 @@ export const zUpdateListingRequest = z.object({
     description: 'Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.'
 });
 
-export const zModerationResult = z.object({
-    listing: zListing,
-    award: zReferralAwardOutcome
-});
-
-export const zApprovedAgent = z.object({
-    id: z.uuid(),
-    referenceNumber: z.string(),
-    displayName: z.string().nullable(),
-    applicantName: z.string().nullable(),
-    primaryCity: z.string().nullable(),
-    reviewedAt: z.iso.datetime().nullable(),
-    bnbVerifiedAt: z.iso.datetime().nullable(),
-    bnbVerifiedReason: z.string().nullable()
-});
-
-export const zSetAgentDesignationRequest = z.object({
-    grant: z.boolean(),
-    reason: z.string().min(10).max(500).register(z.globalRegistry, {
-        description: 'Why, in words a colleague could check later.'
-    })
-});
-
-export const zSavedSearch = z.object({
-    id: z.uuid(),
-    label: z.string(),
-    url: z.string().register(z.globalRegistry, {
-        description: 'Where it opens on the site'
-    }),
-    createdAt: z.iso.datetime()
-});
-
-export const zCreateSavedSearchRequest = z.object({
-    label: z.string().min(1).max(120),
-    url: z.string().max(600),
-    query: z.record(z.string(), z.string()).register(z.globalRegistry, {
-        description: 'The filters exactly as sent to /v1/listings/search.'
-    })
-});
-
-export const zListingVideo = z.object({
-    id: z.uuid(),
-    url: z.string().register(z.globalRegistry, {
-        description: 'Served with byte ranges'
-    }),
-    contentType: z.enum(['video/mp4', 'video/webm'])
-});
-
-export const zStartVideoUploadRequest = z.object({
-    contentType: z.enum(['video/mp4', 'video/webm']),
-    sizeBytes: z.int().gte(1).lte(52428800).register(z.globalRegistry, {
-        description: 'At most 50MB.'
-    })
-});
-
 export const zVideoUpload = z.object({
     uploadId: z.uuid(),
     pieceBytes: z.int().register(z.globalRegistry, {
@@ -932,7 +1028,8 @@ export const zPublicListing = z.object({
         'farmhouse',
         'other_residential',
         'hospitality',
-        'other_commercial'
+        'other_commercial',
+        'pg'
     ]),
     localityPublic: z.string(),
     city: z.string(),
@@ -957,6 +1054,29 @@ export const zPublicListing = z.object({
     ]).register(z.globalRegistry, {
         description: 'Where a shop or showroom sits.'
     }).optional(),
+    pgFor: z.enum([
+        'men',
+        'women',
+        'anyone'
+    ]).register(z.globalRegistry, {
+        description: 'Who a PG takes. Required on a PG, absent on anything else.'
+    }).optional(),
+    pgSuitableFor: z.array(z.enum(['students', 'working'])).max(2).register(z.globalRegistry, {
+        description: 'Empty means either.'
+    }).optional(),
+    meals: z.array(z.enum([
+        'breakfast',
+        'lunch',
+        'dinner'
+    ])).max(3).register(z.globalRegistry, {
+        description: 'Meals included in the rent. Empty means no food.'
+    }).optional(),
+    gateClosesAt: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/).nullish(),
+    guestsAllowed: z.boolean().nullish(),
+    pgName: z.string().max(120).nullish(),
+    pgRoomOptions: z.array(zPgRoomOption).max(6).register(z.globalRegistry, {
+        description: 'A PG\'s beds by kind of room; its monthly rent is the lowest of these.'
+    }).optional(),
     isAllInclusivePrice: z.boolean().nullish(),
     isTaxExcluded: z.boolean().nullish(),
     bookingAmountPaise: z.int().gte(0).nullish(),
@@ -975,6 +1095,7 @@ export const zPublicListing = z.object({
     amenities: z.array(z.string()).optional(),
     furnishingItems: zFurnishingItems.optional(),
     video: zListingVideo.nullish(),
+    voiceOver: zListingVoiceOver.nullish(),
     salePricePaise: z.int().nullish(),
     monthlyRentPaise: z.int().nullish(),
     maintenancePaise: z.int().nullish(),
@@ -2283,6 +2404,15 @@ export const zSearchListingsQuery = z.object({
     nonVeg: z.enum(['true']).register(z.globalRegistry, {
         description: 'Only listings where non-veg cooking is allowed.'
     }).optional(),
+    pgFor: z.enum(['men', 'women']).register(z.globalRegistry, {
+        description: 'PGs for men or for women; a PG for anyone matches both.'
+    }).optional(),
+    food: z.enum(['true']).register(z.globalRegistry, {
+        description: 'Only PGs with at least one meal included.'
+    }).optional(),
+    sharing: z.string().register(z.globalRegistry, {
+        description: 'Comma-separated beds per room (1–4), any of which a PG offers.'
+    }).optional(),
     bedrooms: z.string().regex(/^[0-4](,[0-4])*$/).register(z.globalRegistry, {
         description: 'Comma-separated bedroom counts, e.g. `2,3`. `0` is a 1 RK, `4` means four or more. A listing without a bedroom count matches none of them.'
     }).optional(),
@@ -2466,6 +2596,62 @@ export const zCompleteListingVideoUploadPath = z.object({
  * The finished video.
  */
 export const zCompleteListingVideoUploadResponse = zListingVideo;
+
+export const zRemoveListingVoiceOverPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * Removed
+ */
+export const zRemoveListingVoiceOverResponse = z.void().register(z.globalRegistry, {
+    description: 'Removed'
+});
+
+export const zGetListingVoiceOverPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The finished voice-over, or null when there is none.
+ */
+export const zGetListingVoiceOverResponse = zListingVoiceOver.nullable();
+
+export const zStartListingVoiceOverUploadBody = zStartVoiceOverUploadRequest;
+
+export const zStartListingVoiceOverUploadPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * Where to send the pieces, and how big each must be.
+ */
+export const zStartListingVoiceOverUploadResponse = zVideoUpload;
+
+export const zUploadListingVoiceOverPieceBody = z.string();
+
+export const zUploadListingVoiceOverPiecePath = z.object({
+    listingId: z.uuid(),
+    uploadId: z.uuid(),
+    index: z.int().gte(0)
+});
+
+/**
+ * Stored.
+ */
+export const zUploadListingVoiceOverPieceResponse = z.void().register(z.globalRegistry, {
+    description: 'Stored.'
+});
+
+export const zCompleteListingVoiceOverUploadPath = z.object({
+    listingId: z.uuid(),
+    uploadId: z.uuid()
+});
+
+/**
+ * The finished voice-over.
+ */
+export const zCompleteListingVoiceOverUploadResponse = zListingVoiceOver;
 
 export const zRemoveListingPhotoPath = z.object({
     listingId: z.uuid(),

@@ -76,6 +76,12 @@ export function listingFacts(listing: PublicListing): ListingFact[] {
   const isLand = LAND_TYPES.has(listing.propertyType);
   const candidates: Array<[string, string | null]> = [
     ['Kind', subtypeLabel(listing.propertyType, listing.propertySubtype)],
+    ['PG name', listing.pgName ?? null],
+    ['PG for', listing.pgFor ? PG_FOR[listing.pgFor] : null],
+    ['Suitable for', listing.pgSuitableFor?.length ? listing.pgSuitableFor.map((kind) => SUITABLE[kind]).join(', ') : null],
+    ['Meals', listing.propertyType === 'pg' ? mealsLabel(listing.meals ?? []) : null],
+    ['Gate closes', listing.gateClosesAt ? clockLabel(listing.gateClosesAt) : null],
+    ['Overnight guests', listing.guestsAllowed == null ? null : listing.guestsAllowed ? 'Allowed' : 'Not allowed'],
     ['Located in', LOCATED_IN_OPTIONS.find((option) => option.value === listing.locatedIn)?.label ?? null],
     ['Carpet area', listing.carpetAreaSqft ? formatArea(listing.carpetAreaSqft) : null],
     ['Super built-up area', listing.superBuiltUpAreaSqft ? formatArea(listing.superBuiltUpAreaSqft) : null],
@@ -117,6 +123,7 @@ const PROPERTY_TYPE: Partial<Record<PublicListing['propertyType'], string>> = {
   serviced_apartment: 'Serviced apartment',
   other_residential: 'Residential property',
   other_commercial: 'Commercial property',
+  pg: 'PG / Co-living',
 };
 
 export function propertyTypeLabel(type: PublicListing['propertyType']): string {
@@ -237,3 +244,46 @@ export function subtypeLabel(type: PublicListing['propertyType'], subtype: strin
   if (!subtype) return null;
   return SUBTYPE_OPTIONS[type]?.options.find((option) => option.value === subtype)?.label ?? null;
 }
+
+const PG_FOR: Record<NonNullable<PublicListing['pgFor']>, string> = { men: 'Men', women: 'Women', anyone: 'Anyone' };
+const SUITABLE: Record<string, string> = { students: 'Students', working: 'Working people' };
+const SHARING: Record<number, string> = { 1: 'Single room', 2: 'Twin sharing', 3: 'Triple sharing', 4: '4+ sharing' };
+
+/** "Women", "Men" or "Anyone". */
+export const pgForLabel = (pgFor: PublicListing['pgFor']): string | null => (pgFor ? PG_FOR[pgFor] : null);
+
+export const sharingLabel = (sharing: number): string => SHARING[sharing] ?? `${sharing} sharing`;
+
+/** "Breakfast and dinner", or "No food" for a PG that serves none. */
+export function mealsLabel(meals: readonly string[]): string {
+  if (meals.length === 0) return 'No food';
+  if (meals.length === 3) return 'All meals';
+  const words = meals.map((meal) => meal.charAt(0).toUpperCase() + meal.slice(1));
+  return words.length === 2 ? `${words[0]} and ${words[1]!.toLowerCase()}` : words[0]!;
+}
+
+/** "22:30" → "10:30 pm". */
+export function clockLabel(time: string): string {
+  const [hours = 0, minutes = 0] = time.split(':').map(Number);
+  const half = hours >= 12 ? 'pm' : 'am';
+  const twelve = hours % 12 === 0 ? 12 : hours % 12;
+  return `${twelve}:${String(minutes).padStart(2, '0')} ${half}`;
+}
+
+/** The line a PG card shows under its price: "Twin sharing · Women · Food included". */
+export function pgSummary(listing: PublicListing): string | null {
+  if (listing.propertyType !== 'pg') return null;
+  const rooms = listing.pgRoomOptions ?? [];
+  const cheapest = [...rooms].sort((a, b) => a.rentPaise - b.rentPaise)[0];
+  return [
+    cheapest ? sharingLabel(cheapest.sharing) : null,
+    listing.pgFor && listing.pgFor !== 'anyone' ? PG_FOR[listing.pgFor] : 'Men and women',
+    (listing.meals ?? []).length ? 'Food included' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** What a rent is for: a PG prices one bed, everything else the whole place. */
+export const rentUnit = (listing: Pick<PublicListing, 'propertyType'>): string =>
+  listing.propertyType === 'pg' ? ' / bed a month' : ' / month';

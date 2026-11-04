@@ -36,7 +36,7 @@ export type BuilderPage = {
 };
 
 export type ProjectConfiguration = {
-    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial';
+    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg';
     bedrooms?: number | null;
     carpetAreaSqft?: number | null;
     builtUpAreaSqft?: number | null;
@@ -400,7 +400,7 @@ export type SubmitListingRequest = {
     title: string;
     description?: string;
     purpose: 'sale' | 'rent';
-    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial';
+    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg';
     localityPublic: string;
     city: string;
     state: string;
@@ -430,6 +430,34 @@ export type SubmitListingRequest = {
      * Where a shop or showroom sits.
      */
     locatedIn?: 'mall' | 'commercial_project' | 'residential_project' | 'retail_complex' | 'high_street' | 'other';
+    /**
+     * Who a PG takes. Required on a PG, absent on anything else.
+     */
+    pgFor?: 'men' | 'women' | 'anyone';
+    /**
+     * Empty means either.
+     */
+    pgSuitableFor?: Array<'students' | 'working'>;
+    /**
+     * Meals included in the rent. Empty means no food.
+     */
+    meals?: Array<'breakfast' | 'lunch' | 'dinner'>;
+    /**
+     * HH:MM. Absent means no curfew.
+     */
+    gateClosesAt?: string;
+    /**
+     * Overnight guests.
+     */
+    guestsAllowed?: boolean;
+    /**
+     * The PG's own name
+     */
+    pgName?: string;
+    /**
+     * A PG's beds by kind of room; its monthly rent is the lowest of these.
+     */
+    pgRoomOptions?: Array<PgRoomOption>;
     isAllInclusivePrice?: boolean;
     /**
      * Taxes and government charges are extra.
@@ -515,7 +543,7 @@ export type Listing = {
 export type UpdateListingRequest = {
     title?: string;
     description?: string;
-    propertyType?: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial';
+    propertyType?: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg';
     localityPublic?: string;
     city?: string;
     state?: string;
@@ -541,6 +569,34 @@ export type UpdateListingRequest = {
      * Where a shop or showroom sits.
      */
     locatedIn?: 'mall' | 'commercial_project' | 'residential_project' | 'retail_complex' | 'high_street' | 'other';
+    /**
+     * Who a PG takes. Required on a PG, absent on anything else.
+     */
+    pgFor?: 'men' | 'women' | 'anyone';
+    /**
+     * Empty means either.
+     */
+    pgSuitableFor?: Array<'students' | 'working'>;
+    /**
+     * Meals included in the rent. Empty means no food.
+     */
+    meals?: Array<'breakfast' | 'lunch' | 'dinner'>;
+    /**
+     * HH:MM. Absent means no curfew.
+     */
+    gateClosesAt?: string;
+    /**
+     * Overnight guests.
+     */
+    guestsAllowed?: boolean;
+    /**
+     * The PG's own name
+     */
+    pgName?: string;
+    /**
+     * A PG's beds by kind of room; its monthly rent is the lowest of these.
+     */
+    pgRoomOptions?: Array<PgRoomOption>;
     isAllInclusivePrice?: boolean;
     /**
      * Taxes and government charges are extra.
@@ -797,6 +853,37 @@ export type StartVideoUploadRequest = {
     sizeBytes: number;
 };
 
+export type ListingVoiceOver = {
+    id: string;
+    /**
+     * Served with byte ranges
+     */
+    url: string;
+    contentType: 'audio/webm' | 'audio/mp4' | 'audio/mpeg';
+};
+
+export type StartVoiceOverUploadRequest = {
+    contentType: 'audio/webm' | 'audio/mp4' | 'audio/mpeg';
+    /**
+     * At most 10MB.
+     */
+    sizeBytes: number;
+};
+
+export type PgRoomOption = {
+    /**
+     * Beds in the room; 4 means four or more.
+     */
+    sharing: number;
+    /**
+     * Per bed
+     */
+    rentPaise: number;
+    hasAttachedBath?: boolean;
+    hasAc?: boolean;
+    bedsAvailable?: number | null;
+};
+
 export type VideoUpload = {
     uploadId: string;
     /**
@@ -818,7 +905,7 @@ export type PublicListing = {
     title: string;
     description?: string;
     purpose: 'sale' | 'rent';
-    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial';
+    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg';
     localityPublic: string;
     city: string;
     state: string;
@@ -842,6 +929,34 @@ export type PublicListing = {
      * Where a shop or showroom sits.
      */
     locatedIn?: 'mall' | 'commercial_project' | 'residential_project' | 'retail_complex' | 'high_street' | 'other';
+    /**
+     * Who a PG takes. Required on a PG, absent on anything else.
+     */
+    pgFor?: 'men' | 'women' | 'anyone';
+    /**
+     * Empty means either.
+     */
+    pgSuitableFor?: Array<'students' | 'working'>;
+    /**
+     * Meals included in the rent. Empty means no food.
+     */
+    meals?: Array<'breakfast' | 'lunch' | 'dinner'>;
+    /**
+     * HH:MM. Absent means no curfew.
+     */
+    gateClosesAt?: string | null;
+    /**
+     * Overnight guests.
+     */
+    guestsAllowed?: boolean | null;
+    /**
+     * The PG's own name
+     */
+    pgName?: string | null;
+    /**
+     * A PG's beds by kind of room; its monthly rent is the lowest of these.
+     */
+    pgRoomOptions?: Array<PgRoomOption>;
     isAllInclusivePrice?: boolean | null;
     /**
      * Taxes and government charges are extra.
@@ -862,6 +977,10 @@ export type PublicListing = {
      * The listing's video, on the single-listing read only.
      */
     video?: ListingVideo | null;
+    /**
+     * The owner describing the property in their own voice, on the single-listing read only.
+     */
+    voiceOver?: ListingVoiceOver | null;
     salePricePaise?: number | null;
     monthlyRentPaise?: number | null;
     maintenancePaise?: number | null;
@@ -2877,6 +2996,18 @@ export type SearchListingsData = {
          */
         nonVeg?: 'true';
         /**
+         * PGs for men or for women; a PG for anyone matches both.
+         */
+        pgFor?: 'men' | 'women';
+        /**
+         * Only PGs with at least one meal included.
+         */
+        food?: 'true';
+        /**
+         * Comma-separated beds per room (1–4), any of which a PG offers.
+         */
+        sharing?: string;
+        /**
          * Comma-separated bedroom counts, e.g. `2,3`. `0` is a 1 RK, `4` means four or more. A listing without a bedroom count matches none of them.
          */
         bedrooms?: string;
@@ -3277,6 +3408,99 @@ export type CompleteListingVideoUploadResponses = {
 };
 
 export type CompleteListingVideoUploadResponse = CompleteListingVideoUploadResponses[keyof CompleteListingVideoUploadResponses];
+
+export type RemoveListingVoiceOverData = {
+    body?: never;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/voice-over';
+};
+
+export type RemoveListingVoiceOverResponses = {
+    /**
+     * Removed
+     */
+    204: void;
+};
+
+export type RemoveListingVoiceOverResponse = RemoveListingVoiceOverResponses[keyof RemoveListingVoiceOverResponses];
+
+export type GetListingVoiceOverData = {
+    body?: never;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/voice-over';
+};
+
+export type GetListingVoiceOverResponses = {
+    /**
+     * The finished voice-over, or null when there is none.
+     */
+    200: ListingVoiceOver | null;
+};
+
+export type GetListingVoiceOverResponse = GetListingVoiceOverResponses[keyof GetListingVoiceOverResponses];
+
+export type StartListingVoiceOverUploadData = {
+    body: StartVoiceOverUploadRequest;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/voice-over/uploads';
+};
+
+export type StartListingVoiceOverUploadResponses = {
+    /**
+     * Where to send the pieces, and how big each must be.
+     */
+    201: VideoUpload;
+};
+
+export type StartListingVoiceOverUploadResponse = StartListingVoiceOverUploadResponses[keyof StartListingVoiceOverUploadResponses];
+
+export type UploadListingVoiceOverPieceData = {
+    body: Blob | File;
+    path: {
+        listingId: string;
+        uploadId: string;
+        index: number;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/voice-over/uploads/{uploadId}/pieces/{index}';
+};
+
+export type UploadListingVoiceOverPieceResponses = {
+    /**
+     * Stored.
+     */
+    204: void;
+};
+
+export type UploadListingVoiceOverPieceResponse = UploadListingVoiceOverPieceResponses[keyof UploadListingVoiceOverPieceResponses];
+
+export type CompleteListingVoiceOverUploadData = {
+    body?: never;
+    path: {
+        listingId: string;
+        uploadId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/voice-over/uploads/{uploadId}/complete';
+};
+
+export type CompleteListingVoiceOverUploadResponses = {
+    /**
+     * The finished voice-over.
+     */
+    200: ListingVoiceOver;
+};
+
+export type CompleteListingVoiceOverUploadResponse = CompleteListingVoiceOverUploadResponses[keyof CompleteListingVoiceOverUploadResponses];
 
 export type RemoveListingPhotoData = {
     body?: never;

@@ -46,7 +46,7 @@ export function parseSearchQuery(query: Record<string, string | undefined>): Lis
       'apartment', 'villa', 'plot', 'commercial_office',
       'commercial_shop', 'warehouse', 'industrial', 'agricultural',
       'builder_floor', 'serviced_apartment', 'farmhouse', 'other_residential',
-      'hospitality', 'other_commercial',
+      'hospitality', 'other_commercial', 'pg',
     ] as const),
     sort: asEnum(query.sort, ['recent', 'price_low_high', 'price_high_low'] as const),
     minPricePaise: asPaise(query.minPricePaise),
@@ -63,6 +63,9 @@ export function parseSearchQuery(query: Record<string, string | undefined>): Lis
     tenant: asEnum(query.tenant, ['family', 'bachelor_men', 'bachelor_women', 'company'] as const),
     pets: query.pets === 'true' ? true : undefined,
     nonVeg: query.nonVeg === 'true' ? true : undefined,
+    pgFor: asEnum(query.pgFor, ['men', 'women'] as const),
+    food: query.food === 'true' ? true : undefined,
+    sharing: asList(query.sharing, ['1', '2', '3', '4'] as const)?.map(Number),
     availableBy: isCalendarDate(query.availableBy) ? query.availableBy : undefined,
     limit: Number.isFinite(Number(query.limit)) ? Number(query.limit) : undefined,
     // A whole number of rows, read with the same check as an amount.

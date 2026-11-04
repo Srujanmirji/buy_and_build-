@@ -977,6 +977,18 @@ paths:
           in: query
           description: Only listings where non-veg cooking is allowed.
           schema: { type: string, enum: ['true'] }
+        - name: pgFor
+          in: query
+          description: PGs for men or for women; a PG for anyone matches both.
+          schema: { type: string, enum: [men, women] }
+        - name: food
+          in: query
+          description: Only PGs with at least one meal included.
+          schema: { type: string, enum: ['true'] }
+        - name: sharing
+          in: query
+          description: Comma-separated beds per room (1–4), any of which a PG offers.
+          schema: { type: string }
         - name: bedrooms
           in: query
           description: >-
@@ -1336,6 +1348,82 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ListingVideo'
+  /v1/listings/{listingId}/voice-over:
+    get:
+      operationId: getListingVoiceOver
+      summary: The voice-over on one of the signed-in account's own listings
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The finished voice-over, or null when there is none.
+          content:
+            application/json:
+              schema:
+                nullable: true
+                allOf:
+                  - $ref: '#/components/schemas/ListingVoiceOver'
+    delete:
+      operationId: removeListingVoiceOver
+      summary: Remove the voice-over from one of the account's own listings
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Removed, or there was none. }
+  /v1/listings/{listingId}/voice-over/uploads:
+    post:
+      operationId: startListingVoiceOverUpload
+      summary: Start uploading a spoken description, which then arrives in pieces
+      description: The same pieces as a video. One voice-over per listing; finishing replaces the old one.
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartVoiceOverUploadRequest'
+      responses:
+        '201':
+          description: Where to send the pieces, and how big each must be.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoUpload'
+  /v1/listings/{listingId}/voice-over/uploads/{uploadId}/pieces/{index}:
+    put:
+      operationId: uploadListingVoiceOverPiece
+      summary: One piece of a voice-over, as the raw body, in order from 0
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: uploadId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: index, in: path, required: true, schema: { type: integer, minimum: 0 } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        '204': { description: Stored. }
+  /v1/listings/{listingId}/voice-over/uploads/{uploadId}/complete:
+    post:
+      operationId: completeListingVoiceOverUpload
+      summary: Finish a voice-over upload once every piece has arrived
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: uploadId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The finished voice-over.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingVoiceOver'
   /v1/listings/{listingId}/photos/{photoId}:
     patch:
       tags:
@@ -4108,7 +4196,7 @@ components:
       properties:
         propertyType:
           type: string
-          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural, builder_floor, serviced_apartment, farmhouse, other_residential, hospitality, other_commercial]
+          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural, builder_floor, serviced_apartment, farmhouse, other_residential, hospitality, other_commercial, pg]
         bedrooms: { type: integer, minimum: 0, maximum: 20, nullable: true }
         carpetAreaSqft: { type: integer, minimum: 1, nullable: true }
         builtUpAreaSqft: { type: integer, minimum: 1, nullable: true }
@@ -4811,6 +4899,7 @@ components:
             - other_residential
             - hospitality
             - other_commercial
+            - pg
         localityPublic:
           type: string
           minLength: 1
@@ -4859,6 +4948,28 @@ components:
           type: string
           enum: [mall, commercial_project, residential_project, retail_complex, high_street, other]
           description: Where a shop or showroom sits.
+        pgFor:
+          type: string
+          enum: [men, women, anyone]
+          description: Who a PG takes. Required on a PG, absent on anything else.
+        pgSuitableFor:
+          type: array
+          maxItems: 2
+          items: { type: string, enum: [students, working] }
+          description: Empty means either.
+        meals:
+          type: array
+          maxItems: 3
+          items: { type: string, enum: [breakfast, lunch, dinner] }
+          description: Meals included in the rent. Empty means no food.
+        gateClosesAt: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: 'HH:MM. Absent means no curfew.' }
+        guestsAllowed: { type: boolean, description: Overnight guests. }
+        pgName: { type: string, maxLength: 120, description: The PG's own name, as written. }
+        pgRoomOptions:
+          type: array
+          maxItems: 6
+          items: { $ref: '#/components/schemas/PgRoomOption' }
+          description: A PG's beds by kind of room; its monthly rent is the lowest of these.
         isAllInclusivePrice: { type: boolean }
         isTaxExcluded: { type: boolean, description: 'Taxes and government charges are extra.' }
         bookingAmountPaise: { type: integer, minimum: 0 }
@@ -5012,6 +5123,7 @@ components:
             - other_residential
             - hospitality
             - other_commercial
+            - pg
         localityPublic: { type: string, minLength: 1, maxLength: 160 }
         city: { type: string, minLength: 1, maxLength: 120 }
         state: { type: string, minLength: 1, maxLength: 120 }
@@ -5039,6 +5151,28 @@ components:
           type: string
           enum: [mall, commercial_project, residential_project, retail_complex, high_street, other]
           description: Where a shop or showroom sits.
+        pgFor:
+          type: string
+          enum: [men, women, anyone]
+          description: Who a PG takes. Required on a PG, absent on anything else.
+        pgSuitableFor:
+          type: array
+          maxItems: 2
+          items: { type: string, enum: [students, working] }
+          description: Empty means either.
+        meals:
+          type: array
+          maxItems: 3
+          items: { type: string, enum: [breakfast, lunch, dinner] }
+          description: Meals included in the rent. Empty means no food.
+        gateClosesAt: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: 'HH:MM. Absent means no curfew.' }
+        guestsAllowed: { type: boolean, description: Overnight guests. }
+        pgName: { type: string, maxLength: 120, description: The PG's own name, as written. }
+        pgRoomOptions:
+          type: array
+          maxItems: 6
+          items: { $ref: '#/components/schemas/PgRoomOption' }
+          description: A PG's beds by kind of room; its monthly rent is the lowest of these.
         isAllInclusivePrice: { type: boolean }
         isTaxExcluded: { type: boolean, description: 'Taxes and government charges are extra.' }
         bookingAmountPaise: { type: integer, minimum: 0 }
@@ -5398,6 +5532,34 @@ components:
         contentType: { type: string, enum: [video/mp4, video/webm] }
         sizeBytes: { type: integer, minimum: 1, maximum: 52428800, description: At most 50MB. }
 
+    ListingVoiceOver:
+      type: object
+      additionalProperties: false
+      required: [id, url, contentType]
+      properties:
+        id: { type: string, format: uuid }
+        url: { type: string, description: Served with byte ranges, so players can seek. }
+        contentType: { type: string, enum: [audio/webm, audio/mp4, audio/mpeg] }
+
+    StartVoiceOverUploadRequest:
+      type: object
+      additionalProperties: false
+      required: [contentType, sizeBytes]
+      properties:
+        contentType: { type: string, enum: [audio/webm, audio/mp4, audio/mpeg] }
+        sizeBytes: { type: integer, minimum: 1, maximum: 10485760, description: At most 10MB. }
+
+    PgRoomOption:
+      type: object
+      additionalProperties: false
+      required: [sharing, rentPaise]
+      properties:
+        sharing: { type: integer, minimum: 1, maximum: 4, description: 'Beds in the room; 4 means four or more.' }
+        rentPaise: { type: integer, minimum: 1, description: Per bed, per month. }
+        hasAttachedBath: { type: boolean }
+        hasAc: { type: boolean }
+        bedsAvailable: { type: integer, minimum: 0, maximum: 500, nullable: true }
+
     VideoUpload:
       type: object
       additionalProperties: false
@@ -5437,7 +5599,7 @@ components:
         purpose: { type: string, enum: [sale, rent] }
         propertyType:
           type: string
-          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural, builder_floor, serviced_apartment, farmhouse, other_residential, hospitality, other_commercial]
+          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural, builder_floor, serviced_apartment, farmhouse, other_residential, hospitality, other_commercial, pg]
         localityPublic: { type: string }
         city: { type: string }
         state: { type: string }
@@ -5466,6 +5628,29 @@ components:
           enum: [mall, commercial_project, residential_project, retail_complex, high_street, other]
           nullable: true
           description: Where a shop or showroom sits.
+        pgFor:
+          type: string
+          enum: [men, women, anyone]
+          nullable: true
+          description: Who a PG takes. Required on a PG, absent on anything else.
+        pgSuitableFor:
+          type: array
+          maxItems: 2
+          items: { type: string, enum: [students, working] }
+          description: Empty means either.
+        meals:
+          type: array
+          maxItems: 3
+          items: { type: string, enum: [breakfast, lunch, dinner] }
+          description: Meals included in the rent. Empty means no food.
+        gateClosesAt: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', nullable: true, description: 'HH:MM. Absent means no curfew.' }
+        guestsAllowed: { type: boolean, nullable: true, description: Overnight guests. }
+        pgName: { type: string, maxLength: 120, nullable: true, description: The PG's own name, as written. }
+        pgRoomOptions:
+          type: array
+          maxItems: 6
+          items: { $ref: '#/components/schemas/PgRoomOption' }
+          description: A PG's beds by kind of room; its monthly rent is the lowest of these.
         isAllInclusivePrice: { type: boolean, nullable: true }
         isTaxExcluded: { type: boolean, nullable: true, description: 'Taxes and government charges are extra.' }
         bookingAmountPaise: { type: integer, minimum: 0, nullable: true }
@@ -5492,6 +5677,11 @@ components:
           description: The listing's video, on the single-listing read only.
           allOf:
             - $ref: '#/components/schemas/ListingVideo'
+        voiceOver:
+          nullable: true
+          description: The owner describing the property in their own voice, on the single-listing read only.
+          allOf:
+            - $ref: '#/components/schemas/ListingVoiceOver'
         salePricePaise: { type: integer, nullable: true }
         monthlyRentPaise: { type: integer, nullable: true }
         maintenancePaise: { type: integer, nullable: true }

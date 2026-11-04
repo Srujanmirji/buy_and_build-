@@ -13,6 +13,8 @@ import {
   tabFromParams,
   POSTED_BY_FILTERS,
   toggleBhk,
+  PG_FOR_FILTERS,
+  SHARING_FILTERS,
 } from '../property-filters';
 import { HOME_TYPES } from '../property-search';
 
@@ -33,6 +35,7 @@ export function SearchFilters() {
   const id = useId();
   const tab = tabFromParams(params);
   const isRent = tab === 'rent';
+  const isPg = tab === 'pg';
   const isHome = tab === 'buy' || isRent;
   const state = filterStateFromParams(params);
 
@@ -95,7 +98,7 @@ export function SearchFilters() {
     );
   }
 
-  const budgets = budgetsFor(isRent).map((band) => ({
+  const budgets = budgetsFor(isRent || isPg).map((band) => ({
     value: band.id === 'all' ? '' : band.id,
     label: band.id === 'all' ? 'Any budget' : band.label,
   }));
@@ -115,7 +118,31 @@ export function SearchFilters() {
         </button>
       </div>
 
-      {radios(`budget`, isRent ? 'Monthly rent' : 'Budget', budgets, params.get('budget') ?? '')}
+      {radios(`budget`, isPg ? 'Rent per bed' : isRent ? 'Monthly rent' : 'Budget', budgets, params.get('budget') ?? '')}
+
+      {isPg && (
+        <>
+          {radios('pgfor', 'PG for', [{ value: '', label: 'Anyone' }, ...PG_FOR_FILTERS], state.pgFor)}
+          {group(
+            'Room',
+            state.sharing !== '',
+            SHARING_FILTERS.map((option) => {
+              const isOn = state.sharing.split(',').includes(option.value);
+              return (
+                <label key={option.value} className="property-filter-option">
+                  <input
+                    type="checkbox"
+                    checked={isOn}
+                    onChange={() => set({ sharing: toggleBhk(state.sharing, option.value) })}
+                  />
+                  {option.label}
+                </label>
+              );
+            }),
+          )}
+          {group('Food', state.foodOnly, check('food', 'Meals included', state.foodOnly))}
+        </>
+      )}
 
       {isHome &&
         radios(
@@ -146,7 +173,7 @@ export function SearchFilters() {
 
       {isHome && radios('furnishing', 'Furnishing', FURNISHING_OPTIONS, state.furnishing)}
 
-      {isRent
+      {isPg ? null : isRent
         ? radios(
             'available',
             'Available from',
@@ -179,7 +206,7 @@ export function SearchFilters() {
         </>
       )}
 
-      {tab !== 'plots' &&
+      {tab !== 'plots' && !isPg &&
         radios(
           'parking',
           'Parking',
