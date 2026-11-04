@@ -30,6 +30,7 @@ export function PropertyBrand() {
 const SECTION_NAV = {
   buy: 'Buy',
   rent: 'Rent',
+  pg: 'PG',
   commercial: 'Commercial',
   plots: 'Plots / Land',
 } as const;

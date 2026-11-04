@@ -19,6 +19,9 @@ export interface ListingFilters {
   tenant?: string;
   pets?: string;
   nonVeg?: string;
+  pgFor?: string;
+  food?: string;
+  sharing?: string;
   limit?: number;
   /** Rows to skip: page 2 of 24 is offset 24. */
   offset?: number;

@@ -15,8 +15,32 @@ const RULE = (
 
 /** What comes with it, the owner's rules, and the owner saying it is theirs. */
 export function AmenitiesStep({ draft, errors, update }: StepProps) {
+  const isPg = draft.propertyType === 'pg';
   return (
     <>
+      {isPg ? (
+        <>
+          <h2 className="property-post-subhead">PG rules</h2>
+          <TextField
+            id="post-gate-time"
+            label="Gate closes at"
+            type="time"
+            value={draft.gateClosesAt}
+            onChange={(gateClosesAt) => update({ gateClosesAt })}
+            hint="Leave empty if there is no curfew."
+            optional
+          />
+          <ChoiceGroup
+            name="guests"
+            legend="Overnight guests"
+            options={RULE('Allowed', 'Not allowed')}
+            value={draft.guests}
+            onChange={(guests) => update({ guests })}
+            optional
+          />
+        </>
+      ) : null}
+
       {draft.category === 'plot' ? null : (
         <>
           <ChoiceGroup
@@ -70,6 +94,7 @@ export function AmenitiesStep({ draft, errors, update }: StepProps) {
         <>
           {/* Rules the owner sets for the home, not labels on the people who ask. */}
           <h2 className="property-post-subhead">House rules</h2>
+          {isPg ? null : (
           <CheckGroup
             name="tenants"
             legend="Who can rent it"
@@ -78,6 +103,7 @@ export function AmenitiesStep({ draft, errors, update }: StepProps) {
             onChange={(tenants) => update({ tenants })}
             hint="Leave all unticked if anyone can."
           />
+          )}
           <ChoiceGroup
             name="non-veg"
             legend="Non-veg cooking"

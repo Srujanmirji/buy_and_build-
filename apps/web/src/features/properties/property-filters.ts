@@ -33,7 +33,28 @@ export interface PropertyFilterState {
   tenant: string;
   petsOnly: boolean;
   nonVegOnly: boolean;
+  /** PG only: '' | 'men' | 'women'. A PG for anyone matches both. */
+  pgFor: string;
+  /** PG only: at least one meal included. */
+  foodOnly: boolean;
+  /** PG only: "1,2" — beds per room, 4 for four or more. */
+  sharing: string;
 }
+
+export const PG_FOR_FILTERS = [
+  { value: 'women', label: 'For women' },
+  { value: 'men', label: 'For men' },
+] as const;
+
+export const SHARING_FILTERS = [
+  { value: '1', label: 'Single room' },
+  { value: '2', label: 'Twin sharing' },
+  { value: '3', label: 'Triple sharing' },
+  { value: '4', label: '4+ sharing' },
+] as const;
+
+/** The tabs that price by the month. */
+export const isRentTab = (tab: PropertyTab) => tab === 'rent' || tab === 'pg';
 
 export const BHK_OPTIONS = [
   { value: '0', label: '1 RK' },
@@ -110,7 +131,7 @@ function dateAfter(today: Date, days: number): string {
  */
 export function apiFilters(
   state: PropertyFilterState,
-  tab: 'buy' | 'rent' | 'commercial' | 'plots',
+  tab: PropertyTab,
   today: Date,
 ): Partial<ListingFilters> {
   const isHome = tab === 'buy' || tab === 'rent';
@@ -119,8 +140,8 @@ export function apiFilters(
   return {
     bedrooms: isHome && state.bhk ? state.bhk : undefined,
     furnishing: isHome && state.furnishing ? state.furnishing : undefined,
-    possession: tab !== 'rent' && state.possession ? state.possession : undefined,
-    parking: tab !== 'plots' && state.parking ? state.parking : undefined,
+    possession: !isRentTab(tab) && state.possession ? state.possession : undefined,
+    parking: tab !== 'plots' && tab !== 'pg' && state.parking ? state.parking : undefined,
     listedBy: state.ownerOnly ? 'owner' : undefined,
     verified: state.verifiedOnly ? 'true' : undefined,
     postedBy: postedByQuery(state.posted),
@@ -130,6 +151,9 @@ export function apiFilters(
     tenant: tab === 'rent' && state.tenant ? state.tenant : undefined,
     pets: tab === 'rent' && state.petsOnly ? 'true' : undefined,
     nonVeg: tab === 'rent' && state.nonVegOnly ? 'true' : undefined,
+    pgFor: tab === 'pg' && state.pgFor ? state.pgFor : undefined,
+    food: tab === 'pg' && state.foodOnly ? 'true' : undefined,
+    sharing: tab === 'pg' && state.sharing ? state.sharing : undefined,
   };
 }
 
@@ -145,9 +169,12 @@ export const FILTER_KEYS = [
   'tenant',
   'pets',
   'nonveg',
+  'pgfor',
+  'food',
+  'sharing',
 ];
 
-export const PROPERTY_TABS = ['buy', 'rent', 'commercial', 'plots'] as const;
+export const PROPERTY_TABS = ['buy', 'rent', 'pg', 'commercial', 'plots'] as const;
 
 export type PropertyTab = (typeof PROPERTY_TABS)[number];
 
@@ -155,7 +182,15 @@ export type PropertyTab = (typeof PROPERTY_TABS)[number];
 const TAB_TYPES: Partial<Record<PropertyTab, string>> = {
   commercial: 'commercial_office,commercial_shop,warehouse,industrial,hospitality,other_commercial',
   plots: 'plot,agricultural',
+  pg: 'pg',
 };
+
+/** Everything that can be rented except a PG, which has its own tab. */
+const RENT_TYPES = [
+  'apartment', 'villa', 'builder_floor', 'serviced_apartment', 'farmhouse', 'other_residential',
+  'commercial_office', 'commercial_shop', 'warehouse', 'industrial', 'hospitality', 'other_commercial',
+  'plot', 'agricultural',
+].join(',');
 
 /** A URL is user-editable, so an unrecognised tab falls back rather than 500s. */
 export function tabFromParams(params: URLSearchParams): PropertyTab {
@@ -180,6 +215,12 @@ export function filterStateFromParams(params: URLSearchParams): PropertyFilterSt
     tenant: TENANT_FILTERS.some((option) => option.value === params.get('tenant')) ? params.get('tenant')! : '',
     petsOnly: params.get('pets') === '1',
     nonVegOnly: params.get('nonveg') === '1',
+    pgFor: PG_FOR_FILTERS.some((option) => option.value === params.get('pgfor')) ? params.get('pgfor')! : '',
+    foodOnly: params.get('food') === '1',
+    sharing: (params.get('sharing') ?? '')
+      .split(',')
+      .filter((value) => SHARING_FILTERS.some((option) => option.value === value))
+      .join(','),
   };
 }
 
@@ -200,7 +241,7 @@ export function listingQueryFromParams(
   now: Date,
 ): ListingFilters {
   const tab = tabFromParams(params);
-  const isRenting = tab === 'rent';
+  const isRenting = isRentTab(tab);
   const budget = findBand(budgetsFor(isRenting), params.get('budget') ?? 'all');
   const sort = params.get('sort') ?? 'Relevance';
 
@@ -212,7 +253,8 @@ export function listingQueryFromParams(
     purpose: isRenting ? 'rent' : 'sale',
     // Commercial and plots are property types rather than purposes, and each
     // tab is several of them: a shop is as commercial as an office.
-    propertyType: TAB_TYPES[tab] ?? homeType(params),
+    // A PG is priced per bed, so the Rent tab leaves PGs to their own tab.
+    propertyType: TAB_TYPES[tab] ?? homeType(params) ?? (tab === 'rent' ? RENT_TYPES : undefined),
     ...apiFilters(filterStateFromParams(params), tab, now),
     sort:
       sort === 'PriceLowHigh'
@@ -240,6 +282,9 @@ export function activeFilterCount(state: PropertyFilterState): number {
     Number(state.verifiedOnly) +
     state.posted.split(',').filter(Boolean).length +
     Number(state.petsOnly) +
-    Number(state.nonVegOnly)
+    Number(state.nonVegOnly) +
+    Number(Boolean(state.pgFor)) +
+    Number(state.foodOnly) +
+    state.sharing.split(',').filter(Boolean).length
   );
 }

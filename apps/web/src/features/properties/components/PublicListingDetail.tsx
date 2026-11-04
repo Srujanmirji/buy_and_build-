@@ -22,7 +22,9 @@ import {
   propertyTypeLabel,
   ratePerSqft,
   versusMedian,
+  rentUnit,
 } from '../listing-facts';
+import { PgRoomsTable } from './PgRoomsTable';
 import { placeName } from '../../../shared/lib/place-name';
 import { FURNISHING_ITEMS } from '../../../shared/lib/furnishing-items';
 import { useIsOwnListing } from '../use-is-own-listing';
@@ -184,7 +186,7 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
             <p className="property-compact-title">{listing.title}</p>
             <p className="property-compact-price">
               <strong>{price}</strong>
-              {!isSale && pricePaise ? ' / month' : ''}
+              {!isSale && pricePaise ? rentUnit(listing) : ''}
               {!isSale && listing.securityDepositPaise ? (
                 <span> · Deposit {formatPropertyPrice(listing.securityDepositPaise)}</span>
               ) : null}
@@ -210,6 +212,7 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
                 <audio controls preload="none" src={listing.voiceOver.url} />
               </figure>
             )}
+            {listing.pgRoomOptions?.length ? <PgRoomsTable rooms={listing.pgRoomOptions} /> : null}
             <dl className="property-facts">
               <Fact label="Listing type" value={isSale ? 'Sale' : 'Rent'} />
               <Fact label="Property type" value={propertyTypeLabel(listing.propertyType)} />
@@ -382,7 +385,7 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
         <div className="property-contact-bar">
           <p aria-hidden="true">
             {price}
-            {!isSale && pricePaise ? <span> / month</span> : null}
+            {!isSale && pricePaise ? <span>{rentUnit(listing)}</span> : null}
           </p>
           {isMine ? (
             <Link to="/account/listings" className="property-cta">

@@ -1,6 +1,6 @@
 # PG and co-living: data model (draft for sign-off)
 
-Status: **signed off 2026-11-04, not built yet.** Nothing migrated. The migration runs against the
+Status: **signed off and built 2026-11-04** (migration 0045). Built with one change, below. The migration runs against the
 production database (`apps/api/.env`), so it needs an explicit yes first.
 
 ## Why
@@ -37,7 +37,14 @@ A PG is **one listing** with `property_type = 'pg'` (rent only), plus a small ta
 
 Checks: these are only set on a PG, and a PG must have `pg_for`.
 
-## New table `estate.pg_room_options`
+## Room options: `estate.listings.pg_room_options` (jsonb)
+
+Built as a jsonb column on the listing instead of a separate table: the same fields, validated
+by the service (one to six, each kind of room once), with a database check that a PG has rooms
+and nothing else does. Sharing search uses `@>` on it. A table is the upgrade if room options
+ever need their own queries.
+
+### Planned as a table `estate.pg_room_options`
 
 | column            | type                  | notes                                        |
 | ----------------- | --------------------- | -------------------------------------------- |

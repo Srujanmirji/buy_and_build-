@@ -42,6 +42,7 @@ export const PAGE_SIZE = 24;
 const TAB_NOUN = {
   buy: 'Properties for sale',
   rent: 'Properties to rent',
+  pg: 'PGs and co-living',
   commercial: 'Commercial property',
   plots: 'Plots and land',
 } as const;

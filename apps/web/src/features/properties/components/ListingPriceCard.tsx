@@ -13,7 +13,7 @@ import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/compo
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
 import { ShortlistButton } from '../../../shared/components/ShortlistButton';
 import { SellerVerificationBadge } from './SellerVerificationBadge';
-import { LAND_TYPES, furnishingLabel, humanise, parkingLabel, ratePerSqft } from '../listing-facts';
+import { LAND_TYPES, furnishingLabel, humanise, parkingLabel, ratePerSqft, rentUnit } from '../listing-facts';
 
 const LISTED_BY: Record<string, string> = { owner: 'Owner', agent: 'Agent', builder: 'Builder' };
 
@@ -114,8 +114,11 @@ export function ListingPriceCard({ listing }: { listing: PublicListing }) {
 
       <div className="property-overview-price">
         <p>
-          <strong>{pricePaise ? formatPropertyPrice(pricePaise) : 'Price on request'}</strong>
-          {!isSale && pricePaise ? <span> / month</span> : null}
+          <strong>
+            {listing.propertyType === 'pg' && pricePaise ? 'From ' : ''}
+            {pricePaise ? formatPropertyPrice(pricePaise) : 'Price on request'}
+          </strong>
+          {!isSale && pricePaise ? <span>{rentUnit(listing)}</span> : null}
           {pricePaise && listing.isPriceNegotiable ? <small>Negotiable</small> : null}
           {pricePaise && listing.isAllInclusivePrice ? <small>All inclusive</small> : null}
           {pricePaise && listing.isTaxExcluded ? <small>+ taxes and govt charges</small> : null}

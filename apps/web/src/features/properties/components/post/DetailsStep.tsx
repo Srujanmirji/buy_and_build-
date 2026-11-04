@@ -5,6 +5,7 @@ import {
 import { formatINR, formatPropertyPrice, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { ChoiceGroup, TextField } from './PostFields';
 import type { StepProps } from './BasicsStep';
+import { PgProfile } from './PgProfile';
 import { FurnishingItemsPicker } from '../../../../shared/components/FurnishingItemsPicker';
 
 const digits = (text: string, max: number) => text.replace(/\D/g, '').slice(0, max);
@@ -28,6 +29,8 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
   const isRent = draft.purpose === 'rent';
   const money = (text: string) => text.replace(/[^\d,.]/g, '');
   const price = parseRupeesToPaise(draft.price);
+
+  if (draft.propertyType === 'pg') return <PgProfile draft={draft} errors={errors} update={update} />;
 
   return (
     <>

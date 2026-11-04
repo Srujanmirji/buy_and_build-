@@ -36,7 +36,7 @@ export type BuilderPage = {
 };
 
 export type ProjectConfiguration = {
-    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial';
+    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg';
     bedrooms?: number | null;
     carpetAreaSqft?: number | null;
     builtUpAreaSqft?: number | null;
@@ -400,7 +400,7 @@ export type SubmitListingRequest = {
     title: string;
     description?: string;
     purpose: 'sale' | 'rent';
-    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial';
+    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg';
     localityPublic: string;
     city: string;
     state: string;
@@ -430,6 +430,34 @@ export type SubmitListingRequest = {
      * Where a shop or showroom sits.
      */
     locatedIn?: 'mall' | 'commercial_project' | 'residential_project' | 'retail_complex' | 'high_street' | 'other';
+    /**
+     * Who a PG takes. Required on a PG, absent on anything else.
+     */
+    pgFor?: 'men' | 'women' | 'anyone';
+    /**
+     * Empty means either.
+     */
+    pgSuitableFor?: Array<'students' | 'working'>;
+    /**
+     * Meals included in the rent. Empty means no food.
+     */
+    meals?: Array<'breakfast' | 'lunch' | 'dinner'>;
+    /**
+     * HH:MM. Absent means no curfew.
+     */
+    gateClosesAt?: string;
+    /**
+     * Overnight guests.
+     */
+    guestsAllowed?: boolean;
+    /**
+     * The PG's own name
+     */
+    pgName?: string;
+    /**
+     * A PG's beds by kind of room; its monthly rent is the lowest of these.
+     */
+    pgRoomOptions?: Array<PgRoomOption>;
     isAllInclusivePrice?: boolean;
     /**
      * Taxes and government charges are extra.
@@ -515,7 +543,7 @@ export type Listing = {
 export type UpdateListingRequest = {
     title?: string;
     description?: string;
-    propertyType?: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial';
+    propertyType?: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg';
     localityPublic?: string;
     city?: string;
     state?: string;
@@ -541,6 +569,34 @@ export type UpdateListingRequest = {
      * Where a shop or showroom sits.
      */
     locatedIn?: 'mall' | 'commercial_project' | 'residential_project' | 'retail_complex' | 'high_street' | 'other';
+    /**
+     * Who a PG takes. Required on a PG, absent on anything else.
+     */
+    pgFor?: 'men' | 'women' | 'anyone';
+    /**
+     * Empty means either.
+     */
+    pgSuitableFor?: Array<'students' | 'working'>;
+    /**
+     * Meals included in the rent. Empty means no food.
+     */
+    meals?: Array<'breakfast' | 'lunch' | 'dinner'>;
+    /**
+     * HH:MM. Absent means no curfew.
+     */
+    gateClosesAt?: string;
+    /**
+     * Overnight guests.
+     */
+    guestsAllowed?: boolean;
+    /**
+     * The PG's own name
+     */
+    pgName?: string;
+    /**
+     * A PG's beds by kind of room; its monthly rent is the lowest of these.
+     */
+    pgRoomOptions?: Array<PgRoomOption>;
     isAllInclusivePrice?: boolean;
     /**
      * Taxes and government charges are extra.
@@ -814,6 +870,20 @@ export type StartVoiceOverUploadRequest = {
     sizeBytes: number;
 };
 
+export type PgRoomOption = {
+    /**
+     * Beds in the room; 4 means four or more.
+     */
+    sharing: number;
+    /**
+     * Per bed
+     */
+    rentPaise: number;
+    hasAttachedBath?: boolean;
+    hasAc?: boolean;
+    bedsAvailable?: number | null;
+};
+
 export type VideoUpload = {
     uploadId: string;
     /**
@@ -835,7 +905,7 @@ export type PublicListing = {
     title: string;
     description?: string;
     purpose: 'sale' | 'rent';
-    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial';
+    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg';
     localityPublic: string;
     city: string;
     state: string;
@@ -859,6 +929,34 @@ export type PublicListing = {
      * Where a shop or showroom sits.
      */
     locatedIn?: 'mall' | 'commercial_project' | 'residential_project' | 'retail_complex' | 'high_street' | 'other';
+    /**
+     * Who a PG takes. Required on a PG, absent on anything else.
+     */
+    pgFor?: 'men' | 'women' | 'anyone';
+    /**
+     * Empty means either.
+     */
+    pgSuitableFor?: Array<'students' | 'working'>;
+    /**
+     * Meals included in the rent. Empty means no food.
+     */
+    meals?: Array<'breakfast' | 'lunch' | 'dinner'>;
+    /**
+     * HH:MM. Absent means no curfew.
+     */
+    gateClosesAt?: string | null;
+    /**
+     * Overnight guests.
+     */
+    guestsAllowed?: boolean | null;
+    /**
+     * The PG's own name
+     */
+    pgName?: string | null;
+    /**
+     * A PG's beds by kind of room; its monthly rent is the lowest of these.
+     */
+    pgRoomOptions?: Array<PgRoomOption>;
     isAllInclusivePrice?: boolean | null;
     /**
      * Taxes and government charges are extra.
@@ -2897,6 +2995,18 @@ export type SearchListingsData = {
          * Only listings where non-veg cooking is allowed.
          */
         nonVeg?: 'true';
+        /**
+         * PGs for men or for women; a PG for anyone matches both.
+         */
+        pgFor?: 'men' | 'women';
+        /**
+         * Only PGs with at least one meal included.
+         */
+        food?: 'true';
+        /**
+         * Comma-separated beds per room (1–4), any of which a PG offers.
+         */
+        sharing?: string;
         /**
          * Comma-separated bedroom counts, e.g. `2,3`. `0` is a 1 RK, `4` means four or more. A listing without a bedroom count matches none of them.
          */

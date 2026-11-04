@@ -4877,3 +4877,105 @@ details.property-filter-group {
   font-size: var(--property-text-xs);
   color: var(--property-muted);
 }
+
+/* A PG's kinds of room: one card each, the rent beside the sharing. */
+.property-post-rooms {
+  display: grid;
+  gap: 12px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.property-post-rooms legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: var(--property-text-sm);
+  font-weight: 600;
+}
+.property-post-rooms ol {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.property-post-rooms li {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--property-border);
+  border-radius: var(--property-card-radius);
+}
+.property-post-rooms select {
+  min-height: 48px;
+  padding-inline: 12px;
+  background: var(--property-mist);
+  border: 1px solid var(--property-control-border);
+  border-radius: 6px;
+  font: inherit;
+  color: var(--property-ink);
+}
+.property-post-rooms select:focus-visible {
+  outline: 2px solid var(--property-action);
+  outline-offset: 2px;
+}
+.property-post-room-extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  align-items: center;
+}
+.property-post-room-extras .property-post-textlink {
+  margin-left: auto;
+  color: var(--property-action);
+}
+.property-post-rooms > .property-outline-button {
+  justify-self: start;
+}
+
+/* A PG's rooms on its listing page: a real table, so a screen reader reads each row as a room. */
+.property-pg-rooms {
+  overflow-x: auto;
+  margin: 0 0 20px;
+}
+.property-pg-rooms table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--property-text-sm);
+}
+.property-pg-rooms caption {
+  text-align: left;
+  font-weight: 600;
+  color: var(--property-ink);
+  margin-bottom: 8px;
+}
+.property-pg-rooms th,
+.property-pg-rooms td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--property-border);
+}
+.property-pg-rooms thead th {
+  font-size: var(--property-text-xs);
+  font-weight: 600;
+  color: var(--property-muted);
+}
+.property-pg-rooms tbody th {
+  font-weight: 600;
+  color: var(--property-ink);
+}
+.property-post-room-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+.property-post-room-fields > * {
+  min-width: 0;
+}
+.property-post-room-fields .property-post-input,
+.property-post-room-fields input {
+  min-width: 0;
+  width: 100%;
+}

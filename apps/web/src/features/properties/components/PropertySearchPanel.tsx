@@ -14,12 +14,14 @@ import {
   filterStateFromParams,
   tabFromParams,
   toggleBhk,
+  PG_FOR_FILTERS,
+  SHARING_FILTERS,
 } from '../property-filters';
 import { HOME_TYPES, SEARCH_TABS } from '../property-search';
 import { PropertyIcon } from './PropertyIcon';
 
 /** Keys a tab change clears: each means something different, or nothing, on the other tab. */
-const TAB_SPECIFIC = ['type', 'budget', 'bhk', 'furnishing', 'possession', 'parking', 'available', 'tenant', 'pets', 'nonveg'];
+const TAB_SPECIFIC = ['type', 'budget', 'bhk', 'furnishing', 'possession', 'parking', 'available', 'tenant', 'pets', 'nonveg', 'pgfor', 'food', 'sharing'];
 
 interface PropertySearchPanelProps {
   city: string;
@@ -70,7 +72,21 @@ export function PropertySearchPanel({ city, showQuickFilters = true }: PropertyS
           toggle: () => update({ bhk: toggleBhk(state.bhk, option.value) }),
         }))
       : []),
-    ...(tab === 'rent'
+    ...(tab === 'pg'
+      ? [
+          ...PG_FOR_FILTERS.map((option) => ({
+            label: option.label,
+            pressed: state.pgFor === option.value,
+            toggle: () => toggle('pgfor', option.value),
+          })),
+          ...SHARING_FILTERS.map((option) => ({
+            label: option.label,
+            pressed: state.sharing.split(',').includes(option.value),
+            toggle: () => update({ sharing: toggleBhk(state.sharing, option.value) }),
+          })),
+          { label: 'Meals included', pressed: state.foodOnly, toggle: () => toggle('food', '1') },
+        ]
+      : tab === 'rent'
       ? AVAILABILITY_OPTIONS.map((option) => ({
           label: option.label,
           pressed: state.available === option.value,
@@ -81,7 +97,7 @@ export function PropertySearchPanel({ city, showQuickFilters = true }: PropertyS
           pressed: state.possession === option.value,
           toggle: () => toggle('possession', option.value),
         }))),
-    ...(tab !== 'plots'
+    ...(tab !== 'plots' && tab !== 'pg'
       ? PARKING_OPTIONS.map((option) => ({
           label: option.label,
           pressed: state.parking === option.value,
@@ -202,11 +218,11 @@ export function PropertySearchPanel({ city, showQuickFilters = true }: PropertyS
               </label>
             )}
             <label className="property-search-control">
-              <span>Budget{tab === 'rent' ? ' (monthly)' : ''}</span>
+              <span>Budget{tab === 'rent' ? ' (monthly)' : tab === 'pg' ? ' (per bed)' : ''}</span>
               <span>
                 <span aria-hidden="true">₹</span>
                 <select name="budget" defaultValue={params.get('budget') || ''}>
-                  {budgetsFor(tab === 'rent').map((band) => (
+                  {budgetsFor(tab === 'rent' || tab === 'pg').map((band) => (
                     <option value={band.id === 'all' ? '' : band.id} key={band.id}>
                       {band.id === 'all' ? 'Any budget' : band.label}
                     </option>

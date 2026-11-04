@@ -57,6 +57,13 @@ export interface ListingFields {
   hasGatedSecurity?: boolean;
   lockInMonths?: number;
   noticeMonths?: number;
+  pgFor?: SubmitListingRequest['pgFor'];
+  pgSuitableFor?: SubmitListingRequest['pgSuitableFor'];
+  meals?: SubmitListingRequest['meals'];
+  gateClosesAt?: string;
+  guestsAllowed?: boolean;
+  pgName?: string;
+  pgRoomOptions?: SubmitListingRequest['pgRoomOptions'];
 }
 
 /** Items with a count of at least one, or nothing when none are. */
@@ -143,7 +150,22 @@ export function toListingRequest(fields: ListingFields): SubmitListingRequest {
     isMaintenanceIncluded: isSale ? undefined : fields.isMaintenanceIncluded,
     waterSupply: fields.waterSupply,
     hasGatedSecurity: fields.hasGatedSecurity,
+    ...pgRequest(fields),
     lockInMonths: isSale ? undefined : fields.lockInMonths,
     noticeMonths: isSale ? undefined : fields.noticeMonths,
+  };
+}
+
+/** A PG's own details; anything else sends none, which the server insists on. */
+function pgRequest(fields: ListingFields): Partial<SubmitListingRequest> {
+  if (fields.propertyType !== 'pg') return {};
+  return {
+    pgFor: fields.pgFor,
+    pgSuitableFor: fields.pgSuitableFor?.length ? fields.pgSuitableFor : undefined,
+    meals: fields.meals?.length ? fields.meals : undefined,
+    gateClosesAt: fields.gateClosesAt || undefined,
+    guestsAllowed: fields.guestsAllowed,
+    pgName: fields.pgName?.trim() || undefined,
+    pgRoomOptions: fields.pgRoomOptions,
   };
 }

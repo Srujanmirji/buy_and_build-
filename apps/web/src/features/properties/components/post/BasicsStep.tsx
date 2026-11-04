@@ -24,7 +24,10 @@ export function BasicsStep({ draft, errors, update }: StepProps) {
           { value: 'sale', label: 'Sell it' },
         ]}
         value={draft.purpose}
-        onChange={(purpose) => update({ purpose })}
+        // A PG is only ever rented, so selling one starts the type again.
+        onChange={(purpose) =>
+          update(purpose === 'sale' && draft.category === 'pg' ? { purpose, category: 'residential', propertyType: '' } : { purpose })
+        }
       />
 
       <ChoiceGroup<Category>
@@ -33,9 +36,12 @@ export function BasicsStep({ draft, errors, update }: StepProps) {
         options={CATEGORIES.map((option) => ({ value: option.id, label: option.label }))}
         value={draft.category}
         // A shop is not a kind of flat: changing the group clears the kind.
-        onChange={(next) => update({ category: next, propertyType: '' })}
+        onChange={(next) =>
+          update(next === 'pg' ? { category: next, propertyType: 'pg', purpose: 'rent' } : { category: next, propertyType: '' })
+        }
       />
 
+      {draft.category === 'pg' ? null : (
       <ChoiceGroup
         name="propertyType"
         legend={`What kind of ${category.label.toLowerCase()} property`}
@@ -45,6 +51,7 @@ export function BasicsStep({ draft, errors, update }: StepProps) {
         onChange={(propertyType) => update({ propertyType, propertySubtype: '', locatedIn: '' })}
         error={errors.propertyType}
       />
+      )}
 
       {SUBTYPE_OPTIONS[draft.propertyType] ? (
         <ChoiceGroup

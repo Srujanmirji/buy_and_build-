@@ -12,7 +12,7 @@ import type { ListingFields } from '../../shared/lib/listing-request';
  * listing is sent, so a half-typed price never becomes a wrong one.
  */
 type PropertyType = SubmitListingRequest['propertyType'];
-export type Category = 'residential' | 'commercial' | 'plot';
+export type Category = 'residential' | 'commercial' | 'plot' | 'pg';
 export type PostStep = 'basics' | 'location' | 'details' | 'photos' | 'amenities';
 export const POST_STEPS: readonly PostStep[] = ['basics', 'location', 'details', 'photos', 'amenities'];
 
@@ -53,7 +53,57 @@ export const CATEGORIES: ReadonlyArray<{
       { value: 'agricultural', label: 'Agricultural land' },
     ],
   },
+  {
+    id: 'pg',
+    label: 'PG / Co-living',
+    types: [{ value: 'pg', label: 'PG / Hostel' }],
+  },
 ];
+
+/** One kind of room in a PG, as the form holds it. */
+export interface PgRoomDraft {
+  id: string;
+  /** Beds per room; '4' is four or more. */
+  sharing: '1' | '2' | '3' | '4';
+  /** Rupees per bed per month, as typed. */
+  rent: string;
+  hasAttachedBath: boolean;
+  hasAc: boolean;
+  /** How many beds are free; '' is not saying. */
+  beds: string;
+}
+
+export const SHARING_OPTIONS: ReadonlyArray<{ value: PgRoomDraft['sharing']; label: string }> = [
+  { value: '1', label: 'Single room' },
+  { value: '2', label: 'Twin sharing' },
+  { value: '3', label: 'Triple sharing' },
+  { value: '4', label: '4+ sharing' },
+];
+export const MAX_PG_ROOMS = 6;
+
+export const newPgRoom = (sharing: PgRoomDraft['sharing'] = '2'): PgRoomDraft => ({
+  id: crypto.randomUUID(),
+  sharing,
+  rent: '',
+  hasAttachedBath: false,
+  hasAc: false,
+  beds: '',
+});
+
+export const PG_FOR_OPTIONS = [
+  { value: 'men', label: 'Men' },
+  { value: 'women', label: 'Women' },
+  { value: 'anyone', label: 'Anyone' },
+] as const;
+export const PG_SUITABLE_OPTIONS = [
+  { value: 'students', label: 'Students' },
+  { value: 'working', label: 'Working people' },
+] as const;
+export const MEAL_OPTIONS = [
+  { value: 'breakfast', label: 'Breakfast' },
+  { value: 'lunch', label: 'Lunch' },
+  { value: 'dinner', label: 'Dinner' },
+] as const;
 
 export type YesNo = '' | 'yes' | 'no';
 export type TenantKind = 'family' | 'bachelor_men' | 'bachelor_women' | 'company';
@@ -93,6 +143,9 @@ export const AMENITY_OPTIONS: ReadonlyArray<{ value: string; label: string }> = 
   { value: 'rain_water_harvesting', label: 'Rainwater harvesting' },
   { value: 'visitor_parking', label: 'Visitor parking' },
   { value: 'internet', label: 'Internet' },
+  { value: 'wifi', label: 'Wi-Fi' },
+  { value: 'laundry', label: 'Laundry' },
+  { value: 'housekeeping', label: 'Housekeeping' },
 ];
 
 
@@ -154,6 +207,15 @@ export interface OwnerListingDraft {
   isTaxExcluded: boolean;
   bookingAmount: string;
   annualDues: string;
+  /** PG only: who it takes, and the rest of what PG seekers filter on. */
+  pgFor: '' | 'men' | 'women' | 'anyone';
+  pgSuitableFor: Array<'students' | 'working'>;
+  meals: Array<'breakfast' | 'lunch' | 'dinner'>;
+  /** HH:MM; '' is no curfew. */
+  gateClosesAt: string;
+  guests: YesNo;
+  pgName: string;
+  pgRooms: PgRoomDraft[];
 }
 
 export const EMPTY_DRAFT: OwnerListingDraft = {
@@ -204,12 +266,29 @@ export const EMPTY_DRAFT: OwnerListingDraft = {
   isTaxExcluded: false,
   bookingAmount: '',
   annualDues: '',
+  pgFor: '',
+  pgSuitableFor: [],
+  meals: [],
+  gateClosesAt: '',
+  guests: '',
+  pgName: '',
+  pgRooms: [],
 };
 
 export const MAX_PHOTOS = 20;
 
 const isHome = (draft: OwnerListingDraft) => draft.category === 'residential';
 const isPlot = (draft: OwnerListingDraft) => draft.category === 'plot';
+export const isPg = (draft: Pick<OwnerListingDraft, 'propertyType'>) => draft.propertyType === 'pg';
+
+/** What is wrong with a PG's room list, or null. */
+function pgRoomsProblem(rooms: readonly PgRoomDraft[]): string | null {
+  if (rooms.length === 0) return 'Add at least one kind of room with its rent per bed.';
+  if (rooms.some((room) => parseRupeesToPaise(room.rent) === null)) return 'Enter the rent per bed for each kind of room.';
+  const kinds = new Set(rooms.map((room) => `${room.sharing}/${room.hasAttachedBath}/${room.hasAc}`));
+  if (kinds.size < rooms.length) return 'Each kind of room appears once. Change the sharing, bath or AC on one.';
+  return null;
+}
 
 /** Whole, positive and believable: an area of 0 or "about 1200" is not one. */
 function wholeNumber(text: string): number | undefined {
@@ -229,6 +308,16 @@ export function stepErrors(step: PostStep, draft: OwnerListingDraft): Partial<Re
     if (!/^[1-9]\d{5}$/.test(draft.pincode)) errors.pincode = 'Enter the 6-digit pincode.';
     else if (draft.city === '') errors.pincode = 'We could not find that pincode. Check it and try again.';
     if (draft.locality.trim() === '') errors.locality = 'Enter the area or locality, e.g. Vidyanagar.';
+  }
+
+  if (step === 'details' && isPg(draft)) {
+    if (draft.pgFor === '') errors.pgFor = 'Say whether the PG is for men, women or anyone.';
+    const rooms = pgRoomsProblem(draft.pgRooms);
+    if (rooms) errors.pgRooms = rooms;
+    if (draft.deposit.trim() !== '' && parseRupeesToPaise(draft.deposit) === null) {
+      errors.deposit = 'Enter an amount in rupees, or leave it empty.';
+    }
+    return errors;
   }
 
   if (step === 'details') {
@@ -278,6 +367,10 @@ export function suggestedTitle(draft: OwnerListingDraft): string {
         : `${draft.bedrooms === '5' ? '5+' : draft.bedrooms} BHK `
       : '';
   const place = draft.locality.trim();
+  if (isPg(draft)) {
+    const who = draft.pgFor === 'men' ? ' for men' : draft.pgFor === 'women' ? ' for women' : '';
+    return `${draft.pgName.trim() || 'PG'}${who}${place ? ` in ${place}` : ''}`;
+  }
 
   return `${rooms}${noun} for ${draft.purpose === 'rent' ? 'rent' : 'sale'}${place ? ` in ${place}` : ''}`
     .replace(/^./, (first) => first.toUpperCase());
@@ -348,6 +441,37 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
     hasGatedSecurity: isPlot(draft) ? undefined : yesNo(draft.gatedSecurity),
     lockInMonths: isRent ? countOf(draft.lockInMonths) : undefined,
     noticeMonths: isRent ? countOf(draft.noticeMonths) : undefined,
+    ...(isPg(draft) ? pgFields(draft) : {}),
+  };
+}
+
+/** A PG prices per bed and has none of a home's rooms or areas; the server sets the rent to the cheapest bed. */
+function pgFields(draft: OwnerListingDraft): Partial<ListingFields> {
+  const rooms = draft.pgRooms.map((room) => ({
+    sharing: Number(room.sharing),
+    rentPaise: parseRupeesToPaise(room.rent) ?? 0,
+    hasAttachedBath: room.hasAttachedBath,
+    hasAc: room.hasAc,
+    bedsAvailable: countOf(room.beds) ?? null,
+  }));
+  return {
+    purpose: 'rent',
+    monthlyRentPaise: Math.min(...rooms.map((room) => room.rentPaise)),
+    bedrooms: undefined,
+    bathrooms: undefined,
+    balconies: undefined,
+    builtUpAreaSqft: undefined,
+    superBuiltUpAreaSqft: undefined,
+    carpetAreaSqft: undefined,
+    furnishingItems: undefined,
+    preferredTenants: undefined,
+    pgFor: draft.pgFor || undefined,
+    pgSuitableFor: draft.pgSuitableFor,
+    meals: draft.meals,
+    gateClosesAt: draft.gateClosesAt || undefined,
+    guestsAllowed: yesNo(draft.guests),
+    pgName: draft.pgName,
+    pgRoomOptions: rooms,
   };
 }
 
@@ -404,6 +528,19 @@ export function loadDraft(): OwnerListingDraft {
           (entry[1] as number) <= FURNISHING_ITEM_MAX,
       ),
     );
+    restored.pgSuitableFor = Array.isArray(saved.pgSuitableFor)
+      ? saved.pgSuitableFor.filter((value): value is 'students' | 'working' => value === 'students' || value === 'working')
+      : [];
+    restored.meals = Array.isArray(saved.meals)
+      ? saved.meals.filter((value): value is 'breakfast' | 'lunch' | 'dinner' => MEAL_OPTIONS.some((option) => option.value === value))
+      : [];
+    if (!['', 'men', 'women', 'anyone'].includes(restored.pgFor)) restored.pgFor = '';
+    restored.pgRooms = Array.isArray(saved.pgRooms)
+      ? saved.pgRooms
+          .filter((room): room is PgRoomDraft => SHARING_OPTIONS.some((option) => option.value === (room as PgRoomDraft)?.sharing))
+          .slice(0, MAX_PG_ROOMS)
+          .map((room) => ({ ...newPgRoom(room.sharing), rent: String(room.rent ?? ''), beds: String(room.beds ?? ''), hasAttachedBath: room.hasAttachedBath === true, hasAc: room.hasAc === true }))
+      : [];
     restored.tenants = Array.isArray(saved.tenants)
       ? saved.tenants.filter((value): value is TenantKind => TENANT_OPTIONS.some((option) => option.value === value))
       : [];
