@@ -1,15 +1,6 @@
 /** Service groups transcribed from the supplied service-menu references. */
 export const serviceGroups = [
   [
-    'Borewell Contractors',
-    [
-      'Borewell Contractors',
-      'Borewell Cleaning Services',
-      'Borewell Scanning Contractors',
-      'Borewell Drilling Services',
-    ],
-  ],
-  [
     'Civil Contractors',
     [
       'Carpentry Contractors',
@@ -18,6 +9,15 @@ export const serviceGroups = [
       'Flooring Contractors',
       'Furniture Contractors',
       'Plumbing Contractors',
+    ],
+  ],
+  [
+    'Borewell Contractors',
+    [
+      'Borewell Contractors',
+      'Borewell Cleaning Services',
+      'Borewell Scanning Contractors',
+      'Borewell Drilling Services',
     ],
   ],
   [
@@ -135,11 +135,11 @@ export const serviceTypeValue = (label: string) =>
 /** Existing provider category IDs stay stable when their filters move into niches. */
 export const nicheServices: Record<string, { value: string; label: string }[]> = {
   'Civil Contractors': [
+    { value: 'contractors', label: 'Civil contractor' },
+    { value: 'masonry', label: 'Mason' },
     { value: 'electricians', label: 'Electrician' },
     { value: 'plumbers', label: 'Plumber' },
     { value: 'carpenters', label: 'Carpenter' },
-    { value: 'masonry', label: 'Mason' },
-    { value: 'contractors', label: 'Civil contractor' },
     { value: 'flooring', label: 'Tile setter' },
     { value: 'marble_installers', label: 'Marble installer' },
   ],
