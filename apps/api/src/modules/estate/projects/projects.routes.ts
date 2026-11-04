@@ -1,0 +1,197 @@
+import {
+  zBuilderInput,
+  zModerateProjectRequest,
+  zProjectInput,
+  zSetProjectConfigurationsRequest,
+  zSetVerifiedRequest,
+} from '@buybuild/contracts/schemas';
+import express, { Router } from 'express';
+import type { z } from 'zod';
+
+import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
+import type { IdentityService } from '../../identity/identity.service.js';
+import { readSessionToken } from '../../identity/session-cookie.js';
+import type { ProjectsService } from './projects.service.js';
+
+type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
+type Projects = Pick<ProjectsService, keyof ProjectsService>;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CONSTRUCTION = new Set(['upcoming', 'under_construction', 'ready']);
+
+/** A malformed id is a missing thing, not a database error. */
+function uuidParam(value: string | undefined): string {
+  if (value === undefined || !UUID.test(value)) throw new NotFoundError('NOT_FOUND', 'Not found.');
+  return value;
+}
+
+function parsed<T>(schema: z.ZodType<T>, body: unknown, message: string): T {
+  const result = schema.safeParse(body);
+  if (!result.success) throw new BadRequestError('INVALID_REQUEST_BODY', message);
+  return result.data;
+}
+
+/** Search filters from the query string. Unknown values are dropped: a stale shared link still shows results. */
+function searchFilters(query: Record<string, unknown>) {
+  const text = (key: string) => (typeof query[key] === 'string' ? (query[key] as string).trim() : '');
+  const list = (key: string) => text(key).split(',').map((part) => part.trim()).filter(Boolean);
+  const whole = (key: string, fallback: number, max: number) => {
+    const value = Number(text(key));
+    return Number.isInteger(value) && value >= 0 ? Math.min(value, max) : fallback;
+  };
+
+  return {
+    city: text('city') || undefined,
+    q: text('q').slice(0, 100) || undefined,
+    construction: list('construction').filter((value) => CONSTRUCTION.has(value)) as Array<
+      'upcoming' | 'under_construction' | 'ready'
+    >,
+    bedrooms: [...new Set(list('bedrooms').map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 4))],
+    builderSlug: text('builder') || undefined,
+    limit: Math.max(1, whole('limit', 24, 60)),
+    offset: whole('offset', 0, 10_000),
+  };
+}
+
+/** Mounted at /v1/projects. Fixed paths are declared before `/:projectId` so neither is read as an id. */
+export function createProjectsRouter(projects: Projects, identity: Identity): Router {
+  const router = Router();
+
+  // --- public ---------------------------------------------------------------
+
+  router.get('/search', async (request, response) => {
+    response.status(200).json(await projects.search(searchFilters(request.query)));
+  });
+
+  router.get('/public/:projectCode', async (request, response) => {
+    response.status(200).json(await projects.publicProject(request.params.projectCode));
+  });
+
+  router.get('/builders/:slug', async (request, response) => {
+    response.status(200).json(await projects.builderPage(request.params.slug));
+  });
+
+  /**
+   * The image itself. A session is optional; a stale cookie is no session rather
+   * than a 401, because an <img> tag cannot do anything useful with a 401.
+   */
+  router.get('/media/:mediaId', async (request, response) => {
+    const token = readSessionToken(request);
+    const viewer = token ? await identity.requireUser(token).catch(() => null) : null;
+    const file = await projects.mediaFile(uuidParam(request.params.mediaId), viewer?.id ?? null);
+
+    response
+      .status(200)
+      .set({
+        'Content-Type': file.contentType,
+        'Content-Length': String(file.sizeBytes),
+        'X-Content-Type-Options': 'nosniff',
+        'Cache-Control': viewer ? 'private, max-age=300' : 'public, max-age=86400',
+      });
+    file.stream.pipe(response);
+  });
+
+  // --- staff ----------------------------------------------------------------
+
+  router.get('/admin/queue', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+    response.status(200).json(await projects.reviewQueue());
+  });
+
+  router.patch('/admin/:projectId/moderate', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+    const body = parsed(zModerateProjectRequest, request.body, 'decision must be approve, request_changes or reject');
+    response.status(200).json(await projects.moderate(uuidParam(request.params.projectId), body));
+  });
+
+  router.post('/admin/:projectId/rera-verified', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+    const body = parsed(zSetVerifiedRequest, request.body, 'isVerified must be true or false');
+    response.status(200).json(await projects.setReraVerified(uuidParam(request.params.projectId), body.isVerified));
+  });
+
+  router.post('/admin/builders/:builderId/verified', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+    const body = parsed(zSetVerifiedRequest, request.body, 'isVerified must be true or false');
+    response
+      .status(200)
+      .json(await projects.setBuilderVerified(uuidParam(request.params.builderId), body.isVerified));
+  });
+
+  // --- a builder representative's own -------------------------------------
+
+  router.get('/my-builder', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    response.status(200).json(await projects.myBuilder(user.id));
+  });
+
+  router.put('/my-builder', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    const body = parsed(zBuilderInput, request.body, 'Check the builder details and try again.');
+    response.status(200).json(await projects.saveMyBuilder(user.id, body));
+  });
+
+  router.get('/mine', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    response.status(200).json(await projects.listMine(user.id));
+  });
+
+  router.post('/', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    const body = parsed(zProjectInput, request.body, 'Check the project details and try again.');
+    response.status(201).json(await projects.create(user.id, body));
+  });
+
+  router.get('/:projectId', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    response.status(200).json(await projects.getMine(uuidParam(request.params.projectId), user.id));
+  });
+
+  router.patch('/:projectId', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    const body = parsed(zProjectInput, request.body, 'Check the project details and try again.');
+    response.status(200).json(await projects.update(uuidParam(request.params.projectId), user.id, body));
+  });
+
+  router.put('/:projectId/configurations', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    const body = parsed(zSetProjectConfigurationsRequest, request.body, 'Check the unit types and try again.');
+    response
+      .status(200)
+      .json(await projects.setConfigurations(uuidParam(request.params.projectId), user.id, body.configurations));
+  });
+
+  router.post('/:projectId/submit', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    response.status(200).json(await projects.submit(uuidParam(request.params.projectId), user.id));
+  });
+
+  /** One image as the raw request body, as for listing photos: no multipart dependency. */
+  router.post(
+    '/:projectId/media',
+    express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '8mb' }),
+    async (request, response) => {
+      const user = await identity.requireUser(readSessionToken(request));
+      const bytes = Buffer.isBuffer(request.body) ? request.body : Buffer.alloc(0);
+      response
+        .status(201)
+        .json(
+          await projects.addMedia(
+            uuidParam(request.params.projectId),
+            user.id,
+            String(request.query.kind ?? ''),
+            bytes,
+            String(request.headers['content-type'] ?? '').split(';')[0].trim(),
+          ),
+        );
+    },
+  );
+
+  router.delete('/:projectId/media/:mediaId', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    await projects.removeMedia(uuidParam(request.params.projectId), uuidParam(request.params.mediaId), user.id);
+    response.status(204).end();
+  });
+
+  return router;
+}

@@ -29,7 +29,7 @@ export type Subjects = Record<SubjectType, SubjectDirectory>;
  */
 export const FREE_MONTHLY_REVEALS = 5;
 
-const SUBJECT_TYPES = new Set<SubjectType>(['listing', 'provider']);
+const SUBJECT_TYPES = new Set<SubjectType>(['listing', 'provider', 'project']);
 
 export interface RevealedContact {
   subjectType: SubjectType;
@@ -84,21 +84,23 @@ export class RevealsService {
    */
   /** How many people asked on each of the owner's listings and businesses. */
   async receivedCounts(ownerUserId: string) {
-    const [listing, provider] = await Promise.all([
+    const [listing, provider, project] = await Promise.all([
       this.subjects.listing.listCodesPostedBy(ownerUserId),
       this.subjects.provider.listCodesPostedBy(ownerUserId),
+      this.subjects.project.listCodesPostedBy(ownerUserId),
     ]);
-    return this.repository.countReceived(ownerUserId, { listing, provider });
+    return this.repository.countReceived(ownerUserId, { listing, provider, project });
   }
 
   async received(ownerUserId: string) {
-    const [listing, provider] = await Promise.all([
+    const [listing, provider, project] = await Promise.all([
       this.subjects.listing.listCodesPostedBy(ownerUserId),
       this.subjects.provider.listCodesPostedBy(ownerUserId),
+      this.subjects.project.listCodesPostedBy(ownerUserId),
     ]);
     // ponytail: every code an owner posts goes into one `in (...)`; fine for a
     // person's listings, a join-backed read model if an owner ever has thousands.
-    const rows = await this.repository.listReceived(ownerUserId, { listing, provider });
+    const rows = await this.repository.listReceived(ownerUserId, { listing, provider, project });
 
     return rows.map((row) => ({
       id: row.id,

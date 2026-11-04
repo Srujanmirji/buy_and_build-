@@ -6,7 +6,7 @@ import type { Executor } from '../notifications/notifications.repository.js';
 import { startOfMonth } from '../../platform/time/month.js';
 import { contactReveals } from './reveals.schema.js';
 
-export type SubjectType = 'listing' | 'provider';
+export type SubjectType = 'listing' | 'provider' | 'project';
 
 /** The codes whose leads belong to one owner, per subject type. */
 export type OwnedCodes = Record<SubjectType, string[]>;

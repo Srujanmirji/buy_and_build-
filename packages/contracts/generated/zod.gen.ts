@@ -2,6 +2,166 @@
 
 import * as z from 'zod';
 
+export const zConstructionStatus = z.enum([
+    'upcoming',
+    'under_construction',
+    'ready'
+]);
+
+/**
+ * A builder as anyone sees it. Never a phone or email; contact goes through the reveal flow.
+ */
+export const zBuilder = z.object({
+    id: z.uuid(),
+    slug: z.string(),
+    name: z.string(),
+    description: z.string(),
+    logoUrl: z.string().nullish(),
+    establishedYear: z.int().nullish(),
+    website: z.string().nullish(),
+    isVerified: z.boolean().register(z.globalRegistry, {
+        description: 'True only after staff have seen a registration document.'
+    })
+}).register(z.globalRegistry, {
+    description: 'A builder as anyone sees it. Never a phone or email; contact goes through the reveal flow.'
+});
+
+export const zBuilderInput = z.object({
+    name: z.string().min(2).max(120),
+    description: z.string().max(4000).optional(),
+    establishedYear: z.int().gte(1900).lte(2100).nullish(),
+    website: z.string().max(300).nullish()
+});
+
+export const zProjectConfiguration = z.object({
+    propertyType: z.enum([
+        'apartment',
+        'villa',
+        'plot',
+        'commercial_office',
+        'commercial_shop',
+        'warehouse',
+        'industrial',
+        'agricultural'
+    ]),
+    bedrooms: z.int().gte(0).lte(20).nullish(),
+    carpetAreaSqft: z.int().gte(1).nullish(),
+    builtUpAreaSqft: z.int().gte(1).nullish(),
+    pricePaiseFrom: z.int().gte(1).nullish(),
+    pricePaiseTo: z.int().gte(1).nullish()
+});
+
+export const zSetProjectConfigurationsRequest = z.object({
+    configurations: z.array(zProjectConfiguration).max(30)
+});
+
+export const zProjectMedia = z.object({
+    id: z.uuid(),
+    kind: z.enum(['photo', 'floor_plan']),
+    url: z.string().register(z.globalRegistry, {
+        description: 'Served from this API.'
+    }),
+    isCover: z.boolean()
+});
+
+export const zProjectCard = z.object({
+    projectCode: z.string(),
+    name: z.string(),
+    constructionStatus: zConstructionStatus,
+    localityPublic: z.string(),
+    city: z.string(),
+    coverImageUrl: z.string().nullish(),
+    pricePaiseFrom: z.int().nullish(),
+    pricePaiseTo: z.int().nullish(),
+    bedrooms: z.array(z.int()).register(z.globalRegistry, {
+        description: 'The BHK counts on offer, ascending; 0 is a studio or 1 RK.'
+    }),
+    possessionDate: z.iso.date().nullish(),
+    builderName: z.string(),
+    builderSlug: z.string(),
+    isReraVerified: z.boolean()
+});
+
+export const zBuilderPage = z.object({
+    builder: zBuilder,
+    projects: z.array(zProjectCard)
+});
+
+export const zProjectSearchResult = z.object({
+    items: z.array(zProjectCard),
+    total: z.int()
+});
+
+export const zPublicProject = zProjectCard.and(z.object({
+    description: z.string(),
+    launchDate: z.iso.date().nullish(),
+    state: z.string(),
+    pincode: z.string().nullish(),
+    latitude: z.number().nullish(),
+    longitude: z.number().nullish(),
+    landAreaSqft: z.int().nullish(),
+    towerCount: z.int().nullish(),
+    totalUnits: z.int().nullish(),
+    amenities: z.array(z.string()),
+    reraNumber: z.string().nullish(),
+    reraState: z.string().nullish(),
+    configurations: z.array(zProjectConfiguration),
+    media: z.array(zProjectMedia),
+    builder: zBuilder,
+    listingCodes: z.array(z.string()).register(z.globalRegistry, {
+        description: 'Live listings for units in this project.'
+    }),
+    publishedAt: z.iso.datetime().nullish()
+}));
+
+export const zProjectInput = z.object({
+    name: z.string().min(3).max(120),
+    description: z.string().max(8000).optional(),
+    constructionStatus: zConstructionStatus,
+    launchDate: z.iso.date().nullish(),
+    possessionDate: z.iso.date().nullish(),
+    localityPublic: z.string().min(2).max(120),
+    city: z.string().min(2).max(80),
+    state: z.string().min(2).max(80),
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/).nullish(),
+    latitude: z.number().gte(-90).lte(90).nullish(),
+    longitude: z.number().gte(-180).lte(180).nullish(),
+    landAreaSqft: z.int().gte(1).nullish(),
+    towerCount: z.int().gte(1).lte(200).nullish(),
+    totalUnits: z.int().gte(1).nullish(),
+    amenities: z.array(z.string().max(60)).max(40).optional(),
+    reraNumber: z.string().max(60).nullish(),
+    reraState: z.string().max(60).nullish()
+});
+
+export const zOwnProject = zPublicProject.and(z.object({
+    id: z.uuid(),
+    status: z.enum([
+        'draft',
+        'pending_review',
+        'published',
+        'changes_required',
+        'archived'
+    ]),
+    reviewerFeedback: z.string().nullish(),
+    updatedAt: z.iso.datetime()
+}));
+
+export const zModerateProjectRequest = z.object({
+    decision: z.enum([
+        'approve',
+        'request_changes',
+        'reject'
+    ]),
+    reviewerFeedback: z.string().max(2000).register(z.globalRegistry, {
+        description: 'Required unless approving; the builder reads it.'
+    }).optional()
+});
+
+export const zSetVerifiedRequest = z.object({
+    isVerified: z.boolean()
+});
+
 export const zHealthResponse = z.object({
     status: z.enum(['ok'])
 });
@@ -1129,7 +1289,11 @@ export const zAdminLedger = z.object({
 });
 
 export const zRevealedContact = z.object({
-    subjectType: z.enum(['listing', 'provider']),
+    subjectType: z.enum([
+        'listing',
+        'provider',
+        'project'
+    ]),
     subjectCode: z.string(),
     name: z.string(),
     phone: z.string(),
@@ -1139,7 +1303,11 @@ export const zRevealedContact = z.object({
 
 export const zContactRevealEntry = z.object({
     id: z.uuid(),
-    subjectType: z.enum(['listing', 'provider']),
+    subjectType: z.enum([
+        'listing',
+        'provider',
+        'project'
+    ]),
     subjectCode: z.string(),
     subjectName: z.string(),
     phone: z.string(),
@@ -1162,7 +1330,11 @@ export const zShortlist = z.object({
 
 export const zReceivedRevealCounts = z.object({
     items: z.array(z.object({
-        subjectType: z.enum(['listing', 'provider']),
+        subjectType: z.enum([
+            'listing',
+            'provider',
+            'project'
+        ]),
         subjectCode: z.string(),
         count: z.int().gte(1)
     }))
@@ -1170,7 +1342,11 @@ export const zReceivedRevealCounts = z.object({
 
 export const zReceivedContactReveal = z.object({
     id: z.uuid(),
-    subjectType: z.enum(['listing', 'provider']),
+    subjectType: z.enum([
+        'listing',
+        'provider',
+        'project'
+    ]),
     subjectCode: z.string(),
     subjectName: z.string().register(z.globalRegistry, {
         description: 'The listing or business as it was named when revealed.'
@@ -2352,7 +2528,11 @@ export const zGetAuditLogResponse = z.array(zAuditEntry).register(z.globalRegist
 export const zGetContactRevealsResponse = zContactRevealSummary;
 
 export const zRevealContactBody = z.object({
-    subjectType: z.enum(['listing', 'provider']),
+    subjectType: z.enum([
+        'listing',
+        'provider',
+        'project'
+    ]),
     subjectCode: z.string()
 });
 
@@ -3094,3 +3274,186 @@ export const zGetMyOrderPath = z.object({
  * The order.
  */
 export const zGetMyOrderResponse = zOrder;
+
+export const zSearchProjectsQuery = z.object({
+    city: z.string().optional(),
+    q: z.string().optional(),
+    construction: z.string().register(z.globalRegistry, {
+        description: 'Comma-separated construction statuses.'
+    }).optional(),
+    bedrooms: z.string().register(z.globalRegistry, {
+        description: 'Comma-separated; 4 means four or more.'
+    }).optional(),
+    builder: z.string().register(z.globalRegistry, {
+        description: 'A builder slug.'
+    }).optional(),
+    limit: z.int().gte(1).lte(60).optional(),
+    offset: z.int().gte(0).optional()
+});
+
+/**
+ * One page of projects.
+ */
+export const zSearchProjectsResponse = zProjectSearchResult;
+
+export const zGetPublicProjectPath = z.object({
+    projectCode: z.string()
+});
+
+/**
+ * The project, its unit mix, media, builder and linked live listings.
+ */
+export const zGetPublicProjectResponse = zPublicProject;
+
+export const zGetPublicBuilderPath = z.object({
+    slug: z.string()
+});
+
+/**
+ * The builder page.
+ */
+export const zGetPublicBuilderResponse = zBuilderPage;
+
+/**
+ * The profile, or null before one is set up.
+ */
+export const zGetMyBuilderResponse = zBuilder.nullable();
+
+export const zSaveMyBuilderBody = zBuilderInput;
+
+/**
+ * The saved profile.
+ */
+export const zSaveMyBuilderResponse = zBuilder;
+
+/**
+ * Most recently changed first.
+ */
+export const zListMyProjectsResponse = z.array(zOwnProject).register(z.globalRegistry, {
+    description: 'Most recently changed first.'
+});
+
+export const zCreateProjectBody = zProjectInput;
+
+/**
+ * The draft.
+ */
+export const zCreateProjectResponse = zOwnProject;
+
+export const zGetMyProjectPath = z.object({
+    projectId: z.uuid()
+});
+
+/**
+ * The project.
+ */
+export const zGetMyProjectResponse = zOwnProject;
+
+export const zUpdateProjectBody = zProjectInput;
+
+export const zUpdateProjectPath = z.object({
+    projectId: z.uuid()
+});
+
+/**
+ * The project.
+ */
+export const zUpdateProjectResponse = zOwnProject;
+
+export const zSetProjectConfigurationsBody = zSetProjectConfigurationsRequest;
+
+export const zSetProjectConfigurationsPath = z.object({
+    projectId: z.uuid()
+});
+
+/**
+ * The project with its new unit mix.
+ */
+export const zSetProjectConfigurationsResponse = zOwnProject;
+
+export const zSubmitProjectPath = z.object({
+    projectId: z.uuid()
+});
+
+/**
+ * Now pending review.
+ */
+export const zSubmitProjectResponse = zOwnProject;
+
+export const zAddProjectMediaBody = z.string();
+
+export const zAddProjectMediaPath = z.object({
+    projectId: z.uuid()
+});
+
+export const zAddProjectMediaQuery = z.object({
+    kind: z.enum(['photo', 'floor_plan'])
+});
+
+/**
+ * The project with its media.
+ */
+export const zAddProjectMediaResponse = zOwnProject;
+
+export const zRemoveProjectMediaPath = z.object({
+    projectId: z.uuid(),
+    mediaId: z.uuid()
+});
+
+/**
+ * Removed.
+ */
+export const zRemoveProjectMediaResponse = z.void().register(z.globalRegistry, {
+    description: 'Removed.'
+});
+
+export const zGetProjectMediaFilePath = z.object({
+    mediaId: z.uuid()
+});
+
+/**
+ * The image.
+ */
+export const zGetProjectMediaFileResponse = z.string().register(z.globalRegistry, {
+    description: 'The image.'
+});
+
+/**
+ * The queue.
+ */
+export const zProjectReviewQueueResponse = z.array(zOwnProject).register(z.globalRegistry, {
+    description: 'The queue.'
+});
+
+export const zModerateProjectBody = zModerateProjectRequest;
+
+export const zModerateProjectPath = z.object({
+    projectId: z.uuid()
+});
+
+/**
+ * The project after the decision.
+ */
+export const zModerateProjectResponse = zOwnProject;
+
+export const zVerifyProjectReraBody = zSetVerifiedRequest;
+
+export const zVerifyProjectReraPath = z.object({
+    projectId: z.uuid()
+});
+
+/**
+ * The project.
+ */
+export const zVerifyProjectReraResponse = zOwnProject;
+
+export const zVerifyBuilderBody = zSetVerifiedRequest;
+
+export const zVerifyBuilderPath = z.object({
+    builderId: z.uuid()
+});
+
+/**
+ * The builder.
+ */
+export const zVerifyBuilderResponse = zBuilder;

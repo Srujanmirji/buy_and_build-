@@ -24,6 +24,9 @@ import { createListingVideoRouter } from './modules/estate/photos/listing-video.
 import { ListingVideoService } from './modules/estate/photos/listing-video.service.js';
 import { ListingReportsRepository } from './modules/estate/reports/listing-reports.repository.js';
 import { createPlacesRouter } from './modules/estate/places/places.routes.js';
+import { ProjectsRepository } from './modules/estate/projects/projects.repository.js';
+import { createProjectsRouter } from './modules/estate/projects/projects.routes.js';
+import { ProjectsService } from './modules/estate/projects/projects.service.js';
 import { PlacesRepository } from './modules/estate/places/places.repository.js';
 import { PlacesService } from './modules/estate/places/places.service.js';
 import { createListingDocumentsRouter } from './modules/estate/documents/listing-documents.routes.js';
@@ -179,6 +182,14 @@ const estateService = new EstateService(
   notificationsService,
   referralService,
 );
+/** Decided 2026-11-04: only approved builder or developer representatives post projects. */
+const BUILDER_AGENT_TYPES = new Set(['builder_representative', 'developer_representative']);
+const builderApplications = new AgentApplicationsRepository(database);
+const projectsService = new ProjectsService(new ProjectsRepository(database), storage, async (userId) => {
+  const application = await builderApplications.findForUser(userId);
+  return application?.status === 'approved' && BUILDER_AGENT_TYPES.has(application.agentType);
+});
+
 // Optional: without REDIS_URL (local dev, tests) public reads go straight to Postgres.
 const redisUrl = process.env.REDIS_URL?.trim();
 const PUBLIC_READ_TTL_SECONDS = 60;
@@ -269,7 +280,7 @@ createApp(
   createRevealsRouter(
     new RevealsService(
       new RevealsRepository(database),
-      { listing: estateService, provider: tradesService },
+      { listing: estateService, provider: tradesService, project: projectsService },
       notificationsService,
     ),
     identityService,
@@ -289,6 +300,7 @@ createApp(
     identityService,
     auditRepository,
   ),
+  createProjectsRouter(projectsService, identityService),
 ).listen(
   port,
   () => {

@@ -1,0 +1,401 @@
+import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+
+import { builders, listings, projectConfigurations, projectMedia, projects } from '../estate.schema.js';
+
+export type ProjectRow = typeof projects.$inferSelect;
+export type BuilderRow = typeof builders.$inferSelect;
+export type ConfigurationRow = typeof projectConfigurations.$inferSelect;
+export type MediaRow = typeof projectMedia.$inferSelect;
+export type NewProject = Omit<typeof projects.$inferInsert, 'id' | 'status' | 'createdAt' | 'updatedAt'>;
+export type ProjectChanges = Partial<
+  Omit<typeof projects.$inferInsert, 'id' | 'projectCode' | 'builderId' | 'postedByUserId' | 'status'>
+>;
+export type ConfigurationInput = Omit<typeof projectConfigurations.$inferInsert, 'id' | 'projectId'>;
+
+export interface ProjectSearch {
+  city?: string;
+  q?: string;
+  construction?: Array<ProjectRow['constructionStatus']>;
+  bedrooms?: number[];
+  builderSlug?: string;
+  limit: number;
+  offset: number;
+}
+
+/** One card's worth: the project, its builder, and the unit mix summed up in the same query. */
+export interface ProjectSummaryRow {
+  project: ProjectRow;
+  builder: BuilderRow;
+  coverUrl: string | null;
+  pricePaiseFrom: number | null;
+  pricePaiseTo: number | null;
+  bedrooms: number[];
+}
+
+const EDITABLE = ['draft', 'changes_required'] as const;
+
+/**
+ * Projects, builders, their unit mix and media: all in the estate schema.
+ *
+ * A page of results is one query. The price range, BHK list and cover come
+ * from correlated subqueries rather than a query per project, because a list
+ * that asks once per row is the slowest page on the site.
+ */
+export class ProjectsRepository {
+  constructor(private readonly database: NodePgDatabase) {}
+
+  // --- builders -----------------------------------------------------------
+
+  async findBuilderByManager(userId: string): Promise<BuilderRow | null> {
+    const [row] = await this.database
+      .select()
+      .from(builders)
+      .where(eq(builders.managedByUserId, userId))
+      .limit(1);
+    return row ?? null;
+  }
+
+  async findBuilderBySlug(slug: string): Promise<BuilderRow | null> {
+    const [row] = await this.database.select().from(builders).where(eq(builders.slug, slug)).limit(1);
+    return row ?? null;
+  }
+
+  async isSlugTaken(slug: string, exceptUserId: string): Promise<boolean> {
+    const [row] = await this.database
+      .select({ id: builders.id })
+      .from(builders)
+      .where(and(eq(builders.slug, slug), sql`${builders.managedByUserId} <> ${exceptUserId}`))
+      .limit(1);
+    return Boolean(row);
+  }
+
+  /** One builder per representative: saving again updates it. The slug is kept once set. */
+  async saveBuilder(input: Omit<typeof builders.$inferInsert, 'id' | 'isVerified' | 'createdAt' | 'updatedAt'>) {
+    const [row] = await this.database
+      .insert(builders)
+      .values(input)
+      .onConflictDoUpdate({
+        target: builders.managedByUserId,
+        set: {
+          name: input.name,
+          description: input.description,
+          establishedYear: input.establishedYear,
+          website: input.website,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return row;
+  }
+
+  async setBuilderVerified(builderId: string, isVerified: boolean): Promise<BuilderRow | null> {
+    const [row] = await this.database
+      .update(builders)
+      .set({ isVerified, updatedAt: new Date() })
+      .where(eq(builders.id, builderId))
+      .returning();
+    return row ?? null;
+  }
+
+  async findBuilderById(builderId: string): Promise<BuilderRow | null> {
+    const [row] = await this.database.select().from(builders).where(eq(builders.id, builderId)).limit(1);
+    return row ?? null;
+  }
+
+  // --- a representative's own projects ------------------------------------
+
+  async create(input: NewProject): Promise<ProjectRow> {
+    const [row] = await this.database.insert(projects).values(input).returning();
+    return row;
+  }
+
+  async findOwn(projectId: string, userId: string): Promise<ProjectRow | null> {
+    const [row] = await this.database
+      .select()
+      .from(projects)
+      .where(and(eq(projects.id, projectId), eq(projects.postedByUserId, userId)))
+      .limit(1);
+    return row ?? null;
+  }
+
+  async listOwn(userId: string): Promise<ProjectRow[]> {
+    return this.database
+      .select()
+      .from(projects)
+      .where(eq(projects.postedByUserId, userId))
+      .orderBy(desc(projects.updatedAt))
+      .limit(100);
+  }
+
+  /** Changes only while it is a draft or sent back: a live page is changed through review, not around it. */
+  async updateEditable(projectId: string, userId: string, changes: ProjectChanges): Promise<ProjectRow | null> {
+    const [row] = await this.database
+      .update(projects)
+      .set({ ...changes, updatedAt: new Date() })
+      .where(
+        and(
+          eq(projects.id, projectId),
+          eq(projects.postedByUserId, userId),
+          inArray(projects.status, [...EDITABLE]),
+        ),
+      )
+      .returning();
+    return row ?? null;
+  }
+
+  async setStatus(
+    projectId: string,
+    from: ReadonlyArray<ProjectRow['status']>,
+    to: ProjectRow['status'],
+    extra: ProjectChanges = {},
+  ): Promise<ProjectRow | null> {
+    const [row] = await this.database
+      .update(projects)
+      .set({ ...extra, status: to, updatedAt: new Date() })
+      .where(and(eq(projects.id, projectId), inArray(projects.status, [...from])))
+      .returning();
+    return row ?? null;
+  }
+
+  async setReraVerified(projectId: string, at: Date | null): Promise<ProjectRow | null> {
+    const [row] = await this.database
+      .update(projects)
+      .set({ reraVerifiedAt: at, updatedAt: new Date() })
+      .where(eq(projects.id, projectId))
+      .returning();
+    return row ?? null;
+  }
+
+  async listConfigurations(projectIds: string[]): Promise<ConfigurationRow[]> {
+    if (projectIds.length === 0) return [];
+    return this.database
+      .select()
+      .from(projectConfigurations)
+      .where(inArray(projectConfigurations.projectId, projectIds))
+      .orderBy(asc(projectConfigurations.sortOrder));
+  }
+
+  /** The whole unit mix at once, so a half-saved mix never shows. */
+  async replaceConfigurations(projectId: string, rows: ConfigurationInput[]): Promise<void> {
+    await this.database.transaction(async (tx) => {
+      await tx.delete(projectConfigurations).where(eq(projectConfigurations.projectId, projectId));
+      if (rows.length > 0) {
+        await tx
+          .insert(projectConfigurations)
+          .values(rows.map((row, sortOrder) => ({ ...row, projectId, sortOrder })));
+      }
+    });
+  }
+
+  // --- media ----------------------------------------------------------------
+
+  async listMedia(projectIds: string[]): Promise<MediaRow[]> {
+    if (projectIds.length === 0) return [];
+    return this.database
+      .select()
+      .from(projectMedia)
+      .where(inArray(projectMedia.projectId, projectIds))
+      .orderBy(desc(projectMedia.isCover), asc(projectMedia.sortOrder), asc(projectMedia.createdAt));
+  }
+
+  /**
+   * Adds one image under the count limit, in a transaction so two uploads at
+   * once cannot both slip under it. The first photo becomes the cover.
+   */
+  async addMedia(
+    input: Omit<typeof projectMedia.$inferInsert, 'id' | 'isCover' | 'sortOrder' | 'createdAt' | 'url'>,
+    limit: number,
+    urlFor: (id: string) => string,
+  ): Promise<MediaRow | null> {
+    return this.database.transaction(async (tx) => {
+      const existing = await tx
+        .select({ kind: projectMedia.kind })
+        .from(projectMedia)
+        .where(eq(projectMedia.projectId, input.projectId))
+        .for('update');
+      if (existing.length >= limit) return null;
+
+      const isCover = input.kind === 'photo' && !existing.some((row) => row.kind === 'photo');
+      const [row] = await tx
+        .insert(projectMedia)
+        .values({ ...input, url: '', isCover, sortOrder: existing.length })
+        .returning();
+      const [withUrl] = await tx
+        .update(projectMedia)
+        .set({ url: urlFor(row.id) })
+        .where(eq(projectMedia.id, row.id))
+        .returning();
+      return withUrl;
+    });
+  }
+
+  /** Removes one image; if it was the cover, the next photo takes over. */
+  async removeMedia(projectId: string, mediaId: string): Promise<MediaRow | null> {
+    return this.database.transaction(async (tx) => {
+      const [removed] = await tx
+        .delete(projectMedia)
+        .where(and(eq(projectMedia.id, mediaId), eq(projectMedia.projectId, projectId)))
+        .returning();
+      if (!removed?.isCover) return removed ?? null;
+
+      const [next] = await tx
+        .select({ id: projectMedia.id })
+        .from(projectMedia)
+        .where(and(eq(projectMedia.projectId, projectId), eq(projectMedia.kind, 'photo')))
+        .orderBy(asc(projectMedia.sortOrder))
+        .limit(1);
+      if (next) await tx.update(projectMedia).set({ isCover: true }).where(eq(projectMedia.id, next.id));
+      return removed;
+    });
+  }
+
+  /** The bytes' key, and who may see them: anyone once published, otherwise only the poster. */
+  async findMediaFile(mediaId: string) {
+    const [row] = await this.database
+      .select({
+        storageKey: projectMedia.storageKey,
+        status: projects.status,
+        postedByUserId: projects.postedByUserId,
+      })
+      .from(projectMedia)
+      .innerJoin(projects, eq(projects.id, projectMedia.projectId))
+      .where(eq(projectMedia.id, mediaId))
+      .limit(1);
+    return row ?? null;
+  }
+
+  // --- public reads -----------------------------------------------------------
+
+  private summaryColumns() {
+    return {
+      project: projects,
+      builder: builders,
+      coverUrl: sql<string | null>`(
+        select m.url from ${projectMedia} m
+        where m.project_id = ${projects.id} and m.kind = 'photo'
+        order by m.is_cover desc, m.sort_order asc limit 1)`,
+      pricePaiseFrom: sql<number | null>`(
+        select min(c.price_paise_from)::bigint from ${projectConfigurations} c where c.project_id = ${projects.id})`.mapWith(
+        (value) => (value === null ? null : Number(value)),
+      ),
+      pricePaiseTo: sql<number | null>`(
+        select max(coalesce(c.price_paise_to, c.price_paise_from))::bigint from ${projectConfigurations} c
+        where c.project_id = ${projects.id})`.mapWith((value) => (value === null ? null : Number(value))),
+      bedrooms: sql<number[]>`coalesce((
+        select array_agg(distinct c.bedrooms order by c.bedrooms) from ${projectConfigurations} c
+        where c.project_id = ${projects.id} and c.bedrooms is not null), '{}')`,
+    };
+  }
+
+  async searchPublished(filters: ProjectSearch): Promise<{ rows: ProjectSummaryRow[]; total: number }> {
+    const conditions: SQL[] = [eq(projects.status, 'published')];
+    if (filters.city) conditions.push(sql`lower(${projects.city}) = lower(${filters.city})`);
+    if (filters.q) {
+      const like = `%${filters.q.replace(/[\\%_]/g, (match) => `\\${match}`)}%`;
+      conditions.push(
+        sql`(${projects.name} ilike ${like} or ${projects.localityPublic} ilike ${like} or ${builders.name} ilike ${like})`,
+      );
+    }
+    if (filters.construction?.length) conditions.push(inArray(projects.constructionStatus, filters.construction));
+    if (filters.builderSlug) conditions.push(eq(builders.slug, filters.builderSlug));
+    if (filters.bedrooms?.length) {
+      const exact = filters.bedrooms.filter((count) => count < 4);
+      const fourPlus = filters.bedrooms.includes(4);
+      conditions.push(sql`exists (
+        select 1 from ${projectConfigurations} c where c.project_id = ${projects.id}
+        and (${exact.length ? sql`c.bedrooms in (${sql.join(exact.map((n) => sql`${n}`), sql`, `)})` : sql`false`}
+          or ${fourPlus ? sql`c.bedrooms >= 4` : sql`false`}))`);
+    }
+    const where = and(...conditions);
+
+    const [rows, [counted]] = await Promise.all([
+      this.database
+        .select(this.summaryColumns())
+        .from(projects)
+        .innerJoin(builders, eq(builders.id, projects.builderId))
+        .where(where)
+        .orderBy(desc(projects.publishedAt))
+        .limit(filters.limit)
+        .offset(filters.offset),
+      this.database
+        .select({ total: sql<number>`count(*)::int` })
+        .from(projects)
+        .innerJoin(builders, eq(builders.id, projects.builderId))
+        .where(where),
+    ]);
+    return { rows, total: counted?.total ?? 0 };
+  }
+
+  async findPublishedByCode(projectCode: string): Promise<ProjectSummaryRow | null> {
+    const [row] = await this.database
+      .select(this.summaryColumns())
+      .from(projects)
+      .innerJoin(builders, eq(builders.id, projects.builderId))
+      .where(and(eq(projects.projectCode, projectCode), eq(projects.status, 'published')))
+      .limit(1);
+    return row ?? null;
+  }
+
+  /** The summary for a representative's own project or a staff review, in any state. */
+  async findSummaryById(projectId: string): Promise<ProjectSummaryRow | null> {
+    const [row] = await this.database
+      .select(this.summaryColumns())
+      .from(projects)
+      .innerJoin(builders, eq(builders.id, projects.builderId))
+      .where(eq(projects.id, projectId))
+      .limit(1);
+    return row ?? null;
+  }
+
+  async listSummariesByIds(projectIds: string[]): Promise<ProjectSummaryRow[]> {
+    if (projectIds.length === 0) return [];
+    return this.database
+      .select(this.summaryColumns())
+      .from(projects)
+      .innerJoin(builders, eq(builders.id, projects.builderId))
+      .where(inArray(projects.id, projectIds))
+      .orderBy(desc(projects.updatedAt));
+  }
+
+  async reviewQueueIds(limit = 100): Promise<string[]> {
+    const rows = await this.database
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.status, 'pending_review'))
+      .orderBy(asc(projects.updatedAt))
+      .limit(limit);
+    return rows.map((row) => row.id);
+  }
+
+  /** Live listings for units in this project. */
+  async listLiveListingCodes(projectId: string): Promise<string[]> {
+    const rows = await this.database
+      .select({ code: listings.listingCode })
+      .from(listings)
+      .where(and(eq(listings.projectId, projectId), eq(listings.status, 'published')))
+      .orderBy(desc(listings.publishedAt))
+      .limit(50);
+    return rows.map((row) => row.code);
+  }
+
+  // --- what reveals may ask -------------------------------------------------
+
+  /** A published project's name and the representative who receives its enquiries; never a phone. */
+  async findContactSubject(projectCode: string) {
+    const [row] = await this.database
+      .select({ code: projects.projectCode, name: projects.name, ownerUserId: projects.postedByUserId })
+      .from(projects)
+      .where(and(eq(projects.projectCode, projectCode), eq(projects.status, 'published')))
+      .limit(1);
+    return row ?? null;
+  }
+
+  async listCodesPostedBy(userId: string): Promise<string[]> {
+    const rows = await this.database
+      .select({ code: projects.projectCode })
+      .from(projects)
+      .where(eq(projects.postedByUserId, userId));
+    return rows.map((row) => row.code);
+  }
+}

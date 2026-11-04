@@ -5,7 +5,7 @@ import { users } from '../identity/identity.schema.js';
 
 export const revealsSchema = pgSchema('reveals');
 
-export const revealSubject = revealsSchema.enum('reveal_subject', ['listing', 'provider']);
+export const revealSubject = revealsSchema.enum('reveal_subject', ['listing', 'provider', 'project']);
 
 /**
  * Who has been given whose phone number.
