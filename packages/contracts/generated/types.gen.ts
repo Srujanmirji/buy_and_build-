@@ -421,6 +421,22 @@ export type SubmitListingRequest = {
     balconies?: number;
     builtUpAreaSqft?: number;
     carpetAreaSqft?: number;
+    superBuiltUpAreaSqft?: number;
+    /**
+     * A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing.
+     */
+    propertySubtype?: string;
+    /**
+     * Where a shop or showroom sits.
+     */
+    locatedIn?: 'mall' | 'commercial_project' | 'residential_project' | 'retail_complex' | 'high_street' | 'other';
+    isAllInclusivePrice?: boolean;
+    /**
+     * Taxes and government charges are extra.
+     */
+    isTaxExcluded?: boolean;
+    bookingAmountPaise?: number;
+    annualDuesPaise?: number;
     plotAreaSqft?: number;
     furnishing?: 'unfurnished' | 'semi_furnished' | 'fully_furnished';
     propertyAgeYears?: number;
@@ -516,6 +532,22 @@ export type UpdateListingRequest = {
     balconies?: number;
     builtUpAreaSqft?: number;
     carpetAreaSqft?: number;
+    superBuiltUpAreaSqft?: number;
+    /**
+     * A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing.
+     */
+    propertySubtype?: string;
+    /**
+     * Where a shop or showroom sits.
+     */
+    locatedIn?: 'mall' | 'commercial_project' | 'residential_project' | 'retail_complex' | 'high_street' | 'other';
+    isAllInclusivePrice?: boolean;
+    /**
+     * Taxes and government charges are extra.
+     */
+    isTaxExcluded?: boolean;
+    bookingAmountPaise?: number;
+    annualDuesPaise?: number;
     plotAreaSqft?: number;
     furnishing?: 'unfurnished' | 'semi_furnished' | 'fully_furnished';
     propertyAgeYears?: number;
@@ -801,6 +833,22 @@ export type PublicListing = {
     balconies?: number | null;
     builtUpAreaSqft?: number | null;
     carpetAreaSqft?: number | null;
+    superBuiltUpAreaSqft?: number | null;
+    /**
+     * A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing.
+     */
+    propertySubtype?: string | null;
+    /**
+     * Where a shop or showroom sits.
+     */
+    locatedIn?: 'mall' | 'commercial_project' | 'residential_project' | 'retail_complex' | 'high_street' | 'other';
+    isAllInclusivePrice?: boolean | null;
+    /**
+     * Taxes and government charges are extra.
+     */
+    isTaxExcluded?: boolean | null;
+    bookingAmountPaise?: number | null;
+    annualDuesPaise?: number | null;
     plotAreaSqft?: number | null;
     furnishing?: 'unfurnished' | 'semi_furnished' | 'fully_furnished' | null;
     propertyAgeYears?: number | null;

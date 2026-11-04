@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { formatINR, formatPropertyPrice, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { lookupPincode } from '../../../../shared/api/geo.api';
 import { LocationPin } from '../../../../shared/components/LocationPin';
-import { CATEGORIES, type Category, type OwnerListingDraft } from '../../post-property';
+import { CATEGORIES, LOCATED_IN_OPTIONS, SUBTYPE_OPTIONS, type Category, type OwnerListingDraft } from '../../post-property';
 import { ChoiceGroup, TextField } from './PostFields';
 
 interface StepProps {
@@ -48,9 +48,32 @@ export function BasicsStep({ draft, errors, update }: StepProps) {
         legend={`What kind of ${category.label.toLowerCase()} property`}
         options={category.types}
         value={draft.propertyType}
-        onChange={(propertyType) => update({ propertyType })}
+        // A new type takes new follow-up answers: an office is never "in a mall".
+        onChange={(propertyType) => update({ propertyType, propertySubtype: '', locatedIn: '' })}
         error={errors.propertyType}
       />
+
+      {SUBTYPE_OPTIONS[draft.propertyType] ? (
+        <ChoiceGroup
+          name="propertySubtype"
+          legend={SUBTYPE_OPTIONS[draft.propertyType]!.legend}
+          options={SUBTYPE_OPTIONS[draft.propertyType]!.options}
+          value={draft.propertySubtype}
+          onChange={(propertySubtype) => update({ propertySubtype })}
+          optional
+        />
+      ) : null}
+
+      {draft.propertyType === 'commercial_shop' ? (
+        <ChoiceGroup
+          name="locatedIn"
+          legend="Your shop is located inside"
+          options={LOCATED_IN_OPTIONS}
+          value={draft.locatedIn}
+          onChange={(locatedIn) => update({ locatedIn })}
+          optional
+        />
+      ) : null}
 
       <div className="property-post-row">
         <TextField
@@ -130,6 +153,24 @@ export function BasicsStep({ draft, errors, update }: StepProps) {
             onChange={(event) => update({ isNegotiable: event.target.checked })}
           />
           <span>Price negotiable</span>
+        </label>
+      </div>
+      <div className="property-post-field">
+        <label className="property-post-check">
+          <input
+            type="checkbox"
+            checked={draft.isAllInclusive}
+            onChange={(event) => update({ isAllInclusive: event.target.checked })}
+          />
+          <span>All-inclusive price</span>
+        </label>
+        <label className="property-post-check">
+          <input
+            type="checkbox"
+            checked={draft.isTaxExcluded}
+            onChange={(event) => update({ isTaxExcluded: event.target.checked })}
+          />
+          <span>Taxes and government charges are extra</span>
         </label>
       </div>
     </>

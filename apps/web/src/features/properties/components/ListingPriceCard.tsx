@@ -117,6 +117,8 @@ export function ListingPriceCard({ listing }: { listing: PublicListing }) {
           <strong>{pricePaise ? formatPropertyPrice(pricePaise) : 'Price on request'}</strong>
           {!isSale && pricePaise ? <span> / month</span> : null}
           {pricePaise && listing.isPriceNegotiable ? <small>Negotiable</small> : null}
+          {pricePaise && listing.isAllInclusivePrice ? <small>All inclusive</small> : null}
+          {pricePaise && listing.isTaxExcluded ? <small>+ taxes and govt charges</small> : null}
         </p>
         {!isSale && listing.securityDepositPaise ? (
           <p className="property-overview-deposit">
