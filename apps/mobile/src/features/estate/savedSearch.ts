@@ -22,7 +22,7 @@ const BEDROOMS = ['0', '1', '2', '3', '4'];
 const FURNISHINGS: readonly Furnishing[] = ['unfurnished', 'semi_furnished', 'fully_furnished'];
 const VERIFIED_POSTED = ['verified_owner', 'bnb_agent', 'agent'];
 const TAB_TYPES: Record<string, PropertyType[]> = {
-  commercial: ['commercial_office', 'commercial_shop', 'warehouse', 'industrial'],
+  commercial: ['commercial_office', 'commercial_shop', 'warehouse', 'industrial', 'hospitality', 'other_commercial'],
   plots: ['plot', 'agricultural'],
 };
 const WEB_SORT: Record<SortOrder, string | undefined> = {

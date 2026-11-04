@@ -19,6 +19,12 @@ export const PROPERTY_TYPES: readonly { id: PropertyType; label: string }[] = [
   { id: 'warehouse', label: 'Warehouse' },
   { id: 'industrial', label: 'Industrial' },
   { id: 'agricultural', label: 'Agricultural land' },
+  { id: 'builder_floor', label: 'Builder floor' },
+  { id: 'serviced_apartment', label: 'Serviced apartment' },
+  { id: 'farmhouse', label: 'Farmhouse' },
+  { id: 'hospitality', label: 'Hospitality' },
+  { id: 'other_residential', label: 'Other residential' },
+  { id: 'other_commercial', label: 'Other commercial' },
 ];
 
 export function propertyTypeLabel(id: PropertyType): string {

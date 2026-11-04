@@ -113,6 +113,10 @@ const PROPERTY_TYPE: Partial<Record<PublicListing['propertyType'], string>> = {
   commercial_office: 'Office space',
   commercial_shop: 'Shop / Showroom',
   agricultural: 'Agricultural land',
+  builder_floor: 'Builder floor',
+  serviced_apartment: 'Serviced apartment',
+  other_residential: 'Residential property',
+  other_commercial: 'Commercial property',
 };
 
 export function propertyTypeLabel(type: PublicListing['propertyType']): string {

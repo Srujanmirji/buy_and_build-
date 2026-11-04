@@ -47,6 +47,12 @@ export const propertyType = estateSchema.enum('property_type', [
   'warehouse',
   'industrial',
   'agricultural',
+  'builder_floor',
+  'serviced_apartment',
+  'farmhouse',
+  'other_residential',
+  'hospitality',
+  'other_commercial',
 ]);
 
 export const furnishing = estateSchema.enum('furnishing', [

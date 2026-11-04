@@ -65,7 +65,7 @@ describe('the search read from a URL', () => {
     ).toBe('plot,agricultural');
     expect(
       listingQueryFromParams(new URLSearchParams('tab=commercial'), 'Hubballi', now).propertyType,
-    ).toBe('commercial_office,commercial_shop,warehouse,industrial');
+    ).toBe('commercial_office,commercial_shop,warehouse,industrial,hospitality,other_commercial');
   });
 
   it('falls back rather than failing on a tab somebody typed into the URL', () => {

@@ -42,7 +42,13 @@ export const zProjectConfiguration = z.object({
         'commercial_shop',
         'warehouse',
         'industrial',
-        'agricultural'
+        'agricultural',
+        'builder_floor',
+        'serviced_apartment',
+        'farmhouse',
+        'other_residential',
+        'hospitality',
+        'other_commercial'
     ]),
     bedrooms: z.int().gte(0).lte(20).nullish(),
     carpetAreaSqft: z.int().gte(1).nullish(),
@@ -575,7 +581,13 @@ export const zSubmitListingRequest = z.object({
         'commercial_shop',
         'warehouse',
         'industrial',
-        'agricultural'
+        'agricultural',
+        'builder_floor',
+        'serviced_apartment',
+        'farmhouse',
+        'other_residential',
+        'hospitality',
+        'other_commercial'
     ]),
     localityPublic: z.string().min(1).max(160),
     city: z.string().min(1).max(120),
@@ -720,7 +732,13 @@ export const zUpdateListingRequest = z.object({
         'commercial_shop',
         'warehouse',
         'industrial',
-        'agricultural'
+        'agricultural',
+        'builder_floor',
+        'serviced_apartment',
+        'farmhouse',
+        'other_residential',
+        'hospitality',
+        'other_commercial'
     ]).optional(),
     localityPublic: z.string().min(1).max(160).optional(),
     city: z.string().min(1).max(120).optional(),
@@ -908,7 +926,13 @@ export const zPublicListing = z.object({
         'commercial_shop',
         'warehouse',
         'industrial',
-        'agricultural'
+        'agricultural',
+        'builder_floor',
+        'serviced_apartment',
+        'farmhouse',
+        'other_residential',
+        'hospitality',
+        'other_commercial'
     ]),
     localityPublic: z.string(),
     city: z.string(),

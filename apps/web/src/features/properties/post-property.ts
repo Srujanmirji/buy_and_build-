@@ -27,6 +27,10 @@ export const CATEGORIES: ReadonlyArray<{
     types: [
       { value: 'apartment', label: 'Flat / Apartment' },
       { value: 'villa', label: 'Independent house / Villa' },
+      { value: 'builder_floor', label: 'Builder floor' },
+      { value: 'serviced_apartment', label: 'Serviced apartment' },
+      { value: 'farmhouse', label: 'Farmhouse' },
+      { value: 'other_residential', label: 'Other' },
     ],
   },
   {
@@ -37,6 +41,8 @@ export const CATEGORIES: ReadonlyArray<{
       { value: 'commercial_shop', label: 'Shop' },
       { value: 'warehouse', label: 'Warehouse' },
       { value: 'industrial', label: 'Industrial' },
+      { value: 'hospitality', label: 'Hospitality' },
+      { value: 'other_commercial', label: 'Other' },
     ],
   },
   {

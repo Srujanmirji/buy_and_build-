@@ -4108,7 +4108,7 @@ components:
       properties:
         propertyType:
           type: string
-          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural]
+          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural, builder_floor, serviced_apartment, farmhouse, other_residential, hospitality, other_commercial]
         bedrooms: { type: integer, minimum: 0, maximum: 20, nullable: true }
         carpetAreaSqft: { type: integer, minimum: 1, nullable: true }
         builtUpAreaSqft: { type: integer, minimum: 1, nullable: true }
@@ -4805,6 +4805,12 @@ components:
             - warehouse
             - industrial
             - agricultural
+            - builder_floor
+            - serviced_apartment
+            - farmhouse
+            - other_residential
+            - hospitality
+            - other_commercial
         localityPublic:
           type: string
           minLength: 1
@@ -5000,6 +5006,12 @@ components:
             - warehouse
             - industrial
             - agricultural
+            - builder_floor
+            - serviced_apartment
+            - farmhouse
+            - other_residential
+            - hospitality
+            - other_commercial
         localityPublic: { type: string, minLength: 1, maxLength: 160 }
         city: { type: string, minLength: 1, maxLength: 120 }
         state: { type: string, minLength: 1, maxLength: 120 }
@@ -5425,7 +5437,7 @@ components:
         purpose: { type: string, enum: [sale, rent] }
         propertyType:
           type: string
-          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural]
+          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural, builder_floor, serviced_apartment, farmhouse, other_residential, hospitality, other_commercial]
         localityPublic: { type: string }
         city: { type: string }
         state: { type: string }
