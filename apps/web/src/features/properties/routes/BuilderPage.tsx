@@ -1,0 +1,80 @@
+import { Link, useLoaderData } from 'react-router';
+import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
+import { loaded } from '../../../shared/api/problem';
+import { fetchBuilderPage } from '../../../shared/api/projects.api';
+import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
+import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
+import { ProjectCard } from '../components/ProjectCard';
+import { PropertyIcon } from '../components/PropertyIcon';
+
+export async function loader({ params }: LoaderFunctionArgs) {
+  return loaded(fetchBuilderPage(params.slug ?? ''));
+}
+
+export function headers() {
+  return { 'Cache-Control': PUBLIC_PAGE_CACHE };
+}
+
+export const meta: MetaFunction<typeof loader> = ({ data }) =>
+  data
+    ? [
+        { title: `${data.builder.name}: projects — Buy N Build` },
+        { name: 'description', content: `Projects by ${data.builder.name} on Buy N Build.` },
+      ]
+    : [{ title: 'Builder not found — Buy N Build' }];
+
+/** A builder and their live projects. Contact is on each project, through the reveal flow. */
+export function BuilderPage() {
+  const { builder, projects } = useLoaderData<typeof loader>();
+  const website = builder.website && /^https?:\/\//.test(builder.website) ? builder.website : null;
+
+  return (
+    <div className="property-container project-page">
+      <nav className="property-breadcrumbs" aria-label="Breadcrumb">
+        <Link to="/properties/projects">Projects</Link> / <span aria-current="page">{builder.name}</span>
+      </nav>
+      <header className="property-page-intro">
+        <h1>{builder.name}</h1>
+        <p>
+          {[builder.establishedYear ? `Building since ${builder.establishedYear}` : null, builder.description || null]
+            .filter(Boolean)
+            .join(' · ') || 'Builder on Buy N Build.'}
+        </p>
+        <p className="project-builder-meta">
+          {builder.isVerified ? (
+            <span className="project-verified">
+              <PropertyIcon name="shield" /> Verified builder
+            </span>
+          ) : null}
+          {website ? (
+            <a href={website} target="_blank" rel="noopener noreferrer nofollow">
+              Website
+            </a>
+          ) : null}
+        </p>
+      </header>
+
+      {projects.length === 0 ? (
+        <div className="property-empty" role="status">
+          <PropertyIcon name="building" />
+          <h2>No live projects from this builder right now.</h2>
+          <Link className="property-primary-button" to="/properties/projects">
+            See all projects
+          </Link>
+        </div>
+      ) : (
+        <ul className="project-grid">
+          {projects.map((project) => (
+            <li key={project.projectCode}>
+              <ProjectCard project={project} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export default BuilderPage;
+
+export { RouteErrorBoundary as ErrorBoundary };

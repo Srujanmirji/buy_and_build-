@@ -5,6 +5,7 @@ import { fetchAdminOverview } from '../admin.api';
 import { AdminOverview } from '../components/AdminOverview';
 import { ListingModerationQueue } from '../components/ListingModerationQueue';
 import { ReportedListingsQueue } from '../components/ReportedListingsQueue';
+import { ProjectReviewQueue } from '../components/ProjectReviewQueue';
 import { SellerKycQueue } from '../components/SellerKycQueue';
 import { DeliveryAreasView } from '../components/DeliveryAreasView';
 import { SellersView } from '../components/SellersView';
@@ -197,6 +198,7 @@ export function AdminPage() {
               {/* Reports first: a hidden listing is costing its poster enquiries. */}
               <ReportedListingsQueue />
               <ListingModerationQueue />
+              <ProjectReviewQueue />
             </div>
           )}
 
