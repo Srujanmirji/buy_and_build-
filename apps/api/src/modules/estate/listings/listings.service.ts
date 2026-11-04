@@ -102,6 +102,13 @@ export function toPublicListing(row: PublicRow): PublicListing {
     balconies: row.balconies,
     builtUpAreaSqft: row.builtUpAreaSqft,
     carpetAreaSqft: row.carpetAreaSqft,
+    superBuiltUpAreaSqft: row.superBuiltUpAreaSqft,
+    propertySubtype: row.propertySubtype,
+    locatedIn: (row.locatedIn ?? undefined) as PublicListing['locatedIn'],
+    isAllInclusivePrice: row.isAllInclusivePrice,
+    isTaxExcluded: row.isTaxExcluded,
+    bookingAmountPaise: row.bookingAmountPaise,
+    annualDuesPaise: row.annualDuesPaise,
     plotAreaSqft: row.plotAreaSqft,
     furnishing: row.furnishing,
     propertyAgeYears: row.propertyAgeYears,
@@ -157,7 +164,20 @@ interface ListingShape {
   totalFloors?: number | null;
   carpetAreaSqft?: number | null;
   builtUpAreaSqft?: number | null;
+  propertyType?: string;
+  propertySubtype?: string | null;
+  locatedIn?: string | null;
 }
+
+/** The narrower kinds each property type may name; types not listed take none. */
+export const PROPERTY_SUBTYPES: Readonly<Record<string, readonly string[]>> = {
+  commercial_office: ['ready_to_move', 'bare_shell', 'co_working'],
+  commercial_shop: ['shop', 'showroom'],
+  plot: ['commercial', 'agricultural', 'industrial'],
+  agricultural: ['agricultural'],
+  warehouse: ['warehouse', 'cold_storage'],
+  industrial: ['factory', 'manufacturing'],
+};
 
 /** A point is a pair: half of one places the property nowhere. */
 function assertWholePoint(latitude: number | null | undefined, longitude: number | null | undefined): void {
@@ -167,6 +187,14 @@ function assertWholePoint(latitude: number | null | undefined, longitude: number
 }
 
 function assertCoherent(listing: ListingShape): void {
+  if (listing.propertySubtype != null && listing.propertyType !== undefined) {
+    if (!(PROPERTY_SUBTYPES[listing.propertyType] ?? []).includes(listing.propertySubtype)) {
+      throw new BadRequestError('INVALID_SUBTYPE', 'That kind does not fit this property type');
+    }
+  }
+  if (listing.locatedIn != null && listing.propertyType !== undefined && listing.propertyType !== 'commercial_shop') {
+    throw new BadRequestError('INVALID_LOCATED_IN', 'Only a shop or showroom says where it is located');
+  }
   // A sale needs a price and a rental needs a rent; the database enforces this
   // too, but a 400 here reads better than a constraint violation.
   if (listing.purpose === 'sale' && listing.salePricePaise == null) {
@@ -293,6 +321,9 @@ export class EstateService {
       totalFloors: patch.totalFloors ?? current.totalFloors,
       carpetAreaSqft: patch.carpetAreaSqft ?? current.carpetAreaSqft,
       builtUpAreaSqft: patch.builtUpAreaSqft ?? current.builtUpAreaSqft,
+      propertyType: current.propertyType,
+      propertySubtype: patch.propertySubtype ?? current.propertySubtype,
+      locatedIn: patch.locatedIn ?? current.locatedIn,
     });
 
     const updated = await this.repository.updateOwned(listingId, userId, patch);

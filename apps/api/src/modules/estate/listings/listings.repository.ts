@@ -78,6 +78,13 @@ export interface ListingDetails {
   bedrooms?: number;
   builtUpAreaSqft?: number;
   carpetAreaSqft?: number;
+  superBuiltUpAreaSqft?: number;
+  propertySubtype?: string;
+  locatedIn?: string;
+  isAllInclusivePrice?: boolean;
+  isTaxExcluded?: boolean;
+  bookingAmountPaise?: number;
+  annualDuesPaise?: number;
   facing?: string;
   furnishing?: Furnishing;
   isPriceNegotiable?: boolean;
@@ -212,6 +219,13 @@ export const SELECT_PUBLIC = {
   balconies: listings.balconies,
   builtUpAreaSqft: listings.builtUpAreaSqft,
   carpetAreaSqft: listings.carpetAreaSqft,
+  superBuiltUpAreaSqft: listings.superBuiltUpAreaSqft,
+  propertySubtype: listings.propertySubtype,
+  locatedIn: listings.locatedIn,
+  isAllInclusivePrice: listings.isAllInclusivePrice,
+  isTaxExcluded: listings.isTaxExcluded,
+  bookingAmountPaise: listings.bookingAmountPaise,
+  annualDuesPaise: listings.annualDuesPaise,
   plotAreaSqft: listings.plotAreaSqft,
   furnishing: listings.furnishing,
   propertyAgeYears: listings.propertyAgeYears,
@@ -339,6 +353,13 @@ export class EstateRepository {
         balconies: input.balconies,
         builtUpAreaSqft: input.builtUpAreaSqft,
         carpetAreaSqft: input.carpetAreaSqft,
+        superBuiltUpAreaSqft: input.superBuiltUpAreaSqft,
+        propertySubtype: input.propertySubtype,
+        locatedIn: input.locatedIn,
+        isAllInclusivePrice: input.isAllInclusivePrice,
+        isTaxExcluded: input.isTaxExcluded,
+        bookingAmountPaise: input.bookingAmountPaise,
+        annualDuesPaise: input.annualDuesPaise,
         plotAreaSqft: input.plotAreaSqft,
         furnishing: input.furnishing,
         propertyAgeYears: input.propertyAgeYears,
@@ -839,8 +860,16 @@ export class EstateRepository {
         purpose: listings.purpose,
         salePricePaise: listings.salePricePaise,
         monthlyRentPaise: listings.monthlyRentPaise,
+        propertyType: listings.propertyType,
         builtUpAreaSqft: listings.builtUpAreaSqft,
         carpetAreaSqft: listings.carpetAreaSqft,
+        superBuiltUpAreaSqft: listings.superBuiltUpAreaSqft,
+        propertySubtype: listings.propertySubtype,
+        locatedIn: listings.locatedIn,
+        isAllInclusivePrice: listings.isAllInclusivePrice,
+        isTaxExcluded: listings.isTaxExcluded,
+        bookingAmountPaise: listings.bookingAmountPaise,
+        annualDuesPaise: listings.annualDuesPaise,
         propertyFloor: listings.propertyFloor,
         totalFloors: listings.totalFloors,
       })
@@ -884,6 +913,13 @@ export class EstateRepository {
         balconies: patch.balconies,
         builtUpAreaSqft: patch.builtUpAreaSqft,
         carpetAreaSqft: patch.carpetAreaSqft,
+        superBuiltUpAreaSqft: patch.superBuiltUpAreaSqft,
+        propertySubtype: patch.propertySubtype,
+        locatedIn: patch.locatedIn,
+        isAllInclusivePrice: patch.isAllInclusivePrice,
+        isTaxExcluded: patch.isTaxExcluded,
+        bookingAmountPaise: patch.bookingAmountPaise,
+        annualDuesPaise: patch.annualDuesPaise,
         plotAreaSqft: patch.plotAreaSqft,
         furnishing: patch.furnishing,
         propertyAgeYears: patch.propertyAgeYears,

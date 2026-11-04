@@ -42,7 +42,13 @@ export const zProjectConfiguration = z.object({
         'commercial_shop',
         'warehouse',
         'industrial',
-        'agricultural'
+        'agricultural',
+        'builder_floor',
+        'serviced_apartment',
+        'farmhouse',
+        'other_residential',
+        'hospitality',
+        'other_commercial'
     ]),
     bedrooms: z.int().gte(0).lte(20).nullish(),
     carpetAreaSqft: z.int().gte(1).nullish(),
@@ -575,7 +581,13 @@ export const zSubmitListingRequest = z.object({
         'commercial_shop',
         'warehouse',
         'industrial',
-        'agricultural'
+        'agricultural',
+        'builder_floor',
+        'serviced_apartment',
+        'farmhouse',
+        'other_residential',
+        'hospitality',
+        'other_commercial'
     ]),
     localityPublic: z.string().min(1).max(160),
     city: z.string().min(1).max(120),
@@ -595,6 +607,26 @@ export const zSubmitListingRequest = z.object({
     balconies: z.int().gte(0).lte(50).optional(),
     builtUpAreaSqft: z.int().gte(1).lte(10000000).optional(),
     carpetAreaSqft: z.int().gte(1).lte(10000000).optional(),
+    superBuiltUpAreaSqft: z.int().gte(1).lte(10000000).optional(),
+    propertySubtype: z.string().max(40).register(z.globalRegistry, {
+        description: 'A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing.'
+    }).optional(),
+    locatedIn: z.enum([
+        'mall',
+        'commercial_project',
+        'residential_project',
+        'retail_complex',
+        'high_street',
+        'other'
+    ]).register(z.globalRegistry, {
+        description: 'Where a shop or showroom sits.'
+    }).optional(),
+    isAllInclusivePrice: z.boolean().optional(),
+    isTaxExcluded: z.boolean().register(z.globalRegistry, {
+        description: 'Taxes and government charges are extra.'
+    }).optional(),
+    bookingAmountPaise: z.int().gte(0).optional(),
+    annualDuesPaise: z.int().gte(0).optional(),
     plotAreaSqft: z.int().gte(1).lte(100000000).optional(),
     furnishing: z.enum([
         'unfurnished',
@@ -700,7 +732,13 @@ export const zUpdateListingRequest = z.object({
         'commercial_shop',
         'warehouse',
         'industrial',
-        'agricultural'
+        'agricultural',
+        'builder_floor',
+        'serviced_apartment',
+        'farmhouse',
+        'other_residential',
+        'hospitality',
+        'other_commercial'
     ]).optional(),
     localityPublic: z.string().min(1).max(160).optional(),
     city: z.string().min(1).max(120).optional(),
@@ -715,6 +753,26 @@ export const zUpdateListingRequest = z.object({
     balconies: z.int().gte(0).lte(50).optional(),
     builtUpAreaSqft: z.int().gte(1).lte(10000000).optional(),
     carpetAreaSqft: z.int().gte(1).lte(10000000).optional(),
+    superBuiltUpAreaSqft: z.int().gte(1).lte(10000000).optional(),
+    propertySubtype: z.string().max(40).register(z.globalRegistry, {
+        description: 'A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing.'
+    }).optional(),
+    locatedIn: z.enum([
+        'mall',
+        'commercial_project',
+        'residential_project',
+        'retail_complex',
+        'high_street',
+        'other'
+    ]).register(z.globalRegistry, {
+        description: 'Where a shop or showroom sits.'
+    }).optional(),
+    isAllInclusivePrice: z.boolean().optional(),
+    isTaxExcluded: z.boolean().register(z.globalRegistry, {
+        description: 'Taxes and government charges are extra.'
+    }).optional(),
+    bookingAmountPaise: z.int().gte(0).optional(),
+    annualDuesPaise: z.int().gte(0).optional(),
     plotAreaSqft: z.int().gte(1).lte(100000000).optional(),
     furnishing: z.enum([
         'unfurnished',
@@ -868,7 +926,13 @@ export const zPublicListing = z.object({
         'commercial_shop',
         'warehouse',
         'industrial',
-        'agricultural'
+        'agricultural',
+        'builder_floor',
+        'serviced_apartment',
+        'farmhouse',
+        'other_residential',
+        'hospitality',
+        'other_commercial'
     ]),
     localityPublic: z.string(),
     city: z.string(),
@@ -881,6 +945,22 @@ export const zPublicListing = z.object({
     balconies: z.int().nullish(),
     builtUpAreaSqft: z.int().nullish(),
     carpetAreaSqft: z.int().nullish(),
+    superBuiltUpAreaSqft: z.int().gte(1).lte(10000000).nullish(),
+    propertySubtype: z.string().max(40).nullish(),
+    locatedIn: z.enum([
+        'mall',
+        'commercial_project',
+        'residential_project',
+        'retail_complex',
+        'high_street',
+        'other'
+    ]).register(z.globalRegistry, {
+        description: 'Where a shop or showroom sits.'
+    }).optional(),
+    isAllInclusivePrice: z.boolean().nullish(),
+    isTaxExcluded: z.boolean().nullish(),
+    bookingAmountPaise: z.int().gte(0).nullish(),
+    annualDuesPaise: z.int().gte(0).nullish(),
     plotAreaSqft: z.int().nullish(),
     furnishing: z.enum([
         'unfurnished',

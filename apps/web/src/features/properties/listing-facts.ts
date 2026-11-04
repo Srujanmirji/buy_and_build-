@@ -1,5 +1,6 @@
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea } from '@buybuild/utils/formatters';
+import { formatArea, formatINR } from '@buybuild/utils/formatters';
+import { LOCATED_IN_OPTIONS, SUBTYPE_OPTIONS } from './post-property';
 
 export interface ListingFact {
   label: string;
@@ -74,7 +75,12 @@ function ageLabel(years: number | null | undefined): string | null {
 export function listingFacts(listing: PublicListing): ListingFact[] {
   const isLand = LAND_TYPES.has(listing.propertyType);
   const candidates: Array<[string, string | null]> = [
+    ['Kind', subtypeLabel(listing.propertyType, listing.propertySubtype)],
+    ['Located in', LOCATED_IN_OPTIONS.find((option) => option.value === listing.locatedIn)?.label ?? null],
     ['Carpet area', listing.carpetAreaSqft ? formatArea(listing.carpetAreaSqft) : null],
+    ['Super built-up area', listing.superBuiltUpAreaSqft ? formatArea(listing.superBuiltUpAreaSqft) : null],
+    ['Booking amount', listing.bookingAmountPaise ? formatINR(listing.bookingAmountPaise) : null],
+    ['Annual dues', listing.annualDuesPaise ? formatINR(listing.annualDuesPaise) : null],
     // A plot's area is already the headline figure.
     ['Plot area', !isLand && listing.plotAreaSqft ? formatArea(listing.plotAreaSqft) : null],
     ['Floor', floorLabel(listing.propertyFloor, listing.totalFloors)],
@@ -107,6 +113,10 @@ const PROPERTY_TYPE: Partial<Record<PublicListing['propertyType'], string>> = {
   commercial_office: 'Office space',
   commercial_shop: 'Shop / Showroom',
   agricultural: 'Agricultural land',
+  builder_floor: 'Builder floor',
+  serviced_apartment: 'Serviced apartment',
+  other_residential: 'Residential property',
+  other_commercial: 'Commercial property',
 };
 
 export function propertyTypeLabel(type: PublicListing['propertyType']): string {
@@ -220,4 +230,10 @@ export function sellerBadgeKind(
     default:
       return null;
   }
+}
+
+/** "Bare shell office space" for an office posted as bare shell; null when not given. */
+export function subtypeLabel(type: PublicListing['propertyType'], subtype: string | null | undefined): string | null {
+  if (!subtype) return null;
+  return SUBTYPE_OPTIONS[type]?.options.find((option) => option.value === subtype)?.label ?? null;
 }

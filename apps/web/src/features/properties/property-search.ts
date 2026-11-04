@@ -18,6 +18,9 @@ export const SEARCH_TABS: ReadonlyArray<readonly [PropertyTab, string]> = [
 export const HOME_TYPES = [
   { value: 'apartment', label: 'Apartment' },
   { value: 'villa', label: 'Independent house / Villa' },
+  { value: 'builder_floor', label: 'Builder floor' },
+  { value: 'serviced_apartment', label: 'Serviced apartment' },
+  { value: 'farmhouse', label: 'Farmhouse' },
 ] as const;
 
 /** A section of the properties landing page for a city, such as `localities`. */

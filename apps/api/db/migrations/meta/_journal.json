@@ -295,6 +295,20 @@
       "when": 1793761675591,
       "tag": "0041_mysterious_tusk",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1793763411649,
+      "tag": "0042_ancient_martin_li",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1793785666776,
+      "tag": "0043_ambiguous_killer_shrike",
+      "breakpoints": true
     }
   ]
 }

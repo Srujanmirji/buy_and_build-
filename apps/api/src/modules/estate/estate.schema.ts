@@ -47,6 +47,12 @@ export const propertyType = estateSchema.enum('property_type', [
   'warehouse',
   'industrial',
   'agricultural',
+  'builder_floor',
+  'serviced_apartment',
+  'farmhouse',
+  'other_residential',
+  'hospitality',
+  'other_commercial',
 ]);
 
 export const furnishing = estateSchema.enum('furnishing', [
@@ -91,6 +97,15 @@ export const listings = estateSchema.table(
     balconies: smallint('balconies'),
     builtUpAreaSqft: integer('built_up_area_sqft'),
     carpetAreaSqft: integer('carpet_area_sqft'),
+    superBuiltUpAreaSqft: integer('super_built_up_area_sqft'),
+    /** A narrower kind within the type, e.g. "bare_shell" for an office; values per type in the service. */
+    propertySubtype: text('property_subtype'),
+    /** Where a shop sits, e.g. "mall" or "high_street". */
+    locatedIn: text('located_in'),
+    isAllInclusivePrice: boolean('is_all_inclusive_price'),
+    isTaxExcluded: boolean('is_tax_excluded'),
+    bookingAmountPaise: bigint('booking_amount_paise', { mode: 'number' }),
+    annualDuesPaise: bigint('annual_dues_paise', { mode: 'number' }),
     plotAreaSqft: integer('plot_area_sqft'),
     /**
      * Null until the poster says. It used to default to 'unfurnished', which
@@ -164,6 +179,9 @@ export const listings = estateSchema.table(
     check('listings_balconies_check', sql`${table.balconies} >= 0`),
     check('listings_built_up_area_sqft_check', sql`${table.builtUpAreaSqft} > 0`),
     check('listings_carpet_area_sqft_check', sql`${table.carpetAreaSqft} > 0`),
+    check('listings_super_built_up_area_sqft_check', sql`${table.superBuiltUpAreaSqft} > 0`),
+    check('listings_booking_amount_paise_check', sql`${table.bookingAmountPaise} >= 0`),
+    check('listings_annual_dues_paise_check', sql`${table.annualDuesPaise} >= 0`),
     check('listings_plot_area_sqft_check', sql`${table.plotAreaSqft} > 0`),
     check('listings_property_age_years_check', sql`${table.propertyAgeYears} >= 0`),
     check('listings_sale_price_paise_check', sql`${table.salePricePaise} >= 0`),

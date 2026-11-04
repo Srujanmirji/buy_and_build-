@@ -37,6 +37,13 @@ export interface ListingFields {
   amenities?: string[];
   furnishingItems?: Record<string, number>;
   carpetAreaSqft?: number;
+  superBuiltUpAreaSqft?: number;
+  propertySubtype?: string;
+  locatedIn?: SubmitListingRequest['locatedIn'];
+  isAllInclusivePrice?: boolean;
+  isTaxExcluded?: boolean;
+  bookingAmountPaise?: number;
+  annualDuesPaise?: number;
   propertyFloor?: number;
   totalFloors?: number;
   facing?: SubmitListingRequest['facing'];
@@ -116,6 +123,14 @@ export function toListingRequest(fields: ListingFields): SubmitListingRequest {
     amenities: amenities.length ? amenities : undefined,
     furnishingItems: furnishingItems(fields.furnishingItems),
     carpetAreaSqft: count(fields.carpetAreaSqft),
+    superBuiltUpAreaSqft: count(fields.superBuiltUpAreaSqft),
+    propertySubtype: fields.propertySubtype || undefined,
+    locatedIn: fields.locatedIn,
+    isAllInclusivePrice: fields.isAllInclusivePrice,
+    isTaxExcluded: fields.isTaxExcluded,
+    // Booking amount and yearly dues are part of buying, not renting.
+    bookingAmountPaise: isSale ? count(fields.bookingAmountPaise) : undefined,
+    annualDuesPaise: isSale ? count(fields.annualDuesPaise) : undefined,
     propertyFloor: fields.propertyFloor,
     totalFloors: count(fields.totalFloors),
     facing: fields.facing,

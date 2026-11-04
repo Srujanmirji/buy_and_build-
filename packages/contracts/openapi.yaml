@@ -4108,7 +4108,7 @@ components:
       properties:
         propertyType:
           type: string
-          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural]
+          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural, builder_floor, serviced_apartment, farmhouse, other_residential, hospitality, other_commercial]
         bedrooms: { type: integer, minimum: 0, maximum: 20, nullable: true }
         carpetAreaSqft: { type: integer, minimum: 1, nullable: true }
         builtUpAreaSqft: { type: integer, minimum: 1, nullable: true }
@@ -4805,6 +4805,12 @@ components:
             - warehouse
             - industrial
             - agricultural
+            - builder_floor
+            - serviced_apartment
+            - farmhouse
+            - other_residential
+            - hospitality
+            - other_commercial
         localityPublic:
           type: string
           minLength: 1
@@ -4844,6 +4850,19 @@ components:
         balconies: { type: integer, minimum: 0, maximum: 50 }
         builtUpAreaSqft: { type: integer, minimum: 1, maximum: 10000000 }
         carpetAreaSqft: { type: integer, minimum: 1, maximum: 10000000 }
+        superBuiltUpAreaSqft: { type: integer, minimum: 1, maximum: 10000000 }
+        propertySubtype:
+          type: string
+          maxLength: 40
+          description: 'A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing.'
+        locatedIn:
+          type: string
+          enum: [mall, commercial_project, residential_project, retail_complex, high_street, other]
+          description: Where a shop or showroom sits.
+        isAllInclusivePrice: { type: boolean }
+        isTaxExcluded: { type: boolean, description: 'Taxes and government charges are extra.' }
+        bookingAmountPaise: { type: integer, minimum: 0 }
+        annualDuesPaise: { type: integer, minimum: 0 }
         plotAreaSqft: { type: integer, minimum: 1, maximum: 100000000 }
         furnishing:
           type: string
@@ -4987,6 +5006,12 @@ components:
             - warehouse
             - industrial
             - agricultural
+            - builder_floor
+            - serviced_apartment
+            - farmhouse
+            - other_residential
+            - hospitality
+            - other_commercial
         localityPublic: { type: string, minLength: 1, maxLength: 160 }
         city: { type: string, minLength: 1, maxLength: 120 }
         state: { type: string, minLength: 1, maxLength: 120 }
@@ -5005,6 +5030,19 @@ components:
         balconies: { type: integer, minimum: 0, maximum: 50 }
         builtUpAreaSqft: { type: integer, minimum: 1, maximum: 10000000 }
         carpetAreaSqft: { type: integer, minimum: 1, maximum: 10000000 }
+        superBuiltUpAreaSqft: { type: integer, minimum: 1, maximum: 10000000 }
+        propertySubtype:
+          type: string
+          maxLength: 40
+          description: 'A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing.'
+        locatedIn:
+          type: string
+          enum: [mall, commercial_project, residential_project, retail_complex, high_street, other]
+          description: Where a shop or showroom sits.
+        isAllInclusivePrice: { type: boolean }
+        isTaxExcluded: { type: boolean, description: 'Taxes and government charges are extra.' }
+        bookingAmountPaise: { type: integer, minimum: 0 }
+        annualDuesPaise: { type: integer, minimum: 0 }
         plotAreaSqft: { type: integer, minimum: 1, maximum: 100000000 }
         furnishing:
           type: string
@@ -5399,7 +5437,7 @@ components:
         purpose: { type: string, enum: [sale, rent] }
         propertyType:
           type: string
-          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural]
+          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural, builder_floor, serviced_apartment, farmhouse, other_residential, hospitality, other_commercial]
         localityPublic: { type: string }
         city: { type: string }
         state: { type: string }
@@ -5417,6 +5455,21 @@ components:
         balconies: { type: integer, nullable: true }
         builtUpAreaSqft: { type: integer, nullable: true }
         carpetAreaSqft: { type: integer, nullable: true }
+        superBuiltUpAreaSqft: { type: integer, minimum: 1, maximum: 10000000, nullable: true }
+        propertySubtype:
+          type: string
+          maxLength: 40
+          nullable: true
+          description: 'A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing.'
+        locatedIn:
+          type: string
+          enum: [mall, commercial_project, residential_project, retail_complex, high_street, other]
+          nullable: true
+          description: Where a shop or showroom sits.
+        isAllInclusivePrice: { type: boolean, nullable: true }
+        isTaxExcluded: { type: boolean, nullable: true, description: 'Taxes and government charges are extra.' }
+        bookingAmountPaise: { type: integer, minimum: 0, nullable: true }
+        annualDuesPaise: { type: integer, minimum: 0, nullable: true }
         plotAreaSqft: { type: integer, nullable: true }
         furnishing:
           type: string

@@ -153,7 +153,7 @@ export type PropertyTab = (typeof PROPERTY_TABS)[number];
 
 /** The property types behind the tabs that are not homes. */
 const TAB_TYPES: Partial<Record<PropertyTab, string>> = {
-  commercial: 'commercial_office,commercial_shop,warehouse,industrial',
+  commercial: 'commercial_office,commercial_shop,warehouse,industrial,hospitality,other_commercial',
   plots: 'plot,agricultural',
 };
 
@@ -226,7 +226,9 @@ export function listingQueryFromParams(
 /** Apartment or villa, from `type`. Anything else in the URL is ignored. */
 function homeType(params: URLSearchParams): string | undefined {
   const type = params.get('type');
-  return type === 'apartment' || type === 'villa' ? type : undefined;
+  // The home types the search offers (HOME_TYPES in property-search.ts, which imports this file).
+  const homeTypes = ['apartment', 'villa', 'builder_floor', 'serviced_apartment', 'farmhouse'];
+  return type !== null && homeTypes.includes(type) ? type : undefined;
 }
 
 /** How many filters beyond tab, place, text and budget are on. Each BHK counts. */

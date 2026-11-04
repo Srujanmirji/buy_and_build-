@@ -23,6 +23,7 @@ import {
   toFields,
   type OwnerListingDraft,
   type PostStep,
+  propertyScore,
 } from '../post-property';
 
 export const meta: MetaFunction = () => [
@@ -220,6 +221,14 @@ export function PostPropertyPage() {
             </li>
           ))}
         </ol>
+
+        <div className="property-post-score">
+          <label htmlFor="post-score">
+            <strong>Property score {propertyScore(draft)}%</strong>
+            <span>More detail, more enquiries.</span>
+          </label>
+          <progress id="post-score" value={propertyScore(draft)} max={100} />
+        </div>
 
         <form
           className="property-post-card"

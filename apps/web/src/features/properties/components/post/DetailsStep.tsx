@@ -2,9 +2,12 @@ import {
   AMENITY_OPTIONS,
   FACING_OPTIONS,
   TENANT_OPTIONS,
+  AREA_UNITS,
+  ratePerSqft,
   type OwnerListingDraft,
   type YesNo,
 } from '../../post-property';
+import { formatINR } from '@buybuild/utils/formatters';
 import { CheckGroup, ChoiceGroup, TextField } from './PostFields';
 import { FurnishingItemsPicker } from '../../../../shared/components/FurnishingItemsPicker';
 
@@ -53,6 +56,14 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
         />
       ) : null}
 
+      <ChoiceGroup
+        name="areaUnit"
+        legend="Area unit"
+        options={AREA_UNITS}
+        value={draft.areaUnit}
+        onChange={(areaUnit) => update({ areaUnit })}
+      />
+
       <div className="property-post-row">
         <TextField
           id="post-area"
@@ -60,8 +71,12 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
           inputMode="numeric"
           placeholder={isPlot ? '2400' : '1050'}
           value={draft.area}
-          onChange={(text) => update({ area: text.replace(/[^\d,]/g, '') })}
-          hint="In square feet."
+          onChange={(text) => update({ area: text.replace(/[^\d,.]/g, '') })}
+          hint={(() => {
+            const rate = ratePerSqft(draft);
+            const unit = AREA_UNITS.find((option) => option.value === draft.areaUnit)?.label ?? 'sq ft';
+            return rate === null ? `In ${unit}.` : `In ${unit}. About ${formatINR(rate * 100)} per sq ft.`;
+          })()}
           error={errors.area}
         />
         {isHome ? (
@@ -96,6 +111,11 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
               items={draft.furnishingItems}
               onChange={(furnishingItems) => update({ furnishingItems })}
             />
+          ) : null}
+          {errors.furnishingItems ? (
+            <p className="property-post-error" role="alert">
+              {errors.furnishingItems}
+            </p>
           ) : null}
           <ChoiceGroup
             name="parking"
@@ -157,8 +177,17 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
               label="Carpet area"
               inputMode="numeric"
               value={draft.carpetArea}
-              onChange={(text) => update({ carpetArea: text.replace(/[^\d,]/g, '') })}
-              hint="Inside the walls, in square feet."
+              onChange={(text) => update({ carpetArea: text.replace(/[^\d,.]/g, '') })}
+              hint="Inside the walls."
+              optional
+            />
+            <TextField
+              id="post-super-built-up"
+              label="Super built-up area"
+              inputMode="numeric"
+              value={draft.superBuiltUpArea}
+              onChange={(text) => update({ superBuiltUpArea: text.replace(/[^\d,.]/g, '') })}
+              hint="With a share of lobbies, lifts and stairs."
               optional
             />
             {isHome ? (
@@ -308,6 +337,31 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
           optional
         />
       )}
+
+      {draft.purpose === 'sale' ? (
+        <div className="property-post-row">
+          <TextField
+            id="post-booking"
+            label="Booking / token amount"
+            prefix="₹"
+            inputMode="numeric"
+            value={draft.bookingAmount}
+            onChange={(text) => update({ bookingAmount: money(text) })}
+            error={errors.bookingAmount}
+            optional
+          />
+          <TextField
+            id="post-annual-dues"
+            label="Annual dues"
+            prefix="₹"
+            inputMode="numeric"
+            value={draft.annualDues}
+            onChange={(text) => update({ annualDues: money(text) })}
+            error={errors.annualDues}
+            optional
+          />
+        </div>
+      ) : null}
     </>
   );
 }
