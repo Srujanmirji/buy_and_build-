@@ -1,4 +1,12 @@
 import { useEffect } from 'react';
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+} from '@expo-google-fonts/inter';
+import { Manrope_700Bold, Manrope_800ExtraBold } from '@expo-google-fonts/manrope';
+import { useFonts } from 'expo-font';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack, router, useGlobalSearchParams, usePathname, useSegments, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -6,6 +14,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { CartProvider } from '@/features/cart/cartStore';
 import { LocationProvider } from '@/features/location/locationStore';
 import { redirectFor } from '@/lib/routeGuard';
+import { colors, fonts } from '@/lib/theme';
 import { SessionProvider, useSession } from '@/lib/sessionContext';
 
 /**
@@ -37,7 +46,8 @@ const queryClient = new QueryClient({
 function RouteGuard({ children }: { children: React.ReactNode }) {
   const { user, isRestoring } = useSession();
   const segments = useSegments();
-  const route = segments[0] ?? '';
+  // The first real segment: a group like "(tabs)" names no screen.
+  const route = segments.find((segment) => !segment.startsWith('(')) ?? '';
   const path = usePathname();
   const params = useGlobalSearchParams<{ next?: string | string[] }>();
   const next = typeof params.next === 'string' ? params.next : undefined;
@@ -62,6 +72,18 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
 }
 
 export default function RootLayout() {
+  // The website's faces. Nothing draws until they load, so no screen flashes
+  // in the system font first; if they fail, the app still opens in it.
+  const [isFontsLoaded, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    Manrope_700Bold,
+    Manrope_800ExtraBold,
+  });
+  if (!isFontsLoaded && !fontError) return null;
+
   return (
     <QueryClientProvider client={queryClient}>
       <SessionProvider>
@@ -71,7 +93,18 @@ export default function RootLayout() {
             <SafeAreaProvider>
               <StatusBar style="dark" />
               <RouteGuard>
-                <Stack screenOptions={{ headerShown: false }} />
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    // The website's header: white bar, ink title in Manrope.
+                    headerStyle: { backgroundColor: colors.surface },
+                    headerTintColor: colors.ink,
+                    headerTitleStyle: { fontFamily: fonts.headingBold, color: colors.ink },
+                    // A chevron alone: the previous route's file name ("index") is not a title.
+                    headerBackButtonDisplayMode: 'minimal',
+                    contentStyle: { backgroundColor: colors.page },
+                  }}
+                />
               </RouteGuard>
             </SafeAreaProvider>
           </CartProvider>

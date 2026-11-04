@@ -1,5 +1,5 @@
 import type { Executor } from '../../notifications/notifications.repository.js';
-import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { listingMedia, listings, shortlistedListings } from '../estate.schema.js';
@@ -34,7 +34,9 @@ export interface ListingSearch {
   furnishing?: Furnishing[];
   listedBy?: 'owner';
   /** Any of these: an owner's listing not yet checked, or one from an approved agent. */
-  postedBy?: Array<'owner_unverified' | 'owner_verified' | 'agent_verified'>;
+  postedBy?: Array<'owner_unverified' | 'owner_verified' | 'agent_verified' | 'bnb_verified_agent'>;
+  /** Only listings published after this: what is new since a saved search was last checked. */
+  publishedAfter?: Date;
   /** A listing with room for both kinds of vehicle matches either. */
   parking?: 'two_wheeler' | 'four_wheeler';
   possession?: PossessionStatus;
@@ -140,6 +142,38 @@ const APPROVED_AGENT = sql<boolean>`exists (
 )`;
 
 /**
+ * Approved, and designated a Buy N Build Verified Agent by staff. Lapses with
+ * the approval, since both are read together.
+ */
+const BNB_VERIFIED_AGENT = sql<boolean>`exists (
+  select 1 from identity.agent_applications aa
+  where aa.user_id = ${listings.postedByUserId}
+    and aa.status = 'approved'
+    and aa.bnb_verified_at is not null
+)`;
+
+/**
+ * The poster as the public sees them (decided 2026-11-02): an approved agent's
+ * business name, otherwise first name and last initial, "Ramesh K.". Read via
+ * the users FK, as the module rule allows; never the phone.
+ */
+const SELLER_NAME = sql<string | null>`coalesce(
+  case when ${listings.relationship} <> 'owner' then (
+    select nullif(trim(aa.wizard_data -> 'professional' ->> 'publicDisplayName'), '')
+    from identity.agent_applications aa
+    where aa.user_id = ${listings.postedByUserId} and aa.status = 'approved'
+  ) end,
+  (
+    select nullif(trim(
+      split_part(trim(u.full_name), ' ', 1) ||
+      coalesce(' ' || nullif(upper(left(regexp_replace(trim(u.full_name), '^\\S+\\s*', ''), 1)), '') || '.', '')
+    ), '')
+    from identity.users u
+    where u.id = ${listings.postedByUserId}
+  )
+)`;
+
+/**
  * Whether the poster verified their identity with DigiLocker. The same narrow,
  * read-only exception as APPROVED_AGENT: one row of
  * identity.identity_verifications keyed by the poster's user id, read in SQL
@@ -206,6 +240,9 @@ export const SELECT_PUBLIC = {
   relationship: listings.relationship,
   postedByVerifiedOwner: sql<boolean>`(${listings.relationship} = 'owner' and ${VERIFIED_PERSON})`,
   postedByApprovedAgent: APPROVED_AGENT,
+  sellerName: sql<string | null>`(${SELLER_NAME})`,
+  sellerSince: sql<string | null>`(select u.created_at from identity.users u where u.id = ${listings.postedByUserId})`,
+  postedByBnbVerifiedAgent: sql<boolean>`(${listings.relationship} <> 'owner' and ${BNB_VERIFIED_AGENT})`,
   isVerified: listings.isVerified,
   // Published or unavailable — the detail page reads this to say whether the
   // property is still going. Search never asks: it selects published only.
@@ -235,6 +272,8 @@ const SELECT_LISTING = {
   pincode: listings.pincode,
   latitude: listings.latitude,
   longitude: listings.longitude,
+  furnishing: listings.furnishing,
+  furnishingItems: listings.furnishingItems,
   salePricePaise: listings.salePricePaise,
   monthlyRentPaise: listings.monthlyRentPaise,
   referralCode: listings.referralCode,
@@ -250,7 +289,9 @@ function postedByMatch(kinds: ListingSearch['postedBy']): SQL | undefined {
   const each = kinds.map((kind) => {
     if (kind === 'owner_unverified') return and(eq(listings.relationship, 'owner'), sql`not ${VERIFIED_PERSON}`);
     if (kind === 'owner_verified') return and(eq(listings.relationship, 'owner'), VERIFIED_PERSON);
-    return and(ne(listings.relationship, 'owner'), APPROVED_AGENT);
+    if (kind === 'bnb_verified_agent') return and(ne(listings.relationship, 'owner'), BNB_VERIFIED_AGENT);
+    // Approved but not designated: the designated ones carry their own badge and filter.
+    return and(ne(listings.relationship, 'owner'), APPROVED_AGENT, sql`not ${BNB_VERIFIED_AGENT}`);
   });
   return or(...each);
 }
@@ -373,6 +414,7 @@ export class EstateRepository {
       filters.listedBy === 'owner' ? eq(listings.relationship, 'owner') : undefined,
       filters.verified ? eq(listings.isVerified, true) : undefined,
       postedByMatch(filters.postedBy),
+      filters.publishedAfter ? gt(listings.publishedAt, filters.publishedAfter) : undefined,
       filters.tenant
         ? sql`(cardinality(${listings.preferredTenants}) = 0 or ${filters.tenant} = any(${listings.preferredTenants}))`
         : undefined,
@@ -682,6 +724,90 @@ export class EstateRepository {
   }
 
   /** Everything needed to decide whether to serve a photo, and what to serve. */
+  /**
+   * A video row is pending while its url is '' and finished once it has one.
+   * Starting an upload clears the listing's earlier pending ones; the keys
+   * returned are files the caller should delete.
+   */
+  async startVideo(listingId: string, file: { storageKey: string; contentType: string; sizeBytes: number }) {
+    return this.database.transaction(async (tx) => {
+      const stale = await tx
+        .delete(listingMedia)
+        .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, 'video'), eq(listingMedia.url, '')))
+        .returning({ storageKey: listingMedia.storageKey });
+      const [row] = await tx
+        .insert(listingMedia)
+        .values({ listingId, kind: 'video', url: '', ...file })
+        .returning({ id: listingMedia.id });
+      return { id: row.id, staleKeys: stale.map((item) => item.storageKey).filter((key): key is string => key !== null) };
+    });
+  }
+
+  async findVideoUpload(uploadId: string) {
+    const [row] = await this.database
+      .select({
+        listingId: listingMedia.listingId,
+        storageKey: listingMedia.storageKey,
+        contentType: listingMedia.contentType,
+        sizeBytes: listingMedia.sizeBytes,
+      })
+      .from(listingMedia)
+      .where(and(eq(listingMedia.id, uploadId), eq(listingMedia.kind, 'video'), eq(listingMedia.url, '')))
+      .limit(1);
+    return row ?? null;
+  }
+
+  /** Marks the upload finished and drops the listing's earlier video; returns its files to delete. */
+  async finishVideo(uploadId: string, listingId: string, storageKey: string, url: string) {
+    return this.database.transaction(async (tx) => {
+      const old = await tx
+        .delete(listingMedia)
+        .where(
+          and(
+            eq(listingMedia.listingId, listingId),
+            eq(listingMedia.kind, 'video'),
+            sql`${listingMedia.url} <> ''`,
+          ),
+        )
+        .returning({ storageKey: listingMedia.storageKey });
+      await tx.update(listingMedia).set({ storageKey, url }).where(eq(listingMedia.id, uploadId));
+      return old.map((item) => item.storageKey).filter((key): key is string => key !== null);
+    });
+  }
+
+  /** The listing's finished video, if any. */
+  async findVideo(listingId: string) {
+    const [row] = await this.database
+      .select({ id: listingMedia.id, url: listingMedia.url, contentType: listingMedia.contentType })
+      .from(listingMedia)
+      .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, 'video'), sql`${listingMedia.url} <> ''`))
+      .limit(1);
+    return row ?? null;
+  }
+
+  async removeVideos(listingId: string) {
+    const removed = await this.database
+      .delete(listingMedia)
+      .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, 'video')))
+      .returning({ storageKey: listingMedia.storageKey });
+    return removed.map((item) => item.storageKey).filter((key): key is string => key !== null);
+  }
+
+  /** Like findPhotoFile, for a finished video. */
+  async findVideoFile(videoId: string) {
+    const [row] = await this.database
+      .select({
+        storageKey: listingMedia.storageKey,
+        listingStatus: listings.status,
+        postedByUserId: listings.postedByUserId,
+      })
+      .from(listingMedia)
+      .innerJoin(listings, eq(listings.id, listingMedia.listingId))
+      .where(and(eq(listingMedia.id, videoId), eq(listingMedia.kind, 'video'), sql`${listingMedia.url} <> ''`))
+      .limit(1);
+    return row ?? null;
+  }
+
   async findPhotoFile(photoId: string) {
     const [row] = await this.database
       .select({

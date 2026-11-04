@@ -15,6 +15,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 
 import { pincodes } from '../geo/geo.schema.js';
@@ -74,6 +75,8 @@ export const listings = estateSchema.table(
     title: text('title').notNull(),
     description: text('description').notNull().default(''),
     projectName: text('project_name'),
+    /** The project this unit belongs to, when it has a project page; `projectName` stays for those that do not. */
+    projectId: uuid('project_id').references((): AnyPgColumn => projects.id, { onDelete: 'set null' }),
     exactAddressPrivate: text('exact_address_private'),
     localityPublic: text('locality_public').notNull(),
     city: text('city').notNull(),
@@ -313,5 +316,204 @@ export const shortlistedListings = estateSchema.table(
     primaryKey({ name: 'shortlisted_listings_pk', columns: [table.userId, table.listingId] }),
     // A buyer's saved list, newest first.
     index('shortlisted_listings_by_user_idx').on(table.userId, table.createdAt.desc()),
+  ],
+);
+
+/**
+ * A buyer's saved search, kept on the server so it can tell them about new
+ * matches. `apiQuery` is exactly what the web sent to /v1/listings/search, so
+ * the alert job runs the same search; `url` is where it opens on the site.
+ */
+export const savedSearches = estateSchema.table(
+  'saved_searches',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    label: text('label').notNull(),
+    url: text('url').notNull(),
+    apiQuery: jsonb('api_query').$type<Record<string, string>>().notNull(),
+    /** Listings published after this are "new" for the next alert. */
+    newSince: timestamp('new_since', { withTimezone: true }).notNull().defaultNow(),
+    /** When the last alert went out; alerts are at most one a day per search. */
+    lastNotifiedAt: timestamp('last_notified_at', { withTimezone: true }),
+    /** When the alert job last looked, so a search with no matches does not starve the rest. */
+    lastCheckedAt: timestamp('last_checked_at', { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('saved_searches_user_url_idx').on(table.userId, table.url),
+    check('saved_searches_url_check', sql`${table.url} ~ '^/properties/[A-Za-z0-9/_?=&,.%+-]*$'`),
+    index('saved_searches_alert_idx').on(table.lastCheckedAt),
+  ],
+);
+
+/** Where a project page is in its life: the same review path as a listing. */
+export const projectStatus = estateSchema.enum('project_status', [
+  'draft',
+  'pending_review',
+  'published',
+  'changes_required',
+  'archived',
+]);
+
+export const constructionStatus = estateSchema.enum('construction_status', [
+  'upcoming',
+  'under_construction',
+  'ready',
+]);
+
+/**
+ * A builder, run by one approved builder or developer representative. No
+ * phone or email: contact goes through the rep's account and the reveal flow,
+ * as for listings, so a number can never reach a public payload.
+ */
+export const builders = estateSchema.table(
+  'builders',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    slug: text('slug').notNull().unique(),
+    name: text('name').notNull(),
+    description: text('description').notNull().default(''),
+    logoUrl: text('logo_url'),
+    establishedYear: smallint('established_year'),
+    website: text('website'),
+    managedByUserId: uuid('managed_by_user_id')
+      .notNull()
+      .unique()
+      .references(() => users.id),
+    /** Set by staff after seeing a registration document; never by the builder. */
+    isVerified: boolean('is_verified').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check('builders_slug_check', sql`${table.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`),
+    check('builders_established_year_check', sql`${table.establishedYear} between 1900 and 2100`),
+    check('builders_website_check', sql`${table.website} ~ '^https?://'`),
+  ],
+);
+
+/** A new-build project: towers or plots under one name, by one builder. */
+export const projects = estateSchema.table(
+  'projects',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectCode: text('project_code').notNull().unique(),
+    builderId: uuid('builder_id')
+      .notNull()
+      .references(() => builders.id),
+    postedByUserId: uuid('posted_by_user_id')
+      .notNull()
+      .references(() => users.id),
+    status: projectStatus('status').notNull().default('draft'),
+    constructionStatus: constructionStatus('construction_status').notNull(),
+    name: text('name').notNull(),
+    description: text('description').notNull().default(''),
+    /** Shown only when given; never guessed. */
+    launchDate: date('launch_date'),
+    possessionDate: date('possession_date'),
+    localityPublic: text('locality_public').notNull(),
+    city: text('city').notNull(),
+    state: text('state').notNull(),
+    pincode: text('pincode').references(() => pincodes.pincode),
+    latitude: doublePrecision('latitude'),
+    longitude: doublePrecision('longitude'),
+    landAreaSqft: integer('land_area_sqft'),
+    towerCount: smallint('tower_count'),
+    totalUnits: integer('total_units'),
+    amenities: text('amenities')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    reraNumber: text('rera_number'),
+    reraState: text('rera_state'),
+    /** The "RERA verified" badge shows only when staff have checked the number. */
+    reraVerifiedAt: timestamp('rera_verified_at', { withTimezone: true }),
+    reviewerFeedback: text('reviewer_feedback'),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check('projects_latitude_check', sql`${table.latitude} between -90 and 90`),
+    check('projects_longitude_check', sql`${table.longitude} between -180 and 180`),
+    check('projects_land_area_check', sql`${table.landAreaSqft} > 0`),
+    check('projects_tower_count_check', sql`${table.towerCount} > 0`),
+    check('projects_total_units_check', sql`${table.totalUnits} > 0`),
+    // Decided 2026-11-04: nothing still being built goes live without a RERA number.
+    check(
+      'projects_rera_check',
+      sql`${table.status} in ('draft', 'changes_required')
+        or ${table.constructionStatus} = 'ready'
+        or (${table.reraNumber} is not null and ${table.reraState} is not null)`,
+    ),
+    index('projects_browse_idx')
+      .on(table.city, table.publishedAt.desc().nullsFirst())
+      .where(sql`${table.status} = 'published'`),
+    index('projects_builder_idx').on(table.builderId),
+    index('projects_posted_by_idx').on(table.postedByUserId, table.updatedAt.desc()),
+    index('projects_moderation_idx')
+      .on(table.status, table.updatedAt)
+      .where(sql`${table.status} = 'pending_review'`),
+    index('projects_coords_idx')
+      .on(table.latitude, table.longitude)
+      .where(sql`${table.status} = 'published'`),
+  ],
+);
+
+/** The unit mix. A project's price range and BHK list are computed from these on read. */
+export const projectConfigurations = estateSchema.table(
+  'project_configurations',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    propertyType: propertyType('property_type').notNull(),
+    bedrooms: smallint('bedrooms'),
+    carpetAreaSqft: integer('carpet_area_sqft'),
+    builtUpAreaSqft: integer('built_up_area_sqft'),
+    pricePaiseFrom: bigint('price_paise_from', { mode: 'number' }),
+    pricePaiseTo: bigint('price_paise_to', { mode: 'number' }),
+    sortOrder: smallint('sort_order').notNull().default(0),
+  },
+  (table) => [
+    check('project_configurations_bedrooms_check', sql`${table.bedrooms} >= 0`),
+    check('project_configurations_carpet_check', sql`${table.carpetAreaSqft} > 0`),
+    check('project_configurations_built_up_check', sql`${table.builtUpAreaSqft} > 0`),
+    check('project_configurations_price_from_check', sql`${table.pricePaiseFrom} > 0`),
+    check(
+      'project_configurations_price_to_check',
+      sql`${table.pricePaiseTo} is null or ${table.pricePaiseFrom} is null or ${table.pricePaiseTo} >= ${table.pricePaiseFrom}`,
+    ),
+    index('project_configurations_project_idx').on(table.projectId, table.sortOrder),
+  ],
+);
+
+/** Photos and floor plans, stored and served the same way as listing photos. */
+export const projectMedia = estateSchema.table(
+  'project_media',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    url: text('url').notNull(),
+    storageKey: text('storage_key').notNull(),
+    contentType: text('content_type').notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    isCover: boolean('is_cover').notNull().default(false),
+    sortOrder: smallint('sort_order').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check('project_media_kind_check', sql`${table.kind} in ('photo', 'floor_plan')`),
+    index('project_media_project_idx').on(table.projectId, table.sortOrder),
+    uniqueIndex('project_media_one_cover_idx')
+      .on(table.projectId)
+      .where(sql`${table.isCover}`),
   ],
 );

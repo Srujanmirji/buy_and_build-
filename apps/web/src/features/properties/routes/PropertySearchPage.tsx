@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { useUrlFilter } from '../../../shared/hooks/use-url-filter';
@@ -7,6 +7,9 @@ import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { DEFAULT_PLACE, placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
 import { loaded } from '../../../shared/api/problem';
 import { searchListings } from '../../../shared/api/listings-search.api';
+import type { SavedSearch as AccountSavedSearch } from '@buybuild/contracts/types';
+import { deleteSavedSearch, fetchSavedSearches, saveSearch } from '../../../shared/api/saved-searches.api';
+import { useSession } from '../../../shared/stores/session.store';
 import {
   activeFilterCount,
   filterStateFromParams,
@@ -108,9 +111,47 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
 
   const savedSearches = useBrowserList<SavedSearch>(SAVED_SEARCHES.key);
   const here = `${location.pathname}${location.search}`;
-  const isSaved = savedSearches.some((saved) => saved.url === here);
+  // Signed in, searches live on the account and alert about new matches;
+  // signed out, they stay in this browser as before.
+  const session = useSession();
+  const [accountSaved, setAccountSaved] = useState<AccountSavedSearch[] | null>(null);
+  const [saveNote, setSaveNote] = useState('');
+  useEffect(() => {
+    setAccountSaved(null);
+    if (!session) return;
+    fetchSavedSearches()
+      .then(setAccountSaved)
+      .catch(() => setAccountSaved(null));
+  }, [session]);
+  const accountMatch = accountSaved?.find((saved) => saved.url === here);
+  const isSaved = accountSaved ? Boolean(accountMatch) : savedSearches.some((saved) => saved.url === here);
+
+  async function toggleAccountSaved(list: AccountSavedSearch[]) {
+    try {
+      if (accountMatch) {
+        await deleteSavedSearch(accountMatch.id);
+        setAccountSaved(list.filter((saved) => saved.id !== accountMatch.id));
+        setSaveNote('');
+        return;
+      }
+      // What this page searches for, without paging or order: what the alert job runs.
+      const query = Object.fromEntries(
+        Object.entries(queryFor(params, city)).filter(([key]) => !['limit', 'offset', 'sort'].includes(key)),
+      );
+      const saved = await saveSearch({ label: heading, url: here, query });
+      setAccountSaved([saved, ...list.filter((item) => item.id !== saved.id)]);
+      setSaveNote('Saved. We will tell you when new homes match, at most once a day.');
+    } catch (cause: unknown) {
+      setSaveNote(cause instanceof Error ? cause.message : 'Could not save this search.');
+    }
+  }
 
   function toggleSaved() {
+    if (accountSaved) {
+      void toggleAccountSaved(accountSaved);
+      return;
+    }
+    if (!isSaved) setSaveNote('Saved in this browser. Sign in to be told about new matches.');
     const current = readList<SavedSearch>(SAVED_SEARCHES.key);
     writeList(
       SAVED_SEARCHES.key,
@@ -191,6 +232,9 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
                   {isSaved ? 'Search saved' : 'Save search'}
                 </span>
               </button>
+              <span role="status" className="sr-only">
+                {saveNote}
+              </span>
               <label className="property-sort">
                 <span className="property-wide-label">Sort by</span>
                 <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>

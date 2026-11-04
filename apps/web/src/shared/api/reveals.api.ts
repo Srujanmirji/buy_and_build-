@@ -12,7 +12,7 @@ import type {
 } from '@buybuild/contracts/types';
 
 export async function revealContact(
-  subjectType: 'listing' | 'provider',
+  subjectType: 'listing' | 'provider' | 'project',
   subjectCode: string,
 ): Promise<RevealedContact> {
   const response = await fetch('/v1/contact-reveals', {

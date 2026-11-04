@@ -38,7 +38,6 @@ export function PropertySearchPanel({ city, showQuickFilters = true }: PropertyS
   );
   const tab = tabFromParams(params);
   const isHome = tab === 'buy' || tab === 'rent';
-  const isNewLaunch = tab === 'buy' && params.get('possession') === 'under_construction';
 
   /**
    * Writes the search into the URL — the loader reads it from there. A search
@@ -112,22 +111,16 @@ export function PropertySearchPanel({ city, showQuickFilters = true }: PropertyS
             <Fragment key={id}>
               <button
                 type="button"
-                aria-pressed={tab === id && !isNewLaunch}
+                aria-pressed={tab === id}
                 onClick={() => update({ tab: id === 'buy' ? '' : id }, false, TAB_SPECIFIC)}
               >
                 {label}
               </button>
-              {/* We hold no launch dates, so a new launch is a home still being built. */}
+              {/* New launches are projects at the launch stage, on their own page. */}
               {id === 'rent' && (
-                <button
-                  type="button"
-                  aria-pressed={isNewLaunch}
-                  onClick={() =>
-                    update({ tab: '', possession: 'under_construction' }, false, TAB_SPECIFIC)
-                  }
-                >
+                <Link className="property-search-tab-link" to="/properties/projects?construction=upcoming">
                   New Launch
-                </button>
+                </Link>
               )}
             </Fragment>
           ))}

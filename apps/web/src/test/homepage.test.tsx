@@ -106,3 +106,22 @@ describe('Task 04 — Homepage & Discovery Hub', () => {
     fetchSpy.mockRestore();
   });
 });
+
+describe('Homepage popular property searches', () => {
+  it('ask the search page in its own keys, so each chip narrows the results', async () => {
+    const { listingQueryFromParams } = await import('../features/properties/property-filters');
+    render(<App />);
+
+    const queryFor = (name: string) => {
+      const href = screen.getByRole('link', { name }).getAttribute('href') ?? '';
+      const url = new URL(href, 'https://example.test');
+      expect(url.pathname).toBe('/properties/search');
+      return listingQueryFromParams(url.searchParams, 'Dharwad', new Date('2026-11-04'));
+    };
+
+    expect(queryFor('2 BHK Flats')).toMatchObject({ bedrooms: '2', propertyType: 'apartment' });
+    expect(queryFor('3 BHK Flats')).toMatchObject({ bedrooms: '3', propertyType: 'apartment' });
+    expect(queryFor('Villas')).toMatchObject({ propertyType: 'villa' });
+    expect(queryFor('Residential Plots').propertyType).toBe('plot,agricultural');
+  });
+});

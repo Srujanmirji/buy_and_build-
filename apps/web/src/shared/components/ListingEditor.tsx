@@ -5,7 +5,9 @@ type PropertyType = NonNullable<UpdateListingRequest['propertyType']>;
 import { Button } from '@buybuild/ui/Button';
 import { Input } from '@buybuild/ui/Input';
 import { ListingDocuments } from './ListingDocuments';
+import { ListingVideoManager } from './ListingVideoManager';
 import { LocationPin, type MapPoint } from './LocationPin';
+import { FurnishingItemsPicker } from './FurnishingItemsPicker';
 import { setListingAvailability, updateListing } from '../api/listings.api';
 
 /**
@@ -43,6 +45,11 @@ function toPaise(rupees: string): number | undefined {
     : undefined;
 }
 
+/** Key order does not make two item lists different. */
+function sortedEntries(items: Record<string, number>): Array<[string, number]> {
+  return Object.entries(items).sort(([a], [b]) => a.localeCompare(b));
+}
+
 function toRupees(paise: number | null | undefined): string {
   return paise === null || paise === undefined ? '' : String(paise / 100);
 }
@@ -73,6 +80,10 @@ export function ListingEditor({ listing, onChanged }: ListingEditorProps) {
       ? { latitude: listing.latitude, longitude: listing.longitude }
       : null;
   const [point, setPoint] = useState<MapPoint | null>(savedPoint);
+  // Items only belong to a furnished home; furnishing itself is set when posting.
+  const isFurnished = listing.furnishing === 'semi_furnished' || listing.furnishing === 'fully_furnished';
+  const savedItems = (listing.furnishingItems ?? {}) as Record<string, number>;
+  const [items, setItems] = useState<Record<string, number>>(savedItems);
 
   const change = (field: keyof typeof form) => (value: string) =>
     setForm((current) => ({ ...current, [field]: value }));
@@ -90,6 +101,9 @@ export function ListingEditor({ listing, onChanged }: ListingEditorProps) {
     if (form.city !== listing.city) patch.city = form.city.trim();
     if (form.state !== listing.state) patch.state = form.state.trim();
     if (form.pincode !== (listing.pincode ?? '')) patch.pincode = form.pincode.trim();
+    if (isFurnished && JSON.stringify(sortedEntries(items)) !== JSON.stringify(sortedEntries(savedItems))) {
+      patch.furnishingItems = items;
+    }
     if (point?.latitude !== savedPoint?.latitude || point?.longitude !== savedPoint?.longitude) {
       // Both halves, or null for both to remove the pin.
       patch.latitude = point?.latitude ?? null;
@@ -188,6 +202,8 @@ export function ListingEditor({ listing, onChanged }: ListingEditorProps) {
 
       {isEditing && <ListingDocuments listingId={listing.id} />}
 
+      {isEditing && <ListingVideoManager listingId={listing.id} />}
+
       {isEditing && (
         <form className="space-y-3" onSubmit={(event) => void save(event)}>
           <Input
@@ -268,6 +284,8 @@ export function ListingEditor({ listing, onChanged }: ListingEditorProps) {
             onChange={setPoint}
             near={[form.localityPublic, form.city, form.state, form.pincode].filter(Boolean).join(', ')}
           />
+
+          {isFurnished && <FurnishingItemsPicker items={items} onChange={setItems} />}
 
           <div className="flex flex-wrap gap-2">
             <Button type="submit" variant="primary" size="sm" className="text-xs" disabled={isSaving}>

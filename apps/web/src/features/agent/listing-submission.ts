@@ -37,6 +37,9 @@ export function toSubmitRequest(listing: AgentPropertyListing): SubmitListingReq
     bathrooms: spec.bathrooms,
     builtUpAreaSqft: spec.builtUpAreaSqft,
     furnishing: spec.furnishing,
+    // Only a furnished home has items; switching back to unfurnished drops them.
+    furnishingItems:
+      spec.furnishing === 'semi_furnished' || spec.furnishing === 'fully_furnished' ? spec.furnishingItems : undefined,
     parking: spec.parking,
     possession: status ? (status === 'ready' ? 'ready' : 'under_construction') : undefined,
     amenities: listing.amenities,

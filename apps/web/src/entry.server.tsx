@@ -55,6 +55,15 @@ export default function handleRequest(
       {
         nonce,
         /**
+         * Never split a finished Suspense boundary out of place. By default
+         * React moves any boundary over ~12 KB into a hidden <div> and swaps it
+         * in with an inline script, even when it is complete, so the shell can
+         * flush early. We send the whole document at once (below), so that buys
+         * nothing, and it left every page's content hidden behind the loading
+         * fallback for crawlers and anyone without JavaScript.
+         */
+        progressiveChunkSize: Number.POSITIVE_INFINITY,
+        /**
          * `onAllReady`, not `onShellReady`: a crawler reading the HTML must
          * find the listings in it, and a streamed shell would hand it the
          * fallback instead. These pages are small and edge-cached, so waiting

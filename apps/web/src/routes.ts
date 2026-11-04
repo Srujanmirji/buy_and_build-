@@ -29,6 +29,8 @@ export default [
     route('properties/compare', 'features/properties/routes/ComparePage.tsx'),
     route('properties/tools', 'features/properties/routes/PropertyToolsPage.tsx'),
     route('properties/projects', 'features/properties/routes/ProjectsPage.tsx'),
+    route('properties/projects/:projectCode', 'features/properties/routes/ProjectDetailPage.tsx'),
+    route('properties/builders/:slug', 'features/properties/routes/BuilderPage.tsx'),
     route('properties/:propertySlug', 'features/properties/routes/PropertyDetailPage.tsx'),
   ]),
 
@@ -69,6 +71,7 @@ export default [
         route('listings', 'features/account/routes/AccountListingsPage.tsx'),
         route('leads', 'features/account/routes/AccountLeadsPage.tsx'),
         route('saved', 'features/account/routes/AccountSavedPage.tsx'),
+        route('searches', 'features/account/routes/AccountSearchesPage.tsx'),
         route('contacts', 'features/account/routes/AccountContactsPage.tsx'),
         route('orders', 'features/account/routes/AccountOrdersPage.tsx'),
         route('profile', 'features/account/routes/AccountProfilePage.tsx'),
@@ -89,6 +92,11 @@ export default [
       route('agent/dashboard', 'features/agent/routes/AgentDashboardPage.tsx'),
       route('agent/earnings', 'features/agent/routes/AgentEarningsPage.tsx'),
       route('agent/listings', 'features/agent/routes/AgentListingsPage.tsx'),
+      route('agent/projects', 'features/agent/routes/AgentProjectsPage.tsx'),
+      route('agent/projects/new', 'features/agent/routes/AgentProjectFormPage.tsx'),
+      route('agent/projects/:projectId', 'features/agent/routes/AgentProjectFormPage.tsx', {
+        id: 'agent-project-edit',
+      }),
       route('agent/listings/new', 'features/agent/routes/AgentPropertyFormPage.tsx'),
       route('agent/listings/:listingId', 'features/agent/routes/AgentPropertyFormPage.tsx', {
         id: 'agent-listing',

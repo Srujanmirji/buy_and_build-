@@ -223,11 +223,15 @@ describe('sellerBadgeKind', () => {
     expect(sellerBadgeKind({})).toBeNull();
   });
 
-  it('has nothing that grants the Buy N Build Verified Agent designation yet', () => {
-    for (const listedBy of ['owner', 'agent', 'builder'] as const) {
-      for (const postedByApprovedAgent of [true, false]) {
-        expect(sellerBadgeKind({ listedBy, postedByApprovedAgent })).not.toBe('bnb_verified_agent');
-      }
-    }
+  it('gives the Buy N Build Verified Agent badge only to a designated agent', () => {
+    expect(sellerBadgeKind({ listedBy: 'agent', postedByApprovedAgent: true, postedByBnbVerifiedAgent: true })).toBe(
+      'bnb_verified_agent',
+    );
+    // Never to an owner, whatever the flags say.
+    expect(sellerBadgeKind({ listedBy: 'owner', postedByBnbVerifiedAgent: true })).toBe('owner');
+    expect(sellerBadgeKind({ listedBy: 'agent', postedByBnbVerifiedAgent: false, postedByApprovedAgent: true })).toBe(
+      'agent_verified',
+    );
   });
+
 });

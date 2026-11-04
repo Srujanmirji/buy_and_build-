@@ -89,6 +89,33 @@ export function createAgentApplicationsRouter(
     response.status(200).json(await service.listForReview());
   });
 
+  router.get('/admin/approved', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+    response.status(200).json(await service.listApproved());
+  });
+
+  router.post('/admin/:id/designation', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const body = (request.body ?? {}) as Record<string, unknown>;
+
+    const { agent, reason } = await service.setDesignation({
+      id: request.params.id,
+      grant: body.grant,
+      reason: body.reason,
+      adminUserId: admin.id,
+    });
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: `agent_application.designation_${body.grant === true ? 'granted' : 'revoked'}`,
+      subjectType: 'agent_application',
+      subjectId: agent.referenceNumber,
+      detail: { reason },
+    });
+
+    response.status(200).json(agent);
+  });
+
   router.get('/admin/:id/documents', async (request, response) => {
     await identity.requireAdmin(readSessionToken(request));
     response.status(200).json(await service.documentsForReview(request.params.id));

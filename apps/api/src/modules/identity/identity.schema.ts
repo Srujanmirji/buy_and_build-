@@ -214,6 +214,14 @@ export const agentApplications = identitySchema.table(
       .default(sql`'{}'::jsonb`),
     reviewerFeedback: text('reviewer_feedback'),
     reviewedBy: uuid('reviewed_by').references(() => users.id),
+    /**
+     * The Buy N Build Verified Agent designation, granted by staff on top of
+     * approval, with the reason they wrote. It shows only while the
+     * application stays approved; null is not designated.
+     */
+    bnbVerifiedAt: timestamp('bnb_verified_at', { withTimezone: true }),
+    bnbVerifiedBy: uuid('bnb_verified_by').references(() => users.id),
+    bnbVerifiedReason: text('bnb_verified_reason'),
     submittedAt: timestamp('submitted_at', { withTimezone: true }),
     reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

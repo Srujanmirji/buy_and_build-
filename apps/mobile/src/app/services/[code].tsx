@@ -4,6 +4,7 @@ import { providerFacts, providerPlace, tradeLabel } from '@/features/trades/prov
 import { useProvider } from '@/features/trades/useProviders';
 import { ContactPanel } from '@/features/reveals/ContactPanel';
 import { ApiError } from '@/lib/api';
+import { colors, fonts, radius } from '@/lib/theme';
 
 /**
  * One business's own page.
@@ -84,35 +85,35 @@ function Detail({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 40, gap: 6, backgroundColor: '#f8fafc' },
+  page: { padding: 20, paddingBottom: 40, gap: 6, backgroundColor: colors.page },
   centre: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  trade: { fontSize: 11, fontWeight: '700', color: '#64748b', textTransform: 'uppercase' },
+  trade: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
   verified: {
     fontSize: 11,
-    fontWeight: '800',
-    color: '#065f46',
-    backgroundColor: '#d1fae5',
+    fontFamily: fonts.bold,
+    color: colors.success,
+    backgroundColor: colors.successPale,
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 6,
+    borderRadius: radius.control,
     overflow: 'hidden',
   },
-  name: { fontSize: 24, fontWeight: '800', color: '#0f172a' },
-  place: { fontSize: 13, color: '#475569' },
+  name: { fontSize: 24, fontFamily: fonts.heading, color: colors.ink },
+  place: { fontSize: 13, fontFamily: fonts.regular, color: colors.muted },
   card: {
-    backgroundColor: '#fff',
-    borderColor: '#e2e8f0',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.card,
     padding: 14,
     gap: 8,
     marginTop: 14,
   },
-  cardTitle: { fontSize: 11, fontWeight: '800', color: '#64748b', textTransform: 'uppercase' },
-  cardBody: { fontSize: 13, color: '#334155', lineHeight: 19 },
+  cardTitle: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
+  cardBody: { fontSize: 13, fontFamily: fonts.regular, color: colors.body, lineHeight: 19 },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  detailLabel: { fontSize: 13, color: '#64748b' },
-  detailValue: { fontSize: 13, fontWeight: '700', color: '#0f172a', flexShrink: 1, textAlign: 'right' },
-  errorText: { color: '#9f1239', fontWeight: '700', fontSize: 13, textAlign: 'center' },
+  detailLabel: { fontSize: 13, fontFamily: fonts.regular, color: colors.muted },
+  detailValue: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink, flexShrink: 1, textAlign: 'right' },
+  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13, textAlign: 'center' },
 });

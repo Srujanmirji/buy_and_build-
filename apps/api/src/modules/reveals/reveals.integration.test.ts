@@ -53,7 +53,12 @@ async function setup() {
   const trades = new TradesService(new TradesRepository(db as never));
   const reveals = new RevealsService(
     new RevealsRepository(db as never),
-    { listing: estate, provider: trades },
+    // No projects in this suite: a project directory that finds nothing.
+    {
+      listing: estate,
+      provider: trades,
+      project: { findContactSubject: async () => null, listCodesPostedBy: async () => [] },
+    },
     new NotificationsService(new NotificationsRepository()),
   );
   const inbox = async () =>
@@ -198,7 +203,11 @@ test('an owner sees how many people asked on each listing, counting only other p
   for (const name of ['Asha', 'Ravi']) {
     await reveals.reveal({ userId: await user(name), subjectType: 'listing', subjectCode: busy.listingCode });
   }
-  await reveals.reveal({ userId: owner, subjectType: 'listing', subjectCode: busy.listingCode });
+  // The owner cannot reveal their own number (refused since 868ce30), so it never counts.
+  await assert.rejects(
+    () => reveals.reveal({ userId: owner, subjectType: 'listing', subjectCode: busy.listingCode }),
+    /your own listing/,
+  );
   // A reveal from before buyers were told still counts: a number names nobody.
   await pg.query(`update reveals.contact_reveals set shared_with_owner = false`);
 

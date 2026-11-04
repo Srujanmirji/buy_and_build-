@@ -21,6 +21,7 @@ import type { EstateRepository, TenantKind } from './listings.repository.js';
 type Repository = Pick<
   EstateRepository,
   | 'findPublishedByCode'
+  | 'findVideo'
   | 'findContactSubject'
   | 'listCodesPostedBy'
   | 'searchPublished'
@@ -60,6 +61,8 @@ function toListing(row: Row): Listing {
     pincode: row.pincode,
     latitude: row.latitude,
     longitude: row.longitude,
+    furnishing: row.furnishing,
+    furnishingItems: row.furnishingItems,
     salePricePaise: row.salePricePaise === null ? null : Number(row.salePricePaise),
     monthlyRentPaise: row.monthlyRentPaise === null ? null : Number(row.monthlyRentPaise),
     referralCode: row.referralCode,
@@ -127,6 +130,11 @@ export function toPublicListing(row: PublicRow): PublicListing {
     listedBy: LISTED_BY[row.relationship],
     postedByVerifiedOwner: row.postedByVerifiedOwner,
     postedByApprovedAgent: row.postedByApprovedAgent,
+    sellerName: row.sellerName ?? null,
+    // Raw SQL hands back a string or a Date depending on the driver path; a
+    // poster with no account row (or an older caller's row) has none.
+    sellerSince: row.sellerSince == null ? null : new Date(row.sellerSince).toISOString(),
+    postedByBnbVerifiedAgent: row.postedByBnbVerifiedAgent,
     isVerified: row.isVerified,
     isAvailable: row.status === 'published',
     coverImageUrl: row.coverImageUrl,
@@ -251,7 +259,16 @@ export class EstateService {
   async findPublic(listingCode: string): Promise<PublicListing> {
     const row = await this.repository.findPublishedByCode(listingCode);
     if (!row) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
-    return { ...toPublicListing(row), photos: await this.repository.listPhotos(row.id) };
+    const [photos, video] = await Promise.all([this.repository.listPhotos(row.id), this.repository.findVideo(row.id)]);
+    return {
+      ...toPublicListing(row),
+      photos,
+      // Only a finished MP4 or WebM; anything else is left out rather than mislabelled.
+      video:
+        video && (video.contentType === 'video/mp4' || video.contentType === 'video/webm')
+          ? { id: video.id, url: video.url, contentType: video.contentType }
+          : null,
+    };
   }
 
   /**

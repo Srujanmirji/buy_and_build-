@@ -22,6 +22,20 @@
       "port": 4000
     },
     {
+      "name": "mobile",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@buybuild/app",
+        "exec",
+        "expo",
+        "start",
+        "--port",
+        "8081"
+      ],
+      "port": 8081
+    },
+    {
       "name": "web-3001",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": [

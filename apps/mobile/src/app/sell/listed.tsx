@@ -6,6 +6,7 @@ import { useMyListings } from '@/features/estate/useListings';
 import { providerPlace, tradeLabel } from '@/features/trades/providerDisplay';
 import { useMyProviders } from '@/features/trades/useProviders';
 import { useSession } from '@/lib/sessionContext';
+import { colors, fonts, radius } from '@/lib/theme';
 
 /**
  * Everything this account has listed, and where each one stands.
@@ -167,44 +168,44 @@ function ProviderRow({ provider }: { provider: PublicProvider }) {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 40, gap: 22, backgroundColor: '#f8fafc' },
+  page: { padding: 20, paddingBottom: 40, gap: 22, backgroundColor: colors.page },
   section: { gap: 10 },
-  sectionTitle: { fontSize: 11, fontWeight: '800', color: '#64748b', textTransform: 'uppercase' },
+  sectionTitle: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
   card: {
-    backgroundColor: '#fff',
-    borderColor: '#e2e8f0',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.card,
     padding: 14,
     gap: 6,
   },
   topRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
-  name: { fontSize: 15, fontWeight: '700', color: '#0f172a', flexShrink: 1 },
+  name: { fontSize: 15, fontFamily: fonts.bold, color: colors.ink, flexShrink: 1 },
   status: {
     fontSize: 11,
-    fontWeight: '800',
+    fontFamily: fonts.bold,
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 6,
+    borderRadius: radius.control,
     overflow: 'hidden',
   },
-  statusLive: { color: '#065f46', backgroundColor: '#d1fae5' },
-  statusOther: { color: '#92400e', backgroundColor: '#fef3c7' },
-  meta: { fontSize: 12, color: '#64748b' },
-  note: { backgroundColor: '#fff7ed', borderRadius: 8, padding: 10, gap: 2, marginTop: 4 },
-  noteTitle: { fontSize: 11, fontWeight: '800', color: '#9a3412', textTransform: 'uppercase' },
-  noteBody: { fontSize: 13, color: '#7c2d12', lineHeight: 18 },
-  body: { fontSize: 13, color: '#334155' },
+  statusLive: { color: colors.success, backgroundColor: colors.successPale },
+  statusOther: { color: colors.warning, backgroundColor: colors.warningPale },
+  meta: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted },
+  note: { backgroundColor: colors.actionPale, borderRadius: radius.control, padding: 10, gap: 2, marginTop: 4 },
+  noteTitle: { fontSize: 11, fontFamily: fonts.bold, color: colors.action, textTransform: 'uppercase' },
+  noteBody: { fontSize: 13, fontFamily: fonts.regular, color: colors.warning, lineHeight: 18 },
+  body: { fontSize: 13, fontFamily: fonts.regular, color: colors.body },
   link: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  linkText: { fontSize: 13, fontWeight: '800', color: '#0f172a', textDecorationLine: 'underline' },
-  errorText: { color: '#9f1239', fontWeight: '700', fontSize: 13 },
+  linkText: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink, textDecorationLine: 'underline' },
+  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
   loadError: { gap: 10, alignItems: 'flex-start' },
   retry: {
     minHeight: 44,
     paddingHorizontal: 20,
     justifyContent: 'center',
-    borderRadius: 10,
-    backgroundColor: '#0f172a',
+    borderRadius: radius.control,
+    backgroundColor: colors.action,
   },
-  retryText: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  retryText: { color: colors.white, fontFamily: fonts.bold, fontSize: 13 },
 });

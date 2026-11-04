@@ -20,7 +20,7 @@ const MEANING: Partial<Record<SellerBadgeKind, string>> = {
 };
 
 interface SellerVerificationBadgeProps {
-  listing: Pick<PublicListing, 'listedBy' | 'postedByApprovedAgent' | 'postedByVerifiedOwner'>;
+  listing: Pick<PublicListing, 'listedBy' | 'postedByApprovedAgent' | 'postedByVerifiedOwner' | 'postedByBnbVerifiedAgent'>;
 }
 
 /**

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { router } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import {
   ActivityIndicator,
   Image,
@@ -17,56 +17,7 @@ import { useLocation } from '@/features/location/locationStore';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { formatINR } from '@buybuild/utils/formatters';
-import { useSession } from '@/lib/sessionContext';
-
-/**
- * Who is signed in, and the way in or out.
- *
- * Here because sign-in existed but nothing on any screen reached it or
- * reflected it, so there was no way to see whether a session survived a
- * restart. Replaced by the real account tab in task 4.1.
- */
-function SessionBar() {
-  const { user, isRestoring } = useSession();
-
-  if (isRestoring) return <Text style={styles.muted}>Checking your session…</Text>;
-
-  return (
-    <View style={styles.sessionRow}>
-      <Text style={styles.sessionText}>
-        {user ? `Signed in as ${user.fullName ?? user.phone}` : 'Not signed in'}
-      </Text>
-      <View style={styles.sessionActions}>
-        {/* Browsing properties needs no account, so this is always here. */}
-        <Pressable onPress={() => router.push('/properties')} accessibilityRole="button">
-          <Text style={styles.sessionAction}>Properties</Text>
-        </Pressable>
-        <Pressable onPress={() => router.push('/services')} accessibilityRole="button">
-          <Text style={styles.sessionAction}>Services</Text>
-        </Pressable>
-        {/* Orders and posting need an account, so they appear once there is one. */}
-        {user && (
-          <Pressable onPress={() => router.push('/orders')} accessibilityRole="button">
-            <Text style={styles.sessionAction}>Orders</Text>
-          </Pressable>
-        )}
-        {user && (
-          <Pressable onPress={() => router.push('/sell')} accessibilityRole="button">
-            <Text style={styles.sessionAction}>List something</Text>
-          </Pressable>
-        )}
-        {/* Signing out moved into Account; the header has room for one
-            account link, not two. */}
-        <Pressable
-          onPress={() => router.push(user ? '/account' : '/auth')}
-          accessibilityRole="button"
-        >
-          <Text style={styles.sessionAction}>{user ? 'Account' : 'Sign in'}</Text>
-        </Pressable>
-      </View>
-    </View>
-  );
-}
+import { colors, fonts, radius } from '@/lib/theme';
 
 /**
  * One product, and how many sellers can deliver it here.
@@ -225,8 +176,8 @@ export default function Materials() {
       refreshing={isRefetching}
       ListHeaderComponent={
         <View style={styles.header}>
+          <Stack.Screen options={{ headerShown: true, title: 'Materials' }} />
           <View style={styles.titleRow}>
-            <Text style={styles.title}>Materials</Text>
             {/* Nothing in the cart, nothing to say about it. */}
             {count > 0 && (
               <Pressable
@@ -240,7 +191,6 @@ export default function Materials() {
               </Pressable>
             )}
           </View>
-          <SessionBar />
           <DeliverTo />
 
           {isPending && <ActivityIndicator style={styles.spinner} />}
@@ -270,78 +220,66 @@ export default function Materials() {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 20, paddingTop: 64, paddingBottom: 40, gap: 10 },
+  page: { padding: 20, paddingBottom: 40, gap: 10 },
   header: { gap: 12, marginBottom: 4 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  title: { fontSize: 28, fontWeight: '800', color: '#0f172a' },
-  cartButton: { backgroundColor: '#0f172a', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 },
-  cartButtonText: { color: '#fff', fontWeight: '800', fontSize: 12 },
+  titleRow: { flexDirection: 'row', justifyContent: 'flex-end' },
+  cartButton: { backgroundColor: colors.action, borderRadius: radius.control, paddingHorizontal: 12, paddingVertical: 8 },
+  cartButtonText: { color: colors.white, fontFamily: fonts.bold, fontSize: 12 },
   spinner: { marginTop: 24 },
   section: {
     fontSize: 11,
-    fontWeight: '800',
-    color: '#64748b',
+    fontFamily: fonts.bold,
+    color: colors.muted,
     textTransform: 'uppercase',
     marginTop: 18,
     marginBottom: 4,
   },
-  sessionRow: {
-    gap: 8,
-    backgroundColor: '#fff',
-    borderColor: '#e2e8f0',
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  sessionText: { fontSize: 13, color: '#334155', flexShrink: 1 },
   deliverTo: {
-    backgroundColor: '#fff',
-    borderColor: '#e2e8f0',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.card,
     paddingHorizontal: 14,
     paddingVertical: 12,
     gap: 6,
   },
   deliverRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  label: { fontSize: 11, fontWeight: '700', color: '#64748b', textTransform: 'uppercase' },
+  label: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
   pincodeInput: {
     flex: 1,
-    borderColor: '#cbd5e1',
+    borderColor: colors.control,
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: radius.control,
     paddingHorizontal: 10,
     paddingVertical: 8,
-    fontSize: 15,
+    fontSize: 15, fontFamily: fonts.regular,
     letterSpacing: 2,
-    color: '#0f172a',
+    color: colors.ink,
   },
-  sessionActions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 8 },
-  sessionAction: { fontSize: 13, fontWeight: '800', color: '#0f172a' },
+  sessionAction: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
   row: {
     flexDirection: 'row',
     gap: 12,
-    backgroundColor: '#fff',
-    borderColor: '#e2e8f0',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.control,
     padding: 12,
   },
   rowOut: { opacity: 0.55 },
-  rowPressed: { backgroundColor: '#f1f5f9' },
+  rowPressed: { backgroundColor: colors.surfaceDim },
   rowBody: { flex: 1, gap: 2 },
-  thumb: { width: 56, height: 56, borderRadius: 8, backgroundColor: '#f1f5f9' },
-  thumbEmpty: { borderColor: '#e2e8f0', borderWidth: 1 },
-  brand: { fontSize: 11, fontWeight: '700', color: '#64748b', textTransform: 'uppercase' },
-  name: { fontSize: 14, fontWeight: '700', color: '#0f172a' },
-  spec: { fontSize: 12, color: '#64748b' },
+  thumb: { width: 56, height: 56, borderRadius: radius.control, backgroundColor: colors.surfaceDim },
+  thumbEmpty: { borderColor: colors.border, borderWidth: 1 },
+  brand: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
+  name: { fontSize: 14, fontFamily: fonts.bold, color: colors.ink },
+  spec: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 4 },
-  price: { fontSize: 17, fontWeight: '800', color: '#0f172a' },
-  unit: { fontSize: 11, color: '#64748b' },
-  mrp: { fontSize: 11, color: '#94a3b8', textDecorationLine: 'line-through' },
-  muted: { fontSize: 11, color: '#64748b' },
-  error: { backgroundColor: '#fff1f2', borderColor: '#fecdd3', borderWidth: 1, borderRadius: 12, padding: 14, gap: 6 },
-  errorText: { color: '#9f1239', fontWeight: '700', fontSize: 13 },
-  errorHint: { color: '#9f1239', fontSize: 11 },
+  price: { fontSize: 17, fontFamily: fonts.bold, color: colors.ink },
+  unit: { fontSize: 11, fontFamily: fonts.regular, color: colors.muted },
+  mrp: { fontSize: 11, fontFamily: fonts.regular, color: colors.placeholder, textDecorationLine: 'line-through' },
+  muted: { fontSize: 11, fontFamily: fonts.regular, color: colors.muted },
+  error: { backgroundColor: colors.errorPale, borderColor: colors.errorLine, borderWidth: 1, borderRadius: radius.card, padding: 14, gap: 6 },
+  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
+  errorHint: { color: colors.error, fontSize: 11, fontFamily: fonts.regular },
 });

@@ -1,6 +1,6 @@
 # Projects and builders: data model (draft for sign-off)
 
-Status: **draft, not built.** Date: 2026-10-31. Nothing here has been migrated. The migration
+Status: **signed off 2026-11-04, being built.** Drafted 2026-10-31. Nothing here has been migrated. The migration
 runs against the production database (`apps/api/.env`), so it needs an explicit yes first.
 
 ## Why
@@ -123,18 +123,17 @@ to run before the API deploy, because old code ignores the new tables. Runbook:
 3. Deploy the API.
 4. Merge the web.
 
-## Questions for the client before building
+## Decisions (2026-11-04)
 
-1. **Who posts projects?** Only approved builder/developer reps, or should admin staff also
-   enter projects for builders?
-2. **RERA:** must under-construction projects carry a RERA number before they can publish? It
-   is legally required for most projects over 500 m² or 8 units.
-3. **Enquiries:** does one builder contact per project receive all enquiries, or the person who
-   posted each linked listing?
-4. **Pricing detail:** is "from ₹X" per configuration enough, or do they want tower and floor
-   price lists?
-5. **Paid?** Is a project page free, part of the builder's subscription, or a paid add-on?
-   This changes the premium module, not this schema.
+1. **Who posts:** approved builder/developer reps only. Staff review, approve and verify; they
+   never enter a project themselves.
+2. **RERA:** a project whose construction status is `upcoming` or `under_construction` cannot
+   be submitted without a RERA number and state. A `ready` project can. The "RERA verified"
+   badge still shows only after staff have checked the number.
+3. **Enquiries:** go to the project's builder (the rep who posted it) through the same reveal
+   flow as listings. Units in the project listed by others still reach their own posters.
+4. **Pricing detail:** "from ₹X" per configuration. Tower and floor price lists are not in v1.
+5. **Paid:** free for now. Nothing in this schema changes when pricing is decided.
 
 ## Size
 

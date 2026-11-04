@@ -1,9 +1,9 @@
 import { createReadStream, type ReadStream } from 'node:fs';
-import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-import { BadRequestError, NotFoundError } from '../http/app-error.js';
+import { BadRequestError, ConflictError, NotFoundError } from '../http/app-error.js';
 
 /**
  * Where bytes live. The only place in this codebase that knows.
@@ -34,14 +34,25 @@ const EXTENSION_FOR = new Map<string, string>([
   ['application/pdf', 'pdf'],
 ]);
 
-const TYPE_FOR = new Map([...EXTENSION_FOR].map(([type, ext]) => [ext, type]));
+/**
+ * Video arrives in pieces through appendPiece, never through save, so the 8MB
+ * single-file path cannot store one. Kept apart from EXTENSION_FOR for that.
+ */
+export const VIDEO_EXTENSION_FOR = new Map<string, string>([
+  ['video/mp4', 'mp4'],
+  ['video/webm', 'webm'],
+]);
+
+const TYPE_FOR = new Map(
+  [...EXTENSION_FOR, ...VIDEO_EXTENSION_FOR].map(([type, ext]) => [ext, type]),
+);
 
 /**
  * SVG is deliberately absent. It is an image everywhere else and a script
  * container here — one served from our own origin could read a logged-in
  * admin's session.
  */
-const FOLDERS = ['kyc', 'deliveries', 'products', 'listings'] as const;
+const FOLDERS = ['kyc', 'deliveries', 'products', 'listings', 'projects', 'uploads'] as const;
 export type StorageFolder = (typeof FOLDERS)[number];
 
 /** A phone photo is 2-4MB. Beyond this is a mistake or an attempt to fill the disk. */
@@ -103,7 +114,57 @@ export class StorageService {
     return { key, contentType: TYPE_FOR.get(extension) as string, sizeBytes: bytes.length };
   }
 
-  async read(key: string): Promise<{ stream: ReadStream; contentType: string; sizeBytes: number }> {
+  /**
+   * A new, empty file for a video that will arrive in pieces, in `uploads`
+   * until it is finished.
+   */
+  async startPieces(contentType: string): Promise<string> {
+    const extension = VIDEO_EXTENSION_FOR.get(contentType);
+    if (extension === undefined) {
+      throw new BadRequestError('FILE_TYPE_NOT_ALLOWED', 'Send the video as MP4 or WebM.');
+    }
+    const key = `uploads/${randomUUID()}.${extension}`;
+    const target = this.pathFor(key);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, Buffer.alloc(0), { flag: 'wx' });
+    return key;
+  }
+
+  /**
+   * Adds a piece at `offset`, which must be where the file now ends: a piece
+   * sent twice, or out of order, is refused rather than written twice.
+   */
+  async appendPiece(key: string, offset: number, bytes: Buffer): Promise<number> {
+    const target = this.pathFor(key);
+    const info = await stat(target).catch(() => null);
+    if (info === null) throw new NotFoundError('UPLOAD_NOT_FOUND', 'That upload is not here.');
+    if (info.size !== offset) {
+      throw new ConflictError('PIECE_OUT_OF_ORDER', `Expected the piece starting at byte ${info.size}.`);
+    }
+    await appendFile(target, bytes);
+    return info.size + bytes.length;
+  }
+
+  /** The size a piecewise upload has reached. */
+  async sizeOf(key: string): Promise<number> {
+    const info = await stat(this.pathFor(key)).catch(() => null);
+    if (info === null) throw new NotFoundError('UPLOAD_NOT_FOUND', 'That upload is not here.');
+    return info.size;
+  }
+
+  /** Moves a finished upload into `folder`, under a fresh name. */
+  async promote(key: string, folder: StorageFolder): Promise<string> {
+    const next = `${folder}/${randomUUID()}${key.slice(key.lastIndexOf('.'))}`;
+    const target = this.pathFor(next);
+    await mkdir(path.dirname(target), { recursive: true });
+    await rename(this.pathFor(key), target);
+    return next;
+  }
+
+  async read(
+    key: string,
+    range?: { start: number; end: number },
+  ): Promise<{ stream: ReadStream; contentType: string; sizeBytes: number }> {
     const target = this.pathFor(key);
 
     const info = await stat(target).catch(() => null);
@@ -114,7 +175,7 @@ export class StorageService {
     const extension = key.slice(key.lastIndexOf('.') + 1);
 
     return {
-      stream: createReadStream(target),
+      stream: createReadStream(target, range),
       contentType: TYPE_FOR.get(extension) as string,
       sizeBytes: info.size,
     };

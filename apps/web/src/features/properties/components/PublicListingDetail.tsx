@@ -3,11 +3,11 @@ import { Link } from 'react-router';
 import type { PlaceSummary, PublicListing } from '@buybuild/contracts/types';
 import { formatPropertyPrice } from '@buybuild/utils/formatters';
 import { ReportListing } from './ReportListing';
-import { ListingGallery } from './ListingGallery';
+import { ListingMedia } from './ListingGallery';
 import { CompareButton } from './CompareButton';
 import { RECENTLY_VIEWED, readList, withFirst, writeList } from '../browser-lists';
 import { propertyUrl } from '../property-search';
-import { ListingPriceCard, ListingQuickActions, ListingSellerCard, postedOn } from './ListingPriceCard';
+import { ListingPriceCard, ListingQuickActions, ListingSellerCard, memberSince, postedOn } from './ListingPriceCard';
 import { PropertyCard } from './PropertyCard';
 import { ListingAreaMap } from './ListingAreaMap';
 import { NearbyPlaces } from './NearbyPlaces';
@@ -24,7 +24,7 @@ import {
   versusMedian,
 } from '../listing-facts';
 import { placeName } from '../../../shared/lib/place-name';
-import { FURNISHING_ITEMS } from '../post-property';
+import { FURNISHING_ITEMS } from '../../../shared/lib/furnishing-items';
 import { useIsOwnListing } from '../use-is-own-listing';
 
 /**
@@ -168,7 +168,7 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
         )}
 
         <div ref={top} className="property-detail-top">
-          <ListingGallery title={listing.title} photos={photos} />
+          <ListingMedia title={listing.title} photos={photos} video={listing.video} />
           <div className="property-detail-side">
             <ListingPriceCard listing={listing} />
             <ListingQuickActions listing={listing} isMine={isMine} />
@@ -317,8 +317,18 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
             <ul className="property-owner-facts">
               <li>
                 <MarketplaceIcon name="user" className="h-4 w-4" />
-                {role === 'owner' ? 'Individual owner, listing without a broker' : `Listed by the ${role}`}
+                {listing.sellerName
+                  ? `${listing.sellerName}, ${role === 'owner' ? 'the owner, listing without a broker' : `the ${role}`}`
+                  : role === 'owner'
+                    ? 'Individual owner, listing without a broker'
+                    : `Listed by the ${role}`}
               </li>
+              {listing.sellerSince && (
+                <li>
+                  <MarketplaceIcon name="clock" className="h-4 w-4" />
+                  {memberSince(listing.sellerSince)}
+                </li>
+              )}
               {posted && (
                 <li>
                   <MarketplaceIcon name="calendar" className="h-4 w-4" />
@@ -331,7 +341,7 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
               </li>
               <li>
                 <MarketplaceIcon name="lock" className="h-4 w-4" />
-                Name and number shared only after you reveal contact
+                Phone number shared only after you reveal contact
               </li>
             </ul>
             <ReportListing listingCode={listing.listingCode} />

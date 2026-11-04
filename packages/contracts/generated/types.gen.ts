@@ -4,6 +4,152 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type ConstructionStatus = 'upcoming' | 'under_construction' | 'ready';
+
+/**
+ * A builder as anyone sees it. Never a phone or email; contact goes through the reveal flow.
+ */
+export type Builder = {
+    id: string;
+    slug: string;
+    name: string;
+    description: string;
+    logoUrl?: string | null;
+    establishedYear?: number | null;
+    website?: string | null;
+    /**
+     * True only after staff have seen a registration document.
+     */
+    isVerified: boolean;
+};
+
+export type BuilderInput = {
+    name: string;
+    description?: string;
+    establishedYear?: number | null;
+    website?: string | null;
+};
+
+export type BuilderPage = {
+    builder: Builder;
+    projects: Array<ProjectCard>;
+};
+
+export type ProjectConfiguration = {
+    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural';
+    bedrooms?: number | null;
+    carpetAreaSqft?: number | null;
+    builtUpAreaSqft?: number | null;
+    pricePaiseFrom?: number | null;
+    pricePaiseTo?: number | null;
+};
+
+export type SetProjectConfigurationsRequest = {
+    configurations: Array<ProjectConfiguration>;
+};
+
+export type ProjectMedia = {
+    id: string;
+    kind: 'photo' | 'floor_plan';
+    /**
+     * Served from this API.
+     */
+    url: string;
+    isCover: boolean;
+};
+
+export type ProjectCard = {
+    projectCode: string;
+    name: string;
+    constructionStatus: ConstructionStatus;
+    localityPublic: string;
+    city: string;
+    coverImageUrl?: string | null;
+    /**
+     * Lowest "from" price across the unit mix.
+     */
+    pricePaiseFrom?: number | null;
+    /**
+     * Highest price across the unit mix.
+     */
+    pricePaiseTo?: number | null;
+    /**
+     * The BHK counts on offer, ascending; 0 is a studio or 1 RK.
+     */
+    bedrooms: Array<number>;
+    possessionDate?: string | null;
+    builderName: string;
+    builderSlug: string;
+    isReraVerified: boolean;
+};
+
+export type ProjectSearchResult = {
+    items: Array<ProjectCard>;
+    total: number;
+};
+
+export type PublicProject = ProjectCard & {
+    description: string;
+    launchDate?: string | null;
+    state: string;
+    pincode?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    landAreaSqft?: number | null;
+    towerCount?: number | null;
+    totalUnits?: number | null;
+    amenities: Array<string>;
+    reraNumber?: string | null;
+    reraState?: string | null;
+    configurations: Array<ProjectConfiguration>;
+    media: Array<ProjectMedia>;
+    builder: Builder;
+    /**
+     * Live listings for units in this project.
+     */
+    listingCodes: Array<string>;
+    publishedAt?: string | null;
+};
+
+export type ProjectInput = {
+    name: string;
+    description?: string;
+    constructionStatus: ConstructionStatus;
+    launchDate?: string | null;
+    possessionDate?: string | null;
+    localityPublic: string;
+    city: string;
+    state: string;
+    pincode?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    landAreaSqft?: number | null;
+    towerCount?: number | null;
+    totalUnits?: number | null;
+    amenities?: Array<string>;
+    reraNumber?: string | null;
+    reraState?: string | null;
+};
+
+export type OwnProject = PublicProject & {
+    id: string;
+    status: 'draft' | 'pending_review' | 'published' | 'changes_required' | 'archived';
+    reviewerFeedback?: string | null;
+    updatedAt: string;
+};
+
+export type ModerateProjectRequest = {
+    decision: 'approve' | 'request_changes' | 'reject';
+    /**
+     * Required unless approving; the builder reads it.
+     */
+    reviewerFeedback?: string;
+};
+
+export type SetVerifiedRequest = {
+    isVerified: boolean;
+};
+
 export type HealthResponse = {
     status: 'ok';
 };
@@ -334,6 +480,8 @@ export type Listing = {
      */
     latitude?: number | null;
     longitude?: number | null;
+    furnishing?: 'unfurnished' | 'semi_furnished' | 'fully_furnished' | null;
+    furnishingItems?: FurnishingItems;
     salePricePaise?: number | null;
     monthlyRentPaise?: number | null;
     referralCode?: string | null;
@@ -557,6 +705,74 @@ export type FurnishingItems = {
     gas_stove?: number;
 };
 
+export type ApprovedAgent = {
+    id: string;
+    referenceNumber: string;
+    displayName: string | null;
+    applicantName: string | null;
+    primaryCity: string | null;
+    reviewedAt: string | null;
+    /**
+     * When staff granted the designation; null when not designated.
+     */
+    bnbVerifiedAt: string | null;
+    bnbVerifiedReason: string | null;
+};
+
+export type SetAgentDesignationRequest = {
+    grant: boolean;
+    /**
+     * Why, in words a colleague could check later.
+     */
+    reason: string;
+};
+
+export type SavedSearch = {
+    id: string;
+    label: string;
+    /**
+     * Where it opens on the site
+     */
+    url: string;
+    createdAt: string;
+};
+
+export type CreateSavedSearchRequest = {
+    label: string;
+    url: string;
+    /**
+     * The filters exactly as sent to /v1/listings/search.
+     */
+    query: {
+        [key: string]: string;
+    };
+};
+
+export type ListingVideo = {
+    id: string;
+    /**
+     * Served with byte ranges
+     */
+    url: string;
+    contentType: 'video/mp4' | 'video/webm';
+};
+
+export type StartVideoUploadRequest = {
+    contentType: 'video/mp4' | 'video/webm';
+    /**
+     * At most 50MB.
+     */
+    sizeBytes: number;
+};
+
+export type VideoUpload = {
+    uploadId: string;
+    /**
+     * Every piece is exactly this size except the last.
+     */
+    pieceBytes: number;
+};
+
 /**
  * A listing as shown to the public. Deliberately smaller than Listing — it carries no poster id, no exact address and no contact details.
  */
@@ -594,6 +810,10 @@ export type PublicListing = {
     parking?: string | null;
     amenities?: Array<string>;
     furnishingItems?: FurnishingItems;
+    /**
+     * The listing's video, on the single-listing read only.
+     */
+    video?: ListingVideo | null;
     salePricePaise?: number | null;
     monthlyRentPaise?: number | null;
     maintenancePaise?: number | null;
@@ -614,9 +834,21 @@ export type PublicListing = {
      */
     listedBy?: 'owner' | 'agent' | 'builder';
     /**
+     * Who posted it, as the public sees them: an agent's approved business name, otherwise first name and last initial ("Ramesh K."). Never the phone number, which stays behind a reveal.
+     */
+    sellerName?: string | null;
+    /**
+     * When the poster's account was created, for "Member since".
+     */
+    sellerSince?: string | null;
+    /**
      * True when an owner's listing was posted by someone who verified their identity with DigiLocker. Proves who they are, not that they own the property.
      */
     postedByVerifiedOwner?: boolean;
+    /**
+     * True when the poster is an approved agent that staff have also designated a Buy N Build Verified Agent.
+     */
+    postedByBnbVerifiedAgent?: boolean;
     /**
      * True when the poster's agent application was approved by our team after identity and professional review. Set only by that review, never by anything the poster types. Says nothing about who they are.
      */
@@ -925,7 +1157,7 @@ export type AdminLedger = {
 };
 
 export type RevealedContact = {
-    subjectType: 'listing' | 'provider';
+    subjectType: 'listing' | 'provider' | 'project';
     subjectCode: string;
     name: string;
     phone: string;
@@ -935,7 +1167,7 @@ export type RevealedContact = {
 
 export type ContactRevealEntry = {
     id: string;
-    subjectType: 'listing' | 'provider';
+    subjectType: 'listing' | 'provider' | 'project';
     subjectCode: string;
     subjectName: string;
     phone: string;
@@ -958,7 +1190,7 @@ export type Shortlist = {
 
 export type ReceivedRevealCounts = {
     items: Array<{
-        subjectType: 'listing' | 'provider';
+        subjectType: 'listing' | 'provider' | 'project';
         subjectCode: string;
         count: number;
     }>;
@@ -970,7 +1202,7 @@ export type ReceivedContactReveals = {
 
 export type ReceivedContactReveal = {
     id: string;
-    subjectType: 'listing' | 'provider';
+    subjectType: 'listing' | 'provider' | 'project';
     subjectCode: string;
     /**
      * The listing or business as it was named when revealed.
@@ -2615,7 +2847,7 @@ export type SearchListingsData = {
         listedBy?: 'owner';
         verified?: boolean;
         /**
-         * Comma-separated; a listing matching any of them is kept. `owner_unverified` is an owner's listing from someone who has not verified their identity; `owner_verified` one from someone who has; `agent_verified` is an agent's or builder's listing whose poster has an approved agent application.
+         * Comma-separated; a listing matching any of them is kept. `owner_unverified` is an owner's listing from someone who has not verified their identity; `owner_verified` one from someone who has; `agent_verified` is an agent's or builder's listing whose poster has an approved agent application; `bnb_verified_agent` one whose poster also holds the Buy N Build Verified Agent designation.
          */
         postedBy?: string;
         /**
@@ -2847,6 +3079,156 @@ export type AddListingPhotoResponses = {
 };
 
 export type AddListingPhotoResponse = AddListingPhotoResponses[keyof AddListingPhotoResponses];
+
+export type ListSavedSearchesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/listings/saved-searches';
+};
+
+export type ListSavedSearchesResponses = {
+    /**
+     * Newest first.
+     */
+    200: Array<SavedSearch>;
+};
+
+export type ListSavedSearchesResponse = ListSavedSearchesResponses[keyof ListSavedSearchesResponses];
+
+export type CreateSavedSearchData = {
+    body: CreateSavedSearchRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/listings/saved-searches';
+};
+
+export type CreateSavedSearchErrors = {
+    /**
+     * Already at the limit of 10.
+     */
+    409: unknown;
+};
+
+export type CreateSavedSearchResponses = {
+    /**
+     * The saved search
+     */
+    201: SavedSearch;
+};
+
+export type CreateSavedSearchResponse = CreateSavedSearchResponses[keyof CreateSavedSearchResponses];
+
+export type DeleteSavedSearchData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/listings/saved-searches/{id}';
+};
+
+export type DeleteSavedSearchResponses = {
+    /**
+     * Removed
+     */
+    204: void;
+};
+
+export type DeleteSavedSearchResponse = DeleteSavedSearchResponses[keyof DeleteSavedSearchResponses];
+
+export type RemoveListingVideoData = {
+    body?: never;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/video';
+};
+
+export type RemoveListingVideoResponses = {
+    /**
+     * Removed
+     */
+    204: void;
+};
+
+export type RemoveListingVideoResponse = RemoveListingVideoResponses[keyof RemoveListingVideoResponses];
+
+export type GetListingVideoData = {
+    body?: never;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/video';
+};
+
+export type GetListingVideoResponses = {
+    /**
+     * The finished video, or null when there is none.
+     */
+    200: ListingVideo | null;
+};
+
+export type GetListingVideoResponse = GetListingVideoResponses[keyof GetListingVideoResponses];
+
+export type StartListingVideoUploadData = {
+    body: StartVideoUploadRequest;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/video/uploads';
+};
+
+export type StartListingVideoUploadResponses = {
+    /**
+     * Where to send the pieces, and how big each must be.
+     */
+    201: VideoUpload;
+};
+
+export type StartListingVideoUploadResponse = StartListingVideoUploadResponses[keyof StartListingVideoUploadResponses];
+
+export type UploadListingVideoPieceData = {
+    body: Blob | File;
+    path: {
+        listingId: string;
+        uploadId: string;
+        index: number;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/video/uploads/{uploadId}/pieces/{index}';
+};
+
+export type UploadListingVideoPieceResponses = {
+    /**
+     * Stored.
+     */
+    204: void;
+};
+
+export type UploadListingVideoPieceResponse = UploadListingVideoPieceResponses[keyof UploadListingVideoPieceResponses];
+
+export type CompleteListingVideoUploadData = {
+    body?: never;
+    path: {
+        listingId: string;
+        uploadId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/video/uploads/{uploadId}/complete';
+};
+
+export type CompleteListingVideoUploadResponses = {
+    /**
+     * The finished video.
+     */
+    200: ListingVideo;
+};
+
+export type CompleteListingVideoUploadResponse = CompleteListingVideoUploadResponses[keyof CompleteListingVideoUploadResponses];
 
 export type RemoveListingPhotoData = {
     body?: never;
@@ -3258,7 +3640,7 @@ export type GetContactRevealsResponse = GetContactRevealsResponses[keyof GetCont
 
 export type RevealContactData = {
     body: {
-        subjectType: 'listing' | 'provider';
+        subjectType: 'listing' | 'provider' | 'project';
         subjectCode: string;
     };
     path?: never;
@@ -3888,6 +4270,74 @@ export type ListAgentApplicationsForReviewResponses = {
 };
 
 export type ListAgentApplicationsForReviewResponse = ListAgentApplicationsForReviewResponses[keyof ListAgentApplicationsForReviewResponses];
+
+export type ListApprovedAgentsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/agent-applications/admin/approved';
+};
+
+export type ListApprovedAgentsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListApprovedAgentsError = ListApprovedAgentsErrors[keyof ListApprovedAgentsErrors];
+
+export type ListApprovedAgentsResponses = {
+    /**
+     * Most recently approved first.
+     */
+    200: Array<ApprovedAgent>;
+};
+
+export type ListApprovedAgentsResponse = ListApprovedAgentsResponses[keyof ListApprovedAgentsResponses];
+
+export type SetAgentDesignationData = {
+    body: SetAgentDesignationRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/agent-applications/admin/{id}/designation';
+};
+
+export type SetAgentDesignationErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type SetAgentDesignationError = SetAgentDesignationErrors[keyof SetAgentDesignationErrors];
+
+export type SetAgentDesignationResponses = {
+    /**
+     * The agent after the change
+     */
+    200: ApprovedAgent;
+};
+
+export type SetAgentDesignationResponse = SetAgentDesignationResponses[keyof SetAgentDesignationResponses];
 
 export type ListAgentApplicationDocumentsForReviewData = {
     body?: never;
@@ -5396,3 +5846,481 @@ export type GetMyOrderResponses = {
 };
 
 export type GetMyOrderResponse = GetMyOrderResponses[keyof GetMyOrderResponses];
+
+export type SearchProjectsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        city?: string;
+        q?: string;
+        /**
+         * Comma-separated construction statuses.
+         */
+        construction?: string;
+        /**
+         * Comma-separated; 4 means four or more.
+         */
+        bedrooms?: string;
+        /**
+         * A builder slug.
+         */
+        builder?: string;
+        limit?: number;
+        offset?: number;
+    };
+    url: '/v1/projects/search';
+};
+
+export type SearchProjectsResponses = {
+    /**
+     * One page of projects.
+     */
+    200: ProjectSearchResult;
+};
+
+export type SearchProjectsResponse = SearchProjectsResponses[keyof SearchProjectsResponses];
+
+export type GetPublicProjectData = {
+    body?: never;
+    path: {
+        projectCode: string;
+    };
+    query?: never;
+    url: '/v1/projects/public/{projectCode}';
+};
+
+export type GetPublicProjectErrors = {
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetPublicProjectError = GetPublicProjectErrors[keyof GetPublicProjectErrors];
+
+export type GetPublicProjectResponses = {
+    /**
+     * The project, its unit mix, media, builder and linked live listings.
+     */
+    200: PublicProject;
+};
+
+export type GetPublicProjectResponse = GetPublicProjectResponses[keyof GetPublicProjectResponses];
+
+export type GetPublicBuilderData = {
+    body?: never;
+    path: {
+        slug: string;
+    };
+    query?: never;
+    url: '/v1/projects/builders/{slug}';
+};
+
+export type GetPublicBuilderErrors = {
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetPublicBuilderError = GetPublicBuilderErrors[keyof GetPublicBuilderErrors];
+
+export type GetPublicBuilderResponses = {
+    /**
+     * The builder page.
+     */
+    200: BuilderPage;
+};
+
+export type GetPublicBuilderResponse = GetPublicBuilderResponses[keyof GetPublicBuilderResponses];
+
+export type GetMyBuilderData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/projects/my-builder';
+};
+
+export type GetMyBuilderErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type GetMyBuilderError = GetMyBuilderErrors[keyof GetMyBuilderErrors];
+
+export type GetMyBuilderResponses = {
+    /**
+     * The profile, or null before one is set up.
+     */
+    200: Builder | null;
+};
+
+export type GetMyBuilderResponse = GetMyBuilderResponses[keyof GetMyBuilderResponses];
+
+export type SaveMyBuilderData = {
+    body: BuilderInput;
+    path?: never;
+    query?: never;
+    url: '/v1/projects/my-builder';
+};
+
+export type SaveMyBuilderErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SaveMyBuilderError = SaveMyBuilderErrors[keyof SaveMyBuilderErrors];
+
+export type SaveMyBuilderResponses = {
+    /**
+     * The saved profile.
+     */
+    200: Builder;
+};
+
+export type SaveMyBuilderResponse = SaveMyBuilderResponses[keyof SaveMyBuilderResponses];
+
+export type ListMyProjectsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/projects/mine';
+};
+
+export type ListMyProjectsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ListMyProjectsError = ListMyProjectsErrors[keyof ListMyProjectsErrors];
+
+export type ListMyProjectsResponses = {
+    /**
+     * Most recently changed first.
+     */
+    200: Array<OwnProject>;
+};
+
+export type ListMyProjectsResponse = ListMyProjectsResponses[keyof ListMyProjectsResponses];
+
+export type CreateProjectData = {
+    body: ProjectInput;
+    path?: never;
+    query?: never;
+    url: '/v1/projects';
+};
+
+export type CreateProjectErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type CreateProjectError = CreateProjectErrors[keyof CreateProjectErrors];
+
+export type CreateProjectResponses = {
+    /**
+     * The draft.
+     */
+    201: OwnProject;
+};
+
+export type CreateProjectResponse = CreateProjectResponses[keyof CreateProjectResponses];
+
+export type GetMyProjectData = {
+    body?: never;
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/v1/projects/{projectId}';
+};
+
+export type GetMyProjectErrors = {
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetMyProjectError = GetMyProjectErrors[keyof GetMyProjectErrors];
+
+export type GetMyProjectResponses = {
+    /**
+     * The project.
+     */
+    200: OwnProject;
+};
+
+export type GetMyProjectResponse = GetMyProjectResponses[keyof GetMyProjectResponses];
+
+export type UpdateProjectData = {
+    body: ProjectInput;
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/v1/projects/{projectId}';
+};
+
+export type UpdateProjectErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type UpdateProjectError = UpdateProjectErrors[keyof UpdateProjectErrors];
+
+export type UpdateProjectResponses = {
+    /**
+     * The project.
+     */
+    200: OwnProject;
+};
+
+export type UpdateProjectResponse = UpdateProjectResponses[keyof UpdateProjectResponses];
+
+export type SetProjectConfigurationsData = {
+    body: SetProjectConfigurationsRequest;
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/v1/projects/{projectId}/configurations';
+};
+
+export type SetProjectConfigurationsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+};
+
+export type SetProjectConfigurationsError = SetProjectConfigurationsErrors[keyof SetProjectConfigurationsErrors];
+
+export type SetProjectConfigurationsResponses = {
+    /**
+     * The project with its new unit mix.
+     */
+    200: OwnProject;
+};
+
+export type SetProjectConfigurationsResponse = SetProjectConfigurationsResponses[keyof SetProjectConfigurationsResponses];
+
+export type SubmitProjectData = {
+    body?: never;
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/v1/projects/{projectId}/submit';
+};
+
+export type SubmitProjectErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+};
+
+export type SubmitProjectError = SubmitProjectErrors[keyof SubmitProjectErrors];
+
+export type SubmitProjectResponses = {
+    /**
+     * Now pending review.
+     */
+    200: OwnProject;
+};
+
+export type SubmitProjectResponse = SubmitProjectResponses[keyof SubmitProjectResponses];
+
+export type AddProjectMediaData = {
+    body: Blob | File;
+    path: {
+        projectId: string;
+    };
+    query: {
+        kind: 'photo' | 'floor_plan';
+    };
+    url: '/v1/projects/{projectId}/media';
+};
+
+export type AddProjectMediaErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+};
+
+export type AddProjectMediaError = AddProjectMediaErrors[keyof AddProjectMediaErrors];
+
+export type AddProjectMediaResponses = {
+    /**
+     * The project with its media.
+     */
+    201: OwnProject;
+};
+
+export type AddProjectMediaResponse = AddProjectMediaResponses[keyof AddProjectMediaResponses];
+
+export type RemoveProjectMediaData = {
+    body?: never;
+    path: {
+        projectId: string;
+        mediaId: string;
+    };
+    query?: never;
+    url: '/v1/projects/{projectId}/media/{mediaId}';
+};
+
+export type RemoveProjectMediaResponses = {
+    /**
+     * Removed.
+     */
+    204: void;
+};
+
+export type RemoveProjectMediaResponse = RemoveProjectMediaResponses[keyof RemoveProjectMediaResponses];
+
+export type GetProjectMediaFileData = {
+    body?: never;
+    path: {
+        mediaId: string;
+    };
+    query?: never;
+    url: '/v1/projects/media/{mediaId}';
+};
+
+export type GetProjectMediaFileErrors = {
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetProjectMediaFileError = GetProjectMediaFileErrors[keyof GetProjectMediaFileErrors];
+
+export type GetProjectMediaFileResponses = {
+    /**
+     * The image.
+     */
+    200: Blob | File;
+};
+
+export type GetProjectMediaFileResponse = GetProjectMediaFileResponses[keyof GetProjectMediaFileResponses];
+
+export type ProjectReviewQueueData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/projects/admin/queue';
+};
+
+export type ProjectReviewQueueErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ProjectReviewQueueError = ProjectReviewQueueErrors[keyof ProjectReviewQueueErrors];
+
+export type ProjectReviewQueueResponses = {
+    /**
+     * The queue.
+     */
+    200: Array<OwnProject>;
+};
+
+export type ProjectReviewQueueResponse = ProjectReviewQueueResponses[keyof ProjectReviewQueueResponses];
+
+export type ModerateProjectData = {
+    body: ModerateProjectRequest;
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/v1/projects/admin/{projectId}/moderate';
+};
+
+export type ModerateProjectErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ModerateProjectError = ModerateProjectErrors[keyof ModerateProjectErrors];
+
+export type ModerateProjectResponses = {
+    /**
+     * The project after the decision.
+     */
+    200: OwnProject;
+};
+
+export type ModerateProjectResponse = ModerateProjectResponses[keyof ModerateProjectResponses];
+
+export type VerifyProjectReraData = {
+    body: SetVerifiedRequest;
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/v1/projects/admin/{projectId}/rera-verified';
+};
+
+export type VerifyProjectReraResponses = {
+    /**
+     * The project.
+     */
+    200: OwnProject;
+};
+
+export type VerifyProjectReraResponse = VerifyProjectReraResponses[keyof VerifyProjectReraResponses];
+
+export type VerifyBuilderData = {
+    body: SetVerifiedRequest;
+    path: {
+        builderId: string;
+    };
+    query?: never;
+    url: '/v1/projects/admin/builders/{builderId}/verified';
+};
+
+export type VerifyBuilderResponses = {
+    /**
+     * The builder.
+     */
+    200: Builder;
+};
+
+export type VerifyBuilderResponse = VerifyBuilderResponses[keyof VerifyBuilderResponses];

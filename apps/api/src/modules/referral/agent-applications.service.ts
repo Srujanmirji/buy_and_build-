@@ -18,12 +18,14 @@ type Repository = Pick<
   | 'findById'
   | 'findDocument'
   | 'findForUser'
+  | 'listApproved'
   | 'listDocuments'
   | 'listForReview'
   | 'removeDocument'
   | 'review'
   | 'saveDocument'
   | 'saveDraft'
+  | 'setDesignation'
   | 'submit'
 >;
 
@@ -55,6 +57,19 @@ const REQUIRED_DOCUMENTS = ['aadhaar', 'pan'];
  * paid agent on documents nobody checked. It opens again on "more info" or
  * "rejected", and an approval's documents are the record of why.
  */
+/** Characters: long enough to be a reason rather than "ok". */
+const MIN_DESIGNATION_REASON = 10;
+
+type ApprovedRow = Awaited<ReturnType<AgentApplicationsRepository['listApproved']>>[number];
+
+function approvedAgent(row: ApprovedRow) {
+  return {
+    ...row,
+    reviewedAt: row.reviewedAt?.toISOString() ?? null,
+    bnbVerifiedAt: row.bnbVerifiedAt?.toISOString() ?? null,
+  };
+}
+
 const LOCKED_STATUSES = new Set(['submitted', 'identity_review', 'professional_review', 'approved']);
 
 const PAN_PATTERN = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
@@ -286,6 +301,41 @@ export class AgentApplicationsService {
 
     const key = await this.repository.removeDocument(documentId);
     if (key !== null) await this.storage.remove(key);
+  }
+
+  async listApproved() {
+    return (await this.repository.listApproved()).map(approvedAgent);
+  }
+
+  /**
+   * Staff grant or revoke the Buy N Build Verified Agent designation. A written
+   * reason is required either way; it goes to the audit log, and a grant's
+   * reason is kept with the designation.
+   */
+  async setDesignation(input: { id: string; grant: unknown; reason: unknown; adminUserId: string }) {
+    if (typeof input.grant !== 'boolean') {
+      throw new BadRequestError('INVALID_DESIGNATION', 'Say whether to grant or revoke the designation.');
+    }
+    const reason = typeof input.reason === 'string' ? input.reason.trim().slice(0, 500) : '';
+    if (reason.length < MIN_DESIGNATION_REASON) {
+      throw new BadRequestError('REASON_REQUIRED', 'Write a sentence on why, so a colleague can check it later.');
+    }
+
+    const changed = await this.repository.setDesignation({
+      id: input.id,
+      grant: input.grant,
+      reason,
+      adminUserId: input.adminUserId,
+    });
+    if (!changed) {
+      if ((await this.repository.findById(input.id)) === null) {
+        throw new NotFoundError('APPLICATION_NOT_FOUND', 'No such application.');
+      }
+      throw new BadRequestError('NOT_APPROVED', 'Only an approved agent can be a Buy N Build Verified Agent.');
+    }
+
+    const [agent] = await this.repository.listApproved(1, input.id);
+    return { agent: approvedAgent(agent), reason };
   }
 
   async listForReview() {

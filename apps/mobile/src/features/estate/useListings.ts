@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { getPublicListing, listMyListings, searchListings, type ListingPurpose } from './estate.client';
+import type { SearchFilters } from './searchFilters';
 
-export function useListings(purpose: ListingPurpose) {
+export function useListings(purpose: ListingPurpose, filters: SearchFilters) {
   return useQuery({
-    queryKey: ['listings', purpose],
-    queryFn: () => searchListings(purpose),
+    queryKey: ['listings', purpose, filters],
+    queryFn: () => searchListings(purpose, filters),
   });
 }
 

@@ -12,6 +12,8 @@ import { PublicListingDetail } from '../features/properties/components/PublicLis
  */
 vi.mock('../shared/api/listings.api', () => ({
   updateListing: vi.fn(),
+  // The editor shows the listing's video section too.
+  fetchListingVideo: vi.fn().mockResolvedValue(null),
   setListingAvailability: vi.fn(),
   // The editor and the review queue also load a listing's documents now.
   fetchMyListingDocuments: vi.fn().mockResolvedValue([]),
@@ -91,6 +93,29 @@ describe('a poster correcting their own listing', () => {
 
     await waitFor(() => expect(updateListing).toHaveBeenCalledWith('uuid-1', { title: 'Renamed' }));
     expect(onChanged).toHaveBeenCalledWith(expect.objectContaining({ title: 'Renamed' }));
+  });
+
+  it('adds furnishing items to a furnished home', async () => {
+    const user = userEvent.setup();
+    const { updateListing } = await import('../shared/api/listings.api');
+    vi.mocked(updateListing).mockResolvedValue(LISTING);
+
+    renderEditor({ ...LISTING, furnishing: 'semi_furnished', furnishingItems: { geyser: 1 } });
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+    await user.click(screen.getByRole('button', { name: 'One more fan' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(updateListing).toHaveBeenCalledWith('uuid-1', { furnishingItems: { geyser: 1, fan: 1 } }),
+    );
+  });
+
+  it('offers no furnishing items for an unfurnished home', async () => {
+    const user = userEvent.setup();
+    renderEditor({ ...LISTING, furnishing: 'unfurnished' });
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+
+    expect(screen.queryByRole('group', { name: /What comes with it/ })).not.toBeInTheDocument();
   });
 
   it('sends the price as integer paise, not rupees', async () => {

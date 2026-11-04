@@ -5,7 +5,7 @@ import { useSession } from '../stores/session.store';
 import { SignInDialog } from './SignInDialog';
 
 interface RevealContactCardProps {
-  subjectType: 'listing' | 'provider';
+  subjectType: 'listing' | 'provider' | 'project';
   subjectCode: string;
   /** Where to come back to after signing in. */
   redirectTo: string;

@@ -204,6 +204,47 @@ export class AgentApplicationsRepository {
     return row?.storageKey ?? null;
   }
 
+  /** Approved agents, newest approval first, with the Buy N Build designation. */
+  async listApproved(limit = 200, id?: string) {
+    return this.database
+      .select({
+        id: agentApplications.id,
+        referenceNumber: agentApplications.referenceNumber,
+        displayName: sql<
+          string | null
+        >`${agentApplications.wizardData} -> 'professional' ->> 'publicDisplayName'`,
+        applicantName: users.fullName,
+        primaryCity: agentApplications.primaryCity,
+        reviewedAt: agentApplications.reviewedAt,
+        bnbVerifiedAt: agentApplications.bnbVerifiedAt,
+        bnbVerifiedReason: agentApplications.bnbVerifiedReason,
+      })
+      .from(agentApplications)
+      .innerJoin(users, eq(agentApplications.userId, users.id))
+      .where(
+        and(eq(agentApplications.status, 'approved'), id === undefined ? undefined : eq(agentApplications.id, id)),
+      )
+      .orderBy(sql`${agentApplications.reviewedAt} desc nulls last`)
+      .limit(limit);
+  }
+
+  /**
+   * Grants or clears the designation, on an approved application only. False
+   * when there is no such approved application, so nothing changed.
+   */
+  async setDesignation(input: { id: string; grant: boolean; reason: string; adminUserId: string }) {
+    const updated = await this.database
+      .update(agentApplications)
+      .set(
+        input.grant
+          ? { bnbVerifiedAt: new Date(), bnbVerifiedBy: input.adminUserId, bnbVerifiedReason: input.reason }
+          : { bnbVerifiedAt: null, bnbVerifiedBy: null, bnbVerifiedReason: null },
+      )
+      .where(and(eq(agentApplications.id, input.id), eq(agentApplications.status, 'approved')))
+      .returning({ id: agentApplications.id });
+    return updated.length > 0;
+  }
+
   /** Waiting on a decision. PAN goes out as its last four only. */
   async listForReview(limit = 100) {
     return this.database

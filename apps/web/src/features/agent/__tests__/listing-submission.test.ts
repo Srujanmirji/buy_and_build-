@@ -62,6 +62,15 @@ describe('a new draft starts with nothing said', () => {
 });
 
 describe('what the agent filled in is sent', () => {
+  test('furnishing items go only with a furnished home', () => {
+    const furnished = draft('rent');
+    furnished.specifications = { ...furnished.specifications, furnishing: 'fully_furnished', furnishingItems: { ac: 2 } };
+    expect(sent(furnished).furnishingItems).toEqual({ ac: 2 });
+
+    furnished.specifications = { ...furnished.specifications, furnishing: 'unfurnished' };
+    expect(sent(furnished).furnishingItems).toBeUndefined();
+  });
+
   test('a sale sends its details and possession', () => {
     const listing = draft('sale');
     const body = sent({

@@ -17,8 +17,16 @@ import {
 import { EstateRepository } from './modules/estate/listings/listings.repository.js';
 import { createEstateRouter } from './modules/estate/listings/listings.routes.js';
 import { createListingPhotosRouter } from './modules/estate/photos/listing-photos.routes.js';
+import { createSavedSearchesRouter } from './modules/estate/saved-searches/saved-searches.routes.js';
+import { SavedSearchesRepository } from './modules/estate/saved-searches/saved-searches.repository.js';
+import { SavedSearchesService } from './modules/estate/saved-searches/saved-searches.service.js';
+import { createListingVideoRouter } from './modules/estate/photos/listing-video.routes.js';
+import { ListingVideoService } from './modules/estate/photos/listing-video.service.js';
 import { ListingReportsRepository } from './modules/estate/reports/listing-reports.repository.js';
 import { createPlacesRouter } from './modules/estate/places/places.routes.js';
+import { ProjectsRepository } from './modules/estate/projects/projects.repository.js';
+import { createProjectsRouter } from './modules/estate/projects/projects.routes.js';
+import { ProjectsService } from './modules/estate/projects/projects.service.js';
 import { PlacesRepository } from './modules/estate/places/places.repository.js';
 import { PlacesService } from './modules/estate/places/places.service.js';
 import { createListingDocumentsRouter } from './modules/estate/documents/listing-documents.routes.js';
@@ -174,9 +182,18 @@ const estateService = new EstateService(
   notificationsService,
   referralService,
 );
+/** Decided 2026-11-04: only approved builder or developer representatives post projects. */
+const BUILDER_AGENT_TYPES = new Set(['builder_representative', 'developer_representative']);
+const builderApplications = new AgentApplicationsRepository(database);
+const projectsService = new ProjectsService(new ProjectsRepository(database), storage, async (userId) => {
+  const application = await builderApplications.findForUser(userId);
+  return application?.status === 'approved' && BUILDER_AGENT_TYPES.has(application.agentType);
+}, notificationsService);
+
 // Optional: without REDIS_URL (local dev, tests) public reads go straight to Postgres.
 const redisUrl = process.env.REDIS_URL?.trim();
 const PUBLIC_READ_TTL_SECONDS = 60;
+const listingVideos = new ListingVideoService(estateRepository, storage);
 const estateRouter = createEstateRouter(
   estateService,
   identityService,
@@ -184,10 +201,17 @@ const estateRouter = createEstateRouter(
 );
 // City and locality pages. First, so `/places/...` is never read as a listing id.
 estateRouter.use(createPlacesRouter(new PlacesService(new PlacesRepository(database))));
+const savedSearches = new SavedSearchesService(
+  new SavedSearchesRepository(database),
+  (filters) => estateRepository.searchPublished(filters),
+  notificationsService,
+);
+estateRouter.use(createSavedSearchesRouter(savedSearches, identityService));
 // Same /v1/listings prefix: photos are part of a listing, not a module of their own.
 estateRouter.use(
   createListingPhotosRouter(new ListingPhotosService(estateRepository, storage), identityService),
 );
+estateRouter.use(createListingVideoRouter(listingVideos, identityService));
 estateRouter.use(
   createListingDocumentsRouter(
     new ListingDocumentsService(
@@ -256,7 +280,7 @@ createApp(
   createRevealsRouter(
     new RevealsService(
       new RevealsRepository(database),
-      { listing: estateService, provider: tradesService },
+      { listing: estateService, provider: tradesService, project: projectsService },
       notificationsService,
     ),
     identityService,
@@ -276,9 +300,27 @@ createApp(
     identityService,
     auditRepository,
   ),
+  createProjectsRouter(projectsService, identityService),
 ).listen(
   port,
   () => {
     logger.info({ port }, 'API listening');
   },
 );
+
+/**
+ * Saved-search alerts, hourly. Production only: a local API shares the
+ * production database, and must never message real buyers from a laptop.
+ * Several API instances may run it at once; each search is claimed in the
+ * database before its alert goes out, so nobody is told twice.
+ */
+if (process.env.NODE_ENV === 'production') {
+  const HOUR_MS = 60 * 60 * 1000;
+  const runAlerts = () =>
+    savedSearches
+      .runAlerts()
+      .then((result) => logger.info(result, 'saved-search alerts run'))
+      .catch((error: unknown) => logger.error({ err: error }, 'saved-search alerts failed'));
+  setTimeout(runAlerts, 2 * 60 * 1000).unref();
+  setInterval(runAlerts, HOUR_MS).unref();
+}

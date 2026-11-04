@@ -13,11 +13,13 @@ const SEARCH = {
     icon: 'home',
     placeholder: 'Search flats, villas, plots…',
     tags: [
-      { label: '2 BHK Flats', to: '/properties?bedrooms=2' },
-      { label: '3 BHK Flats', to: '/properties?bedrooms=3' },
-      { label: 'Villas', to: '/properties?q=villa' },
-      { label: 'Residential Plots', to: '/properties?tab=plots' },
-      { label: 'Commercial Spaces', to: '/properties?tab=commercial' },
+      // The search page's own keys (property-filters.ts): `bhk`, `type`, `tab`.
+      // `bedrooms` was ignored, so both BHK chips used to show every home.
+      { label: '2 BHK Flats', to: '/properties/search?type=apartment&bhk=2' },
+      { label: '3 BHK Flats', to: '/properties/search?type=apartment&bhk=3' },
+      { label: 'Villas', to: '/properties/search?type=villa' },
+      { label: 'Residential Plots', to: '/properties/search?tab=plots' },
+      { label: 'Commercial Spaces', to: '/properties/search?tab=commercial' },
     ],
   },
   materials: {

@@ -8,6 +8,7 @@ import {
   fetchAuditLog,
   fetchDeliveryAreas,
   fetchAgentApplications,
+  fetchApprovedAgents,
   fetchSellerApplications,
   setDeliveryArea,
 } from '../features/admin/admin.api';
@@ -100,6 +101,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     vi.mocked(fetchAuditLog).mockResolvedValue([]);
     vi.mocked(fetchSellerApplications).mockResolvedValue([]);
     vi.mocked(fetchAgentApplications).mockResolvedValue([]);
+    vi.mocked(fetchApprovedAgents).mockResolvedValue([]);
     // The review queue loads each listing's documents.
     const listingsApi = await import('../shared/api/listings.api');
     vi.mocked(listingsApi.fetchListingDocumentsForReview).mockResolvedValue([]);

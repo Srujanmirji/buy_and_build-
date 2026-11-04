@@ -7,6 +7,7 @@ import {
   zAdminLedger,
   zAdminUser,
   zAgentApplicationReview,
+  zApprovedAgent,
   zSellerApplicationReview,
   zSupportTicket,
   zAdminPremium,
@@ -37,6 +38,7 @@ import type {
   AdminLedger,
   AdminUser,
   AgentApplicationReview,
+  ApprovedAgent,
   SellerApplicationReview,
   SupportTicket,
   AdminOverview,
@@ -228,6 +230,30 @@ export async function fetchAgentApplications(): Promise<AgentApplicationReview[]
   if (!response.ok) throw await problemFrom(response, 'Could not load agent applications.');
 
   const parsed = zAgentApplicationReview.array().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export async function fetchApprovedAgents(): Promise<ApprovedAgent[]> {
+  const response = await fetch('/v1/agent-applications/admin/approved', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load approved agents.');
+
+  const parsed = zApprovedAgent.array().safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** Grants or revokes the Buy N Build Verified Agent designation, with a reason. */
+export async function setAgentDesignation(id: string, grant: boolean, reason: string): Promise<ApprovedAgent> {
+  const response = await fetch(`/v1/agent-applications/admin/${encodeURIComponent(id)}/designation`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ grant, reason }),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not change the designation.');
+
+  const parsed = zApprovedAgent.safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
 }

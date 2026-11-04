@@ -13,14 +13,14 @@ function buildService(
     existing?: boolean;
     subject?: typeof LISTING | null;
     phone?: string | null;
-    owned?: { listing: string[]; provider: string[] };
+    owned?: { listing: string[]; provider: string[]; project?: string[] };
   } = {},
 ) {
   let used = options.used ?? 0;
   const spent: unknown[] = [];
   const asked: { phoneOf?: string; receivedWith?: unknown } = {};
 
-  const directory = (type: 'listing' | 'provider') => ({
+  const directory = (type: 'listing' | 'provider' | 'project') => ({
     async findContactSubject() {
       return options.subject === undefined ? LISTING : options.subject;
     },
@@ -55,7 +55,7 @@ function buildService(
     },
   };
 
-  const subjects = { listing: directory('listing'), provider: directory('provider') };
+  const subjects = { listing: directory('listing'), provider: directory('provider'), project: directory('project') };
 
   return {
     service: new RevealsService(repository as never, subjects),
@@ -93,7 +93,7 @@ test('an owner who posts nothing has no leads', async () => {
   const { service, asked } = buildService();
 
   assert.deepEqual(await service.received('owner-1'), []);
-  assert.deepEqual(asked.receivedWith, { listing: [], provider: [] });
+  assert.deepEqual(asked.receivedWith, { listing: [], provider: [], project: [] });
 });
 
 test('leads are matched on what the owner posts in both directories', async () => {
@@ -103,7 +103,7 @@ test('leads are matched on what the owner posts in both directories', async () =
 
   await service.received('owner-1');
 
-  assert.deepEqual(asked.receivedWith, { listing: ['PROP-1'], provider: ['SRV-1', 'SRV-2'] });
+  assert.deepEqual(asked.receivedWith, { listing: ['PROP-1'], provider: ['SRV-1', 'SRV-2'], project: [] });
 });
 
 test('re-opening something already revealed costs nothing', async () => {

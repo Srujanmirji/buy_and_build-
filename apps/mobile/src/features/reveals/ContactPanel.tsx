@@ -4,6 +4,7 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'r
 import { useSession } from '@/lib/sessionContext';
 import { allowanceResetsOn, contactState, formatPhone, type SubjectType } from './contactState';
 import { useContactReveals, useRevealContact } from './useReveals';
+import { colors, fonts, radius } from '@/lib/theme';
 
 interface ContactPanelProps {
   subjectType: SubjectType;
@@ -158,37 +159,37 @@ export function ContactPanel({ subjectType, subjectCode, who }: ContactPanelProp
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#fff',
-    borderColor: '#e2e8f0',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.card,
     padding: 14,
     gap: 10,
     marginTop: 14,
   },
-  cardTitle: { fontSize: 11, fontWeight: '800', color: '#64748b', textTransform: 'uppercase' },
-  body: { fontSize: 13, color: '#334155', lineHeight: 19 },
-  name: { fontSize: 15, fontWeight: '700', color: '#0f172a' },
-  phone: { fontSize: 24, fontWeight: '800', color: '#0f172a', letterSpacing: 0.5 },
-  muted: { fontSize: 12, color: '#64748b' },
-  errorText: { color: '#9f1239', fontWeight: '700', fontSize: 13 },
+  cardTitle: { fontSize: 16, fontFamily: fonts.headingBold, color: colors.ink },
+  body: { fontSize: 13, fontFamily: fonts.regular, color: colors.body, lineHeight: 19 },
+  name: { fontSize: 15, fontFamily: fonts.bold, color: colors.ink },
+  phone: { fontSize: 24, fontFamily: fonts.heading, color: colors.ink, letterSpacing: 0.5 },
+  muted: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted },
+  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
   button: {
-    backgroundColor: '#0f172a',
-    borderRadius: 12,
+    backgroundColor: colors.action,
+    borderRadius: radius.control,
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 16,
   },
-  buttonDisabled: { backgroundColor: '#94a3b8' },
-  buttonText: { color: '#fff', fontWeight: '800', fontSize: 14 },
+  buttonDisabled: { backgroundColor: colors.placeholder },
+  buttonText: { color: colors.white, fontFamily: fonts.bold, fontSize: 14 },
   buttonQuiet: {
-    borderColor: '#cbd5e1',
+    borderColor: colors.control,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.control,
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonQuietText: { color: '#0f172a', fontWeight: '700', fontSize: 13 },
+  buttonQuietText: { color: colors.ink, fontFamily: fonts.bold, fontSize: 13 },
 });

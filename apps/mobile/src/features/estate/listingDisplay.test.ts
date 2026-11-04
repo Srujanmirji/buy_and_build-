@@ -2,12 +2,20 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PublicListing } from '@buybuild/contracts/types';
 import {
+  FURNISHING_ITEM_MAX,
+  furnishedItems,
+  furnishingLabel,
   isListingPublic,
   listingFacts,
   listingPlace,
   listingPrice,
+  listingSpecs,
   listingStatusLabel,
+  mapsUrl,
+  priceParts,
   propertyTypeLabel,
+  sellerBadge,
+  withItemCount,
 } from './listingDisplay.ts';
 
 const listing = (over: Partial<PublicListing> = {}): PublicListing => ({
@@ -91,4 +99,84 @@ test('only a published listing has a public page to open', () => {
   for (const status of ['draft', 'pending_review', 'rejected', 'paused']) {
     assert.equal(isListingPublic(status), false, status);
   }
+});
+
+test('the seller badge says only what was checked', () => {
+  assert.deepEqual(sellerBadge(listing({ listedBy: 'owner' })), { label: 'Posted by Owner', kind: 'owner', isVerified: false });
+  assert.deepEqual(
+    sellerBadge(listing({ listedBy: 'owner', postedByVerifiedOwner: true })),
+    { label: 'Verified Owner · ID checked', kind: 'owner_verified', isVerified: true },
+  );
+  assert.deepEqual(
+    sellerBadge(listing({ listedBy: 'agent', postedByApprovedAgent: true, postedByBnbVerifiedAgent: true })),
+    { label: 'Buy N Build Verified Agent', kind: 'bnb_verified_agent', isVerified: true },
+  );
+  assert.deepEqual(sellerBadge(listing({ listedBy: 'builder', postedByApprovedAgent: true })), {
+    label: 'Posted by Builder · Verified',
+    kind: 'agent_verified',
+    isVerified: true,
+  });
+  assert.deepEqual(sellerBadge(listing({ listedBy: 'agent' })), { label: 'Posted by Agent', kind: 'agent', isVerified: false });
+  assert.equal(sellerBadge(listing({ listedBy: undefined })), null);
+});
+
+test('furnishing lists only what comes with it, counted', () => {
+  const furnished = listing({ furnishing: 'semi_furnished', furnishingItems: { fan: 3, ac: 1, tv: 0 } });
+  assert.equal(furnishingLabel(furnished), 'Semi-furnished');
+  assert.deepEqual(furnishedItems(furnished), ['3 × Fan', 'AC']);
+  assert.deepEqual(furnishedItems(listing()), []);
+});
+
+test('a map link needs both coordinates', () => {
+  assert.equal(
+    mapsUrl(listing({ latitude: 15.432228, longitude: 75.0123 })),
+    'https://www.google.com/maps/search/?api=1&query=15.432228,75.0123',
+  );
+  assert.equal(mapsUrl(listing({ latitude: 15.4 })), null);
+});
+
+test('counting items never mutates, caps at the limit, and drops zeros', () => {
+  const start = { fan: 2 };
+  assert.deepEqual(withItemCount(start, 'ac', 1), { fan: 2, ac: 1 });
+  assert.deepEqual(withItemCount(start, 'fan', 0), {});
+  assert.deepEqual(withItemCount(start, 'fan', 99), { fan: FURNISHING_ITEM_MAX });
+  assert.deepEqual(start, { fan: 2 });
+});
+
+test('the card always has its six facts, a dash where one was not given', () => {
+  const specs = listingSpecs(
+    listing({
+      bedrooms: 2,
+      bathrooms: 2,
+      builtUpAreaSqft: 1000,
+      furnishing: 'fully_furnished',
+      facing: 'north_east',
+      propertyFloor: 2,
+      totalFloors: 4,
+      parking: 'both',
+    }),
+  );
+  assert.deepEqual(
+    specs.map((spec) => [spec.label, spec.value]),
+    [
+      ['Config', '2 BHK + 2 Bath'],
+      ['Area', '1,000 sq.ft'],
+      ['Furnishing', 'Fully furnished'],
+      ['Facing', 'North east facing'],
+      ['Floor', '2nd of 4'],
+      ['Parking', 'Car and two-wheeler'],
+    ],
+  );
+  assert.deepEqual(
+    listingSpecs(listing({ propertyFloor: 0 })).map((spec) => spec.value),
+    [null, null, null, null, 'Ground', null],
+  );
+});
+
+test('rent prices carry their period apart from the amount', () => {
+  assert.deepEqual(priceParts(listing({ purpose: 'rent', monthlyRentPaise: 399_900 })), {
+    amount: '₹3,999',
+    per: '/ month',
+  });
+  assert.deepEqual(priceParts(listing({ salePricePaise: null })), { amount: 'Price on request', per: null });
 });
