@@ -9,7 +9,8 @@ import { colors, fonts, radius } from '@/lib/theme';
  * review": a queue that does not exist is a worse promise than the truth.
  */
 export default function Posted() {
-  const { code } = useLocalSearchParams<{ code?: string }>();
+  const { code, missing } = useLocalSearchParams<{ code?: string; missing?: string }>();
+  const missingCount = Number(missing) || 0;
 
   return (
     <View style={styles.page}>
@@ -17,6 +18,12 @@ export default function Posted() {
 
       <Text style={styles.title}>It is live</Text>
       {code ? <Text style={styles.code}>{code}</Text> : null}
+      {missingCount > 0 ? (
+        <Text style={styles.body}>
+          {missingCount === 1 ? 'One photo' : `${missingCount} photos`} did not upload. Add them from your listing on
+          the website.
+        </Text>
+      ) : null}
 
       <Text style={styles.body}>
         Your listing is on the marketplace now. It is checked afterwards rather than before, and

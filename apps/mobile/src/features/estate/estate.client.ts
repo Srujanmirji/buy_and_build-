@@ -5,7 +5,7 @@ import type {
   PublicListing,
   SubmitListingRequest,
 } from '@buybuild/contracts/types';
-import { apiRequest, parsedWith } from '@/lib/api';
+import { apiRequest, apiUpload, parsedWith } from '@/lib/api';
 import { searchQuery, type SearchFilters } from './searchFilters';
 
 /**
@@ -70,5 +70,20 @@ export function listMyListings(): Promise<Listing[]> {
       return json.map((row) => parsedWith(zListing)(row));
     },
     { fallbackError: 'Could not load your listings.' },
+  );
+}
+
+/**
+ * One photo onto the account's own listing. The server strips location data
+ * and makes the first photo the cover, as it does for the website.
+ */
+export async function uploadListingPhoto(listingId: string, photo: { uri: string; mimeType: string }): Promise<void> {
+  // A local file: or content: URI read into a Blob, which fetch sends as the body.
+  const blob = await (await fetch(photo.uri)).blob();
+  await apiUpload(
+    `/v1/listings/${encodeURIComponent(listingId)}/photos`,
+    blob,
+    photo.mimeType,
+    'A photo did not upload.',
   );
 }

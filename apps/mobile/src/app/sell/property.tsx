@@ -10,7 +10,9 @@ import {
   View,
 } from 'react-native';
 import type { FurnishingItems, SubmitListingRequest } from '@buybuild/contracts/types';
-import { submitListing } from '@/features/estate/estate.client';
+import { submitListing, uploadListingPhoto } from '@/features/estate/estate.client';
+import type { PickedPhoto } from '@/features/estate/listingPhotos';
+import { PhotoPicker } from '@/features/estate/PhotoPicker';
 import { FurnishingItemsPicker } from '@/features/estate/FurnishingItemsPicker';
 import { PROPERTY_TYPES } from '@/features/estate/listingDisplay';
 import { ChoiceGroup } from '@/features/forms/ChoiceGroup';
@@ -75,6 +77,8 @@ export default function PostProperty() {
   const [pincode, setPincode] = useState('');
   const [price, setPrice] = useState('');
   const [referralCode, setReferralCode] = useState('');
+  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
+  const [progress, setProgress] = useState('');
   const [error, setError] = useState('');
   const [isPosting, setIsPosting] = useState(false);
 
@@ -123,11 +127,23 @@ export default function PostProperty() {
         ...(referralCode.trim() === '' ? {} : { referralCode: referralCode.trim().toUpperCase() }),
       });
 
-      router.replace(`/sell/posted?code=${listing.listingCode}`);
+      // The listing exists now; photos go up one at a time, as the API takes them.
+      // A failed photo does not undo the listing: the posted screen says how many are missing.
+      let missing = 0;
+      for (const [index, photo] of photos.entries()) {
+        setProgress(`Uploading photo ${index + 1} of ${photos.length}…`);
+        try {
+          await uploadListingPhoto(listing.id, photo);
+        } catch {
+          missing += 1;
+        }
+      }
+      router.replace(`/sell/posted?code=${listing.listingCode}${missing ? `&missing=${missing}` : ''}`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not post your listing.');
     } finally {
       setIsPosting(false);
+      setProgress('');
     }
   };
 
@@ -187,6 +203,7 @@ export default function PostProperty() {
         editable={!isPosting}
         multiline
       />
+      <PhotoPicker photos={photos} onChange={setPhotos} disabled={isPosting} />
       <Field label="Locality" value={locality} onChange={setLocality} placeholder="Vidyanagar" editable={!isPosting} />
       <Field label="City" value={city} onChange={setCity} placeholder="Hubballi" editable={!isPosting} />
       <Field label="State" value={state} onChange={setState} placeholder="Karnataka" editable={!isPosting} />
@@ -238,6 +255,11 @@ export default function PostProperty() {
           <Text style={styles.buttonText}>Post listing</Text>
         )}
       </Pressable>
+      {progress ? (
+        <Text style={styles.muted} accessibilityLiveRegion="polite">
+          {progress}
+        </Text>
+      ) : null}
 
       <Text style={styles.muted}>
         Your listing goes live straight away and is checked afterwards. If it is taken down you
