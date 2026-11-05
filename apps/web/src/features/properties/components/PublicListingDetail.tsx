@@ -25,6 +25,7 @@ import {
   rentUnit,
 } from '../listing-facts';
 import { PgRoomsTable } from './PgRoomsTable';
+import { AMENITIES } from '../amenities';
 import { placeName } from '../../../shared/lib/place-name';
 import { FURNISHING_ITEMS } from '../../../shared/lib/furnishing-items';
 import { useIsOwnListing } from '../use-is-own-listing';
@@ -50,30 +51,6 @@ interface PublicListingDetailProps {
   /** Live figures for the listing's locality; none means the section is left out. */
   locality?: PlaceSummary | null;
 }
-
-const AMENITY_ICON: Record<string, MarketplaceIconName> = {
-  lift: 'layers',
-  power_backup: 'zap',
-  security: 'shield',
-  cctv: 'eye',
-  gym: 'users',
-  swimming_pool: 'droplet',
-  park: 'sun',
-  children_play_area: 'star',
-  club_house: 'building',
-  intercom: 'phone',
-  gas_pipeline: 'zap',
-  rain_water_harvesting: 'droplet',
-  visitor_parking: 'key',
-  internet: 'wifi',
-};
-
-const AMENITY_LABEL: Record<string, string> = {
-  security: '24×7 security',
-  children_play_area: 'Play area',
-  gas_pipeline: 'Piped gas',
-  rain_water_harvesting: 'Rainwater harvesting',
-};
 
 const FURNISHING_ICON: Record<string, MarketplaceIconName> = {
   light: 'bulb',
@@ -258,8 +235,8 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
               <ul className="property-icon-tiles">
                 {amenities.map((amenity) => (
                   <li key={amenity}>
-                    <MarketplaceIcon name={AMENITY_ICON[amenity] ?? 'check'} className="h-5 w-5" />
-                    {AMENITY_LABEL[amenity] ?? humanise(amenity)}
+                    <MarketplaceIcon name={AMENITIES[amenity]?.icon ?? 'check'} className="h-5 w-5" />
+                    {AMENITIES[amenity]?.label ?? humanise(amenity)}
                   </li>
                 ))}
               </ul>
