@@ -9,6 +9,7 @@ import { PublicListingDetail } from '../components/PublicListingDetail';
 vi.mock('../../../shared/api/google-maps.api', () => ({
   isMapPickerAvailable: () => true,
   loadGoogleMaps: () => new Promise(() => {}),
+  staticMapUrl: () => 'https://maps.googleapis.com/maps/api/staticmap?test',
 }));
 
 /**
@@ -129,7 +130,8 @@ describe('the listing details', () => {
   it('pins the property where its poster pinned it, and links to it in Google Maps', () => {
     renderPage({ ...FLAT, latitude: 15.458912, longitude: 75.007846 });
 
-    expect(screen.getByRole('region', { name: /^Map of where the property is/ })).toBeInTheDocument();
+    // A still preview first; the moving map loads when it is tapped.
+    expect(screen.getByRole('button', { name: /^Show an interactive map of where the property is/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open in Google Maps' })).toHaveAttribute(
       'href',
       'https://www.google.com/maps/search/?api=1&query=15.458912%2C75.007846',

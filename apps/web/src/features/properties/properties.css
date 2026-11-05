@@ -2984,6 +2984,35 @@
   overflow: hidden;
   background: var(--property-sage-pale);
 }
+.property-area-map-preview {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.property-area-map-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.property-area-map-hint {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--property-white);
+  color: var(--property-ink);
+  font-size: var(--property-text-xs);
+  font-weight: 600;
+}
+.property-marketplace .property-area-map-preview:focus-visible {
+  outline-offset: 3px;
+}
 .property-locality-name + p + a {
   gap: 6px;
 }
