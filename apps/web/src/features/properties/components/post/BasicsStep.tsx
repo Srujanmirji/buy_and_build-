@@ -1,24 +1,37 @@
-import { useEffect, useState } from 'react';
-import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
-import { lookupPincode } from '../../../../shared/api/geo.api';
-import { CATEGORIES, type Category, type OwnerListingDraft } from '../../post-property';
-import { ChoiceGroup, TextField } from './PostFields';
+import { CATEGORIES, LOCATED_IN_OPTIONS, SUBTYPE_OPTIONS, type Category, type OwnerListingDraft } from '../../post-property';
+import { ChoiceGroup } from './PostFields';
 
-interface StepProps {
+/** The picture on each kind's card. */
+const TYPE_ICONS = {
+  apartment: 'building',
+  villa: 'home',
+  builder_floor: 'layers',
+  serviced_apartment: 'key',
+  farmhouse: 'sun',
+  other_residential: 'home',
+  commercial_office: 'briefcase',
+  commercial_shop: 'cart',
+  warehouse: 'box',
+  industrial: 'crane',
+  hospitality: 'star',
+  other_commercial: 'building',
+  plot: 'ruler',
+  agricultural: 'sun',
+  pg: 'users',
+} as const;
+
+export interface StepProps {
   draft: OwnerListingDraft;
   errors: Partial<Record<keyof OwnerListingDraft, string>>;
   update: (patch: Partial<OwnerListingDraft>) => void;
 }
 
 /**
- * What it is, where, and for how much — the only questions asked before
- * signing in, and the ones that decide which details come next.
+ * What it is: the only questions asked before signing in, and the ones that
+ * decide which details come next.
  */
 export function BasicsStep({ draft, errors, update }: StepProps) {
-  const lookup = usePincodePlace(draft.pincode, update);
-  const localities = lookup.status === 'idle' ? lookup.localities : [];
   const category = CATEGORIES.find((option) => option.id === draft.category) ?? CATEGORIES[0]!;
-  const price = parseRupeesToPaise(draft.price);
 
   return (
     <>
@@ -29,134 +42,61 @@ export function BasicsStep({ draft, errors, update }: StepProps) {
           { value: 'rent', label: 'Rent it out' },
           { value: 'sale', label: 'Sell it' },
         ]}
+        icons={{ rent: 'key', sale: 'tag' }}
         value={draft.purpose}
-        onChange={(purpose) => update({ purpose })}
+        // A PG is only ever rented, so selling one starts the type again.
+        onChange={(purpose) =>
+          update(purpose === 'sale' && draft.category === 'pg' ? { purpose, category: 'residential', propertyType: '' } : { purpose })
+        }
       />
 
       <ChoiceGroup<Category>
         name="category"
         legend="Property type"
         options={CATEGORIES.map((option) => ({ value: option.id, label: option.label }))}
+        icons={{ residential: 'home', commercial: 'briefcase', plot: 'ruler', pg: 'users' }}
         value={draft.category}
         // A shop is not a kind of flat: changing the group clears the kind.
-        onChange={(next) => update({ category: next, propertyType: '' })}
+        onChange={(next) =>
+          update(next === 'pg' ? { category: next, propertyType: 'pg', purpose: 'rent' } : { category: next, propertyType: '' })
+        }
       />
 
+      {draft.category === 'pg' ? null : (
       <ChoiceGroup
         name="propertyType"
         legend={`What kind of ${category.label.toLowerCase()} property`}
         options={category.types}
+        icons={TYPE_ICONS}
         value={draft.propertyType}
-        onChange={(propertyType) => update({ propertyType })}
+        // A new type takes new follow-up answers: an office is never "in a mall".
+        onChange={(propertyType) => update({ propertyType, propertySubtype: '', locatedIn: '' })}
         error={errors.propertyType}
       />
+      )}
 
-      <div className="property-post-row">
-        <TextField
-          id="post-pincode"
-          label="Pincode"
-          inputMode="numeric"
-          autoComplete="postal-code"
-          maxLength={6}
-          value={draft.pincode}
-          onChange={(text) => update({ pincode: text.replace(/\D/g, '').slice(0, 6) })}
-          hint={
-            lookup.status === 'looking'
-              ? 'Finding your area…'
-              : draft.city
-                ? `${draft.city}, ${draft.state}`
-                : 'We fill in the city and state from it.'
-          }
-          error={lookup.status === 'failed' ? lookup.message : errors.pincode}
+      {SUBTYPE_OPTIONS[draft.propertyType] ? (
+        <ChoiceGroup
+          name="propertySubtype"
+          legend={SUBTYPE_OPTIONS[draft.propertyType]!.legend}
+          options={SUBTYPE_OPTIONS[draft.propertyType]!.options}
+          value={draft.propertySubtype}
+          onChange={(propertySubtype) => update({ propertySubtype })}
+          optional
         />
-        <TextField
-          id="post-locality"
-          label="Locality"
-          autoComplete="address-level3"
-          maxLength={160}
-          placeholder="e.g. Vidyanagar"
-          // The browser's own suggestion list: filters as they type, works
-          // with the keyboard and on phones, and never stops them typing a
-          // name India Post does not use.
-          list={localities.length > 0 ? LOCALITY_OPTIONS_ID : undefined}
-          value={draft.locality}
-          onChange={(locality) => update({ locality })}
-          hint={
-            localities.length > 0
-              ? `Areas in ${draft.pincode} appear as you type. Shown on the listing; your exact address never is.`
-              : 'Shown on the listing. Your exact address is never shown.'
-          }
-          error={errors.locality}
-        />
-        {localities.length > 0 && (
-          <datalist id={LOCALITY_OPTIONS_ID}>
-            {localities.map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
-        )}
-      </div>
+      ) : null}
 
-      <TextField
-        id="post-price"
-        label={draft.purpose === 'rent' ? 'Monthly rent' : 'Asking price'}
-        prefix="₹"
-        inputMode="numeric"
-        placeholder={draft.purpose === 'rent' ? '15,000' : '45,00,000'}
-        value={draft.price}
-        onChange={(text) => update({ price: text.replace(/[^\d,.]/g, '') })}
-        hint={price !== null ? `${formatINR(price)}${draft.purpose === 'rent' ? ' a month' : ''}` : undefined}
-        error={errors.price}
-      />
+      {draft.propertyType === 'commercial_shop' ? (
+        <ChoiceGroup
+          name="locatedIn"
+          legend="Your shop is located inside"
+          options={LOCATED_IN_OPTIONS}
+          value={draft.locatedIn}
+          onChange={(locatedIn) => update({ locatedIn })}
+          optional
+        />
+      ) : null}
+
     </>
   );
-}
-
-const LOCALITY_OPTIONS_ID = 'post-locality-options';
-const NO_LOCALITIES: readonly string[] = [];
-
-type Lookup =
-  | { status: 'idle'; localities: readonly string[] }
-  | { status: 'looking' }
-  | { status: 'failed'; message: string };
-
-/**
- * City and state from India Post's pincode list, so nobody types "Bangalore"
- * where the listings say "Bengaluru Urban" and becomes unfindable — and the
- * areas that pincode covers, to suggest as the locality.
- */
-function usePincodePlace(pincode: string, update: StepProps['update']): Lookup {
-  const [lookup, setLookup] = useState<Lookup>({ status: 'idle', localities: NO_LOCALITIES });
-
-  useEffect(() => {
-    if (!/^[1-9]\d{5}$/.test(pincode)) {
-      setLookup({ status: 'idle', localities: NO_LOCALITIES });
-      return;
-    }
-
-    let isCurrent = true;
-    setLookup({ status: 'looking' });
-    lookupPincode(pincode)
-      .then((place) => {
-        if (!isCurrent) return;
-        update({ city: place.district, state: place.state });
-        setLookup({ status: 'idle', localities: place.localities });
-      })
-      .catch((cause: unknown) => {
-        if (!isCurrent) return;
-        update({ city: '', state: '' });
-        // The server's own words: "We do not recognise that pincode", or that
-        // it could not be reached at all.
-        setLookup({
-          status: 'failed',
-          message: cause instanceof Error ? cause.message : 'Could not check that pincode.',
-        });
-      });
-
-    return () => {
-      isCurrent = false;
-    };
-  }, [pincode, update]);
-
-  return lookup;
 }

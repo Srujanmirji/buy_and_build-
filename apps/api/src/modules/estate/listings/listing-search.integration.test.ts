@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { PGlite } from '@electric-sql/pglite';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import type { SubmitListingRequest } from '@buybuild/contracts/types';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
@@ -29,7 +30,7 @@ const BASE: SubmitListingRequest = {
 };
 
 async function setup() {
-  const pg = new PGlite();
+  const pg = new PGlite({ extensions: { pg_trgm } });
   const db = drizzle(pg);
   await migrate(db, { migrationsFolder });
   const { rows } = await pg.query<{ id: string }>(

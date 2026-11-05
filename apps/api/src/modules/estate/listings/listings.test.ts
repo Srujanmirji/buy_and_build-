@@ -268,3 +268,36 @@ test('a budget filter matches rent and sale in whichever column the listing uses
   assert.equal(seen[0]?.minPricePaise, 5_000_000);
   assert.equal(seen[0]?.maxPricePaise, 100_000_000);
 });
+
+test('a location is refused unless both halves of the point are sent', async () => {
+  let created = false;
+  const repository = {
+    async create(input: Record<string, unknown>) {
+      created = true;
+      return { ...PENDING, ...input, status: 'published' as const };
+    },
+  } as unknown as EstateRepository;
+  const base = {
+    title: 'A listing',
+    purpose: 'rent' as const,
+    propertyType: 'villa' as const,
+    localityPublic: 'Gandhinagar',
+    city: 'Dharwad',
+    state: 'Karnataka',
+    relationship: 'owner' as const,
+    monthlyRentPaise: 500_000,
+  };
+
+  await assert.rejects(
+    () => new EstateService(repository).submit({ ...base, latitude: 15.45 }, 'user-1'),
+    /latitude and longitude together/,
+  );
+  assert.equal(created, false);
+
+  const listing = await new EstateService(repository).submit(
+    { ...base, latitude: 15.451234, longitude: 75.012345 },
+    'user-1',
+  );
+  // The poster gets their own exact point back.
+  assert.equal(listing.latitude, 15.451234);
+});

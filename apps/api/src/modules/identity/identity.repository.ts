@@ -1,7 +1,7 @@
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { otpAttempts, sessions, users } from './identity.schema.js';
+import { identityVerifications, otpAttempts, sessions, users } from './identity.schema.js';
 
 export interface IdentityUser {
   buyerRole: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker' | null;
@@ -222,6 +222,16 @@ export class IdentityRepository {
   /** Clears the counter once a number has actually signed in. */
   async clearOtpAttempts(phone: string) {
     await this.database.delete(otpAttempts).where(eq(otpAttempts.phone, phone));
+  }
+
+  /** The user's DigiLocker check, if one passed. Only the date leaves here. */
+  async findVerification(userId: string) {
+    const [row] = await this.database
+      .select({ verifiedAt: identityVerifications.verifiedAt })
+      .from(identityVerifications)
+      .where(eq(identityVerifications.userId, userId))
+      .limit(1);
+    return row ?? null;
   }
 
   async findProfile(userId: string) {

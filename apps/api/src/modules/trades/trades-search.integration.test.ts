@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { PGlite } from '@electric-sql/pglite';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 
@@ -17,7 +18,7 @@ import { TradesService } from './trades.service.js';
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../db/migrations');
 
 async function setup(count: number) {
-  const pg = new PGlite();
+  const pg = new PGlite({ extensions: { pg_trgm } });
   await migrate(drizzle(pg), { migrationsFolder });
 
   // One owner each: the directory allows one business per person per trade.
@@ -89,7 +90,7 @@ test('service rates filter against the lowest active offering before pagination'
 });
 
 test('an area narrows the directory to providers in or listed for it', async () => {
-  const pg = new PGlite();
+  const pg = new PGlite({ extensions: { pg_trgm } });
   await migrate(drizzle(pg), { migrationsFolder });
   await pg.query(
     `insert into geo.pincodes (pincode, district, state, localities)

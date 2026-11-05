@@ -14,10 +14,17 @@ export interface ListingFilters {
   parking?: string;
   possession?: string;
   verified?: string;
+  /** Seller badges, comma-separated: owner_unverified, agent_verified. */
+  postedBy?: string;
   tenant?: string;
   pets?: string;
   nonVeg?: string;
+  pgFor?: string;
+  food?: string;
+  sharing?: string;
   limit?: number;
+  /** Rows to skip: page 2 of 24 is offset 24. */
+  offset?: number;
   maxPricePaise?: number;
   minPricePaise?: number;
   propertyType?: string;

@@ -4,15 +4,17 @@ import {
   zSubmitListingRequest,
   zUpdateListingRequest,
 } from '@buybuild/contracts/schemas';
-import { Router } from 'express';
+import { type RequestHandler, Router } from 'express';
 
 import { BadRequestError } from '../../../platform/http/app-error.js';
 import type { IdentityService } from '../../identity/identity.service.js';
 import { readSessionToken } from '../../identity/session-cookie.js';
+import { parseSearchQuery } from './search-query.js';
 import type { EstateService } from './listings.service.js';
 
 type Estate = Pick<
   EstateService,
+  | 'deleteOwned'
   | 'findPublic'
   | 'listMine'
   | 'moderate'
@@ -28,72 +30,44 @@ type Estate = Pick<
 >;
 type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'>;
 
-/** YYYY-MM-DD that is a real day — 2026-02-30 is not a date to filter by. */
-function isCalendarDate(value: string | undefined): value is string {
-  if (value === undefined || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const parsed = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value);
-}
+/**
+ * Browse responses are identical for every viewer — no session is read and no
+ * phone is ever in them — so browsers and any CDN may reuse them briefly.
+ */
+const PUBLIC_CACHE = 'public, max-age=30, s-maxage=60';
 
-export function createEstateRouter(estate: Estate, identity: Identity): Router {
+const passThrough: RequestHandler = (_request, _response, next) => next();
+
+const publicCacheHeader: RequestHandler = (_request, response, next) => {
+  response.set('Cache-Control', PUBLIC_CACHE);
+  next();
+};
+
+/**
+ * `cache` is the shared Redis response cache for the public reads below; it
+ * is only safe on them for the same reason as PUBLIC_CACHE.
+ */
+export function createEstateRouter(
+  estate: Estate,
+  identity: Identity,
+  cache: RequestHandler = passThrough,
+): Router {
   const router = Router();
+
+  // The viewer-independent reads, and only those: anything that reads the
+  // session must never be cached by URL.
+  router.get(
+    ['/search', '/public/:listingCode', '/public/:listingCode/similar'],
+    publicCacheHeader,
+    cache,
+  );
 
   /**
    * Public browse. Declared before '/' so the authenticated my-listings route
    * below never shadows it.
    */
   router.get('/search', async (request, response) => {
-    const query = request.query as Record<string, string | undefined>;
-    /** A budget bound only counts if it is a whole, non-negative number. */
-    const asPaise = (value: string | undefined) => {
-      const paise = Number(value);
-      return value !== undefined && Number.isInteger(paise) && paise >= 0 ? paise : undefined;
-    };
-
-    const asEnum = <T extends string>(value: string | undefined, allowed: readonly T[]) =>
-      value !== undefined && (allowed as readonly string[]).includes(value)
-        ? (value as T)
-        : undefined;
-
-    /**
-     * "2,3" → ['2', '3']. Unknown values are dropped rather than refused: a
-     * shared link with a stale filter should still show results.
-     */
-    const asList = <T extends string>(value: string | undefined, allowed: readonly T[]) => {
-      const picked = (value ?? '')
-        .split(',')
-        .map((part) => part.trim())
-        .filter((part): part is T => (allowed as readonly string[]).includes(part));
-      return picked.length ? [...new Set(picked)] : undefined;
-    };
-
-    response.status(200).json(
-      await estate.search({
-        city: query.city?.trim() || undefined,
-        q: query.q?.trim() || undefined,
-        purpose: asEnum(query.purpose, ['sale', 'rent'] as const),
-        propertyType: asList(query.propertyType, [
-          'apartment', 'villa', 'plot', 'commercial_office',
-          'commercial_shop', 'warehouse', 'industrial', 'agricultural',
-        ] as const),
-        sort: asEnum(query.sort, ['recent', 'price_low_high', 'price_high_low'] as const),
-        minPricePaise: asPaise(query.minPricePaise),
-        maxPricePaise: asPaise(query.maxPricePaise),
-        bedrooms: asList(query.bedrooms, ['0', '1', '2', '3', '4'] as const)?.map(Number),
-        furnishing: asList(query.furnishing, [
-          'unfurnished', 'semi_furnished', 'fully_furnished',
-        ] as const),
-        possession: asEnum(query.possession, ['ready', 'under_construction'] as const),
-        parking: asEnum(query.parking, ['two_wheeler', 'four_wheeler'] as const),
-        listedBy: asEnum(query.listedBy, ['owner'] as const),
-        verified: query.verified === 'true' ? true : undefined,
-        tenant: asEnum(query.tenant, ['family', 'bachelor_men', 'bachelor_women', 'company'] as const),
-        pets: query.pets === 'true' ? true : undefined,
-        nonVeg: query.nonVeg === 'true' ? true : undefined,
-        availableBy: isCalendarDate(query.availableBy) ? query.availableBy : undefined,
-        limit: Number.isFinite(Number(query.limit)) ? Number(query.limit) : undefined,
-      }),
-    );
+    response.status(200).json(await estate.search(parseSearchQuery(request.query as Record<string, string | undefined>)));
   });
 
   router.get('/public/:listingCode', async (request, response) => {
@@ -155,6 +129,13 @@ export function createEstateRouter(estate: Estate, identity: Identity): Router {
     }
 
     response.status(200).json(await estate.update(request.params.listingId, user.id, parsed.data));
+  });
+
+  /** The poster deletes their own listing for good. Someone else's is "not found". */
+  router.delete('/:listingId', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    await estate.deleteOwned(request.params.listingId, user.id);
+    response.status(204).end();
   });
 
   router.patch('/:listingId/availability', async (request, response) => {

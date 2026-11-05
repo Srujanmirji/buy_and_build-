@@ -5,7 +5,7 @@ import { useSession } from '../stores/session.store';
 import { SignInDialog } from './SignInDialog';
 
 interface RevealContactCardProps {
-  subjectType: 'listing' | 'provider';
+  subjectType: 'listing' | 'provider' | 'project';
   subjectCode: string;
   /** Where to come back to after signing in. */
   redirectTo: string;
@@ -14,6 +14,8 @@ interface RevealContactCardProps {
   signInPrompt?: string;
   /** Who gets the buyer's details in return: "owner", "agent", "business". */
   sharesWith?: string;
+  /** `inline` drops the frame and uses the page's own call-to-action style, for a card that already has one. */
+  variant?: 'card' | 'inline';
 }
 
 /**
@@ -31,7 +33,9 @@ export function RevealContactCard({
   heading,
   signInPrompt = 'Sign in to see the contact number',
   sharesWith = 'owner',
+  variant = 'card',
 }: RevealContactCardProps) {
+  const isInline = variant === 'inline';
   const session = useSession();
   const [phone, setPhone] = useState('');
   const [remaining, setRemaining] = useState<number | null>(null);
@@ -54,8 +58,8 @@ export function RevealContactCard({
   };
 
   return (
-    <div className="rounded-2xl border border-outline-variant p-5 mt-6" id="contact">
-      <h2 className="font-heading font-black text-base text-on-surface">{heading}</h2>
+    <div className={isInline ? '' : 'rounded-2xl border border-outline-variant p-5 mt-6'} id="contact">
+      <h2 className={isInline ? 'sr-only' : 'font-heading font-black text-base text-on-surface'}>{heading}</h2>
 
       {phone === '' && (
         <p className="text-sm text-on-surface-variant mt-1 leading-relaxed">
@@ -93,7 +97,11 @@ export function RevealContactCard({
           type="button"
           onClick={() => void handleReveal()}
           disabled={isRevealing}
-          className="mt-3 px-5 py-2.5 bg-brand-ink hover:bg-slate-950 disabled:opacity-60 text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none"
+          className={
+            isInline
+              ? 'property-cta mt-3 w-full'
+              : 'mt-3 px-5 py-2.5 bg-brand-ink hover:bg-slate-950 disabled:opacity-60 text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none'
+          }
         >
           {isRevealing ? 'Revealing…' : 'Reveal contact number'}
         </button>
@@ -106,7 +114,11 @@ export function RevealContactCard({
             event.preventDefault();
             setIsSigningIn(true);
           }}
-          className="inline-flex min-h-[44px] items-center mt-3 px-5 py-2.5 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container focus-visible:ring-offset-2"
+          className={
+            isInline
+              ? 'property-cta mt-3 w-full'
+              : 'inline-flex min-h-[44px] items-center mt-3 px-5 py-2.5 bg-brand-ink hover:bg-slate-950 text-white text-xs font-extrabold rounded-xl transition-colors no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container focus-visible:ring-offset-2'
+          }
         >
           {signInPrompt}
         </Link>

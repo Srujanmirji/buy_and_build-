@@ -28,6 +28,8 @@ export const NOTIFICATION_KINDS = [
   'listing_paused',
   'listing_restored',
   'contact_revealed',
+  'saved_search_match',
+  'project_reviewed',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

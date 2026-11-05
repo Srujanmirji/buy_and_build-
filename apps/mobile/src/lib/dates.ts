@@ -17,3 +17,11 @@ export function formatShortDate(iso: string | null | undefined): string | null {
   if (Number.isNaN(date.getTime())) return null;
   return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 }
+
+/** "Member since Oct 2026", by hand like the rest; null for no date or a broken one. */
+export function formatMemberSince(iso: string | null | undefined): string | null {
+  if (iso == null) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return `Member since ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+}

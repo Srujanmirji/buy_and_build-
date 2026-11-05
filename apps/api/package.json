@@ -23,9 +23,12 @@
     "typescript": "^5.9.3"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1161.0",
     "@buybuild/contracts": "workspace:*",
     "drizzle-orm": "^0.45.2",
     "express": "5.2.1",
+    "express-rate-limit": "^8.7.2",
+    "ioredis": "^5.11.1",
     "pg": "^8.13.1",
     "pino": "10.3.1"
   }

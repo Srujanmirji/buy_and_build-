@@ -20,11 +20,18 @@ const ABORT_AFTER_MS = 10_000;
 function contentSecurityPolicy(nonce: string): string {
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}'`,
+    // The MSG91 sign-in widget: its script, then its API and the backup host it
+    // falls back to. Its tracking script (pass.hostnsoft.com) stays blocked; the
+    // widget works without it. If captcha is ever switched on for the widget in
+    // MSG91, hCaptcha or reCAPTCHA must be added here too. Google Maps serves
+    // the map picker's and the listing area map's script and data; its tiles
+    // are images, already allowed.
+    `script-src 'self' 'nonce-${nonce}' https://verify.msg91.com https://maps.googleapis.com`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: https:",
-    "connect-src 'self'",
+    // places.googleapis.com: the listing page's nearby places (Places API, New).
+    "connect-src 'self' https://control.msg91.com https://msg91backup.phone91.com https://maps.googleapis.com https://places.googleapis.com",
     "frame-ancestors 'none'",
     "object-src 'none'",
     "base-uri 'self'",
@@ -47,6 +54,15 @@ export default function handleRequest(
       <ServerRouter context={routerContext} url={request.url} nonce={nonce} />,
       {
         nonce,
+        /**
+         * Never split a finished Suspense boundary out of place. By default
+         * React moves any boundary over ~12 KB into a hidden <div> and swaps it
+         * in with an inline script, even when it is complete, so the shell can
+         * flush early. We send the whole document at once (below), so that buys
+         * nothing, and it left every page's content hidden behind the loading
+         * fallback for crawlers and anyone without JavaScript.
+         */
+        progressiveChunkSize: Number.POSITIVE_INFINITY,
         /**
          * `onAllReady`, not `onShellReady`: a crawler reading the HTML must
          * find the listings in it, and a streamed shell would hand it the

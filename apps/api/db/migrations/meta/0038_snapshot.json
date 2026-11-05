@@ -1,6 +1,6 @@
 {
-  "id": "4dff64c2-afdf-48c4-aa10-69b6b7270239",
-  "prevId": "ba58338c-ab4e-4d7f-acd7-a3ea17fad9ff",
+  "id": "aafd593a-0ad6-4997-9a6e-8121216482de",
+  "prevId": "a6c18242-3640-43cd-9454-c0c9da312ec3",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1281,6 +1281,13 @@
           "notNull": true,
           "default": "'{}'::text[]"
         },
+        "furnishing_items": {
+          "name": "furnishing_items",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
         "sale_price_paise": {
           "name": "sale_price_paise",
           "type": "bigint",
@@ -1625,6 +1632,10 @@
         "listings_notice_check": {
           "name": "listings_notice_check",
           "value": "\"estate\".\"listings\".\"notice_months\" between 0 and 12"
+        },
+        "listings_furnishing_items_check": {
+          "name": "listings_furnishing_items_check",
+          "value": "jsonb_typeof(\"estate\".\"listings\".\"furnishing_items\") = 'object'"
         },
         "listings_latitude_check": {
           "name": "listings_latitude_check",
@@ -2232,6 +2243,24 @@
           "primaryKey": false,
           "notNull": false
         },
+        "bnb_verified_at": {
+          "name": "bnb_verified_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bnb_verified_by": {
+          "name": "bnb_verified_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bnb_verified_reason": {
+          "name": "bnb_verified_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "submitted_at": {
           "name": "submitted_at",
           "type": "timestamp with time zone",
@@ -2310,6 +2339,20 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "agent_applications_bnb_verified_by_users_id_fk": {
+          "name": "agent_applications_bnb_verified_by_users_id_fk",
+          "tableFrom": "agent_applications",
+          "tableTo": "users",
+          "schemaTo": "identity",
+          "columnsFrom": [
+            "bnb_verified_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2338,6 +2381,88 @@
         "agent_applications_pan_number_check": {
           "name": "agent_applications_pan_number_check",
           "value": "\"identity\".\"agent_applications\".\"pan_number\" ~ '^[A-Z]{5}[0-9]{4}[A-Z]$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "identity.identity_verifications": {
+      "name": "identity_verifications",
+      "schema": "identity",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'digilocker'"
+        },
+        "verified_name": {
+          "name": "verified_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aadhaar_last4": {
+          "name": "aadhaar_last4",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pan_confirmed": {
+          "name": "pan_confirmed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "provider_reference": {
+          "name": "provider_reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verified_at": {
+          "name": "verified_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "identity_verifications_user_id_users_id_fk": {
+          "name": "identity_verifications_user_id_users_id_fk",
+          "tableFrom": "identity_verifications",
+          "tableTo": "users",
+          "schemaTo": "identity",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "identity_verifications_aadhaar_last4_check": {
+          "name": "identity_verifications_aadhaar_last4_check",
+          "value": "\"identity\".\"identity_verifications\".\"aadhaar_last4\" ~ '^[0-9]{4}$'"
+        },
+        "identity_verifications_provider_check": {
+          "name": "identity_verifications_provider_check",
+          "value": "\"identity\".\"identity_verifications\".\"provider\" in ('digilocker')"
         }
       },
       "isRLSEnabled": false
@@ -3621,7 +3746,7 @@
       "checkConstraints": {
         "notifications_kind_check": {
           "name": "notifications_kind_check",
-          "value": "kind in ('service_update', 'order_confirmed', 'order_received', 'order_dispatched', 'order_delivered', 'order_delivered_seller', 'seller_application_approved', 'seller_application_rejected', 'seller_application_more_info', 'agent_application_approved', 'agent_application_rejected', 'agent_application_more_info', 'support_replied', 'listing_approved', 'listing_rejected', 'listing_paused', 'listing_restored', 'contact_revealed')"
+          "value": "kind in ('order_confirmed', 'order_received', 'order_dispatched', 'order_delivered', 'order_delivered_seller', 'seller_application_approved', 'seller_application_rejected', 'seller_application_more_info', 'agent_application_approved', 'agent_application_rejected', 'agent_application_more_info', 'support_replied', 'listing_approved', 'listing_rejected', 'listing_paused', 'listing_restored', 'contact_revealed')"
         },
         "notifications_title_check": {
           "name": "notifications_title_check",
@@ -5512,7 +5637,8 @@
         },
         "category": {
           "name": "category",
-          "type": "text",
+          "type": "service_category",
+          "typeSchema": "trades",
           "primaryKey": false,
           "notNull": true
         },
@@ -5720,20 +5846,6 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "providers_category_service_categories_slug_fk": {
-          "name": "providers_category_service_categories_slug_fk",
-          "tableFrom": "providers",
-          "tableTo": "service_categories",
-          "schemaTo": "trades",
-          "columnsFrom": [
-            "category"
-          ],
-          "columnsTo": [
-            "slug"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
         "providers_pincode_pincodes_pincode_fk": {
           "name": "providers_pincode_pincodes_pincode_fk",
           "tableFrom": "providers",
@@ -5798,1298 +5910,6 @@
         "providers_rating_count_check": {
           "name": "providers_rating_count_check",
           "value": "\"trades\".\"providers\".\"rating_count\" >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "trades.service_categories": {
-      "name": "service_categories",
-      "schema": "trades",
-      "columns": {
-        "slug": {
-          "name": "slug",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "group_name": {
-          "name": "group_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "is_active": {
-          "name": "is_active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "trades.request_recipients": {
-      "name": "request_recipients",
-      "schema": "trades",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "request_id": {
-          "name": "request_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "provider_id": {
-          "name": "provider_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "service_recipient_unique": {
-          "name": "service_recipient_unique",
-          "columns": [
-            {
-              "expression": "request_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "provider_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "request_recipients_request_id_service_requests_id_fk": {
-          "name": "request_recipients_request_id_service_requests_id_fk",
-          "tableFrom": "request_recipients",
-          "tableTo": "service_requests",
-          "schemaTo": "trades",
-          "columnsFrom": [
-            "request_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "request_recipients_provider_id_providers_id_fk": {
-          "name": "request_recipients_provider_id_providers_id_fk",
-          "tableFrom": "request_recipients",
-          "tableTo": "providers",
-          "schemaTo": "trades",
-          "columnsFrom": [
-            "provider_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "trades.service_attachments": {
-      "name": "service_attachments",
-      "schema": "trades",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "request_id": {
-          "name": "request_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "storage_key": {
-          "name": "storage_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "file_name": {
-          "name": "file_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "service_attachments_request_id_service_requests_id_fk": {
-          "name": "service_attachments_request_id_service_requests_id_fk",
-          "tableFrom": "service_attachments",
-          "tableTo": "service_requests",
-          "schemaTo": "trades",
-          "columnsFrom": [
-            "request_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "trades.service_definitions": {
-      "name": "service_definitions",
-      "schema": "trades",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "category": {
-          "name": "category",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mode": {
-          "name": "mode",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "niche": {
-          "name": "niche",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "is_active": {
-          "name": "is_active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "service_definitions_category_service_categories_slug_fk": {
-          "name": "service_definitions_category_service_categories_slug_fk",
-          "tableFrom": "service_definitions",
-          "tableTo": "service_categories",
-          "schemaTo": "trades",
-          "columnsFrom": [
-            "category"
-          ],
-          "columnsTo": [
-            "slug"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "service_mode_check": {
-          "name": "service_mode_check",
-          "value": "\"trades\".\"service_definitions\".\"mode\" in ('contact','quote','package')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "trades.service_events": {
-      "name": "service_events",
-      "schema": "trades",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "job_id": {
-          "name": "job_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "actor_id": {
-          "name": "actor_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "action": {
-          "name": "action",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "detail": {
-          "name": "detail",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "service_event_job": {
-          "name": "service_event_job",
-          "columns": [
-            {
-              "expression": "job_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "service_events_job_id_service_jobs_id_fk": {
-          "name": "service_events_job_id_service_jobs_id_fk",
-          "tableFrom": "service_events",
-          "tableTo": "service_jobs",
-          "schemaTo": "trades",
-          "columnsFrom": [
-            "job_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "service_events_actor_id_users_id_fk": {
-          "name": "service_events_actor_id_users_id_fk",
-          "tableFrom": "service_events",
-          "tableTo": "users",
-          "schemaTo": "identity",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "trades.service_jobs": {
-      "name": "service_jobs",
-      "schema": "trades",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "customer_id": {
-          "name": "customer_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "provider_id": {
-          "name": "provider_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "service_id": {
-          "name": "service_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "request_id": {
-          "name": "request_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "quote_id": {
-          "name": "quote_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "slot_id": {
-          "name": "slot_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "scheduled_start": {
-          "name": "scheduled_start",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "scheduled_end": {
-          "name": "scheduled_end",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "quantity": {
-          "name": "quantity",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "price_paise": {
-          "name": "price_paise",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "scope": {
-          "name": "scope",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "address": {
-          "name": "address",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "pincode": {
-          "name": "pincode",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "niche": {
-          "name": "niche",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'requested'"
-        },
-        "arrival_code": {
-          "name": "arrival_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "payment_status": {
-          "name": "payment_status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'pay_provider_directly'"
-        },
-        "code_attempts": {
-          "name": "code_attempts",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "code_locked_until": {
-          "name": "code_locked_until",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "pending_price_paise": {
-          "name": "pending_price_paise",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "pending_scope": {
-          "name": "pending_scope",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "idempotency_key": {
-          "name": "idempotency_key",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "service_job_request": {
-          "name": "service_job_request",
-          "columns": [
-            {
-              "expression": "request_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "service_job_quote": {
-          "name": "service_job_quote",
-          "columns": [
-            {
-              "expression": "quote_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "service_job_idempotency": {
-          "name": "service_job_idempotency",
-          "columns": [
-            {
-              "expression": "customer_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "idempotency_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "service_job_provider": {
-          "name": "service_job_provider",
-          "columns": [
-            {
-              "expression": "provider_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "service_jobs_customer_id_users_id_fk": {
-          "name": "service_jobs_customer_id_users_id_fk",
-          "tableFrom": "service_jobs",
-          "tableTo": "users",
-          "schemaTo": "identity",
-          "columnsFrom": [
-            "customer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "service_jobs_provider_id_providers_id_fk": {
-          "name": "service_jobs_provider_id_providers_id_fk",
-          "tableFrom": "service_jobs",
-          "tableTo": "providers",
-          "schemaTo": "trades",
-          "columnsFrom": [
-            "provider_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "service_jobs_service_id_service_definitions_id_fk": {
-          "name": "service_jobs_service_id_service_definitions_id_fk",
-          "tableFrom": "service_jobs",
-          "tableTo": "service_definitions",
-          "schemaTo": "trades",
-          "columnsFrom": [
-            "service_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "service_jobs_request_id_service_requests_id_fk": {
-          "name": "service_jobs_request_id_service_requests_id_fk",
-          "tableFrom": "service_jobs",
-          "tableTo": "service_requests",
-          "schemaTo": "trades",
-          "columnsFrom": [
-            "request_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "service_jobs_quote_id_service_quotes_id_fk": {
-          "name": "service_jobs_quote_id_service_quotes_id_fk",
-          "tableFrom": "service_jobs",
-          "tableTo": "service_quotes",
-          "schemaTo": "trades",
-          "columnsFrom": [
-            "quote_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "service_jobs_slot_id_service_slots_id_fk": {
-          "name": "service_jobs_slot_id_service_slots_id_fk",
-          "tableFrom": "service_jobs",
-          "tableTo": "service_slots",
-          "schemaTo": "trades",
-          "columnsFrom": [
-            "slot_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "service_job_money": {
-          "name": "service_job_money",
-          "value": "\"trades\".\"service_jobs\".\"price_paise\" > 0 and \"trades\".\"service_jobs\".\"quantity\" between 1 and 100"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "trades.service_messages": {
-      "name": "service_messages",
-      "schema": "trades",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "request_id": {
-          "name": "request_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "provider_id": {
-          "name": "provider_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sender_id": {
-          "name": "sender_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "service_messages_request_id_service_requests_id_fk": {
-          "name": "service_messages_request_id_service_requests_id_fk",
-          "tableFrom": "service_messages",
-          "tableTo": "service_requests",
-          "schemaTo": "trades",
-          "columnsFrom": [
-            "request_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "service_messages_provider_id_providers_id_fk": {
-          "name": "service_messages_provider_id_providers_id_fk",
-          "tableFrom": "service_messages",
-          "tableTo": "providers",
-          "schemaTo": "trades",
-          "columnsFrom": [
-            "provider_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "service_messages_sender_id_users_id_fk": {
-          "name": "service_messages_sender_id_users_id_fk",
-          "tableFrom": "service_messages",
-          "tableTo": "users",
-          "schemaTo": "identity",
-          "columnsFrom": [
-            "sender_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "trades.service_offerings": {
-      "name": "service_offerings",
-      "schema": "trades",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "provider_id": {
-          "name": "provider_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "service_id": {
-          "name": "service_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "title": {
-          "name": "title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "price_paise": {
-          "name": "price_paise",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "unit": {
-          "name": "unit",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "inclusions": {
-          "name": "inclusions",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "pincodes": {
-          "name": "pincodes",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "is_active": {
-          "name": "is_active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        }
-      },
-      "indexes": {
-        "offering_provider_idx": {
-          "name": "offering_provider_idx",
-          "columns": [
-            {
-              "expression": "provider_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "service_offerings_provider_id_providers_id_fk": {
-          "name": "service_offerings_provider_id_providers_id_fk",
-          "tableFrom": "service_offerings",
-          "tableTo": "providers",
-          "schemaTo": "trades",
-          "columnsFrom": [
-            "provider_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "service_offerings_service_id_service_definitions_id_fk": {
-          "name": "service_offerings_service_id_service_definitions_id_fk",
-          "tableFrom": "service_offerings",
-          "tableTo": "service_definitions",
-          "schemaTo": "trades",
-          "columnsFrom": [
-            "service_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "service_price_positive": {
-          "name": "service_price_positive",
-          "value": "\"trades\".\"service_offerings\".\"price_paise\" > 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "trades.service_quotes": {
-      "name": "service_quotes",
-      "schema": "trades",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "request_id": {
-          "name": "request_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "provider_id": {
-          "name": "provider_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "price_paise": {
-          "name": "price_paise",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "scope": {
-          "name": "scope",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "exclusions": {
-          "name": "exclusions",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "materials": {
-          "name": "materials",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'offered'"
-        }
-      },
-      "indexes": {
-        "service_quotes_request": {
-          "name": "service_quotes_request",
-          "columns": [
-            {
-              "expression": "request_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "service_quotes_request_id_service_requests_id_fk": {
-          "name": "service_quotes_request_id_service_requests_id_fk",
-          "tableFrom": "service_quotes",
-          "tableTo": "service_requests",
-          "schemaTo": "trades",
-          "columnsFrom": [
-            "request_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "service_quotes_provider_id_providers_id_fk": {
-          "name": "service_quotes_provider_id_providers_id_fk",
-          "tableFrom": "service_quotes",
-          "tableTo": "providers",
-          "schemaTo": "trades",
-          "columnsFrom": [
-            "provider_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "service_quote_price": {
-          "name": "service_quote_price",
-          "value": "\"trades\".\"service_quotes\".\"price_paise\" > 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "trades.service_requests": {
-      "name": "service_requests",
-      "schema": "trades",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "customer_id": {
-          "name": "customer_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "service_id": {
-          "name": "service_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "brief": {
-          "name": "brief",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "pincode": {
-          "name": "pincode",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "address": {
-          "name": "address",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "preferred_date": {
-          "name": "preferred_date",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'open'"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "service_request_customer": {
-          "name": "service_request_customer",
-          "columns": [
-            {
-              "expression": "customer_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "service_requests_customer_id_users_id_fk": {
-          "name": "service_requests_customer_id_users_id_fk",
-          "tableFrom": "service_requests",
-          "tableTo": "users",
-          "schemaTo": "identity",
-          "columnsFrom": [
-            "customer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "service_requests_service_id_service_definitions_id_fk": {
-          "name": "service_requests_service_id_service_definitions_id_fk",
-          "tableFrom": "service_requests",
-          "tableTo": "service_definitions",
-          "schemaTo": "trades",
-          "columnsFrom": [
-            "service_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "trades.service_reviews": {
-      "name": "service_reviews",
-      "schema": "trades",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "job_id": {
-          "name": "job_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "rating": {
-          "name": "rating",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "service_review_job": {
-          "name": "service_review_job",
-          "columns": [
-            {
-              "expression": "job_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "service_reviews_job_id_service_jobs_id_fk": {
-          "name": "service_reviews_job_id_service_jobs_id_fk",
-          "tableFrom": "service_reviews",
-          "tableTo": "service_jobs",
-          "schemaTo": "trades",
-          "columnsFrom": [
-            "job_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "service_review_rating": {
-          "name": "service_review_rating",
-          "value": "\"trades\".\"service_reviews\".\"rating\" between 1 and 5"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "trades.service_slots": {
-      "name": "service_slots",
-      "schema": "trades",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "offering_id": {
-          "name": "offering_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "starts_at": {
-          "name": "starts_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ends_at": {
-          "name": "ends_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "capacity": {
-          "name": "capacity",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "reserved": {
-          "name": "reserved",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        }
-      },
-      "indexes": {
-        "service_slot_unique": {
-          "name": "service_slot_unique",
-          "columns": [
-            {
-              "expression": "offering_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "starts_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "service_slots_offering_id_service_offerings_id_fk": {
-          "name": "service_slots_offering_id_service_offerings_id_fk",
-          "tableFrom": "service_slots",
-          "tableTo": "service_offerings",
-          "schemaTo": "trades",
-          "columnsFrom": [
-            "offering_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "service_slot_capacity": {
-          "name": "service_slot_capacity",
-          "value": "\"trades\".\"service_slots\".\"capacity\" between 1 and 50 and \"trades\".\"service_slots\".\"reserved\" between 0 and \"trades\".\"service_slots\".\"capacity\""
-        },
-        "service_slot_time": {
-          "name": "service_slot_time",
-          "value": "\"trades\".\"service_slots\".\"ends_at\" > \"trades\".\"service_slots\".\"starts_at\""
         }
       },
       "isRLSEnabled": false
@@ -7323,6 +6143,16 @@
         "rejected",
         "expired",
         "archived"
+      ]
+    },
+    "trades.service_category": {
+      "name": "service_category",
+      "schema": "trades",
+      "values": [
+        "architects",
+        "plumbers",
+        "electricians",
+        "contractors"
       ]
     }
   },

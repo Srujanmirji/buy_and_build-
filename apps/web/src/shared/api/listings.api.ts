@@ -3,6 +3,9 @@ import {
   zListing,
   zListingDocument,
   zListingPhoto,
+  zListingVideo,
+  zListingVoiceOver,
+  zVideoUpload,
   zListingVerificationResult,
   zListingReportReceipt,
   zModerationResult,
@@ -24,6 +27,8 @@ import type {
   ResolveListingReportsRequest,
   ResolveListingReportsResult,
   SubmitListingRequest,
+  ListingVideo,
+  ListingVoiceOver,
 } from '@buybuild/contracts/types';
 /**
  * Property listings, read from and written to the server.
@@ -154,6 +159,15 @@ export function setListingAvailability(
     zListing,
     'Could not change this listing.',
   );
+}
+
+/** The poster deletes their own listing permanently: details, photos, video and documents. */
+export async function deleteListing(listingId: string): Promise<void> {
+  const response = await fetch(`/v1/listings/${encodeURIComponent(listingId)}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not delete this listing.');
 }
 
 /** A buyer reporting a listing. Signed in; the poster never learns who. */
@@ -334,4 +348,73 @@ export async function deleteListingPhoto(listingId: string, photoId: string): Pr
     { method: 'DELETE', credentials: 'include' },
   );
   if (!response.ok) throw await problemFrom(response, 'Could not remove that photo.');
+}
+
+/** A listing's streamed media: sent in pieces, one of each per listing. */
+export type StreamedMedia = 'video' | 'voice-over';
+type MediaFor = { video: ListingVideo; 'voice-over': ListingVoiceOver };
+const MEDIA_SCHEMA = { video: zListingVideo, 'voice-over': zListingVoiceOver };
+const MEDIA_NAME = { video: 'video', 'voice-over': 'voice-over' };
+
+const mediaPath = (listingId: string, media: StreamedMedia) => `/v1/listings/${encodeURIComponent(listingId)}/${media}`;
+
+/** The owner's finished video (or voice-over) on one of their listings, or null. */
+export async function fetchListingVideo<M extends StreamedMedia = 'video'>(
+  listingId: string,
+  media: M = 'video' as M,
+): Promise<MediaFor[M] | null> {
+  const response = await fetch(mediaPath(listingId, media), { credentials: 'include' });
+  const json: unknown = await response.json().catch(() => null);
+  if (!response.ok) throw problemError(response, json, `Could not load the ${MEDIA_NAME[media]}.`);
+  if (json === null) return null;
+  const parsed = MEDIA_SCHEMA[media].safeParse(json);
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data as MediaFor[M];
+}
+
+export async function removeListingVideo(listingId: string, media: StreamedMedia = 'video'): Promise<void> {
+  const response = await fetch(mediaPath(listingId, media), {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+  if (!response.ok) throw await problemFrom(response, `Could not remove the ${MEDIA_NAME[media]}.`);
+}
+
+/**
+ * Uploads a video (or voice-over) in the pieces the API asks for, in order,
+ * reporting the share sent so far. Pieces keep each request under the
+ * proxy's body limit.
+ */
+export async function uploadListingVideo<M extends StreamedMedia = 'video'>(
+  listingId: string,
+  file: File,
+  onProgress: (fraction: number) => void,
+  media: M = 'video' as M,
+): Promise<MediaFor[M]> {
+  const base = `${mediaPath(listingId, media)}/uploads`;
+  const { uploadId, pieceBytes } = await request(
+    base,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contentType: file.type, sizeBytes: file.size }),
+    },
+    zVideoUpload,
+    'Could not start the upload.',
+  );
+
+  const pieces = Math.ceil(file.size / pieceBytes);
+  for (let index = 0; index < pieces; index += 1) {
+    const response = await fetch(`${base}/${uploadId}/pieces/${index}`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: file.slice(index * pieceBytes, (index + 1) * pieceBytes),
+    });
+    if (!response.ok) throw await problemFrom(response, 'The upload stopped. Try again.');
+    onProgress((index + 1) / pieces);
+  }
+
+  const schema: { safeParse: (value: unknown) => { success: boolean; data?: MediaFor[M] } } = MEDIA_SCHEMA[media] as never;
+  return request(`${base}/${uploadId}/complete`, { method: 'POST' }, schema, 'Could not finish the upload.');
 }

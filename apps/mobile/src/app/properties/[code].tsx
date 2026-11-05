@@ -1,18 +1,27 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
-  listingFacts,
+  furnishedItems,
   listingPlace,
-  listingPrice,
+  mapsUrl,
+  priceParts,
   propertyTypeLabel,
+  sellerBadge,
 } from '@/features/estate/listingDisplay';
-import { useListing } from '@/features/estate/useListings';
+import { ListingMap } from '@/features/estate/ListingMap';
+import { ListingVideo } from '@/features/estate/ListingVideo';
+import { PhotoStrip } from '@/features/estate/PhotoStrip';
+import { SellerBadge } from '@/features/estate/SellerBadge';
+import { SpecGrid } from '@/features/estate/SpecGrid';
+import { Icon } from '@/features/ui/Icon';
+import { useListing, useMyListings } from '@/features/estate/useListings';
 import { ContactPanel } from '@/features/reveals/ContactPanel';
 import { ApiError } from '@/lib/api';
-import { ASSET_BASE_URL } from '@/lib/config';
+import { API_BASE_URL } from '@/lib/config';
+import { formatMemberSince, formatShortDate } from '@/lib/dates';
 import { imageUri } from '@/lib/images';
-import { formatShortDate } from '@/lib/dates';
-import { formatArea } from '@buybuild/utils/formatters';
+import { useSession } from '@/lib/sessionContext';
+import { colors, fonts, radius } from '@/lib/theme';
 
 /**
  * One property's own page.
@@ -23,6 +32,11 @@ import { formatArea } from '@buybuild/utils/formatters';
 export default function PropertyDetail() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const { data: listing, error, isPending } = useListing(code ?? '');
+  const { user } = useSession();
+  // The public listing never says who posted it, so ask the viewer's own
+  // listings. A failed check leaves contact offered, as it always was.
+  const { data: mine } = useMyListings(user?.id ?? null);
+  const isOwn = mine?.some((own) => own.listingCode === code) ?? false;
 
   if (isPending) {
     return (
@@ -47,38 +61,100 @@ export default function PropertyDetail() {
     );
   }
 
-  const uri = imageUri(listing.coverImageUrl, ASSET_BASE_URL);
   const listedOn = formatShortDate(listing.publishedAt);
+  const photos =
+    listing.photos ?? (listing.coverImageUrl ? [{ id: 'cover', url: listing.coverImageUrl, isCover: true }] : []);
+  const mapLink = mapsUrl(listing);
+  const videoLink = listing.video ? imageUri(listing.video.url, API_BASE_URL) : null;
+  const { amount, per } = priceParts(listing);
+  const items = furnishedItems(listing);
+  const badge = sellerBadge(listing);
+  const memberSince = formatMemberSince(listing.sellerSince);
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <Stack.Screen options={{ headerShown: true, title: listing.city }} />
 
-      {uri ? <Image source={{ uri }} style={styles.image} resizeMode="cover" /> : null}
+      <PhotoStrip title={listing.title} photos={photos} />
 
-      <Text style={styles.purpose}>{listing.purpose === 'rent' ? 'For rent' : 'For sale'}</Text>
-      <Text style={styles.title}>{listing.title}</Text>
-      <Text style={styles.place}>{listingPlace(listing)}</Text>
+      {!listing.isAvailable ? (
+        <Text style={styles.gone}>
+          {listing.purpose === 'rent' ? 'Already rented out' : 'Already sold'} — the poster marked it unavailable.
+        </Text>
+      ) : null}
 
-      <View style={styles.priceRow}>
-        <Text style={styles.price}>{listingPrice(listing)}</Text>
-        {listing.isVerified ? <Text style={styles.verified}>Verified</Text> : null}
+      <Text style={styles.purpose}>
+        {propertyTypeLabel(listing.propertyType)} for {listing.purpose === 'rent' ? 'rent' : 'sale'}
+      </Text>
+      <Text style={styles.title} accessibilityRole="header">
+        {listing.title}
+      </Text>
+      <View style={styles.placeRow}>
+        <Icon name="pin" size={16} color={colors.action} />
+        <Text style={styles.place}>{listingPlace(listing)}</Text>
       </View>
-      <Text style={styles.muted}>{listingFacts(listing).join(' · ')}</Text>
+
+      <Text style={styles.price}>
+        {amount}
+        {per ? <Text style={styles.per}> {per}</Text> : null}
+      </Text>
+      <View style={styles.badges}>
+        <SellerBadge listing={listing} />
+        {/* The property's paperwork, not the seller: a separate check. */}
+        {listing.isVerified ? (
+          <View style={styles.verified}>
+            <Icon name="shield" size={14} color={colors.success} />
+            <Text style={styles.verifiedText}>Verified listing</Text>
+          </View>
+        ) : null}
+      </View>
+
+      {videoLink ? <ListingVideo uri={videoLink} title={listing.title} /> : null}
 
       <View style={styles.card}>
-        <Detail label="Type" value={propertyTypeLabel(listing.propertyType)} />
-        {listing.bedrooms ? <Detail label="Bedrooms" value={String(listing.bedrooms)} /> : null}
-        {listing.bathrooms ? <Detail label="Bathrooms" value={String(listing.bathrooms)} /> : null}
-        {listing.builtUpAreaSqft ? (
-          <Detail label="Built-up area" value={formatArea(listing.builtUpAreaSqft)} />
-        ) : null}
+        <Text style={styles.cardTitle}>Property details</Text>
+        <SpecGrid listing={listing} />
         {listing.pincode ? <Detail label="Pincode" value={listing.pincode} /> : null}
         {listedOn ? <Detail label="Listed on" value={listedOn} /> : null}
         <Detail label="Listing" value={listing.listingCode} />
       </View>
 
-      <ContactPanel subjectType="listing" subjectCode={listing.listingCode} who="the owner" />
+      {mapLink && listing.latitude != null && listing.longitude != null ? (
+        <ListingMap
+          latitude={listing.latitude}
+          longitude={listing.longitude}
+          title={listing.title}
+          mapsUrl={mapLink}
+        />
+      ) : null}
+
+      {listing.furnishing !== 'unfurnished' && items.length > 0 ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>What comes with it</Text>
+          <Text style={styles.cardBody}>{items.join(' · ')}</Text>
+        </View>
+      ) : null}
+
+      {listing.sellerName || badge ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Posted by</Text>
+          {listing.sellerName ? <Text style={styles.sellerName}>{listing.sellerName}</Text> : null}
+          {badge ? <SellerBadge listing={listing} /> : null}
+          {memberSince ? <Text style={styles.muted}>{memberSince}</Text> : null}
+          <Text style={styles.muted}>Phone number shared only after you reveal contact.</Text>
+        </View>
+      ) : null}
+
+      {isOwn ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Your listing</Text>
+          <Text style={styles.cardBody}>
+            This is how buyers see it. They reveal your number from here; you can’t reveal your own.
+          </Text>
+        </View>
+      ) : (
+        <ContactPanel subjectType="listing" subjectCode={listing.listingCode} who="the owner" />
+      )}
 
       {listing.description ? (
         <View style={styles.card}>
@@ -100,38 +176,42 @@ function Detail({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 40, gap: 6, backgroundColor: '#f8fafc' },
+  page: { padding: 20, paddingBottom: 40, gap: 6, backgroundColor: colors.page },
   centre: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  image: { width: '100%', height: 220, borderRadius: 14, backgroundColor: '#f1f5f9', marginBottom: 10 },
-  purpose: { fontSize: 11, fontWeight: '700', color: '#64748b', textTransform: 'uppercase' },
-  title: { fontSize: 24, fontWeight: '800', color: '#0f172a' },
-  place: { fontSize: 13, color: '#475569' },
-  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
-  price: { fontSize: 26, fontWeight: '800', color: '#0f172a' },
-  verified: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#065f46',
-    backgroundColor: '#d1fae5',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+  gone: {
+    fontSize: 13,
+    fontFamily: fonts.bold,
+    color: colors.action,
+    backgroundColor: colors.actionPale,
+    padding: 10,
+    borderRadius: radius.control,
     overflow: 'hidden',
+    marginBottom: 6,
   },
-  muted: { fontSize: 12, color: '#64748b' },
+  sellerName: { fontSize: 16, fontFamily: fonts.bold, color: colors.ink },
+  purpose: { fontSize: 12, fontFamily: fonts.semibold, color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
+  title: { fontSize: 24, fontFamily: fonts.heading, color: colors.ink, lineHeight: 30, letterSpacing: -0.3 },
+  place: { fontSize: 14, fontFamily: fonts.regular, color: colors.muted },
+  price: { fontSize: 32, fontFamily: fonts.heading, color: colors.ink, letterSpacing: -0.6, marginTop: 12 },
+  verified: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  verifiedText: { fontSize: 12, fontFamily: fonts.bold, color: colors.success },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 4 },
+  placeRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  per: { fontSize: 14, fontFamily: fonts.medium, color: colors.muted, letterSpacing: 0 },
+  muted: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted },
   card: {
-    backgroundColor: '#fff',
-    borderColor: '#e2e8f0',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.card,
     padding: 14,
     gap: 8,
     marginTop: 14,
   },
-  cardTitle: { fontSize: 11, fontWeight: '800', color: '#64748b', textTransform: 'uppercase' },
-  cardBody: { fontSize: 13, color: '#334155', lineHeight: 19 },
+  cardTitle: { fontSize: 16, fontFamily: fonts.headingBold, color: colors.ink },
+  cardBody: { fontSize: 14, fontFamily: fonts.regular, color: colors.body, lineHeight: 21 },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  detailLabel: { fontSize: 13, color: '#64748b' },
-  detailValue: { fontSize: 13, fontWeight: '700', color: '#0f172a', flexShrink: 1, textAlign: 'right' },
-  errorText: { color: '#9f1239', fontWeight: '700', fontSize: 13, textAlign: 'center' },
+  detailLabel: { fontSize: 13, fontFamily: fonts.regular, color: colors.muted },
+  detailValue: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink, flexShrink: 1, textAlign: 'right' },
+  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13, textAlign: 'center' },
 });

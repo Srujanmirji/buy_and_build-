@@ -1,0 +1,498 @@
+import { randomInt } from 'node:crypto';
+import type {
+  Builder,
+  BuilderInput,
+  ModerateProjectRequest,
+  OwnProject,
+  ProjectCard,
+  ProjectConfiguration,
+  ProjectInput,
+  PublicProject,
+} from '@buybuild/contracts/types';
+
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../../platform/http/app-error.js';
+import type { NotificationsService } from '../../notifications/notifications.service.js';
+import { projectReviewed } from '../../notifications/review-messages.js';
+import type { StorageService } from '../../../platform/storage/storage.service.js';
+import { stripImageMetadata } from '../../../platform/storage/strip-metadata.js';
+import type {
+  BuilderRow,
+  ConfigurationRow,
+  MediaRow,
+  ProjectRow,
+  ProjectSearch,
+  ProjectSummaryRow,
+  ProjectsRepository,
+} from './projects.repository.js';
+
+export const MAX_PROJECT_MEDIA = 30;
+const MEDIA_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const EDITABLE: ReadonlyArray<ProjectRow['status']> = ['draft', 'changes_required'];
+const BEING_BUILT: ReadonlyArray<ProjectRow['constructionStatus']> = ['upcoming', 'under_construction'];
+
+type Repository = Pick<ProjectsRepository, keyof ProjectsRepository>;
+type Storage = Pick<StorageService, 'save' | 'read' | 'remove'>;
+
+/** "Prestige Group & Sons" → "prestige-group-sons". */
+export function slugify(name: string): string {
+  return (
+    name
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 60) || 'builder'
+  );
+}
+
+/**
+ * Whether a project may go for review, and if not, the first thing missing,
+ * in words the builder can act on. Decided 2026-11-04: nothing still being
+ * built goes live without a RERA number.
+ */
+export function submitProblem(
+  project: Pick<ProjectRow, 'constructionStatus' | 'reraNumber' | 'reraState'>,
+  photoCount: number,
+  configurationCount: number,
+): string | null {
+  if (BEING_BUILT.includes(project.constructionStatus) && (!project.reraNumber || !project.reraState)) {
+    return 'A project still being built needs its RERA number and state before it can go live.';
+  }
+  if (configurationCount === 0) return 'Add at least one unit type, such as 2 BHK apartments.';
+  if (photoCount === 0) return 'Add at least one photo.';
+  return null;
+}
+
+function cleanWebsite(value: string | null | undefined): string | null {
+  const trimmed = value?.trim() ?? '';
+  if (trimmed === '') return null;
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol === 'http:' || url.protocol === 'https:') return url.toString();
+  } catch {
+    // fall through to the refusal below
+  }
+  throw new BadRequestError('INVALID_WEBSITE', 'The website must be a full http:// or https:// address.');
+}
+
+function toBuilder(row: BuilderRow): Builder {
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    description: row.description,
+    logoUrl: row.logoUrl,
+    establishedYear: row.establishedYear,
+    website: row.website,
+    isVerified: row.isVerified,
+  };
+}
+
+function toConfiguration(row: ConfigurationRow): ProjectConfiguration {
+  return {
+    propertyType: row.propertyType,
+    bedrooms: row.bedrooms,
+    carpetAreaSqft: row.carpetAreaSqft,
+    builtUpAreaSqft: row.builtUpAreaSqft,
+    pricePaiseFrom: row.pricePaiseFrom,
+    pricePaiseTo: row.pricePaiseTo,
+  };
+}
+
+function toCard(summary: ProjectSummaryRow): ProjectCard {
+  const { project, builder } = summary;
+  return {
+    projectCode: project.projectCode,
+    name: project.name,
+    constructionStatus: project.constructionStatus,
+    localityPublic: project.localityPublic,
+    city: project.city,
+    coverImageUrl: summary.coverUrl,
+    pricePaiseFrom: summary.pricePaiseFrom,
+    pricePaiseTo: summary.pricePaiseTo,
+    bedrooms: summary.bedrooms,
+    possessionDate: project.possessionDate,
+    builderName: builder.name,
+    builderSlug: builder.slug,
+    isReraVerified: project.reraVerifiedAt !== null,
+  };
+}
+
+function toPublic(
+  summary: ProjectSummaryRow,
+  configurations: ConfigurationRow[],
+  media: MediaRow[],
+  listingCodes: string[],
+): PublicProject {
+  const { project, builder } = summary;
+  return {
+    ...toCard(summary),
+    description: project.description,
+    launchDate: project.launchDate,
+    state: project.state,
+    pincode: project.pincode,
+    latitude: project.latitude,
+    longitude: project.longitude,
+    landAreaSqft: project.landAreaSqft,
+    towerCount: project.towerCount,
+    totalUnits: project.totalUnits,
+    amenities: project.amenities,
+    reraNumber: project.reraNumber,
+    reraState: project.reraState,
+    configurations: configurations.map(toConfiguration),
+    media: media.map((row) => ({ id: row.id, kind: row.kind as 'photo' | 'floor_plan', url: row.url, isCover: row.isCover })),
+    builder: toBuilder(builder),
+    listingCodes,
+    publishedAt: project.publishedAt?.toISOString() ?? null,
+  };
+}
+
+/** What a project form sends, as columns: blanks become nulls, text is trimmed. */
+function projectColumns(input: ProjectInput) {
+  const text = (value: string | null | undefined) => {
+    const trimmed = value?.trim() ?? '';
+    return trimmed === '' ? null : trimmed;
+  };
+  return {
+    name: input.name.trim(),
+    description: input.description?.trim() ?? '',
+    constructionStatus: input.constructionStatus,
+    launchDate: input.launchDate ?? null,
+    possessionDate: input.possessionDate ?? null,
+    localityPublic: input.localityPublic.trim(),
+    city: input.city.trim(),
+    state: input.state.trim(),
+    pincode: input.pincode ?? null,
+    latitude: input.latitude ?? null,
+    longitude: input.longitude ?? null,
+    landAreaSqft: input.landAreaSqft ?? null,
+    towerCount: input.towerCount ?? null,
+    totalUnits: input.totalUnits ?? null,
+    amenities: [...new Set((input.amenities ?? []).map((item) => item.trim()).filter(Boolean))],
+    reraNumber: text(input.reraNumber)?.toUpperCase() ?? null,
+    reraState: text(input.reraState),
+  };
+}
+
+/**
+ * New-build projects and the builders who post them.
+ *
+ * Only an approved builder or developer representative runs a builder and posts
+ * its projects (decided 2026-11-04). A project goes through the same review as
+ * a listing; enquiries go to the representative through the reveal flow, so no
+ * phone number is ever in a project payload.
+ */
+export class ProjectsService {
+  constructor(
+    private readonly repository: Repository,
+    private readonly storage: Storage,
+    /** True for an approved agent application of builder or developer type. */
+    private readonly isApprovedBuilder: (userId: string) => Promise<boolean>,
+    private readonly notifications?: Pick<NotificationsService, 'record'>,
+  ) {}
+
+  // --- builder profile ------------------------------------------------------
+
+  private async requireBuilderRep(userId: string): Promise<void> {
+    if (!(await this.isApprovedBuilder(userId))) {
+      throw new ForbiddenError(
+        'NOT_A_BUILDER',
+        'Projects are posted by approved builder or developer representatives. Apply through the agent programme.',
+      );
+    }
+  }
+
+  async myBuilder(userId: string): Promise<Builder | null> {
+    await this.requireBuilderRep(userId);
+    const row = await this.repository.findBuilderByManager(userId);
+    return row ? toBuilder(row) : null;
+  }
+
+  async saveMyBuilder(userId: string, input: BuilderInput): Promise<Builder> {
+    await this.requireBuilderRep(userId);
+    const name = input.name.trim();
+    if (name.length < 2) throw new BadRequestError('INVALID_NAME', 'Give the builder’s name.');
+
+    const existing = await this.repository.findBuilderByManager(userId);
+    let slug = existing?.slug ?? slugify(name);
+    if (!existing) {
+      // Two builders may share a name; the second gets a short suffix.
+      for (let attempt = 0; await this.repository.isSlugTaken(slug, userId); attempt += 1) {
+        if (attempt > 5) throw new ConflictError('SLUG_TAKEN', 'Try a more specific builder name.');
+        slug = `${slugify(name)}-${randomInt(100, 1000)}`;
+      }
+    }
+
+    const row = await this.repository.saveBuilder({
+      slug,
+      name,
+      description: input.description?.trim() ?? '',
+      establishedYear: input.establishedYear ?? null,
+      website: cleanWebsite(input.website),
+      managedByUserId: userId,
+      logoUrl: existing?.logoUrl ?? null,
+    });
+    return toBuilder(row);
+  }
+
+  // --- own projects ---------------------------------------------------------
+
+  private async own(projectId: string, userId: string): Promise<ProjectRow> {
+    const project = await this.repository.findOwn(projectId, userId);
+    if (!project) throw new NotFoundError('PROJECT_NOT_FOUND', 'No such project on this account.');
+    return project;
+  }
+
+  private async ownView(projectId: string): Promise<OwnProject> {
+    const [view] = await this.views([projectId]);
+    if (!view) throw new NotFoundError('PROJECT_NOT_FOUND', 'No such project.');
+    return view;
+  }
+
+  /** Full views of several projects in three queries, whatever their status. */
+  private async views(projectIds: string[]): Promise<OwnProject[]> {
+    const [summaries, configurations, media] = await Promise.all([
+      this.repository.listSummariesByIds(projectIds),
+      this.repository.listConfigurations(projectIds),
+      this.repository.listMedia(projectIds),
+    ]);
+    const order = new Map(projectIds.map((id, index) => [id, index]));
+    return summaries
+      .sort((a, b) => (order.get(a.project.id) ?? 0) - (order.get(b.project.id) ?? 0))
+      .map((summary) => ({
+        ...toPublic(
+          summary,
+          configurations.filter((row) => row.projectId === summary.project.id),
+          media.filter((row) => row.projectId === summary.project.id),
+          [],
+        ),
+        id: summary.project.id,
+        status: summary.project.status,
+        reviewerFeedback: summary.project.reviewerFeedback,
+        updatedAt: summary.project.updatedAt.toISOString(),
+      }));
+  }
+
+  async listMine(userId: string): Promise<OwnProject[]> {
+    const rows = await this.repository.listOwn(userId);
+    return this.views(rows.map((row) => row.id));
+  }
+
+  async getMine(projectId: string, userId: string): Promise<OwnProject> {
+    await this.own(projectId, userId);
+    return this.ownView(projectId);
+  }
+
+  async create(userId: string, input: ProjectInput): Promise<OwnProject> {
+    await this.requireBuilderRep(userId);
+    const builder = await this.repository.findBuilderByManager(userId);
+    if (!builder) {
+      throw new BadRequestError('BUILDER_PROFILE_REQUIRED', 'Set up your builder profile before adding a project.');
+    }
+    const project = await this.repository.create({
+      ...projectColumns(input),
+      projectCode: `PRJ-${new Date().getFullYear()}-${randomInt(100000, 1000000)}`,
+      builderId: builder.id,
+      postedByUserId: userId,
+    });
+    return this.ownView(project.id);
+  }
+
+  async update(projectId: string, userId: string, input: ProjectInput): Promise<OwnProject> {
+    const updated = await this.repository.updateEditable(projectId, userId, projectColumns(input));
+    if (!updated) {
+      await this.own(projectId, userId);
+      throw new ConflictError('PROJECT_LOCKED', 'This project is in review or live. It can be edited when it is sent back.');
+    }
+    return this.ownView(projectId);
+  }
+
+  async setConfigurations(projectId: string, userId: string, rows: ProjectConfiguration[]): Promise<OwnProject> {
+    const project = await this.own(projectId, userId);
+    if (!EDITABLE.includes(project.status)) {
+      throw new ConflictError('PROJECT_LOCKED', 'This project is in review or live. It can be edited when it is sent back.');
+    }
+    for (const row of rows) {
+      if (row.pricePaiseFrom != null && row.pricePaiseTo != null && row.pricePaiseTo < row.pricePaiseFrom) {
+        throw new BadRequestError('INVALID_PRICE_RANGE', 'A unit type’s “to” price cannot be below its “from” price.');
+      }
+    }
+    await this.repository.replaceConfigurations(
+      projectId,
+      rows.map((row) => ({
+        propertyType: row.propertyType,
+        bedrooms: row.bedrooms ?? null,
+        carpetAreaSqft: row.carpetAreaSqft ?? null,
+        builtUpAreaSqft: row.builtUpAreaSqft ?? null,
+        pricePaiseFrom: row.pricePaiseFrom ?? null,
+        pricePaiseTo: row.pricePaiseTo ?? null,
+      })),
+    );
+    return this.ownView(projectId);
+  }
+
+  async addMedia(
+    projectId: string,
+    userId: string,
+    kind: string,
+    bytes: Buffer,
+    contentType: string,
+  ): Promise<OwnProject> {
+    const project = await this.own(projectId, userId);
+    if (!EDITABLE.includes(project.status)) {
+      throw new ConflictError('PROJECT_LOCKED', 'This project is in review or live. It can be edited when it is sent back.');
+    }
+    if (kind !== 'photo' && kind !== 'floor_plan') {
+      throw new BadRequestError('INVALID_KIND', 'Upload a photo or a floor plan.');
+    }
+    if (!MEDIA_TYPES.has(contentType) || bytes.length === 0) {
+      throw new BadRequestError('INVALID_IMAGE', 'Upload a JPEG, PNG or WebP image.');
+    }
+
+    // Metadata is stripped: a photo's GPS would publish more than the project says.
+    const stored = await this.storage.save('projects', stripImageMetadata(bytes, contentType), contentType);
+    const added = await this.repository.addMedia(
+      {
+        projectId,
+        kind,
+        storageKey: stored.key,
+        contentType: stored.contentType,
+        sizeBytes: stored.sizeBytes,
+      },
+      MAX_PROJECT_MEDIA,
+      (id) => `/v1/projects/media/${id}`,
+    );
+    if (!added) {
+      await this.storage.remove(stored.key);
+      throw new ConflictError('TOO_MANY_IMAGES', `A project can have ${MAX_PROJECT_MEDIA} images. Remove one to add another.`);
+    }
+    return this.ownView(projectId);
+  }
+
+  async removeMedia(projectId: string, mediaId: string, userId: string): Promise<void> {
+    const project = await this.own(projectId, userId);
+    if (!EDITABLE.includes(project.status)) {
+      throw new ConflictError('PROJECT_LOCKED', 'This project is in review or live. It can be edited when it is sent back.');
+    }
+    const removed = await this.repository.removeMedia(projectId, mediaId);
+    if (removed) await this.storage.remove(removed.storageKey);
+  }
+
+  async mediaFile(mediaId: string, viewerId: string | null) {
+    const file = await this.repository.findMediaFile(mediaId);
+    // A draft's images are the poster's alone; anyone else gets "not found", not "forbidden".
+    if (!file || (file.status !== 'published' && file.postedByUserId !== viewerId)) {
+      throw new NotFoundError('NOT_FOUND', 'Not found.');
+    }
+    return this.storage.read(file.storageKey);
+  }
+
+  async submit(projectId: string, userId: string): Promise<OwnProject> {
+    const project = await this.own(projectId, userId);
+    if (!EDITABLE.includes(project.status)) {
+      throw new ConflictError('NOT_SUBMITTABLE', 'This project is already in review or live.');
+    }
+    const [configurations, media] = await Promise.all([
+      this.repository.listConfigurations([projectId]),
+      this.repository.listMedia([projectId]),
+    ]);
+    const problem = submitProblem(
+      project,
+      media.filter((row) => row.kind === 'photo').length,
+      configurations.length,
+    );
+    if (problem) throw new BadRequestError('NOT_READY_FOR_REVIEW', problem);
+
+    await this.repository.setStatus(projectId, EDITABLE, 'pending_review', { reviewerFeedback: null });
+    return this.ownView(projectId);
+  }
+
+  // --- public ---------------------------------------------------------------
+
+  async search(filters: ProjectSearch): Promise<{ items: ProjectCard[]; total: number }> {
+    const { rows, total } = await this.repository.searchPublished(filters);
+    return { items: rows.map(toCard), total };
+  }
+
+  async publicProject(projectCode: string): Promise<PublicProject> {
+    const summary = await this.repository.findPublishedByCode(projectCode);
+    if (!summary) throw new NotFoundError('PROJECT_NOT_FOUND', 'This project is not on Buy N Build.');
+    const [configurations, media, listingCodes] = await Promise.all([
+      this.repository.listConfigurations([summary.project.id]),
+      this.repository.listMedia([summary.project.id]),
+      this.repository.listLiveListingCodes(summary.project.id),
+    ]);
+    return toPublic(summary, configurations, media, listingCodes);
+  }
+
+  async builderPage(slug: string): Promise<{ builder: Builder; projects: ProjectCard[] }> {
+    const builder = await this.repository.findBuilderBySlug(slug);
+    if (!builder) throw new NotFoundError('BUILDER_NOT_FOUND', 'This builder is not on Buy N Build.');
+    const { rows } = await this.repository.searchPublished({ builderSlug: slug, limit: 60, offset: 0 });
+    return { builder: toBuilder(builder), projects: rows.map(toCard) };
+  }
+
+  // --- staff ----------------------------------------------------------------
+
+  async reviewQueue(): Promise<OwnProject[]> {
+    return this.views(await this.repository.reviewQueueIds());
+  }
+
+  async moderate(projectId: string, body: ModerateProjectRequest): Promise<OwnProject> {
+    const feedback = body.reviewerFeedback?.trim() ?? '';
+    if (body.decision !== 'approve' && feedback === '') {
+      throw new BadRequestError('FEEDBACK_REQUIRED', 'Tell the builder what to change or why it was taken down.');
+    }
+    const notifications = this.notifications;
+    // The builder hears about it in the same transaction as the decision.
+    const tell =
+      notifications &&
+      (async (tx: Parameters<typeof notifications.record>[0], row: ProjectRow) => {
+        await notifications.record(tx, projectReviewed(row.status as 'published' | 'changes_required' | 'archived', row));
+      });
+    const outcome =
+      body.decision === 'approve'
+        ? await this.repository.setStatus(
+            projectId,
+            ['pending_review'],
+            'published',
+            { publishedAt: new Date(), reviewerFeedback: null },
+            tell,
+          )
+        : await this.repository.setStatus(
+            projectId,
+            ['pending_review', 'published'],
+            body.decision === 'request_changes' ? 'changes_required' : 'archived',
+            { reviewerFeedback: feedback },
+            tell,
+          );
+    if (!outcome) throw new NotFoundError('PROJECT_NOT_PENDING', 'No project in review with that id.');
+    return this.ownView(projectId);
+  }
+
+  async setReraVerified(projectId: string, isVerified: boolean): Promise<OwnProject> {
+    const project = await this.repository.findSummaryById(projectId);
+    if (!project) throw new NotFoundError('PROJECT_NOT_FOUND', 'No such project.');
+    if (isVerified && !project.project.reraNumber) {
+      throw new BadRequestError('NO_RERA_NUMBER', 'This project has no RERA number to verify.');
+    }
+    await this.repository.setReraVerified(projectId, isVerified ? new Date() : null);
+    return this.ownView(projectId);
+  }
+
+  async setBuilderVerified(builderId: string, isVerified: boolean): Promise<Builder> {
+    const row = await this.repository.setBuilderVerified(builderId, isVerified);
+    if (!row) throw new NotFoundError('BUILDER_NOT_FOUND', 'No such builder.');
+    return toBuilder(row);
+  }
+
+  // --- for reveals ----------------------------------------------------------
+
+  findContactSubject(projectCode: string) {
+    return this.repository.findContactSubject(projectCode);
+  }
+
+  listCodesPostedBy(userId: string) {
+    return this.repository.listCodesPostedBy(userId);
+  }
+}

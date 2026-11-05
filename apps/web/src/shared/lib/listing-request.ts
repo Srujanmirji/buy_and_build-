@@ -17,6 +17,9 @@ export interface ListingFields {
   city: string;
   state: string;
   pincode?: string;
+  /** From the poster's device; sent only as a pair. */
+  latitude?: number;
+  longitude?: number;
   referralCode?: string;
   salePricePaise?: number;
   monthlyRentPaise?: number;
@@ -32,7 +35,15 @@ export interface ListingFields {
   parking?: string;
   possession?: 'ready' | 'under_construction';
   amenities?: string[];
+  furnishingItems?: Record<string, number>;
   carpetAreaSqft?: number;
+  superBuiltUpAreaSqft?: number;
+  propertySubtype?: string;
+  locatedIn?: SubmitListingRequest['locatedIn'];
+  isAllInclusivePrice?: boolean;
+  isTaxExcluded?: boolean;
+  bookingAmountPaise?: number;
+  annualDuesPaise?: number;
   propertyFloor?: number;
   totalFloors?: number;
   facing?: SubmitListingRequest['facing'];
@@ -46,6 +57,19 @@ export interface ListingFields {
   hasGatedSecurity?: boolean;
   lockInMonths?: number;
   noticeMonths?: number;
+  pgFor?: SubmitListingRequest['pgFor'];
+  pgSuitableFor?: SubmitListingRequest['pgSuitableFor'];
+  meals?: SubmitListingRequest['meals'];
+  gateClosesAt?: string;
+  guestsAllowed?: boolean;
+  pgName?: string;
+  pgRoomOptions?: SubmitListingRequest['pgRoomOptions'];
+}
+
+/** Items with a count of at least one, or nothing when none are. */
+function furnishingItems(items: Record<string, number> | undefined): Record<string, number> | undefined {
+  const kept = Object.entries(items ?? {}).filter(([, n]) => Number.isInteger(n) && n > 0);
+  return kept.length ? Object.fromEntries(kept) : undefined;
 }
 
 /** A positive whole number, or nothing — 0 and blanks mean "not said". */
@@ -68,6 +92,8 @@ export function toListingRequest(fields: ListingFields): SubmitListingRequest {
   const pincode = fields.pincode?.trim();
   const referralCode = fields.referralCode?.trim().toUpperCase();
   const amenities = (fields.amenities ?? []).map((amenity) => amenity.trim()).filter(Boolean);
+  // Half a point places the property nowhere, and the server refuses it.
+  const hasPoint = Number.isFinite(fields.latitude) && Number.isFinite(fields.longitude);
 
   return {
     title: fields.title.trim(),
@@ -79,6 +105,8 @@ export function toListingRequest(fields: ListingFields): SubmitListingRequest {
     state: fields.state.trim(),
     relationship: fields.relationship,
     pincode: pincode || undefined,
+    latitude: hasPoint ? fields.latitude : undefined,
+    longitude: hasPoint ? fields.longitude : undefined,
     referralCode: referralCode || undefined,
 
     salePricePaise: isSale ? count(fields.salePricePaise) : undefined,
@@ -100,7 +128,16 @@ export function toListingRequest(fields: ListingFields): SubmitListingRequest {
     parking: PARKING.find((value) => value === fields.parking),
     possessionStatus: isSale ? fields.possession : undefined,
     amenities: amenities.length ? amenities : undefined,
+    furnishingItems: furnishingItems(fields.furnishingItems),
     carpetAreaSqft: count(fields.carpetAreaSqft),
+    superBuiltUpAreaSqft: count(fields.superBuiltUpAreaSqft),
+    propertySubtype: fields.propertySubtype || undefined,
+    locatedIn: fields.locatedIn,
+    isAllInclusivePrice: fields.isAllInclusivePrice,
+    isTaxExcluded: fields.isTaxExcluded,
+    // Booking amount and yearly dues are part of buying, not renting.
+    bookingAmountPaise: isSale ? count(fields.bookingAmountPaise) : undefined,
+    annualDuesPaise: isSale ? count(fields.annualDuesPaise) : undefined,
     propertyFloor: fields.propertyFloor,
     totalFloors: count(fields.totalFloors),
     facing: fields.facing,
@@ -113,7 +150,22 @@ export function toListingRequest(fields: ListingFields): SubmitListingRequest {
     isMaintenanceIncluded: isSale ? undefined : fields.isMaintenanceIncluded,
     waterSupply: fields.waterSupply,
     hasGatedSecurity: fields.hasGatedSecurity,
+    ...pgRequest(fields),
     lockInMonths: isSale ? undefined : fields.lockInMonths,
     noticeMonths: isSale ? undefined : fields.noticeMonths,
+  };
+}
+
+/** A PG's own details; anything else sends none, which the server insists on. */
+function pgRequest(fields: ListingFields): Partial<SubmitListingRequest> {
+  if (fields.propertyType !== 'pg') return {};
+  return {
+    pgFor: fields.pgFor,
+    pgSuitableFor: fields.pgSuitableFor?.length ? fields.pgSuitableFor : undefined,
+    meals: fields.meals?.length ? fields.meals : undefined,
+    gateClosesAt: fields.gateClosesAt || undefined,
+    guestsAllowed: fields.guestsAllowed,
+    pgName: fields.pgName?.trim() || undefined,
+    pgRoomOptions: fields.pgRoomOptions,
   };
 }

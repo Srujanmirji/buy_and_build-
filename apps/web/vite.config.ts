@@ -23,9 +23,10 @@ export default defineConfig({
   server: {
     port: 3000,
     // Dev only: the browser's own calls to /v1. Server-side loaders read
-    // API_ORIGIN instead — see src/lib/apiOrigin.ts.
+    // API_ORIGIN too (src/shared/api/api-origin.ts), so both go to the same
+    // API: a local one on 4000 by default, or another when 4000 is taken.
     proxy: {
-      '/v1': 'http://localhost:4000',
+      '/v1': { target: process.env.API_ORIGIN ?? 'http://localhost:4000', changeOrigin: true },
     },
   },
   test: {

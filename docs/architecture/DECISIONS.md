@@ -608,7 +608,7 @@ Providers supply their own prices, coverage and availability. Quote acceptance f
 
 Service payments remain between customer and provider. Reported/acknowledged payment states are bookkeeping acknowledgements. They do not charge through BuyNBuild, create a settlement, guarantee protection or alter materials/subscription payment processing.
 
-Reference research is documented in replica/recon.md. Generic service categories were seeded; competitor providers, prices, private APIs, proprietary assets and inventory were not imported. Android runtime parity was not verified.
+Reference research is documented in replica/services-recon.md. Generic service categories were seeded; competitor providers, prices, private APIs, proprietary assets and inventory were not imported. Android runtime parity was not verified.
 
 ## 2026-11-01 — Expert consultations within the services domain
 

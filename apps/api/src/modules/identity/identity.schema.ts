@@ -214,6 +214,14 @@ export const agentApplications = identitySchema.table(
       .default(sql`'{}'::jsonb`),
     reviewerFeedback: text('reviewer_feedback'),
     reviewedBy: uuid('reviewed_by').references(() => users.id),
+    /**
+     * The Buy N Build Verified Agent designation, granted by staff on top of
+     * approval, with the reason they wrote. It shows only while the
+     * application stays approved; null is not designated.
+     */
+    bnbVerifiedAt: timestamp('bnb_verified_at', { withTimezone: true }),
+    bnbVerifiedBy: uuid('bnb_verified_by').references(() => users.id),
+    bnbVerifiedReason: text('bnb_verified_reason'),
     submittedAt: timestamp('submitted_at', { withTimezone: true }),
     reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -226,6 +234,33 @@ export const agentApplications = identitySchema.table(
       sql`${table.panNumber} ~ '^[A-Z]{5}[0-9]{4}[A-Z]$'`,
     ),
     index('agent_applications_status_idx').on(table.status, table.submittedAt.desc().nullsFirst()),
+  ],
+);
+
+/**
+ * A person's identity, confirmed with DigiLocker eKYC. One row per user,
+ * written only after a check passes, so no row means not verified.
+ *
+ * Never the Aadhaar number or a document (DECISIONS.md, "No raw Aadhaar
+ * storage"): the name DigiLocker returned, the last four digits, whether the
+ * PAN matched, and DigiLocker's own reference for the check.
+ */
+export const identityVerifications = identitySchema.table(
+  'identity_verifications',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    provider: text('provider').notNull().default('digilocker'),
+    verifiedName: text('verified_name').notNull(),
+    aadhaarLast4: text('aadhaar_last4').notNull(),
+    panConfirmed: boolean('pan_confirmed').notNull().default(false),
+    providerReference: text('provider_reference').notNull(),
+    verifiedAt: timestamp('verified_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check('identity_verifications_aadhaar_last4_check', sql`${table.aadhaarLast4} ~ '^[0-9]{4}$'`),
+    check('identity_verifications_provider_check', sql`${table.provider} in ('digilocker')`),
   ],
 );
 

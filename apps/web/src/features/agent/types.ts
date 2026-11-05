@@ -111,8 +111,9 @@ export interface AgentPropertyListing {
     state: string;
     landmark?: string;
     pincode: string;
-    latitudePlaceholder?: number;
-    longitudePlaceholder?: number;
+    /** From the agent's device at the property; private, buyers see only the area. */
+    latitude?: number;
+    longitude?: number;
   };
 
   specifications: {
@@ -126,6 +127,8 @@ export interface AgentPropertyListing {
     areaUnit: 'sqft' | 'sqyd' | 'acres';
     /** Unset until the agent says — a guess here would be published as fact. */
     furnishing?: 'unfurnished' | 'semi_furnished' | 'fully_furnished';
+    /** Item key to count, for a semi- or fully furnished home. */
+    furnishingItems?: Record<string, number>;
     propertyAgeYears?: number;
     totalFloors?: number;
     propertyFloor?: number;

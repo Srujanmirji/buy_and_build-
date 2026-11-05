@@ -1,5 +1,6 @@
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea } from '@buybuild/utils/formatters';
+import { formatArea, formatINR } from '@buybuild/utils/formatters';
+import { LOCATED_IN_OPTIONS, SUBTYPE_OPTIONS } from './post-property';
 
 export interface ListingFact {
   label: string;
@@ -74,7 +75,18 @@ function ageLabel(years: number | null | undefined): string | null {
 export function listingFacts(listing: PublicListing): ListingFact[] {
   const isLand = LAND_TYPES.has(listing.propertyType);
   const candidates: Array<[string, string | null]> = [
+    ['Kind', subtypeLabel(listing.propertyType, listing.propertySubtype)],
+    ['PG name', listing.pgName ?? null],
+    ['PG for', listing.pgFor ? PG_FOR[listing.pgFor] : null],
+    ['Suitable for', listing.pgSuitableFor?.length ? listing.pgSuitableFor.map((kind) => SUITABLE[kind]).join(', ') : null],
+    ['Meals', listing.propertyType === 'pg' ? mealsLabel(listing.meals ?? []) : null],
+    ['Gate closes', listing.gateClosesAt ? clockLabel(listing.gateClosesAt) : null],
+    ['Overnight guests', listing.guestsAllowed == null ? null : listing.guestsAllowed ? 'Allowed' : 'Not allowed'],
+    ['Located in', LOCATED_IN_OPTIONS.find((option) => option.value === listing.locatedIn)?.label ?? null],
     ['Carpet area', listing.carpetAreaSqft ? formatArea(listing.carpetAreaSqft) : null],
+    ['Super built-up area', listing.superBuiltUpAreaSqft ? formatArea(listing.superBuiltUpAreaSqft) : null],
+    ['Booking amount', listing.bookingAmountPaise ? formatINR(listing.bookingAmountPaise) : null],
+    ['Annual dues', listing.annualDuesPaise ? formatINR(listing.annualDuesPaise) : null],
     // A plot's area is already the headline figure.
     ['Plot area', !isLand && listing.plotAreaSqft ? formatArea(listing.plotAreaSqft) : null],
     ['Floor', floorLabel(listing.propertyFloor, listing.totalFloors)],
@@ -99,6 +111,52 @@ export function ratePerSqft(listing: PublicListing): number | null {
   if (listing.purpose !== 'sale' || !listing.salePricePaise) return null;
   const area = LAND_TYPES.has(listing.propertyType) ? listing.plotAreaSqft : listing.builtUpAreaSqft;
   return area ? Math.round(listing.salePricePaise / 100 / area) : null;
+}
+
+/** What the post form calls each type, so a listing reads the way it was posted. */
+const PROPERTY_TYPE: Partial<Record<PublicListing['propertyType'], string>> = {
+  villa: 'Independent house / Villa',
+  commercial_office: 'Office space',
+  commercial_shop: 'Shop / Showroom',
+  agricultural: 'Agricultural land',
+  builder_floor: 'Builder floor',
+  serviced_apartment: 'Serviced apartment',
+  other_residential: 'Residential property',
+  other_commercial: 'Commercial property',
+  pg: 'PG / Co-living',
+};
+
+export function propertyTypeLabel(type: PublicListing['propertyType']): string {
+  return PROPERTY_TYPE[type] ?? humanise(type);
+}
+
+export function furnishingLabel(furnishing: PublicListing['furnishing']): string | null {
+  return furnishing ? FURNISHING[furnishing] : null;
+}
+
+export function parkingLabel(parking: string | null | undefined): string | null {
+  return parking ? (PARKING[parking] ?? humanise(parking)) : null;
+}
+
+export interface RuleBadge {
+  label: string;
+  /** True for something the owner allows, false for something they do not. */
+  isAllowed: boolean;
+}
+
+/** The yes-or-no rules of a rental, worded as badges. Unanswered ones are left out. */
+export function houseRuleBadges(listing: PublicListing): RuleBadge[] {
+  if (listing.purpose !== 'rent') return [];
+  const answer = (value: boolean | null | undefined, yes: string, no: string): RuleBadge[] =>
+    value == null ? [] : [{ label: value ? yes : no, isAllowed: value }];
+  return [
+    ...(listing.preferredTenants ?? []).map((kind) => ({
+      label: `${TENANTS[kind] ?? humanise(kind)} welcome`,
+      isAllowed: true,
+    })),
+    ...answer(listing.nonVegAllowed, 'Non-veg allowed', 'No non-veg cooking'),
+    ...answer(listing.petsAllowed, 'Pets allowed', 'No pets'),
+  ];
 }
 
 const months = (n: number) => (n === 1 ? '1 month' : `${n} months`);
@@ -132,3 +190,100 @@ export function houseRules(listing: PublicListing): ListingFact[] {
     .filter((candidate): candidate is [string, string] => candidate[1] !== null)
     .map(([label, value]) => ({ label, value }));
 }
+
+/** Within this many percent either way, a price reads as "about the median". */
+const ABOUT_MEDIAN_PERCENT = 5;
+
+/** "12% below the median", "about the median", or null when there is nothing to compare. */
+export function versusMedian(value: number | null | undefined, median: number | null | undefined): string | null {
+  if (!value || !median) return null;
+  const percent = Math.round(((value - median) / median) * 100);
+  if (Math.abs(percent) < ABOUT_MEDIAN_PERCENT) return 'about the median';
+  return `${Math.abs(percent)}% ${percent > 0 ? 'above' : 'below'} the median`;
+}
+
+/**
+ * The one seller-status badge a listing carries.
+ *
+ * - `owner`: posted by its owner who has not verified their ID. No checkmark.
+ * - `owner_verified`: the owner verified their ID with DigiLocker. Proves who
+ *   they are, not that they own the property.
+ * - `bnb_verified_agent`: an approved agent whom staff also designated a Buy N
+ *   Build Verified Agent, with a written reason. The highest-trust badge.
+ * - `agent_verified`: an agent or builder whose agent application our team
+ *   approved after review. Only that review counts, never the poster's say-so.
+ * - `agent` / `builder`: posted by one, not (or not yet) approved. No checkmark.
+ */
+export type SellerBadgeKind =
+  | 'owner'
+  | 'owner_verified'
+  | 'bnb_verified_agent'
+  | 'agent_verified'
+  | 'agent'
+  | 'builder';
+
+export function sellerBadgeKind(
+  listing: Pick<PublicListing, 'listedBy' | 'postedByApprovedAgent' | 'postedByVerifiedOwner' | 'postedByBnbVerifiedAgent'>,
+): SellerBadgeKind | null {
+  switch (listing.listedBy) {
+    case 'owner':
+      // Strictly true: only a passed DigiLocker check earns the checkmark.
+      return listing.postedByVerifiedOwner === true ? 'owner_verified' : 'owner';
+    case 'agent':
+    case 'builder':
+      // Strictly true: missing, pending, rejected or unknown all read as not approved.
+      if (listing.postedByBnbVerifiedAgent === true) return 'bnb_verified_agent';
+      return listing.postedByApprovedAgent === true ? 'agent_verified' : listing.listedBy;
+    default:
+      return null;
+  }
+}
+
+/** "Bare shell office space" for an office posted as bare shell; null when not given. */
+export function subtypeLabel(type: PublicListing['propertyType'], subtype: string | null | undefined): string | null {
+  if (!subtype) return null;
+  return SUBTYPE_OPTIONS[type]?.options.find((option) => option.value === subtype)?.label ?? null;
+}
+
+const PG_FOR: Record<NonNullable<PublicListing['pgFor']>, string> = { men: 'Men', women: 'Women', anyone: 'Anyone' };
+const SUITABLE: Record<string, string> = { students: 'Students', working: 'Working people' };
+const SHARING: Record<number, string> = { 1: 'Single room', 2: 'Twin sharing', 3: 'Triple sharing', 4: '4+ sharing' };
+
+/** "Women", "Men" or "Anyone". */
+export const pgForLabel = (pgFor: PublicListing['pgFor']): string | null => (pgFor ? PG_FOR[pgFor] : null);
+
+export const sharingLabel = (sharing: number): string => SHARING[sharing] ?? `${sharing} sharing`;
+
+/** "Breakfast and dinner", or "No food" for a PG that serves none. */
+export function mealsLabel(meals: readonly string[]): string {
+  if (meals.length === 0) return 'No food';
+  if (meals.length === 3) return 'All meals';
+  const words = meals.map((meal) => meal.charAt(0).toUpperCase() + meal.slice(1));
+  return words.length === 2 ? `${words[0]} and ${words[1]!.toLowerCase()}` : words[0]!;
+}
+
+/** "22:30" → "10:30 pm". */
+export function clockLabel(time: string): string {
+  const [hours = 0, minutes = 0] = time.split(':').map(Number);
+  const half = hours >= 12 ? 'pm' : 'am';
+  const twelve = hours % 12 === 0 ? 12 : hours % 12;
+  return `${twelve}:${String(minutes).padStart(2, '0')} ${half}`;
+}
+
+/** The line a PG card shows under its price: "Twin sharing · Women · Food included". */
+export function pgSummary(listing: PublicListing): string | null {
+  if (listing.propertyType !== 'pg') return null;
+  const rooms = listing.pgRoomOptions ?? [];
+  const cheapest = [...rooms].sort((a, b) => a.rentPaise - b.rentPaise)[0];
+  return [
+    cheapest ? sharingLabel(cheapest.sharing) : null,
+    listing.pgFor && listing.pgFor !== 'anyone' ? PG_FOR[listing.pgFor] : 'Men and women',
+    (listing.meals ?? []).length ? 'Food included' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** What a rent is for: a PG prices one bed, everything else the whole place. */
+export const rentUnit = (listing: Pick<PublicListing, 'propertyType'>): string =>
+  listing.propertyType === 'pg' ? ' / bed a month' : ' / month';

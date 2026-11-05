@@ -13,6 +13,8 @@ import { DocumentUploadCard } from '../components/common/DocumentUploadCard';
 import { ReferralCodeInput } from '../../../shared/components/ReferralCodeInput';
 import { DEMO_AGENT_CODE } from '../referral.fixtures';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { LocationPin } from '../../../shared/components/LocationPin';
+import { FurnishingItemsPicker } from '../../../shared/components/FurnishingItemsPicker';
 
 const STEPS = [
   { id: 1, name: 'Purpose & Type' },
@@ -401,6 +403,21 @@ export function AgentPropertyFormPage() {
                 />
               </div>
             </div>
+
+            <LocationPin
+              near={[listing.location.localityPublic, listing.location.city].filter(Boolean).join(', ')}
+              point={
+                listing.location.latitude != null && listing.location.longitude != null
+                  ? { latitude: listing.location.latitude, longitude: listing.location.longitude }
+                  : null
+              }
+              onChange={(point) =>
+                handleAutoSave({
+                  ...listing,
+                  location: { ...listing.location, latitude: point?.latitude, longitude: point?.longitude },
+                })
+              }
+            />
           </div>
         )}
 
@@ -506,6 +523,21 @@ export function AgentPropertyFormPage() {
                   <option value="fully_furnished">Fully furnished</option>
                 </select>
               </div>
+
+              {(listing.specifications.furnishing === 'semi_furnished' ||
+                listing.specifications.furnishing === 'fully_furnished') && (
+                <div className="sm:col-span-2">
+                  <FurnishingItemsPicker
+                    items={listing.specifications.furnishingItems ?? {}}
+                    onChange={(furnishingItems) =>
+                      handleAutoSave({
+                        ...listing,
+                        specifications: { ...listing.specifications, furnishingItems },
+                      })
+                    }
+                  />
+                </div>
+              )}
 
               <div className="space-y-1.5">
                 <label htmlFor="spec-parking" className="block text-xs font-bold text-slate-800">

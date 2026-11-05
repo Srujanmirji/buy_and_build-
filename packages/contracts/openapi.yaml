@@ -124,6 +124,24 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
 
+  /v1/auth/verification:
+    get:
+      tags:
+        - Authentication
+      operationId: getIdentityVerification
+      summary: Whether the signed-in user has verified their identity with DigiLocker
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The user's verification, and whether it can be started yet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityVerification'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
   /v1/auth/me:
     get:
       tags:
@@ -509,6 +527,20 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
 
   /v1/listings/{listingId}:
+    delete:
+      tags:
+        - Listings
+      operationId: deleteListing
+      summary: Delete one of the signed-in account's own listings permanently
+      description: >-
+        Removes the listing with its photos, video, documents, reports and
+        shortlist entries, and the stored files. Cannot be undone. Someone
+        else's listing answers 404.
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Deleted. }
+        '404': { description: No such listing on this account. }
     patch:
       tags:
         - Listings
@@ -959,6 +991,18 @@ paths:
           in: query
           description: Only listings where non-veg cooking is allowed.
           schema: { type: string, enum: ['true'] }
+        - name: pgFor
+          in: query
+          description: PGs for men or for women; a PG for anyone matches both.
+          schema: { type: string, enum: [men, women] }
+        - name: food
+          in: query
+          description: Only PGs with at least one meal included.
+          schema: { type: string, enum: ['true'] }
+        - name: sharing
+          in: query
+          description: Comma-separated beds per room (1–4), any of which a PG offers.
+          schema: { type: string }
         - name: bedrooms
           in: query
           description: >-
@@ -983,6 +1027,16 @@ paths:
         - name: verified
           in: query
           schema: { type: boolean }
+        - name: postedBy
+          in: query
+          description: >-
+            Comma-separated; a listing matching any of them is kept.
+            `owner_unverified` is an owner's listing from someone who has not
+            verified their identity; `owner_verified` one from someone who has;
+            `agent_verified` is an agent's or builder's listing whose poster
+            has an approved agent application; `bnb_verified_agent` one whose
+            poster also holds the Buy N Build Verified Agent designation.
+          schema: { type: string, example: 'owner_unverified,agent_verified' }
         - name: availableBy
           in: query
           description: >-
@@ -998,6 +1052,10 @@ paths:
         - name: limit
           in: query
           schema: { type: integer, minimum: 1, maximum: 60, default: 24 }
+        - name: offset
+          in: query
+          description: Rows to skip, for the second page onwards. Capped at 10000.
+          schema: { type: integer, minimum: 0, maximum: 10000, default: 0 }
       responses:
         '200':
           description: Matching published listings.
@@ -1180,6 +1238,206 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
 
+  /v1/listings/saved-searches:
+    get:
+      operationId: listSavedSearches
+      summary: The signed-in buyer's saved searches
+      tags: [listings]
+      responses:
+        '200':
+          description: Newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SavedSearch'
+    post:
+      operationId: createSavedSearch
+      summary: Save a search, to be told about new matches
+      description: >-
+        Alerts arrive in the app, at most one a day per search, when new homes
+        matching it are published. At most 10 saved searches per account;
+        saving the same address twice keeps one.
+      tags: [listings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSavedSearchRequest'
+      responses:
+        '201':
+          description: The saved search
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedSearch'
+        '409':
+          description: Already at the limit of 10.
+  /v1/listings/saved-searches/{id}:
+    delete:
+      operationId: deleteSavedSearch
+      summary: Stop saving a search
+      tags: [listings]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Removed, or it was not theirs to remove. }
+  /v1/listings/{listingId}/video:
+    get:
+      operationId: getListingVideo
+      summary: The video on one of the signed-in account's own listings
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The finished video, or null when there is none.
+          content:
+            application/json:
+              schema:
+                nullable: true
+                allOf:
+                  - $ref: '#/components/schemas/ListingVideo'
+    delete:
+      operationId: removeListingVideo
+      summary: Remove the video from one of the account's own listings
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Removed, or there was none. }
+  /v1/listings/{listingId}/video/uploads:
+    post:
+      operationId: startListingVideoUpload
+      summary: Start uploading a video, which then arrives in pieces
+      description: >-
+        Pieces stay under any proxy's body limit. One video per listing;
+        finishing an upload replaces the old one.
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartVideoUploadRequest'
+      responses:
+        '201':
+          description: Where to send the pieces, and how big each must be.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoUpload'
+  /v1/listings/{listingId}/video/uploads/{uploadId}/pieces/{index}:
+    put:
+      operationId: uploadListingVideoPiece
+      summary: One piece of a video, as the raw body, in order from 0
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: uploadId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: index, in: path, required: true, schema: { type: integer, minimum: 0 } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        '204': { description: Stored. }
+  /v1/listings/{listingId}/video/uploads/{uploadId}/complete:
+    post:
+      operationId: completeListingVideoUpload
+      summary: Finish an upload once every piece has arrived
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: uploadId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The finished video.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingVideo'
+  /v1/listings/{listingId}/voice-over:
+    get:
+      operationId: getListingVoiceOver
+      summary: The voice-over on one of the signed-in account's own listings
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The finished voice-over, or null when there is none.
+          content:
+            application/json:
+              schema:
+                nullable: true
+                allOf:
+                  - $ref: '#/components/schemas/ListingVoiceOver'
+    delete:
+      operationId: removeListingVoiceOver
+      summary: Remove the voice-over from one of the account's own listings
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Removed, or there was none. }
+  /v1/listings/{listingId}/voice-over/uploads:
+    post:
+      operationId: startListingVoiceOverUpload
+      summary: Start uploading a spoken description, which then arrives in pieces
+      description: The same pieces as a video. One voice-over per listing; finishing replaces the old one.
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartVoiceOverUploadRequest'
+      responses:
+        '201':
+          description: Where to send the pieces, and how big each must be.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoUpload'
+  /v1/listings/{listingId}/voice-over/uploads/{uploadId}/pieces/{index}:
+    put:
+      operationId: uploadListingVoiceOverPiece
+      summary: One piece of a voice-over, as the raw body, in order from 0
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: uploadId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: index, in: path, required: true, schema: { type: integer, minimum: 0 } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        '204': { description: Stored. }
+  /v1/listings/{listingId}/voice-over/uploads/{uploadId}/complete:
+    post:
+      operationId: completeListingVoiceOverUpload
+      summary: Finish a voice-over upload once every piece has arrived
+      tags: [listings]
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: uploadId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The finished voice-over.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingVoiceOver'
   /v1/listings/{listingId}/photos/{photoId}:
     patch:
       tags:
@@ -1589,7 +1847,7 @@ paths:
               properties:
                 subjectType:
                   type: string
-                  enum: [listing, provider]
+                  enum: [listing, provider, project]
                 subjectCode:
                   type: string
       responses:
@@ -2114,6 +2372,59 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/agent-applications/admin/approved:
+    get:
+      operationId: listApprovedAgents
+      summary: Approved agents, with whether each holds the Buy N Build Verified Agent designation
+      tags: [admin]
+      responses:
+        '200':
+          description: Most recently approved first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApprovedAgent'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/agent-applications/admin/{id}/designation:
+    post:
+      operationId: setAgentDesignation
+      summary: Grant or revoke the Buy N Build Verified Agent designation
+      description: >-
+        Staff only, with a written reason either way, recorded in the audit
+        log. Refused unless the application is approved; the designation also
+        stops showing on its own if the approval later lapses.
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetAgentDesignationRequest'
+      responses:
+        '200':
+          description: The agent after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovedAgent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/agent-applications/admin/{id}/documents:
     get:
       operationId: listAgentApplicationDocumentsForReview
@@ -3390,15 +3701,39 @@ paths:
             type: string
             pattern: '^[1-9][0-9]{5}$'
           description: The buyer's delivery pincode.
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+          description: >-
+            Products per page; above 100 is treated as 100. Omitted, the whole
+            catalogue is returned, as it was before paging existed. Paging is by
+            product, so every offer on a product comes back on the same page.
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+          description: Products to skip. Only accepted with a limit.
       responses:
         '400':
-          description: The pincode is not a pincode.
+          description: The pincode is not a pincode, or limit/offset are not whole numbers.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Problem'
         '200':
-          description: Every offer that can reach this pincode.
+          description: Every offer that can reach this pincode, on the requested products.
+          headers:
+            X-Total-Count:
+              description: Products on sale in the whole catalogue, for counting pages.
+              schema:
+                type: integer
           content:
             application/json:
               schema:
@@ -4381,6 +4716,361 @@ paths:
                 format: binary
         '401':
           $ref: '#/components/responses/Unauthenticated'
+  /v1/projects/search:
+    get:
+      operationId: searchProjects
+      summary: Published new-build projects, newest first
+      description: >-
+        No contact fields: enquiries go through the reveal flow with subjectType
+        "project". Price range and BHK list are computed from the unit mix.
+      tags: [projects]
+      parameters:
+        - { name: city, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string } }
+        - name: construction
+          in: query
+          description: Comma-separated construction statuses.
+          schema: { type: string }
+        - { name: bedrooms, in: query, description: 'Comma-separated; 4 means four or more.', schema: { type: string } }
+        - { name: builder, in: query, description: A builder slug., schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 60 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0 } }
+      responses:
+        '200':
+          description: One page of projects.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectSearchResult'
+  /v1/projects/public/{projectCode}:
+    get:
+      operationId: getPublicProject
+      summary: One published project
+      tags: [projects]
+      parameters:
+        - { name: projectCode, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The project, its unit mix, media, builder and linked live listings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicProject'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/projects/builders/{slug}:
+    get:
+      operationId: getPublicBuilder
+      summary: A builder and their published projects
+      tags: [projects]
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The builder page.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuilderPage'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/projects/my-builder:
+    get:
+      operationId: getMyBuilder
+      summary: The builder profile the signed-in builder representative runs
+      tags: [projects]
+      responses:
+        '200':
+          description: The profile, or null before one is set up.
+          content:
+            application/json:
+              schema:
+                nullable: true
+                allOf:
+                  - $ref: '#/components/schemas/Builder'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      operationId: saveMyBuilder
+      summary: Create or update the signed-in representative's builder profile
+      description: Only an approved builder or developer representative may run a builder.
+      tags: [projects]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuilderInput'
+      responses:
+        '200':
+          description: The saved profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Builder'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/projects/mine:
+    get:
+      operationId: listMyProjects
+      summary: The signed-in representative's projects, in every state
+      tags: [projects]
+      responses:
+        '200':
+          description: Most recently changed first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OwnProject'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/projects:
+    post:
+      operationId: createProject
+      summary: Start a project as a draft
+      description: The representative must have set up their builder profile first.
+      tags: [projects]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectInput'
+      responses:
+        '201':
+          description: The draft.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnProject'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/projects/{projectId}:
+    get:
+      operationId: getMyProject
+      summary: One of the signed-in representative's own projects
+      tags: [projects]
+      parameters:
+        - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The project.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnProject'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateProject
+      summary: Edit a draft, or a project sent back for changes
+      tags: [projects]
+      parameters:
+        - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectInput'
+      responses:
+        '200':
+          description: The project.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnProject'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/projects/{projectId}/configurations:
+    put:
+      operationId: setProjectConfigurations
+      summary: Replace the project's unit mix
+      tags: [projects]
+      parameters:
+        - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetProjectConfigurationsRequest'
+      responses:
+        '200':
+          description: The project with its new unit mix.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnProject'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/projects/{projectId}/submit:
+    post:
+      operationId: submitProject
+      summary: Send a project for review
+      description: >-
+        An upcoming or under-construction project needs a RERA number and state
+        first, a photo and at least one configuration.
+      tags: [projects]
+      parameters:
+        - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Now pending review.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnProject'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/projects/{projectId}/media:
+    post:
+      operationId: addProjectMedia
+      summary: Add a photo or floor plan to an own project
+      description: >-
+        The image is the raw request body. Metadata is stripped before storing.
+        The first photo becomes the cover. At most 30 per project.
+      tags: [projects]
+      parameters:
+        - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+        - name: kind
+          in: query
+          required: true
+          schema: { type: string, enum: [photo, floor_plan] }
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema: { type: string, format: binary }
+          image/png:
+            schema: { type: string, format: binary }
+          image/webp:
+            schema: { type: string, format: binary }
+      responses:
+        '201':
+          description: The project with its media.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnProject'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/projects/{projectId}/media/{mediaId}:
+    delete:
+      operationId: removeProjectMedia
+      summary: Remove a photo or floor plan from an own project
+      tags: [projects]
+      parameters:
+        - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: mediaId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Removed. }
+  /v1/projects/media/{mediaId}:
+    get:
+      operationId: getProjectMediaFile
+      summary: A project image
+      description: Public for published projects; otherwise only for the representative who posted it.
+      tags: [projects]
+      parameters:
+        - { name: mediaId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The image.
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/projects/admin/queue:
+    get:
+      operationId: projectReviewQueue
+      summary: Projects waiting for review, oldest first (staff)
+      tags: [projects]
+      responses:
+        '200':
+          description: The queue.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OwnProject'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/projects/admin/{projectId}/moderate:
+    patch:
+      operationId: moderateProject
+      summary: Approve a project, send it back for changes, or take it down (staff)
+      tags: [projects]
+      parameters:
+        - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModerateProjectRequest'
+      responses:
+        '200':
+          description: The project after the decision.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnProject'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/projects/admin/{projectId}/rera-verified:
+    post:
+      operationId: verifyProjectRera
+      summary: Record that staff checked the project's RERA number on the state register (staff)
+      tags: [projects]
+      parameters:
+        - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetVerifiedRequest'
+      responses:
+        '200':
+          description: The project.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnProject'
+  /v1/projects/admin/builders/{builderId}/verified:
+    post:
+      operationId: verifyBuilder
+      summary: Record that staff saw the builder's registration document (staff)
+      tags: [projects]
+      parameters:
+        - { name: builderId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetVerifiedRequest'
+      responses:
+        '200':
+          description: The builder.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Builder'
 components:
   securitySchemes:
     sessionCookie:
@@ -4389,6 +5079,171 @@ components:
       name: __Host-bnb_session
 
   schemas:
+    ConstructionStatus:
+      type: string
+      enum: [upcoming, under_construction, ready]
+    Builder:
+      type: object
+      description: A builder as anyone sees it. Never a phone or email; contact goes through the reveal flow.
+      required: [id, slug, name, description, isVerified]
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string }
+        name: { type: string }
+        description: { type: string }
+        logoUrl: { type: string, nullable: true }
+        establishedYear: { type: integer, nullable: true }
+        website: { type: string, nullable: true }
+        isVerified:
+          type: boolean
+          description: True only after staff have seen a registration document.
+    BuilderInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 120 }
+        description: { type: string, maxLength: 4000 }
+        establishedYear: { type: integer, minimum: 1900, maximum: 2100, nullable: true }
+        website: { type: string, maxLength: 300, nullable: true }
+    BuilderPage:
+      type: object
+      required: [builder, projects]
+      properties:
+        builder: { $ref: '#/components/schemas/Builder' }
+        projects:
+          type: array
+          items: { $ref: '#/components/schemas/ProjectCard' }
+    ProjectConfiguration:
+      type: object
+      required: [propertyType]
+      properties:
+        propertyType:
+          type: string
+          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural, builder_floor, serviced_apartment, farmhouse, other_residential, hospitality, other_commercial, pg]
+        bedrooms: { type: integer, minimum: 0, maximum: 20, nullable: true }
+        carpetAreaSqft: { type: integer, minimum: 1, nullable: true }
+        builtUpAreaSqft: { type: integer, minimum: 1, nullable: true }
+        pricePaiseFrom: { type: integer, minimum: 1, nullable: true }
+        pricePaiseTo: { type: integer, minimum: 1, nullable: true }
+    SetProjectConfigurationsRequest:
+      type: object
+      required: [configurations]
+      properties:
+        configurations:
+          type: array
+          maxItems: 30
+          items: { $ref: '#/components/schemas/ProjectConfiguration' }
+    ProjectMedia:
+      type: object
+      required: [id, kind, url, isCover]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [photo, floor_plan] }
+        url: { type: string, description: Served from this API. }
+        isCover: { type: boolean }
+    ProjectCard:
+      type: object
+      required: [projectCode, name, constructionStatus, localityPublic, city, bedrooms, builderName, builderSlug, isReraVerified]
+      properties:
+        projectCode: { type: string }
+        name: { type: string }
+        constructionStatus: { $ref: '#/components/schemas/ConstructionStatus' }
+        localityPublic: { type: string }
+        city: { type: string }
+        coverImageUrl: { type: string, nullable: true }
+        pricePaiseFrom: { type: integer, nullable: true, description: Lowest "from" price across the unit mix. }
+        pricePaiseTo: { type: integer, nullable: true, description: Highest price across the unit mix. }
+        bedrooms:
+          type: array
+          description: The BHK counts on offer, ascending; 0 is a studio or 1 RK.
+          items: { type: integer }
+        possessionDate: { type: string, format: date, nullable: true }
+        builderName: { type: string }
+        builderSlug: { type: string }
+        isReraVerified: { type: boolean }
+    ProjectSearchResult:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ProjectCard' }
+        total: { type: integer }
+    PublicProject:
+      allOf:
+        - $ref: '#/components/schemas/ProjectCard'
+        - type: object
+          required: [description, state, amenities, configurations, media, builder, listingCodes]
+          properties:
+            description: { type: string }
+            launchDate: { type: string, format: date, nullable: true }
+            state: { type: string }
+            pincode: { type: string, nullable: true }
+            latitude: { type: number, nullable: true }
+            longitude: { type: number, nullable: true }
+            landAreaSqft: { type: integer, nullable: true }
+            towerCount: { type: integer, nullable: true }
+            totalUnits: { type: integer, nullable: true }
+            amenities: { type: array, items: { type: string } }
+            reraNumber: { type: string, nullable: true }
+            reraState: { type: string, nullable: true }
+            configurations:
+              type: array
+              items: { $ref: '#/components/schemas/ProjectConfiguration' }
+            media:
+              type: array
+              items: { $ref: '#/components/schemas/ProjectMedia' }
+            builder: { $ref: '#/components/schemas/Builder' }
+            listingCodes:
+              type: array
+              description: Live listings for units in this project.
+              items: { type: string }
+            publishedAt: { type: string, format: date-time, nullable: true }
+    ProjectInput:
+      type: object
+      required: [name, constructionStatus, localityPublic, city, state]
+      properties:
+        name: { type: string, minLength: 3, maxLength: 120 }
+        description: { type: string, maxLength: 8000 }
+        constructionStatus: { $ref: '#/components/schemas/ConstructionStatus' }
+        launchDate: { type: string, format: date, nullable: true }
+        possessionDate: { type: string, format: date, nullable: true }
+        localityPublic: { type: string, minLength: 2, maxLength: 120 }
+        city: { type: string, minLength: 2, maxLength: 80 }
+        state: { type: string, minLength: 2, maxLength: 80 }
+        pincode: { type: string, pattern: '^[1-9][0-9]{5}$', nullable: true }
+        latitude: { type: number, minimum: -90, maximum: 90, nullable: true }
+        longitude: { type: number, minimum: -180, maximum: 180, nullable: true }
+        landAreaSqft: { type: integer, minimum: 1, nullable: true }
+        towerCount: { type: integer, minimum: 1, maximum: 200, nullable: true }
+        totalUnits: { type: integer, minimum: 1, nullable: true }
+        amenities: { type: array, maxItems: 40, items: { type: string, maxLength: 60 } }
+        reraNumber: { type: string, maxLength: 60, nullable: true }
+        reraState: { type: string, maxLength: 60, nullable: true }
+    OwnProject:
+      allOf:
+        - $ref: '#/components/schemas/PublicProject'
+        - type: object
+          required: [id, status, updatedAt]
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [draft, pending_review, published, changes_required, archived] }
+            reviewerFeedback: { type: string, nullable: true }
+            updatedAt: { type: string, format: date-time }
+    ModerateProjectRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [approve, request_changes, reject] }
+        reviewerFeedback:
+          type: string
+          maxLength: 2000
+          description: Required unless approving; the builder reads it.
+    SetVerifiedRequest:
+      type: object
+      required: [isVerified]
+      properties:
+        isVerified: { type: boolean }
     HealthResponse:
       type: object
       additionalProperties: false
@@ -4961,6 +5816,13 @@ components:
             - warehouse
             - industrial
             - agricultural
+            - builder_floor
+            - serviced_apartment
+            - farmhouse
+            - other_residential
+            - hospitality
+            - other_commercial
+            - pg
         localityPublic:
           type: string
           minLength: 1
@@ -4976,6 +5838,15 @@ components:
         pincode:
           type: string
           pattern: '^[1-9][0-9]{5}$'
+        latitude:
+          type: number
+          minimum: 6
+          maximum: 38
+          description: >-
+            Where the property is, from the poster's device. Sent together with
+            longitude or not at all. Kept private: the public listing carries
+            only a rounded area point.
+        longitude: { type: number, minimum: 68, maximum: 98 }
         salePricePaise:
           type: integer
           minimum: 0
@@ -4991,6 +5862,41 @@ components:
         balconies: { type: integer, minimum: 0, maximum: 50 }
         builtUpAreaSqft: { type: integer, minimum: 1, maximum: 10000000 }
         carpetAreaSqft: { type: integer, minimum: 1, maximum: 10000000 }
+        superBuiltUpAreaSqft: { type: integer, minimum: 1, maximum: 10000000 }
+        propertySubtype:
+          type: string
+          maxLength: 40
+          description: 'A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing.'
+        locatedIn:
+          type: string
+          enum: [mall, commercial_project, residential_project, retail_complex, high_street, other]
+          description: Where a shop or showroom sits.
+        pgFor:
+          type: string
+          enum: [men, women, anyone]
+          description: Who a PG takes. Required on a PG, absent on anything else.
+        pgSuitableFor:
+          type: array
+          maxItems: 2
+          items: { type: string, enum: [students, working] }
+          description: Empty means either.
+        meals:
+          type: array
+          maxItems: 3
+          items: { type: string, enum: [breakfast, lunch, dinner] }
+          description: Meals included in the rent. Empty means no food.
+        gateClosesAt: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: 'HH:MM. Absent means no curfew.' }
+        guestsAllowed: { type: boolean, description: Overnight guests. }
+        pgName: { type: string, maxLength: 120, description: The PG's own name, as written. }
+        pgRoomOptions:
+          type: array
+          maxItems: 6
+          items: { $ref: '#/components/schemas/PgRoomOption' }
+          description: A PG's beds by kind of room; its monthly rent is the lowest of these.
+        isAllInclusivePrice: { type: boolean }
+        isTaxExcluded: { type: boolean, description: 'Taxes and government charges are extra.' }
+        bookingAmountPaise: { type: integer, minimum: 0 }
+        annualDuesPaise: { type: integer, minimum: 0 }
         plotAreaSqft: { type: integer, minimum: 1, maximum: 100000000 }
         furnishing:
           type: string
@@ -5012,6 +5918,8 @@ components:
           type: array
           maxItems: 40
           items: { type: string, minLength: 1, maxLength: 60 }
+        furnishingItems:
+          $ref: '#/components/schemas/FurnishingItems'
         maintenancePaise:
           type: integer
           minimum: 0
@@ -5025,11 +5933,9 @@ components:
           uniqueItems: true
           description: Who the owner will let to. Empty or absent means anyone.
           items: { type: string, enum: [family, bachelor_men, bachelor_women, company] }
-        nonVegAllowed:
-          { type: boolean, description: A house rule the owner sets, not a label on tenants. }
+        nonVegAllowed: { type: boolean, description: A house rule the owner sets, not a label on tenants. }
         petsAllowed: { type: boolean }
-        isMaintenanceIncluded:
-          { type: boolean, description: True when the rent already covers maintenance. }
+        isMaintenanceIncluded: { type: boolean, description: True when the rent already covers maintenance. }
         waterSupply: { type: string, enum: [corporation, borewell, both] }
         hasGatedSecurity: { type: boolean }
         lockInMonths: { type: integer, minimum: 0, maximum: 60 }
@@ -5082,6 +5988,17 @@ components:
         pincode:
           type: string
           nullable: true
+        latitude:
+          type: number
+          nullable: true
+          description: The exact point the poster gave. Only ever returned to the poster and staff.
+        longitude: { type: number, nullable: true }
+        furnishing:
+          type: string
+          nullable: true
+          enum: [unfurnished, semi_furnished, fully_furnished, null]
+        furnishingItems:
+          $ref: '#/components/schemas/FurnishingItems'
         salePricePaise:
           type: integer
           nullable: true
@@ -5123,10 +6040,24 @@ components:
             - warehouse
             - industrial
             - agricultural
+            - builder_floor
+            - serviced_apartment
+            - farmhouse
+            - other_residential
+            - hospitality
+            - other_commercial
+            - pg
         localityPublic: { type: string, minLength: 1, maxLength: 160 }
         city: { type: string, minLength: 1, maxLength: 120 }
         state: { type: string, minLength: 1, maxLength: 120 }
         pincode: { type: string, pattern: '^[1-9][0-9]{5}$' }
+        latitude:
+          type: number
+          nullable: true
+          minimum: 6
+          maximum: 38
+          description: Sent together with longitude; null for both removes the point.
+        longitude: { type: number, nullable: true, minimum: 68, maximum: 98 }
         salePricePaise: { type: integer, minimum: 0 }
         monthlyRentPaise: { type: integer, minimum: 0 }
         bedrooms: { type: integer, minimum: 0, maximum: 50 }
@@ -5134,6 +6065,41 @@ components:
         balconies: { type: integer, minimum: 0, maximum: 50 }
         builtUpAreaSqft: { type: integer, minimum: 1, maximum: 10000000 }
         carpetAreaSqft: { type: integer, minimum: 1, maximum: 10000000 }
+        superBuiltUpAreaSqft: { type: integer, minimum: 1, maximum: 10000000 }
+        propertySubtype:
+          type: string
+          maxLength: 40
+          description: 'A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing.'
+        locatedIn:
+          type: string
+          enum: [mall, commercial_project, residential_project, retail_complex, high_street, other]
+          description: Where a shop or showroom sits.
+        pgFor:
+          type: string
+          enum: [men, women, anyone]
+          description: Who a PG takes. Required on a PG, absent on anything else.
+        pgSuitableFor:
+          type: array
+          maxItems: 2
+          items: { type: string, enum: [students, working] }
+          description: Empty means either.
+        meals:
+          type: array
+          maxItems: 3
+          items: { type: string, enum: [breakfast, lunch, dinner] }
+          description: Meals included in the rent. Empty means no food.
+        gateClosesAt: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: 'HH:MM. Absent means no curfew.' }
+        guestsAllowed: { type: boolean, description: Overnight guests. }
+        pgName: { type: string, maxLength: 120, description: The PG's own name, as written. }
+        pgRoomOptions:
+          type: array
+          maxItems: 6
+          items: { $ref: '#/components/schemas/PgRoomOption' }
+          description: A PG's beds by kind of room; its monthly rent is the lowest of these.
+        isAllInclusivePrice: { type: boolean }
+        isTaxExcluded: { type: boolean, description: 'Taxes and government charges are extra.' }
+        bookingAmountPaise: { type: integer, minimum: 0 }
+        annualDuesPaise: { type: integer, minimum: 0 }
         plotAreaSqft: { type: integer, minimum: 1, maximum: 100000000 }
         furnishing:
           type: string
@@ -5155,6 +6121,8 @@ components:
           type: array
           maxItems: 40
           items: { type: string, minLength: 1, maxLength: 60 }
+        furnishingItems:
+          $ref: '#/components/schemas/FurnishingItems'
         maintenancePaise: { type: integer, minimum: 0, description: Per month. }
         securityDepositPaise: { type: integer, minimum: 0 }
         isPriceNegotiable: { type: boolean }
@@ -5165,11 +6133,9 @@ components:
           uniqueItems: true
           description: Who the owner will let to. Empty or absent means anyone.
           items: { type: string, enum: [family, bachelor_men, bachelor_women, company] }
-        nonVegAllowed:
-          { type: boolean, description: A house rule the owner sets, not a label on tenants. }
+        nonVegAllowed: { type: boolean, description: A house rule the owner sets, not a label on tenants. }
         petsAllowed: { type: boolean }
-        isMaintenanceIncluded:
-          { type: boolean, description: True when the rent already covers maintenance. }
+        isMaintenanceIncluded: { type: boolean, description: True when the rent already covers maintenance. }
         waterSupply: { type: string, enum: [corporation, borewell, both] }
         hasGatedSecurity: { type: boolean }
         lockInMonths: { type: integer, minimum: 0, maximum: 60 }
@@ -5381,6 +6347,150 @@ components:
         requestId:
           type: string
 
+    IdentityVerification:
+      type: object
+      additionalProperties: false
+      required: [isVerified, verifiedAt, canStart]
+      properties:
+        isVerified: { type: boolean }
+        verifiedAt: { type: string, format: date-time, nullable: true }
+        canStart:
+          type: boolean
+          description: >-
+            False until the DigiLocker connection is live; the page then says
+            verification is coming rather than offering a button that fails.
+
+    FurnishingItems:
+      type: object
+      additionalProperties: false
+      description: >-
+        What comes with a furnished home, and how many of each. An item left
+        out is not included; there is no zero.
+      properties:
+        fan: { type: integer, minimum: 1, maximum: 20 }
+        light: { type: integer, minimum: 1, maximum: 20 }
+        ac: { type: integer, minimum: 1, maximum: 20 }
+        bed: { type: integer, minimum: 1, maximum: 20 }
+        wardrobe: { type: integer, minimum: 1, maximum: 20 }
+        tv: { type: integer, minimum: 1, maximum: 20 }
+        fridge: { type: integer, minimum: 1, maximum: 20 }
+        washing_machine: { type: integer, minimum: 1, maximum: 20 }
+        geyser: { type: integer, minimum: 1, maximum: 20 }
+        sofa: { type: integer, minimum: 1, maximum: 20 }
+        dining_table: { type: integer, minimum: 1, maximum: 20 }
+        modular_kitchen: { type: integer, minimum: 1, maximum: 20 }
+        chimney: { type: integer, minimum: 1, maximum: 20 }
+        microwave: { type: integer, minimum: 1, maximum: 20 }
+        water_purifier: { type: integer, minimum: 1, maximum: 20 }
+        exhaust_fan: { type: integer, minimum: 1, maximum: 20 }
+        curtains: { type: integer, minimum: 1, maximum: 20 }
+        gas_stove: { type: integer, minimum: 1, maximum: 20 }
+
+    ApprovedAgent:
+      type: object
+      additionalProperties: false
+      required: [id, referenceNumber, displayName, applicantName, primaryCity, reviewedAt, bnbVerifiedAt, bnbVerifiedReason]
+      properties:
+        id: { type: string, format: uuid }
+        referenceNumber: { type: string }
+        displayName: { type: string, nullable: true }
+        applicantName: { type: string, nullable: true }
+        primaryCity: { type: string, nullable: true }
+        reviewedAt: { type: string, format: date-time, nullable: true }
+        bnbVerifiedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: When staff granted the designation; null when not designated.
+        bnbVerifiedReason: { type: string, nullable: true }
+
+    SetAgentDesignationRequest:
+      type: object
+      additionalProperties: false
+      required: [grant, reason]
+      properties:
+        grant: { type: boolean }
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 500
+          description: Why, in words a colleague could check later.
+
+    SavedSearch:
+      type: object
+      additionalProperties: false
+      required: [id, label, url, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        label: { type: string }
+        url: { type: string, description: Where it opens on the site, a path and query under /properties/. }
+        createdAt: { type: string, format: date-time }
+
+    CreateSavedSearchRequest:
+      type: object
+      additionalProperties: false
+      required: [label, url, query]
+      properties:
+        label: { type: string, minLength: 1, maxLength: 120 }
+        url: { type: string, maxLength: 600 }
+        query:
+          type: object
+          description: The filters exactly as sent to /v1/listings/search.
+          additionalProperties: { type: string }
+
+    ListingVideo:
+      type: object
+      additionalProperties: false
+      required: [id, url, contentType]
+      properties:
+        id: { type: string, format: uuid }
+        url: { type: string, description: Served with byte ranges, so players can seek. }
+        contentType: { type: string, enum: [video/mp4, video/webm] }
+
+    StartVideoUploadRequest:
+      type: object
+      additionalProperties: false
+      required: [contentType, sizeBytes]
+      properties:
+        contentType: { type: string, enum: [video/mp4, video/webm] }
+        sizeBytes: { type: integer, minimum: 1, maximum: 52428800, description: At most 50MB. }
+
+    ListingVoiceOver:
+      type: object
+      additionalProperties: false
+      required: [id, url, contentType]
+      properties:
+        id: { type: string, format: uuid }
+        url: { type: string, description: Served with byte ranges, so players can seek. }
+        contentType: { type: string, enum: [audio/webm, audio/mp4, audio/mpeg] }
+
+    StartVoiceOverUploadRequest:
+      type: object
+      additionalProperties: false
+      required: [contentType, sizeBytes]
+      properties:
+        contentType: { type: string, enum: [audio/webm, audio/mp4, audio/mpeg] }
+        sizeBytes: { type: integer, minimum: 1, maximum: 10485760, description: At most 10MB. }
+
+    PgRoomOption:
+      type: object
+      additionalProperties: false
+      required: [sharing, rentPaise]
+      properties:
+        sharing: { type: integer, minimum: 1, maximum: 4, description: 'Beds in the room; 4 means four or more.' }
+        rentPaise: { type: integer, minimum: 1, description: Per bed, per month. }
+        hasAttachedBath: { type: boolean }
+        hasAc: { type: boolean }
+        bedsAvailable: { type: integer, minimum: 0, maximum: 500, nullable: true }
+
+    VideoUpload:
+      type: object
+      additionalProperties: false
+      required: [uploadId, pieceBytes]
+      properties:
+        uploadId: { type: string, format: uuid }
+        pieceBytes: { type: integer, description: Every piece is exactly this size except the last. }
+
     PublicListing:
       type: object
       additionalProperties: false
@@ -5412,26 +6522,62 @@ components:
         purpose: { type: string, enum: [sale, rent] }
         propertyType:
           type: string
-          enum:
-            [
-              apartment,
-              villa,
-              plot,
-              commercial_office,
-              commercial_shop,
-              warehouse,
-              industrial,
-              agricultural,
-            ]
+          enum: [apartment, villa, plot, commercial_office, commercial_shop, warehouse, industrial, agricultural, builder_floor, serviced_apartment, farmhouse, other_residential, hospitality, other_commercial, pg]
         localityPublic: { type: string }
         city: { type: string }
         state: { type: string }
         pincode: { type: string, nullable: true }
+        latitude:
+          type: number
+          nullable: true
+          description: >-
+            Where the poster pinned the property, shown as a pin on its map.
+            Public by the owner's decision (2026-11-01); the written address and
+            contact stay private. Null when the poster gave no location.
+        longitude: { type: number, nullable: true }
         bedrooms: { type: integer, nullable: true }
         bathrooms: { type: integer, nullable: true }
         balconies: { type: integer, nullable: true }
         builtUpAreaSqft: { type: integer, nullable: true }
         carpetAreaSqft: { type: integer, nullable: true }
+        superBuiltUpAreaSqft: { type: integer, minimum: 1, maximum: 10000000, nullable: true }
+        propertySubtype:
+          type: string
+          maxLength: 40
+          nullable: true
+          description: 'A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing.'
+        locatedIn:
+          type: string
+          enum: [mall, commercial_project, residential_project, retail_complex, high_street, other]
+          nullable: true
+          description: Where a shop or showroom sits.
+        pgFor:
+          type: string
+          enum: [men, women, anyone]
+          nullable: true
+          description: Who a PG takes. Required on a PG, absent on anything else.
+        pgSuitableFor:
+          type: array
+          maxItems: 2
+          items: { type: string, enum: [students, working] }
+          description: Empty means either.
+        meals:
+          type: array
+          maxItems: 3
+          items: { type: string, enum: [breakfast, lunch, dinner] }
+          description: Meals included in the rent. Empty means no food.
+        gateClosesAt: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', nullable: true, description: 'HH:MM. Absent means no curfew.' }
+        guestsAllowed: { type: boolean, nullable: true, description: Overnight guests. }
+        pgName: { type: string, maxLength: 120, nullable: true, description: The PG's own name, as written. }
+        pgRoomOptions:
+          type: array
+          maxItems: 6
+          items: { $ref: '#/components/schemas/PgRoomOption' }
+          description: A PG's beds by kind of room; its monthly rent is the lowest of these.
+        isAllInclusivePrice: { type: boolean, nullable: true }
+        isTaxExcluded: { type: boolean, nullable: true, description: 'Taxes and government charges are extra.' }
+        bookingAmountPaise: { type: integer, minimum: 0, nullable: true }
+        annualDuesPaise: { type: integer, minimum: 0, nullable: true }
         plotAreaSqft: { type: integer, nullable: true }
         furnishing:
           type: string
@@ -5447,6 +6593,18 @@ components:
         amenities:
           type: array
           items: { type: string }
+        furnishingItems:
+          $ref: '#/components/schemas/FurnishingItems'
+        video:
+          nullable: true
+          description: The listing's video, on the single-listing read only.
+          allOf:
+            - $ref: '#/components/schemas/ListingVideo'
+        voiceOver:
+          nullable: true
+          description: The owner describing the property in their own voice, on the single-listing read only.
+          allOf:
+            - $ref: '#/components/schemas/ListingVoiceOver'
         salePricePaise: { type: integer, nullable: true }
         monthlyRentPaise: { type: integer, nullable: true }
         maintenancePaise: { type: integer, nullable: true }
@@ -5471,6 +6629,35 @@ components:
           type: string
           enum: [owner, agent, builder]
           description: Who posted it, in a buyer's words. Never who they are.
+        sellerName:
+          type: string
+          nullable: true
+          description: >-
+            Who posted it, as the public sees them: an agent's approved business
+            name, otherwise first name and last initial ("Ramesh K."). Never the
+            phone number, which stays behind a reveal.
+        sellerSince:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the poster's account was created, for "Member since".
+        postedByVerifiedOwner:
+          type: boolean
+          description: >-
+            True when an owner's listing was posted by someone who verified
+            their identity with DigiLocker. Proves who they are, not that they
+            own the property.
+        postedByBnbVerifiedAgent:
+          type: boolean
+          description: >-
+            True when the poster is an approved agent that staff have also
+            designated a Buy N Build Verified Agent.
+        postedByApprovedAgent:
+          type: boolean
+          description: >-
+            True when the poster's agent application was approved by our team
+            after identity and professional review. Set only by that review,
+            never by anything the poster types. Says nothing about who they are.
         isVerified: { type: boolean }
         coverImageUrl: { type: string, nullable: true }
         publishedAt: { type: string, format: date-time, nullable: true }
@@ -6120,7 +7307,7 @@ components:
       properties:
         subjectType:
           type: string
-          enum: [listing, provider]
+          enum: [listing, provider, project]
         subjectCode:
           type: string
         name:
@@ -6140,7 +7327,7 @@ components:
           format: uuid
         subjectType:
           type: string
-          enum: [listing, provider]
+          enum: [listing, provider, project]
         subjectCode:
           type: string
         subjectName:
@@ -6193,7 +7380,7 @@ components:
             additionalProperties: false
             required: [subjectType, subjectCode, count]
             properties:
-              subjectType: { type: string, enum: [listing, provider] }
+              subjectType: { type: string, enum: [listing, provider, project] }
               subjectCode: { type: string }
               count: { type: integer, minimum: 1 }
     ReceivedContactReveals:
@@ -6209,12 +7396,10 @@ components:
       required: [id, subjectType, subjectCode, subjectName, buyerName, buyerPhone, revealedAt]
       properties:
         id: { type: string, format: uuid }
-        subjectType: { type: string, enum: [listing, provider] }
+        subjectType: { type: string, enum: [listing, provider, project] }
         subjectCode: { type: string }
-        subjectName:
-          { type: string, description: The listing or business as it was named when revealed. }
-        buyerName:
-          { type: string, nullable: true, description: Null when the buyer has not given one. }
+        subjectName: { type: string, description: The listing or business as it was named when revealed. }
+        buyerName: { type: string, nullable: true, description: Null when the buyer has not given one. }
         buyerPhone: { type: string }
         revealedAt: { type: string, format: date-time }
     PremiumPriceNotice:

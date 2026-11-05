@@ -8,10 +8,17 @@ import { PostDone } from '../components/post/PostDone';
 /** Just posted: where it is, how to share it, and what to do next. */
 const LISTING = { id: 'l1', listingCode: 'PROP-2026-000009', title: '2 BHK in Vidyanagar' } as Listing;
 
-function renderDone(uploadedPhotos = 4) {
+function renderDone(uploadedPhotos = 4, failedMedia: ('video' | 'voice-over')[] = []) {
   render(
     <MemoryRouter>
-      <PostDone listing={LISTING} uploadedPhotos={uploadedPhotos} failed={[]} isRetrying={false} onRetry={() => {}} />
+      <PostDone
+        listing={LISTING}
+        uploadedPhotos={uploadedPhotos}
+        failed={[]}
+        failedMedia={failedMedia}
+        isRetrying={false}
+        onRetry={() => {}}
+      />
     </MemoryRouter>,
   );
 }
@@ -19,6 +26,13 @@ function renderDone(uploadedPhotos = 4) {
 afterEach(() => vi.restoreAllMocks());
 
 describe('after posting', () => {
+  test('says the video did not go up, with a way to retry', () => {
+    renderDone(4, ['video']);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('The video did not upload.');
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
   test('links to the listing and to managing it', () => {
     renderDone();
 

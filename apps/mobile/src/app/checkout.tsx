@@ -16,6 +16,7 @@ import { ApiError } from '@/lib/api';
 import { useCatalogue } from '@/features/catalogue/useCatalogue';
 import { formatINR } from '@buybuild/utils/formatters';
 import { useSession } from '@/lib/sessionContext';
+import { colors, fonts, radius } from '@/lib/theme';
 
 /** The website's four, so an order placed on either reads the same in the console. */
 const DELIVERY_SLOTS = [
@@ -180,7 +181,7 @@ export default function Checkout() {
         accessibilityRole="button"
       >
         {isPlacing ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={colors.white} />
         ) : (
           <Text style={styles.buttonText}>Place order</Text>
         )}
@@ -202,59 +203,59 @@ function Row({ label, value, strong = false }: { label: string; value: string; s
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 40, gap: 6, backgroundColor: '#f8fafc' },
+  page: { padding: 20, paddingBottom: 40, gap: 6, backgroundColor: colors.page },
   centre: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   label: {
     fontSize: 11,
-    fontWeight: '700',
-    color: '#64748b',
+    fontFamily: fonts.bold,
+    color: colors.muted,
     textTransform: 'uppercase',
     marginTop: 14,
   },
   input: {
-    backgroundColor: '#fff',
-    borderColor: '#cbd5e1',
+    backgroundColor: colors.surface,
+    borderColor: colors.control,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.control,
     paddingHorizontal: 14,
     paddingVertical: 14,
-    fontSize: 16,
-    color: '#0f172a',
+    fontSize: 16, fontFamily: fonts.regular,
+    color: colors.ink,
   },
   multiline: { minHeight: 88, textAlignVertical: 'top' },
   slot: {
-    backgroundColor: '#fff',
-    borderColor: '#cbd5e1',
+    backgroundColor: colors.surface,
+    borderColor: colors.control,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.card,
     padding: 14,
     marginTop: 6,
   },
-  slotChosen: { borderColor: '#0f172a', borderWidth: 2 },
-  slotText: { fontSize: 13, fontWeight: '700', color: '#0f172a' },
+  slotChosen: { borderColor: colors.ink, borderWidth: 2 },
+  slotText: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
   summary: {
-    backgroundColor: '#fff',
-    borderColor: '#e2e8f0',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.card,
     padding: 14,
     gap: 8,
     marginTop: 20,
   },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  summaryLabel: { fontSize: 13, color: '#64748b' },
-  summaryValue: { fontSize: 13, fontWeight: '700', color: '#0f172a', flexShrink: 1, textAlign: 'right' },
-  strong: { fontSize: 15, fontWeight: '800', color: '#0f172a' },
-  muted: { fontSize: 11, color: '#64748b' },
+  summaryLabel: { fontSize: 13, fontFamily: fonts.regular, color: colors.muted },
+  summaryValue: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink, flexShrink: 1, textAlign: 'right' },
+  strong: { fontSize: 15, fontFamily: fonts.bold, color: colors.ink },
+  muted: { fontSize: 11, fontFamily: fonts.regular, color: colors.muted },
   button: {
-    backgroundColor: '#0f172a',
-    borderRadius: 12,
+    backgroundColor: colors.action,
+    borderRadius: radius.control,
     paddingVertical: 16,
     alignItems: 'center',
     marginTop: 20,
   },
   buttonBusy: { opacity: 0.7 },
-  buttonText: { color: '#fff', fontWeight: '800', fontSize: 14 },
-  error: { backgroundColor: '#fff1f2', borderColor: '#fecdd3', borderWidth: 1, borderRadius: 12, padding: 14 },
-  errorText: { color: '#9f1239', fontWeight: '700', fontSize: 13 },
+  buttonText: { color: colors.white, fontFamily: fonts.bold, fontSize: 14 },
+  error: { backgroundColor: colors.errorPale, borderColor: colors.errorLine, borderWidth: 1, borderRadius: radius.card, padding: 14 },
+  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
 });

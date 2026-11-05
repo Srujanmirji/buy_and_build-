@@ -30,20 +30,24 @@ const RENT_FLAT: OwnerListingDraft = {
 
 describe('what each step still needs', () => {
   test('a filled-in flat has nothing missing on any step', () => {
-    for (const step of ['basics', 'details', 'photos'] as const) {
+    for (const step of ['basics', 'location', 'details', 'photos', 'amenities'] as const) {
       expect(stepErrors(step, RENT_FLAT)).toEqual({});
     }
   });
 
-  test('basics: type, a pincode we found, a locality and a price', () => {
-    const errors = stepErrors('basics', { ...EMPTY_DRAFT, pincode: '58002' });
+  test('basics needs the type; location a pincode we found and a locality', () => {
+    const draft = { ...EMPTY_DRAFT, pincode: '58002' };
 
-    expect(Object.keys(errors).sort()).toEqual(['locality', 'pincode', 'price', 'propertyType']);
-    expect(errors.price).toBe('Enter the monthly rent.');
+    expect(Object.keys(stepErrors('basics', draft))).toEqual(['propertyType']);
+    expect(Object.keys(stepErrors('location', draft)).sort()).toEqual(['locality', 'pincode']);
+  });
+
+  test('the price is asked with the property profile', () => {
+    expect(stepErrors('details', { ...RENT_FLAT, price: '' }).price).toBe('Enter the monthly rent.');
   });
 
   test('a valid pincode the server did not know is still an error', () => {
-    expect(stepErrors('basics', { ...RENT_FLAT, city: '', state: '' }).pincode).toMatch(/could not find/);
+    expect(stepErrors('location', { ...RENT_FLAT, city: '', state: '' }).pincode).toMatch(/could not find/);
   });
 
   test('bedrooms are asked of homes only, and a plot asks for plot area', () => {
@@ -53,10 +57,11 @@ describe('what each step still needs', () => {
     expect(stepErrors('details', { ...RENT_FLAT, bedrooms: '' }).bedrooms).toBeDefined();
   });
 
-  test('the last step needs a title and the owner saying they own it', () => {
-    const errors = stepErrors('photos', { ...RENT_FLAT, title: 'ab', isOwner: false });
+  test('photos need a title, and the last step the owner saying they own it', () => {
+    const draft = { ...RENT_FLAT, title: 'ab', isOwner: false };
 
-    expect(Object.keys(errors).sort()).toEqual(['isOwner', 'title']);
+    expect(Object.keys(stepErrors('photos', draft))).toEqual(['title']);
+    expect(Object.keys(stepErrors('amenities', draft))).toEqual(['isOwner']);
   });
 });
 
@@ -104,6 +109,30 @@ describe('the listing an owner sends', () => {
       expect(request[field]).toBeUndefined();
     }
   });
+  test('a pinned location is sent as a pair, and a lone half not at all', () => {
+    const pinned = toListingRequest(toFields({ ...RENT_FLAT, latitude: '15.451234', longitude: '75.012345' }));
+    expect(pinned).toMatchObject({ latitude: 15.451234, longitude: 75.012345 });
+
+    const half = toListingRequest(toFields({ ...RENT_FLAT, latitude: '15.451234' }));
+    expect(half.latitude).toBeUndefined();
+    expect(half.longitude).toBeUndefined();
+  });
+});
+
+describe('furnishing items', () => {
+  test('are sent for a furnished home', () => {
+    const request = toListingRequest(
+      toFields({ ...RENT_FLAT, furnishing: 'semi_furnished', furnishingItems: { fan: 3, geyser: 1 } }),
+    );
+    expect(request.furnishingItems).toEqual({ fan: 3, geyser: 1 });
+  });
+
+  test('are dropped when the home is unfurnished', () => {
+    const request = toListingRequest(
+      toFields({ ...RENT_FLAT, furnishing: 'unfurnished', furnishingItems: { fan: 3 } }),
+    );
+    expect(request.furnishingItems).toBeUndefined();
+  });
 });
 
 describe('a suggested title', () => {
@@ -122,6 +151,15 @@ describe('the draft kept in this browser', () => {
   test('comes back as it was saved', () => {
     saveDraft(RENT_FLAT);
     expect(loadDraft()).toEqual(RENT_FLAT);
+  });
+
+  test('keeps only furnishing items this form offers, with sensible counts', () => {
+    localStorage.setItem(
+      'buybuild_owner_listing_draft_v1',
+      JSON.stringify({ ...RENT_FLAT, furnishingItems: { fan: 3, jacuzzi: 1, geyser: 0, light: 99, ac: 'two' } }),
+    );
+
+    expect(loadDraft().furnishingItems).toEqual({ fan: 3 });
   });
 
   test('a stale or edited choice is dropped, not sent', () => {

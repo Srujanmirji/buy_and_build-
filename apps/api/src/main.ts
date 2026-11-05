@@ -3,6 +3,8 @@ import { ServicesService } from './modules/trades/work/services.service.js';
 import { createServicesRouter } from './modules/trades/work/services.routes.js';
 import { mkdir } from 'node:fs/promises';
 import pino from 'pino';
+import { connectRedis, responseCache } from './platform/cache/response-cache.js';
+import { R2Blobs, r2Settings } from './platform/storage/r2-blobs.js';
 import { StorageService } from './platform/storage/storage.service.js';
 import { NotificationsRepository } from './modules/notifications/notifications.repository.js';
 import { NotificationsService } from './modules/notifications/notifications.service.js';
@@ -19,8 +21,16 @@ import {
 import { EstateRepository } from './modules/estate/listings/listings.repository.js';
 import { createEstateRouter } from './modules/estate/listings/listings.routes.js';
 import { createListingPhotosRouter } from './modules/estate/photos/listing-photos.routes.js';
+import { createSavedSearchesRouter } from './modules/estate/saved-searches/saved-searches.routes.js';
+import { SavedSearchesRepository } from './modules/estate/saved-searches/saved-searches.repository.js';
+import { SavedSearchesService } from './modules/estate/saved-searches/saved-searches.service.js';
+import { createListingVideoRouter } from './modules/estate/photos/listing-video.routes.js';
+import { LISTING_VOICE_OVER, ListingVideoService } from './modules/estate/photos/listing-video.service.js';
 import { ListingReportsRepository } from './modules/estate/reports/listing-reports.repository.js';
 import { createPlacesRouter } from './modules/estate/places/places.routes.js';
+import { ProjectsRepository } from './modules/estate/projects/projects.repository.js';
+import { createProjectsRouter } from './modules/estate/projects/projects.routes.js';
+import { ProjectsService } from './modules/estate/projects/projects.service.js';
 import { PlacesRepository } from './modules/estate/places/places.repository.js';
 import { PlacesService } from './modules/estate/places/places.service.js';
 import { createListingDocumentsRouter } from './modules/estate/documents/listing-documents.routes.js';
@@ -109,18 +119,23 @@ if (useDevAuthBypass && process.env.NODE_ENV === 'production') {
  * delivered something.
  */
 const storageRoot = process.env.STORAGE_ROOT?.trim();
+// R2 needs its four settings and the switch: the settings can be in place
+// (for the copy script) before the API moves its files over.
+const r2 = process.env.FILE_STORAGE?.trim() === 'r2' ? r2Settings(process.env) : null;
+if (process.env.FILE_STORAGE?.trim() === 'r2' && !r2) {
+  throw new Error('FILE_STORAGE=r2 needs R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET');
+}
 
-if (!storageRoot && process.env.NODE_ENV === 'production') {
-  throw new Error('STORAGE_ROOT is required in production — it is the Railway volume mount path');
+if (!r2 && !storageRoot && process.env.NODE_ENV === 'production') {
+  throw new Error('STORAGE_ROOT or the R2 settings are required in production — files need somewhere to live');
 }
 
 const storagePath = storageRoot || '.storage';
+if (!r2) await mkdir(storagePath, { recursive: true });
 
-await mkdir(storagePath, { recursive: true });
+const storage = new StorageService(r2 ? new R2Blobs(r2) : storagePath);
 
-const storage = new StorageService(storagePath);
-
-logger.info({ storagePath }, 'file storage ready');
+logger.info(r2 ? { bucket: r2.bucket } : { storagePath }, r2 ? 'file storage ready: R2' : 'file storage ready: disk');
 
 // Sending a code server-side needs a DLT-approved template registered with
 // MSG91. Absent until the client's DLT registration completes.
@@ -175,13 +190,47 @@ const estateService = new EstateService(
   auditRepository,
   notificationsService,
   referralService,
+  storage,
 );
-const estateRouter = createEstateRouter(estateService, identityService);
+/** Decided 2026-11-04: only approved builder or developer representatives post projects. */
+const BUILDER_AGENT_TYPES = new Set(['builder_representative', 'developer_representative']);
+const builderApplications = new AgentApplicationsRepository(database);
+const projectsService = new ProjectsService(new ProjectsRepository(database), storage, async (userId) => {
+  const application = await builderApplications.findForUser(userId);
+  return application?.status === 'approved' && BUILDER_AGENT_TYPES.has(application.agentType);
+}, notificationsService);
+
+// Optional: without REDIS_URL (local dev, tests) public reads go straight to Postgres.
+const redisUrl = process.env.REDIS_URL?.trim();
+const PUBLIC_READ_TTL_SECONDS = 60;
+// One connection, one middleware: shared by every public read that is cached.
+const publicReadCache = responseCache(
+  redisUrl ? connectRedis(redisUrl, logger) : undefined,
+  logger,
+  PUBLIC_READ_TTL_SECONDS,
+);
+const listingVideos = new ListingVideoService(estateRepository, storage);
+const listingVoiceOvers = new ListingVideoService(estateRepository, storage, LISTING_VOICE_OVER);
+const estateRouter = createEstateRouter(
+  estateService,
+  identityService,
+  publicReadCache,
+);
 // City and locality pages. First, so `/places/...` is never read as a listing id.
 estateRouter.use(createPlacesRouter(new PlacesService(new PlacesRepository(database))));
+const savedSearches = new SavedSearchesService(
+  new SavedSearchesRepository(database),
+  (filters) => estateRepository.searchPublished(filters),
+  notificationsService,
+);
+estateRouter.use(createSavedSearchesRouter(savedSearches, identityService));
 // Same /v1/listings prefix: photos are part of a listing, not a module of their own.
 estateRouter.use(
   createListingPhotosRouter(new ListingPhotosService(estateRepository, storage), identityService),
+);
+estateRouter.use(createListingVideoRouter(listingVideos, identityService));
+estateRouter.use(
+  createListingVideoRouter(listingVoiceOvers, identityService, { single: 'voice-over', files: 'voice-overs' }),
 );
 estateRouter.use(
   createListingDocumentsRouter(
@@ -220,6 +269,7 @@ const ordersRouter = createOrdersRouter(
   new OrdersService(new OrdersRepository(database), geoRepository, notificationsService),
   identityService,
   catalogueService,
+  publicReadCache,
 );
 
 const geoRouter = createGeoRouter(new GeoService(geoRepository));
@@ -252,7 +302,7 @@ createApp(
   createRevealsRouter(
     new RevealsService(
       new RevealsRepository(database),
-      { listing: estateService, provider: tradesService },
+      { listing: estateService, provider: tradesService, project: projectsService },
       notificationsService,
     ),
     identityService,
@@ -273,9 +323,27 @@ createApp(
     auditRepository,
   ),
   createServicesRouter(new ServicesService(servicesStore, notificationsService, auditRepository), identityService, servicesStore, storage),
+  createProjectsRouter(projectsService, identityService),
 ).listen(
   port,
   () => {
     logger.info({ port }, 'API listening');
   },
 );
+
+/**
+ * Saved-search alerts, hourly. Production only: a local API shares the
+ * production database, and must never message real buyers from a laptop.
+ * Several API instances may run it at once; each search is claimed in the
+ * database before its alert goes out, so nobody is told twice.
+ */
+if (process.env.NODE_ENV === 'production') {
+  const HOUR_MS = 60 * 60 * 1000;
+  const runAlerts = () =>
+    savedSearches
+      .runAlerts()
+      .then((result) => logger.info(result, 'saved-search alerts run'))
+      .catch((error: unknown) => logger.error({ err: error }, 'saved-search alerts failed'));
+  setTimeout(runAlerts, 2 * 60 * 1000).unref();
+  setInterval(runAlerts, HOUR_MS).unref();
+}

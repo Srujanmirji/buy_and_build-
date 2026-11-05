@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +9,7 @@ import { ServicesRepository } from '../work/services.repository.js';
 import { ServicesService } from '../work/services.service.js';
 import { ProfessionalsService } from './professionals.service.js';
 async function setup() {
-  const pg = new PGlite();
+  const pg = new PGlite({ extensions: { pg_trgm } });
   const db = drizzle(pg);
   await migrate(db, {
     migrationsFolder: fileURLToPath(new URL('../../../../db/migrations', import.meta.url)),

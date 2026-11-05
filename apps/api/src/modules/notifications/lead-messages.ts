@@ -11,7 +11,7 @@ import type { NotificationInput } from './notifications.service.js';
 export function contactRevealed(reveal: {
   ownerUserId: string;
   buyerUserId: string;
-  subjectType: 'listing' | 'provider';
+  subjectType: 'listing' | 'provider' | 'project';
   subjectCode: string;
   subjectName: string;
 }): NotificationInput {

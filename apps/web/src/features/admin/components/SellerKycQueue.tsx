@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { VerifiedAgentDesignations } from './VerifiedAgentDesignations';
 import type { AgentApplicationReview, SellerApplicationReview } from '@buybuild/contracts/types';
 import {
   fetchAgentApplications,
@@ -138,6 +139,8 @@ export function SellerKycQueue() {
           ))}
         </ul>
       </section>
+
+      <VerifiedAgentDesignations />
     </div>
   );
 }

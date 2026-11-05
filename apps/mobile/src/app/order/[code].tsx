@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { ORDER_STATUS, PAYMENT_STATUS } from '@/features/orders/orderDisplay';
 import { getOrder } from '@/features/orders/orders.client';
 import { formatINR } from '@buybuild/utils/formatters';
+import { colors, fonts, radius } from '@/lib/theme';
 
 /**
  * The order as the server priced and stored it.
@@ -97,7 +98,7 @@ export default function OrderDetail() {
         <Text style={styles.muted}>Paying from the app arrives with task 3.5.</Text>
       )}
 
-      <Pressable onPress={() => router.replace('/')} accessibilityRole="button">
+      <Pressable onPress={() => router.replace('/materials')} accessibilityRole="button">
         <Text style={styles.link}>Back to materials</Text>
       </Pressable>
     </ScrollView>
@@ -114,29 +115,29 @@ function Row({ label, value, strong = false }: { label: string; value: string; s
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 40, gap: 6, backgroundColor: '#f8fafc' },
+  page: { padding: 20, paddingBottom: 40, gap: 6, backgroundColor: colors.page },
   centre: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  title: { fontSize: 26, fontWeight: '800', color: '#0f172a' },
-  muted: { fontSize: 12, color: '#64748b' },
+  title: { fontSize: 26, fontFamily: fonts.heading, color: colors.ink },
+  muted: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted },
   card: {
-    backgroundColor: '#fff',
-    borderColor: '#e2e8f0',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.card,
     padding: 14,
     gap: 10,
     marginTop: 14,
   },
-  cardTitle: { fontSize: 11, fontWeight: '800', color: '#64748b', textTransform: 'uppercase' },
-  cardBody: { fontSize: 13, color: '#334155', lineHeight: 20 },
+  cardTitle: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
+  cardBody: { fontSize: 13, fontFamily: fonts.regular, color: colors.body, lineHeight: 20 },
   item: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   itemBody: { flex: 1, gap: 2 },
-  itemName: { fontSize: 14, fontWeight: '700', color: '#0f172a' },
-  itemTotal: { fontSize: 14, fontWeight: '800', color: '#0f172a' },
+  itemName: { fontSize: 14, fontFamily: fonts.bold, color: colors.ink },
+  itemTotal: { fontSize: 14, fontFamily: fonts.bold, color: colors.ink },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  summaryLabel: { fontSize: 13, color: '#64748b' },
-  summaryValue: { fontSize: 13, fontWeight: '700', color: '#0f172a' },
-  strong: { fontSize: 16, fontWeight: '800', color: '#0f172a' },
-  link: { color: '#475569', fontWeight: '700', fontSize: 13, textAlign: 'center', paddingVertical: 16 },
-  errorText: { color: '#9f1239', fontWeight: '700', fontSize: 13, textAlign: 'center' },
+  summaryLabel: { fontSize: 13, fontFamily: fonts.regular, color: colors.muted },
+  summaryValue: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
+  strong: { fontSize: 16, fontFamily: fonts.bold, color: colors.ink },
+  link: { color: colors.muted, fontFamily: fonts.bold, fontSize: 13, textAlign: 'center', paddingVertical: 16 },
+  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13, textAlign: 'center' },
 });

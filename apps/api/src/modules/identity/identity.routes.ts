@@ -7,6 +7,7 @@ import {
 import { Router, type CookieOptions } from 'express';
 
 import { BadRequestError } from '../../platform/http/app-error.js';
+import { clientIp } from '../../platform/http/client-ip.js';
 import type { IdentityService } from './identity.service.js';
 import { SESSION_COOKIE, SESSION_COOKIE_OPTIONS, readSessionToken } from './session-cookie.js';
 
@@ -14,6 +15,7 @@ type Service = Pick<
   IdentityService,
   | 'completeOnboarding'
   | 'getProfile'
+  | 'getVerification'
   | 'requestOtp'
   | 'sendOtp'
   | 'logout'
@@ -48,7 +50,7 @@ export function createIdentityRouter(service: Service): Router {
       accessToken: parsed.data.accessToken,
       phone: parsed.data.phone,
       code: parsed.data.code,
-      ipAddress: request.ip,
+      ipAddress: clientIp(request),
       rememberMe: parsed.data.rememberMe,
       userAgent: request.get('user-agent'),
     });
@@ -120,6 +122,10 @@ export function createIdentityRouter(service: Service): Router {
       .clearCookie(SESSION_COOKIE, SESSION_COOKIE_OPTIONS)
       .status(204)
       .end();
+  });
+
+  router.get('/verification', async (request, response) => {
+    response.status(200).json(await service.getVerification(readSessionToken(request)));
   });
 
   router.get('/me', async (request, response) => {

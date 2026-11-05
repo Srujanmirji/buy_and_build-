@@ -89,6 +89,9 @@ test('identity service stores only a hash of the opaque session token', async ()
     async getProfile() {
       throw new Error('not used in this test');
     },
+    async getVerification() {
+      throw new Error('not used in this test');
+    },
     async logout() {
       throw new Error('not used in this test');
     },
@@ -126,6 +129,9 @@ test('verification route sets a secure opaque session cookie', async () => {
       throw new Error('not used in this test');
     },
     async getProfile() {
+      throw new Error('not used in this test');
+    },
+    async getVerification() {
       throw new Error('not used in this test');
     },
     async logout() {
@@ -200,6 +206,9 @@ test('verification route rejects invalid and malformed request bodies', async ()
       throw new Error('service should not be called');
     },
     async getProfile() {
+      throw new Error('service should not be called');
+    },
+    async getVerification() {
       throw new Error('service should not be called');
     },
     async logout() {
@@ -419,4 +428,25 @@ test('a stale cookie from the other environment cannot shadow the current one', 
   // With only the other name present it is still honoured, so a deploy does
   // not sign anyone out.
   assert.equal(readSessionCookie('__Host-bnb_session=only'), 'only');
+});
+
+test('verification reads only whether a check passed, and cannot be started yet', async () => {
+  const { service } = buildProfileService({
+    async findVerification(userId: string) {
+      assert.equal(userId, 'user-1');
+      return { verifiedAt: new Date('2026-11-01T10:00:00Z') };
+    },
+  });
+
+  assert.deepEqual(await service.getVerification('a-real-token'), {
+    isVerified: true,
+    verifiedAt: '2026-11-01T10:00:00.000Z',
+    canStart: false,
+  });
+});
+
+test('no passed check means not verified', async () => {
+  const { service } = buildProfileService({ async findVerification() { return null; } });
+
+  assert.equal((await service.getVerification('a-real-token')).isVerified, false);
 });

@@ -1,14 +1,17 @@
 import type { Executor } from '../../notifications/notifications.repository.js';
-import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { listingMedia, listings, shortlistedListings } from '../estate.schema.js';
+import { listingDocuments, listingMedia, listings, shortlistedListings, type PgRoomOption } from '../estate.schema.js';
 
 /** A saved list long enough for any real search; the read stays bounded. */
 const MAX_SHORTLIST = 200;
 
 /** A row of cards on a listing page, not a second search. */
 const MAX_SIMILAR = 6;
+
+/** 400 pages of 25. Past this, a search should be narrowed, not paged. */
+const MAX_SEARCH_OFFSET = 10_000;
 
 /** What a buyer may still see of a listing they saved: live, or since sold. */
 const SHORTLIST_VISIBLE_STATUSES = ['published', 'unavailable'] as const;
@@ -30,6 +33,10 @@ export interface ListingSearch {
   city?: string;
   furnishing?: Furnishing[];
   listedBy?: 'owner';
+  /** Any of these: an owner's listing not yet checked, or one from an approved agent. */
+  postedBy?: Array<'owner_unverified' | 'owner_verified' | 'agent_verified' | 'bnb_verified_agent'>;
+  /** Only listings published after this: what is new since a saved search was last checked. */
+  publishedAfter?: Date;
   /** A listing with room for both kinds of vehicle matches either. */
   parking?: 'two_wheeler' | 'four_wheeler';
   possession?: PossessionStatus;
@@ -38,7 +45,15 @@ export interface ListingSearch {
   tenant?: TenantKind;
   pets?: boolean;
   nonVeg?: boolean;
+  /** PGs for men or for women; one for anyone matches both. */
+  pgFor?: 'men' | 'women';
+  /** PGs with at least one meal. */
+  food?: boolean;
+  /** Beds per room, any of which a PG offers. */
+  sharing?: number[];
   limit?: number;
+  /** Rows to skip, for page 2 onwards. Capped, so a crafted link cannot ask for a deep scan. */
+  offset?: number;
   /** Integer paise, matched against whichever price the listing carries. */
   maxPricePaise?: number;
   minPricePaise?: number;
@@ -53,6 +68,8 @@ export interface ListingSearch {
 /** What a poster may say about a property beyond the basics. All optional. */
 export interface ListingDetails {
   amenities?: string[];
+  /** Item key to count; the contract allows only the known keys, 1 to 20 each. */
+  furnishingItems?: Record<string, number>;
   availableFrom?: string;
   preferredTenants?: TenantKind[];
   nonVegAllowed?: boolean;
@@ -67,6 +84,13 @@ export interface ListingDetails {
   bedrooms?: number;
   builtUpAreaSqft?: number;
   carpetAreaSqft?: number;
+  superBuiltUpAreaSqft?: number;
+  propertySubtype?: string;
+  locatedIn?: string;
+  isAllInclusivePrice?: boolean;
+  isTaxExcluded?: boolean;
+  bookingAmountPaise?: number;
+  annualDuesPaise?: number;
   facing?: string;
   furnishing?: Furnishing;
   isPriceNegotiable?: boolean;
@@ -74,6 +98,14 @@ export interface ListingDetails {
   parking?: string;
   plotAreaSqft?: number;
   possessionStatus?: PossessionStatus;
+  pgFor?: 'men' | 'women' | 'anyone';
+  pgSuitableFor?: Array<'students' | 'working'>;
+  meals?: Array<'breakfast' | 'lunch' | 'dinner'>;
+  /** HH:MM. */
+  gateClosesAt?: string;
+  guestsAllowed?: boolean;
+  pgName?: string;
+  pgRoomOptions?: PgRoomOption[];
   propertyAgeYears?: number;
   propertyFloor?: number;
   securityDepositPaise?: number;
@@ -87,6 +119,9 @@ export interface ListingEdit extends ListingDetails {
   localityPublic?: string;
   monthlyRentPaise?: number;
   pincode?: string;
+  /** Null removes the point; the two always travel together. */
+  latitude?: number | null;
+  longitude?: number | null;
   propertyType?: (typeof listings.propertyType.enumValues)[number];
   salePricePaise?: number;
   state?: string;
@@ -99,6 +134,8 @@ export interface NewListing extends ListingDetails {
   localityPublic: string;
   monthlyRentPaise?: number;
   pincode?: string;
+  latitude?: number;
+  longitude?: number;
   postedByUserId: string;
   propertyType: (typeof listings.propertyType.enumValues)[number];
   purpose: 'sale' | 'rent';
@@ -109,6 +146,64 @@ export interface NewListing extends ListingDetails {
   title: string;
 }
 
+
+/**
+ * Whether the poster's agent application was approved by staff review.
+ *
+ * A deliberate, read-only exception to the one-schema rule: estate reads one
+ * status column of identity.agent_applications, keyed by the poster's user id
+ * (the users FK it already holds). Doing this through the identity service
+ * would make "verified agents" unfilterable in SQL, so search totals and
+ * pages would be wrong. The listing's `relationship` is typed by the poster
+ * and proves nothing; only this review does.
+ */
+const APPROVED_AGENT = sql<boolean>`exists (
+  select 1 from identity.agent_applications aa
+  where aa.user_id = ${listings.postedByUserId} and aa.status = 'approved'
+)`;
+
+/**
+ * Approved, and designated a Buy N Build Verified Agent by staff. Lapses with
+ * the approval, since both are read together.
+ */
+const BNB_VERIFIED_AGENT = sql<boolean>`exists (
+  select 1 from identity.agent_applications aa
+  where aa.user_id = ${listings.postedByUserId}
+    and aa.status = 'approved'
+    and aa.bnb_verified_at is not null
+)`;
+
+/**
+ * The poster as the public sees them (decided 2026-11-02): an approved agent's
+ * business name, otherwise first name and last initial, "Ramesh K.". Read via
+ * the users FK, as the module rule allows; never the phone.
+ */
+const SELLER_NAME = sql<string | null>`coalesce(
+  case when ${listings.relationship} <> 'owner' then (
+    select nullif(trim(aa.wizard_data -> 'professional' ->> 'publicDisplayName'), '')
+    from identity.agent_applications aa
+    where aa.user_id = ${listings.postedByUserId} and aa.status = 'approved'
+  ) end,
+  (
+    select nullif(trim(
+      split_part(trim(u.full_name), ' ', 1) ||
+      coalesce(' ' || nullif(upper(left(regexp_replace(trim(u.full_name), '^\\S+\\s*', ''), 1)), '') || '.', '')
+    ), '')
+    from identity.users u
+    where u.id = ${listings.postedByUserId}
+  )
+)`;
+
+/**
+ * Whether the poster verified their identity with DigiLocker. The same narrow,
+ * read-only exception as APPROVED_AGENT: one row of
+ * identity.identity_verifications keyed by the poster's user id, read in SQL
+ * so the verified-owner filter keeps search totals and pages right.
+ */
+const VERIFIED_PERSON = sql<boolean>`exists (
+  select 1 from identity.identity_verifications iv
+  where iv.user_id = ${listings.postedByUserId}
+)`;
 
 /**
  * The only columns a stranger may see.
@@ -129,11 +224,22 @@ export const SELECT_PUBLIC = {
   city: listings.city,
   state: listings.state,
   pincode: listings.pincode,
+  // The pinned point, exact: the owner chose a precise public pin (2026-11-01).
+  // The written address and the phone number stay private.
+  latitude: listings.latitude,
+  longitude: listings.longitude,
   bedrooms: listings.bedrooms,
   bathrooms: listings.bathrooms,
   balconies: listings.balconies,
   builtUpAreaSqft: listings.builtUpAreaSqft,
   carpetAreaSqft: listings.carpetAreaSqft,
+  superBuiltUpAreaSqft: listings.superBuiltUpAreaSqft,
+  propertySubtype: listings.propertySubtype,
+  locatedIn: listings.locatedIn,
+  isAllInclusivePrice: listings.isAllInclusivePrice,
+  isTaxExcluded: listings.isTaxExcluded,
+  bookingAmountPaise: listings.bookingAmountPaise,
+  annualDuesPaise: listings.annualDuesPaise,
   plotAreaSqft: listings.plotAreaSqft,
   furnishing: listings.furnishing,
   propertyAgeYears: listings.propertyAgeYears,
@@ -142,6 +248,7 @@ export const SELECT_PUBLIC = {
   facing: listings.facing,
   parking: listings.parking,
   amenities: listings.amenities,
+  furnishingItems: listings.furnishingItems,
   salePricePaise: listings.salePricePaise,
   monthlyRentPaise: listings.monthlyRentPaise,
   maintenancePaise: listings.maintenancePaise,
@@ -157,8 +264,20 @@ export const SELECT_PUBLIC = {
   lockInMonths: listings.lockInMonths,
   noticeMonths: listings.noticeMonths,
   possessionStatus: listings.possessionStatus,
+  pgFor: listings.pgFor,
+  pgSuitableFor: listings.pgSuitableFor,
+  meals: listings.meals,
+  gateClosesAt: listings.gateClosesAt,
+  guestsAllowed: listings.guestsAllowed,
+  pgName: listings.pgName,
+  pgRoomOptions: listings.pgRoomOptions,
   // Owner, agent or builder — read as a category, never as who posted it.
   relationship: listings.relationship,
+  postedByVerifiedOwner: sql<boolean>`(${listings.relationship} = 'owner' and ${VERIFIED_PERSON})`,
+  postedByApprovedAgent: APPROVED_AGENT,
+  sellerName: sql<string | null>`(${SELLER_NAME})`,
+  sellerSince: sql<string | null>`(select u.created_at from identity.users u where u.id = ${listings.postedByUserId})`,
+  postedByBnbVerifiedAgent: sql<boolean>`(${listings.relationship} <> 'owner' and ${BNB_VERIFIED_AGENT})`,
   isVerified: listings.isVerified,
   // Published or unavailable — the detail page reads this to say whether the
   // property is still going. Search never asks: it selects published only.
@@ -186,6 +305,10 @@ const SELECT_LISTING = {
   city: listings.city,
   state: listings.state,
   pincode: listings.pincode,
+  latitude: listings.latitude,
+  longitude: listings.longitude,
+  furnishing: listings.furnishing,
+  furnishingItems: listings.furnishingItems,
   salePricePaise: listings.salePricePaise,
   monthlyRentPaise: listings.monthlyRentPaise,
   referralCode: listings.referralCode,
@@ -194,6 +317,22 @@ const SELECT_LISTING = {
   postedByUserId: listings.postedByUserId,
   reviewedAt: listings.reviewedAt,
 };
+
+/** The seller-badge filters, any of them. */
+function postedByMatch(kinds: ListingSearch['postedBy']): SQL | undefined {
+  if (!kinds?.length) return undefined;
+  const each = kinds.map((kind) => {
+    if (kind === 'owner_unverified') return and(eq(listings.relationship, 'owner'), sql`not ${VERIFIED_PERSON}`);
+    if (kind === 'owner_verified') return and(eq(listings.relationship, 'owner'), VERIFIED_PERSON);
+    if (kind === 'bnb_verified_agent') return and(ne(listings.relationship, 'owner'), BNB_VERIFIED_AGENT);
+    // Approved but not designated: the designated ones carry their own badge and filter.
+    return and(ne(listings.relationship, 'owner'), APPROVED_AGENT, sql`not ${BNB_VERIFIED_AGENT}`);
+  });
+  return or(...each);
+}
+
+/** Media sent in pieces and played with byte ranges: one of each per listing. */
+export type StreamedMediaKind = 'video' | 'voice_over';
 
 export class EstateRepository {
   constructor(private readonly database: NodePgDatabase) {}
@@ -210,6 +349,8 @@ export class EstateRepository {
         city: input.city,
         state: input.state,
         pincode: input.pincode,
+        latitude: input.latitude,
+        longitude: input.longitude,
         postedByUserId: input.postedByUserId,
         relationship: input.relationship,
         referralCode: input.referralCode,
@@ -236,6 +377,13 @@ export class EstateRepository {
         balconies: input.balconies,
         builtUpAreaSqft: input.builtUpAreaSqft,
         carpetAreaSqft: input.carpetAreaSqft,
+        superBuiltUpAreaSqft: input.superBuiltUpAreaSqft,
+        propertySubtype: input.propertySubtype,
+        locatedIn: input.locatedIn,
+        isAllInclusivePrice: input.isAllInclusivePrice,
+        isTaxExcluded: input.isTaxExcluded,
+        bookingAmountPaise: input.bookingAmountPaise,
+        annualDuesPaise: input.annualDuesPaise,
         plotAreaSqft: input.plotAreaSqft,
         furnishing: input.furnishing,
         propertyAgeYears: input.propertyAgeYears,
@@ -244,6 +392,7 @@ export class EstateRepository {
         facing: input.facing,
         parking: input.parking,
         amenities: input.amenities,
+        furnishingItems: input.furnishingItems,
         isPriceNegotiable: input.isPriceNegotiable,
         availableFrom: input.availableFrom,
         preferredTenants: input.preferredTenants,
@@ -255,6 +404,13 @@ export class EstateRepository {
         lockInMonths: input.lockInMonths,
         noticeMonths: input.noticeMonths,
         possessionStatus: input.possessionStatus,
+        pgFor: input.pgFor,
+        pgSuitableFor: input.pgSuitableFor,
+        meals: input.meals,
+        gateClosesAt: input.gateClosesAt,
+        guestsAllowed: input.guestsAllowed,
+        pgName: input.pgName,
+        pgRoomOptions: input.pgRoomOptions,
       })
       .returning(SELECT_LISTING);
 
@@ -309,11 +465,18 @@ export class EstateRepository {
       filters.parking ? inArray(listings.parking, [filters.parking, 'both']) : undefined,
       filters.listedBy === 'owner' ? eq(listings.relationship, 'owner') : undefined,
       filters.verified ? eq(listings.isVerified, true) : undefined,
+      postedByMatch(filters.postedBy),
+      filters.publishedAfter ? gt(listings.publishedAt, filters.publishedAfter) : undefined,
       filters.tenant
         ? sql`(cardinality(${listings.preferredTenants}) = 0 or ${filters.tenant} = any(${listings.preferredTenants}))`
         : undefined,
       filters.pets ? eq(listings.petsAllowed, true) : undefined,
       filters.nonVeg ? eq(listings.nonVegAllowed, true) : undefined,
+      filters.pgFor ? inArray(listings.pgFor, [filters.pgFor, 'anyone']) : undefined,
+      filters.food ? sql`cardinality(${listings.meals}) > 0` : undefined,
+      filters.sharing?.length
+        ? or(...filters.sharing.map((beds) => sql`${listings.pgRoomOptions} @> ${JSON.stringify([{ sharing: beds }])}::jsonb`))
+        : undefined,
       // No date given means the poster did not restrict it — treated as
       // available rather than hidden from every "available now" search.
       filters.availableBy
@@ -335,7 +498,8 @@ export class EstateRepository {
         .leftJoin(listingMedia, and(eq(listingMedia.listingId, listings.id), COVER_PHOTO_JOIN))
         .where(where)
         .orderBy(orderBy)
-        .limit(Math.min(filters.limit ?? 24, 60)),
+        .limit(Math.min(filters.limit ?? 24, 60))
+        .offset(Math.min(filters.offset ?? 0, MAX_SEARCH_OFFSET)),
       this.database.select({ value: count() }).from(listings).where(where),
     ]);
 
@@ -617,6 +781,100 @@ export class EstateRepository {
   }
 
   /** Everything needed to decide whether to serve a photo, and what to serve. */
+  /**
+   * A video row is pending while its url is '' and finished once it has one.
+   * Starting an upload clears the listing's earlier pending ones; the keys
+   * returned are files the caller should delete.
+   */
+  async startVideo(
+    listingId: string,
+    file: { storageKey: string; contentType: string; sizeBytes: number },
+    kind: StreamedMediaKind = 'video',
+  ) {
+    return this.database.transaction(async (tx) => {
+      const stale = await tx
+        .delete(listingMedia)
+        .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind), eq(listingMedia.url, '')))
+        .returning({ storageKey: listingMedia.storageKey });
+      const [row] = await tx
+        .insert(listingMedia)
+        .values({ listingId, kind, url: '', ...file })
+        .returning({ id: listingMedia.id });
+      return { id: row.id, staleKeys: stale.map((item) => item.storageKey).filter((key): key is string => key !== null) };
+    });
+  }
+
+  async findVideoUpload(uploadId: string, kind: StreamedMediaKind = 'video') {
+    const [row] = await this.database
+      .select({
+        listingId: listingMedia.listingId,
+        storageKey: listingMedia.storageKey,
+        contentType: listingMedia.contentType,
+        sizeBytes: listingMedia.sizeBytes,
+      })
+      .from(listingMedia)
+      .where(and(eq(listingMedia.id, uploadId), eq(listingMedia.kind, kind), eq(listingMedia.url, '')))
+      .limit(1);
+    return row ?? null;
+  }
+
+  /** Marks the upload finished and drops the listing's earlier video; returns its files to delete. */
+  async finishVideo(
+    uploadId: string,
+    listingId: string,
+    storageKey: string,
+    url: string,
+    kind: StreamedMediaKind = 'video',
+  ) {
+    return this.database.transaction(async (tx) => {
+      const old = await tx
+        .delete(listingMedia)
+        .where(
+          and(
+            eq(listingMedia.listingId, listingId),
+            eq(listingMedia.kind, kind),
+            sql`${listingMedia.url} <> ''`,
+          ),
+        )
+        .returning({ storageKey: listingMedia.storageKey });
+      await tx.update(listingMedia).set({ storageKey, url }).where(eq(listingMedia.id, uploadId));
+      return old.map((item) => item.storageKey).filter((key): key is string => key !== null);
+    });
+  }
+
+  /** The listing's finished video, if any. */
+  async findVideo(listingId: string, kind: StreamedMediaKind = 'video') {
+    const [row] = await this.database
+      .select({ id: listingMedia.id, url: listingMedia.url, contentType: listingMedia.contentType })
+      .from(listingMedia)
+      .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind), sql`${listingMedia.url} <> ''`))
+      .limit(1);
+    return row ?? null;
+  }
+
+  async removeVideos(listingId: string, kind: StreamedMediaKind = 'video') {
+    const removed = await this.database
+      .delete(listingMedia)
+      .where(and(eq(listingMedia.listingId, listingId), eq(listingMedia.kind, kind)))
+      .returning({ storageKey: listingMedia.storageKey });
+    return removed.map((item) => item.storageKey).filter((key): key is string => key !== null);
+  }
+
+  /** Like findPhotoFile, for a finished video. */
+  async findVideoFile(videoId: string, kind: StreamedMediaKind = 'video') {
+    const [row] = await this.database
+      .select({
+        storageKey: listingMedia.storageKey,
+        listingStatus: listings.status,
+        postedByUserId: listings.postedByUserId,
+      })
+      .from(listingMedia)
+      .innerJoin(listings, eq(listings.id, listingMedia.listingId))
+      .where(and(eq(listingMedia.id, videoId), eq(listingMedia.kind, kind), sql`${listingMedia.url} <> ''`))
+      .limit(1);
+    return row ?? null;
+  }
+
   async findPhotoFile(photoId: string) {
     const [row] = await this.database
       .select({
@@ -640,6 +898,30 @@ export class EstateRepository {
    * built-up area" can only be answered against the merged result — which
    * means reading what is stored before writing over it.
    */
+  /**
+   * Deletes the poster's own listing for good. Its photos, video, documents,
+   * reports and shortlist entries go with it (each cascades); the files they
+   * point at are returned for the caller to remove from storage. Null when the
+   * listing is not this user's.
+   */
+  async deleteOwned(listingId: string, userId: string) {
+    return this.database.transaction(async (tx) => {
+      const [listing] = await tx
+        .select({ listingCode: listings.listingCode })
+        .from(listings)
+        .where(and(eq(listings.id, listingId), eq(listings.postedByUserId, userId)))
+        .for('update');
+      if (!listing) return null;
+      const [media, documents] = await Promise.all([
+        tx.select({ key: listingMedia.storageKey }).from(listingMedia).where(eq(listingMedia.listingId, listingId)),
+        tx.select({ key: listingDocuments.storageKey }).from(listingDocuments).where(eq(listingDocuments.listingId, listingId)),
+      ]);
+      await tx.delete(listings).where(eq(listings.id, listingId));
+      const keys = [...media, ...documents].map((row) => row.key).filter((key): key is string => Boolean(key));
+      return { listingCode: listing.listingCode, storageKeys: keys };
+    });
+  }
+
   async findOwned(listingId: string, userId: string) {
     const [row] = await this.database
       .select({
@@ -648,10 +930,20 @@ export class EstateRepository {
         purpose: listings.purpose,
         salePricePaise: listings.salePricePaise,
         monthlyRentPaise: listings.monthlyRentPaise,
+        propertyType: listings.propertyType,
         builtUpAreaSqft: listings.builtUpAreaSqft,
         carpetAreaSqft: listings.carpetAreaSqft,
+        superBuiltUpAreaSqft: listings.superBuiltUpAreaSqft,
+        propertySubtype: listings.propertySubtype,
+        locatedIn: listings.locatedIn,
+        isAllInclusivePrice: listings.isAllInclusivePrice,
+        isTaxExcluded: listings.isTaxExcluded,
+        bookingAmountPaise: listings.bookingAmountPaise,
+        annualDuesPaise: listings.annualDuesPaise,
         propertyFloor: listings.propertyFloor,
         totalFloors: listings.totalFloors,
+        pgFor: listings.pgFor,
+        pgRoomOptions: listings.pgRoomOptions,
       })
       .from(listings)
       .where(and(eq(listings.id, listingId), eq(listings.postedByUserId, userId)))
@@ -682,6 +974,8 @@ export class EstateRepository {
         city: patch.city,
         state: patch.state,
         pincode: patch.pincode,
+        latitude: patch.latitude,
+        longitude: patch.longitude,
         salePricePaise: paise(patch.salePricePaise),
         monthlyRentPaise: paise(patch.monthlyRentPaise),
         maintenancePaise: paise(patch.maintenancePaise),
@@ -691,6 +985,13 @@ export class EstateRepository {
         balconies: patch.balconies,
         builtUpAreaSqft: patch.builtUpAreaSqft,
         carpetAreaSqft: patch.carpetAreaSqft,
+        superBuiltUpAreaSqft: patch.superBuiltUpAreaSqft,
+        propertySubtype: patch.propertySubtype,
+        locatedIn: patch.locatedIn,
+        isAllInclusivePrice: patch.isAllInclusivePrice,
+        isTaxExcluded: patch.isTaxExcluded,
+        bookingAmountPaise: patch.bookingAmountPaise,
+        annualDuesPaise: patch.annualDuesPaise,
         plotAreaSqft: patch.plotAreaSqft,
         furnishing: patch.furnishing,
         propertyAgeYears: patch.propertyAgeYears,
@@ -699,6 +1000,7 @@ export class EstateRepository {
         facing: patch.facing,
         parking: patch.parking,
         amenities: patch.amenities,
+        furnishingItems: patch.furnishingItems,
         isPriceNegotiable: patch.isPriceNegotiable,
         availableFrom: patch.availableFrom,
         preferredTenants: patch.preferredTenants,
@@ -710,6 +1012,13 @@ export class EstateRepository {
         lockInMonths: patch.lockInMonths,
         noticeMonths: patch.noticeMonths,
         possessionStatus: patch.possessionStatus,
+        pgFor: patch.pgFor,
+        pgSuitableFor: patch.pgSuitableFor,
+        meals: patch.meals,
+        gateClosesAt: patch.gateClosesAt,
+        guestsAllowed: patch.guestsAllowed,
+        pgName: patch.pgName,
+        pgRoomOptions: patch.pgRoomOptions,
         reviewedAt: null,
         updatedAt: new Date(),
       })

@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
-import { BUYER_CATEGORIES, navigationContent } from '../property-navigation';
+import { BUYER_CATEGORIES, CATEGORY_SECTION, navigationContent } from '../property-navigation';
 import { PropertyIcon } from './PropertyIcon';
-import { propertyUrl } from '../property-search';
+import { landingUrl } from '../property-search';
 
 export function PropertyMegaMenu({
   section,
@@ -20,7 +20,7 @@ export function PropertyMegaMenu({
   return (
     <div className="property-mega" id="property-mega-panel" aria-label={`${section} navigation`}>
       <div className="property-mega-sidebar">
-        {section === 'For Buyers' ? (
+        {section === CATEGORY_SECTION ? (
           BUYER_CATEGORIES.map((item, index) => (
             <button
               key={item}
@@ -58,7 +58,7 @@ export function PropertyMegaMenu({
             <PropertyIcon name="chevron" />
           </Link>
         ))}
-        {section === 'For Tenants' && (
+        {section === 'Rent' && (
           <p className="property-unavailable">PG / co-living listings are not available yet.</p>
         )}
       </div>
@@ -72,8 +72,7 @@ export function PropertyMegaMenu({
         ))}
         {section === 'Insights' && (
           <p className="property-unavailable">
-            Price trends, resident reviews, EMI and affordability calculators will appear when
-            connected.
+            Articles, price trends and resident reviews are not available yet.
           </p>
         )}
       </div>
@@ -87,7 +86,7 @@ export function PropertyMegaMenu({
           {
             title: 'Understand localities',
             text: 'Explore places in your selected city.',
-            href: propertyUrl(city) + '#localities',
+            href: landingUrl(city, 'localities'),
             icon: 'pin',
           },
           {
@@ -99,13 +98,19 @@ export function PropertyMegaMenu({
           {
             title: 'Your next move',
             text: 'Browse homes that fit your budget.',
-            href: propertyUrl(city) + '#budget',
+            href: landingUrl(city, 'budget'),
             icon: 'home',
+          },
+          {
+            title: 'EMI and affordability',
+            text: 'Estimate a loan before you shortlist.',
+            href: '/properties/tools',
+            icon: 'chart',
           },
         ].map((item) => (
           <Link key={item.title} to={item.href} onClick={onClose}>
             <span className="property-round-icon">
-              <PropertyIcon name={item.icon as 'pin' | 'book' | 'home'} />
+              <PropertyIcon name={item.icon as 'pin' | 'book' | 'home' | 'chart'} />
             </span>
             <span>
               <strong>{item.title}</strong>
@@ -114,7 +119,6 @@ export function PropertyMegaMenu({
           </Link>
         ))}
         <p>Resident reviews and price trends: not yet available.</p>
-        <p>EMI and affordability calculators: not yet available.</p>
       </aside>
     </div>
   );

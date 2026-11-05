@@ -1,12 +1,19 @@
-import { propertyUrl } from './property-search';
+import { landingUrl, propertyUrl } from './property-search';
 
 export const PROPERTY_NAV = [
+  'Buy',
+  'Rent',
+  'New Projects',
+  'Commercial',
+  'Plots / Land',
   'For Buyers',
-  'For Tenants',
   'For Owners',
-  'For Dealers / Builders',
+  'For Agents / Builders',
   'Insights',
 ];
+
+/** The section whose menu browses by category, with a sidebar of them. */
+export const CATEGORY_SECTION = 'Buy';
 export const BUYER_CATEGORIES = [
   'Buy a Home',
   'Land / Plot',
@@ -34,7 +41,7 @@ export function navigationContent(section: string, category: string, city: strin
   });
   const link = (label: string, href: string) => ({ label, href });
   const guides = [
-    link('Locality guides', propertyUrl(city) + '#localities'),
+    link('Locality guides', landingUrl(city, 'localities')),
     link('Browse by city and locality', '/properties/in'),
     link('Legal information', '/terms'),
     link('Help with property listings', '/support'),
@@ -49,7 +56,54 @@ export function navigationContent(section: string, category: string, city: strin
       ],
       popular: [link('Account and membership', '/account'), link('Verification help', '/support')],
     };
-  if (section === 'For Dealers / Builders')
+  if (section === 'For Buyers')
+    return {
+      title: 'Plan before you visit',
+      links: [
+        link('Home loan EMI calculator', '/properties/tools#emi'),
+        link('How much home can I afford?', '/properties/tools#affordability'),
+        link('Price per sq ft calculator', '/properties/tools#price-per-sqft'),
+        link('Compare properties', '/properties/compare'),
+      ],
+      popular: [
+        link('Your shortlist', '/account/saved'),
+        link('Browse by city and locality', '/properties/in'),
+        search(`Verified properties in ${city}`, { verified: '1' }),
+      ],
+    };
+  if (section === 'New Projects')
+    return {
+      title: `New and upcoming homes in ${city}`,
+      links: [
+        link('New launches', '/properties/projects?construction=upcoming'),
+        link('Projects under construction', '/properties/projects?construction=under_construction'),
+        link('Ready-to-move projects', '/properties/projects?construction=ready'),
+      ],
+      popular: [
+        link('All projects and builders', '/properties/projects'),
+        // Homes being built are also posted one by one, outside any project.
+        search('Under-construction homes', { possession: 'under_construction' }),
+      ],
+    };
+  if (section === 'Commercial')
+    return {
+      title: `Commercial property in ${city}`,
+      links: [search('Offices, shops and warehouses', { tab: 'commercial' })],
+      popular: [
+        search(`Owner-listed commercial in ${city}`, { tab: 'commercial', owner: '1' }),
+        search(`Verified commercial in ${city}`, { tab: 'commercial', verified: '1' }),
+      ],
+    };
+  if (section === 'Plots / Land')
+    return {
+      title: `Plots and land in ${city}`,
+      links: [search('Residential and farm plots', { tab: 'plots' })],
+      popular: [
+        search(`Owner-listed plots in ${city}`, { tab: 'plots', owner: '1' }),
+        search(`Verified plots in ${city}`, { tab: 'plots', verified: '1' }),
+      ],
+    };
+  if (section === 'For Agents / Builders')
     return {
       title: 'Grow your property business',
       links: [
@@ -66,10 +120,10 @@ export function navigationContent(section: string, category: string, city: strin
     };
   if (
     section === 'Insights' ||
-    (section === 'For Buyers' && ['Insights', 'Articles & News'].includes(category))
+    (section === CATEGORY_SECTION && ['Insights', 'Articles & News'].includes(category))
   )
     return { title: 'Make your next move informed', links: guides, popular: [] };
-  if (section === 'For Tenants')
+  if (section === 'Rent')
     return {
       title: `Homes to rent in ${city}`,
       links: [
@@ -88,7 +142,7 @@ export function navigationContent(section: string, category: string, city: strin
     return {
       title: `Explore ${city}`,
       links: [
-        link(`Localities in ${city}`, propertyUrl(city) + '#localities'),
+        link(`Localities in ${city}`, landingUrl(city, 'localities')),
         link('Explore Indian cities', '/properties#cities'),
         link('Browse by city and locality', '/properties/in'),
       ],

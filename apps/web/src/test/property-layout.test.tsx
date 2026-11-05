@@ -4,6 +4,13 @@ import { RouterProvider, createMemoryRouter } from 'react-router';
 import { appRoutes } from './appRouter';
 import { listingQueryFromParams } from '../features/properties/property-filters';
 
+// The landing page also asks for the city's localities; these tests are about the list.
+vi.mock('../features/properties/places.api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../features/properties/places.api')>()),
+  fetchPlace: vi.fn().mockResolvedValue(null),
+  fetchPlaceCities: vi.fn().mockResolvedValue([]),
+}));
+
 vi.mock('../shared/api/listings-search.api', () => ({
   searchListings: vi.fn().mockResolvedValue({ items: [], total: 0 }),
   fetchPublicListing: vi.fn(),
@@ -22,7 +29,7 @@ describe('home type in the URL', () => {
   test('cannot override the plots or commercial tab', () => {
     expect(query('tab=plots&type=villa').propertyType).toBe('plot,agricultural');
     expect(query('tab=commercial&type=apartment').propertyType).toBe(
-      'commercial_office,commercial_shop,warehouse,industrial',
+      'commercial_office,commercial_shop,warehouse,industrial,hospitality,other_commercial',
     );
   });
 

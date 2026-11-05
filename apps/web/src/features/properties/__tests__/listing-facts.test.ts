@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { floorLabel, houseRules, humanise, listingFacts, ratePerSqft } from '../listing-facts';
+import { floorLabel, houseRules, humanise, listingFacts, ratePerSqft, sellerBadgeKind, versusMedian } from '../listing-facts';
 import { placeName } from '../../../shared/lib/place-name';
 
 const BASE: PublicListing = {
@@ -177,4 +177,61 @@ describe('no maintenance charge', () => {
   it('reads as None in the house rules', () => {
     expect(houseRules({ ...BASE, purpose: 'rent', maintenancePaise: 0 })).toContainEqual({ label: 'Maintenance', value: 'None' });
   });
+});
+
+describe('versusMedian', () => {
+  it('says how far a price is from the median, rounded', () => {
+    expect(versusMedian(5_000, 6_000)).toBe('17% below the median');
+    expect(versusMedian(7_200, 6_000)).toBe('20% above the median');
+  });
+
+  it('calls a near miss the median', () => {
+    expect(versusMedian(6_150, 6_000)).toBe('about the median');
+  });
+
+  it('compares nothing when either side is missing', () => {
+    expect(versusMedian(null, 6_000)).toBeNull();
+    expect(versusMedian(5_000, null)).toBeNull();
+  });
+});
+
+describe('sellerBadgeKind', () => {
+  it('marks an owner without a checkmark, verified listing or not', () => {
+    expect(sellerBadgeKind({ listedBy: 'owner', postedByApprovedAgent: true })).toBe('owner');
+  });
+
+  it('verifies an owner only on a passed DigiLocker check', () => {
+    expect(sellerBadgeKind({ listedBy: 'owner', postedByVerifiedOwner: true })).toBe('owner_verified');
+    expect(sellerBadgeKind({ listedBy: 'owner', postedByVerifiedOwner: false })).toBe('owner');
+    expect(sellerBadgeKind({ listedBy: 'owner' })).toBe('owner');
+    // An agent's ID check is not the agent approval.
+    expect(sellerBadgeKind({ listedBy: 'agent', postedByVerifiedOwner: true })).toBe('agent');
+  });
+
+  it('calls an agent verified only when the review approved them', () => {
+    expect(sellerBadgeKind({ listedBy: 'agent', postedByApprovedAgent: true })).toBe('agent_verified');
+    expect(sellerBadgeKind({ listedBy: 'builder', postedByApprovedAgent: true })).toBe('agent_verified');
+  });
+
+  it('never assumes approval when it is missing or false', () => {
+    expect(sellerBadgeKind({ listedBy: 'agent', postedByApprovedAgent: false })).toBe('agent');
+    expect(sellerBadgeKind({ listedBy: 'agent' })).toBe('agent');
+    expect(sellerBadgeKind({ listedBy: 'builder' })).toBe('builder');
+  });
+
+  it('shows no badge when who posted it is unknown', () => {
+    expect(sellerBadgeKind({})).toBeNull();
+  });
+
+  it('gives the Buy N Build Verified Agent badge only to a designated agent', () => {
+    expect(sellerBadgeKind({ listedBy: 'agent', postedByApprovedAgent: true, postedByBnbVerifiedAgent: true })).toBe(
+      'bnb_verified_agent',
+    );
+    // Never to an owner, whatever the flags say.
+    expect(sellerBadgeKind({ listedBy: 'owner', postedByBnbVerifiedAgent: true })).toBe('owner');
+    expect(sellerBadgeKind({ listedBy: 'agent', postedByBnbVerifiedAgent: false, postedByApprovedAgent: true })).toBe(
+      'agent_verified',
+    );
+  });
+
 });

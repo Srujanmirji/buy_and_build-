@@ -2,14 +2,18 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { MetaFunction } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
-import { submitListing, uploadListingPhoto } from '../../../shared/api/listings.api';
+import { submitListing, uploadListingPhoto, uploadListingVideo, type StreamedMedia } from '../../../shared/api/listings.api';
+import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { SignInDialog } from '../../../shared/components/SignInDialog';
 import { toListingRequest } from '../../../shared/lib/listing-request';
 import { useSession } from '../../../shared/stores/session.store';
+import '../post-property.css';
 import { BasicsStep } from '../components/post/BasicsStep';
 import { DetailsStep } from '../components/post/DetailsStep';
 import { PhotosStep, type PickedPhoto } from '../components/post/PhotosStep';
+import { AmenitiesStep } from '../components/post/AmenitiesStep';
+import { LocationStep } from '../components/post/LocationStep';
 import { PostDone } from '../components/post/PostDone';
 import { PostPreview } from '../components/post/PostPreview';
 import {
@@ -22,6 +26,7 @@ import {
   toFields,
   type OwnerListingDraft,
   type PostStep,
+  propertyScore,
 } from '../post-property';
 
 export const meta: MetaFunction = () => [
@@ -33,25 +38,39 @@ export const meta: MetaFunction = () => [
   },
 ];
 
+/** Each step's icon and the line under its title. Presentation only. */
+const STEP_LOOK: Record<PostStep, { icon: MarketplaceIconName; lead: string }> = {
+  basics: { icon: 'home', lead: 'Rent it out or sell it, and what kind of property it is.' },
+  location: { icon: 'pin', lead: 'Buyers search by area. Your exact address is never shown.' },
+  details: { icon: 'sliders', lead: 'The details buyers compare first.' },
+  photos: { icon: 'camera', lead: 'Clear photos and a plain title get far more enquiries.' },
+  amenities: { icon: 'star', lead: 'What comes with it, and your terms.' },
+};
+
 const STEP_TITLES: Record<PostStep, string> = {
   basics: 'What are you listing?',
-  details: 'Tell buyers about it',
+  location: 'Where is it?',
+  details: 'Property profile',
   photos: 'Photos and a title',
+  amenities: 'Amenities and rules',
 };
 
 type Submission =
   | { state: 'editing' }
   | { state: 'sending'; message: string }
   | { state: 'failed'; message: string }
-  | { state: 'done'; listing: Listing; failed: PickedPhoto[]; isRetrying: boolean };
+  | { state: 'done'; listing: Listing; failed: PickedPhoto[]; failedMedia: FailedMedia; isRetrying: boolean };
+
+/** A video that did not go up with the listing, kept to try again. */
+type FailedMedia = { media: StreamedMedia; file: File }[];
 
 /**
  * An owner posting their own property — the page every "Post Property"
  * button leads to.
  *
  * It used to lead to the materials-seller application, which never reached a
- * listing form at all. Three short steps instead: what and where, the details
- * that kind of property has, then photos and a title. Signing in happens over
+ * listing form at all. Five short steps instead: what, where, the details that
+ * kind of property has, photos and a title, then amenities and rules. Signing in happens over
  * the page after the first step, so the first thing asked is the property,
  * not the person.
  */
@@ -64,6 +83,7 @@ export function PostPropertyPage() {
   const [showErrors, setShowErrors] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
+  const [video, setVideo] = useState<File | null>(null);
   const [photoProblem, setPhotoProblem] = useState('');
   const [submission, setSubmission] = useState<Submission>({ state: 'editing' });
   const heading = useRef<HTMLHeadingElement>(null);
@@ -133,7 +153,7 @@ export function PostPropertyPage() {
       setIsSigningIn(true);
       return;
     }
-    if (step === 'photos') {
+    if (step === 'amenities') {
       void publish();
       return;
     }
@@ -154,6 +174,15 @@ export function PostPropertyPage() {
     return failed;
   };
 
+  const uploadMedia = async (listing: Listing, queue: FailedMedia) => {
+    const failed: FailedMedia = [];
+    for (const item of queue) {
+      setSubmission({ state: 'sending', message: 'Uploading the video…' });
+      await uploadListingVideo(listing.id, item.file, () => undefined, item.media).catch(() => failed.push(item));
+    }
+    return failed;
+  };
+
   const publish = async () => {
     setSubmission({ state: 'sending', message: 'Posting your listing…' });
     let listing: Listing;
@@ -170,18 +199,28 @@ export function PostPropertyPage() {
     // Live from here on: nothing below may send it a second time.
     clearDraft();
     const failed = await upload(listing, photos);
-    setSubmission({ state: 'done', listing, failed, isRetrying: false });
+    const media: FailedMedia = [
+      ...(video ? [{ media: 'video' as const, file: video }] : []),
+    ];
+    const failedMedia = await uploadMedia(listing, media);
+    setSubmission({ state: 'done', listing, failed, failedMedia, isRetrying: false });
   };
 
   const retryPhotos = async () => {
     if (submission.state !== 'done') return;
-    const { listing, failed } = submission;
+    const { listing, failed, failedMedia } = submission;
     setSubmission({ ...submission, isRetrying: true });
     const stillFailed: PickedPhoto[] = [];
     for (const photo of failed) {
       await uploadListingPhoto(listing.id, photo.file).catch(() => stillFailed.push(photo));
     }
-    setSubmission({ state: 'done', listing, failed: stillFailed, isRetrying: false });
+    const stillFailedMedia: FailedMedia = [];
+    for (const item of failedMedia) {
+      await uploadListingVideo(listing.id, item.file, () => undefined, item.media).catch(() =>
+        stillFailedMedia.push(item),
+      );
+    }
+    setSubmission({ state: 'done', listing, failed: stillFailed, failedMedia: stillFailedMedia, isRetrying: false });
   };
 
   if (submission.state === 'done') {
@@ -191,6 +230,7 @@ export function PostPropertyPage() {
           listing={submission.listing}
           uploadedPhotos={photos.length - submission.failed.length}
           failed={submission.failed}
+          failedMedia={submission.failedMedia.map((item) => item.media)}
           isRetrying={submission.isRetrying}
           onRetry={() => void retryPhotos()}
         />
@@ -214,8 +254,18 @@ export function PostPropertyPage() {
               aria-current={index === stepIndex ? 'step' : undefined}
               data-done={index < stepIndex}
             >
-              <span>{index + 1}</span>
-              {STEP_TITLES[name]}
+              <span aria-hidden="true">{index < stepIndex ? <MarketplaceIcon name="check" className="h-3.5 w-3.5" /> : index + 1}</span>
+              <span className="property-post-step-name">{STEP_TITLES[name]}</span>
+              {index < stepIndex ? (
+                <button
+                  type="button"
+                  className="property-post-textlink"
+                  disabled={isSending}
+                  onClick={() => goTo(name)}
+                >
+                  Edit<span className="sr-only"> {STEP_TITLES[name]}</span>
+                </button>
+              ) : null}
             </li>
           ))}
         </ol>
@@ -228,14 +278,23 @@ export function PostPropertyPage() {
             if (!isSending) next();
           }}
         >
-          <h1 ref={heading} tabIndex={-1}>
-            <span className="property-post-step-count">
-              Step {stepIndex + 1} of {POST_STEPS.length}
+          <div className="property-post-card-head">
+            <span className="property-post-card-icon" aria-hidden="true">
+              <MarketplaceIcon name={STEP_LOOK[step].icon} className="h-6 w-6" />
             </span>
-            {STEP_TITLES[step]}
-          </h1>
+            <div>
+              <h1 ref={heading} tabIndex={-1}>
+                <span className="property-post-step-count">
+                  Step {stepIndex + 1} of {POST_STEPS.length}
+                </span>
+                {STEP_TITLES[step]}
+              </h1>
+              <p className="property-post-lead">{STEP_LOOK[step].lead}</p>
+            </div>
+          </div>
 
           {step === 'basics' ? <BasicsStep draft={draft} errors={errors} update={update} /> : null}
+          {step === 'location' ? <LocationStep draft={draft} errors={errors} update={update} /> : null}
           {step === 'details' ? (
             <DetailsStep draft={draft} errors={errors} update={update} />
           ) : null}
@@ -248,7 +307,12 @@ export function PostPropertyPage() {
               onPhotosChange={setPhotos}
               photoProblem={photoProblem}
               onPhotoProblem={setPhotoProblem}
+              video={video}
+              onVideo={setVideo}
             />
+          ) : null}
+          {step === 'amenities' ? (
+            <AmenitiesStep draft={draft} errors={errors} update={update} />
           ) : null}
 
           {submission.state === 'failed' ? (
@@ -265,6 +329,7 @@ export function PostPropertyPage() {
                 disabled={isSending}
                 onClick={() => goTo(POST_STEPS[stepIndex - 1]!)}
               >
+                <MarketplaceIcon name="arrow" className="property-post-back-arrow h-4 w-4" />
                 Back
               </button>
             ) : null}
@@ -274,7 +339,8 @@ export function PostPropertyPage() {
               disabled={isSending}
               aria-disabled={isSending}
             >
-              {isSending ? submission.message : step === 'photos' ? 'Post listing' : 'Continue'}
+              {isSending ? submission.message : step === 'amenities' ? 'Post listing' : 'Continue'}
+              {isSending ? null : <MarketplaceIcon name="arrow" className="h-4 w-4" />}
             </button>
           </div>
 
@@ -288,11 +354,19 @@ export function PostPropertyPage() {
         </form>
 
         <div className="property-post-side">
+          <div className="property-post-score">
+            <label htmlFor="post-score">
+              <strong>Property score</strong>
+              <span className="property-post-score-value">{propertyScore(draft)}%</span>
+              <span>More detail, more enquiries.</span>
+            </label>
+            <progress id="post-score" value={propertyScore(draft)} max={100} />
+          </div>
           <PostPreview
             draft={draft}
             photoCount={photos.length}
             coverUrl={photos[0]?.url ?? null}
-            showCardOnPhone={step === 'photos'}
+            showCardOnPhone={step === 'photos' || step === 'amenities'}
           />
         </div>
       </div>
@@ -308,7 +382,7 @@ export function PostPropertyPage() {
         onSignedIn={() => {
           setIsSigningIn(false);
           // Carry on with what they pressed: the next step, or posting.
-          if (step === 'photos') void publish();
+          if (step === 'amenities') void publish();
           else goTo(POST_STEPS[stepIndex + 1]!);
         }}
       />

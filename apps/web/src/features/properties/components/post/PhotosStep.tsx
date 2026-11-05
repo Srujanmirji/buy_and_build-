@@ -1,9 +1,11 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
+import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 import {
   LISTING_PHOTO_MAX_BYTES,
   LISTING_PHOTO_TYPES,
 } from '../../../../shared/api/listings.api';
 import { MAX_PHOTOS, suggestedTitle, type OwnerListingDraft } from '../../post-property';
+import { PostMedia } from './PostMedia';
 import { TextField } from './PostFields';
 
 /** A photo picked but not yet sent: the file, and a local preview of it. */
@@ -21,10 +23,12 @@ interface PhotosStepProps {
   onPhotosChange: (photos: PickedPhoto[]) => void;
   photoProblem: string;
   onPhotoProblem: (message: string) => void;
+  video: File | null;
+  onVideo: (file: File | null) => void;
 }
 
 /**
- * Photos, a title, and the owner saying it is theirs — then a preview of the
+ * Photos and a title — then a preview of the
  * card buyers will see, so nothing about it is a surprise.
  */
 export function PhotosStep({
@@ -35,8 +39,11 @@ export function PhotosStep({
   onPhotosChange,
   photoProblem,
   onPhotoProblem,
+  video,
+  onVideo,
 }: PhotosStepProps) {
   const inputId = useId();
+  const [isDragging, setIsDragging] = useState(false);
   const suggestion = suggestedTitle(draft);
 
   const add = (files: FileList | null) => {
@@ -96,8 +103,25 @@ export function PhotosStep({
             }}
           />
           {/* After the input, so its keyboard focus can show on this label. */}
-          <label className="property-post-upload" htmlFor={inputId}>
-            Add photos
+          {/* Dropped photos take the same checks as picked ones. */}
+          <label
+            className="property-post-upload"
+            htmlFor={inputId}
+            data-dragging={isDragging}
+            onDragOver={(event) => {
+              event.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={(event) => {
+              event.preventDefault();
+              setIsDragging(false);
+              add(event.dataTransfer.files);
+            }}
+          >
+            <MarketplaceIcon name="upload" className="property-post-upload-icon" />
+            <span>Add photos</span>
+            <small>or drag them here · JPEG, PNG or WebP, up to 8MB each</small>
           </label>
           {photoProblem ? (
             <p className="property-post-error" role="status">
@@ -127,6 +151,8 @@ export function PhotosStep({
           ) : null}
         </div>
 
+        <PostMedia video={video} onVideo={onVideo} />
+
         <TextField
           id="post-title"
           label="Listing title"
@@ -155,26 +181,6 @@ export function PhotosStep({
             onChange={(event) => update({ description: event.target.value })}
             placeholder="What makes it a good place to live: light, neighbours, water supply, how far the bus stop is."
           />
-        </div>
-
-        <div className="property-post-field">
-          <label className="property-post-check">
-            <input
-              type="checkbox"
-              checked={draft.isOwner}
-              onChange={(event) => update({ isOwner: event.target.checked })}
-              aria-invalid={errors.isOwner ? true : undefined}
-              aria-describedby={errors.isOwner ? 'post-owner-error' : undefined}
-            />
-            <span>
-              I own this property. <a href="/agent">Agent or builder? Use the agent portal.</a>
-            </span>
-          </label>
-          {errors.isOwner ? (
-            <p id="post-owner-error" className="property-post-error">
-              {errors.isOwner}
-            </p>
-          ) : null}
         </div>
       </div>
 

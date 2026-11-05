@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
-import type { ListingSearchResult } from '@buybuild/contracts/types';
+import {
+  shouldRevalidateOnPathOnly,
+  useListingSearch,
+  type ListingSearchLoaderData,
+} from '../use-listing-search';
 import { useUrlFilter } from '../../../shared/hooks/use-url-filter';
 import { useSession } from '../../../shared/stores/session.store';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
@@ -17,17 +20,15 @@ import { loaded } from '../../../shared/api/problem';
 import { searchListings } from '../../../shared/api/listings-search.api';
 import { PropertyCard } from '../components/PropertyCard';
 import { PropertyDiscovery } from '../components/PropertyDiscovery';
+import { YourActivity } from '../components/YourActivity';
 import { PropertyHeroCarousel } from '../components/PropertyHeroCarousel';
 import { PropertyIcon } from '../components/PropertyIcon';
 import { PropertySearchPanel } from '../components/PropertySearchPanel';
 
-interface PropertiesLoaderData {
-  /** The query these results answer, so the browser knows not to repeat it. */
-  queryKey: string;
-  results: ListingSearchResult;
-}
-
 const SKELETON_CARDS = 4;
+
+/** The landing shows a row of four; the full list is on the results page. */
+const RECOMMENDED_COUNT = 4;
 
 /** Keys that narrow the results; any of them on means "matching your search". */
 const SEARCH_KEYS = ['q', 'budget', 'type'];
@@ -40,18 +41,23 @@ const SEARCH_KEYS = ['q', 'budget', 'type'];
  * A failure is thrown rather than rendered. An outage should answer 500, not
  * serve a cacheable page that says there are no properties.
  */
-export async function loader({ request }: LoaderFunctionArgs): Promise<PropertiesLoaderData> {
+export async function loader({ request }: LoaderFunctionArgs): Promise<ListingSearchLoaderData> {
   // The server does not know where the visitor said they are — that lives in
   // their browser — so it answers for the default place and the browser
   // re-runs the search once it knows better.
-  const query = listingQueryFromParams(
-    new URL(request.url).searchParams,
-    placeLabel(DEFAULT_PLACE),
-    new Date(),
-  );
+  const query = {
+    ...listingQueryFromParams(
+      new URL(request.url).searchParams,
+      placeLabel(DEFAULT_PLACE),
+      new Date(),
+    ),
+    limit: RECOMMENDED_COUNT,
+  };
 
   return { queryKey: JSON.stringify(query), results: await loaded(searchListings(query)) };
 }
+
+export { shouldRevalidateOnPathOnly as shouldRevalidate };
 
 export function headers() {
   return { 'Cache-Control': PUBLIC_PAGE_CACHE };
@@ -72,62 +78,21 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 };
 
 /** The listings, in the order the server returned them, in all four states. */
-function PropertyResults({ loaderData }: { loaderData?: PropertiesLoaderData }) {
+function PropertyResults({ loaderData }: { loaderData?: ListingSearchLoaderData }) {
   const session = useSession();
   const place = useSelectedPlace();
   const [params] = useSearchParams();
   const [city] = useUrlFilter('city', placeLabel(place));
-  const [sortBy, setSortBy] = useUrlFilter('sort', 'Relevance');
   const isRenting = tabFromParams(params) === 'rent';
   const isFiltered =
     activeFilterCount(filterStateFromParams(params)) > 0 ||
     SEARCH_KEYS.some((key) => params.get(key));
 
-  const [results, setResults] = useState<ListingSearchResult>(
-    loaderData?.results ?? { items: [], total: 0 },
-  );
-  const [isLoading, setIsLoading] = useState(!loaderData);
-  const [loadError, setLoadError] = useState('');
-  const [attempt, setAttempt] = useState(0);
-
-  /**
-   * The same derivation the loader used, from the same URL. Only the chosen
-   * place is not in it, and that is the one thing the server cannot know.
-   */
-  const queryKey = JSON.stringify(listingQueryFromParams(params, placeLabel(place), new Date()));
-
-  /** The server already ran this exact search, so the first render does not repeat it. */
-  const servedQueryKey = useRef(loaderData?.queryKey);
-
-  useEffect(() => {
-    if (servedQueryKey.current === queryKey) {
-      servedQueryKey.current = undefined;
-      return;
-    }
-
-    let isCurrent = true;
-    setIsLoading(true);
-
-    searchListings(JSON.parse(queryKey) as ReturnType<typeof listingQueryFromParams>)
-      .then((found) => {
-        // Filters change faster than requests return; without this an earlier
-        // search can land after a later one and show the wrong list.
-        if (!isCurrent) return;
-        setResults(found);
-        setLoadError('');
-      })
-      .catch((error: unknown) => {
-        if (!isCurrent) return;
-        setLoadError(error instanceof Error ? error.message : 'Could not load listings.');
-      })
-      .finally(() => {
-        if (isCurrent) setIsLoading(false);
-      });
-
-    return () => {
-      isCurrent = false;
-    };
-  }, [queryKey, attempt]);
+  const query = {
+    ...listingQueryFromParams(params, placeLabel(place), new Date()),
+    limit: RECOMMENDED_COUNT,
+  };
+  const { results, isLoading, loadError, retry } = useListingSearch(query, loaderData);
 
   return (
     <section
@@ -146,19 +111,17 @@ function PropertyResults({ loaderData }: { loaderData?: PropertiesLoaderData }) 
             <p aria-live="polite">
               {isLoading
                 ? 'Loading listings…'
-                : `Showing ${results.items.length} of ${results.total} published ${
+                : `The newest of ${results.total} published ${
                     results.total === 1 ? 'listing' : 'listings'
-                  }`}
+                  }, straight from owners, agents and builders.`}
             </p>
           </div>
-          <label className="property-sort">
-            Sort
-            <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
-              <option value="Relevance">Newest</option>
-              <option value="PriceLowHigh">Price: low to high</option>
-              <option value="PriceHighLow">Price: high to low</option>
-            </select>
-          </label>
+          {results.total > 0 && (
+            <Link className="property-text-link" to={`/properties/search?${params}`}>
+              View all {results.total} properties
+              <PropertyIcon name="arrow" />
+            </Link>
+          )}
         </div>
 
         {isLoading && (
@@ -172,11 +135,7 @@ function PropertyResults({ loaderData }: { loaderData?: PropertiesLoaderData }) 
         {!isLoading && loadError && (
           <div className="property-error" role="alert" data-testid="listings-error">
             <p>{loadError}</p>
-            <button
-              type="button"
-              className="property-outline-button"
-              onClick={() => setAttempt((count) => count + 1)}
-            >
+            <button type="button" className="property-outline-button" onClick={retry}>
               Try again
             </button>
           </div>
@@ -245,7 +204,7 @@ function PropertyResults({ loaderData }: { loaderData?: PropertiesLoaderData }) 
   );
 }
 
-export function PropertiesPage({ loaderData }: { loaderData?: PropertiesLoaderData }) {
+export function PropertiesPage({ loaderData }: { loaderData?: ListingSearchLoaderData }) {
   const place = useSelectedPlace();
   // The city defaults to wherever the visitor has said they are. It stays in
   // the URL so a filtered page is shareable; the default is not written there.
@@ -259,6 +218,7 @@ export function PropertiesPage({ loaderData }: { loaderData?: PropertiesLoaderDa
       </div>
       <div className="property-container property-discovery">
         <PropertyResults loaderData={loaderData} />
+        <YourActivity />
         <PropertyDiscovery city={city} />
       </div>
     </div>

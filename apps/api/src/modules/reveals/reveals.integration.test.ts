@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { PGlite } from '@electric-sql/pglite';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 
@@ -23,7 +24,7 @@ import { FREE_MONTHLY_REVEALS, RevealsService } from './reveals.service.js';
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../db/migrations');
 
 async function setup() {
-  const pg = new PGlite();
+  const pg = new PGlite({ extensions: { pg_trgm } });
   const db = drizzle(pg);
   await migrate(db, { migrationsFolder });
 
@@ -53,7 +54,12 @@ async function setup() {
   const trades = new TradesService(new TradesRepository(db as never));
   const reveals = new RevealsService(
     new RevealsRepository(db as never),
-    { listing: estate, provider: trades },
+    // No projects in this suite: a project directory that finds nothing.
+    {
+      listing: estate,
+      provider: trades,
+      project: { findContactSubject: async () => null, listCodesPostedBy: async () => [] },
+    },
     new NotificationsService(new NotificationsRepository()),
   );
   const inbox = async () =>
@@ -157,7 +163,11 @@ test('an owner opening their own listing is not a lead', async () => {
   const { owner, post, reveals, inbox } = await setup();
   const listing = await post('Mine');
 
-  await reveals.reveal({ userId: owner, subjectType: 'listing', subjectCode: listing.listingCode });
+  // Refused outright, so it neither spends a reveal nor makes a lead.
+  await assert.rejects(
+    () => reveals.reveal({ userId: owner, subjectType: 'listing', subjectCode: listing.listingCode }),
+    /This is your own listing/,
+  );
 
   assert.deepEqual(await inbox(), []);
   assert.deepEqual(await reveals.received(owner), []);
@@ -194,7 +204,11 @@ test('an owner sees how many people asked on each listing, counting only other p
   for (const name of ['Asha', 'Ravi']) {
     await reveals.reveal({ userId: await user(name), subjectType: 'listing', subjectCode: busy.listingCode });
   }
-  await reveals.reveal({ userId: owner, subjectType: 'listing', subjectCode: busy.listingCode });
+  // The owner cannot reveal their own number (refused since 868ce30), so it never counts.
+  await assert.rejects(
+    () => reveals.reveal({ userId: owner, subjectType: 'listing', subjectCode: busy.listingCode }),
+    /your own listing/,
+  );
   // A reveal from before buyers were told still counts: a number names nobody.
   await pg.query(`update reveals.contact_reveals set shared_with_owner = false`);
 

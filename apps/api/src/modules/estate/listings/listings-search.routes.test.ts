@@ -81,3 +81,9 @@ test('a repeated bedroom count is counted once', async () => {
 
   assert.deepEqual(filters.bedrooms, [3]);
 });
+
+test('a page offset is a whole number; junk is dropped', async () => {
+  assert.equal((await searchedWith('offset=48')).offset, 48);
+  assert.equal((await searchedWith('offset=-24')).offset, undefined);
+  assert.equal((await searchedWith('offset=two')).offset, undefined);
+});

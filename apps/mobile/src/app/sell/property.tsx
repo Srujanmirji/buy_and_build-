@@ -9,16 +9,21 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import type { SubmitListingRequest } from '@buybuild/contracts/types';
-import { submitListing } from '@/features/estate/estate.client';
+import type { FurnishingItems, SubmitListingRequest } from '@buybuild/contracts/types';
+import { submitListing, uploadListingPhoto } from '@/features/estate/estate.client';
+import type { PickedPhoto } from '@/features/estate/listingPhotos';
+import { PhotoPicker } from '@/features/estate/PhotoPicker';
+import { FurnishingItemsPicker } from '@/features/estate/FurnishingItemsPicker';
 import { PROPERTY_TYPES } from '@/features/estate/listingDisplay';
 import { ChoiceGroup } from '@/features/forms/ChoiceGroup';
 import type { Choice } from '@/features/forms/ChoiceGroup';
 import { parseRupeesToPaise } from '@buybuild/utils/formatters';
+import { colors, fonts, radius } from '@/lib/theme';
 
 type Relationship = SubmitListingRequest['relationship'];
 type Purpose = SubmitListingRequest['purpose'];
 type PropertyType = SubmitListingRequest['propertyType'];
+type Furnishing = NonNullable<SubmitListingRequest['furnishing']>;
 
 /**
  * Who is entitled to sell this, in their own words.
@@ -33,6 +38,15 @@ const RELATIONSHIPS: readonly Choice<Relationship>[] = [
   { id: 'exclusive_agent', label: 'I have an exclusive mandate' },
   { id: 'developer_rep', label: 'I represent the developer' },
 ];
+
+const FURNISHINGS: readonly Choice<Furnishing>[] = [
+  { id: 'unfurnished', label: 'Unfurnished' },
+  { id: 'semi_furnished', label: 'Semi-furnished', hint: 'Some fittings, like fans, lights or wardrobes' },
+  { id: 'fully_furnished', label: 'Fully furnished', hint: 'Ready to live in, with furniture and appliances' },
+];
+
+/** Furnishing means something for a home; for a plot or a warehouse it does not. */
+const FURNISHABLE: readonly PropertyType[] = ['apartment', 'villa'];
 
 const PURPOSES: readonly Choice<Purpose>[] = [
   { id: 'sale', label: 'For sale' },
@@ -53,6 +67,8 @@ export default function PostProperty() {
   const [relationship, setRelationship] = useState<Relationship | ''>('');
   const [purpose, setPurpose] = useState<Purpose>('sale');
   const [propertyType, setPropertyType] = useState<PropertyType>('apartment');
+  const [furnishing, setFurnishing] = useState<Furnishing | ''>('');
+  const [furnishingItems, setFurnishingItems] = useState<FurnishingItems>({});
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [locality, setLocality] = useState('');
@@ -61,10 +77,15 @@ export default function PostProperty() {
   const [pincode, setPincode] = useState('');
   const [price, setPrice] = useState('');
   const [referralCode, setReferralCode] = useState('');
+  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
+  const [progress, setProgress] = useState('');
   const [error, setError] = useState('');
   const [isPosting, setIsPosting] = useState(false);
 
   const isRent = purpose === 'rent';
+  const isFurnishable = FURNISHABLE.includes(propertyType);
+  // Items only for a furnished home: an unfurnished one with a fridge is a contradiction.
+  const hasItems = isFurnishable && furnishing !== '' && furnishing !== 'unfurnished';
 
   const submit = async () => {
     if (relationship === '') return setError('Say how you are entitled to list this property.');
@@ -99,15 +120,30 @@ export default function PostProperty() {
         city: city.trim(),
         state: state.trim(),
         ...(pincode === '' ? {} : { pincode }),
+        // Left off when not said, or when the type has no furnishing to speak of.
+        ...(isFurnishable && furnishing !== '' ? { furnishing } : {}),
+        ...(hasItems && Object.keys(furnishingItems).length > 0 ? { furnishingItems } : {}),
         ...(isRent ? { monthlyRentPaise: paise } : { salePricePaise: paise }),
         ...(referralCode.trim() === '' ? {} : { referralCode: referralCode.trim().toUpperCase() }),
       });
 
-      router.replace(`/sell/posted?code=${listing.listingCode}`);
+      // The listing exists now; photos go up one at a time, as the API takes them.
+      // A failed photo does not undo the listing: the posted screen says how many are missing.
+      let missing = 0;
+      for (const [index, photo] of photos.entries()) {
+        setProgress(`Uploading photo ${index + 1} of ${photos.length}…`);
+        try {
+          await uploadListingPhoto(listing.id, photo);
+        } catch {
+          missing += 1;
+        }
+      }
+      router.replace(`/sell/posted?code=${listing.listingCode}${missing ? `&missing=${missing}` : ''}`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not post your listing.');
     } finally {
       setIsPosting(false);
+      setProgress('');
     }
   };
 
@@ -145,6 +181,19 @@ export default function PostProperty() {
         disabled={isPosting}
       />
 
+      {isFurnishable ? (
+        <ChoiceGroup
+          label="Furnishing (optional)"
+          choices={FURNISHINGS}
+          value={furnishing}
+          onChange={setFurnishing}
+          disabled={isPosting}
+        />
+      ) : null}
+      {hasItems ? (
+        <FurnishingItemsPicker items={furnishingItems} onChange={setFurnishingItems} disabled={isPosting} />
+      ) : null}
+
       <Field label="Title" value={title} onChange={setTitle} placeholder="3 BHK in Vidyanagar" editable={!isPosting} />
       <Field
         label="Description"
@@ -154,6 +203,7 @@ export default function PostProperty() {
         editable={!isPosting}
         multiline
       />
+      <PhotoPicker photos={photos} onChange={setPhotos} disabled={isPosting} />
       <Field label="Locality" value={locality} onChange={setLocality} placeholder="Vidyanagar" editable={!isPosting} />
       <Field label="City" value={city} onChange={setCity} placeholder="Hubballi" editable={!isPosting} />
       <Field label="State" value={state} onChange={setState} placeholder="Karnataka" editable={!isPosting} />
@@ -200,11 +250,16 @@ export default function PostProperty() {
         accessibilityRole="button"
       >
         {isPosting ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={colors.white} />
         ) : (
           <Text style={styles.buttonText}>Post listing</Text>
         )}
       </Pressable>
+      {progress ? (
+        <Text style={styles.muted} accessibilityLiveRegion="polite">
+          {progress}
+        </Text>
+      ) : null}
 
       <Text style={styles.muted}>
         Your listing goes live straight away and is checked afterwards. If it is taken down you
@@ -248,35 +303,35 @@ function Field({
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 40, gap: 6, backgroundColor: '#f8fafc' },
+  page: { padding: 20, paddingBottom: 40, gap: 6, backgroundColor: colors.page },
   label: {
     fontSize: 11,
-    fontWeight: '700',
-    color: '#64748b',
+    fontFamily: fonts.bold,
+    color: colors.muted,
     textTransform: 'uppercase',
     marginTop: 14,
   },
   input: {
-    backgroundColor: '#fff',
-    borderColor: '#cbd5e1',
+    backgroundColor: colors.surface,
+    borderColor: colors.control,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.control,
     paddingHorizontal: 14,
     paddingVertical: 14,
-    fontSize: 16,
-    color: '#0f172a',
+    fontSize: 16, fontFamily: fonts.regular,
+    color: colors.ink,
   },
   multiline: { minHeight: 88, textAlignVertical: 'top' },
-  muted: { fontSize: 11, color: '#64748b', lineHeight: 17, marginTop: 8 },
+  muted: { fontSize: 11, fontFamily: fonts.regular, color: colors.muted, lineHeight: 17, marginTop: 8 },
   button: {
-    backgroundColor: '#0f172a',
-    borderRadius: 12,
+    backgroundColor: colors.action,
+    borderRadius: radius.control,
     paddingVertical: 16,
     alignItems: 'center',
     marginTop: 20,
   },
   busy: { opacity: 0.7 },
-  buttonText: { color: '#fff', fontWeight: '800', fontSize: 14 },
-  error: { backgroundColor: '#fff1f2', borderColor: '#fecdd3', borderWidth: 1, borderRadius: 12, padding: 14 },
-  errorText: { color: '#9f1239', fontWeight: '700', fontSize: 13 },
+  buttonText: { color: colors.white, fontFamily: fonts.bold, fontSize: 14 },
+  error: { backgroundColor: colors.errorPale, borderColor: colors.errorLine, borderWidth: 1, borderRadius: radius.card, padding: 14 },
+  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
 });

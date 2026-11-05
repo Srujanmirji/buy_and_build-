@@ -1,4 +1,4 @@
-import type { ReadStream } from 'node:fs';
+import type { Readable } from 'node:stream';
 
 import type { ListingDocument, ListingVerificationResult } from '@buybuild/contracts/types';
 
@@ -97,7 +97,7 @@ export class ListingDocumentsService {
   async file(
     documentId: string,
     viewer: { id: string; role: string },
-  ): Promise<{ contentType: string; fileName: string; sizeBytes: number; stream: ReadStream }> {
+  ): Promise<{ contentType: string; fileName: string; sizeBytes: number; stream: Readable }> {
     const document = await this.documents.findFile(documentId);
 
     if (!document || (viewer.role !== 'admin' && document.postedByUserId !== viewer.id)) {

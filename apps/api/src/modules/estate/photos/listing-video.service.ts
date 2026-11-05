@@ -1,0 +1,190 @@
+import type { Readable } from 'node:stream';
+import type { ListingVideo, VideoUpload } from '@buybuild/contracts/types';
+import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
+import { AUDIO_EXTENSION_FOR, VIDEO_EXTENSION_FOR, type StorageService } from '../../../platform/storage/storage.service.js';
+import type { EstateRepository, StreamedMediaKind } from '../listings/listings.repository.js';
+
+type Repository = Pick<
+  EstateRepository,
+  | 'findListingOwner'
+  | 'findVideo'
+  | 'findVideoFile'
+  | 'findVideoUpload'
+  | 'finishVideo'
+  | 'removeVideos'
+  | 'startVideo'
+>;
+type Storage = Pick<StorageService, 'appendPiece' | 'promote' | 'read' | 'remove' | 'sizeOf' | 'startPieces'>;
+
+/** 50MB: a minute or two of phone video, compressed. */
+export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+/** 3MB pieces stay well under the 4.5MB body limit of the Vercel proxy in front of the API. */
+export const VIDEO_PIECE_BYTES = 3 * 1024 * 1024;
+
+const LOCKED_STATUSES = new Set(['rejected', 'archived']);
+
+/** What differs between a listing's video and its voice-over; the upload and playback are the same. */
+export interface StreamedMedia {
+  kind: StreamedMediaKind;
+  types: ReadonlyMap<string, string>;
+  maxBytes: number;
+  /** Where a finished file is served: `/v1/listings/${filesPath}/:id`. */
+  filesPath: string;
+  typeProblem: string;
+  sizeProblem: string;
+}
+
+export const LISTING_VIDEO: StreamedMedia = {
+  kind: 'video',
+  types: VIDEO_EXTENSION_FOR,
+  maxBytes: MAX_VIDEO_BYTES,
+  filesPath: 'videos',
+  typeProblem: 'Send the video as MP4 or WebM.',
+  sizeProblem: 'A listing video can be up to 50MB.',
+};
+
+/** 10MB: several minutes of speech. */
+export const MAX_VOICE_OVER_BYTES = 10 * 1024 * 1024;
+
+export const LISTING_VOICE_OVER: StreamedMedia = {
+  kind: 'voice_over',
+  types: AUDIO_EXTENSION_FOR,
+  maxBytes: MAX_VOICE_OVER_BYTES,
+  filesPath: 'voice-overs',
+  typeProblem: 'Send the voice-over as MP3, M4A or WebM audio.',
+  sizeProblem: 'A voice-over can be up to 10MB.',
+};
+
+interface Viewer {
+  id: string;
+  role: string;
+}
+
+/**
+ * One video per listing, uploaded in pieces and played with byte ranges.
+ *
+ * Pending uploads are listing_media rows with an empty url, so any API
+ * instance can take the next piece; finishing one sets the url and replaces
+ * the listing's earlier video.
+ */
+export class ListingVideoService {
+  constructor(
+    private readonly repository: Repository,
+    private readonly storage: Storage,
+    private readonly media: StreamedMedia = LISTING_VIDEO,
+  ) {}
+
+  private url(id: string): string {
+    return `/v1/listings/${this.media.filesPath}/${id}`;
+  }
+
+  /** The owner's finished video, for the edit form. */
+  async mine(listingId: string, userId: string): Promise<ListingVideo | null> {
+    await this.ownListing(listingId, userId);
+    return this.toVideo(await this.repository.findVideo(listingId, this.media.kind));
+  }
+
+  async start(listingId: string, userId: string, body: { contentType: unknown; sizeBytes: unknown }): Promise<VideoUpload> {
+    await this.ownListing(listingId, userId, true);
+    const contentType = typeof body.contentType === 'string' ? body.contentType : '';
+    const sizeBytes = Number(body.sizeBytes);
+    if (!this.media.types.has(contentType)) {
+      throw new BadRequestError('FILE_TYPE_NOT_ALLOWED', this.media.typeProblem);
+    }
+    if (!Number.isInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > this.media.maxBytes) {
+      throw new BadRequestError('FILE_TOO_LARGE', this.media.sizeProblem);
+    }
+
+    const storageKey = await this.storage.startPieces(contentType);
+    const { id, staleKeys } = await this.repository.startVideo(
+      listingId,
+      { storageKey, contentType, sizeBytes },
+      this.media.kind,
+    );
+    await Promise.all(staleKeys.map((key) => this.storage.remove(key)));
+    return { uploadId: id, pieceBytes: VIDEO_PIECE_BYTES };
+  }
+
+  async piece(listingId: string, userId: string, uploadId: string, index: number, bytes: Buffer): Promise<void> {
+    const upload = await this.ownUpload(listingId, userId, uploadId);
+    const offset = index * VIDEO_PIECE_BYTES;
+    if (!Number.isInteger(index) || index < 0 || bytes.length === 0 || bytes.length > VIDEO_PIECE_BYTES) {
+      throw new BadRequestError('PIECE_INVALID', 'That piece is the wrong size.');
+    }
+    if (offset + bytes.length > upload.sizeBytes) {
+      throw new BadRequestError('PIECE_INVALID', 'That piece runs past the end of the video.');
+    }
+    await this.storage.appendPiece(upload.storageKey, offset, bytes);
+  }
+
+  async complete(listingId: string, userId: string, uploadId: string): Promise<ListingVideo> {
+    const upload = await this.ownUpload(listingId, userId, uploadId);
+    if ((await this.storage.sizeOf(upload.storageKey)) !== upload.sizeBytes) {
+      throw new ConflictError('UPLOAD_INCOMPLETE', 'Some of the video has not arrived yet.');
+    }
+    const storageKey = await this.storage.promote(upload.storageKey, 'listings');
+    const url = this.url(uploadId);
+    const oldKeys = await this.repository.finishVideo(uploadId, listingId, storageKey, url, this.media.kind);
+    await Promise.all(oldKeys.map((key) => this.storage.remove(key)));
+    return { id: uploadId, url, contentType: upload.contentType as ListingVideo['contentType'] };
+  }
+
+  async remove(listingId: string, userId: string): Promise<void> {
+    await this.ownListing(listingId, userId);
+    const keys = await this.repository.removeVideos(listingId, this.media.kind);
+    await Promise.all(keys.map((key) => this.storage.remove(key)));
+  }
+
+  /** Public on a listing whose page is public; otherwise its poster or an admin. Same 404 either way. */
+  async file(
+    videoId: string,
+    viewer: Viewer | null,
+    range?: { start: number; end: number },
+  ): Promise<{ contentType: string; sizeBytes: number; stream: Readable }> {
+    const video = await this.repository.findVideoFile(videoId, this.media.kind);
+    const visible =
+      video !== null &&
+      video.storageKey !== null &&
+      (video.listingStatus === 'published' ||
+        video.listingStatus === 'unavailable' ||
+        viewer?.role === 'admin' ||
+        viewer?.id === video.postedByUserId);
+    if (!visible || video.storageKey === null) {
+      throw new NotFoundError('VIDEO_NOT_FOUND', 'No such video.');
+    }
+    return this.storage.read(video.storageKey, range);
+  }
+
+  /** The total size, for a Range header that needs it before reading. */
+  async size(videoId: string, viewer: Viewer | null): Promise<number> {
+    const { sizeBytes, stream } = await this.file(videoId, viewer);
+    stream.destroy();
+    return sizeBytes;
+  }
+
+  toVideo(row: { id: string; url: string; contentType: string | null } | null): ListingVideo | null {
+    if (row === null || !this.media.types.has(row.contentType ?? '')) return null;
+    return { id: row.id, url: row.url, contentType: row.contentType as ListingVideo['contentType'] };
+  }
+
+  private async ownUpload(listingId: string, userId: string, uploadId: string) {
+    await this.ownListing(listingId, userId, true);
+    const upload = await this.repository.findVideoUpload(uploadId, this.media.kind);
+    if (upload === null || upload.listingId !== listingId || upload.storageKey === null || upload.sizeBytes === null) {
+      throw new NotFoundError('UPLOAD_NOT_FOUND', 'That upload is not here. Start again.');
+    }
+    return { storageKey: upload.storageKey, sizeBytes: upload.sizeBytes, contentType: upload.contentType ?? '' };
+  }
+
+  /** Someone else's listing is "not found", never "forbidden". */
+  private async ownListing(listingId: string, userId: string, mustBeOpen = false) {
+    const listing = await this.repository.findListingOwner(listingId);
+    if (listing === null || listing.postedByUserId !== userId) {
+      throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing.');
+    }
+    if (mustBeOpen && LOCKED_STATUSES.has(listing.status)) {
+      throw new ConflictError('LISTING_LOCKED', 'This listing can no longer be changed.');
+    }
+    return listing;
+  }
+}

@@ -5,7 +5,10 @@ type PropertyType = NonNullable<UpdateListingRequest['propertyType']>;
 import { Button } from '@buybuild/ui/Button';
 import { Input } from '@buybuild/ui/Input';
 import { ListingDocuments } from './ListingDocuments';
-import { setListingAvailability, updateListing } from '../api/listings.api';
+import { ListingVideoManager } from './ListingVideoManager';
+import { LocationPin, type MapPoint } from './LocationPin';
+import { FurnishingItemsPicker } from './FurnishingItemsPicker';
+import { setListingAvailability, updateListing, deleteListing } from '../api/listings.api';
 
 /**
  * What a poster can do to their own listing after posting it.
@@ -21,6 +24,8 @@ import { setListingAvailability, updateListing } from '../api/listings.api';
 interface ListingEditorProps {
   listing: Listing;
   onChanged: (listing: Listing) => void;
+  /** Called once the listing is deleted for good; offers Delete when given. */
+  onDeleted?: () => void;
 }
 
 const PROPERTY_TYPES: readonly PropertyType[] = [
@@ -42,11 +47,17 @@ function toPaise(rupees: string): number | undefined {
     : undefined;
 }
 
+/** Key order does not make two item lists different. */
+function sortedEntries(items: Record<string, number>): Array<[string, number]> {
+  return Object.entries(items).sort(([a], [b]) => a.localeCompare(b));
+}
+
 function toRupees(paise: number | null | undefined): string {
   return paise === null || paise === undefined ? '' : String(paise / 100);
 }
 
-export function ListingEditor({ listing, onChanged }: ListingEditorProps) {
+export function ListingEditor({ listing, onChanged, onDeleted }: ListingEditorProps) {
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
@@ -67,6 +78,15 @@ export function ListingEditor({ listing, onChanged }: ListingEditorProps) {
     pincode: listing.pincode ?? '',
     price: toRupees(isForSale ? listing.salePricePaise : listing.monthlyRentPaise),
   });
+  const savedPoint: MapPoint | null =
+    listing.latitude != null && listing.longitude != null
+      ? { latitude: listing.latitude, longitude: listing.longitude }
+      : null;
+  const [point, setPoint] = useState<MapPoint | null>(savedPoint);
+  // Items only belong to a furnished home; furnishing itself is set when posting.
+  const isFurnished = listing.furnishing === 'semi_furnished' || listing.furnishing === 'fully_furnished';
+  const savedItems = (listing.furnishingItems ?? {}) as Record<string, number>;
+  const [items, setItems] = useState<Record<string, number>>(savedItems);
 
   const change = (field: keyof typeof form) => (value: string) =>
     setForm((current) => ({ ...current, [field]: value }));
@@ -84,6 +104,14 @@ export function ListingEditor({ listing, onChanged }: ListingEditorProps) {
     if (form.city !== listing.city) patch.city = form.city.trim();
     if (form.state !== listing.state) patch.state = form.state.trim();
     if (form.pincode !== (listing.pincode ?? '')) patch.pincode = form.pincode.trim();
+    if (isFurnished && JSON.stringify(sortedEntries(items)) !== JSON.stringify(sortedEntries(savedItems))) {
+      patch.furnishingItems = items;
+    }
+    if (point?.latitude !== savedPoint?.latitude || point?.longitude !== savedPoint?.longitude) {
+      // Both halves, or null for both to remove the pin.
+      patch.latitude = point?.latitude ?? null;
+      patch.longitude = point?.longitude ?? null;
+    }
 
     const paise = toPaise(form.price);
     const current = isForSale ? listing.salePricePaise : listing.monthlyRentPaise;
@@ -114,6 +142,18 @@ export function ListingEditor({ listing, onChanged }: ListingEditorProps) {
     } catch (cause: unknown) {
       setError(cause instanceof Error ? cause.message : 'Could not save your changes.');
     } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function remove() {
+    setIsSaving(true);
+    setError('');
+    try {
+      await deleteListing(listing.id);
+      onDeleted?.();
+    } catch (cause: unknown) {
+      setError(cause instanceof Error ? cause.message : 'Could not delete this listing.');
       setIsSaving(false);
     }
   }
@@ -160,6 +200,43 @@ export function ListingEditor({ listing, onChanged }: ListingEditorProps) {
           >
             {isAvailable ? `Mark as ${closedWord}` : 'Put back on the market'}
           </Button>
+          {onDeleted && !isConfirmingDelete && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-xs text-rose-800 border-rose-300 hover:bg-rose-50"
+              disabled={isSaving}
+              onClick={() => setIsConfirmingDelete(true)}
+            >
+              Delete
+            </Button>
+          )}
+        </div>
+      )}
+
+      {isConfirmingDelete && (
+        <div role="alertdialog" aria-labelledby={`delete-${listing.id}-title`} className="rounded-xl border border-rose-200 bg-rose-50 p-3 space-y-2">
+          <p id={`delete-${listing.id}-title`} className="text-sm font-bold text-rose-900">
+            Delete “{listing.title}” permanently?
+          </p>
+          <p className="text-xs text-rose-900">
+            Its details, photos, video and documents are deleted and cannot be recovered. Buyers who saved it lose it
+            too. If it is only rented or sold, mark it instead.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="primary"
+              size="sm"
+              className="text-xs bg-rose-800 hover:bg-rose-900"
+              disabled={isSaving}
+              onClick={() => void remove()}
+            >
+              {isSaving ? 'Deleting…' : 'Delete permanently'}
+            </Button>
+            <Button variant="ghost" size="sm" className="text-xs" disabled={isSaving} onClick={() => setIsConfirmingDelete(false)}>
+              Cancel
+            </Button>
+          </div>
         </div>
       )}
 
@@ -176,6 +253,8 @@ export function ListingEditor({ listing, onChanged }: ListingEditorProps) {
       )}
 
       {isEditing && <ListingDocuments listingId={listing.id} />}
+
+      {isEditing && <ListingVideoManager listingId={listing.id} />}
 
       {isEditing && (
         <form className="space-y-3" onSubmit={(event) => void save(event)}>
@@ -251,6 +330,14 @@ export function ListingEditor({ listing, onChanged }: ListingEditorProps) {
               helperText="Six digits"
             />
           </div>
+
+          <LocationPin
+            point={point}
+            onChange={setPoint}
+            near={[form.localityPublic, form.city, form.state, form.pincode].filter(Boolean).join(', ')}
+          />
+
+          {isFurnished && <FurnishingItemsPicker items={items} onChange={setItems} />}
 
           <div className="flex flex-wrap gap-2">
             <Button type="submit" variant="primary" size="sm" className="text-xs" disabled={isSaving}>

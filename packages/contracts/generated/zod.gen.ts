@@ -2,6 +2,173 @@
 
 import * as z from 'zod';
 
+export const zConstructionStatus = z.enum([
+    'upcoming',
+    'under_construction',
+    'ready'
+]);
+
+/**
+ * A builder as anyone sees it. Never a phone or email; contact goes through the reveal flow.
+ */
+export const zBuilder = z.object({
+    id: z.uuid(),
+    slug: z.string(),
+    name: z.string(),
+    description: z.string(),
+    logoUrl: z.string().nullish(),
+    establishedYear: z.int().nullish(),
+    website: z.string().nullish(),
+    isVerified: z.boolean().register(z.globalRegistry, {
+        description: 'True only after staff have seen a registration document.'
+    })
+}).register(z.globalRegistry, {
+    description: 'A builder as anyone sees it. Never a phone or email; contact goes through the reveal flow.'
+});
+
+export const zBuilderInput = z.object({
+    name: z.string().min(2).max(120),
+    description: z.string().max(4000).optional(),
+    establishedYear: z.int().gte(1900).lte(2100).nullish(),
+    website: z.string().max(300).nullish()
+});
+
+export const zProjectConfiguration = z.object({
+    propertyType: z.enum([
+        'apartment',
+        'villa',
+        'plot',
+        'commercial_office',
+        'commercial_shop',
+        'warehouse',
+        'industrial',
+        'agricultural',
+        'builder_floor',
+        'serviced_apartment',
+        'farmhouse',
+        'other_residential',
+        'hospitality',
+        'other_commercial',
+        'pg'
+    ]),
+    bedrooms: z.int().gte(0).lte(20).nullish(),
+    carpetAreaSqft: z.int().gte(1).nullish(),
+    builtUpAreaSqft: z.int().gte(1).nullish(),
+    pricePaiseFrom: z.int().gte(1).nullish(),
+    pricePaiseTo: z.int().gte(1).nullish()
+});
+
+export const zSetProjectConfigurationsRequest = z.object({
+    configurations: z.array(zProjectConfiguration).max(30)
+});
+
+export const zProjectMedia = z.object({
+    id: z.uuid(),
+    kind: z.enum(['photo', 'floor_plan']),
+    url: z.string().register(z.globalRegistry, {
+        description: 'Served from this API.'
+    }),
+    isCover: z.boolean()
+});
+
+export const zProjectCard = z.object({
+    projectCode: z.string(),
+    name: z.string(),
+    constructionStatus: zConstructionStatus,
+    localityPublic: z.string(),
+    city: z.string(),
+    coverImageUrl: z.string().nullish(),
+    pricePaiseFrom: z.int().nullish(),
+    pricePaiseTo: z.int().nullish(),
+    bedrooms: z.array(z.int()).register(z.globalRegistry, {
+        description: 'The BHK counts on offer, ascending; 0 is a studio or 1 RK.'
+    }),
+    possessionDate: z.iso.date().nullish(),
+    builderName: z.string(),
+    builderSlug: z.string(),
+    isReraVerified: z.boolean()
+});
+
+export const zBuilderPage = z.object({
+    builder: zBuilder,
+    projects: z.array(zProjectCard)
+});
+
+export const zProjectSearchResult = z.object({
+    items: z.array(zProjectCard),
+    total: z.int()
+});
+
+export const zPublicProject = zProjectCard.and(z.object({
+    description: z.string(),
+    launchDate: z.iso.date().nullish(),
+    state: z.string(),
+    pincode: z.string().nullish(),
+    latitude: z.number().nullish(),
+    longitude: z.number().nullish(),
+    landAreaSqft: z.int().nullish(),
+    towerCount: z.int().nullish(),
+    totalUnits: z.int().nullish(),
+    amenities: z.array(z.string()),
+    reraNumber: z.string().nullish(),
+    reraState: z.string().nullish(),
+    configurations: z.array(zProjectConfiguration),
+    media: z.array(zProjectMedia),
+    builder: zBuilder,
+    listingCodes: z.array(z.string()).register(z.globalRegistry, {
+        description: 'Live listings for units in this project.'
+    }),
+    publishedAt: z.iso.datetime().nullish()
+}));
+
+export const zProjectInput = z.object({
+    name: z.string().min(3).max(120),
+    description: z.string().max(8000).optional(),
+    constructionStatus: zConstructionStatus,
+    launchDate: z.iso.date().nullish(),
+    possessionDate: z.iso.date().nullish(),
+    localityPublic: z.string().min(2).max(120),
+    city: z.string().min(2).max(80),
+    state: z.string().min(2).max(80),
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/).nullish(),
+    latitude: z.number().gte(-90).lte(90).nullish(),
+    longitude: z.number().gte(-180).lte(180).nullish(),
+    landAreaSqft: z.int().gte(1).nullish(),
+    towerCount: z.int().gte(1).lte(200).nullish(),
+    totalUnits: z.int().gte(1).nullish(),
+    amenities: z.array(z.string().max(60)).max(40).optional(),
+    reraNumber: z.string().max(60).nullish(),
+    reraState: z.string().max(60).nullish()
+});
+
+export const zOwnProject = zPublicProject.and(z.object({
+    id: z.uuid(),
+    status: z.enum([
+        'draft',
+        'pending_review',
+        'published',
+        'changes_required',
+        'archived'
+    ]),
+    reviewerFeedback: z.string().nullish(),
+    updatedAt: z.iso.datetime()
+}));
+
+export const zModerateProjectRequest = z.object({
+    decision: z.enum([
+        'approve',
+        'request_changes',
+        'reject'
+    ]),
+    reviewerFeedback: z.string().max(2000).register(z.globalRegistry, {
+        description: 'Required unless approving; the builder reads it.'
+    }).optional()
+});
+
+export const zSetVerifiedRequest = z.object({
+    isVerified: z.boolean()
+});
+
 export const zHealthResponse = z.object({
     status: z.enum(['ok'])
 });
@@ -283,213 +450,6 @@ export const zReferralAdminOverview = z.object({
     pendingWithdrawals: z.array(zAdminWithdrawalRequest)
 });
 
-export const zSubmitListingRequest = z.object({
-    relationship: z.enum([
-        'owner',
-        'authorized_agent',
-        'exclusive_agent',
-        'developer_rep'
-    ]).register(z.globalRegistry, {
-        description: 'How the poster is entitled to list this property. Required, and deliberately not defaulted — who is authorised to sell a property is a legal question, not a form convenience.'
-    }),
-    title: z.string().min(3).max(200),
-    description: z.string().max(5000).optional(),
-    purpose: z.enum(['sale', 'rent']),
-    propertyType: z.enum([
-        'apartment',
-        'villa',
-        'plot',
-        'commercial_office',
-        'commercial_shop',
-        'warehouse',
-        'industrial',
-        'agricultural'
-    ]),
-    localityPublic: z.string().min(1).max(160),
-    city: z.string().min(1).max(120),
-    state: z.string().min(1).max(120),
-    pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
-    salePricePaise: z.int().gte(0).optional(),
-    monthlyRentPaise: z.int().gte(0).optional(),
-    referralCode: z.string().regex(/^[A-Z0-9]{4,16}$/).register(z.globalRegistry, {
-        description: 'The agent code quoted while posting. Paid only on approval.'
-    }).optional(),
-    bedrooms: z.int().gte(0).lte(50).optional(),
-    bathrooms: z.int().gte(0).lte(50).optional(),
-    balconies: z.int().gte(0).lte(50).optional(),
-    builtUpAreaSqft: z.int().gte(1).lte(10000000).optional(),
-    carpetAreaSqft: z.int().gte(1).lte(10000000).optional(),
-    plotAreaSqft: z.int().gte(1).lte(100000000).optional(),
-    furnishing: z.enum([
-        'unfurnished',
-        'semi_furnished',
-        'fully_furnished'
-    ]).optional(),
-    propertyAgeYears: z.int().gte(0).lte(200).optional(),
-    totalFloors: z.int().gte(0).lte(200).optional(),
-    propertyFloor: z.int().gte(-5).lte(200).register(z.globalRegistry, {
-        description: '0 is the ground floor; negative numbers are basements.'
-    }).optional(),
-    facing: z.enum([
-        'north',
-        'south',
-        'east',
-        'west',
-        'north_east',
-        'north_west',
-        'south_east',
-        'south_west'
-    ]).optional(),
-    parking: z.enum([
-        'none',
-        'two_wheeler',
-        'four_wheeler',
-        'both'
-    ]).optional(),
-    amenities: z.array(z.string().min(1).max(60)).max(40).optional(),
-    maintenancePaise: z.int().gte(0).register(z.globalRegistry, {
-        description: 'Per month.'
-    }).optional(),
-    securityDepositPaise: z.int().gte(0).optional(),
-    isPriceNegotiable: z.boolean().optional(),
-    availableFrom: z.iso.date().optional(),
-    preferredTenants: z.array(z.enum([
-        'family',
-        'bachelor_men',
-        'bachelor_women',
-        'company'
-    ])).max(4).register(z.globalRegistry, {
-        description: 'Who the owner will let to. Empty or absent means anyone.'
-    }).optional(),
-    nonVegAllowed: z.boolean().register(z.globalRegistry, {
-        description: 'A house rule the owner sets'
-    }).optional(),
-    petsAllowed: z.boolean().optional(),
-    isMaintenanceIncluded: z.boolean().register(z.globalRegistry, {
-        description: 'True when the rent already covers maintenance.'
-    }).optional(),
-    waterSupply: z.enum([
-        'corporation',
-        'borewell',
-        'both'
-    ]).optional(),
-    hasGatedSecurity: z.boolean().optional(),
-    lockInMonths: z.int().gte(0).lte(60).optional(),
-    noticeMonths: z.int().gte(0).lte(12).optional(),
-    possessionStatus: z.enum(['ready', 'under_construction']).optional()
-});
-
-export const zListing = z.object({
-    id: z.uuid(),
-    listingCode: z.string(),
-    isVerified: z.boolean().register(z.globalRegistry, {
-        description: 'Granted only after a reviewer has opened an ownership document — see PATCH /v1/listings/admin/{listingId}/verification.'
-    }),
-    title: z.string(),
-    purpose: z.enum(['sale', 'rent']),
-    propertyType: z.string(),
-    status: z.string(),
-    localityPublic: z.string(),
-    city: z.string(),
-    state: z.string(),
-    pincode: z.string().nullish(),
-    salePricePaise: z.int().nullish(),
-    monthlyRentPaise: z.int().nullish(),
-    referralCode: z.string().nullish(),
-    coverImageUrl: z.string().nullish(),
-    reviewerFeedback: z.string().nullish(),
-    createdAt: z.iso.datetime()
-});
-
-/**
- * Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.
- */
-export const zUpdateListingRequest = z.object({
-    title: z.string().min(3).max(200).optional(),
-    description: z.string().max(5000).optional(),
-    propertyType: z.enum([
-        'apartment',
-        'villa',
-        'plot',
-        'commercial_office',
-        'commercial_shop',
-        'warehouse',
-        'industrial',
-        'agricultural'
-    ]).optional(),
-    localityPublic: z.string().min(1).max(160).optional(),
-    city: z.string().min(1).max(120).optional(),
-    state: z.string().min(1).max(120).optional(),
-    pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
-    salePricePaise: z.int().gte(0).optional(),
-    monthlyRentPaise: z.int().gte(0).optional(),
-    bedrooms: z.int().gte(0).lte(50).optional(),
-    bathrooms: z.int().gte(0).lte(50).optional(),
-    balconies: z.int().gte(0).lte(50).optional(),
-    builtUpAreaSqft: z.int().gte(1).lte(10000000).optional(),
-    carpetAreaSqft: z.int().gte(1).lte(10000000).optional(),
-    plotAreaSqft: z.int().gte(1).lte(100000000).optional(),
-    furnishing: z.enum([
-        'unfurnished',
-        'semi_furnished',
-        'fully_furnished'
-    ]).optional(),
-    propertyAgeYears: z.int().gte(0).lte(200).optional(),
-    totalFloors: z.int().gte(0).lte(200).optional(),
-    propertyFloor: z.int().gte(-5).lte(200).register(z.globalRegistry, {
-        description: '0 is the ground floor; negative numbers are basements.'
-    }).optional(),
-    facing: z.enum([
-        'north',
-        'south',
-        'east',
-        'west',
-        'north_east',
-        'north_west',
-        'south_east',
-        'south_west'
-    ]).optional(),
-    parking: z.enum([
-        'none',
-        'two_wheeler',
-        'four_wheeler',
-        'both'
-    ]).optional(),
-    amenities: z.array(z.string().min(1).max(60)).max(40).optional(),
-    maintenancePaise: z.int().gte(0).register(z.globalRegistry, {
-        description: 'Per month.'
-    }).optional(),
-    securityDepositPaise: z.int().gte(0).optional(),
-    isPriceNegotiable: z.boolean().optional(),
-    availableFrom: z.iso.date().optional(),
-    preferredTenants: z.array(z.enum([
-        'family',
-        'bachelor_men',
-        'bachelor_women',
-        'company'
-    ])).max(4).register(z.globalRegistry, {
-        description: 'Who the owner will let to. Empty or absent means anyone.'
-    }).optional(),
-    nonVegAllowed: z.boolean().register(z.globalRegistry, {
-        description: 'A house rule the owner sets'
-    }).optional(),
-    petsAllowed: z.boolean().optional(),
-    isMaintenanceIncluded: z.boolean().register(z.globalRegistry, {
-        description: 'True when the rent already covers maintenance.'
-    }).optional(),
-    waterSupply: z.enum([
-        'corporation',
-        'borewell',
-        'both'
-    ]).optional(),
-    hasGatedSecurity: z.boolean().optional(),
-    lockInMonths: z.int().gte(0).lte(60).optional(),
-    noticeMonths: z.int().gte(0).lte(12).optional(),
-    possessionStatus: z.enum(['ready', 'under_construction']).optional()
-}).register(z.globalRegistry, {
-    description: 'Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.'
-});
-
 export const zSetListingAvailabilityRequest = z.object({
     isAvailable: z.boolean().register(z.globalRegistry, {
         description: 'False once the property is sold or rented. True puts it back in search, for the sale that fell through.'
@@ -557,11 +517,6 @@ export const zReferralAwardOutcome = z.object({
     }).optional()
 });
 
-export const zModerationResult = z.object({
-    listing: zListing,
-    award: zReferralAwardOutcome
-});
-
 export const zProblem = z.object({
     type: z.string(),
     title: z.string(),
@@ -571,6 +526,472 @@ export const zProblem = z.object({
     }),
     detail: z.string().optional(),
     requestId: z.string().optional()
+});
+
+export const zIdentityVerification = z.object({
+    isVerified: z.boolean(),
+    verifiedAt: z.iso.datetime().nullable(),
+    canStart: z.boolean().register(z.globalRegistry, {
+        description: 'False until the DigiLocker connection is live; the page then says verification is coming rather than offering a button that fails.'
+    })
+});
+
+/**
+ * What comes with a furnished home, and how many of each. An item left out is not included; there is no zero.
+ */
+export const zFurnishingItems = z.object({
+    fan: z.int().gte(1).lte(20).optional(),
+    light: z.int().gte(1).lte(20).optional(),
+    ac: z.int().gte(1).lte(20).optional(),
+    bed: z.int().gte(1).lte(20).optional(),
+    wardrobe: z.int().gte(1).lte(20).optional(),
+    tv: z.int().gte(1).lte(20).optional(),
+    fridge: z.int().gte(1).lte(20).optional(),
+    washing_machine: z.int().gte(1).lte(20).optional(),
+    geyser: z.int().gte(1).lte(20).optional(),
+    sofa: z.int().gte(1).lte(20).optional(),
+    dining_table: z.int().gte(1).lte(20).optional(),
+    modular_kitchen: z.int().gte(1).lte(20).optional(),
+    chimney: z.int().gte(1).lte(20).optional(),
+    microwave: z.int().gte(1).lte(20).optional(),
+    water_purifier: z.int().gte(1).lte(20).optional(),
+    exhaust_fan: z.int().gte(1).lte(20).optional(),
+    curtains: z.int().gte(1).lte(20).optional(),
+    gas_stove: z.int().gte(1).lte(20).optional()
+}).register(z.globalRegistry, {
+    description: 'What comes with a furnished home, and how many of each. An item left out is not included; there is no zero.'
+});
+
+export const zListing = z.object({
+    id: z.uuid(),
+    listingCode: z.string(),
+    isVerified: z.boolean().register(z.globalRegistry, {
+        description: 'Granted only after a reviewer has opened an ownership document — see PATCH /v1/listings/admin/{listingId}/verification.'
+    }),
+    title: z.string(),
+    purpose: z.enum(['sale', 'rent']),
+    propertyType: z.string(),
+    status: z.string(),
+    localityPublic: z.string(),
+    city: z.string(),
+    state: z.string(),
+    pincode: z.string().nullish(),
+    latitude: z.number().nullish(),
+    longitude: z.number().nullish(),
+    furnishing: z.enum([
+        'unfurnished',
+        'semi_furnished',
+        'fully_furnished'
+    ]).nullish(),
+    furnishingItems: zFurnishingItems.optional(),
+    salePricePaise: z.int().nullish(),
+    monthlyRentPaise: z.int().nullish(),
+    referralCode: z.string().nullish(),
+    coverImageUrl: z.string().nullish(),
+    reviewerFeedback: z.string().nullish(),
+    createdAt: z.iso.datetime()
+});
+
+export const zModerationResult = z.object({
+    listing: zListing,
+    award: zReferralAwardOutcome
+});
+
+export const zApprovedAgent = z.object({
+    id: z.uuid(),
+    referenceNumber: z.string(),
+    displayName: z.string().nullable(),
+    applicantName: z.string().nullable(),
+    primaryCity: z.string().nullable(),
+    reviewedAt: z.iso.datetime().nullable(),
+    bnbVerifiedAt: z.iso.datetime().nullable(),
+    bnbVerifiedReason: z.string().nullable()
+});
+
+export const zSetAgentDesignationRequest = z.object({
+    grant: z.boolean(),
+    reason: z.string().min(10).max(500).register(z.globalRegistry, {
+        description: 'Why, in words a colleague could check later.'
+    })
+});
+
+export const zSavedSearch = z.object({
+    id: z.uuid(),
+    label: z.string(),
+    url: z.string().register(z.globalRegistry, {
+        description: 'Where it opens on the site'
+    }),
+    createdAt: z.iso.datetime()
+});
+
+export const zCreateSavedSearchRequest = z.object({
+    label: z.string().min(1).max(120),
+    url: z.string().max(600),
+    query: z.record(z.string(), z.string()).register(z.globalRegistry, {
+        description: 'The filters exactly as sent to /v1/listings/search.'
+    })
+});
+
+export const zListingVideo = z.object({
+    id: z.uuid(),
+    url: z.string().register(z.globalRegistry, {
+        description: 'Served with byte ranges'
+    }),
+    contentType: z.enum(['video/mp4', 'video/webm'])
+});
+
+export const zStartVideoUploadRequest = z.object({
+    contentType: z.enum(['video/mp4', 'video/webm']),
+    sizeBytes: z.int().gte(1).lte(52428800).register(z.globalRegistry, {
+        description: 'At most 50MB.'
+    })
+});
+
+export const zListingVoiceOver = z.object({
+    id: z.uuid(),
+    url: z.string().register(z.globalRegistry, {
+        description: 'Served with byte ranges'
+    }),
+    contentType: z.enum([
+        'audio/webm',
+        'audio/mp4',
+        'audio/mpeg'
+    ])
+});
+
+export const zStartVoiceOverUploadRequest = z.object({
+    contentType: z.enum([
+        'audio/webm',
+        'audio/mp4',
+        'audio/mpeg'
+    ]),
+    sizeBytes: z.int().gte(1).lte(10485760).register(z.globalRegistry, {
+        description: 'At most 10MB.'
+    })
+});
+
+export const zPgRoomOption = z.object({
+    sharing: z.int().gte(1).lte(4).register(z.globalRegistry, {
+        description: 'Beds in the room; 4 means four or more.'
+    }),
+    rentPaise: z.int().gte(1).register(z.globalRegistry, {
+        description: 'Per bed'
+    }),
+    hasAttachedBath: z.boolean().optional(),
+    hasAc: z.boolean().optional(),
+    bedsAvailable: z.int().gte(0).lte(500).nullish()
+});
+
+export const zSubmitListingRequest = z.object({
+    relationship: z.enum([
+        'owner',
+        'authorized_agent',
+        'exclusive_agent',
+        'developer_rep'
+    ]).register(z.globalRegistry, {
+        description: 'How the poster is entitled to list this property. Required, and deliberately not defaulted — who is authorised to sell a property is a legal question, not a form convenience.'
+    }),
+    title: z.string().min(3).max(200),
+    description: z.string().max(5000).optional(),
+    purpose: z.enum(['sale', 'rent']),
+    propertyType: z.enum([
+        'apartment',
+        'villa',
+        'plot',
+        'commercial_office',
+        'commercial_shop',
+        'warehouse',
+        'industrial',
+        'agricultural',
+        'builder_floor',
+        'serviced_apartment',
+        'farmhouse',
+        'other_residential',
+        'hospitality',
+        'other_commercial',
+        'pg'
+    ]),
+    localityPublic: z.string().min(1).max(160),
+    city: z.string().min(1).max(120),
+    state: z.string().min(1).max(120),
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
+    latitude: z.number().gte(6).lte(38).register(z.globalRegistry, {
+        description: 'Where the property is, from the poster\'s device. Sent together with longitude or not at all. Kept private: the public listing carries only a rounded area point.'
+    }).optional(),
+    longitude: z.number().gte(68).lte(98).optional(),
+    salePricePaise: z.int().gte(0).optional(),
+    monthlyRentPaise: z.int().gte(0).optional(),
+    referralCode: z.string().regex(/^[A-Z0-9]{4,16}$/).register(z.globalRegistry, {
+        description: 'The agent code quoted while posting. Paid only on approval.'
+    }).optional(),
+    bedrooms: z.int().gte(0).lte(50).optional(),
+    bathrooms: z.int().gte(0).lte(50).optional(),
+    balconies: z.int().gte(0).lte(50).optional(),
+    builtUpAreaSqft: z.int().gte(1).lte(10000000).optional(),
+    carpetAreaSqft: z.int().gte(1).lte(10000000).optional(),
+    superBuiltUpAreaSqft: z.int().gte(1).lte(10000000).optional(),
+    propertySubtype: z.string().max(40).register(z.globalRegistry, {
+        description: 'A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing.'
+    }).optional(),
+    locatedIn: z.enum([
+        'mall',
+        'commercial_project',
+        'residential_project',
+        'retail_complex',
+        'high_street',
+        'other'
+    ]).register(z.globalRegistry, {
+        description: 'Where a shop or showroom sits.'
+    }).optional(),
+    pgFor: z.enum([
+        'men',
+        'women',
+        'anyone'
+    ]).register(z.globalRegistry, {
+        description: 'Who a PG takes. Required on a PG, absent on anything else.'
+    }).optional(),
+    pgSuitableFor: z.array(z.enum(['students', 'working'])).max(2).register(z.globalRegistry, {
+        description: 'Empty means either.'
+    }).optional(),
+    meals: z.array(z.enum([
+        'breakfast',
+        'lunch',
+        'dinner'
+    ])).max(3).register(z.globalRegistry, {
+        description: 'Meals included in the rent. Empty means no food.'
+    }).optional(),
+    gateClosesAt: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/).register(z.globalRegistry, {
+        description: 'HH:MM. Absent means no curfew.'
+    }).optional(),
+    guestsAllowed: z.boolean().register(z.globalRegistry, {
+        description: 'Overnight guests.'
+    }).optional(),
+    pgName: z.string().max(120).register(z.globalRegistry, {
+        description: 'The PG\'s own name'
+    }).optional(),
+    pgRoomOptions: z.array(zPgRoomOption).max(6).register(z.globalRegistry, {
+        description: 'A PG\'s beds by kind of room; its monthly rent is the lowest of these.'
+    }).optional(),
+    isAllInclusivePrice: z.boolean().optional(),
+    isTaxExcluded: z.boolean().register(z.globalRegistry, {
+        description: 'Taxes and government charges are extra.'
+    }).optional(),
+    bookingAmountPaise: z.int().gte(0).optional(),
+    annualDuesPaise: z.int().gte(0).optional(),
+    plotAreaSqft: z.int().gte(1).lte(100000000).optional(),
+    furnishing: z.enum([
+        'unfurnished',
+        'semi_furnished',
+        'fully_furnished'
+    ]).optional(),
+    propertyAgeYears: z.int().gte(0).lte(200).optional(),
+    totalFloors: z.int().gte(0).lte(200).optional(),
+    propertyFloor: z.int().gte(-5).lte(200).register(z.globalRegistry, {
+        description: '0 is the ground floor; negative numbers are basements.'
+    }).optional(),
+    facing: z.enum([
+        'north',
+        'south',
+        'east',
+        'west',
+        'north_east',
+        'north_west',
+        'south_east',
+        'south_west'
+    ]).optional(),
+    parking: z.enum([
+        'none',
+        'two_wheeler',
+        'four_wheeler',
+        'both'
+    ]).optional(),
+    amenities: z.array(z.string().min(1).max(60)).max(40).optional(),
+    furnishingItems: zFurnishingItems.optional(),
+    maintenancePaise: z.int().gte(0).register(z.globalRegistry, {
+        description: 'Per month.'
+    }).optional(),
+    securityDepositPaise: z.int().gte(0).optional(),
+    isPriceNegotiable: z.boolean().optional(),
+    availableFrom: z.iso.date().optional(),
+    preferredTenants: z.array(z.enum([
+        'family',
+        'bachelor_men',
+        'bachelor_women',
+        'company'
+    ])).max(4).register(z.globalRegistry, {
+        description: 'Who the owner will let to. Empty or absent means anyone.'
+    }).optional(),
+    nonVegAllowed: z.boolean().register(z.globalRegistry, {
+        description: 'A house rule the owner sets'
+    }).optional(),
+    petsAllowed: z.boolean().optional(),
+    isMaintenanceIncluded: z.boolean().register(z.globalRegistry, {
+        description: 'True when the rent already covers maintenance.'
+    }).optional(),
+    waterSupply: z.enum([
+        'corporation',
+        'borewell',
+        'both'
+    ]).optional(),
+    hasGatedSecurity: z.boolean().optional(),
+    lockInMonths: z.int().gte(0).lte(60).optional(),
+    noticeMonths: z.int().gte(0).lte(12).optional(),
+    possessionStatus: z.enum(['ready', 'under_construction']).optional()
+});
+
+/**
+ * Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.
+ */
+export const zUpdateListingRequest = z.object({
+    title: z.string().min(3).max(200).optional(),
+    description: z.string().max(5000).optional(),
+    propertyType: z.enum([
+        'apartment',
+        'villa',
+        'plot',
+        'commercial_office',
+        'commercial_shop',
+        'warehouse',
+        'industrial',
+        'agricultural',
+        'builder_floor',
+        'serviced_apartment',
+        'farmhouse',
+        'other_residential',
+        'hospitality',
+        'other_commercial',
+        'pg'
+    ]).optional(),
+    localityPublic: z.string().min(1).max(160).optional(),
+    city: z.string().min(1).max(120).optional(),
+    state: z.string().min(1).max(120).optional(),
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
+    latitude: z.number().gte(6).lte(38).nullish(),
+    longitude: z.number().gte(68).lte(98).nullish(),
+    salePricePaise: z.int().gte(0).optional(),
+    monthlyRentPaise: z.int().gte(0).optional(),
+    bedrooms: z.int().gte(0).lte(50).optional(),
+    bathrooms: z.int().gte(0).lte(50).optional(),
+    balconies: z.int().gte(0).lte(50).optional(),
+    builtUpAreaSqft: z.int().gte(1).lte(10000000).optional(),
+    carpetAreaSqft: z.int().gte(1).lte(10000000).optional(),
+    superBuiltUpAreaSqft: z.int().gte(1).lte(10000000).optional(),
+    propertySubtype: z.string().max(40).register(z.globalRegistry, {
+        description: 'A narrower kind within the type. office: ready_to_move, bare_shell, co_working; shop: shop, showroom; plot/agricultural: commercial, agricultural, industrial; warehouse: warehouse, cold_storage; industrial: factory, manufacturing.'
+    }).optional(),
+    locatedIn: z.enum([
+        'mall',
+        'commercial_project',
+        'residential_project',
+        'retail_complex',
+        'high_street',
+        'other'
+    ]).register(z.globalRegistry, {
+        description: 'Where a shop or showroom sits.'
+    }).optional(),
+    pgFor: z.enum([
+        'men',
+        'women',
+        'anyone'
+    ]).register(z.globalRegistry, {
+        description: 'Who a PG takes. Required on a PG, absent on anything else.'
+    }).optional(),
+    pgSuitableFor: z.array(z.enum(['students', 'working'])).max(2).register(z.globalRegistry, {
+        description: 'Empty means either.'
+    }).optional(),
+    meals: z.array(z.enum([
+        'breakfast',
+        'lunch',
+        'dinner'
+    ])).max(3).register(z.globalRegistry, {
+        description: 'Meals included in the rent. Empty means no food.'
+    }).optional(),
+    gateClosesAt: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/).register(z.globalRegistry, {
+        description: 'HH:MM. Absent means no curfew.'
+    }).optional(),
+    guestsAllowed: z.boolean().register(z.globalRegistry, {
+        description: 'Overnight guests.'
+    }).optional(),
+    pgName: z.string().max(120).register(z.globalRegistry, {
+        description: 'The PG\'s own name'
+    }).optional(),
+    pgRoomOptions: z.array(zPgRoomOption).max(6).register(z.globalRegistry, {
+        description: 'A PG\'s beds by kind of room; its monthly rent is the lowest of these.'
+    }).optional(),
+    isAllInclusivePrice: z.boolean().optional(),
+    isTaxExcluded: z.boolean().register(z.globalRegistry, {
+        description: 'Taxes and government charges are extra.'
+    }).optional(),
+    bookingAmountPaise: z.int().gte(0).optional(),
+    annualDuesPaise: z.int().gte(0).optional(),
+    plotAreaSqft: z.int().gte(1).lte(100000000).optional(),
+    furnishing: z.enum([
+        'unfurnished',
+        'semi_furnished',
+        'fully_furnished'
+    ]).optional(),
+    propertyAgeYears: z.int().gte(0).lte(200).optional(),
+    totalFloors: z.int().gte(0).lte(200).optional(),
+    propertyFloor: z.int().gte(-5).lte(200).register(z.globalRegistry, {
+        description: '0 is the ground floor; negative numbers are basements.'
+    }).optional(),
+    facing: z.enum([
+        'north',
+        'south',
+        'east',
+        'west',
+        'north_east',
+        'north_west',
+        'south_east',
+        'south_west'
+    ]).optional(),
+    parking: z.enum([
+        'none',
+        'two_wheeler',
+        'four_wheeler',
+        'both'
+    ]).optional(),
+    amenities: z.array(z.string().min(1).max(60)).max(40).optional(),
+    furnishingItems: zFurnishingItems.optional(),
+    maintenancePaise: z.int().gte(0).register(z.globalRegistry, {
+        description: 'Per month.'
+    }).optional(),
+    securityDepositPaise: z.int().gte(0).optional(),
+    isPriceNegotiable: z.boolean().optional(),
+    availableFrom: z.iso.date().optional(),
+    preferredTenants: z.array(z.enum([
+        'family',
+        'bachelor_men',
+        'bachelor_women',
+        'company'
+    ])).max(4).register(z.globalRegistry, {
+        description: 'Who the owner will let to. Empty or absent means anyone.'
+    }).optional(),
+    nonVegAllowed: z.boolean().register(z.globalRegistry, {
+        description: 'A house rule the owner sets'
+    }).optional(),
+    petsAllowed: z.boolean().optional(),
+    isMaintenanceIncluded: z.boolean().register(z.globalRegistry, {
+        description: 'True when the rent already covers maintenance.'
+    }).optional(),
+    waterSupply: z.enum([
+        'corporation',
+        'borewell',
+        'both'
+    ]).optional(),
+    hasGatedSecurity: z.boolean().optional(),
+    lockInMonths: z.int().gte(0).lte(60).optional(),
+    noticeMonths: z.int().gte(0).lte(12).optional(),
+    possessionStatus: z.enum(['ready', 'under_construction']).optional()
+}).register(z.globalRegistry, {
+    description: 'Every field optional; whatever is sent replaces what is stored. Absent fields are left alone, so this cannot blank a field by omission.'
+});
+
+export const zVideoUpload = z.object({
+    uploadId: z.uuid(),
+    pieceBytes: z.int().register(z.globalRegistry, {
+        description: 'Every piece is exactly this size except the last.'
+    })
 });
 
 export const zListingPhoto = z.object({
@@ -601,17 +1022,65 @@ export const zPublicListing = z.object({
         'commercial_shop',
         'warehouse',
         'industrial',
-        'agricultural'
+        'agricultural',
+        'builder_floor',
+        'serviced_apartment',
+        'farmhouse',
+        'other_residential',
+        'hospitality',
+        'other_commercial',
+        'pg'
     ]),
     localityPublic: z.string(),
     city: z.string(),
     state: z.string(),
     pincode: z.string().nullish(),
+    latitude: z.number().nullish(),
+    longitude: z.number().nullish(),
     bedrooms: z.int().nullish(),
     bathrooms: z.int().nullish(),
     balconies: z.int().nullish(),
     builtUpAreaSqft: z.int().nullish(),
     carpetAreaSqft: z.int().nullish(),
+    superBuiltUpAreaSqft: z.int().gte(1).lte(10000000).nullish(),
+    propertySubtype: z.string().max(40).nullish(),
+    locatedIn: z.enum([
+        'mall',
+        'commercial_project',
+        'residential_project',
+        'retail_complex',
+        'high_street',
+        'other'
+    ]).register(z.globalRegistry, {
+        description: 'Where a shop or showroom sits.'
+    }).optional(),
+    pgFor: z.enum([
+        'men',
+        'women',
+        'anyone'
+    ]).register(z.globalRegistry, {
+        description: 'Who a PG takes. Required on a PG, absent on anything else.'
+    }).optional(),
+    pgSuitableFor: z.array(z.enum(['students', 'working'])).max(2).register(z.globalRegistry, {
+        description: 'Empty means either.'
+    }).optional(),
+    meals: z.array(z.enum([
+        'breakfast',
+        'lunch',
+        'dinner'
+    ])).max(3).register(z.globalRegistry, {
+        description: 'Meals included in the rent. Empty means no food.'
+    }).optional(),
+    gateClosesAt: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/).nullish(),
+    guestsAllowed: z.boolean().nullish(),
+    pgName: z.string().max(120).nullish(),
+    pgRoomOptions: z.array(zPgRoomOption).max(6).register(z.globalRegistry, {
+        description: 'A PG\'s beds by kind of room; its monthly rent is the lowest of these.'
+    }).optional(),
+    isAllInclusivePrice: z.boolean().nullish(),
+    isTaxExcluded: z.boolean().nullish(),
+    bookingAmountPaise: z.int().gte(0).nullish(),
+    annualDuesPaise: z.int().gte(0).nullish(),
     plotAreaSqft: z.int().nullish(),
     furnishing: z.enum([
         'unfurnished',
@@ -624,6 +1093,9 @@ export const zPublicListing = z.object({
     facing: z.string().nullish(),
     parking: z.string().nullish(),
     amenities: z.array(z.string()).optional(),
+    furnishingItems: zFurnishingItems.optional(),
+    video: zListingVideo.nullish(),
+    voiceOver: zListingVoiceOver.nullish(),
     salePricePaise: z.int().nullish(),
     monthlyRentPaise: z.int().nullish(),
     maintenancePaise: z.int().nullish(),
@@ -654,6 +1126,17 @@ export const zPublicListing = z.object({
         'builder'
     ]).register(z.globalRegistry, {
         description: 'Who posted it, in a buyer\'s words. Never who they are.'
+    }).optional(),
+    sellerName: z.string().nullish(),
+    sellerSince: z.iso.datetime().nullish(),
+    postedByVerifiedOwner: z.boolean().register(z.globalRegistry, {
+        description: 'True when an owner\'s listing was posted by someone who verified their identity with DigiLocker. Proves who they are, not that they own the property.'
+    }).optional(),
+    postedByBnbVerifiedAgent: z.boolean().register(z.globalRegistry, {
+        description: 'True when the poster is an approved agent that staff have also designated a Buy N Build Verified Agent.'
+    }).optional(),
+    postedByApprovedAgent: z.boolean().register(z.globalRegistry, {
+        description: 'True when the poster\'s agent application was approved by our team after identity and professional review. Set only by that review, never by anything the poster types. Says nothing about who they are.'
     }).optional(),
     isVerified: z.boolean(),
     coverImageUrl: z.string().nullish(),
@@ -997,7 +1480,11 @@ export const zAdminLedger = z.object({
 });
 
 export const zRevealedContact = z.object({
-    subjectType: z.enum(['listing', 'provider']),
+    subjectType: z.enum([
+        'listing',
+        'provider',
+        'project'
+    ]),
     subjectCode: z.string(),
     name: z.string(),
     phone: z.string(),
@@ -1007,7 +1494,11 @@ export const zRevealedContact = z.object({
 
 export const zContactRevealEntry = z.object({
     id: z.uuid(),
-    subjectType: z.enum(['listing', 'provider']),
+    subjectType: z.enum([
+        'listing',
+        'provider',
+        'project'
+    ]),
     subjectCode: z.string(),
     subjectName: z.string(),
     phone: z.string(),
@@ -1030,7 +1521,11 @@ export const zShortlist = z.object({
 
 export const zReceivedRevealCounts = z.object({
     items: z.array(z.object({
-        subjectType: z.enum(['listing', 'provider']),
+        subjectType: z.enum([
+            'listing',
+            'provider',
+            'project'
+        ]),
         subjectCode: z.string(),
         count: z.int().gte(1)
     }))
@@ -1038,7 +1533,11 @@ export const zReceivedRevealCounts = z.object({
 
 export const zReceivedContactReveal = z.object({
     id: z.uuid(),
-    subjectType: z.enum(['listing', 'provider']),
+    subjectType: z.enum([
+        'listing',
+        'provider',
+        'project'
+    ]),
     subjectCode: z.string(),
     subjectName: z.string().register(z.globalRegistry, {
         description: 'The listing or business as it was named when revealed.'
@@ -2118,6 +2617,11 @@ export const zRequestOtpBody = zRequestOtpRequest;
 export const zRequestOtpResponse = zOtpRequestResult;
 
 /**
+ * The user's verification, and whether it can be started yet.
+ */
+export const zGetIdentityVerificationResponse = zIdentityVerification;
+
+/**
  * The current session is valid.
  */
 export const zGetCurrentSessionResponse = zUserProfile;
@@ -2214,6 +2718,17 @@ export const zSubmitListingBody = zSubmitListingRequest;
  * The listing was submitted.
  */
 export const zSubmitListingResponse = zListing;
+
+export const zDeleteListingPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * Deleted.
+ */
+export const zDeleteListingResponse = z.void().register(z.globalRegistry, {
+    description: 'Deleted.'
+});
 
 export const zUpdateListingBody = zUpdateListingRequest;
 
@@ -2375,6 +2890,15 @@ export const zSearchListingsQuery = z.object({
     nonVeg: z.enum(['true']).register(z.globalRegistry, {
         description: 'Only listings where non-veg cooking is allowed.'
     }).optional(),
+    pgFor: z.enum(['men', 'women']).register(z.globalRegistry, {
+        description: 'PGs for men or for women; a PG for anyone matches both.'
+    }).optional(),
+    food: z.enum(['true']).register(z.globalRegistry, {
+        description: 'Only PGs with at least one meal included.'
+    }).optional(),
+    sharing: z.string().register(z.globalRegistry, {
+        description: 'Comma-separated beds per room (1–4), any of which a PG offers.'
+    }).optional(),
     bedrooms: z.string().regex(/^[0-4](,[0-4])*$/).register(z.globalRegistry, {
         description: 'Comma-separated bedroom counts, e.g. `2,3`. `0` is a 1 RK, `4` means four or more. A listing without a bedroom count matches none of them.'
     }).optional(),
@@ -2389,6 +2913,9 @@ export const zSearchListingsQuery = z.object({
         description: '`owner` keeps only listings posted by the owner themselves.'
     }).optional(),
     verified: z.boolean().optional(),
+    postedBy: z.string().register(z.globalRegistry, {
+        description: 'Comma-separated; a listing matching any of them is kept. `owner_unverified` is an owner\'s listing from someone who has not verified their identity; `owner_verified` one from someone who has; `agent_verified` is an agent\'s or builder\'s listing whose poster has an approved agent application; `bnb_verified_agent` one whose poster also holds the Buy N Build Verified Agent designation.'
+    }).optional(),
     availableBy: z.iso.date().register(z.globalRegistry, {
         description: 'A date. Keeps listings available on or before it, and those that did not give a date. For "available now", send today.'
     }).optional(),
@@ -2397,7 +2924,10 @@ export const zSearchListingsQuery = z.object({
         'price_low_high',
         'price_high_low'
     ]).optional().default('recent'),
-    limit: z.int().gte(1).lte(60).optional().default(24)
+    limit: z.int().gte(1).lte(60).optional().default(24),
+    offset: z.int().gte(0).lte(10000).register(z.globalRegistry, {
+        description: 'Rows to skip, for the second page onwards. Capped at 10000.'
+    }).optional().default(0)
 });
 
 /**
@@ -2471,6 +3001,143 @@ export const zAddListingPhotoPath = z.object({
  * The stored photo.
  */
 export const zAddListingPhotoResponse = zListingPhoto;
+
+/**
+ * Newest first.
+ */
+export const zListSavedSearchesResponse = z.array(zSavedSearch).register(z.globalRegistry, {
+    description: 'Newest first.'
+});
+
+export const zCreateSavedSearchBody = zCreateSavedSearchRequest;
+
+/**
+ * The saved search
+ */
+export const zCreateSavedSearchResponse = zSavedSearch;
+
+export const zDeleteSavedSearchPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Removed
+ */
+export const zDeleteSavedSearchResponse = z.void().register(z.globalRegistry, {
+    description: 'Removed'
+});
+
+export const zRemoveListingVideoPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * Removed
+ */
+export const zRemoveListingVideoResponse = z.void().register(z.globalRegistry, {
+    description: 'Removed'
+});
+
+export const zGetListingVideoPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The finished video, or null when there is none.
+ */
+export const zGetListingVideoResponse = zListingVideo.nullable();
+
+export const zStartListingVideoUploadBody = zStartVideoUploadRequest;
+
+export const zStartListingVideoUploadPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * Where to send the pieces, and how big each must be.
+ */
+export const zStartListingVideoUploadResponse = zVideoUpload;
+
+export const zUploadListingVideoPieceBody = z.string();
+
+export const zUploadListingVideoPiecePath = z.object({
+    listingId: z.uuid(),
+    uploadId: z.uuid(),
+    index: z.int().gte(0)
+});
+
+/**
+ * Stored.
+ */
+export const zUploadListingVideoPieceResponse = z.void().register(z.globalRegistry, {
+    description: 'Stored.'
+});
+
+export const zCompleteListingVideoUploadPath = z.object({
+    listingId: z.uuid(),
+    uploadId: z.uuid()
+});
+
+/**
+ * The finished video.
+ */
+export const zCompleteListingVideoUploadResponse = zListingVideo;
+
+export const zRemoveListingVoiceOverPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * Removed
+ */
+export const zRemoveListingVoiceOverResponse = z.void().register(z.globalRegistry, {
+    description: 'Removed'
+});
+
+export const zGetListingVoiceOverPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The finished voice-over, or null when there is none.
+ */
+export const zGetListingVoiceOverResponse = zListingVoiceOver.nullable();
+
+export const zStartListingVoiceOverUploadBody = zStartVoiceOverUploadRequest;
+
+export const zStartListingVoiceOverUploadPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * Where to send the pieces, and how big each must be.
+ */
+export const zStartListingVoiceOverUploadResponse = zVideoUpload;
+
+export const zUploadListingVoiceOverPieceBody = z.string();
+
+export const zUploadListingVoiceOverPiecePath = z.object({
+    listingId: z.uuid(),
+    uploadId: z.uuid(),
+    index: z.int().gte(0)
+});
+
+/**
+ * Stored.
+ */
+export const zUploadListingVoiceOverPieceResponse = z.void().register(z.globalRegistry, {
+    description: 'Stored.'
+});
+
+export const zCompleteListingVoiceOverUploadPath = z.object({
+    listingId: z.uuid(),
+    uploadId: z.uuid()
+});
+
+/**
+ * The finished voice-over.
+ */
+export const zCompleteListingVoiceOverUploadResponse = zListingVoiceOver;
 
 export const zRemoveListingPhotoPath = z.object({
     listingId: z.uuid(),
@@ -2622,7 +3289,11 @@ export const zGetAuditLogResponse = z.array(zAuditEntry).register(z.globalRegist
 export const zGetContactRevealsResponse = zContactRevealSummary;
 
 export const zRevealContactBody = z.object({
-    subjectType: z.enum(['listing', 'provider']),
+    subjectType: z.enum([
+        'listing',
+        'provider',
+        'project'
+    ]),
     subjectCode: z.string()
 });
 
@@ -2833,6 +3504,24 @@ export const zRemoveAgentApplicationDocumentResponse = z.void().register(z.globa
 export const zListAgentApplicationsForReviewResponse = z.array(zAgentApplicationReview).register(z.globalRegistry, {
     description: 'Oldest first. PAN as its last four only.'
 });
+
+/**
+ * Most recently approved first.
+ */
+export const zListApprovedAgentsResponse = z.array(zApprovedAgent).register(z.globalRegistry, {
+    description: 'Most recently approved first.'
+});
+
+export const zSetAgentDesignationBody = zSetAgentDesignationRequest;
+
+export const zSetAgentDesignationPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * The agent after the change
+ */
+export const zSetAgentDesignationResponse = zApprovedAgent;
 
 export const zListAgentApplicationDocumentsForReviewPath = z.object({
     id: z.uuid()
@@ -3309,14 +3998,20 @@ export const zLookupPincodeResponse = zPincodePlace;
 export const zListSkusQuery = z.object({
     pincode: z.string().regex(/^[1-9][0-9]{5}$/).register(z.globalRegistry, {
         description: 'The buyer\'s delivery pincode.'
-    }).optional()
+    }).optional(),
+    limit: z.int().gte(1).lte(100).register(z.globalRegistry, {
+        description: 'Products per page; above 100 is treated as 100. Omitted, the whole catalogue is returned, as it was before paging existed. Paging is by product, so every offer on a product comes back on the same page.'
+    }).optional(),
+    offset: z.int().gte(0).register(z.globalRegistry, {
+        description: 'Products to skip. Only accepted with a limit.'
+    }).optional().default(0)
 });
 
 /**
- * Every offer that can reach this pincode.
+ * Every offer that can reach this pincode, on the requested products.
  */
 export const zListSkusResponse = z.array(zSku).register(z.globalRegistry, {
-    description: 'Every offer that can reach this pincode.'
+    description: 'Every offer that can reach this pincode, on the requested products.'
 });
 
 /**
@@ -3680,3 +4375,186 @@ export const zDownloadServiceRequestFilePath = z.object({
 export const zDownloadServiceRequestFileResponse = z.string().register(z.globalRegistry, {
     description: 'Private file download with no-store and attachment disposition'
 });
+
+export const zSearchProjectsQuery = z.object({
+    city: z.string().optional(),
+    q: z.string().optional(),
+    construction: z.string().register(z.globalRegistry, {
+        description: 'Comma-separated construction statuses.'
+    }).optional(),
+    bedrooms: z.string().register(z.globalRegistry, {
+        description: 'Comma-separated; 4 means four or more.'
+    }).optional(),
+    builder: z.string().register(z.globalRegistry, {
+        description: 'A builder slug.'
+    }).optional(),
+    limit: z.int().gte(1).lte(60).optional(),
+    offset: z.int().gte(0).optional()
+});
+
+/**
+ * One page of projects.
+ */
+export const zSearchProjectsResponse = zProjectSearchResult;
+
+export const zGetPublicProjectPath = z.object({
+    projectCode: z.string()
+});
+
+/**
+ * The project, its unit mix, media, builder and linked live listings.
+ */
+export const zGetPublicProjectResponse = zPublicProject;
+
+export const zGetPublicBuilderPath = z.object({
+    slug: z.string()
+});
+
+/**
+ * The builder page.
+ */
+export const zGetPublicBuilderResponse = zBuilderPage;
+
+/**
+ * The profile, or null before one is set up.
+ */
+export const zGetMyBuilderResponse = zBuilder.nullable();
+
+export const zSaveMyBuilderBody = zBuilderInput;
+
+/**
+ * The saved profile.
+ */
+export const zSaveMyBuilderResponse = zBuilder;
+
+/**
+ * Most recently changed first.
+ */
+export const zListMyProjectsResponse = z.array(zOwnProject).register(z.globalRegistry, {
+    description: 'Most recently changed first.'
+});
+
+export const zCreateProjectBody = zProjectInput;
+
+/**
+ * The draft.
+ */
+export const zCreateProjectResponse = zOwnProject;
+
+export const zGetMyProjectPath = z.object({
+    projectId: z.uuid()
+});
+
+/**
+ * The project.
+ */
+export const zGetMyProjectResponse = zOwnProject;
+
+export const zUpdateProjectBody = zProjectInput;
+
+export const zUpdateProjectPath = z.object({
+    projectId: z.uuid()
+});
+
+/**
+ * The project.
+ */
+export const zUpdateProjectResponse = zOwnProject;
+
+export const zSetProjectConfigurationsBody = zSetProjectConfigurationsRequest;
+
+export const zSetProjectConfigurationsPath = z.object({
+    projectId: z.uuid()
+});
+
+/**
+ * The project with its new unit mix.
+ */
+export const zSetProjectConfigurationsResponse = zOwnProject;
+
+export const zSubmitProjectPath = z.object({
+    projectId: z.uuid()
+});
+
+/**
+ * Now pending review.
+ */
+export const zSubmitProjectResponse = zOwnProject;
+
+export const zAddProjectMediaBody = z.string();
+
+export const zAddProjectMediaPath = z.object({
+    projectId: z.uuid()
+});
+
+export const zAddProjectMediaQuery = z.object({
+    kind: z.enum(['photo', 'floor_plan'])
+});
+
+/**
+ * The project with its media.
+ */
+export const zAddProjectMediaResponse = zOwnProject;
+
+export const zRemoveProjectMediaPath = z.object({
+    projectId: z.uuid(),
+    mediaId: z.uuid()
+});
+
+/**
+ * Removed.
+ */
+export const zRemoveProjectMediaResponse = z.void().register(z.globalRegistry, {
+    description: 'Removed.'
+});
+
+export const zGetProjectMediaFilePath = z.object({
+    mediaId: z.uuid()
+});
+
+/**
+ * The image.
+ */
+export const zGetProjectMediaFileResponse = z.string().register(z.globalRegistry, {
+    description: 'The image.'
+});
+
+/**
+ * The queue.
+ */
+export const zProjectReviewQueueResponse = z.array(zOwnProject).register(z.globalRegistry, {
+    description: 'The queue.'
+});
+
+export const zModerateProjectBody = zModerateProjectRequest;
+
+export const zModerateProjectPath = z.object({
+    projectId: z.uuid()
+});
+
+/**
+ * The project after the decision.
+ */
+export const zModerateProjectResponse = zOwnProject;
+
+export const zVerifyProjectReraBody = zSetVerifiedRequest;
+
+export const zVerifyProjectReraPath = z.object({
+    projectId: z.uuid()
+});
+
+/**
+ * The project.
+ */
+export const zVerifyProjectReraResponse = zOwnProject;
+
+export const zVerifyBuilderBody = zSetVerifiedRequest;
+
+export const zVerifyBuilderPath = z.object({
+    builderId: z.uuid()
+});
+
+/**
+ * The builder.
+ */
+export const zVerifyBuilderResponse = zBuilder;

@@ -1,9 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import type { PublicListing } from '@buybuild/contracts/types';
+import type { PlaceSummary, PublicListing } from '@buybuild/contracts/types';
 import { PublicListingDetail } from '../components/PublicListingDetail';
+
+// A Maps key is set; the script itself never loads in a test.
+vi.mock('../../../shared/api/google-maps.api', () => ({
+  isMapPickerAvailable: () => true,
+  loadGoogleMaps: () => new Promise(() => {}),
+}));
 
 /**
  * Everything the poster told us reaches the page: every photo, and the
@@ -47,35 +53,51 @@ function renderPage(listing: PublicListing) {
 }
 
 describe('the listing gallery', () => {
+  const openViewer = async (user: ReturnType<typeof userEvent.setup>) => {
+    // The phone strip and the wide-screen mosaic both open it; either will do.
+    const [cover] = screen.getAllByRole('button', { name: 'Open 2 BHK in Unkal, photo 1 of 3' });
+    await user.click(cover);
+    return within(screen.getByRole('dialog', { name: '2 BHK in Unkal, photos' }));
+  };
+
   it('steps through every photo, wrapping at the ends', async () => {
     const user = userEvent.setup();
     renderPage(FLAT);
+    const viewer = await openViewer(user);
 
-    expect(screen.getByRole('img', { name: '2 BHK in Unkal — photo 1 of 3' })).toHaveAttribute('src', '/photos/1.jpg');
+    expect(viewer.getByRole('img', { name: '2 BHK in Unkal, photo 1 of 3' })).toHaveAttribute('src', '/photos/1.jpg');
 
-    await user.click(screen.getByRole('button', { name: 'Next photo' }));
-    expect(screen.getByRole('img', { name: '2 BHK in Unkal — photo 2 of 3' })).toHaveAttribute('src', '/photos/2.jpg');
+    await user.click(viewer.getByRole('button', { name: 'Next photo' }));
+    expect(viewer.getByRole('img', { name: '2 BHK in Unkal, photo 2 of 3' })).toHaveAttribute('src', '/photos/2.jpg');
 
-    await user.click(screen.getByRole('button', { name: 'Previous photo' }));
-    await user.click(screen.getByRole('button', { name: 'Previous photo' }));
-    expect(screen.getByRole('img', { name: '2 BHK in Unkal — photo 3 of 3' })).toBeInTheDocument();
+    await user.click(viewer.getByRole('button', { name: 'Previous photo' }));
+    await user.click(viewer.getByRole('button', { name: 'Previous photo' }));
+    expect(viewer.getByRole('img', { name: '2 BHK in Unkal, photo 3 of 3' })).toBeInTheDocument();
   });
 
   it('jumps to a photo from its thumbnail', async () => {
     const user = userEvent.setup();
     renderPage(FLAT);
+    const viewer = await openViewer(user);
 
-    await user.click(screen.getByRole('button', { name: 'Show photo 2' }));
+    await user.click(viewer.getByRole('button', { name: 'Show photo 2' }));
 
-    expect(screen.getByRole('button', { name: 'Show photo 2' })).toHaveAttribute('aria-current', 'true');
-    expect(screen.getByRole('img', { name: '2 BHK in Unkal — photo 2 of 3' })).toBeInTheDocument();
+    expect(viewer.getByRole('button', { name: 'Show photo 2' })).toHaveAttribute('aria-current', 'true');
+    expect(viewer.getByRole('img', { name: '2 BHK in Unkal, photo 2 of 3' })).toBeInTheDocument();
   });
 
-  it('offers no controls for a single photo', () => {
+  it('counts the photos it has no room to show', () => {
+    const photos = Array.from({ length: 8 }, (_, at) => ({ id: `p${at}`, url: `/photos/${at}.jpg`, isCover: at === 0 }));
+    renderPage({ ...FLAT, photos });
+
+    expect(screen.getByText('+3 photos')).toBeInTheDocument();
+  });
+
+  it('offers no stepping for a single photo', () => {
     renderPage({ ...FLAT, photos: [{ id: 'p1', url: '/photos/1.jpg', isCover: true }] });
 
-    expect(screen.queryByRole('button', { name: 'Next photo' })).not.toBeInTheDocument();
-    expect(screen.getByRole('img', { name: '2 BHK in Unkal' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Next photo', hidden: true })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Open 2 BHK in Unkal, photo 1 of 1' }).length).toBeGreaterThan(0);
   });
 });
 
@@ -83,7 +105,7 @@ describe('the listing details', () => {
   it('shows the details the poster gave', () => {
     renderPage(FLAT);
 
-    const details = within(screen.getByRole('region', { name: 'Property details' }));
+    const details = within(screen.getByRole('region', { name: 'Property information' }));
     expect(details.getByText('Carpet area')).toBeInTheDocument();
     expect(details.getByText('2nd of 4')).toBeInTheDocument();
     expect(details.getByText('South east')).toBeInTheDocument();
@@ -95,11 +117,105 @@ describe('the listing details', () => {
     expect(screen.getByText('Negotiable')).toBeInTheDocument();
   });
 
-  it('leaves out sections it has nothing for', () => {
+  it('leaves out sections, and their tabs, it has nothing for', () => {
     renderPage({ ...FLAT, carpetAreaSqft: null, propertyFloor: null, facing: null, amenities: [] });
 
-    expect(screen.queryByRole('region', { name: 'Property details' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Amenities' })).not.toBeInTheDocument();
+    const tabs = within(screen.getByRole('navigation', { name: 'Sections' }));
+    expect(tabs.queryByRole('link', { name: 'Amenities' })).not.toBeInTheDocument();
+    expect(tabs.queryByRole('link', { name: 'House rules' })).not.toBeInTheDocument();
+  });
+
+  it('pins the property where its poster pinned it, and links to it in Google Maps', () => {
+    renderPage({ ...FLAT, latitude: 15.458912, longitude: 75.007846 });
+
+    expect(screen.getByRole('region', { name: /^Map of where the property is/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open in Google Maps' })).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps/search/?api=1&query=15.458912%2C75.007846',
+    );
+  });
+
+  it('compares a rental with the median rent of its locality', () => {
+    const locality: PlaceSummary = {
+      city: 'Hubballi',
+      citySlug: 'hubballi',
+      locality: 'Unkal',
+      localitySlug: 'unkal',
+      total: 7,
+      saleCount: 2,
+      rentCount: 5,
+      medianPricePerSqftPaise: null,
+      medianMonthlyRentPaise: 20_000_00,
+      listings: [],
+      localities: [],
+    };
+    render(
+      <MemoryRouter>
+        <PublicListingDetail listing={{ ...FLAT, purpose: 'rent', monthlyRentPaise: 17_000_00 }} locality={locality} />
+      </MemoryRouter>,
+    );
+
+    const insights = within(screen.getByRole('region', { name: 'Locality insights: Unkal' }));
+    expect(insights.getByText('15% below the median')).toBeInTheDocument();
+    expect(insights.getByText(/Across the 5 rentals listed in Unkal now/)).toBeInTheDocument();
+    expect(insights.getByRole('link', { name: 'See all properties in Unkal' })).toHaveAttribute(
+      'href',
+      '/properties/in/hubballi/unkal',
+    );
+  });
+
+  it('leaves out insights for a locality with too few listings', () => {
+    renderPage(FLAT);
+
+    expect(screen.queryByRole('region', { name: /Locality insights/ })).not.toBeInTheDocument();
+  });
+
+  it('draws no map when the poster gave no location', () => {
+    renderPage(FLAT);
+
+    expect(screen.queryByRole('region', { name: /Map of the area/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /on Google Maps$/ })).toBeInTheDocument();
+  });
+
+  it('lists what comes with a furnished home, with counts', () => {
+    renderPage({ ...FLAT, furnishing: 'semi_furnished', furnishingItems: { geyser: 1, fan: 3 } });
+
+    const furnishing = within(screen.getByRole('region', { name: 'Furnishing details' }));
+    expect(furnishing.getByText('Fan × 3')).toBeInTheDocument();
+    expect(furnishing.getByText('Geyser')).toBeInTheDocument();
+    expect(furnishing.queryByText(/has not listed the items/)).not.toBeInTheDocument();
+  });
+
+  it('shows the type the way the post form names it', () => {
+    renderPage({ ...FLAT, propertyType: 'villa' });
+
+    expect(screen.getByText('Independent house / Villa')).toBeInTheDocument();
+  });
+
+  it('shows the rules of a rental as allowed and not allowed', () => {
+    renderPage({ ...FLAT, purpose: 'rent', monthlyRentPaise: 5_000_00, petsAllowed: false, nonVegAllowed: true });
+
+    const rules = within(screen.getByRole('region', { name: 'House rules' }));
+    expect(rules.getByText('No pets')).toBeInTheDocument();
+    expect(rules.getByText('Non-veg allowed')).toBeInTheDocument();
+  });
+
+  it('names the seller as the API gives it, with when they joined, and no number', () => {
+    renderPage({ ...FLAT, sellerName: 'Ramesh K.', sellerSince: '2026-08-18T05:22:13.787Z' });
+
+    const contact = within(screen.getByRole('region', { name: 'Contact the owner' }));
+    expect(contact.getByText('Ramesh K.')).toBeInTheDocument();
+    expect(contact.getByText('Member since Aug 2026')).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/\d{5}\s?\d{5}/);
+  });
+
+  it('names no seller and prints no number', () => {
+    renderPage(FLAT);
+
+    const contact = within(screen.getByRole('region', { name: 'Contact the owner' }));
+    expect(contact.getByText('Owner')).toBeInTheDocument();
+    expect(contact.queryByRole('link', { name: /^\+?\d/ })).not.toBeInTheDocument();
   });
 
   it('measures and prices a plot by its plot area, with no rooms', () => {
@@ -131,7 +247,7 @@ describe('similar properties', () => {
       </MemoryRouter>,
     );
 
-    const section = within(screen.getByRole('region', { name: 'Similar properties' }));
+    const section = within(screen.getByRole('region', { name: 'Similar listings in Hubballi' }));
     expect(section.getByRole('link', { name: '3 BHK by the park' })).toHaveAttribute(
       'href',
       '/properties/PROP-2026-000002',
@@ -141,7 +257,7 @@ describe('similar properties', () => {
   it('leaves the section out when there is nothing alike', () => {
     renderPage(FLAT);
 
-    expect(screen.queryByRole('region', { name: 'Similar properties' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Similar listings in Hubballi' })).not.toBeInTheDocument();
   });
 
   it('offers what is still available when this one has sold', () => {

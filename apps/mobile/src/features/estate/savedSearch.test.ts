@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  savedSearchLabel,
+  searchFromParam,
+  searchFromWebUrl,
+  searchParam,
+  webSearchUrl,
+} from './savedSearch.ts';
+import { EMPTY_FILTERS } from './searchFilters.ts';
+
+const twoBhkInHubballi = {
+  ...EMPTY_FILTERS,
+  city: 'Hubballi',
+  q: 'near park',
+  propertyTypes: ['apartment' as const],
+  bedrooms: ['2', '3'],
+  budget: '10k-25k',
+  furnishing: ['semi_furnished' as const],
+  isOwnerOnly: true,
+  isVerifiedOnly: true,
+  sort: 'price_low_high' as const,
+};
+
+test('the website URL uses the website’s own keys', () => {
+  assert.equal(
+    webSearchUrl('rent', twoBhkInHubballi),
+    '/properties/search?tab=rent&city=Hubballi&q=near%20park&budget=10k-25k&type=apartment&bhk=2%2C3' +
+      '&furnishing=semi_furnished&owner=1&posted=verified_owner%2Cbnb_agent%2Cagent&sort=PriceLowHigh',
+  );
+  assert.equal(webSearchUrl('sale', EMPTY_FILTERS), '/properties/search?tab=buy');
+});
+
+test('a URL the app wrote reads back as the same search', () => {
+  assert.deepEqual(searchFromWebUrl(webSearchUrl('rent', twoBhkInHubballi)), {
+    purpose: 'rent',
+    filters: twoBhkInHubballi,
+  });
+});
+
+test('a website-saved search opens as the nearest app search', () => {
+  assert.deepEqual(
+    searchFromWebUrl(
+      '/properties/search?tab=plots&city=Dharwad+Rural&budget=under-50l&possession=ready',
+    ),
+    {
+      purpose: 'sale',
+      filters: {
+        ...EMPTY_FILTERS,
+        city: 'Dharwad Rural',
+        propertyTypes: ['plot', 'agricultural'],
+        budget: 'under-50l',
+      },
+    },
+  );
+});
+
+test('junk in a URL is dropped, and a non-search URL is not a search', () => {
+  assert.deepEqual(
+    searchFromWebUrl('/properties/search?tab=nope&bhk=2,9&budget=free&furnishing=x'),
+    {
+      purpose: 'sale',
+      filters: { ...EMPTY_FILTERS, bedrooms: ['2'] },
+    },
+  );
+  assert.equal(searchFromWebUrl('/properties/PROP-2026-1'), null);
+});
+
+test('the label reads as a sentence about the search', () => {
+  assert.equal(
+    savedSearchLabel('rent', twoBhkInHubballi),
+    'To rent in Hubballi · “near park” · Apartment · 2 BHK, 3 BHK · ₹10k – 25k · Semi-furnished · Owners only · Verified sellers',
+  );
+  assert.equal(savedSearchLabel('sale', EMPTY_FILTERS), 'For sale');
+});
+
+test('a saved search survives being a route parameter', () => {
+  const url = webSearchUrl('rent', twoBhkInHubballi);
+  assert.deepEqual(searchFromParam(searchParam(url)), {
+    purpose: 'rent',
+    filters: twoBhkInHubballi,
+  });
+  assert.match(searchParam(url), /^[A-Za-z0-9_-]+$/);
+  assert.equal(searchFromParam(searchParam('/properties/search?city=ಹುಬ್ಬಳ್ಳಿ'))?.filters.city, 'ಹುಬ್ಬಳ್ಳಿ');
+  assert.equal(searchFromParam(undefined), null);
+  assert.equal(searchFromParam('not base64 !'), null);
+});

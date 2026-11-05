@@ -8,6 +8,7 @@ import {
   fetchAuditLog,
   fetchDeliveryAreas,
   fetchAgentApplications,
+  fetchApprovedAgents,
   fetchSellerApplications,
   setDeliveryArea,
 } from '../features/admin/admin.api';
@@ -46,6 +47,8 @@ const LIVE_PROVIDER = {
 vi.mock('../shared/api/listings.api', () => ({
   fetchModerationQueue: vi.fn(),
   moderateListing: vi.fn(),
+  // A listing page asks whether the viewer posted it.
+  fetchMyListings: vi.fn().mockResolvedValue([]),
   // The editor and the review queue also load a listing's documents now.
   fetchMyListingDocuments: vi.fn().mockResolvedValue([]),
   fetchListingDocumentsForReview: vi.fn().mockResolvedValue([]),
@@ -98,6 +101,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     vi.mocked(fetchAuditLog).mockResolvedValue([]);
     vi.mocked(fetchSellerApplications).mockResolvedValue([]);
     vi.mocked(fetchAgentApplications).mockResolvedValue([]);
+    vi.mocked(fetchApprovedAgents).mockResolvedValue([]);
     // The review queue loads each listing's documents.
     const listingsApi = await import('../shared/api/listings.api');
     vi.mocked(listingsApi.fetchListingDocumentsForReview).mockResolvedValue([]);
@@ -329,7 +333,10 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
 
     expect(await screen.findByTestId('property-detail-page')).toBeInTheDocument();
     expect(memoryRouter.state.location.pathname).toBe('/properties/PROP-2026-000001');
-    expect(screen.getByText('A real posted listing')).toBeInTheDocument();
+    // The title is also the last breadcrumb; the page's own heading is the one that counts.
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'A real posted listing' }),
+    ).toBeInTheDocument();
   });
 
   it("opens that provider's own profile card, and its name still links to its page", async () => {

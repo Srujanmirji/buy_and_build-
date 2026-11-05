@@ -29,7 +29,7 @@ export type Subjects = Record<SubjectType, SubjectDirectory>;
  */
 export const FREE_MONTHLY_REVEALS = 5;
 
-const SUBJECT_TYPES = new Set<SubjectType>(['listing', 'provider']);
+const SUBJECT_TYPES = new Set<SubjectType>(['listing', 'provider', 'project']);
 
 export interface RevealedContact {
   subjectType: SubjectType;
@@ -84,21 +84,23 @@ export class RevealsService {
    */
   /** How many people asked on each of the owner's listings and businesses. */
   async receivedCounts(ownerUserId: string) {
-    const [listing, provider] = await Promise.all([
+    const [listing, provider, project] = await Promise.all([
       this.subjects.listing.listCodesPostedBy(ownerUserId),
       this.subjects.provider.listCodesPostedBy(ownerUserId),
+      this.subjects.project.listCodesPostedBy(ownerUserId),
     ]);
-    return this.repository.countReceived(ownerUserId, { listing, provider });
+    return this.repository.countReceived(ownerUserId, { listing, provider, project });
   }
 
   async received(ownerUserId: string) {
-    const [listing, provider] = await Promise.all([
+    const [listing, provider, project] = await Promise.all([
       this.subjects.listing.listCodesPostedBy(ownerUserId),
       this.subjects.provider.listCodesPostedBy(ownerUserId),
+      this.subjects.project.listCodesPostedBy(ownerUserId),
     ]);
     // ponytail: every code an owner posts goes into one `in (...)`; fine for a
     // person's listings, a join-backed read model if an owner ever has thousands.
-    const rows = await this.repository.listReceived(ownerUserId, { listing, provider });
+    const rows = await this.repository.listReceived(ownerUserId, { listing, provider, project });
 
     return rows.map((row) => ({
       id: row.id,
@@ -142,6 +144,15 @@ export class RevealsService {
       throw new NotFoundError('SUBJECT_NOT_FOUND', 'That listing is no longer available.');
     }
 
+    // Your own number is not a lead, and must not spend a reveal. Checked after
+    // the lookup, so it says nothing about listings that are not public.
+    if (subject.ownerUserId === input.userId) {
+      throw new BadRequestError(
+        'OWN_SUBJECT',
+        subjectType === 'listing' ? 'This is your own listing.' : 'This is your own business.',
+      );
+    }
+
     const already = await this.repository.findExisting(input.userId, subjectType, subjectCode);
     if (already !== null) {
       return {
@@ -155,7 +166,7 @@ export class RevealsService {
     }
 
     const now = input.now ?? new Date();
-    const notifications = subject.ownerUserId === input.userId ? undefined : this.notifications;
+    const notifications = this.notifications;
     const spent = await this.repository.spend({
       userId: input.userId,
       subjectType,
@@ -164,8 +175,7 @@ export class RevealsService {
       phone: subject.phone,
       monthlyQuota: FREE_MONTHLY_REVEALS,
       now,
-      // In the reveal's transaction: told if and only if it was recorded. An
-      // owner looking up their own listing is not a lead.
+      // In the reveal's transaction: told if and only if it was recorded.
       onSpent: notifications
         ? (tx) =>
             notifications.record(

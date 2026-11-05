@@ -1,0 +1,375 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router';
+import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
+import { useUrlFilter } from '../../../shared/hooks/use-url-filter';
+import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
+import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
+import { DEFAULT_PLACE, placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
+import { loaded } from '../../../shared/api/problem';
+import { searchListings } from '../../../shared/api/listings-search.api';
+import type { SavedSearch as AccountSavedSearch } from '@buybuild/contracts/types';
+import { deleteSavedSearch, fetchSavedSearches, saveSearch } from '../../../shared/api/saved-searches.api';
+import { useSession } from '../../../shared/stores/session.store';
+import {
+  activeFilterCount,
+  filterStateFromParams,
+  listingQueryFromParams,
+  tabFromParams,
+} from '../property-filters';
+import {
+  SAVED_SEARCHES,
+  type SavedSearch,
+  readList,
+  useBrowserList,
+  withFirst,
+  writeList,
+} from '../browser-lists';
+import {
+  shouldRevalidateOnPathOnly,
+  useListingSearch,
+  type ListingSearchLoaderData,
+} from '../use-listing-search';
+import { HOME_TYPES } from '../property-search';
+import { PropertyCard } from '../components/PropertyCard';
+import { PropertyListCard } from '../components/PropertyListCard';
+import { PropertyIcon } from '../components/PropertyIcon';
+import { PropertySearchPanel } from '../components/PropertySearchPanel';
+import { SearchFilters } from '../components/SearchFilters';
+import { SearchPagination } from '../components/SearchPagination';
+
+export const PAGE_SIZE = 24;
+
+const TAB_NOUN = {
+  buy: 'Properties for sale',
+  rent: 'Properties to rent',
+  pg: 'PGs and co-living',
+  commercial: 'Commercial property',
+  plots: 'Plots and land',
+} as const;
+
+/** Page 1 unless the URL holds a sensible whole number. */
+export function pageFromParams(params: URLSearchParams): number {
+  const page = Number(params.get('page'));
+  return Number.isInteger(page) && page > 1 ? page : 1;
+}
+
+function queryFor(params: URLSearchParams, city: string) {
+  return {
+    ...listingQueryFromParams(params, city, new Date()),
+    limit: PAGE_SIZE,
+    offset: (pageFromParams(params) - 1) * PAGE_SIZE,
+  };
+}
+
+/** Rendered on the server so the first page of results is in the HTML. */
+export async function loader({ request }: LoaderFunctionArgs): Promise<ListingSearchLoaderData> {
+  const query = queryFor(new URL(request.url).searchParams, placeLabel(DEFAULT_PLACE));
+  return { queryKey: JSON.stringify(query), results: await loaded(searchListings(query)) };
+}
+
+export { shouldRevalidateOnPathOnly as shouldRevalidate };
+
+export function headers() {
+  return { 'Cache-Control': PUBLIC_PAGE_CACHE };
+}
+
+export const meta: MetaFunction<typeof loader> = ({ location }) => {
+  const params = new URLSearchParams(location.search);
+  const city = params.get('city') || placeLabel(DEFAULT_PLACE);
+  const noun = TAB_NOUN[tabFromParams(params)];
+  return [
+    { title: `${noun} in ${city} — Buy N Build` },
+    {
+      name: 'description',
+      content: `${noun} in ${city}, posted by owners, agents and builders. Filter by budget, BHK, furnishing and possession, and contact the poster.`,
+    },
+    // Page 2 of a filter is not a page a search engine should rank.
+    ...(pageFromParams(params) > 1 ? [{ name: 'robots', content: 'noindex, follow' }] : []),
+  ];
+};
+
+export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchLoaderData }) {
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const place = useSelectedPlace();
+  const [city] = useUrlFilter('city', placeLabel(place));
+  const [sortBy, setSortBy] = useUrlFilter('sort', 'Relevance');
+  const [view, setView] = useUrlFilter('view', 'list', ['list', 'grid'] as const);
+  const homeType = params.get('type') ?? '';
+  const tab = tabFromParams(params);
+  const page = pageFromParams(params);
+  const filterCount = activeFilterCount(filterStateFromParams(params));
+  const drawer = useRef<HTMLDialogElement>(null);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  const { results, isLoading, loadError, retry } = useListingSearch(
+    queryFor(params, placeLabel(place)),
+    loaderData,
+  );
+  const first = (page - 1) * PAGE_SIZE + 1;
+  const last = first + results.items.length - 1;
+  const heading = `${TAB_NOUN[tab]} in ${city}`;
+
+  const savedSearches = useBrowserList<SavedSearch>(SAVED_SEARCHES.key);
+  const here = `${location.pathname}${location.search}`;
+  // Signed in, searches live on the account and alert about new matches;
+  // signed out, they stay in this browser as before.
+  const session = useSession();
+  const [accountSaved, setAccountSaved] = useState<AccountSavedSearch[] | null>(null);
+  const [saveNote, setSaveNote] = useState('');
+  useEffect(() => {
+    setAccountSaved(null);
+    if (!session) return;
+    fetchSavedSearches()
+      .then(setAccountSaved)
+      .catch(() => setAccountSaved(null));
+  }, [session]);
+  const accountMatch = accountSaved?.find((saved) => saved.url === here);
+  const isSaved = accountSaved ? Boolean(accountMatch) : savedSearches.some((saved) => saved.url === here);
+
+  async function toggleAccountSaved(list: AccountSavedSearch[]) {
+    try {
+      if (accountMatch) {
+        await deleteSavedSearch(accountMatch.id);
+        setAccountSaved(list.filter((saved) => saved.id !== accountMatch.id));
+        setSaveNote('');
+        return;
+      }
+      // What this page searches for, without paging or order: what the alert job runs.
+      const query = Object.fromEntries(
+        Object.entries(queryFor(params, city)).filter(([key]) => !['limit', 'offset', 'sort'].includes(key)),
+      );
+      const saved = await saveSearch({ label: heading, url: here, query });
+      setAccountSaved([saved, ...list.filter((item) => item.id !== saved.id)]);
+      setSaveNote('Saved. We will tell you when new homes match, at most once a day.');
+    } catch (cause: unknown) {
+      setSaveNote(cause instanceof Error ? cause.message : 'Could not save this search.');
+    }
+  }
+
+  function toggleSaved() {
+    if (accountSaved) {
+      void toggleAccountSaved(accountSaved);
+      return;
+    }
+    if (!isSaved) setSaveNote('Saved in this browser. Sign in to be told about new matches.');
+    const current = readList<SavedSearch>(SAVED_SEARCHES.key);
+    writeList(
+      SAVED_SEARCHES.key,
+      isSaved
+        ? current.filter((saved) => saved.url !== here)
+        : withFirst(
+            current,
+            { url: here, label: heading },
+            SAVED_SEARCHES.max,
+            (a, b) => a.url === b.url,
+          ),
+    );
+  }
+
+  function openDrawer() {
+    setIsDrawerOpen(true);
+    drawer.current?.showModal();
+  }
+
+  return (
+    <div className="property-search-page">
+      <nav className="property-container property-breadcrumbs" aria-label="Breadcrumb">
+        <ol>
+          <li>
+            <Link to="/">Home</Link>
+          </li>
+          <li>
+            <Link to={`/properties?${new URLSearchParams({ city })}`}>Properties</Link>
+          </li>
+          <li aria-current="page">{heading}</li>
+        </ol>
+      </nav>
+
+      <div className="property-search-sticky">
+        <PropertySearchPanel city={city} showQuickFilters={false} />
+      </div>
+
+      <div className="property-container property-search-layout">
+        <aside className="property-search-sidebar" aria-label="Filters">
+          <SearchFilters />
+        </aside>
+
+        <section className="property-search-results" aria-labelledby="property-search-title">
+          <div className="property-search-intro">
+            <h1 id="property-search-title">{heading}</h1>
+            <p>
+              {TAB_NOUN[tab]} in {city} posted by owners, agents and builders. Every listing below
+              is live; contact details open on the listing page.
+            </p>
+          </div>
+          <div className="property-search-toolbar">
+            <p aria-live="polite" className="property-search-count">
+              {isLoading
+                ? 'Loading listings…'
+                : results.total === 0
+                  ? 'No published listings match'
+                  : results.total <= PAGE_SIZE
+                    ? `Showing ${results.total} ${results.total === 1 ? 'listing' : 'listings'}`
+                    : `Showing ${first}–${last} of ${results.total} listings`}
+            </p>
+            <div className="property-search-actions">
+              <button
+                type="button"
+                className="property-outline-button property-drawer-button"
+                onClick={openDrawer}
+              >
+                <PropertyIcon name="filter" />
+                Filters{filterCount > 0 ? ` (${filterCount})` : ''}
+              </button>
+              <button
+                type="button"
+                className="property-outline-button"
+                aria-pressed={isSaved}
+                onClick={toggleSaved}
+              >
+                <PropertyIcon name="heart" />
+                <span className="property-wide-label">
+                  {isSaved ? 'Search saved' : 'Save search'}
+                </span>
+              </button>
+              <span role="status" className="sr-only">
+                {saveNote}
+              </span>
+              <label className="property-sort">
+                <span className="property-wide-label">Sort by</span>
+                <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
+                  {/* The API orders by newest or by price; there is no relevance score to sell. */}
+                  <option value="Relevance">Newest first</option>
+                  <option value="PriceLowHigh">Price: low to high</option>
+                  <option value="PriceHighLow">Price: high to low</option>
+                </select>
+              </label>
+              <div className="property-view-toggle" role="group" aria-label="Layout">
+                <button
+                  type="button"
+                  aria-pressed={view === 'list'}
+                  onClick={() => setView('list')}
+                >
+                  <PropertyIcon name="menu" />
+                  <span className="property-wide-label">List</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={view === 'grid'}
+                  onClick={() => setView('grid')}
+                >
+                  <PropertyIcon name="building" />
+                  <span className="property-wide-label">Grid</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {(tab === 'buy' || tab === 'rent') && (
+            <div className="property-type-chips" role="group" aria-label="Property type">
+              {[{ value: '', label: 'All' }, ...HOME_TYPES].map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={homeType === option.value}
+                  onClick={() =>
+                    // A new type is a new result set: back to page one, like the sidebar.
+                    setParams(
+                      (current) => {
+                        const next = new URLSearchParams(current);
+                        next.delete('page');
+                        if (option.value) next.set('type', option.value);
+                        else next.delete('type');
+                        return next;
+                      },
+                      { replace: true, preventScrollReset: true },
+                    )
+                  }
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {isLoading && (
+            <div
+              className="property-card-grid"
+              data-view={view}
+              role="status"
+              aria-label="Loading listings"
+            >
+              {Array.from({ length: 6 }, (_, index) => (
+                <div key={index} className="property-card-skeleton" />
+              ))}
+            </div>
+          )}
+
+          {!isLoading && loadError && (
+            <div className="property-error" role="alert" data-testid="listings-error">
+              <p>{loadError}</p>
+              <button type="button" className="property-outline-button" onClick={retry}>
+                Try again
+              </button>
+            </div>
+          )}
+
+          {!isLoading && !loadError && results.items.length === 0 && (
+            <div className="property-empty" role="status" data-testid="listings-empty">
+              <PropertyIcon name="search" />
+              <h2>No properties match this search yet.</h2>
+              <p>Try another city, a wider budget, or fewer filters.</p>
+              <Link
+                className="property-outline-button"
+                to={`/properties/search?${new URLSearchParams({ city })}`}
+              >
+                Clear filters
+                <PropertyIcon name="arrow" />
+              </Link>
+            </div>
+          )}
+
+          {!isLoading && !loadError && results.items.length > 0 && (
+            <>
+              <div className="property-card-grid" data-view={view}>
+                {results.items.map((listing) =>
+                  view === 'list' ? (
+                    <PropertyListCard key={listing.id} listing={listing} />
+                  ) : (
+                    <PropertyCard key={listing.id} listing={listing} />
+                  ),
+                )}
+              </div>
+              <SearchPagination page={page} total={results.total} pageSize={PAGE_SIZE} />
+            </>
+          )}
+        </section>
+      </div>
+
+      <dialog
+        ref={drawer}
+        className="property-filter-drawer"
+        aria-label="Filters"
+        onClose={() => setIsDrawerOpen(false)}
+      >
+        {isDrawerOpen && <SearchFilters />}
+        <div className="property-filter-drawer-foot">
+          <button
+            type="button"
+            className="property-primary-button"
+            onClick={() => drawer.current?.close()}
+          >
+            {isLoading
+              ? 'Show results'
+              : `Show ${results.total} ${results.total === 1 ? 'result' : 'results'}`}
+          </button>
+        </div>
+      </dialog>
+    </div>
+  );
+}
+
+export default PropertySearchPage;
+
+export { RouteErrorBoundary as ErrorBoundary };

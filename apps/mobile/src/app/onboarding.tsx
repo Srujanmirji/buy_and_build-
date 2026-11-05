@@ -12,6 +12,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { completeOnboarding } from '@/features/auth/onboarding.client';
 import { safeNext } from '@/lib/routeGuard';
 import { useSession } from '@/lib/sessionContext';
+import { colors, fonts, radius } from '@/lib/theme';
 
 /**
  * Shown once, straight after the first sign-in, and skippable.
@@ -134,7 +135,7 @@ export default function OnboardingScreen() {
         disabled={isBusy}
         accessibilityRole="button"
       >
-        {isBusy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Continue</Text>}
+        {isBusy ? <ActivityIndicator color={colors.white} /> : <Text style={styles.buttonText}>Continue</Text>}
       </Pressable>
 
       {/* Skipping leaves the account unfinished; nothing else is blocked. */}
@@ -152,36 +153,36 @@ export default function OnboardingScreen() {
 
 const styles = StyleSheet.create({
   skip: { minHeight: 44, justifyContent: 'center' },
-  page: { padding: 24, paddingTop: 72, gap: 10, backgroundColor: '#f8fafc' },
-  title: { fontSize: 30, fontWeight: '800', color: '#0f172a' },
-  subtitle: { fontSize: 13, color: '#64748b', lineHeight: 19, marginBottom: 6 },
+  page: { padding: 24, paddingTop: 72, gap: 10, backgroundColor: colors.page },
+  title: { fontSize: 30, fontFamily: fonts.heading, color: colors.ink },
+  subtitle: { fontSize: 13, fontFamily: fonts.regular, color: colors.muted, lineHeight: 19, marginBottom: 6 },
   label: {
     fontSize: 11,
-    fontWeight: '700',
-    color: '#64748b',
+    fontFamily: fonts.bold,
+    color: colors.muted,
     textTransform: 'uppercase',
     marginTop: 12,
   },
   input: {
-    backgroundColor: '#fff',
-    borderColor: '#cbd5e1',
+    backgroundColor: colors.surface,
+    borderColor: colors.control,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.control,
     paddingHorizontal: 14,
     paddingVertical: 14,
-    fontSize: 16,
-    color: '#0f172a',
+    fontSize: 16, fontFamily: fonts.regular,
+    color: colors.ink,
   },
   button: {
-    backgroundColor: '#0f172a',
-    borderRadius: 12,
+    backgroundColor: colors.action,
+    borderRadius: radius.control,
     paddingVertical: 16,
     alignItems: 'center',
     marginTop: 20,
   },
   buttonBusy: { opacity: 0.7 },
-  buttonText: { color: '#fff', fontWeight: '800', fontSize: 14 },
-  link: { color: '#475569', fontWeight: '700', fontSize: 12, textAlign: 'center', paddingVertical: 12 },
-  error: { backgroundColor: '#fff1f2', borderColor: '#fecdd3', borderWidth: 1, borderRadius: 12, padding: 14 },
-  errorText: { color: '#9f1239', fontWeight: '700', fontSize: 13 },
+  buttonText: { color: colors.white, fontFamily: fonts.bold, fontSize: 14 },
+  link: { color: colors.muted, fontFamily: fonts.bold, fontSize: 12, textAlign: 'center', paddingVertical: 12 },
+  error: { backgroundColor: colors.errorPale, borderColor: colors.errorLine, borderWidth: 1, borderRadius: radius.card, padding: 14 },
+  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
 });

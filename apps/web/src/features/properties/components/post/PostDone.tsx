@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
+import type { StreamedMedia } from '../../../../shared/api/listings.api';
 import type { PickedPhoto } from './PhotosStep';
 
 interface PostDoneProps {
@@ -9,6 +10,8 @@ interface PostDoneProps {
   /** How many photos went up with it, so the next steps fit this listing. */
   uploadedPhotos: number;
   failed: PickedPhoto[];
+  /** A video or voice-over that did not go up. */
+  failedMedia: readonly StreamedMedia[];
   isRetrying: boolean;
   onRetry: () => void;
 }
@@ -18,7 +21,7 @@ interface PostDoneProps {
  * before, so the owner is told both — how to share it, and how to earn the
  * Verified badge.
  */
-export function PostDone({ listing, uploadedPhotos, failed, isRetrying, onRetry }: PostDoneProps) {
+export function PostDone({ listing, uploadedPhotos, failed, failedMedia, isRetrying, onRetry }: PostDoneProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const path = `/properties/${listing.listingCode}`;
@@ -51,9 +54,9 @@ export function PostDone({ listing, uploadedPhotos, failed, isRetrying, onRetry 
         go live; if anything needs changing, you will see a note in your account.
       </p>
 
-      {failed.length > 0 ? (
+      {failed.length > 0 || failedMedia.length > 0 ? (
         <div className="property-post-warning" role="alert">
-          <p>{failed.length === 1 ? 'One photo' : `${failed.length} photos`} did not upload.</p>
+          <p>{notUploaded(failed.length, failedMedia)}</p>
           <button type="button" className="property-outline-button" onClick={onRetry} disabled={isRetrying}>
             {isRetrying ? 'Uploading…' : 'Try again'}
           </button>
@@ -112,4 +115,14 @@ export function PostDone({ listing, uploadedPhotos, failed, isRetrying, onRetry 
       </Link>
     </div>
   );
+}
+
+/** "One photo did not upload." / "2 photos and the video did not upload." */
+function notUploaded(photos: number, media: readonly StreamedMedia[]): string {
+  const parts = [
+    photos === 0 ? '' : photos === 1 ? 'One photo' : `${photos} photos`,
+    ...media.map((item) => (item === 'video' ? 'the video' : 'the voice-over')),
+  ].filter(Boolean);
+  const named = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]!;
+  return `${named.charAt(0).toUpperCase()}${named.slice(1)} did not upload.`;
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 interface GalleryPhoto {
@@ -12,115 +12,183 @@ interface ListingGalleryProps {
   photos: ReadonlyArray<GalleryPhoto>;
 }
 
-// Focus rings come from the global :focus-visible rule.
-const STEP_BUTTON =
-  'absolute top-1/2 -translate-y-1/2 h-11 w-11 rounded-full bg-white/90 text-on-surface shadow-md flex items-center justify-center cursor-pointer transition-colors hover:bg-white';
+/** Photos beside the cover on a wide screen; the last one counts the rest. */
+const MOSAIC_TILES = 4;
 
 /**
- * Every photo the poster uploaded, one at a time with a counter and a strip
- * of thumbnails. A listing with no photos shows a plain placeholder, never
- * stock imagery.
+ * Every photo the poster uploaded. On a wide screen the cover sits large with
+ * up to four more beside it; on a phone they swipe. Any photo opens a full
+ * screen viewer with a counter, arrows and thumbnails. A listing with no
+ * photos shows a plain placeholder, never stock imagery.
+ *
+ * There are no Photos / Video tabs: a listing has no video to show.
  */
 export function ListingGallery({ title, photos }: ListingGalleryProps) {
   const [index, setIndex] = useState(0);
+  const [swipeAt, setSwipeAt] = useState(0);
+  const viewer = useRef<HTMLDialogElement>(null);
   const count = photos.length;
 
   if (count === 0) {
     return (
-      <div className="mt-4 rounded-2xl bg-slate-100 h-64 sm:h-80 flex items-center justify-center">
-        <MarketplaceIcon name="home" className="h-16 w-16 text-slate-400" />
+      <div className="property-gallery-empty">
+        <MarketplaceIcon name="home" className="h-16 w-16" />
+        <p>No photos yet</p>
       </div>
     );
   }
 
   const current = photos[Math.min(index, count - 1)];
   const step = (by: number) => setIndex((at) => (at + by + count) % count);
-
-  // On a wide screen the next two photos sit beside the main one, so a buyer
-  // sees there is more without hunting for the arrows.
-  const sideTiles = photos.slice(1, 3);
-  const hiddenCount = count - 1 - sideTiles.length;
+  const open = (at: number) => {
+    setIndex(at);
+    viewer.current?.showModal();
+  };
+  const tiles = photos.slice(1, 1 + MOSAIC_TILES);
+  const hiddenCount = count - 1 - tiles.length;
+  const photoName = (at: number) => `${title}, photo ${at + 1} of ${count}`;
 
   return (
-    <section aria-label="Photos" className="mt-4 lg:grid lg:grid-cols-[2fr_1fr] lg:gap-2">
-      <div
-        className={`relative overflow-hidden bg-slate-100 h-64 sm:h-96 lg:h-[26rem] rounded-2xl ${
-          sideTiles.length > 0 ? 'lg:rounded-r-none' : ''
-        }`}
-      >
-        <img
-          src={current.url}
-          alt={count > 1 ? `${title} — photo ${index + 1} of ${count}` : title}
-          className="w-full h-full object-cover"
-        />
-        {count > 1 && (
-          <>
-            <button type="button" onClick={() => step(-1)} aria-label="Previous photo" className={`${STEP_BUTTON} left-3`}>
-              <MarketplaceIcon name="chevron" className="h-5 w-5 rotate-90" />
-            </button>
-            <button type="button" onClick={() => step(1)} aria-label="Next photo" className={`${STEP_BUTTON} right-3`}>
-              <MarketplaceIcon name="chevron" className="h-5 w-5 -rotate-90" />
-            </button>
-            <span
-              aria-hidden="true"
-              className="absolute bottom-3 right-3 rounded-full bg-slate-900/75 px-2.5 py-1 text-xs font-bold text-white tabular-nums"
-            >
-              {index + 1} / {count}
-            </span>
-          </>
-        )}
-      </div>
-
-      {sideTiles.length > 0 && (
-        // A mouse shortcut to the same photos the thumbnails below reach; the
-        // thumbnails are the keyboard and screen-reader route, so these are hidden from both.
-        <div
-          aria-hidden="true"
-          className={`hidden lg:grid gap-2 h-[26rem] ${sideTiles.length > 1 ? 'grid-rows-2' : 'grid-rows-1'}`}
+    <section aria-label="Photos" className="property-gallery">
+      {/* Phone: one photo per screen width, swiped. */}
+      <div className="property-gallery-swipe">
+        <ul
+          onScroll={(event) => {
+            const strip = event.currentTarget;
+            setSwipeAt(Math.round(strip.scrollLeft / strip.clientWidth));
+          }}
         >
-          {sideTiles.map((photo, at) => {
-            const isLast = at === sideTiles.length - 1;
-            return (
-              <button
-                key={photo.id}
-                type="button"
-                tabIndex={-1}
-                onClick={() => setIndex(at + 1)}
-                className={`relative overflow-hidden bg-slate-100 cursor-pointer ${at === 0 ? 'rounded-tr-2xl' : ''} ${
-                  isLast ? 'rounded-br-2xl' : ''
-                }`}
-              >
-                <img src={photo.url} alt="" loading="lazy" className="h-full w-full object-cover" />
-                {isLast && hiddenCount > 0 && (
-                  <span className="absolute inset-0 flex items-center justify-center bg-slate-900/55 text-lg font-black text-white">
-                    +{hiddenCount} more
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {count > 1 && (
-        <ul className="mt-3 flex gap-2 overflow-x-auto pb-1 lg:col-span-2">
           {photos.map((photo, at) => (
-            <li key={photo.id} className="shrink-0">
-              <button
-                type="button"
-                onClick={() => setIndex(at)}
-                aria-label={`Show photo ${at + 1}`}
-                aria-current={at === index ? 'true' : undefined}
-                className={`block h-14 w-20 rounded-lg overflow-hidden border-2 cursor-pointer transition-colors ${
-                  at === index ? 'border-primary' : 'border-transparent hover:border-outline-variant'
-                }`}
-              >
-                <img src={photo.url} alt="" loading="lazy" className="h-full w-full object-cover" />
+            <li key={photo.id}>
+              <button type="button" onClick={() => open(at)} aria-label={`Open ${photoName(at)}`}>
+                <img src={photo.url} alt="" loading={at === 0 ? 'eager' : 'lazy'} />
               </button>
             </li>
           ))}
         </ul>
-      )}
+        {count > 1 && (
+          <span aria-hidden="true" className="property-gallery-count">
+            {swipeAt + 1} / {count}
+          </span>
+        )}
+      </div>
+
+      {/* Wide screen: the cover and up to four more. */}
+      <div className="property-gallery-mosaic" data-tiles={tiles.length}>
+        <button type="button" onClick={() => open(0)} aria-label={`Open ${photoName(0)}`}>
+          <img src={photos[0].url} alt="" fetchPriority="high" />
+          <span className="property-gallery-chip">
+            <MarketplaceIcon name="camera" className="h-4 w-4" />
+            {count === 1 ? '1 photo' : `All ${count} photos`}
+          </span>
+        </button>
+        {tiles.map((photo, at) => {
+          const showsRest = at === tiles.length - 1 && hiddenCount > 0;
+          return (
+            <button
+              key={photo.id}
+              type="button"
+              onClick={() => open(at + 1)}
+              aria-label={showsRest ? `Open all ${count} photos` : `Open ${photoName(at + 1)}`}
+            >
+              <img src={photo.url} alt="" loading="lazy" />
+              {showsRest && <span className="property-gallery-rest">+{hiddenCount} photos</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* A native modal: Esc closes it and focus returns to the photo that opened it. */}
+      <dialog
+        ref={viewer}
+        aria-label={`${title}, photos`}
+        className="property-photo-viewer"
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowLeft') step(-1);
+          if (event.key === 'ArrowRight') step(1);
+        }}
+      >
+        <header>
+          <p aria-live="polite">
+            {index + 1} / {count}
+          </p>
+          <button type="button" onClick={() => viewer.current?.close()} className="property-photo-close">
+            <MarketplaceIcon name="close" className="h-5 w-5" />
+            Close
+          </button>
+        </header>
+        <div className="property-photo-stage">
+          <img src={current.url} alt={photoName(index)} />
+          {count > 1 && (
+            <>
+              <button type="button" onClick={() => step(-1)} aria-label="Previous photo" data-side="prev">
+                <MarketplaceIcon name="chevron" className="h-6 w-6 rotate-90" />
+              </button>
+              <button type="button" onClick={() => step(1)} aria-label="Next photo" data-side="next">
+                <MarketplaceIcon name="chevron" className="h-6 w-6 -rotate-90" />
+              </button>
+            </>
+          )}
+        </div>
+        {count > 1 && (
+          <ul className="property-photo-thumbs">
+            {photos.map((photo, at) => (
+              <li key={photo.id}>
+                <button
+                  type="button"
+                  onClick={() => setIndex(at)}
+                  aria-label={`Show photo ${at + 1}`}
+                  aria-current={at === index ? 'true' : undefined}
+                >
+                  <img src={photo.url} alt="" loading="lazy" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </dialog>
     </section>
+  );
+}
+
+/**
+ * Photos, and the listing's video when it has one, behind a Photos / Video
+ * switch. With no video this is just the gallery: no tab for nothing.
+ */
+export function ListingMedia({
+  title,
+  photos,
+  video,
+}: ListingGalleryProps & { video: { url: string; contentType: string } | null | undefined }) {
+  const [showing, setShowing] = useState<'photos' | 'video'>('photos');
+  if (!video) return <ListingGallery title={title} photos={photos} />;
+
+  return (
+    <div className="property-media">
+      <div className="property-media-switch" role="group" aria-label="Show">
+        <button type="button" aria-pressed={showing === 'photos'} onClick={() => setShowing('photos')}>
+          <MarketplaceIcon name="camera" className="h-4 w-4" />
+          Photos
+        </button>
+        <button type="button" aria-pressed={showing === 'video'} onClick={() => setShowing('video')}>
+          <MarketplaceIcon name="monitor" className="h-4 w-4" />
+          Video
+        </button>
+      </div>
+      {showing === 'photos' ? (
+        <ListingGallery title={title} photos={photos} />
+      ) : (
+        <video
+          className="property-media-video"
+          controls
+          preload="metadata"
+          poster={photos[0]?.url}
+          aria-label={`${title}, video`}
+        >
+          <source src={video.url} type={video.contentType} />
+          <track kind="captions" />
+        </video>
+      )}
+    </div>
   );
 }

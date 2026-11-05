@@ -1,2 +1,0 @@
-ALTER TABLE "trades"."service_jobs" ADD COLUMN "scheduled_start" timestamp with time zone;--> statement-breakpoint
-ALTER TABLE "trades"."service_jobs" ADD COLUMN "scheduled_end" timestamp with time zone;

@@ -1,0 +1,133 @@
+import type { PublicListing } from '@buybuild/contracts/types';
+
+type Purpose = PublicListing['purpose'];
+type PropertyType = PublicListing['propertyType'];
+type Furnishing = NonNullable<PublicListing['furnishing']>;
+export type SortOrder = 'recent' | 'price_low_high' | 'price_high_low';
+
+/**
+ * What a buyer narrowed the list to. The names match the website's filters,
+ * and `searchQuery` turns them into the same parameters, so a phone and a
+ * browser asking the same question get the same homes.
+ */
+export interface SearchFilters {
+  city: string;
+  /** Free text, matched by the API against the title, locality and description. */
+  q: string;
+  propertyTypes: PropertyType[];
+  /** '0' is a studio or 1 RK; '4' means four or more, as the API reads it. */
+  bedrooms: string[];
+  /** A Budget id, or '' for any price. */
+  budget: string;
+  furnishing: Furnishing[];
+  isOwnerOnly: boolean;
+  isVerifiedOnly: boolean;
+  sort: SortOrder;
+}
+
+export const EMPTY_FILTERS: SearchFilters = {
+  city: '',
+  q: '',
+  propertyTypes: [],
+  bedrooms: [],
+  budget: '',
+  furnishing: [],
+  isOwnerOnly: false,
+  isVerifiedOnly: false,
+  sort: 'recent',
+};
+
+const RUPEE = 100;
+const LAKH = 100_000 * RUPEE;
+const CRORE = 100 * LAKH;
+const THOUSAND = 1_000 * RUPEE;
+
+interface Budget {
+  id: string;
+  label: string;
+  minPaise?: number;
+  maxPaise?: number;
+}
+
+/**
+ * Budgets differ by purpose: a sale price and a monthly rent are not one scale.
+ * The ids and amounts are the website's (budget-bands.ts), so a saved search's
+ * budget means the same range on both.
+ */
+export const BUDGETS: Record<Purpose, readonly Budget[]> = {
+  sale: [
+    { id: 'under-50l', label: 'Under ₹50 L', maxPaise: 50 * LAKH },
+    { id: '50l-1cr', label: '₹50 L – 1 Cr', minPaise: 50 * LAKH, maxPaise: CRORE },
+    { id: '1cr-2.5cr', label: '₹1 – 2.5 Cr', minPaise: CRORE, maxPaise: 2.5 * CRORE },
+    { id: '2.5cr-plus', label: 'Over ₹2.5 Cr', minPaise: 2.5 * CRORE },
+  ],
+  rent: [
+    { id: 'under-10k', label: 'Under ₹10k', maxPaise: 10 * THOUSAND },
+    { id: '10k-25k', label: '₹10k – 25k', minPaise: 10 * THOUSAND, maxPaise: 25 * THOUSAND },
+    { id: '25k-50k', label: '₹25k – 50k', minPaise: 25 * THOUSAND, maxPaise: 50 * THOUSAND },
+    { id: '50k-plus', label: 'Over ₹50k', minPaise: 50 * THOUSAND },
+  ],
+};
+
+/** Every verified kind of poster: a DigiLocker owner, an approved or designated agent. */
+const VERIFIED_POSTERS = ['owner_verified', 'agent_verified', 'bnb_verified_agent'];
+
+/**
+ * What these filters ask /v1/listings/search, as its parameters. Without paging
+ * or order, this is also what a saved search stores and its alert runs.
+ */
+export function searchParams(purpose: Purpose, filters: SearchFilters): Record<string, string> {
+  const budget = BUDGETS[purpose].find((option) => option.id === filters.budget);
+  const city = filters.city.trim();
+  const params: [string, string | number | undefined][] = [
+    ['purpose', purpose],
+    ['city', city || undefined],
+    ['q', filters.q.trim() || undefined],
+    ['propertyType', filters.propertyTypes.join(',') || undefined],
+    ['bedrooms', filters.bedrooms.join(',') || undefined],
+    ['minPricePaise', budget?.minPaise],
+    ['maxPricePaise', budget?.maxPaise],
+    ['furnishing', filters.furnishing.join(',') || undefined],
+    ['listedBy', filters.isOwnerOnly ? 'owner' : undefined],
+    ['postedBy', filters.isVerifiedOnly ? VERIFIED_POSTERS.join(',') : undefined],
+  ];
+
+  return Object.fromEntries(
+    params
+      .filter((pair): pair is [string, string | number] => pair[1] !== undefined)
+      .map(([key, value]) => [key, String(value)]),
+  );
+}
+
+/** The search's query string. 60 is the API's ceiling; see searchListings. */
+export function searchQuery(purpose: Purpose, filters: SearchFilters): string {
+  const { purpose: _purpose, ...rest } = searchParams(purpose, filters);
+  const ordered = {
+    purpose,
+    limit: '60',
+    ...rest,
+    ...(filters.sort === 'recent' ? {} : { sort: filters.sort }),
+  };
+  return Object.entries(ordered)
+    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+    .join('&');
+}
+
+/** How many filters narrow the list, for the "Filters (2)" button. Sort narrows nothing. */
+export function activeFilterCount(filters: SearchFilters): number {
+  return [
+    filters.city.trim() !== '',
+    filters.q.trim() !== '',
+    filters.propertyTypes.length > 0,
+    filters.bedrooms.length > 0,
+    filters.budget !== '',
+    filters.furnishing.length > 0,
+    filters.isOwnerOnly,
+    filters.isVerifiedOnly,
+  ].filter(Boolean).length;
+}
+
+/** The list with `value` added, or removed if it was there. */
+export function toggled<T>(list: readonly T[], value: T): T[] {
+  return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
+}

@@ -10,6 +10,7 @@ import { PROPERTY_TABS, type PropertyTab } from './property-filters';
 export const SEARCH_TABS: ReadonlyArray<readonly [PropertyTab, string]> = [
   ['buy', 'Buy'],
   ['rent', 'Rent'],
+  ['pg', 'PG / Co-living'],
   ['commercial', 'Commercial'],
   ['plots', 'Plots / Land'],
 ];
@@ -18,10 +19,19 @@ export const SEARCH_TABS: ReadonlyArray<readonly [PropertyTab, string]> = [
 export const HOME_TYPES = [
   { value: 'apartment', label: 'Apartment' },
   { value: 'villa', label: 'Independent house / Villa' },
+  { value: 'builder_floor', label: 'Builder floor' },
+  { value: 'serviced_apartment', label: 'Serviced apartment' },
+  { value: 'farmhouse', label: 'Farmhouse' },
 ] as const;
 
+/** A section of the properties landing page for a city, such as `localities`. */
+export function landingUrl(city: string, section: string): string {
+  return `/properties?${new URLSearchParams({ city })}#${section}`;
+}
+
+/** A search, on the results page. */
 export function propertyUrl(city: string, values: Record<string, string> = {}): string {
-  return `/properties?${new URLSearchParams({ city, ...values })}`;
+  return `/properties/search?${new URLSearchParams({ city, ...values })}`;
 }
 
 export function isPropertyTab(value: string): value is PropertyTab {

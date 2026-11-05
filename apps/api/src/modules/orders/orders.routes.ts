@@ -1,5 +1,5 @@
 import { zConfirmPaymentRequest, zPlaceOrderRequest } from '@buybuild/contracts/schemas';
-import { Router } from 'express';
+import { type RequestHandler, Router } from 'express';
 
 import { BadRequestError } from '../../platform/http/app-error.js';
 import type { IdentityService } from '../identity/identity.service.js';
@@ -18,12 +18,20 @@ export function createOrdersRouter(
   orders: Orders,
   identity: Identity,
   catalogue: Catalogue,
+  // Public, the same for every viewer, keyed by URL: safe to cache. A price
+  // edit reaches the shelf within the TTL; checkout always prices from the DB.
+  publicReadCache: RequestHandler = (_request, _response, next) => next(),
 ): Router {
   const router = Router();
 
   // Public: the catalogue is what the materials page browses, signed in or not.
-  router.get('/catalogue/skus', async (request, response) => {
-    response.status(200).json(await orders.catalogue(request.query.pincode));
+  // The body stays a bare array so builds already installed keep working; the
+  // total rides in a header for clients that page with limit/offset.
+  router.get('/catalogue/skus', publicReadCache, async (request, response) => {
+    const { pincode, limit, offset } = request.query;
+    const { items, total } = await orders.catalogue(pincode, limit, offset);
+
+    response.status(200).setHeader('X-Total-Count', String(total)).json(items);
   });
 
   // Public for the same reason, and no longer a fixed list — the admin

@@ -3,7 +3,7 @@
 User approved all three flows on 31 October 2026, with direct provider payments.
 The existing website shell, fonts, colours and shared components are retained.
 Go BuildMart is the main functional reference; research provenance and limits are
-in `replica/recon.md`. No competitor inventory, providers, prices or private APIs
+in `replica/services-recon.md`. No competitor inventory, providers, prices or private APIs
 were imported. Android runtime parity has not been verified.
 
 ## Pages

@@ -12,6 +12,8 @@ import { PublicListingDetail } from '../features/properties/components/PublicLis
  */
 vi.mock('../shared/api/listings.api', () => ({
   updateListing: vi.fn(),
+  // The editor shows the listing's video section too.
+  fetchListingVideo: vi.fn().mockResolvedValue(null),
   setListingAvailability: vi.fn(),
   // The editor and the review queue also load a listing's documents now.
   fetchMyListingDocuments: vi.fn().mockResolvedValue([]),
@@ -91,6 +93,29 @@ describe('a poster correcting their own listing', () => {
 
     await waitFor(() => expect(updateListing).toHaveBeenCalledWith('uuid-1', { title: 'Renamed' }));
     expect(onChanged).toHaveBeenCalledWith(expect.objectContaining({ title: 'Renamed' }));
+  });
+
+  it('adds furnishing items to a furnished home', async () => {
+    const user = userEvent.setup();
+    const { updateListing } = await import('../shared/api/listings.api');
+    vi.mocked(updateListing).mockResolvedValue(LISTING);
+
+    renderEditor({ ...LISTING, furnishing: 'semi_furnished', furnishingItems: { geyser: 1 } });
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+    await user.click(screen.getByRole('button', { name: 'One more fan' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(updateListing).toHaveBeenCalledWith('uuid-1', { furnishingItems: { geyser: 1, fan: 1 } }),
+    );
+  });
+
+  it('offers no furnishing items for an unfurnished home', async () => {
+    const user = userEvent.setup();
+    renderEditor({ ...LISTING, furnishing: 'unfurnished' });
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+
+    expect(screen.queryByRole('group', { name: /What comes with it/ })).not.toBeInTheDocument();
   });
 
   it('sends the price as integer paise, not rupees', async () => {
@@ -192,7 +217,7 @@ describe('the page of a listing that has been sold', () => {
     );
 
     expect(screen.getByRole('status')).toHaveTextContent('This property has been sold');
-    expect(screen.queryByRole('heading', { name: 'Contact the seller' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /^Contact the / })).not.toBeInTheDocument();
     // The page itself stays — the URL has been shared and indexed.
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('3 BHK near Gokul Road');
   });
@@ -205,6 +230,6 @@ describe('the page of a listing that has been sold', () => {
     );
 
     expect(screen.queryByText(/has been sold/)).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Contact the seller' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Contact the / })).toBeInTheDocument();
   });
 });
