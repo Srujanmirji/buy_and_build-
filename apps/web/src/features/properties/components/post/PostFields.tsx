@@ -1,3 +1,4 @@
+import { MarketplaceIcon, type MarketplaceIconName } from '../../../../shared/components/MarketplaceIcon';
 import type { InputHTMLAttributes, ReactNode } from 'react';
 
 /**
@@ -60,6 +61,8 @@ interface ChoiceGroupProps<T extends string> {
   onChange: (value: T) => void;
   error?: string;
   optional?: boolean;
+  /** An icon per option draws the choices as cards instead of chips. Looks only. */
+  icons?: Partial<Record<T, MarketplaceIconName>>;
 }
 
 export function ChoiceGroup<T extends string>({
@@ -70,10 +73,12 @@ export function ChoiceGroup<T extends string>({
   onChange,
   error,
   optional,
+  icons,
 }: ChoiceGroupProps<T>) {
   return (
     <fieldset
       className="property-post-choices"
+      data-look={icons ? 'cards' : 'chips'}
       aria-invalid={error ? true : undefined}
       aria-describedby={error ? `${name}-error` : undefined}
     >
@@ -91,7 +96,12 @@ export function ChoiceGroup<T extends string>({
               checked={value === option.value}
               onChange={() => onChange(option.value)}
             />
-            <span>{option.label}</span>
+            <span>
+              {icons?.[option.value] ? (
+                <MarketplaceIcon name={icons[option.value]!} className="property-post-choice-icon" />
+              ) : null}
+              {option.label}
+            </span>
           </label>
         ))}
       </div>

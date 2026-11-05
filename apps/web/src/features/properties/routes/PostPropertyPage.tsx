@@ -3,10 +3,12 @@ import { Link, useSearchParams } from 'react-router';
 import type { MetaFunction } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
 import { submitListing, uploadListingPhoto, uploadListingVideo, type StreamedMedia } from '../../../shared/api/listings.api';
+import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { SignInDialog } from '../../../shared/components/SignInDialog';
 import { toListingRequest } from '../../../shared/lib/listing-request';
 import { useSession } from '../../../shared/stores/session.store';
+import '../post-property.css';
 import { BasicsStep } from '../components/post/BasicsStep';
 import { DetailsStep } from '../components/post/DetailsStep';
 import { PhotosStep, type PickedPhoto } from '../components/post/PhotosStep';
@@ -35,6 +37,15 @@ export const meta: MetaFunction = () => [
       'List your flat, house, shop or plot for rent or sale. Free, and live as soon as you post.',
   },
 ];
+
+/** Each step's icon and the line under its title. Presentation only. */
+const STEP_LOOK: Record<PostStep, { icon: MarketplaceIconName; lead: string }> = {
+  basics: { icon: 'home', lead: 'Rent it out or sell it, and what kind of property it is.' },
+  location: { icon: 'pin', lead: 'Buyers search by area. Your exact address is never shown.' },
+  details: { icon: 'sliders', lead: 'The details buyers compare first.' },
+  photos: { icon: 'camera', lead: 'Clear photos and a plain title get far more enquiries.' },
+  amenities: { icon: 'star', lead: 'What comes with it, and your terms.' },
+};
 
 const STEP_TITLES: Record<PostStep, string> = {
   basics: 'What are you listing?',
@@ -246,7 +257,7 @@ export function PostPropertyPage() {
               aria-current={index === stepIndex ? 'step' : undefined}
               data-done={index < stepIndex}
             >
-              <span>{index + 1}</span>
+              <span aria-hidden="true">{index < stepIndex ? <MarketplaceIcon name="check" className="h-3.5 w-3.5" /> : index + 1}</span>
               <span className="property-post-step-name">{STEP_TITLES[name]}</span>
               {index < stepIndex ? (
                 <button
@@ -262,14 +273,6 @@ export function PostPropertyPage() {
           ))}
         </ol>
 
-        <div className="property-post-score">
-          <label htmlFor="post-score">
-            <strong>Property score {propertyScore(draft)}%</strong>
-            <span>More detail, more enquiries.</span>
-          </label>
-          <progress id="post-score" value={propertyScore(draft)} max={100} />
-        </div>
-
         <form
           className="property-post-card"
           noValidate
@@ -278,12 +281,20 @@ export function PostPropertyPage() {
             if (!isSending) next();
           }}
         >
-          <h1 ref={heading} tabIndex={-1}>
-            <span className="property-post-step-count">
-              Step {stepIndex + 1} of {POST_STEPS.length}
+          <div className="property-post-card-head">
+            <span className="property-post-card-icon" aria-hidden="true">
+              <MarketplaceIcon name={STEP_LOOK[step].icon} className="h-6 w-6" />
             </span>
-            {STEP_TITLES[step]}
-          </h1>
+            <div>
+              <h1 ref={heading} tabIndex={-1}>
+                <span className="property-post-step-count">
+                  Step {stepIndex + 1} of {POST_STEPS.length}
+                </span>
+                {STEP_TITLES[step]}
+              </h1>
+              <p className="property-post-lead">{STEP_LOOK[step].lead}</p>
+            </div>
+          </div>
 
           {step === 'basics' ? <BasicsStep draft={draft} errors={errors} update={update} /> : null}
           {step === 'location' ? <LocationStep draft={draft} errors={errors} update={update} /> : null}
@@ -323,6 +334,7 @@ export function PostPropertyPage() {
                 disabled={isSending}
                 onClick={() => goTo(POST_STEPS[stepIndex - 1]!)}
               >
+                <MarketplaceIcon name="arrow" className="property-post-back-arrow h-4 w-4" />
                 Back
               </button>
             ) : null}
@@ -333,6 +345,7 @@ export function PostPropertyPage() {
               aria-disabled={isSending}
             >
               {isSending ? submission.message : step === 'amenities' ? 'Post listing' : 'Continue'}
+              {isSending ? null : <MarketplaceIcon name="arrow" className="h-4 w-4" />}
             </button>
           </div>
 
@@ -346,6 +359,14 @@ export function PostPropertyPage() {
         </form>
 
         <div className="property-post-side">
+          <div className="property-post-score">
+            <label htmlFor="post-score">
+              <strong>Property score</strong>
+              <span className="property-post-score-value">{propertyScore(draft)}%</span>
+              <span>More detail, more enquiries.</span>
+            </label>
+            <progress id="post-score" value={propertyScore(draft)} max={100} />
+          </div>
           <PostPreview
             draft={draft}
             photoCount={photos.length}
