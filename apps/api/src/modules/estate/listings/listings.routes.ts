@@ -14,6 +14,7 @@ import type { EstateService } from './listings.service.js';
 
 type Estate = Pick<
   EstateService,
+  | 'deleteOwned'
   | 'findPublic'
   | 'listMine'
   | 'moderate'
@@ -128,6 +129,13 @@ export function createEstateRouter(
     }
 
     response.status(200).json(await estate.update(request.params.listingId, user.id, parsed.data));
+  });
+
+  /** The poster deletes their own listing for good. Someone else's is "not found". */
+  router.delete('/:listingId', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    await estate.deleteOwned(request.params.listingId, user.id);
+    response.status(204).end();
   });
 
   router.patch('/:listingId/availability', async (request, response) => {

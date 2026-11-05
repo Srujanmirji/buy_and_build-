@@ -187,6 +187,7 @@ const estateService = new EstateService(
   auditRepository,
   notificationsService,
   referralService,
+  storage,
 );
 /** Decided 2026-11-04: only approved builder or developer representatives post projects. */
 const BUILDER_AGENT_TYPES = new Set(['builder_representative', 'developer_representative']);

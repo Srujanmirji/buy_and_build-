@@ -2244,6 +2244,17 @@ export const zSubmitListingBody = zSubmitListingRequest;
  */
 export const zSubmitListingResponse = zListing;
 
+export const zDeleteListingPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * Deleted.
+ */
+export const zDeleteListingResponse = z.void().register(z.globalRegistry, {
+    description: 'Deleted.'
+});
+
 export const zUpdateListingBody = zUpdateListingRequest;
 
 export const zUpdateListingPath = z.object({

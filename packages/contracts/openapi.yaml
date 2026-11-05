@@ -527,6 +527,20 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
 
   /v1/listings/{listingId}:
+    delete:
+      tags:
+        - Listings
+      operationId: deleteListing
+      summary: Delete one of the signed-in account's own listings permanently
+      description: >-
+        Removes the listing with its photos, video, documents, reports and
+        shortlist entries, and the stored files. Cannot be undone. Someone
+        else's listing answers 404.
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Deleted. }
+        '404': { description: No such listing on this account. }
     patch:
       tags:
         - Listings
