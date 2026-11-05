@@ -52,6 +52,35 @@ export function loadGoogleMaps(): Promise<typeof google.maps> {
   return loading;
 }
 
+const STATIC_MAP_URL = 'https://maps.googleapis.com/maps/api/staticmap';
+
+/**
+ * A still image of a pinned point, from Google's Static Maps API.
+ *
+ * $2 per thousand against $7 for a JavaScript map load, and no script to
+ * download: a listing page shows this, and loads the moving map only when
+ * someone asks for it. Null when there is no key, as for the picker.
+ */
+export function staticMapUrl(
+  center: google.maps.LatLngLiteral,
+  zoom: number,
+  size: { width: number; height: number },
+): string | null {
+  const key = import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim();
+  if (!key) return null;
+  const at = `${center.lat},${center.lng}`;
+  const query = [
+    `center=${at}`,
+    `zoom=${zoom}`,
+    `size=${size.width}x${size.height}`,
+    // Twice the pixels, so it stays sharp on phone screens, at the same price.
+    'scale=2',
+    `markers=${encodeURIComponent(`color:red|${at}`)}`,
+    `key=${encodeURIComponent(key)}`,
+  ].join('&');
+  return `${STATIC_MAP_URL}?${query}`;
+}
+
 /** Finds an address with Google's geocoder. Null when it finds nothing. */
 export async function geocode(
   maps: typeof google.maps,
