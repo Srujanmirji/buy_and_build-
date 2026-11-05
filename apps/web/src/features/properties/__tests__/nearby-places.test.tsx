@@ -39,11 +39,22 @@ describe('distances', () => {
 });
 
 describe('nearby places', () => {
+  it('asks Google for nothing until a kind of place is picked', async () => {
+    render(<NearbyPlaces {...PIN} />);
+
+    expect(screen.getByText('Pick a kind of place to see what is nearby.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Schools' })).toHaveAttribute('aria-pressed', 'false');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(searchNearby).not.toHaveBeenCalled();
+  });
+
   it('lists the nearest schools first, with how far each is', async () => {
+    const user = userEvent.setup();
     searchNearby.mockResolvedValue({
       places: [place('a', 'Vidyagiri Public School', 15.4351, 75.01897), place('b', 'KLE School', 15.4422, 75.01897)],
     });
     render(<NearbyPlaces {...PIN} />);
+    await user.click(screen.getByRole('button', { name: 'Schools' }));
 
     const list = await screen.findByRole('list', { name: 'Schools near the property' });
     const rows = within(list).getAllByRole('listitem');
@@ -59,6 +70,7 @@ describe('nearby places', () => {
     const user = userEvent.setup();
     searchNearby.mockResolvedValueOnce({ places: [] }).mockResolvedValueOnce({ places: [] });
     render(<NearbyPlaces {...PIN} />);
+    await user.click(screen.getByRole('button', { name: 'Schools' }));
     await screen.findByText('No schools found within 3 km.');
 
     await user.click(screen.getByRole('button', { name: 'Hospitals & clinics' }));
@@ -68,9 +80,25 @@ describe('nearby places', () => {
     expect(searchNearby).toHaveBeenLastCalledWith(expect.objectContaining({ includedPrimaryTypes: ['hospital'] }));
   });
 
+  it('asks once per kind of place, however often it is picked', async () => {
+    const user = userEvent.setup();
+    searchNearby.mockResolvedValue({ places: [] });
+    render(<NearbyPlaces {...PIN} />);
+
+    await user.click(screen.getByRole('button', { name: 'Schools' }));
+    await screen.findByText('No schools found within 3 km.');
+    await user.click(screen.getByRole('button', { name: 'ATMs' }));
+    await screen.findByText('No atms found within 3 km.');
+    await user.click(screen.getByRole('button', { name: 'Schools' }));
+
+    expect(searchNearby).toHaveBeenCalledTimes(2);
+  });
+
   it('is left out when Google Places will not answer', async () => {
+    const user = userEvent.setup();
     loadFails.value = true;
     const { container } = render(<NearbyPlaces {...PIN} />);
+    await user.click(screen.getByRole('button', { name: 'Schools' }));
 
     await vi.waitFor(() => expect(container).toBeEmptyDOMElement());
   });

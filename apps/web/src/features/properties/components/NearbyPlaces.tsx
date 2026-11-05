@@ -47,36 +47,16 @@ export function distanceLabel(metres: number): string {
 
 /**
  * Schools, hospitals, transport and more around the listing's pin, from Google
- * Places. Asked for only when the list scrolls into view and a category is
- * picked, and kept for the visit: Google's terms do not allow storing these
- * results, and every search is billed. If Places will not answer, the list is
- * left out rather than showing an error on every listing.
+ * Places. Asked for only when the buyer picks a kind of place, and kept for the
+ * visit: Google's terms do not allow storing these results, and every search is
+ * billed at $32 per thousand. It used to search as soon as the list scrolled
+ * into view, which billed every visitor who scrolled past it. If Places will
+ * not answer, the list is left out rather than showing an error on every listing.
  */
 export function NearbyPlaces({ latitude, longitude }: NearbyPlacesProps) {
-  const root = useRef<HTMLDivElement>(null);
-  const [isVisible, setIsVisible] = useState(false);
-  const [active, setActive] = useState<CategoryId>('schools');
+  const [active, setActive] = useState<CategoryId | null>(null);
   const [results, setResults] = useState<Partial<Record<CategoryId, Result>>>({});
   const [isUnavailable, setIsUnavailable] = useState(false);
-
-  useEffect(() => {
-    const element = root.current;
-    if (!element) return;
-    if (typeof IntersectionObserver === 'undefined') {
-      setIsVisible(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        observer.disconnect();
-        setIsVisible(true);
-      },
-      { rootMargin: '200px' },
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
 
   // Each category is asked once a visit; a search finishing after the buyer
   // switched category still fills its own tab, and nothing lands after unmount.
@@ -90,7 +70,7 @@ export function NearbyPlaces({ latitude, longitude }: NearbyPlacesProps) {
   }, []);
 
   useEffect(() => {
-    if (!isVisible || isUnavailable || requested.current.has(active)) return;
+    if (active === null || isUnavailable || requested.current.has(active)) return;
     requested.current.add(active);
     const category = active;
     setResults((current) => ({ ...current, [category]: { state: 'loading' } }));
@@ -125,15 +105,15 @@ export function NearbyPlaces({ latitude, longitude }: NearbyPlacesProps) {
     };
 
     void search();
-  }, [isVisible, isUnavailable, active, latitude, longitude]);
+  }, [isUnavailable, active, latitude, longitude]);
 
   if (isUnavailable) return null;
 
-  const result = results[active];
+  const result = active === null ? undefined : results[active];
   const activeLabel = CATEGORIES.find((option) => option.id === active)?.label ?? '';
 
   return (
-    <div ref={root} className="property-nearby">
+    <div className="property-nearby">
       <h3 className="property-detail-subhead">Nearby places</h3>
       <div className="property-nearby-categories" role="group" aria-label="Kind of place">
         {CATEGORIES.map((option) => (
@@ -148,7 +128,9 @@ export function NearbyPlaces({ latitude, longitude }: NearbyPlacesProps) {
         ))}
       </div>
       <div aria-live="polite">
-        {!result || result.state === 'loading' ? (
+        {active === null ? (
+          <p className="property-detail-muted">Pick a kind of place to see what is nearby.</p>
+        ) : !result || result.state === 'loading' ? (
           <p className="property-detail-muted">Finding {activeLabel.toLowerCase()} nearby…</p>
         ) : result.places.length === 0 ? (
           <p className="property-detail-muted">
