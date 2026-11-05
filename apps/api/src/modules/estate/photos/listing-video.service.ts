@@ -1,4 +1,4 @@
-import type { ReadStream } from 'node:fs';
+import type { Readable } from 'node:stream';
 import type { ListingVideo, VideoUpload } from '@buybuild/contracts/types';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
 import { AUDIO_EXTENSION_FOR, VIDEO_EXTENSION_FOR, type StorageService } from '../../../platform/storage/storage.service.js';
@@ -140,7 +140,7 @@ export class ListingVideoService {
     videoId: string,
     viewer: Viewer | null,
     range?: { start: number; end: number },
-  ): Promise<{ contentType: string; sizeBytes: number; stream: ReadStream }> {
+  ): Promise<{ contentType: string; sizeBytes: number; stream: Readable }> {
     const video = await this.repository.findVideoFile(videoId, this.media.kind);
     const visible =
       video !== null &&
