@@ -339,9 +339,9 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     ).toBeInTheDocument();
   });
 
-  it("navigates from a provider card to that provider's own page", async () => {
+  it("opens that provider's own profile card, and its name still links to its page", async () => {
     // Was a modal populated from a fixture, so every card opened the same
-    // person whichever you clicked. Each provider now has an address of its own.
+    // person whichever you clicked. The card now shows the provider clicked.
     const { searchProviders } = await import('../features/services/providers-search.api');
     vi.mocked(searchProviders).mockResolvedValue({ items: [LIVE_PROVIDER], total: 1 });
 
@@ -350,8 +350,13 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     });
     render(<RouterProvider router={memoryRouter} />);
 
-    fireEvent.click(await screen.findByRole('link', { name: /View Provider Profile/i }));
+    fireEvent.click(await screen.findByRole('button', { name: 'View profile' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'A real posted provider' }),
+    ).toBeInTheDocument();
+    expect(memoryRouter.state.location.pathname).toBe('/services');
 
+    fireEvent.click(screen.getAllByRole('link', { name: 'A real posted provider' })[0]!);
     expect(memoryRouter.state.location.pathname).toBe('/services/srv-live-1');
   });
 });

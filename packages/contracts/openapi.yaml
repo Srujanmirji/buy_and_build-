@@ -91,7 +91,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequestOtpResponse'
+                $ref: '#/components/schemas/OtpRequestResult'
         '400':
           $ref: '#/components/responses/BadRequest'
   /v1/auth/otp/request:
@@ -1630,16 +1630,33 @@ paths:
       parameters:
         - name: city
           in: query
-          schema: { type: string, maxLength: 80 }
+          description: Comma-separated city or district names; matches any selected location.
+          schema: { type: string, maxLength: 2000 }
+        - name: area
+          in: query
+          description: >-
+            Comma-separated area names inside the city, as /v1/geo/areas lists
+            them; matches the provider's own locality or their pincode's areas.
+          schema: { type: string, maxLength: 2000 }
         - name: category
           in: query
-          schema: { type: string, enum: [architects, plumbers, electricians, contractors] }
+          description: Comma-separated category slugs; matches any selected category.
+          schema: { type: string, minLength: 2, maxLength: 2000 }
         - name: q
           in: query
           schema: { type: string, maxLength: 120 }
+        - name: minPricePaise
+          in: query
+          description: Minimum active service rate, in paise.
+          schema: { type: integer, minimum: 0, maximum: 100000000 }
+        - name: maxPricePaise
+          in: query
+          description: Maximum active service rate, in paise.
+          schema: { type: integer, minimum: 0, maximum: 100000000 }
         - name: sort
           in: query
-          schema: { type: string, enum: [rating, experience, recent], default: rating }
+          schema:
+            { type: string, enum: [rating, experience, recent, lowest_rating], default: rating }
         - name: limit
           in: query
           schema: { type: integer, minimum: 1, maximum: 60, default: 24 }
@@ -2993,7 +3010,7 @@ paths:
           description: A category slug. Omit for all categories.
         - in: query
           name: status
-          schema: { type: string, enum: [all, active, retired] , default: all }
+          schema: { type: string, enum: [all, active, retired], default: all }
         - in: query
           name: needs
           schema: { type: string, enum: [brand, gst] }
@@ -3569,6 +3586,39 @@ paths:
                 items:
                   $ref: '#/components/schemas/PlaceSuggestion'
 
+  /v1/geo/areas:
+    get:
+      tags:
+        - Geo
+      operationId: listDistrictAreas
+      summary: The named areas of one district, nearest first
+      description: >-
+        Public. Areas come from India Post's office names for the district's
+        pincodes, as written there ("Hubballi Vidyanagar", "Dharwad
+        Saptapur"), so the town tells same-named areas apart. Send lat and lng
+        to order them by distance from that point; without them they are
+        alphabetical. At most 200.
+      parameters:
+        - name: district
+          in: query
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 80 }
+        - name: lat
+          in: query
+          schema: { type: number, minimum: -90, maximum: 90 }
+        - name: lng
+          in: query
+          schema: { type: number, minimum: -180, maximum: 180 }
+      responses:
+        '200':
+          description: The district and its areas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DistrictAreas'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
   /v1/geo/nearest:
     get:
       tags:
@@ -3831,6 +3881,841 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/services/professionals/{id}/settings:
+    get:
+      operationId: professionalSettings
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Own professional settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfessionalSettings'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/services/experts:
+    get:
+      operationId: searchExperts
+      tags:
+        - services
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpertSearchResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+      parameters:
+        - name: type
+          in: query
+          description: Comma-separated expert types; matches any selected type.
+          schema:
+            type: string
+            maxLength: 2000
+        - name: city
+          in: query
+          description: Comma-separated city names; matches any selected location.
+          schema:
+            type: string
+            maxLength: 2000
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 160
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum:
+              - latest
+              - rating
+              - fee_asc
+              - fee_desc
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 10000
+        - name: minPricePaise
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 2000000000
+        - name: maxPricePaise
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 2000000000
+  /v1/services/professionals/{code}:
+    get:
+      operationId: professionalDetail
+      tags:
+        - services
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfessionalDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/services/professionals/{id}/profile:
+    put:
+      operationId: saveProfessionalProfile
+      tags:
+        - services
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveProfessionalProfile'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/services/professionals/{id}/portfolio:
+    post:
+      operationId: addProfessionalPortfolio
+      tags:
+        - services
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavePortfolioItem'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/services/portfolio/{id}:
+    delete:
+      operationId: deleteProfessionalPortfolio
+      tags:
+        - services
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/services/consultations:
+    post:
+      operationId: bookExpertConsultation
+      tags:
+        - services
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookExpertConsultation'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/services/jobs/{id}/session:
+    get:
+      operationId: getServiceSession
+      tags:
+        - services
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceSession'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/services/jobs/{id}/messages:
+    post:
+      operationId: sendJobMessage
+      tags:
+        - services
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendJobMessage'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/services/jobs/{id}/meeting:
+    put:
+      operationId: saveMeetingLink
+      tags:
+        - services
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveMeetingLink'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/services/provider-enquiries:
+    post:
+      operationId: submitProviderEnquiry
+      tags:
+        - services
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderEnquiry'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/services/admin/enquiries:
+    get:
+      operationId: listProviderEnquiries
+      tags:
+        - services
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProviderEnquiryItem'
+                maxItems: 200
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/services/admin/enquiries/{id}:
+    put:
+      operationId: reviewProviderEnquiry
+      tags:
+        - services
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewProviderEnquiry'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/services/catalogue:
+    get:
+      operationId: serviceCatalogue
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceCatalogue'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/services/offerings:
+    get:
+      operationId: serviceOfferings
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ServiceOffering'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    post:
+      operationId: saveServiceOffering
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveServiceOffering'
+  /v1/services/offerings/{id}/slots:
+    post:
+      operationId: addServiceSlot
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddServiceSlot'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+  /v1/services/offerings/{id}/active:
+    put:
+      operationId: setServiceOfferingActive
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceOfferingActive'
+  /v1/services/requests:
+    post:
+      operationId: createServiceRequest
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateServiceRequest'
+  /v1/services/workspace:
+    get:
+      operationId: serviceWorkspace
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceWorkspace'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/services/requests/{id}/quotes:
+    post:
+      operationId: createServiceQuote
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateServiceQuote'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+  /v1/services/quotes/{id}/accept:
+    post:
+      operationId: acceptServiceQuote
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptServiceQuote'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+  /v1/services/bookings:
+    post:
+      operationId: bookServicePackage
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookServicePackage'
+  /v1/services/jobs/{id}/actions:
+    post:
+      operationId: serviceJobAction
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceJobAction'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+  /v1/services/requests/{id}/messages:
+    post:
+      operationId: sendServiceMessage
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendServiceMessage'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+  /v1/services/jobs/{id}/review:
+    post:
+      operationId: reviewServiceJob
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewServiceJob'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+  /v1/services/admin/catalogue:
+    get:
+      operationId: adminServiceCatalogue
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceCatalogue'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    post:
+      operationId: createServiceDefinition
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveServiceDefinition'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/services/admin/catalogue/{serviceId}:
+    put:
+      operationId: updateServiceDefinition
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateServiceDefinition'
+      parameters:
+        - name: serviceId
+          in: path
+          required: true
+          schema:
+            type: string
+  /v1/services/admin/workspace:
+    get:
+      operationId: adminServiceWorkspace
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceWorkspace'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/services/admin/providers:
+    get:
+      operationId: serviceProviderReviewList
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ServiceProviderReviewItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/services/admin/providers/{id}:
+    put:
+      operationId: reviewServiceProvider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceProviderReview'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+  /v1/services/requests/{id}/attachment:
+    put:
+      operationId: attachServiceRequestFile
+      summary: Customer attaches a private file to an open request (maximum five files, 8 MB each)
+      tags:
+        - services
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: x-file-name
+          in: header
+          schema:
+            type: string
+            maxLength: 120
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema:
+              type: string
+              format: binary
+          image/png:
+            schema:
+              type: string
+              format: binary
+          image/webp:
+            schema:
+              type: string
+              format: binary
+          application/pdf:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '200':
+          description: Stored attachment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/services/attachments/{id}:
+    get:
+      operationId: downloadServiceRequestFile
+      summary: Download a private attachment as a request participant or admin
+      tags:
+        - services
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Private file download with no-store and attachment disposition
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/projects/search:
     get:
       operationId: searchProjects
@@ -5830,7 +6715,8 @@ components:
     ReportedListingSummary:
       type: object
       additionalProperties: false
-      required: [listingId, listingCode, title, isHidden, openReports, reasons, notes, firstReportedAt]
+      required:
+        [listingId, listingCode, title, isHidden, openReports, reasons, notes, firstReportedAt]
       properties:
         listingId: { type: string, format: uuid }
         listingCode: { type: string }
@@ -5904,7 +6790,7 @@ components:
         businessName: { type: string, minLength: 2, maxLength: 120 }
         category:
           type: string
-          enum: [architects, plumbers, electricians, contractors]
+          minLength: 2
         about: { type: string, maxLength: 2000 }
         locality: { type: string, minLength: 2, maxLength: 80 }
         city: { type: string, minLength: 2, maxLength: 80 }
@@ -5935,7 +6821,7 @@ components:
         businessName: { type: string }
         category:
           type: string
-          enum: [architects, plumbers, electricians, contractors]
+          minLength: 2
         about: { type: string }
         locality: { type: string }
         city: { type: string }
@@ -6008,8 +6894,21 @@ components:
     SupportTicket:
       type: object
       required:
-        [id, ticketCode, name, email, phone, accountPhone, category, priority, message,
-         status, responseNote, respondedAt, createdAt]
+        [
+          id,
+          ticketCode,
+          name,
+          email,
+          phone,
+          accountPhone,
+          category,
+          priority,
+          message,
+          status,
+          responseNote,
+          respondedAt,
+          createdAt,
+        ]
       properties:
         id:
           type: string
@@ -6071,8 +6970,14 @@ components:
     AgentApplicationType:
       type: string
       enum:
-        [independent_agent, agency_owner, agency_team_member, property_consultant,
-         developer_representative, builder_representative]
+        [
+          independent_agent,
+          agency_owner,
+          agency_team_member,
+          property_consultant,
+          developer_representative,
+          builder_representative,
+        ]
     AgentApplicationStatus:
       type: object
       required: [referenceNumber, status, agentType, primaryCity, submittedAt, reviewerFeedback]
@@ -6133,8 +7038,19 @@ components:
     AgentApplicationReview:
       type: object
       required:
-        [id, referenceNumber, agentType, status, primaryCity, aadhaarLast4, panLast4,
-         displayName, applicantName, applicantPhone, submittedAt]
+        [
+          id,
+          referenceNumber,
+          agentType,
+          status,
+          primaryCity,
+          aadhaarLast4,
+          panLast4,
+          displayName,
+          applicantName,
+          applicantPhone,
+          submittedAt,
+        ]
       properties:
         id:
           type: string
@@ -6223,8 +7139,21 @@ components:
     SellerApplicationReview:
       type: object
       required:
-        [id, referenceNumber, status, sellerTypes, businessName, businessType, gstin,
-         primaryCity, aadhaarLast4, bankAccountLast4, applicantName, applicantPhone, submittedAt]
+        [
+          id,
+          referenceNumber,
+          status,
+          sellerTypes,
+          businessName,
+          businessType,
+          gstin,
+          primaryCity,
+          aadhaarLast4,
+          bankAccountLast4,
+          applicantName,
+          applicantPhone,
+          submittedAt,
+        ]
       properties:
         id:
           type: string
@@ -6267,8 +7196,19 @@ components:
     AdminUser:
       type: object
       required:
-        [id, phone, fullName, role, city, isOnboarded, disabledAt, createdAt,
-         listingCount, providerCount, orderCount]
+        [
+          id,
+          phone,
+          fullName,
+          role,
+          city,
+          isOnboarded,
+          disabledAt,
+          createdAt,
+          listingCount,
+          providerCount,
+          orderCount,
+        ]
       properties:
         id:
           type: string
@@ -6326,9 +7266,18 @@ components:
     AdminLedger:
       type: object
       required:
-        [collectedPaise, collectedThisMonthPaise, awaitingPaymentPaise, paidOrderCount,
-         unpaidOrderCount, contactRevealsThisMonth, contactRevealsAllTime,
-         membershipRevenuePaise, isMembershipOnSale, recentOrders]
+        [
+          collectedPaise,
+          collectedThisMonthPaise,
+          awaitingPaymentPaise,
+          paidOrderCount,
+          unpaidOrderCount,
+          contactRevealsThisMonth,
+          contactRevealsAllTime,
+          membershipRevenuePaise,
+          isMembershipOnSale,
+          recentOrders,
+        ]
       properties:
         collectedPaise:
           type: integer
@@ -6630,6 +7579,19 @@ components:
                 The areas this pincode covers, from India Post's office names,
                 alphabetical. Empty when the reference data has none.
               items: { type: string }
+
+    DistrictAreas:
+      type: object
+      required:
+        - district
+        - areas
+      properties:
+        district:
+          type: string
+        areas:
+          type: array
+          description: Area names, nearest first when a point was sent.
+          items: { type: string }
 
     PlaceSuggestion:
       allOf:
@@ -6954,8 +7916,16 @@ components:
       additionalProperties: false
       description: All amounts are integer paise.
       required:
-        [sellerId, sellerName, awaitingDeliveryPaise, heldPaise, releasablePaise,
-         paidOutPaise, adjustmentPaise, owedNowPaise]
+        [
+          sellerId,
+          sellerName,
+          awaitingDeliveryPaise,
+          heldPaise,
+          releasablePaise,
+          paidOutPaise,
+          adjustmentPaise,
+          owedNowPaise,
+        ]
       properties:
         sellerId: { type: string, format: uuid }
         sellerName: { type: string }
@@ -7426,6 +8396,1295 @@ components:
           type: string
           format: date-time
 
+    ProfessionalSettings:
+      type: object
+      additionalProperties: false
+      properties:
+        profile:
+          allOf:
+            - $ref: '#/components/schemas/ProfessionalProfile'
+          nullable: true
+        portfolio:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/PortfolioItem'
+      required:
+        - profile
+        - portfolio
+    ExpertType:
+      type: string
+      enum:
+        - Civil Engineer
+        - Structural Engineer
+        - Architect
+        - Interior Designer
+        - Project Manager
+        - Construction Consultant
+        - Quantity Surveyor
+        - Site Engineer
+        - Quality Control (QC) Engineer
+        - Safety Officer (HSE Engineer)
+        - Building Inspector
+        - Electrical Engineer
+        - Plumbing Engineer
+        - Construction Auditor
+        - Building Consultant
+        - Valuation Engineer
+        - Contracts Manager
+        - Planning Engineer
+        - Fire Safety Consultant
+        - Building Services Consultant
+        - Vastu Shastra Consultant
+    SaveProfessionalProfile:
+      type: object
+      additionalProperties: false
+      properties:
+        isExpert:
+          type: boolean
+        headline:
+          type: string
+          minLength: 3
+          maxLength: 160
+        expertTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpertType'
+          maxItems: 21
+        specializations:
+          type: array
+          items:
+            type: string
+            minLength: 2
+            maxLength: 100
+          maxItems: 30
+        languages:
+          type: array
+          items:
+            type: string
+            minLength: 2
+            maxLength: 50
+          maxItems: 10
+        consultationModes:
+          type: array
+          items:
+            type: string
+            enum:
+              - video
+              - chat
+              - site_visit
+          maxItems: 3
+        credentials:
+          type: string
+          minLength: 0
+          maxLength: 2000
+        isActive:
+          type: boolean
+      required:
+        - isExpert
+        - headline
+        - expertTypes
+        - specializations
+        - languages
+        - consultationModes
+        - credentials
+        - isActive
+    ProfessionalProfile:
+      type: object
+      additionalProperties: false
+      properties:
+        providerId:
+          type: string
+          format: uuid
+        isExpert:
+          type: boolean
+        headline:
+          type: string
+          minLength: 3
+          maxLength: 160
+        expertTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpertType'
+          maxItems: 21
+        specializations:
+          type: array
+          items:
+            type: string
+            minLength: 2
+            maxLength: 100
+          maxItems: 30
+        languages:
+          type: array
+          items:
+            type: string
+            minLength: 2
+            maxLength: 50
+          maxItems: 10
+        consultationModes:
+          type: array
+          items:
+            type: string
+            enum:
+              - video
+              - chat
+              - site_visit
+          maxItems: 3
+        credentials:
+          type: string
+          minLength: 0
+          maxLength: 2000
+        isActive:
+          type: boolean
+      required:
+        - providerId
+        - isExpert
+        - headline
+        - expertTypes
+        - specializations
+        - languages
+        - consultationModes
+        - credentials
+        - isActive
+    SavePortfolioItem:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 3
+          maxLength: 160
+        description:
+          type: string
+          minLength: 10
+          maxLength: 4000
+        imageUrl:
+          type: string
+          minLength: 0
+          maxLength: 2000
+        category:
+          type: string
+          minLength: 2
+          maxLength: 100
+        year:
+          type: integer
+          minimum: 1900
+          maximum: 2100
+        city:
+          type: string
+          minLength: 2
+          maxLength: 100
+      required:
+        - title
+        - description
+        - imageUrl
+        - category
+        - year
+        - city
+    PortfolioItem:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        providerId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        imageUrl:
+          type: string
+        category:
+          type: string
+        year:
+          type: integer
+          minimum: 1
+        city:
+          type: string
+      required:
+        - id
+        - providerId
+        - title
+        - description
+        - imageUrl
+        - category
+        - year
+        - city
+    PublicServiceReview:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        body:
+          type: string
+      required:
+        - id
+        - rating
+        - body
+    ProfessionalDetail:
+      type: object
+      additionalProperties: false
+      properties:
+        provider:
+          $ref: '#/components/schemas/PublicProvider'
+        profile:
+          allOf:
+            - $ref: '#/components/schemas/ProfessionalProfile'
+          nullable: true
+        portfolio:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/PortfolioItem'
+        offerings:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/ServiceOffering'
+        reviews:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/PublicServiceReview'
+      required:
+        - provider
+        - profile
+        - portfolio
+        - offerings
+        - reviews
+    ExpertCard:
+      type: object
+      additionalProperties: false
+      properties:
+        provider:
+          $ref: '#/components/schemas/PublicProvider'
+        profile:
+          $ref: '#/components/schemas/ProfessionalProfile'
+        consultationFeePaise:
+          type: integer
+          minimum: 1
+          nullable: true
+      required:
+        - provider
+        - profile
+        - consultationFeePaise
+    ExpertSearchResult:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpertCard'
+          maxItems: 60
+        total:
+          type: integer
+          minimum: 0
+      required:
+        - items
+        - total
+    BookExpertConsultation:
+      type: object
+      additionalProperties: false
+      properties:
+        offeringId:
+          type: string
+          format: uuid
+        slotId:
+          type: string
+          format: uuid
+        mode:
+          type: string
+          enum:
+            - video
+            - chat
+            - site_visit
+        notes:
+          type: string
+          minLength: 0
+          maxLength: 2000
+        address:
+          type: string
+          minLength: 5
+          maxLength: 500
+        pincode:
+          type: string
+          pattern: ^[1-9][0-9]{5}$
+        idempotencyKey:
+          type: string
+          format: uuid
+      required:
+        - offeringId
+        - slotId
+        - mode
+        - idempotencyKey
+    ServiceJobMessage:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        senderRole:
+          type: string
+          enum:
+            - customer
+            - provider
+        body:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - senderRole
+        - body
+        - createdAt
+    ServiceSession:
+      type: object
+      additionalProperties: false
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        meetingUrl:
+          type: string
+          nullable: true
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceJobMessage'
+          maxItems: 200
+      required:
+        - jobId
+        - meetingUrl
+        - messages
+    SendJobMessage:
+      type: object
+      additionalProperties: false
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+        - body
+    SaveMeetingLink:
+      type: object
+      additionalProperties: false
+      properties:
+        meetingUrl:
+          type: string
+          format: uri
+          maxLength: 2000
+      required:
+        - meetingUrl
+    ProviderEnquiry:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 100
+        phone:
+          type: string
+          pattern: ^(\+91)?[6-9][0-9]{9}$
+        email:
+          type: string
+          format: email
+          maxLength: 254
+      required:
+        - name
+        - phone
+        - email
+    ProviderEnquiryItem:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        status:
+          type: string
+          enum:
+            - new
+            - contacted
+            - closed
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - phone
+        - email
+        - status
+        - createdAt
+    ReviewProviderEnquiry:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum:
+            - new
+            - contacted
+            - closed
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 2000
+      required:
+        - status
+        - reason
+    ServiceDefinition:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        category:
+          type: string
+        name:
+          type: string
+        mode:
+          type: string
+          enum:
+            - contact
+            - quote
+            - package
+        niche:
+          type: string
+          enum:
+            - project
+            - repair
+            - visit
+            - recurring
+            - consultation
+        description:
+          type: string
+        isActive:
+          type: boolean
+      required:
+        - id
+        - category
+        - name
+        - mode
+        - niche
+        - description
+        - isActive
+    ServiceCategory:
+      type: object
+      additionalProperties: false
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        group:
+          type: string
+        isActive:
+          type: boolean
+      required:
+        - slug
+        - name
+        - group
+        - isActive
+    ServiceCatalogue:
+      type: object
+      additionalProperties: false
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceCategory'
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceDefinition'
+      required:
+        - categories
+        - services
+    ServiceSlot:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        startsAt:
+          type: string
+        endsAt:
+          type: string
+        capacity:
+          type: integer
+          minimum: 1
+        reserved:
+          type: integer
+          minimum: 0
+      required:
+        - id
+        - startsAt
+        - endsAt
+        - capacity
+        - reserved
+    ServiceOffering:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        providerId:
+          type: string
+          format: uuid
+        providerCode:
+          type: string
+        providerName:
+          type: string
+        serviceId:
+          type: string
+        title:
+          type: string
+        pricePaise:
+          type: integer
+          minimum: 1
+        unit:
+          type: string
+        inclusions:
+          type: string
+        pincodes:
+          type: array
+          items:
+            type: string
+        isActive:
+          type: boolean
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceSlot'
+      required:
+        - id
+        - providerId
+        - providerCode
+        - providerName
+        - serviceId
+        - title
+        - pricePaise
+        - unit
+        - inclusions
+        - pincodes
+        - isActive
+        - slots
+    ServiceQuote:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        requestId:
+          type: string
+          format: uuid
+        providerId:
+          type: string
+          format: uuid
+        providerName:
+          type: string
+        pricePaise:
+          type: integer
+          minimum: 1
+        scope:
+          type: string
+        exclusions:
+          type: string
+        materials:
+          type: string
+        expiresAt:
+          type: string
+        status:
+          type: string
+      required:
+        - id
+        - requestId
+        - providerId
+        - providerName
+        - pricePaise
+        - scope
+        - exclusions
+        - materials
+        - expiresAt
+        - status
+    ServiceMessage:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        providerId:
+          type: string
+          format: uuid
+        senderRole:
+          type: string
+          enum:
+            - customer
+            - provider
+        body:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - providerId
+        - senderRole
+        - body
+        - createdAt
+    ServiceAttachment:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        fileName:
+          type: string
+      required:
+        - id
+        - fileName
+    ServiceRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        serviceId:
+          type: string
+        serviceName:
+          type: string
+        brief:
+          type: string
+        pincode:
+          type: string
+        address:
+          type: string
+        preferredDate:
+          type: string
+          nullable: true
+        status:
+          type: string
+        viewerRole:
+          type: string
+          enum:
+            - customer
+            - provider
+            - admin
+        recipients:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                format: uuid
+              code:
+                type: string
+              name:
+                type: string
+            required:
+              - id
+              - code
+              - name
+        quotes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceQuote'
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceMessage'
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceAttachment'
+      required:
+        - id
+        - serviceId
+        - serviceName
+        - brief
+        - pincode
+        - address
+        - preferredDate
+        - status
+        - viewerRole
+        - recipients
+        - quotes
+        - messages
+        - attachments
+    ServiceEvent:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        action:
+          type: string
+        detail:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - action
+        - detail
+        - createdAt
+    ServiceJob:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        serviceId:
+          type: string
+        serviceName:
+          type: string
+        providerId:
+          type: string
+          format: uuid
+        providerName:
+          type: string
+        requestId:
+          type: string
+          format: uuid
+          nullable: true
+        quoteId:
+          type: string
+          format: uuid
+          nullable: true
+        slotId:
+          type: string
+          format: uuid
+          nullable: true
+        scheduledStart:
+          type: string
+          format: date-time
+          nullable: true
+        scheduledEnd:
+          type: string
+          format: date-time
+          nullable: true
+        quantity:
+          type: integer
+          minimum: 1
+        pricePaise:
+          type: integer
+          minimum: 1
+        scope:
+          type: string
+        address:
+          type: string
+        pincode:
+          type: string
+        niche:
+          type: string
+        status:
+          type: string
+        arrivalCode:
+          type: string
+          nullable: true
+        paymentStatus:
+          type: string
+        pendingPricePaise:
+          type: integer
+          minimum: 1
+          nullable: true
+        pendingScope:
+          type: string
+          nullable: true
+        viewerRole:
+          type: string
+          enum:
+            - customer
+            - provider
+            - admin
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceEvent'
+        review:
+          type: object
+          additionalProperties: false
+          properties:
+            rating:
+              type: integer
+              minimum: 1
+              maximum: 5
+            body:
+              type: string
+          required:
+            - rating
+            - body
+          nullable: true
+      required:
+        - id
+        - serviceId
+        - serviceName
+        - providerId
+        - providerName
+        - requestId
+        - quoteId
+        - slotId
+        - scheduledStart
+        - scheduledEnd
+        - quantity
+        - pricePaise
+        - scope
+        - address
+        - pincode
+        - niche
+        - status
+        - arrivalCode
+        - paymentStatus
+        - pendingPricePaise
+        - pendingScope
+        - viewerRole
+        - events
+        - review
+    ServiceWorkspace:
+      type: object
+      additionalProperties: false
+      properties:
+        requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceRequest'
+        jobs:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceJob'
+        offerings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceOffering'
+      required:
+        - requests
+        - jobs
+        - offerings
+    CreateServiceRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        serviceId:
+          type: string
+          minLength: 2
+          maxLength: 80
+        providerCodes:
+          type: array
+          items:
+            type: string
+            minLength: 3
+            maxLength: 40
+          minItems: 1
+          maxItems: 5
+          uniqueItems: true
+        brief:
+          type: string
+          minLength: 10
+          maxLength: 4000
+        pincode:
+          type: string
+          pattern: ^[1-9][0-9]{5}$
+        address:
+          type: string
+          minLength: 5
+          maxLength: 500
+        preferredDate:
+          type: string
+          format: date
+      required:
+        - serviceId
+        - providerCodes
+        - brief
+        - pincode
+        - address
+    CreateServiceQuote:
+      type: object
+      additionalProperties: false
+      properties:
+        providerId:
+          type: string
+          format: uuid
+        pricePaise:
+          type: integer
+          minimum: 1
+          maximum: 2000000000
+        scope:
+          type: string
+          minLength: 5
+          maxLength: 4000
+        exclusions:
+          type: string
+          maxLength: 2000
+        materials:
+          type: string
+          minLength: 2
+          maxLength: 1000
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+        - providerId
+        - pricePaise
+        - scope
+        - exclusions
+        - materials
+        - expiresAt
+    AcceptServiceQuote:
+      type: object
+      additionalProperties: false
+      properties:
+        idempotencyKey:
+          type: string
+          format: uuid
+      required:
+        - idempotencyKey
+    BookServicePackage:
+      type: object
+      additionalProperties: false
+      properties:
+        offeringId:
+          type: string
+          format: uuid
+        slotId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 100
+        pincode:
+          type: string
+          pattern: ^[1-9][0-9]{5}$
+        address:
+          type: string
+          minLength: 5
+          maxLength: 500
+        idempotencyKey:
+          type: string
+          format: uuid
+      required:
+        - offeringId
+        - slotId
+        - quantity
+        - pincode
+        - address
+        - idempotencyKey
+    SaveServiceOffering:
+      type: object
+      additionalProperties: false
+      properties:
+        providerId:
+          type: string
+          format: uuid
+        serviceId:
+          type: string
+        title:
+          type: string
+          minLength: 3
+          maxLength: 100
+        pricePaise:
+          type: integer
+          minimum: 1
+          maximum: 2000000000
+        unit:
+          type: string
+          minLength: 1
+          maxLength: 40
+        inclusions:
+          type: string
+          minLength: 5
+          maxLength: 2000
+        pincodes:
+          type: array
+          items:
+            type: string
+            pattern: ^[1-9][0-9]{5}$
+          minItems: 1
+          maxItems: 100
+      required:
+        - providerId
+        - serviceId
+        - title
+        - pricePaise
+        - unit
+        - inclusions
+        - pincodes
+    AddServiceSlot:
+      type: object
+      additionalProperties: false
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        capacity:
+          type: integer
+          minimum: 1
+          maximum: 50
+      required:
+        - startsAt
+        - endsAt
+        - capacity
+    ServiceJobAction:
+      type: object
+      additionalProperties: false
+      properties:
+        resolution:
+          type: string
+          enum:
+            - resume
+            - cancel
+        action:
+          type: string
+          enum:
+            - accept
+            - reject
+            - schedule
+            - on_the_way
+            - arrived
+            - start
+            - site_visit
+            - planning
+            - milestone_work
+            - milestone_review
+            - approve_milestone
+            - inspection
+            - propose_variation
+            - approve_variation
+            - repairing
+            - testing
+            - next_visit
+            - start_session
+            - request_completion
+            - complete
+            - cancel
+            - dispute
+            - resolve
+            - payment_reported
+            - payment_acknowledged
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        code:
+          type: string
+          pattern: ^[0-9]{6}$
+        reason:
+          type: string
+          maxLength: 2000
+        pricePaise:
+          type: integer
+          minimum: 1
+          maximum: 2000000000
+        scope:
+          type: string
+          minLength: 5
+          maxLength: 4000
+      required:
+        - action
+    SendServiceMessage:
+      type: object
+      additionalProperties: false
+      properties:
+        providerId:
+          type: string
+          format: uuid
+        body:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+        - providerId
+        - body
+    ReviewServiceJob:
+      type: object
+      additionalProperties: false
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        body:
+          type: string
+          minLength: 3
+          maxLength: 2000
+      required:
+        - rating
+        - body
+    UpdateServiceDefinition:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 100
+        description:
+          type: string
+          minLength: 5
+          maxLength: 1000
+        isActive:
+          type: boolean
+      required:
+        - name
+        - description
+        - isActive
+    ServiceMutationResult:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+      required:
+        - id
+    SaveServiceDefinition:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{1,79}$
+        category:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{1,59}$
+        categoryName:
+          type: string
+          minLength: 2
+          maxLength: 100
+        group:
+          type: string
+          enum:
+            - Construction
+            - Repairs
+            - Home
+            - Other
+            - Experts
+        name:
+          type: string
+          minLength: 3
+          maxLength: 100
+        mode:
+          type: string
+          enum:
+            - contact
+            - quote
+            - package
+        niche:
+          type: string
+          enum:
+            - project
+            - repair
+            - visit
+            - recurring
+            - consultation
+        description:
+          type: string
+          minLength: 5
+          maxLength: 1000
+        isActive:
+          type: boolean
+      required:
+        - id
+        - category
+        - categoryName
+        - group
+        - name
+        - mode
+        - niche
+        - description
+        - isActive
+    ServiceProviderReview:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum:
+            - published
+            - paused
+        isVerified:
+          type: boolean
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 2000
+      required:
+        - status
+        - isVerified
+        - reason
+    ServiceProviderReviewItem:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        listingCode:
+          type: string
+        businessName:
+          type: string
+        category:
+          type: string
+        city:
+          type: string
+        status:
+          type: string
+        isVerified:
+          type: boolean
+        reviewerFeedback:
+          type: string
+          nullable: true
+      required:
+        - id
+        - listingCode
+        - businessName
+        - category
+        - city
+        - status
+        - isVerified
+        - reviewerFeedback
+    ServiceOfferingActive:
+      type: object
+      additionalProperties: false
+      properties:
+        isActive:
+          type: boolean
+      required:
+        - isActive
   responses:
     BadRequest:
       description: The request body is invalid.

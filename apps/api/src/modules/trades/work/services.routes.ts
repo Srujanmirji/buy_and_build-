@@ -1,0 +1,350 @@
+import { ProfessionalsService } from '../professionals/professionals.service.js';
+import {
+  zSaveProfessionalProfile,
+  zSavePortfolioItem,
+  zBookExpertConsultation,
+  zSendJobMessage,
+  zSaveMeetingLink,
+  zProviderEnquiry,
+  zReviewProviderEnquiry,
+} from '@buybuild/contracts/schemas';
+import { Router, raw, type Request } from 'express';
+import {
+  zCreateServiceRequest,
+  zCreateServiceQuote,
+  zAcceptServiceQuote,
+  zBookServicePackage,
+  zSaveServiceOffering,
+  zAddServiceSlot,
+  zServiceJobAction,
+  zSendServiceMessage,
+  zReviewServiceJob,
+  zUpdateServiceDefinition,
+  zSaveServiceDefinition,
+  zServiceProviderReview,
+  zServiceOfferingActive,
+} from '@buybuild/contracts/schemas';
+import {
+  BadRequestError,
+  NotFoundError,
+  TooManyRequestsError,
+} from '../../../platform/http/app-error.js';
+import { readSessionToken } from '../../identity/session-cookie.js';
+import type { IdentityService } from '../../identity/identity.service.js';
+import type { ServicesService } from './services.service.js';
+import type { ServicesRepository } from './services.repository.js';
+import type { StorageService } from '../../../platform/storage/storage.service.js';
+
+const uuid = (value: string) => {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))
+    throw new BadRequestError('INVALID_ID', 'Invalid service record ID.');
+  return value;
+};
+function parse<T>(
+  schema: { safeParse: (v: unknown) => { success: boolean; data?: T } },
+  body: unknown,
+): T {
+  const result = schema.safeParse(body);
+  if (!result.success || result.data === undefined)
+    throw new BadRequestError(
+      'INVALID_SERVICE_INPUT',
+      'Check the required fields, dates and amounts.',
+    );
+  return result.data;
+}
+export function createServicesRouter(
+  service: ServicesService,
+  identity: Pick<IdentityService, 'requireUser' | 'requireAdmin'>,
+  store: ServicesRepository,
+  storage: StorageService,
+) {
+  const router = Router();
+  const professionals = new ProfessionalsService(store, service);
+  const user = (r: Request) => identity.requireUser(readSessionToken(r));
+  router.post('/admin/catalogue', async (r, s) => {
+    const u = await identity.requireAdmin(readSessionToken(r));
+    s.json(await service.createDefinition(u.id, parse(zSaveServiceDefinition, r.body)));
+  });
+  router.get('/admin/providers', async (r, s) => {
+    await identity.requireAdmin(readSessionToken(r));
+    s.json(await service.providerReviewList());
+  });
+  router.put('/admin/providers/:id', async (r, s) => {
+    const u = await identity.requireAdmin(readSessionToken(r));
+    s.json(
+      await service.reviewProvider(
+        u.id,
+        uuid(String(r.params.id)),
+        parse(zServiceProviderReview, r.body),
+      ),
+    );
+  });
+  router.get('/catalogue', async (_r, s) => {
+    s.json(await service.catalogue());
+  });
+  router.get('/offerings', async (r, s) => {
+    s.json(
+      await service.offerings(
+        typeof r.query.providerCode === 'string' ? r.query.providerCode : undefined,
+        typeof r.query.serviceId === 'string' ? r.query.serviceId : undefined,
+      ),
+    );
+  });
+  router.get('/workspace', async (r, s) => {
+    const u = await user(r);
+    s.set('Cache-Control', 'no-store').json(await service.workspace(u.id));
+  });
+  router.get('/admin/workspace', async (r, s) => {
+    const u = await identity.requireAdmin(readSessionToken(r));
+    s.set('Cache-Control', 'no-store').json(await service.workspace(u.id, true));
+  });
+  router.get('/admin/catalogue', async (r, s) => {
+    await identity.requireAdmin(readSessionToken(r));
+    s.json(await service.catalogue(true));
+  });
+  router.put('/admin/catalogue/:serviceId', async (r, s) => {
+    const u = await identity.requireAdmin(readSessionToken(r));
+    s.json(
+      await service.updateDefinition(
+        u.id,
+        String(r.params.serviceId),
+        parse(zUpdateServiceDefinition, r.body),
+      ),
+    );
+  });
+  router.post('/requests', async (r, s) => {
+    const u = await user(r);
+    s.json(await service.request(u.id, parse(zCreateServiceRequest, r.body)));
+  });
+  router.post('/requests/:id/quotes', async (r, s) => {
+    const u = await user(r);
+    s.json(
+      await service.quote(u.id, uuid(String(r.params.id)), parse(zCreateServiceQuote, r.body)),
+    );
+  });
+  router.post('/quotes/:id/accept', async (r, s) => {
+    const u = await user(r);
+    s.json(
+      await service.acceptQuote(
+        u.id,
+        uuid(String(r.params.id)),
+        parse(zAcceptServiceQuote, r.body).idempotencyKey,
+      ),
+    );
+  });
+  router.post('/bookings', async (r, s) => {
+    const u = await user(r);
+    s.json(await service.book(u.id, parse(zBookServicePackage, r.body)));
+  });
+  router.post('/offerings', async (r, s) => {
+    const u = await user(r);
+    s.json(await service.offering(u.id, parse(zSaveServiceOffering, r.body)));
+  });
+  router.put('/offerings/:id/active', async (r, s) => {
+    const u = await user(r);
+    const input = parse(zServiceOfferingActive, r.body);
+    s.json(await service.setActive(u.id, uuid(String(r.params.id)), input.isActive));
+  });
+  router.post('/offerings/:id/slots', async (r, s) => {
+    const u = await user(r);
+    s.json(await service.slot(u.id, uuid(String(r.params.id)), parse(zAddServiceSlot, r.body)));
+  });
+  router.post('/jobs/:id/actions', async (r, s) => {
+    const u = await user(r);
+    s.json(
+      await service.action(
+        u.id,
+        uuid(String(r.params.id)),
+        parse(zServiceJobAction, r.body),
+        u.role === 'admin',
+      ),
+    );
+  });
+  router.post('/requests/:id/messages', async (r, s) => {
+    const u = await user(r);
+    s.json(
+      await service.message(u.id, uuid(String(r.params.id)), parse(zSendServiceMessage, r.body)),
+    );
+  });
+  router.post('/jobs/:id/review', async (r, s) => {
+    const u = await user(r);
+    s.json(await service.review(u.id, uuid(String(r.params.id)), parse(zReviewServiceJob, r.body)));
+  });
+  router.put(
+    '/requests/:id/attachment',
+    raw({ type: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'], limit: '8mb' }),
+    async (r, s) => {
+      const u = await user(r),
+        id = uuid(String(r.params.id));
+      const request = await service.canReadRequest(u.id, id);
+      if (request.customerId !== u.id || request.status !== 'open')
+        throw new BadRequestError(
+          'REQUEST_LOCKED',
+          'Only the customer can attach files to an open request.',
+        );
+      if (!Buffer.isBuffer(r.body))
+        throw new BadRequestError('FILE_REQUIRED', 'Send a JPEG, PNG, WebP or PDF.');
+      const file = await storage.save('service_requests', r.body, r.get('content-type') ?? '');
+      try {
+        s.json(
+          await store.transaction(async (tx) => {
+            const locked = await tx.lockRequest(id);
+            if (!locked || locked.status !== 'open')
+              throw new BadRequestError('REQUEST_LOCKED', 'This request is no longer open.');
+            if ((await tx.attachments(id)).length >= 5)
+              throw new BadRequestError('ATTACHMENT_LIMIT', 'Five files per request.');
+            return tx.insertAttachment({
+              requestId: id,
+              storageKey: file.key,
+              fileName: (r.get('x-file-name') ?? 'Attachment').replace(/[/\\]/g, '').slice(0, 120),
+            });
+          }),
+        );
+      } catch (e) {
+        await storage.remove(file.key);
+        throw e;
+      }
+    },
+  );
+  router.get('/attachments/:id', async (r, s) => {
+    const u = await user(r);
+    const file = await store.attachment(uuid(String(r.params.id)));
+    if (!file) throw new NotFoundError('FILE_NOT_FOUND', 'No such file.');
+    await service.canReadRequest(u.id, file.requestId, u.role === 'admin');
+    const data = await storage.read(file.storageKey);
+    s.set({
+      'Content-Type': data.contentType,
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'private, no-store',
+      'Content-Disposition': 'attachment',
+    });
+    data.stream.pipe(s);
+  });
+
+  router.get('/experts', async (r, s) => {
+    const number = (key: string) => {
+      if (r.query[key] === undefined) return undefined;
+      const v = Number(r.query[key]);
+      if (!Number.isSafeInteger(v) || v < 0 || v > 2000000000)
+        throw new BadRequestError('INVALID_FILTER', 'Use non-negative integer filter values.');
+      return v;
+    };
+    const text = (key: string) => {
+      if (r.query[key] === undefined) return undefined;
+      const value = r.query[key];
+      const limit = key === 'type' || key === 'city' ? 2000 : 160;
+      if (
+        typeof value !== 'string' ||
+        value.length > limit ||
+        ((key === 'type' || key === 'city') &&
+          (value.split(',').length > 50 || value.split(',').some((part) => !part.trim())))
+      )
+        throw new BadRequestError('INVALID_FILTER', 'Use a valid filter value.');
+      return value.trim() || undefined;
+    };
+    s.json(
+      await professionals.search({
+        type: text('type'),
+        city: text('city'),
+        q: text('q'),
+        sort: text('sort'),
+        offset: number('offset'),
+        minPricePaise: number('minPricePaise'),
+        maxPricePaise: number('maxPricePaise'),
+      }),
+    );
+  });
+  router.get('/professionals/:code', async (r, s) =>
+    s.json(await professionals.detail(String(r.params.code))),
+  );
+  router.put('/professionals/:id/profile', async (r, s) => {
+    const u = await user(r);
+    s.json(
+      await professionals.saveProfile(
+        u.id,
+        uuid(String(r.params.id)),
+        parse(zSaveProfessionalProfile, r.body),
+      ),
+    );
+  });
+  router.post('/professionals/:id/portfolio', async (r, s) => {
+    const u = await user(r);
+    s.json(
+      await professionals.addPortfolio(
+        u.id,
+        uuid(String(r.params.id)),
+        parse(zSavePortfolioItem, r.body),
+      ),
+    );
+  });
+  router.delete('/portfolio/:id', async (r, s) => {
+    const u = await user(r);
+    s.json(await professionals.removePortfolio(u.id, uuid(String(r.params.id))));
+  });
+  router.post('/consultations', async (r, s) => {
+    const u = await user(r);
+    s.json(await professionals.book(u.id, parse(zBookExpertConsultation, r.body)));
+  });
+  router.get('/jobs/:id/session', async (r, s) => {
+    const u = await user(r);
+    s.set('Cache-Control', 'no-store').json(
+      await professionals.session(u.id, uuid(String(r.params.id))),
+    );
+  });
+  router.post('/jobs/:id/messages', async (r, s) => {
+    const u = await user(r);
+    s.json(
+      await professionals.message(
+        u.id,
+        uuid(String(r.params.id)),
+        parse(zSendJobMessage, r.body).body,
+      ),
+    );
+  });
+  router.put('/jobs/:id/meeting', async (r, s) => {
+    const u = await user(r);
+    s.json(
+      await professionals.meeting(
+        u.id,
+        uuid(String(r.params.id)),
+        parse(zSaveMeetingLink, r.body).meetingUrl,
+      ),
+    );
+  });
+  const enquiryAttempts = new Map<string, { count: number; reset: number }>();
+  router.post('/provider-enquiries', async (r, s) => {
+    const now = Date.now(),
+      key = r.ip ?? 'unknown';
+    for (const [ip, entry] of enquiryAttempts) if (entry.reset <= now) enquiryAttempts.delete(ip);
+    const entry = enquiryAttempts.get(key) ?? { count: 0, reset: now + 3600000 };
+    if (entry.count >= 5 || enquiryAttempts.size >= 10000)
+      throw new TooManyRequestsError('ENQUIRY_LIMIT', 'Please try again later.', 3600);
+    entry.count++;
+    enquiryAttempts.set(key, entry);
+    s.json(await professionals.enquiry(parse(zProviderEnquiry, r.body)));
+  });
+  router.get('/professionals/:id/settings', async (r, s) => {
+    const u = await user(r);
+    s.set('Cache-Control', 'no-store').json(
+      await professionals.settings(u.id, uuid(String(r.params.id))),
+    );
+  });
+  router.get('/admin/enquiries', async (r, s) => {
+    await identity.requireAdmin(readSessionToken(r));
+    s.set('Cache-Control', 'no-store').json(
+      (await store.enquiries()).map((e) => ({ ...e, createdAt: e.createdAt.toISOString() })),
+    );
+  });
+  router.put('/admin/enquiries/:id', async (r, s) => {
+    const u = await identity.requireAdmin(readSessionToken(r));
+    s.json(
+      await professionals.reviewEnquiry(
+        u.id,
+        uuid(String(r.params.id)),
+        parse(zReviewProviderEnquiry, r.body),
+      ),
+    );
+  });
+
+  return router;
+}

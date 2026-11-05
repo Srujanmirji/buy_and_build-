@@ -57,7 +57,15 @@ const TYPE_FOR = new Map(
  * container here — one served from our own origin could read a logged-in
  * admin's session.
  */
-const FOLDERS = ['kyc', 'deliveries', 'products', 'listings', 'projects', 'uploads'] as const;
+const FOLDERS = [
+  'kyc',
+  'deliveries',
+  'products',
+  'listings',
+  'service_requests',
+  'projects',
+  'uploads',
+] as const;
 export type StorageFolder = (typeof FOLDERS)[number];
 
 /** A phone photo is 2-4MB. Beyond this is a mistake or an attempt to fill the disk. */

@@ -28,12 +28,19 @@ async function setup(count: number) {
       [`+91980000${String(index).padStart(4, '0')}`],
     );
     // Every one rated the same, so only the tie-break decides the order.
-    await pg.query(
+    const provider = await pg.query<{ id: string }>(
       `insert into trades.providers
          (listing_code, posted_by_user_id, status, business_name, category, locality, city,
           rating_sum, rating_count, published_at)
-       values ($1, $2, 'published', $3, 'plumbers', 'Vidyanagar', 'Hubballi', 8, 2, now())`,
+       values ($1, $2, 'published', $3, 'plumbers', 'Vidyanagar', 'Hubballi', 8, 2, now())
+       returning id`,
       [`SRV-2026-${String(index).padStart(6, '0')}`, rows[0]!.id, `Plumber ${index}`],
+    );
+    await pg.query(
+      `insert into trades.service_offerings
+        (provider_id, service_id, title, price_paise, unit, inclusions, pincodes)
+       values ($1, 'plumbers', 'Inspection', $2, 'visit', 'Inspection', array['580023'])`,
+      [provider.rows[0]!.id, (index + 1) * 10_000],
     );
   }
 
@@ -60,4 +67,58 @@ test('an offset past the end is an empty page, not an error', async () => {
 
   assert.deepEqual(page.items, []);
   assert.equal(page.total, 2);
+});
+
+test('service menu terms match provider descriptions before pagination and combine with categories', async () => {
+  const trades = await setup(3);
+  const match = await trades.search({ category: 'plumber_1', limit: 1 });
+  assert.equal(match.total, 1);
+  assert.equal(match.items[0]?.businessName, 'Plumber 1');
+  const combined = await trades.search({ category: 'plumber_1,plumbers', limit: 1 });
+  assert.equal(combined.total, 3);
+  assert.equal(combined.items.length, 1);
+  const missing = await trades.search({ category: 'washing_machine' });
+  assert.equal(missing.total, 0);
+});
+
+test('service rates filter against the lowest active offering before pagination', async () => {
+  const trades = await setup(3);
+  const page = await trades.search({ minPricePaise: 20_000, maxPricePaise: 20_000 });
+
+  assert.equal(page.total, 1);
+  assert.equal(page.items[0]?.businessName, 'Plumber 1');
+});
+
+test('an area narrows the directory to providers in or listed for it', async () => {
+  const pg = new PGlite({ extensions: { pg_trgm } });
+  await migrate(drizzle(pg), { migrationsFolder });
+  await pg.query(
+    `insert into geo.pincodes (pincode, district, state, localities)
+     values ('580001', 'DHARWAD', 'KARNATAKA', array['Dharwad Saptapur'])`,
+  );
+  const add = async (code: string, locality: string, pincode: string | null) => {
+    const { rows } = await pg.query<{ id: string }>(
+      `insert into identity.users (phone) values ($1) returning id`,
+      [`+9198111${code.slice(-5)}`],
+    );
+    await pg.query(
+      `insert into trades.providers
+         (listing_code, posted_by_user_id, status, business_name, category, locality, city,
+          pincode, published_at)
+       values ($1, $2, 'published', $1, 'plumbers', $3, 'Dharwad', $4, now())`,
+      [code, rows[0]!.id, locality, pincode],
+    );
+  };
+  await add('SRV-2026-000101', 'Saptapur', null); // typed the area themselves
+  await add('SRV-2026-000102', 'Near bus stand', '580001'); // pincode covers the area
+  await add('SRV-2026-000103', 'Vidyagiri', null); // somewhere else
+  const trades = new TradesService(new TradesRepository(drizzle(pg) as never));
+
+  const inSaptapur = await trades.search({ area: 'Dharwad Saptapur' });
+  assert.deepEqual(inSaptapur.items.map((item) => item.listingCode).sort(), [
+    'SRV-2026-000101',
+    'SRV-2026-000102',
+  ]);
+  assert.equal(inSaptapur.total, 2);
+  assert.equal((await trades.search({ area: 'Dharwad Vidyagiri' })).total, 1);
 });

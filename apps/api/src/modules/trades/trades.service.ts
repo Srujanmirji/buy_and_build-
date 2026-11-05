@@ -21,7 +21,7 @@ type Repository = Pick<
 
 type ProviderRow = NonNullable<Awaited<ReturnType<TradesRepository['findPublishedByCode']>>>;
 
-function toPublicProvider(row: ProviderRow): PublicProvider {
+export function toPublicProvider(row: ProviderRow): PublicProvider {
   return {
     id: row.id,
     listingCode: row.listingCode,

@@ -1,3 +1,6 @@
+import { ServicesRepository } from './modules/trades/work/services.repository.js';
+import { ServicesService } from './modules/trades/work/services.service.js';
+import { createServicesRouter } from './modules/trades/work/services.routes.js';
 import { mkdir } from 'node:fs/promises';
 import pino from 'pino';
 import { connectRedis, responseCache } from './platform/cache/response-cache.js';
@@ -271,6 +274,7 @@ const ordersRouter = createOrdersRouter(
 
 const geoRouter = createGeoRouter(new GeoService(geoRepository));
 
+const servicesStore = new ServicesRepository(database);
 const tradesService = new TradesService(new TradesRepository(database));
 const tradesRouter = createTradesRouter(tradesService, identityService);
 
@@ -318,6 +322,7 @@ createApp(
     identityService,
     auditRepository,
   ),
+  createServicesRouter(new ServicesService(servicesStore, notificationsService, auditRepository), identityService, servicesStore, storage),
   createProjectsRouter(projectsService, identityService),
 ).listen(
   port,

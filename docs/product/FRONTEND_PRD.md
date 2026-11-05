@@ -16,8 +16,9 @@ Buy & Build is a three-in-one Indian marketplace for:
 
 ## Product Rules & Boundaries
 
-- Properties and services are discovery and contact-access products.
-- No property booking, visits, service booking, appointments, chat, or quote-request functionality in v1.
+- Properties retain discovery and contact access. Services additionally support requests, quotes, bookings and niche job status (approved 31 October 2026).
+- No property booking or property visits. Services support provider appointments, private request threads, customer-approved variations/milestones, completion and completed-job reviews.
+- Services use direct provider payments only; payment reports are acknowledgements, never platform settlement or payment protection.
 - Materials support purchasing and delivery scheduling.
 - Free buyers have limited contact visibility.
 - Premium buyers receive expanded contact access and eligible materials discounts.

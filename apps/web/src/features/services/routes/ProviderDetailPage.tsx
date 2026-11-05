@@ -1,143 +1,200 @@
-import { problemError } from '../../../shared/api/problem';
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router';
-import type { PublicProvider } from '@buybuild/contracts/types';
-import { Card } from '@buybuild/ui/Card';
-import { zPublicProvider } from '@buybuild/contracts/schemas';
+import { Link, useParams } from 'react-router';
+import type { ProfessionalDetail } from '@buybuild/contracts/types';
+import { zProfessionalDetail } from '@buybuild/contracts/schemas';
+import { formatINR, formatPhone } from '@buybuild/utils/formatters';
+import { ProfessionalProfileTabs } from '../components/ProfessionalProfileTabs';
+import { ExampleEnquiryForm, ExampleRevealCard } from '../components/ExampleContact';
+import {
+  ProfessionalAvatar,
+  ReferenceServicesNav,
+  ServicesDialog,
+} from '../components/ReferenceServices';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
-import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
-
-/**
- * One provider's page.
- *
- * The directory used to open a modal populated from a fixture, so clicking any
- * card showed the same person. Each provider now has an address of its own,
- * which is also what makes a provider shareable and indexable.
- */
-async function fetchProvider(listingCode: string): Promise<PublicProvider | null> {
-  const response = await fetch(`/v1/providers/${encodeURIComponent(listingCode)}`);
-  if (response.status === 404) return null;
-
-  const json: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw problemError(response, json, 'Could not load the provider.');
-  }
-
-  const parsed = zPublicProvider.safeParse(json);
-  if (!parsed.success) throw new Error('The server returned an unexpected response.');
-  return parsed.data;
-}
+import {
+  LOCKED_CONTACT,
+  exampleProfessionalDetail,
+  findExampleProvider,
+} from '../provider-contact';
+import { serviceCall } from '../services.api';
+import '../services-reference.css';
 
 export function ProviderDetailPage() {
   const { providerCode } = useParams();
-  const [provider, setProvider] = useState<PublicProvider | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
+  const [data, setData] = useState<ProfessionalDetail | null>(null),
+    [error, setError] = useState(''),
+    [attempt, retry] = useState(0),
+    [enquire, setEnquire] = useState(false);
+  const example = findExampleProvider(providerCode);
+  const contact = example?.contact ?? LOCKED_CONTACT;
   useEffect(() => {
-    if (!providerCode) return;
-
-    let isCurrent = true;
-    setIsLoading(true);
-    fetchProvider(providerCode)
-      .then((found) => {
-        if (isCurrent) setProvider(found);
+    let current = true;
+    setData(null);
+    setError('');
+    if (example) {
+      setData(exampleProfessionalDetail(providerCode) ?? null);
+      return;
+    }
+    serviceCall(`/professionals/${encodeURIComponent(providerCode ?? '')}`, zProfessionalDetail)
+      .then((result) => {
+        if (current) {
+          setData(result);
+          document.title = `${result.provider.businessName} — Buy N Build`;
+        }
       })
-      .catch(() => {
-        if (isCurrent) setProvider(null);
-      })
-      .finally(() => {
-        if (isCurrent) setIsLoading(false);
+      .catch((err: unknown) => {
+        if (current) setError(err instanceof Error ? err.message : 'Could not load this profile.');
       });
-
     return () => {
-      isCurrent = false;
+      current = false;
     };
-  }, [providerCode]);
-
-  useEffect(() => {
-    if (provider) document.title = `${provider.businessName} — Buy N Build`;
-  }, [provider]);
-
-  if (isLoading) {
-    return (
-      <div
-        role="status"
-        className="bg-surface min-h-screen py-24 text-center text-sm font-bold text-on-surface-variant"
-      >
-        Loading provider…
-      </div>
-    );
-  }
-
-  if (!provider) return <Navigate to="/services" replace />;
-
+  }, [providerCode, attempt, example]);
+  const expert = data?.profile?.isExpert,
+    p = data?.provider;
+  const fees = data?.offerings.map((offering) => offering.pricePaise) ?? [];
   return (
-    <div className="bg-surface min-h-screen" data-testid="provider-detail-page">
-      <div className="max-w-container-max mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <Link to="/services" className="text-xs font-bold text-on-surface-variant hover:underline">
-          ← Back to services
+    <div className="services-reference" data-testid="provider-detail-page">
+      <ReferenceServicesNav />
+      <div className="service-profile-page">
+        <Link className="service-profile-back" to={expert ? '/services/experts' : '/services'}>
+          ← {expert ? 'Expert advisors' : 'Service providers'}
         </Link>
-
-        <div className="flex flex-wrap items-start justify-between gap-4 mt-4">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                {provider.listingCode}
-              </span>
-              {provider.isVerified && (
-                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                  Verified
-                </span>
+        {error ? (
+          <div className="service-result-state" role="alert">
+            <p>{error}</p>
+            <button
+              className="service-button service-button-outline"
+              onClick={() => retry((n) => n + 1)}
+            >
+              Try again
+            </button>
+          </div>
+        ) : !data || !p ? (
+          <div className="service-loading-card animate-pulse" role="status">
+            <span className="sr-only">Loading professional…</span>
+          </div>
+        ) : (
+          <>
+            <header className="service-profile-summary">
+              <ProfessionalAvatar provider={p} />
+              <div className="service-profile-identity">
+                <div className="service-profile-title">
+                  <h1>{p.businessName}</h1>
+                  {p.isVerified ? <span className="service-verified-label">✓ Verified</span> : null}
+                </div>
+                <p className="service-profile-headline">
+                  {data.profile?.headline || p.category.replace(/_/g, ' ')}
+                </p>
+                <p>{data.profile?.expertTypes.join(' · ')}</p>
+                <div className="service-card-facts">
+                  <span className="service-rating">
+                    {p.averageRating == null ? 'Not rated' : `${p.averageRating.toFixed(1)} ★`}
+                  </span>
+                  <span>{p.ratingCount} reviews</span>
+                  <span>{p.experienceYears}+ years</span>
+                  <span>⌖ {[p.locality, p.city].filter(Boolean).join(', ')}</span>
+                </div>
+                {data.profile?.languages.length ? (
+                  <p className="service-profile-language">
+                    Languages: {data.profile.languages.join(', ')}
+                  </p>
+                ) : null}
+              </div>
+              <div className="service-profile-cta">
+                {expert ? (
+                  <>
+                    <p>Consultation fee</p>
+                    <strong>{fees.length ? formatINR(Math.min(...fees)) : 'No offers yet'}</strong>
+                    {fees.length ? (
+                      <Link
+                        className="service-button service-button-primary"
+                        to={`/services/experts/${p.listingCode}/book`}
+                      >
+                        Book appointment
+                      </Link>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    <p>Discuss your project directly</p>
+                    {contact.state === 'public' ? (
+                      <a
+                        className="service-button service-button-primary"
+                        href={`tel:${contact.phone}`}
+                      >
+                        Call {formatPhone(contact.phone)}
+                      </a>
+                    ) : (
+                      <a className="service-button service-button-primary" href="#contact">
+                        Reveal number
+                      </a>
+                    )}
+                    {example ? (
+                      <button
+                        type="button"
+                        className="service-button service-button-outline"
+                        onClick={() => setEnquire(true)}
+                      >
+                        Send enquiry
+                      </button>
+                    ) : (
+                      <Link
+                        className="service-button service-button-outline"
+                        to={`/services/request?provider=${encodeURIComponent(p.listingCode)}&category=${encodeURIComponent(p.category)}`}
+                      >
+                        Send enquiry
+                      </Link>
+                    )}
+                  </>
+                )}
+              </div>
+            </header>
+            <ProfessionalProfileTabs code={p.listingCode} initialData={data} />
+            <div className="service-profile-contact">
+              {contact.state === 'public' ? (
+                <div className="rounded-2xl border border-outline-variant p-5 mt-6" id="contact">
+                  <h2 className="font-heading font-black text-base text-on-surface">
+                    Connect with this professional
+                  </h2>
+                  <p className="mt-2 text-sm text-on-surface-variant">
+                    <span className="service-subscribed-label">★ Subscribed</span> — this provider
+                    shares their number with everyone.
+                  </p>
+                  <a
+                    className="service-button service-button-primary mt-4"
+                    href={`tel:${contact.phone}`}
+                  >
+                    Call {formatPhone(contact.phone)}
+                  </a>
+                </div>
+              ) : example ? (
+                <ExampleRevealCard listingCode={p.listingCode} businessName={p.businessName} />
+              ) : (
+                <RevealContactCard
+                  subjectType="provider"
+                  subjectCode={p.listingCode}
+                  redirectTo={`/services/${p.listingCode}#contact`}
+                  heading="Connect with this professional"
+                  signInPrompt="Sign in to view contact details"
+                  sharesWith="business"
+                />
               )}
             </div>
-            <h1 className="font-heading font-black text-2xl sm:text-3xl text-on-surface mt-2">
-              {provider.businessName}
-            </h1>
-            <p className="text-sm text-on-surface-variant font-semibold mt-1">
-              <MarketplaceIcon name="pin" className="inline h-4 w-4 align-text-bottom" />{' '}
-              {provider.locality}, {provider.city}
-              {provider.pincode ? ` — ${provider.pincode}` : ''}
-            </p>
-          </div>
-
-        </div>
-
-        <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-6">
-          <Fact label="Trade" value={provider.category.replace(/_/g, ' ')} />
-          <Fact label="Experience" value={`${provider.experienceYears} years`} />
-          <Fact label="Projects" value={`${provider.projectsCompleted}`} />
-        </dl>
-
-        {provider.about && (
-          <Card padding="none" className="p-5 mt-6">
-            <h2 className="font-heading font-black text-base text-on-surface">About</h2>
-            <p className="text-sm text-on-surface-variant mt-2 leading-relaxed whitespace-pre-line">
-              {provider.about}
-            </p>
-          </Card>
+            {enquire ? (
+              <ServicesDialog
+                title={`Send enquiry to ${p.businessName}`}
+                onClose={() => setEnquire(false)}
+              >
+                <ExampleEnquiryForm
+                  businessName={p.businessName}
+                  onClose={() => setEnquire(false)}
+                />
+              </ServicesDialog>
+            ) : null}
+          </>
         )}
-
-        <RevealContactCard
-          subjectType="provider"
-          subjectCode={provider.listingCode}
-          redirectTo={`/services/${provider.listingCode}#contact`}
-          heading="Contact this provider"
-          signInPrompt="Sign in to see this provider's number"
-          sharesWith="business"
-        />
       </div>
     </div>
   );
 }
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-outline-variant p-3">
-      <dt className="text-[10px] font-bold text-on-surface-variant uppercase">{label}</dt>
-      <dd className="text-sm font-black text-on-surface mt-0.5 capitalize">{value}</dd>
-    </div>
-  );
-}
-
-// Route module: the framework renders the default export for this path.
 export default ProviderDetailPage;

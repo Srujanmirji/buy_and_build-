@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { AdminOverview as AdminOverviewData } from '@buybuild/contracts/types';
@@ -119,7 +120,7 @@ export function AdminPage() {
               <MarketplaceIcon name="building" className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="font-heading font-black text-base text-brand-ink leading-tight">
+              <Link to="/admin/services" className="text-primary font-bold text-sm">Service operations →</Link><h1 className="font-heading font-black text-base text-brand-ink leading-tight">
                 BuildAdmin
               </h1>
               <p className="text-[11px] font-semibold text-slate-400">Ops Portal v2.0</p>

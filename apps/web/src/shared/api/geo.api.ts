@@ -1,6 +1,6 @@
 import { problemError } from './problem';
-import { zPincodePlace, zPlace, zPlaceSuggestion } from '@buybuild/contracts/schemas';
-import type { PincodePlace, Place, PlaceSuggestion } from '@buybuild/contracts/types';
+import { zDistrictAreas, zPincodePlace, zPlace, zPlaceSuggestion } from '@buybuild/contracts/schemas';
+import type { DistrictAreas, PincodePlace, Place, PlaceSuggestion } from '@buybuild/contracts/types';
 
 /**
  * Places, from the India Post dataset the server holds.
@@ -55,6 +55,16 @@ export function lookupPincode(pincode: string): Promise<PincodePlace> {
     zPincodePlace,
     'Could not look up that pincode.',
   );
+}
+
+/** The named areas of a district, nearest to the given place first. */
+export function listDistrictAreas(place: Place): Promise<DistrictAreas> {
+  const params = new URLSearchParams({ district: place.district });
+  if (place.latitude !== null && place.longitude !== null) {
+    params.set('lat', String(place.latitude));
+    params.set('lng', String(place.longitude));
+  }
+  return get(`/v1/geo/areas?${params}`, zDistrictAreas, 'Could not load the areas.');
 }
 
 export function findNearestPlace(latitude: number, longitude: number): Promise<Place> {
