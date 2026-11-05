@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { PGlite } from '@electric-sql/pglite';
+import sharp from 'sharp';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
@@ -247,4 +248,41 @@ test('the stored bytes are exactly what the stripper produced', async () => {
   const onDisk = await readFile(join(root, 'listings', name!));
 
   assert.equal(onDisk.includes(GPS), false);
+});
+
+const realPhoto = () =>
+  sharp({ create: { width: 2400, height: 1600, channels: 3, background: '#88a' } }).jpeg().toBuffer();
+
+async function readAll(file: { stream: AsyncIterable<unknown> }) {
+  const chunks: Buffer[] = [];
+  for await (const chunk of file.stream) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks);
+}
+
+test('a photo is served at a smaller width as WebP, and its copies go with it', async () => {
+  const { photos, listing, owner, root } = await setup();
+  const added = await photos.add(listing.id, owner, await realPhoto(), 'image/jpeg');
+
+  const small = await photos.file(added.id, null, 480);
+  assert.equal(small.contentType, 'image/webp');
+  assert.equal(small.isSized, true);
+  assert.equal((await sharp(await readAll(small)).metadata()).width, 480);
+
+  const original = await photos.file(added.id, null);
+  assert.equal(original.contentType, 'image/jpeg');
+  assert.equal(original.isSized, false);
+
+  await photos.remove(listing.id, added.id, owner);
+  assert.deepEqual(await readdir(join(root, 'listings')), []);
+});
+
+test('a photo with no copies yet is served whole when a width is asked for', async () => {
+  const { photos, listing, owner } = await setup();
+  // The phone-photo fixture is too small for an image library to decode, as
+  // photos stored before copies existed have none: both fall back.
+  const added = await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');
+
+  const served = await photos.file(added.id, null, 1600);
+  assert.equal(served.contentType, 'image/jpeg');
+  assert.equal(served.isSized, false);
 });

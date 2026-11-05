@@ -16,6 +16,7 @@ import {
 } from '../listing-facts';
 import { PropertyIcon } from './PropertyIcon';
 import { SellerVerificationBadge } from './SellerVerificationBadge';
+import { photoAt } from '../../../shared/lib/photo-size';
 
 type IconName = Parameters<typeof PropertyIcon>[0]['name'];
 
@@ -81,7 +82,7 @@ export function PropertyListCard({ listing }: { listing: PublicListing }) {
       <div className="property-row-photo">
         <Link to={href} tabIndex={-1} aria-hidden="true">
           {listing.coverImageUrl ? (
-            <img src={listing.coverImageUrl} alt="" loading="lazy" />
+            <img src={photoAt(listing.coverImageUrl, 480)} alt="" loading="lazy" />
           ) : (
             <span className="property-card-placeholder">
               <PropertyIcon name={isSale ? 'home' : 'key'} />

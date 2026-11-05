@@ -3,7 +3,8 @@ import type { Readable } from 'node:stream';
 
 import type { ListingPhoto } from '@buybuild/contracts/types';
 
-import { ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
+import { AppError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
+import { makePhotoSizes, type PhotoWidth } from '../../../platform/storage/photo-sizes.js';
 import type { StorageService } from '../../../platform/storage/storage.service.js';
 import { stripImageMetadata } from '../../../platform/storage/strip-metadata.js';
 import type { EstateRepository } from '../listings/listings.repository.js';
@@ -18,7 +19,10 @@ type Repository = Pick<
   | 'setCoverPhoto'
 >;
 
-type Storage = Pick<StorageService, 'read' | 'remove' | 'save'>;
+type Storage = Pick<
+  StorageService,
+  'read' | 'readSized' | 'remove' | 'removeSized' | 'save' | 'saveSized'
+>;
 
 /** Enough for every room and the outside; beyond it, nobody scrolls. */
 export const MAX_PHOTOS = 20;
@@ -69,10 +73,12 @@ export class ListingPhotosService {
 
     const type = contentType.split(';')[0]?.trim().toLowerCase() ?? '';
     // Before storage: the stripped bytes are the only ones ever written.
-    const stored = await this.storage.save('listings', stripImageMetadata(bytes, type), type);
+    const clean = stripImageMetadata(bytes, type);
+    const stored = await this.storage.save('listings', clean, type);
     const id = randomUUID();
 
     try {
+      await this.saveSizes(stored.key, clean);
       const result = await this.repository.addPhoto(
         {
           id,
@@ -97,6 +103,7 @@ export class ListingPhotosService {
       // A row that never got written — full listing or failed insert — must
       // not leave its file behind.
       await this.storage.remove(stored.key);
+      await this.storage.removeSized(stored.key);
       throw error;
     }
   }
@@ -116,7 +123,10 @@ export class ListingPhotosService {
     const removed = await this.repository.removePhoto(listingId, photoId);
     if (!removed) throw new NotFoundError('PHOTO_NOT_FOUND', 'No such photo on this listing.');
 
-    if (removed.storageKey !== null) await this.storage.remove(removed.storageKey);
+    if (removed.storageKey !== null) {
+      await this.storage.remove(removed.storageKey);
+      await this.storage.removeSized(removed.storageKey);
+    }
   }
 
   /**
@@ -125,11 +135,15 @@ export class ListingPhotosService {
    * Public while the listing is published; otherwise only its poster or an
    * admin. Every refusal is the same 404, so a hidden listing's photos do not
    * confirm it exists.
+   *
+   * With a width, the smaller WebP copy; the original when there is none yet.
+   * `isSized` says which came back, because only a copy is final for its URL.
    */
   async file(
     photoId: string,
     viewer: Viewer | null,
-  ): Promise<{ contentType: string; sizeBytes: number; stream: Readable }> {
+    width?: PhotoWidth,
+  ): Promise<{ contentType: string; sizeBytes: number; stream: Readable; isSized: boolean }> {
     const photo = await this.repository.findPhotoFile(photoId);
 
     const visible =
@@ -144,7 +158,29 @@ export class ListingPhotosService {
     if (!visible || photo.storageKey === null) {
       throw new NotFoundError('PHOTO_NOT_FOUND', 'No such photo.');
     }
-    return this.storage.read(photo.storageKey);
+    if (width !== undefined) {
+      const sized = await this.storage.readSized(photo.storageKey, width);
+      if (sized !== null) return { ...sized, isSized: true };
+    }
+    return { ...(await this.storage.read(photo.storageKey)), isSized: false };
+  }
+
+  /**
+   * The smaller copies a page shows instead of the original.
+   *
+   * A photo the image library cannot decode is still kept, as it always was:
+   * the stripper has already checked its structure, and without copies it is
+   * simply served whole.
+   */
+  private async saveSizes(key: string, clean: Buffer): Promise<void> {
+    let sizes: Awaited<ReturnType<typeof makePhotoSizes>>;
+    try {
+      sizes = await makePhotoSizes(clean);
+    } catch (error) {
+      if (error instanceof AppError && error.code === 'PHOTO_UNREADABLE') return;
+      throw error;
+    }
+    await Promise.all(sizes.map((size) => this.storage.saveSized(key, size.width, size.bytes)));
   }
 
   /** Someone else's listing is "not found", never "forbidden". */

@@ -4,6 +4,7 @@ import type { FeaturedProperty } from '../types';
 import { formatPropertyPrice, formatArea } from '@buybuild/utils/formatters';
 import { MarketplaceImage } from './MarketplaceImage';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { photoAt } from '../../../shared/lib/photo-size';
 
 function readSaved(): string[] {
   try {
@@ -34,7 +35,7 @@ export function PropertyDiscoveryCard({ item }: { item: FeaturedProperty }) {
     <article className="discovery-card">
       <div className="discovery-card-photo">
         <Link to={item.href} aria-label={`View ${item.title}`}>
-          <MarketplaceImage src={item.imageUrl} alt={item.title} />
+          <MarketplaceImage src={photoAt(item.imageUrl, 480)} alt={item.title} />
         </Link>
         <span className="discovery-photo-badge">{item.badge}</span>
         {/* Saving a stand-in listing would save nothing anyone can come back to. */}
