@@ -116,7 +116,12 @@ if (useDevAuthBypass && process.env.NODE_ENV === 'production') {
  * delivered something.
  */
 const storageRoot = process.env.STORAGE_ROOT?.trim();
-const r2 = r2Settings(process.env);
+// R2 needs its four settings and the switch: the settings can be in place
+// (for the copy script) before the API moves its files over.
+const r2 = process.env.FILE_STORAGE?.trim() === 'r2' ? r2Settings(process.env) : null;
+if (process.env.FILE_STORAGE?.trim() === 'r2' && !r2) {
+  throw new Error('FILE_STORAGE=r2 needs R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET');
+}
 
 if (!r2 && !storageRoot && process.env.NODE_ENV === 'production') {
   throw new Error('STORAGE_ROOT or the R2 settings are required in production — files need somewhere to live');

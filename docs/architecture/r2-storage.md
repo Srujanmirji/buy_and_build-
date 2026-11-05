@@ -1,6 +1,6 @@
 # Moving file storage to Cloudflare R2 (plan for sign-off)
 
-Status: **steps 1–2 done 2026-11-05**: bucket created, R2 storage built and tested against it. Next: the copy script and the cut-over. Chosen over Google Cloud Storage on 2026-11-04:
+Status: **steps 1–3 done 2026-11-05**: bucket created; R2 storage and the copy script built and tested against it. Next: the cut-over. Chosen over Google Cloud Storage on 2026-11-04:
 serving files is free on R2, and the site serves far more photo and video bytes than it stores.
 
 ## Today
@@ -48,6 +48,7 @@ separate step, for public files only.
 | `R2_ACCOUNT_ID` | from the Cloudflare dashboard |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | an R2 API token limited to this one bucket, Object Read & Write |
 | `R2_BUCKET` | `buybuild-files` |
+| `FILE_STORAGE` | `r2` to switch the API onto the bucket; absent keeps the volume |
 
 Set on the Railway API service, and in `apps/api/.env` locally. Local development points at the
 **same bucket**, because localhost already uses the production database: a photo uploaded
@@ -62,9 +63,16 @@ locally creates a production row, and its file must be where production looks.
    they are set.
 3. **Me:** a copy script that walks the volume and uploads every file under the same key,
    skipping any already in the bucket at the same size, so it can run more than once.
-4. **Cut-over, together:** run the copy on Railway, deploy with the variables set, then run the
-   copy again to catch anything uploaded in between. Check a listing photo, a video (with
-   seeking), a voice-over and a KYC document in the admin screens.
+4. **Cut-over, together.** The four `R2_*` settings alone change nothing; `FILE_STORAGE=r2` is
+   the switch, so the code can be deployed before the files move.
+   1. Deploy this branch with the four settings in Railway and **no** `FILE_STORAGE`.
+   2. On the API service: `railway ssh`, then
+      `node dist/src/platform/storage/copy-to-r2.js --dry-run` (counts only), then without
+      `--dry-run`. Expect `Failed: 0`.
+   3. Set `FILE_STORAGE=r2` in Railway (it redeploys), then run the copy again to catch files
+      uploaded in between.
+   4. Check a listing photo, a video (with seeking), a voice-over and a KYC document in the
+      admin screens. To go back: remove `FILE_STORAGE`; the volume still has everything.
 5. **Keep the volume two weeks**, then remove it. After that the API can run a second replica.
 
 ## Cost

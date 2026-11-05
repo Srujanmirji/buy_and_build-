@@ -3,6 +3,7 @@ import {
   DeleteObjectCommand,
   DeleteObjectsCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
@@ -106,6 +107,19 @@ export class R2Blobs implements Blobs {
       // For a range, R2 reports the piece's length and the whole file's in ContentRange ("bytes 0-9/100").
       const total = out.ContentRange?.match(/\/(\d+)$/)?.[1];
       return { stream: out.Body, sizeBytes: total ? Number(total) : (out.ContentLength ?? 0) };
+    } catch (error) {
+      if (isMissing(error)) return null;
+      throw error;
+    }
+  }
+
+  /** The stored size, or null if the object is not there. For the copy script, to skip what is already up. */
+  async sizeIfPresent(key: string): Promise<number | null> {
+    try {
+      const out = (await this.client.send(new HeadObjectCommand({ Bucket: this.bucket, Key: key }))) as {
+        ContentLength?: number;
+      };
+      return out.ContentLength ?? 0;
     } catch (error) {
       if (isMissing(error)) return null;
       throw error;

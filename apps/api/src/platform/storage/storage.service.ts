@@ -169,6 +169,16 @@ export class StorageService {
   }
 }
 
+/** A key this module could have made: `folder/uuid.ext`. */
+export function isFileKey(key: string): boolean {
+  return KEY_PATTERN.test(key);
+}
+
+/** The type a key's file is served as, from its extension. */
+export function contentTypeOf(key: string): string | undefined {
+  return TYPE_FOR.get(key.slice(key.lastIndexOf('.') + 1));
+}
+
 /**
  * The one check every key passes before any backend sees it. Keys are made
  * here, never supplied, so a key of any other shape came from somewhere it
