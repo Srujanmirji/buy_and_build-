@@ -2,6 +2,7 @@ import type { SubmitListingRequest } from '@buybuild/contracts/types';
 import { FURNISHING_ITEMS, FURNISHING_ITEM_MAX } from '../../shared/lib/furnishing-items';
 import { parseRupeesToPaise } from '@buybuild/utils/formatters';
 import type { ListingFields } from '../../shared/lib/listing-request';
+import { AMENITIES, amenitiesFor, amenityQuestions } from './amenities';
 
 /**
  * The owner's post-property form: what it holds, what each step needs, and
@@ -127,26 +128,6 @@ export const FACING_OPTIONS: ReadonlyArray<{ value: Facing; label: string }> = [
   { value: 'west', label: 'West' },
 ];
 
-/** Stored as these keys and shown in words; the listing page humanises them. */
-export const AMENITY_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
-  { value: 'lift', label: 'Lift' },
-  { value: 'power_backup', label: 'Power backup' },
-  { value: 'security', label: '24×7 security' },
-  { value: 'cctv', label: 'CCTV' },
-  { value: 'gym', label: 'Gym' },
-  { value: 'swimming_pool', label: 'Swimming pool' },
-  { value: 'park', label: 'Park' },
-  { value: 'children_play_area', label: 'Play area' },
-  { value: 'club_house', label: 'Club house' },
-  { value: 'intercom', label: 'Intercom' },
-  { value: 'gas_pipeline', label: 'Piped gas' },
-  { value: 'rain_water_harvesting', label: 'Rainwater harvesting' },
-  { value: 'visitor_parking', label: 'Visitor parking' },
-  { value: 'internet', label: 'Internet' },
-  { value: 'wifi', label: 'Wi-Fi' },
-  { value: 'laundry', label: 'Laundry' },
-  { value: 'housekeeping', label: 'Housekeeping' },
-];
 
 
 export interface OwnerListingDraft {
@@ -379,6 +360,7 @@ export function suggestedTitle(draft: OwnerListingDraft): string {
 /** The draft as the shared request mapping takes it. Call only once every step is valid. */
 export function toFields(draft: OwnerListingDraft): ListingFields {
   const isRent = draft.purpose === 'rent';
+  const ask = amenityQuestions(draft.propertyType, draft.purpose);
   const price = parseRupeesToPaise(draft.price) ?? undefined;
   const money = (text: string) => (text.trim() === '' ? undefined : (parseRupeesToPaise(text) ?? undefined));
 
@@ -423,24 +405,26 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
     carpetAreaSqft: isPlot(draft) ? undefined : inSqft(draft.carpetArea, draft.areaUnit),
     propertyFloor: isPlot(draft) ? undefined : floorNumber(draft.floor),
     totalFloors: isPlot(draft) ? undefined : wholeNumber(draft.totalFloors),
-    facing: draft.facing || undefined,
-    propertyAgeYears: isPlot(draft) ? undefined : countOf(draft.ageYears),
+    // Step 5 asks only what fits this kind of property; an answer given
+    // before the owner changed the kind is not sent.
+    facing: ask.facing ? draft.facing || undefined : undefined,
+    propertyAgeYears: ask.age ? countOf(draft.ageYears) : undefined,
     balconies: isHome(draft) ? countOf(draft.balconies) : undefined,
-    amenities: draft.amenities,
+    amenities: amenitiesFor(draft.propertyType, draft.amenities),
     // Only a furnished home has items; switching back to unfurnished drops them.
     furnishingItems:
       !isPlot(draft) && (draft.furnishing === 'semi_furnished' || draft.furnishing === 'fully_furnished')
         ? draft.furnishingItems
         : undefined,
-    preferredTenants: isRent && draft.tenants.length ? draft.tenants : undefined,
-    nonVegAllowed: isRent ? yesNo(draft.nonVeg) : undefined,
-    petsAllowed: isRent ? yesNo(draft.pets) : undefined,
+    preferredTenants: ask.homeRules && draft.tenants.length ? draft.tenants : undefined,
+    nonVegAllowed: ask.nonVeg ? yesNo(draft.nonVeg) : undefined,
+    petsAllowed: ask.homeRules ? yesNo(draft.pets) : undefined,
     isMaintenanceIncluded:
-      isRent && draft.maintenanceIncluded !== 'none' ? yesNo(draft.maintenanceIncluded) : undefined,
-    waterSupply: isPlot(draft) ? undefined : draft.waterSupply || undefined,
-    hasGatedSecurity: isPlot(draft) ? undefined : yesNo(draft.gatedSecurity),
-    lockInMonths: isRent ? countOf(draft.lockInMonths) : undefined,
-    noticeMonths: isRent ? countOf(draft.noticeMonths) : undefined,
+      ask.maintenance && draft.maintenanceIncluded !== 'none' ? yesNo(draft.maintenanceIncluded) : undefined,
+    waterSupply: ask.water ? draft.waterSupply || undefined : undefined,
+    hasGatedSecurity: ask.gated ? yesNo(draft.gatedSecurity) : undefined,
+    lockInMonths: ask.lockIn ? countOf(draft.lockInMonths) : undefined,
+    noticeMonths: ask.notice ? countOf(draft.noticeMonths) : undefined,
     ...(isPg(draft) ? pgFields(draft) : {}),
   };
 }
@@ -517,7 +501,7 @@ export function loadDraft(): OwnerListingDraft {
     if (!category?.types.some((option) => option.value === restored.propertyType)) restored.propertyType = '';
     // Lists from an older or edited draft keep only values this form offers.
     restored.amenities = Array.isArray(saved.amenities)
-      ? saved.amenities.filter((value): value is string => AMENITY_OPTIONS.some((option) => option.value === value))
+      ? saved.amenities.filter((value): value is string => typeof value === 'string' && value in AMENITIES)
       : [];
     restored.furnishingItems = Object.fromEntries(
       Object.entries(saved.furnishingItems && typeof saved.furnishingItems === 'object' ? saved.furnishingItems : {}).filter(
@@ -593,7 +577,7 @@ export function propertyScore(draft: OwnerListingDraft): number {
     [draft.description.trim().length >= 40, 10],
     [draft.furnishing !== '', 5],
     [Object.keys(draft.furnishingItems).length > 0, 5],
-    [draft.amenities.length > 0, 10],
+    [amenitiesFor(draft.propertyType, draft.amenities).length > 0, 10],
     [draft.facing !== '', 5],
     [draft.parking !== '', 5],
     [draft.floor !== '', 5],
