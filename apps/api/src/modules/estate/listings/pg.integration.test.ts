@@ -7,6 +7,8 @@ import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 
+import { zListingSearchResult, zPublicListing } from '@buybuild/contracts/schemas';
+
 import { EstateRepository } from './listings.repository.js';
 import { EstateService } from './listings.service.js';
 
@@ -73,4 +75,18 @@ test('the database refuses a PG with no rooms, even past the service', async () 
     () => pg.query(`update estate.listings set property_type = 'pg', pg_for = 'men' where id = $1`, [flat.id]),
     /listings_pg_shape_check/,
   );
+});
+
+test('what the website receives matches the contract, for a flat and a PG alike', async () => {
+  // A null where the contract allows only a value broke every listings page once.
+  const { estate, postPg, postFlat } = await setup();
+  const pg = await postPg('Contract PG', { pgFor: 'anyone', pgRoomOptions: [{ sharing: 2, rentPaise: 6_000_00 }] });
+  const flat = await postFlat('Contract flat');
+
+  const results = await estate.search({ city: 'Hubballi' });
+  assert.deepEqual(zListingSearchResult.safeParse(results).error?.issues ?? [], []);
+  for (const listing of [pg, flat]) {
+    const page = await estate.findPublic(listing.listingCode);
+    assert.deepEqual(zPublicListing.safeParse(page).error?.issues ?? [], [], listing.title);
+  }
 });

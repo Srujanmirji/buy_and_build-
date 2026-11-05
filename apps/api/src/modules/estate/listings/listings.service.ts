@@ -137,7 +137,8 @@ export function toPublicListing(row: PublicRow): PublicListing {
     lockInMonths: row.lockInMonths,
     noticeMonths: row.noticeMonths,
     possessionStatus: row.possessionStatus as PublicListing['possessionStatus'],
-    pgFor: row.pgFor as PublicListing['pgFor'],
+    // Absent, not null: the generated contract does not let an enum be null (as with locatedIn).
+    pgFor: (row.pgFor ?? undefined) as PublicListing['pgFor'],
     pgSuitableFor: row.pgSuitableFor as NonNullable<PublicListing['pgSuitableFor']>,
     meals: row.meals as NonNullable<PublicListing['meals']>,
     // A time column reads back as HH:MM:SS; the contract speaks HH:MM.
