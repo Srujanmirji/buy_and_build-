@@ -46,6 +46,18 @@
         "3001"
       ],
       "port": 3001
+    },
+    {
+      "name": "web-live-api",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "API_ORIGIN=https://api-production-6c29.up.railway.app",
+        "pnpm",
+        "--filter",
+        "@buybuild/frontend",
+        "dev"
+      ],
+      "port": 3000
     }
   ]
 }
