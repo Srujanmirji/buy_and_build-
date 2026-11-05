@@ -40,6 +40,28 @@ export class GeoRepository {
   }
 
   /**
+   * The named areas of one district, nearest first when a point is given.
+   *
+   * Each pincode carries the India Post areas it covers; an area named by
+   * several pincodes takes its nearest one. Distance is the same squared,
+   * longitude-scaled measure findNearest uses — enough to rank neighbours.
+   */
+  async listAreas(district: string, near?: { latitude: number; longitude: number }) {
+    const distance = near
+      ? sql`min(power(${pincodes.latitude} - ${near.latitude}, 2) + power((${pincodes.longitude} - ${near.longitude}) * cos(radians(${near.latitude})), 2))`
+      : sql`null::double precision`;
+    const result = await this.database.execute<{ area: string }>(sql`
+      select area
+      from ${pincodes} cross join lateral unnest(${pincodes.localities}) as area
+      where ${pincodes.district} ilike ${district}
+      group by area
+      order by ${distance} asc nulls last, area asc
+      limit 200
+    `);
+    return result.rows.map((row) => row.area);
+  }
+
+  /**
    * Type-ahead over district names.
    *
    * Grouped by district rather than returning every pincode in it: Bengaluru

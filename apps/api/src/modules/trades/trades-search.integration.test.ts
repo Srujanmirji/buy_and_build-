@@ -87,3 +87,37 @@ test('service rates filter against the lowest active offering before pagination'
   assert.equal(page.total, 1);
   assert.equal(page.items[0]?.businessName, 'Plumber 1');
 });
+
+test('an area narrows the directory to providers in or listed for it', async () => {
+  const pg = new PGlite();
+  await migrate(drizzle(pg), { migrationsFolder });
+  await pg.query(
+    `insert into geo.pincodes (pincode, district, state, localities)
+     values ('580001', 'DHARWAD', 'KARNATAKA', array['Dharwad Saptapur'])`,
+  );
+  const add = async (code: string, locality: string, pincode: string | null) => {
+    const { rows } = await pg.query<{ id: string }>(
+      `insert into identity.users (phone) values ($1) returning id`,
+      [`+9198111${code.slice(-5)}`],
+    );
+    await pg.query(
+      `insert into trades.providers
+         (listing_code, posted_by_user_id, status, business_name, category, locality, city,
+          pincode, published_at)
+       values ($1, $2, 'published', $1, 'plumbers', $3, 'Dharwad', $4, now())`,
+      [code, rows[0]!.id, locality, pincode],
+    );
+  };
+  await add('SRV-2026-000101', 'Saptapur', null); // typed the area themselves
+  await add('SRV-2026-000102', 'Near bus stand', '580001'); // pincode covers the area
+  await add('SRV-2026-000103', 'Vidyagiri', null); // somewhere else
+  const trades = new TradesService(new TradesRepository(drizzle(pg) as never));
+
+  const inSaptapur = await trades.search({ area: 'Dharwad Saptapur' });
+  assert.deepEqual(inSaptapur.items.map((item) => item.listingCode).sort(), [
+    'SRV-2026-000101',
+    'SRV-2026-000102',
+  ]);
+  assert.equal(inSaptapur.total, 2);
+  assert.equal((await trades.search({ area: 'Dharwad Vidyagiri' })).total, 1);
+});

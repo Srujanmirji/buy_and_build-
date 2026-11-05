@@ -1,19 +1,25 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
 import type { ProfessionalDetail, PublicProvider } from '@buybuild/contracts/types';
-import { formatINR } from '@buybuild/utils/formatters';
+import { formatINR, formatPhone } from '@buybuild/utils/formatters';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
+import { LOCKED_CONTACT, findExampleProvider, type ProviderContact } from '../provider-contact';
+import { ExampleEnquiryForm, ExampleRevealCard } from './ExampleContact';
+import { ProviderProfileCard } from './ProviderProfileCard';
 import '../services-reference.css';
 
 export function ServicesDialog({
   title,
   onClose,
   children,
+  wide = false,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** Room for tabbed content, such as a whole profile. */
+  wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -26,7 +32,7 @@ export function ServicesDialog({
   }, []);
   return (
     <dialog
-      className="services-reference service-dialog"
+      className={`services-reference service-dialog${wide ? ' service-dialog-wide' : ''}`}
       ref={ref}
       aria-label={title}
       onCancel={(event) => {
@@ -170,14 +176,20 @@ export function ReferenceProfessionalCard({
   profile,
   fee,
   expert,
+  contact = LOCKED_CONTACT,
 }: {
   provider: PublicProvider;
   profile?: ProfessionalDetail['profile'];
   fee?: number | null;
   expert: boolean;
+  contact?: ProviderContact;
 }) {
   const [expanded, setExpanded] = useState(false),
-    [connect, setConnect] = useState(false);
+    [connect, setConnect] = useState(false),
+    [enquire, setEnquire] = useState(false),
+    [profileOpen, setProfileOpen] = useState(false),
+    [profileReveal, setProfileReveal] = useState(false);
+  const isExample = findExampleProvider(p.listingCode) !== undefined;
   const href = expert ? `/services/experts/${p.listingCode}` : `/services/${p.listingCode}`;
   const category = p.category.replace(/_/g, ' ');
   return (
@@ -237,6 +249,9 @@ export function ReferenceProfessionalCard({
             </span>
           ) : null}
           {p.isVerified ? <span className="service-verified-label">✓ Verified</span> : null}
+          {!expert && contact.state === 'public' ? (
+            <span className="service-subscribed-label">★ Subscribed</span>
+          ) : null}
         </div>
         {expert && profile ? (
           <>
@@ -285,20 +300,56 @@ export function ReferenceProfessionalCard({
                 No appointments
               </button>
             )
+          ) : contact.state === 'public' ? (
+            <a className="service-button service-button-primary" href={`tel:${contact.phone}`}>
+              Call {formatPhone(contact.phone)}
+            </a>
           ) : (
             <button
               className="service-button service-button-primary"
               onClick={() => setConnect(true)}
             >
               <MarketplaceIcon name="message" className="h-4 w-4" />
-              Connect now
+              Reveal number
             </button>
           )}
-          {!expert ? <small>Contact reveal uses your BuyNBuild allowance.</small> : null}
+          {!expert ? (
+            <small>
+              {contact.state === 'public'
+                ? 'Number shared by this subscribed provider.'
+                : 'Contact reveal uses your BuyNBuild allowance.'}
+            </small>
+          ) : null}
         </div>
-        <Link className="service-button service-button-outline" to={href}>
-          View profile
-        </Link>
+        {expert ? null : isExample ? (
+          <button
+            type="button"
+            className="service-button service-button-outline"
+            onClick={() => setEnquire(true)}
+          >
+            Send enquiry
+          </button>
+        ) : (
+          <Link
+            className="service-button service-button-outline"
+            to={`/services/request?provider=${encodeURIComponent(p.listingCode)}&category=${encodeURIComponent(p.category)}`}
+          >
+            Send enquiry
+          </Link>
+        )}
+        {expert ? (
+          <Link className="service-button service-button-outline" to={href}>
+            View profile
+          </Link>
+        ) : (
+          <button
+            type="button"
+            className="service-button service-button-outline"
+            onClick={() => setProfileOpen(true)}
+          >
+            View profile
+          </button>
+        )}
         {!expert ? (
           <Link className="service-button service-button-support" to="/support">
             Need support
@@ -307,14 +358,65 @@ export function ReferenceProfessionalCard({
       </div>
       {connect ? (
         <ServicesDialog title={`Connect with ${p.businessName}`} onClose={() => setConnect(false)}>
-          <RevealContactCard
-            subjectType="provider"
-            subjectCode={p.listingCode}
-            redirectTo={`${href}#contact`}
-            heading="Provider contact"
-            signInPrompt="Sign in to connect with this professional"
-            sharesWith="business"
+          {isExample ? (
+            <ExampleRevealCard listingCode={p.listingCode} businessName={p.businessName} />
+          ) : (
+            <RevealContactCard
+              subjectType="provider"
+              subjectCode={p.listingCode}
+              redirectTo={`${href}#contact`}
+              heading="Provider contact"
+              signInPrompt="Sign in to connect with this professional"
+              sharesWith="business"
+            />
+          )}
+        </ServicesDialog>
+      ) : null}
+      {profileOpen ? (
+        <ServicesDialog
+          title={p.businessName}
+          wide
+          onClose={() => {
+            setProfileOpen(false);
+            setProfileReveal(false);
+          }}
+        >
+          <ProviderProfileCard
+            provider={p}
+            contact={contact}
+            enquiryHref={
+              isExample
+                ? undefined
+                : `/services/request?provider=${encodeURIComponent(p.listingCode)}&category=${encodeURIComponent(p.category)}`
+            }
+            onReveal={() => setProfileReveal(true)}
+            onEnquire={() => {
+              setProfileOpen(false);
+              setEnquire(true);
+            }}
           />
+          {profileReveal ? (
+            isExample ? (
+              <ExampleRevealCard listingCode={p.listingCode} businessName={p.businessName} />
+            ) : (
+              <RevealContactCard
+                subjectType="provider"
+                subjectCode={p.listingCode}
+                redirectTo={`${href}#contact`}
+                heading="Provider contact"
+                signInPrompt="Sign in to connect with this professional"
+                sharesWith="business"
+              />
+            )
+          ) : null}
+        </ServicesDialog>
+      ) : null}
+      {enquire ? (
+        <ServicesDialog
+          title={`Send enquiry to ${p.businessName}`}
+          onClose={() => setEnquire(false)}
+        >
+          <ExampleEnquiryForm businessName={p.businessName} onClose={() => setEnquire(false)} />
         </ServicesDialog>
       ) : null}
     </article>

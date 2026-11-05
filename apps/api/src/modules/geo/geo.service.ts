@@ -1,9 +1,9 @@
-import type { PincodePlace, Place, PlaceSuggestion } from '@buybuild/contracts/types';
+import type { DistrictAreas, PincodePlace, Place, PlaceSuggestion } from '@buybuild/contracts/types';
 
 import { BadRequestError, NotFoundError } from '../../platform/http/app-error.js';
 import type { GeoRepository } from './geo.repository.js';
 
-type Repository = Pick<GeoRepository, 'findByPincode' | 'findNearest' | 'searchDistricts'>;
+type Repository = Pick<GeoRepository, 'findByPincode' | 'findNearest' | 'listAreas' | 'searchDistricts'>;
 
 // Any place row; the pincode lookup's extra localities are mapped separately.
 type PlaceRow = Omit<NonNullable<Awaited<ReturnType<GeoRepository['findByPincode']>>>, 'localities'>;
@@ -40,6 +40,34 @@ export class GeoService {
     const row = await this.repository.findByPincode(pincode);
     if (!row) throw new NotFoundError('PINCODE_NOT_FOUND', 'We do not recognise that pincode');
     return { ...toPlace(row), localities: row.localities };
+  }
+
+  /**
+   * The areas of a district, for narrowing a search to the neighbourhood.
+   *
+   * Names stay as India Post writes them — "Hubballi Vidyanagar", "Dharwad
+   * Saptapur" — because one district can hold two towns, and the town is what
+   * tells the two Vidyanagars apart. A coordinate, when sent, puts the nearest
+   * areas first.
+   */
+  async areas(district: string, latitude?: number, longitude?: number): Promise<DistrictAreas> {
+    const name = district.trim();
+    if (name.length < 2 || name.length > 80) {
+      throw new BadRequestError('INVALID_DISTRICT', 'Send the district name, e.g. Dharwad');
+    }
+    const hasPoint =
+      latitude !== undefined &&
+      longitude !== undefined &&
+      Number.isFinite(latitude) &&
+      Number.isFinite(longitude) &&
+      Math.abs(latitude) <= 90 &&
+      Math.abs(longitude) <= 180;
+
+    const areas = await this.repository.listAreas(
+      name,
+      hasPoint ? { latitude, longitude } : undefined,
+    );
+    return { district: toTitleCase(name), areas };
   }
 
   async suggest(query: string): Promise<PlaceSuggestion[]> {

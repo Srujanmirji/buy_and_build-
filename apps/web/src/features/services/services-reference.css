@@ -447,6 +447,10 @@
 .service-verified-label {
   color: var(--svc-green);
 }
+.service-subscribed-label {
+  color: var(--svc-action-hover);
+  font-weight: 600;
+}
 .service-card-actions {
   display: flex;
   align-items: start;
@@ -647,7 +651,8 @@
   gap: 6px;
   font-size: 13px;
 }
-.service-enquiry-form input {
+.service-enquiry-form input,
+.service-enquiry-form textarea {
   width: 100%;
   border: 1px solid var(--svc-border);
   border-radius: 9px;
@@ -1282,4 +1287,98 @@
 .service-directory-switch a:focus-visible {
   outline: 2px solid var(--color-accent, #ff6e42);
   outline-offset: 2px;
+}
+.service-result-note {
+  margin: 12px 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--svc-tint);
+  color: var(--svc-muted);
+  font-size: 13px;
+}
+.service-area-hint {
+  clear: both;
+  margin: -6px 0 10px;
+  font-size: 12px;
+  color: var(--svc-muted);
+}
+.service-area-search input {
+  width: 100%;
+  margin-bottom: 10px;
+  border: 1px solid var(--svc-border);
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.service-area-list {
+  display: grid;
+  gap: 8px;
+}
+.service-area-list-open {
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.service-area-message {
+  clear: both;
+  font-size: 13px;
+  color: var(--svc-muted);
+}
+.service-area-skeleton {
+  clear: both;
+  display: grid;
+  gap: 10px;
+}
+.service-area-skeleton > span:not(.sr-only) {
+  display: block;
+  height: 14px;
+  border-radius: 6px;
+  background: var(--svc-neutral-tint);
+}
+.service-profile-card {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+.service-profile-card-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.service-profile-card-trade {
+  text-transform: capitalize;
+  color: var(--svc-muted);
+}
+.service-profile-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 13px;
+}
+.service-profile-card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--svc-muted);
+}
+.service-profile-card-about {
+  line-height: 1.6;
+}
+.service-profile-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.service-profile-card-full {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--svc-accent);
+}
+.service-dialog-wide {
+  width: min(760px, calc(100% - 32px));
+  overflow-y: auto;
 }

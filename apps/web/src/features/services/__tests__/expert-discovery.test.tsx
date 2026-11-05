@@ -17,11 +17,9 @@ describe('expert and service-provider discovery', () => {
       </MemoryRouter>,
     );
     expect(await screen.findByText('No experts match these filters.')).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: 'Structural Engineer' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Become an expert' })).toHaveAttribute(
-      'href',
-      '/services/list-your-business?category=expert_advisory',
-    );
+    // Expert filters are specializations; the onboarding links left the directory.
+    expect(screen.getByRole('checkbox', { name: 'Residential' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Become an expert' })).not.toBeInTheDocument();
   });
   it('shows retryable discovery errors', async () => {
     vi.stubGlobal(

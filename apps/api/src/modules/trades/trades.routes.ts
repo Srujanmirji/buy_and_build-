@@ -54,7 +54,7 @@ export function createTradesRouter(trades: Trades, identity: Identity): Router {
 
   router.get('/search', async (request, response) => {
     const query = request.query as Record<string, string | undefined>;
-    for (const key of ['city', 'category', 'q']) {
+    for (const key of ['area', 'city', 'category', 'q']) {
       const value = query[key];
       if (
         value !== undefined &&
@@ -76,6 +76,7 @@ export function createTradesRouter(trades: Trades, identity: Identity): Router {
 
     response.status(200).json(
       await trades.search({
+        area: query.area?.trim() || undefined,
         city: query.city?.trim() || undefined,
         q: query.q?.trim() || undefined,
         category: query.category?.trim() || undefined,

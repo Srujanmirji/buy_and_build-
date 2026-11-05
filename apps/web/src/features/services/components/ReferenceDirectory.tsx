@@ -2,30 +2,17 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { ExpertSearchResult, ProviderSearchResult } from '@buybuild/contracts/types';
 import { zExpertSearchResult } from '@buybuild/contracts/schemas';
-import { parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { searchProviders } from '../providers-search.api';
 import { serviceCall } from '../services.api';
-import { expertSpecializations, groupedServiceOptions } from '../service-types';
+import { placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
+import { LOCKED_CONTACT, exampleProviders, showExampleProviders } from '../provider-contact';
+import { DirectoryFilters, splitParam } from './DirectoryFilters';
 import {
-  CheckboxFilters,
   ReferenceProfessionalCard,
   ReferenceServicesNav,
   ServicesBanner,
 } from './ReferenceServices';
 import '../services-reference.css';
-
-const cities = [
-  'Hubballi',
-  'Dharwad',
-  'Bengaluru',
-  'Belagavi',
-  'Mysuru',
-  'Mumbai',
-  'Pune',
-  'Surat',
-  'Ahmedabad',
-];
-const split = (value: string | null) => value?.split(',').filter(Boolean) ?? [];
 
 export function ReferenceDirectory({ expert }: { expert: boolean }) {
   const [params, setParams] = useSearchParams();
@@ -35,8 +22,10 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
     [error, setError] = useState(''),
     [attempt, retry] = useState(0),
     [filtersOpen, setFiltersOpen] = useState(false);
-  const key = params.toString(),
-    typeKey = expert ? 'type' : 'category';
+  const key = params.toString();
+  // The header's city, unless a shared link names one.
+  const place = useSelectedPlace();
+  const city = params.get('city') || placeLabel(place);
   const offset = Math.max(0, Math.min(9990, Number(params.get('offset') ?? 0) || 0));
   const size = 10,
     grid = expert && params.get('view') !== 'list';
@@ -46,20 +35,16 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
     setError('');
     const query = new URLSearchParams(key);
     query.delete('view');
+    if (!query.has('city')) query.set('city', city);
     const request = expert
       ? serviceCall(`/experts?${query}`, zExpertSearchResult).then((data) => {
           if (current) setExperts(data);
         })
       : searchProviders({
           city: query.get('city') || undefined,
+          area: query.get('area') || undefined,
           category: query.get('category') || undefined,
           q: query.get('q') || undefined,
-          minPricePaise: query.has('minPricePaise')
-            ? Number(query.get('minPricePaise'))
-            : undefined,
-          maxPricePaise: query.has('maxPricePaise')
-            ? Number(query.get('maxPricePaise'))
-            : undefined,
           sort: query.get('sort') || 'recent',
           limit: size,
           offset: Math.max(0, Math.min(9990, Number(query.get('offset') ?? 0) || 0)),
@@ -76,7 +61,7 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
     return () => {
       current = false;
     };
-  }, [key, expert, attempt]);
+  }, [key, expert, attempt, city]);
   const update = (name: string, value: string) =>
     setParams(
       (current) => {
@@ -88,18 +73,34 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
       },
       { replace: true },
     );
-  const toggle = (name: string, value: string) => {
-    const values = split(params.get(name));
-    update(
-      name,
-      (values.includes(value) ? values.filter((item) => item !== value) : [...values, value]).join(
-        ',',
-      ),
-    );
-  };
-  const total = expert ? experts.total : providers.total;
-  const count = expert ? experts.items.length : providers.items.length;
-  const options = expert ? expertSpecializations.map((value) => ({ value, label: value })) : [];
+  // The local dev server has no providers, and its database may be missing
+  // the services tables, so it shows examples instead of an empty or failed
+  // page. A production build never does.
+  // Filtered by the same city, service types and areas as a real search.
+  const areas = splitParam(params.get('area')).map((area) => area.toLowerCase());
+  const types = splitParam(params.get('category'));
+  const usingExamples =
+    showExampleProviders && !expert && !loading && (error !== '' || providers.total === 0);
+  const examples = usingExamples
+    ? exampleProviders.filter(
+        ({ provider }) =>
+          provider.city.toLowerCase() === city.toLowerCase() &&
+          (!types.length || types.includes(provider.category)) &&
+          (!areas.length || areas.some((area) => area.includes(provider.locality.toLowerCase()))),
+      )
+    : [];
+  // Subscribed providers lead, keeping the chosen sort within each group.
+  // ponytail: this orders one page; once the API knows who subscribed, the
+  // search should rank them first so it holds across pages too.
+  const providerEntries = (
+    usingExamples
+      ? examples
+      : providers.items.map((provider) => ({ provider, contact: LOCKED_CONTACT }))
+  )
+    .slice()
+    .sort((a, b) => Number(b.contact.state === 'public') - Number(a.contact.state === 'public'));
+  const total = expert ? experts.total : usingExamples ? examples.length : providers.total;
+  const count = expert ? experts.items.length : providerEntries.length;
   return (
     <div className="services-reference">
       <ServicesBanner expert={expert} />
@@ -172,138 +173,11 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
           </div>
         ) : null}
         <div className="service-directory-columns">
-          <aside
-            className={`service-directory-filters${filtersOpen ? ' service-filters-open' : ''}`}
-            aria-label="Professional filters"
-          >
-            <div className="service-filter-reset">
-              <strong>Filters</strong>
-              <button type="button" onClick={() => setParams({})}>
-                Reset all
-              </button>
-              <button
-                className="service-filter-close"
-                aria-label="Close filters"
-                onClick={() => setFiltersOpen(false)}
-              >
-                ×
-              </button>
-            </div>
-            {expert ? (
-              <CheckboxFilters
-                heading="Expert type"
-                options={options}
-                selected={split(params.get(typeKey))}
-                onChange={(value) => toggle(typeKey, value)}
-                moreLabel={expert ? 'expert types' : 'service types'}
-              />
-            ) : (
-              <fieldset className="service-filter-panel">
-                <legend>Service type</legend>
-                {groupedServiceOptions.map(({ heading, options: services }) => (
-                  <details
-                    className="service-niche"
-                    key={heading}
-                    open={
-                      services.some(({ value }) => split(params.get('category')).includes(value)) ||
-                      undefined
-                    }
-                  >
-                    <summary>{heading}</summary>
-                    <div className="service-subtype-options">
-                      {services.map(({ label, value }) => {
-                        return (
-                          <label className="service-filter-option" key={value}>
-                            <input
-                              type="checkbox"
-                              checked={split(params.get('category')).includes(value)}
-                              onChange={() => toggle('category', value)}
-                            />
-                            {label}
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </details>
-                ))}
-              </fieldset>
-            )}
-            <CheckboxFilters
-              heading="Location"
-              options={[...new Set([...cities, ...split(params.get('city'))])].map((value) => ({
-                value,
-                label: value,
-              }))}
-              selected={split(params.get('city'))}
-              onChange={(value) => toggle('city', value)}
-              moreLabel="locations"
-            />
-            <form
-              className="service-filter-panel service-price-filter"
-              key={`${params.get('minPricePaise')}-${params.get('maxPricePaise')}`}
-              onSubmit={(event) => {
-                event.preventDefault();
-                const form = new FormData(event.currentTarget),
-                  next = new URLSearchParams(params);
-                const minimum = String(form.get('min') ?? ''),
-                  maximum = String(form.get('max') ?? '');
-                if (minimum && maximum && Number(minimum) > Number(maximum)) {
-                  event.currentTarget
-                    .querySelector<HTMLInputElement>('[name=max]')
-                    ?.setCustomValidity('Maximum must be at least the minimum.');
-                  event.currentTarget.reportValidity();
-                  return;
-                }
-                for (const [name, field] of [
-                  ['minPricePaise', minimum],
-                  ['maxPricePaise', maximum],
-                ]) {
-                  if (field) next.set(name, String(parseRupeesToPaise(field)));
-                  else next.delete(name);
-                }
-                next.delete('offset');
-                setParams(next);
-              }}
-            >
-              <h2>{expert ? 'Consultation fee' : 'Service rate'}</h2>
-              <div>
-                <label>
-                  Minimum fee (₹)
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    name="min"
-                    onChange={(event) =>
-                      event.currentTarget.form
-                        ?.querySelector<HTMLInputElement>('[name=max]')
-                        ?.setCustomValidity('')
-                    }
-                    placeholder="Min"
-                    defaultValue={
-                      params.has('minPricePaise') ? Number(params.get('minPricePaise')) / 100 : ''
-                    }
-                  />
-                </label>
-                <span>–</span>
-                <label>
-                  Maximum fee (₹)
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    name="max"
-                    placeholder="Max"
-                    onChange={(e) => e.currentTarget.setCustomValidity('')}
-                    defaultValue={
-                      params.has('maxPricePaise') ? Number(params.get('maxPricePaise')) / 100 : ''
-                    }
-                  />
-                </label>
-              </div>
-              <button className="service-button service-button-primary">Apply price range</button>
-            </form>
-          </aside>
+          <DirectoryFilters
+            expert={expert}
+            open={filtersOpen}
+            onClose={() => setFiltersOpen(false)}
+          />
           <section
             className="service-directory-results"
             aria-label={expert ? 'Expert results' : 'Service provider results'}
@@ -322,7 +196,13 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
                 onChange={(event) => update('q', event.target.value)}
               />
             </label>
-            {error ? (
+            {usingExamples ? (
+              <p className="service-result-note" role="note">
+                Example providers — local preview only.
+                {error ? ` The live search failed (${error}).` : ''}
+              </p>
+            ) : null}
+            {error && !usingExamples ? (
               <div className="service-result-state" role="alert">
                 <p>{error}</p>
                 <button
@@ -364,11 +244,12 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
                         fee={entry.consultationFeePaise}
                       />
                     ))
-                  : providers.items.map((provider) => (
+                  : providerEntries.map(({ provider, contact }) => (
                       <ReferenceProfessionalCard
                         key={provider.id}
                         provider={provider}
                         expert={false}
+                        contact={contact}
                       />
                     ))}
               </div>

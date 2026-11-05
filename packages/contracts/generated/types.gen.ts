@@ -1026,6 +1026,14 @@ export type PincodePlace = Place & {
     localities: Array<string>;
 };
 
+export type DistrictAreas = {
+    district: string;
+    /**
+     * Area names, nearest first when a point was sent.
+     */
+    areas: Array<string>;
+};
+
 export type PlaceSuggestion = Place & {
     /**
      * Ready to show in a dropdown.
@@ -3331,6 +3339,10 @@ export type SearchProvidersData = {
          */
         city?: string;
         /**
+         * Comma-separated area names inside the city, as /v1/geo/areas lists them; matches the provider's own locality or their pincode's areas.
+         */
+        area?: string;
+        /**
          * Comma-separated category slugs; matches any selected category.
          */
         category?: string;
@@ -5436,6 +5448,35 @@ export type SuggestPlacesResponses = {
 };
 
 export type SuggestPlacesResponse = SuggestPlacesResponses[keyof SuggestPlacesResponses];
+
+export type ListDistrictAreasData = {
+    body?: never;
+    path?: never;
+    query: {
+        district: string;
+        lat?: number;
+        lng?: number;
+    };
+    url: '/v1/geo/areas';
+};
+
+export type ListDistrictAreasErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+};
+
+export type ListDistrictAreasError = ListDistrictAreasErrors[keyof ListDistrictAreasErrors];
+
+export type ListDistrictAreasResponses = {
+    /**
+     * The district and its areas.
+     */
+    200: DistrictAreas;
+};
+
+export type ListDistrictAreasResponse = ListDistrictAreasResponses[keyof ListDistrictAreasResponses];
 
 export type FindNearestPlaceData = {
     body?: never;

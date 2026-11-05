@@ -22,13 +22,11 @@ it('replaces the custom hero and type dropdown with expandable checkbox filters 
   expect(await screen.findByText('No experts match these filters.')).toBeInTheDocument();
   expect(screen.queryByText('Plan with the right expertise.')).not.toBeInTheDocument();
   expect(screen.queryByRole('combobox', { name: 'Expert type' })).not.toBeInTheDocument();
-  expect(
-    screen.queryByRole('checkbox', { name: 'Civil Engineer', exact: true }),
-  ).not.toBeInTheDocument();
-  await user.click(screen.getByRole('checkbox', { name: 'Residential', exact: true }));
-  await user.click(screen.getByRole('checkbox', { name: 'Commercial', exact: true }));
-  expect(screen.getByRole('checkbox', { name: 'Residential', exact: true })).toBeChecked();
-  expect(screen.getByRole('checkbox', { name: 'Commercial', exact: true })).toBeChecked();
+  expect(screen.queryByRole('checkbox', { name: 'Civil Engineer' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('checkbox', { name: 'Residential' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Commercial' }));
+  expect(screen.getByRole('checkbox', { name: 'Residential' })).toBeChecked();
+  expect(screen.getByRole('checkbox', { name: 'Commercial' })).toBeChecked();
   await waitFor(() =>
     expect(
       decodeURIComponent(screen.getByLabelText('Current URL').textContent ?? '').replaceAll(
@@ -39,7 +37,7 @@ it('replaces the custom hero and type dropdown with expandable checkbox filters 
   );
   expect(screen.getByRole('button', { name: 'Grid view' })).toHaveAttribute('aria-pressed', 'true');
   await user.click(screen.getByRole('button', { name: 'More expert types' }));
-  expect(screen.getByRole('checkbox', { name: 'Vastu', exact: true })).toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: 'Vastu' })).toBeInTheDocument();
 });
 it('lets a price range be corrected by lowering its minimum', async () => {
   vi.stubGlobal(

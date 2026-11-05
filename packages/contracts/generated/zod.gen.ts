@@ -1146,6 +1146,13 @@ export const zPincodePlace = zPlace.and(z.object({
     })
 }));
 
+export const zDistrictAreas = z.object({
+    district: z.string(),
+    areas: z.array(z.string()).register(z.globalRegistry, {
+        description: 'Area names, nearest first when a point was sent.'
+    })
+});
+
 export const zPlaceSuggestion = zPlace.and(z.object({
     label: z.string().register(z.globalRegistry, {
         description: 'Ready to show in a dropdown.'
@@ -2535,6 +2542,9 @@ export const zSearchProvidersQuery = z.object({
     city: z.string().max(2000).register(z.globalRegistry, {
         description: 'Comma-separated city or district names; matches any selected location.'
     }).optional(),
+    area: z.string().max(2000).register(z.globalRegistry, {
+        description: 'Comma-separated area names inside the city, as /v1/geo/areas lists them; matches the provider\'s own locality or their pincode\'s areas.'
+    }).optional(),
     category: z.string().min(2).max(2000).register(z.globalRegistry, {
         description: 'Comma-separated category slugs; matches any selected category.'
     }).optional(),
@@ -3265,6 +3275,17 @@ export const zSuggestPlacesQuery = z.object({
 export const zSuggestPlacesResponse = z.array(zPlaceSuggestion).register(z.globalRegistry, {
     description: 'Matching places, at most eight.'
 });
+
+export const zListDistrictAreasQuery = z.object({
+    district: z.string().min(2).max(80),
+    lat: z.number().gte(-90).lte(90).optional(),
+    lng: z.number().gte(-180).lte(180).optional()
+});
+
+/**
+ * The district and its areas.
+ */
+export const zListDistrictAreasResponse = zDistrictAreas;
 
 export const zFindNearestPlaceQuery = z.object({
     lat: z.number(),

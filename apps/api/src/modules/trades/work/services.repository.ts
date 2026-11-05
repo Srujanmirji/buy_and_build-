@@ -510,11 +510,16 @@ export class ServicesRepository {
               ),
           )
         : undefined,
+      // As in the provider directory: the header picks a district, an expert
+      // typed a town, and a town sits inside a district.
       filters.city
         ? or(
-            ...filters.city
-              .split(',')
-              .map((city) => sql`${providers.city} ilike ${'%' + city.trim() + '%'}`),
+            ...filters.city.split(',').map(
+              (city) => sql`(${providers.city} ilike ${'%' + city.trim() + '%'} or exists (
+                select 1 from geo.pincodes gp
+                where gp.pincode = ${providers.pincode} and gp.district ilike ${city.trim()}
+              ))`,
+            ),
           )
         : undefined,
       filters.q

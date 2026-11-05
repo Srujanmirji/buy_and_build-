@@ -74,11 +74,11 @@ describe('Services directory', () => {
 
   test('10. The directory uses a compact switch without the removed onboarding row', async () => {
     await renderDirectory();
-    expect(screen.getByRole('link', { name: 'Service providers', exact: true })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Service providers' })).toHaveAttribute(
       'aria-current',
       'page',
     );
-    expect(screen.getByRole('link', { name: 'Expert advisors', exact: true })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Expert advisors' })).toHaveAttribute(
       'href',
       '/services/experts',
     );
@@ -88,11 +88,11 @@ describe('Services directory', () => {
     expect(screen.queryByRole('button', { name: /Advertise With Us/i })).not.toBeInTheDocument();
   });
 
-  test('11. Service providers can filter by an offered service rate', async () => {
+  test('11. Service providers have no rate filter: the price is agreed with them', async () => {
     await renderDirectory();
-    expect(screen.getByRole('heading', { name: 'Service rate' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Minimum fee (₹)')).toBeInTheDocument();
-    expect(screen.getByLabelText('Maximum fee (₹)')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Service rate' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Minimum fee (₹)')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Maximum fee (₹)')).not.toBeInTheDocument();
   });
 
   test('12. The directory makes no third-party request', async () => {

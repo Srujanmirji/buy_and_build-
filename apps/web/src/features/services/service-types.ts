@@ -168,6 +168,23 @@ export const nicheServices: Record<string, { value: string; label: string }[]> =
   'Solar Services': [{ value: 'solar', label: 'Solar technician' }],
 };
 
+/**
+ * Building work leads the filter: this is a construction marketplace first.
+ * Every other group still follows, in its original order.
+ */
+const constructionFirst = [
+  'Civil Contractors',
+  'Contractors',
+  'Borewell Contractors',
+  'Interior Designers',
+  'Modular Kitchen',
+  'Solar Services',
+];
+const filterRank = (heading: string) => {
+  const rank = constructionFirst.indexOf(heading);
+  return rank === -1 ? constructionFirst.length : rank;
+};
+
 export const groupedServiceOptions = [
   ...serviceGroups.map(([heading, labels]) => ({
     heading,
@@ -182,7 +199,20 @@ export const groupedServiceOptions = [
     heading,
     options: nicheServices[heading] ?? [],
   })),
-];
+]
+  .sort((a, b) => filterRank(a.heading) - filterRank(b.heading))
+  // One checkbox per filter value. "Contractors" in the Contractors group and
+  // "Civil contractor" both mean `contractors`; two boxes for it ticked and
+  // unticked together. The first group keeps it.
+  .map((group, index, groups) => ({
+    ...group,
+    options: group.options.filter(
+      (option) =>
+        !groups
+          .slice(0, index)
+          .some((earlier) => earlier.options.some((item) => item.value === option.value)),
+    ),
+  }));
 
 export const expertSpecializations = [
   'Residential',

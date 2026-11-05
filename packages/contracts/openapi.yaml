@@ -1374,6 +1374,12 @@ paths:
           in: query
           description: Comma-separated city or district names; matches any selected location.
           schema: { type: string, maxLength: 2000 }
+        - name: area
+          in: query
+          description: >-
+            Comma-separated area names inside the city, as /v1/geo/areas lists
+            them; matches the provider's own locality or their pincode's areas.
+          schema: { type: string, maxLength: 2000 }
         - name: category
           in: query
           description: Comma-separated category slugs; matches any selected category.
@@ -3268,6 +3274,39 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/PlaceSuggestion'
+
+  /v1/geo/areas:
+    get:
+      tags:
+        - Geo
+      operationId: listDistrictAreas
+      summary: The named areas of one district, nearest first
+      description: >-
+        Public. Areas come from India Post's office names for the district's
+        pincodes, as written there ("Hubballi Vidyanagar", "Dharwad
+        Saptapur"), so the town tells same-named areas apart. Send lat and lng
+        to order them by distance from that point; without them they are
+        alphabetical. At most 200.
+      parameters:
+        - name: district
+          in: query
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 80 }
+        - name: lat
+          in: query
+          schema: { type: number, minimum: -90, maximum: 90 }
+        - name: lng
+          in: query
+          schema: { type: number, minimum: -180, maximum: 180 }
+      responses:
+        '200':
+          description: The district and its areas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DistrictAreas'
+        '400':
+          $ref: '#/components/responses/BadRequest'
 
   /v1/geo/nearest:
     get:
@@ -6355,6 +6394,19 @@ components:
                 The areas this pincode covers, from India Post's office names,
                 alphabetical. Empty when the reference data has none.
               items: { type: string }
+
+    DistrictAreas:
+      type: object
+      required:
+        - district
+        - areas
+      properties:
+        district:
+          type: string
+        areas:
+          type: array
+          description: Area names, nearest first when a point was sent.
+          items: { type: string }
 
     PlaceSuggestion:
       allOf:

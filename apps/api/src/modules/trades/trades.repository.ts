@@ -5,6 +5,8 @@ import { BadRequestError } from '../../platform/http/app-error.js';
 import { serviceCategories, providers } from './trades.schema.js';
 
 export interface ProviderSearch {
+  /** Comma-separated area names inside the chosen city, e.g. "Dharwad Saptapur". */
+  area?: string;
   category?: string;
   city?: string;
   maxPricePaise?: number;
@@ -81,6 +83,23 @@ export class TradesRepository {
             )`,
               ),
             ),
+          )
+        : undefined,
+      // An area is an India Post name such as "Dharwad Saptapur". It matches
+      // a provider whose pincode lists it, or whose own typed locality
+      // ("Saptapur") is part of it.
+      filters.area
+        ? or(
+            ...filters.area.split(',').map((area) => {
+              const name = area.trim();
+              return or(
+                sql`(${providers.locality} <> '' and ${name} ilike '%' || ${providers.locality} || '%')`,
+                sql`exists (
+              select 1 from geo.pincodes gp
+              where gp.pincode = ${providers.pincode} and ${name} ilike any (gp.localities)
+            )`,
+              );
+            }),
           )
         : undefined,
       filters.minPricePaise === undefined

@@ -254,3 +254,18 @@ test('execution directory separates experts and supports lowest-rated sorting', 
     await x.pg.close();
   }
 });
+test('an expert in a town is found by the district the header picks', async () => {
+  const x = await setup();
+  try {
+    await x.pg.query(
+      "insert into geo.pincodes (pincode, district, state) values ('580031', 'DHARWAD', 'KARNATAKA')",
+    );
+    await x.pg.query("update trades.providers set pincode = '580031' where id = $1", [x.provider]);
+    await x.experts.saveProfile(x.owner, x.provider, profile);
+    // The expert typed "Hubballi"; the header says "Dharwad", the district it sits in.
+    assert.equal((await x.experts.search({ city: 'Dharwad' })).total, 1);
+    assert.equal((await x.experts.search({ city: 'Belagavi' })).total, 0);
+  } finally {
+    await x.pg.close();
+  }
+});

@@ -7,6 +7,7 @@ import type {
 } from '@buybuild/contracts/types';
 
 export interface ProviderFilters {
+  area?: string;
   category?: string;
   city?: string;
   q?: string;
