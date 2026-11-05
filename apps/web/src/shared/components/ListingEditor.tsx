@@ -203,7 +203,6 @@ export function ListingEditor({ listing, onChanged }: ListingEditorProps) {
       {isEditing && <ListingDocuments listingId={listing.id} />}
 
       {isEditing && <ListingVideoManager listingId={listing.id} />}
-      {isEditing && <ListingVideoManager listingId={listing.id} media="voice-over" />}
 
       {isEditing && (
         <form className="space-y-3" onSubmit={(event) => void save(event)}>

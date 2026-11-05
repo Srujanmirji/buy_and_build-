@@ -26,10 +26,10 @@ function renderDone(uploadedPhotos = 4, failedMedia: ('video' | 'voice-over')[] 
 afterEach(() => vi.restoreAllMocks());
 
 describe('after posting', () => {
-  test('says which of the video and voice-over did not go up, with a way to retry', () => {
-    renderDone(4, ['video', 'voice-over']);
+  test('says the video did not go up, with a way to retry', () => {
+    renderDone(4, ['video']);
 
-    expect(screen.getByRole('alert')).toHaveTextContent('The video and the voice-over did not upload.');
+    expect(screen.getByRole('alert')).toHaveTextContent('The video did not upload.');
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 

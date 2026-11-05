@@ -61,7 +61,7 @@ type Submission =
   | { state: 'failed'; message: string }
   | { state: 'done'; listing: Listing; failed: PickedPhoto[]; failedMedia: FailedMedia; isRetrying: boolean };
 
-/** A video or voice-over that did not go up with the listing, kept to try again. */
+/** A video that did not go up with the listing, kept to try again. */
 type FailedMedia = { media: StreamedMedia; file: File }[];
 
 /**
@@ -84,7 +84,6 @@ export function PostPropertyPage() {
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const [video, setVideo] = useState<File | null>(null);
-  const [voiceOver, setVoiceOver] = useState<File | null>(null);
   const [photoProblem, setPhotoProblem] = useState('');
   const [submission, setSubmission] = useState<Submission>({ state: 'editing' });
   const heading = useRef<HTMLHeadingElement>(null);
@@ -178,8 +177,7 @@ export function PostPropertyPage() {
   const uploadMedia = async (listing: Listing, queue: FailedMedia) => {
     const failed: FailedMedia = [];
     for (const item of queue) {
-      const noun = item.media === 'video' ? 'video' : 'voice-over';
-      setSubmission({ state: 'sending', message: `Uploading the ${noun}…` });
+      setSubmission({ state: 'sending', message: 'Uploading the video…' });
       await uploadListingVideo(listing.id, item.file, () => undefined, item.media).catch(() => failed.push(item));
     }
     return failed;
@@ -203,7 +201,6 @@ export function PostPropertyPage() {
     const failed = await upload(listing, photos);
     const media: FailedMedia = [
       ...(video ? [{ media: 'video' as const, file: video }] : []),
-      ...(voiceOver ? [{ media: 'voice-over' as const, file: voiceOver }] : []),
     ];
     const failedMedia = await uploadMedia(listing, media);
     setSubmission({ state: 'done', listing, failed, failedMedia, isRetrying: false });
@@ -311,9 +308,7 @@ export function PostPropertyPage() {
               photoProblem={photoProblem}
               onPhotoProblem={setPhotoProblem}
               video={video}
-              voiceOver={voiceOver}
               onVideo={setVideo}
-              onVoiceOver={setVoiceOver}
             />
           ) : null}
           {step === 'amenities' ? (
