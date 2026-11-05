@@ -721,7 +721,7 @@
   }
 }
 
-/* ── Photos, video and voice-over ─────────────────────────────────────── */
+/* ── Photos and video ─────────────────────────────────────── */
 .property-post-photos-layout,
 .property-post-photos-form {
   display: grid;
@@ -844,29 +844,6 @@ button.property-post-upload:focus-visible {
   width: 100%;
   max-width: 480px;
 }
-.property-post-media-actions {
-  display: grid;
-  gap: 10px;
-}
-@media (min-width: 640px) {
-  .property-post-media-actions:has(> button) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-.property-post-media-actions button.property-post-upload {
-  width: 100%;
-}
-.property-post-media-actions button.property-post-upload[aria-pressed='true'] {
-  border-style: solid;
-  border-color: var(--property-action);
-  background: var(--property-orange-pale);
-  color: var(--property-action);
-}
-.property-post-media-actions [role='status'] {
-  font-size: var(--property-text-xs);
-  color: var(--property-muted);
-}
-
 /* ── PG rooms ──────────────────────────────────────────────────────────── */
 .property-post-rooms {
   display: grid;

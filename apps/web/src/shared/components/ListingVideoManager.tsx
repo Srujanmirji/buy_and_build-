@@ -1,72 +1,42 @@
 import { useEffect, useId, useState } from 'react';
-import type { ListingVideo, ListingVoiceOver } from '@buybuild/contracts/types';
+import type { ListingVideo } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
-import { fetchListingVideo, removeListingVideo, uploadListingVideo, type StreamedMedia } from '../api/listings.api';
-import { LISTING_VIDEO_MAX_BYTES, LISTING_VIDEO_TYPES, VOICE_OVER_TYPES, asVoiceOver } from '../lib/listing-video';
-import { VoiceRecorder } from './VoiceRecorder';
+import { fetchListingVideo, removeListingVideo, uploadListingVideo } from '../api/listings.api';
+import { LISTING_VIDEO_MAX_BYTES, LISTING_VIDEO_TYPES } from '../lib/listing-video';
 
 type Status = { state: 'idle' } | { state: 'uploading'; fraction: number } | { state: 'removing' };
 
-const COPY = {
-  video: {
-    heading: 'Video',
-    hint: 'A short walk-through, MP4 or WebM, up to 50MB. Buyers see it beside your photos.',
-    add: 'Add a video',
-    replace: 'Replace video',
-    remove: 'Remove video',
-    accept: LISTING_VIDEO_TYPES.join(','),
-  },
-  'voice-over': {
-    heading: 'Voice-over',
-    hint: 'Describe the property in your own words: record it here, or choose an MP3, M4A or WebM file up to 10MB.',
-    add: 'Choose an audio file',
-    replace: 'Choose another file',
-    remove: 'Remove voice-over',
-    accept: [...VOICE_OVER_TYPES, 'audio/x-m4a', '.m4a', '.mp3'].join(','),
-  },
-} as const;
-
-/** The file to upload, or a sentence saying why it cannot be. */
-function checked(file: File, media: StreamedMedia): File | string {
-  if (media === 'voice-over') return asVoiceOver(file);
-  if (!(LISTING_VIDEO_TYPES as readonly string[]).includes(file.type)) return 'Choose an MP4 or WebM video.';
-  if (file.size > LISTING_VIDEO_MAX_BYTES) {
-    return `That video is ${Math.round(file.size / 1024 / 1024)}MB. The limit is 50MB; a shorter clip will fit.`;
-  }
-  return file;
-}
-
 /**
- * A listing's one video (or voice-over): add it, replace it, or remove it. Saves at once,
+ * A listing's one video: add it, replace it, or remove it. Saves at once,
  * apart from the details form, since the file goes up in pieces as it is sent.
  */
-export function ListingVideoManager({ listingId, media = 'video' }: { listingId: string; media?: StreamedMedia }) {
+export function ListingVideoManager({ listingId }: { listingId: string }) {
   const inputId = useId();
-  const copy = COPY[media];
-  const [video, setVideo] = useState<ListingVideo | ListingVoiceOver | null>(null);
+  const [video, setVideo] = useState<ListingVideo | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [status, setStatus] = useState<Status>({ state: 'idle' });
   const [error, setError] = useState('');
 
   useEffect(() => {
-    fetchListingVideo(listingId, media)
+    fetchListingVideo(listingId)
       .then(setVideo)
-      .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : `Could not load the ${media}.`))
+      .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'Could not load the video.'))
       .finally(() => setIsLoaded(true));
-  }, [listingId, media]);
+  }, [listingId]);
 
-  const upload = async (picked: File) => {
+  const upload = async (file: File) => {
     setError('');
-    const file = checked(picked, media);
-    if (typeof file === 'string') {
-      setError(file);
+    if (!(LISTING_VIDEO_TYPES as readonly string[]).includes(file.type)) {
+      setError('Choose an MP4 or WebM video.');
+      return;
+    }
+    if (file.size > LISTING_VIDEO_MAX_BYTES) {
+      setError(`That video is ${Math.round(file.size / 1024 / 1024)}MB. The limit is 50MB; a shorter clip will fit.`);
       return;
     }
     setStatus({ state: 'uploading', fraction: 0 });
     try {
-      setVideo(
-        await uploadListingVideo(listingId, file, (fraction) => setStatus({ state: 'uploading', fraction }), media),
-      );
+      setVideo(await uploadListingVideo(listingId, file, (fraction) => setStatus({ state: 'uploading', fraction })));
     } catch (cause: unknown) {
       setError(cause instanceof Error ? cause.message : 'The upload stopped. Try again.');
     } finally {
@@ -78,10 +48,10 @@ export function ListingVideoManager({ listingId, media = 'video' }: { listingId:
     setError('');
     setStatus({ state: 'removing' });
     try {
-      await removeListingVideo(listingId, media);
+      await removeListingVideo(listingId);
       setVideo(null);
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : `Could not remove the ${media}.`);
+      setError(cause instanceof Error ? cause.message : 'Could not remove the video.');
     } finally {
       setStatus({ state: 'idle' });
     }
@@ -92,17 +62,16 @@ export function ListingVideoManager({ listingId, media = 'video' }: { listingId:
   return (
     <section aria-labelledby={`${inputId}-heading`} className="space-y-2">
       <h3 id={`${inputId}-heading`} className="text-sm font-bold text-on-surface">
-        {copy.heading} <span className="font-normal text-on-surface-variant">(optional)</span>
+        Video <span className="font-normal text-on-surface-variant">(optional)</span>
       </h3>
-      <p className="text-xs text-on-surface-variant">{copy.hint}</p>
+      <p className="text-xs text-on-surface-variant">
+        A short walk-through, MP4 or WebM, up to 50MB. Buyers see it beside your photos.
+      </p>
 
-      {video && media === 'video' && (
+      {video && (
         <video controls preload="metadata" src={video.url} className="w-full max-w-md rounded-xl bg-slate-900">
           <track kind="captions" />
         </video>
-      )}
-      {video && media === 'voice-over' && (
-        <audio controls preload="metadata" src={video.url} className="w-full max-w-md" aria-label="Your voice-over" />
       )}
 
       {status.state === 'uploading' && (
@@ -124,11 +93,11 @@ export function ListingVideoManager({ listingId, media = 'video' }: { listingId:
             htmlFor={inputId}
             className="inline-flex min-h-[44px] cursor-pointer items-center rounded-xl border border-outline-variant px-4 text-xs font-bold text-on-surface has-[:disabled]:cursor-wait has-[:disabled]:opacity-60 focus-within:ring-2 focus-within:ring-primary"
           >
-            {video ? copy.replace : copy.add}
+            {video ? 'Replace video' : 'Add a video'}
             <input
               id={inputId}
               type="file"
-              accept={copy.accept}
+              accept={LISTING_VIDEO_TYPES.join(',')}
               className="sr-only"
               disabled={isBusy}
               onChange={(event) => {
@@ -138,17 +107,9 @@ export function ListingVideoManager({ listingId, media = 'video' }: { listingId:
               }}
             />
           </label>
-          {media === 'voice-over' && (
-            <VoiceRecorder
-              onRecorded={(file) => void upload(file)}
-              onProblem={setError}
-              disabled={isBusy}
-              className="inline-flex min-h-[44px] items-center rounded-xl border border-outline-variant px-4 text-xs font-bold text-on-surface focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60"
-            />
-          )}
           {video && (
             <Button variant="ghost" size="md" className="text-xs" disabled={isBusy} onClick={() => void remove()}>
-              {status.state === 'removing' ? 'Removing…' : copy.remove}
+              {status.state === 'removing' ? 'Removing…' : 'Remove video'}
             </Button>
           )}
         </div>

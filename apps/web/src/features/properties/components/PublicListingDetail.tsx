@@ -183,12 +183,6 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
         <div className="property-detail-column">
           <DetailSection id="details" icon="file" title="Property information">
             {listing.description && <p className="property-detail-prose">{listing.description}</p>}
-            {listing.voiceOver && (
-              <figure className="property-voice-over">
-                <figcaption>Hear the {humanise(role).toLowerCase()} describe it</figcaption>
-                <audio controls preload="none" src={listing.voiceOver.url} />
-              </figure>
-            )}
             {listing.pgRoomOptions?.length ? <PgRoomsTable rooms={listing.pgRoomOptions} /> : null}
             <dl className="property-facts">
               <Fact label="Listing type" value={isSale ? 'Sale' : 'Rent'} />

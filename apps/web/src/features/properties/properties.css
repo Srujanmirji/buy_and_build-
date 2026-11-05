@@ -4155,22 +4155,6 @@ details.property-filter-group {
   }
 }
 
-/* The owner's voice-over, under the description. */
-.property-voice-over {
-  display: grid;
-  gap: 8px;
-  margin: 0 0 20px;
-}
-.property-voice-over figcaption {
-  font-size: var(--property-text-sm);
-  font-weight: 600;
-  color: var(--property-ink);
-}
-.property-voice-over audio {
-  width: 100%;
-  max-width: 420px;
-}
-
 /* A PG's rooms on its listing page: a real table, so a screen reader reads each row as a room. */
 .property-pg-rooms {
   overflow-x: auto;

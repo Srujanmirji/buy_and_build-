@@ -24,9 +24,7 @@ interface PhotosStepProps {
   photoProblem: string;
   onPhotoProblem: (message: string) => void;
   video: File | null;
-  voiceOver: File | null;
   onVideo: (file: File | null) => void;
-  onVoiceOver: (file: File | null) => void;
 }
 
 /**
@@ -42,9 +40,7 @@ export function PhotosStep({
   photoProblem,
   onPhotoProblem,
   video,
-  voiceOver,
   onVideo,
-  onVoiceOver,
 }: PhotosStepProps) {
   const inputId = useId();
   const [isDragging, setIsDragging] = useState(false);
@@ -155,7 +151,7 @@ export function PhotosStep({
           ) : null}
         </div>
 
-        <PostMedia video={video} voiceOver={voiceOver} onVideo={onVideo} onVoiceOver={onVoiceOver} />
+        <PostMedia video={video} onVideo={onVideo} />
 
         <TextField
           id="post-title"
