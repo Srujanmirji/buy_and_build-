@@ -4,6 +4,7 @@ import type { Readable } from 'node:stream';
 import { BadRequestError, NotFoundError } from '../http/app-error.js';
 import type { Blobs } from './blobs.js';
 import { DiskBlobs } from './disk-blobs.js';
+import { PHOTO_WIDTHS, type PhotoWidth } from './photo-sizes.js';
 
 /**
  * Where bytes live. The only place in this codebase that knows.
@@ -75,6 +76,24 @@ const KEY_PATTERN = new RegExp(
   `^(${FOLDERS.join('|')})/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}` +
     `\\.(${[...TYPE_FOR.keys()].join('|')})$`,
 );
+
+/**
+ * A smaller copy of a photo, kept beside it: `folder/uuid.w480.webp`.
+ * Made here from a key that already passed KEY_PATTERN, never supplied.
+ */
+const SIZED_KEY_PATTERN = new RegExp(
+  `^(${FOLDERS.join('|')})/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}` +
+    `\\.w(${PHOTO_WIDTHS.join('|')})\\.webp$`,
+);
+
+function sizedKey(key: string, width: PhotoWidth): string {
+  const original = checked(key);
+  const next = `${original.slice(0, original.lastIndexOf('.'))}.w${width}.webp`;
+  if (!SIZED_KEY_PATTERN.test(next)) {
+    throw new BadRequestError('FILE_KEY_INVALID', 'That is not a file reference.');
+  }
+  return next;
+}
 
 export interface StoredFile {
   /** What to persist against the row. Opaque; only this module reads it. */
@@ -166,6 +185,28 @@ export class StorageService {
   /** Deleting something already gone is not an error — the caller wanted it gone. */
   async remove(key: string): Promise<void> {
     await this.blobs.remove(checked(key));
+  }
+
+  /** Stores a smaller WebP copy of the photo under `key`. */
+  async saveSized(key: string, width: PhotoWidth, bytes: Buffer): Promise<void> {
+    await this.blobs.put(sizedKey(key, width), bytes, 'image/webp');
+  }
+
+  /**
+   * The copy at `width`, or null when it was never made — photos stored
+   * before copies existed, until the backfill reaches them.
+   */
+  async readSized(
+    key: string,
+    width: PhotoWidth,
+  ): Promise<{ stream: Readable; contentType: string; sizeBytes: number } | null> {
+    const file = await this.blobs.get(sizedKey(key, width));
+    return file === null ? null : { stream: file.stream, contentType: 'image/webp', sizeBytes: file.sizeBytes };
+  }
+
+  /** Every copy of the photo under `key`; missing ones are not an error. */
+  async removeSized(key: string): Promise<void> {
+    await Promise.all(PHOTO_WIDTHS.map((width) => this.blobs.remove(sizedKey(key, width))));
   }
 }
 

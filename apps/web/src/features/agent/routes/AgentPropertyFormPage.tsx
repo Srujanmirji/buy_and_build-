@@ -15,6 +15,7 @@ import { DEMO_AGENT_CODE } from '../referral.fixtures';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { LocationPin } from '../../../shared/components/LocationPin';
 import { FurnishingItemsPicker } from '../../../shared/components/FurnishingItemsPicker';
+import { photoAt } from '../../../shared/lib/photo-size';
 
 const STEPS = [
   { id: 1, name: 'Purpose & Type' },
@@ -806,7 +807,7 @@ export function AgentPropertyFormPage() {
                   className="relative rounded-xl overflow-hidden border border-slate-200"
                 >
                   <img
-                    src={img.url}
+                    src={photoAt(img.url, 480)}
                     alt={img.caption || 'Property'}
                     className="w-full h-32 object-cover"
                   />

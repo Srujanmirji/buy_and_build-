@@ -131,3 +131,28 @@ test('remove will not delete outside the root either', async () => {
 
   await assert.rejects(() => storage.remove('../../etc/passwd'), /not a file reference/i);
 });
+
+test('a photo keeps its smaller copies beside it, and loses them with it', async () => {
+  const { storage } = await build();
+  const saved = await storage.save('listings', PNG, 'image/png');
+  const webp = Buffer.from('RIFF....WEBP');
+
+  assert.equal(await storage.readSized(saved.key, 480), null);
+
+  await storage.saveSized(saved.key, 480, webp);
+  const copy = await storage.readSized(saved.key, 480);
+  assert.ok(copy);
+  assert.equal(copy.contentType, 'image/webp');
+  const chunks: Buffer[] = [];
+  for await (const chunk of copy.stream) chunks.push(chunk as Buffer);
+  assert.deepEqual(Buffer.concat(chunks), webp);
+
+  await storage.removeSized(saved.key);
+  assert.equal(await storage.readSized(saved.key, 480), null);
+});
+
+test('a sized copy is only ever made from a key this module made', async () => {
+  const { storage } = await build();
+
+  await assert.rejects(() => storage.saveSized('listings/../kyc/x.png', 480, PNG), { code: 'FILE_KEY_INVALID' });
+});

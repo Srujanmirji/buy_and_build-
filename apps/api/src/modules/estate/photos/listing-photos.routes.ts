@@ -2,6 +2,7 @@ import { zUpdateListingPhotoRequest } from '@buybuild/contracts/schemas';
 import express, { Router } from 'express';
 
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
+import { isPhotoWidth, type PhotoWidth } from '../../../platform/storage/photo-sizes.js';
 import type { IdentityService } from '../../identity/identity.service.js';
 import { readSessionToken } from '../../identity/session-cookie.js';
 import type { ListingPhotosService } from './listing-photos.service.js';
@@ -36,7 +37,10 @@ export function createListingPhotosRouter(photos: Photos, identity: Identity): R
     const token = readSessionToken(request);
     const viewer = token ? await identity.requireUser(token).catch(() => null) : null;
 
-    const file = await photos.file(photoId, viewer);
+    // ?w=480 or ?w=1600 asks for a smaller copy; anything else is the original.
+    const asked = Number(request.query.w);
+    const width = isPhotoWidth(asked) ? asked : undefined;
+    const file = await photos.file(photoId, viewer, width);
 
     response
       .status(200)
@@ -45,9 +49,7 @@ export function createListingPhotosRouter(photos: Photos, identity: Identity): R
         'Content-Length': String(file.sizeBytes),
         // The type is ours, from the allowlist; never let a browser guess another.
         'X-Content-Type-Options': 'nosniff',
-        // A photo never changes under its id (replacing one makes a new id), so
-        // public ones can be cached hard. Private ones must not be shared.
-        'Cache-Control': viewer ? 'private, max-age=300' : 'public, max-age=86400',
+        'Cache-Control': photoCache(viewer !== null, width, file.isSized),
       });
     file.stream.pipe(response);
   });
@@ -119,4 +121,16 @@ export function createListingPhotosRouter(photos: Photos, identity: Identity): R
   });
 
   return router;
+}
+
+/**
+ * A photo never changes under its id (replacing one makes a new id), so a
+ * public one can be cached hard, and a sized copy for good. The original sent
+ * in place of a copy not made yet is cached only briefly, so the copy can take
+ * its URL's place once the backfill makes it. Private ones must not be shared.
+ */
+function photoCache(isSignedIn: boolean, width: PhotoWidth | undefined, isSized: boolean): string {
+  if (isSignedIn) return 'private, max-age=300';
+  if (isSized) return 'public, max-age=31536000, immutable';
+  return width === undefined ? 'public, max-age=86400' : 'public, max-age=3600';
 }

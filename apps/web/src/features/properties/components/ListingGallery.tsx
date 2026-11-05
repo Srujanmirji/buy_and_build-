@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { photoAt } from '../../../shared/lib/photo-size';
 
 interface GalleryPhoto {
   id: string;
@@ -61,7 +62,7 @@ export function ListingGallery({ title, photos }: ListingGalleryProps) {
           {photos.map((photo, at) => (
             <li key={photo.id}>
               <button type="button" onClick={() => open(at)} aria-label={`Open ${photoName(at)}`}>
-                <img src={photo.url} alt="" loading={at === 0 ? 'eager' : 'lazy'} />
+                <img src={photoAt(photo.url, 1600)} alt="" loading={at === 0 ? 'eager' : 'lazy'} />
               </button>
             </li>
           ))}
@@ -76,7 +77,7 @@ export function ListingGallery({ title, photos }: ListingGalleryProps) {
       {/* Wide screen: the cover and up to four more. */}
       <div className="property-gallery-mosaic" data-tiles={tiles.length}>
         <button type="button" onClick={() => open(0)} aria-label={`Open ${photoName(0)}`}>
-          <img src={photos[0].url} alt="" fetchPriority="high" />
+          <img src={photoAt(photos[0].url, 1600)} alt="" fetchPriority="high" />
           <span className="property-gallery-chip">
             <MarketplaceIcon name="camera" className="h-4 w-4" />
             {count === 1 ? '1 photo' : `All ${count} photos`}
@@ -91,7 +92,7 @@ export function ListingGallery({ title, photos }: ListingGalleryProps) {
               onClick={() => open(at + 1)}
               aria-label={showsRest ? `Open all ${count} photos` : `Open ${photoName(at + 1)}`}
             >
-              <img src={photo.url} alt="" loading="lazy" />
+              <img src={photoAt(photo.url, 480)} alt="" loading="lazy" />
               {showsRest && <span className="property-gallery-rest">+{hiddenCount} photos</span>}
             </button>
           );
@@ -118,7 +119,7 @@ export function ListingGallery({ title, photos }: ListingGalleryProps) {
           </button>
         </header>
         <div className="property-photo-stage">
-          <img src={current.url} alt={photoName(index)} />
+          <img src={photoAt(current.url, 1600)} alt={photoName(index)} />
           {count > 1 && (
             <>
               <button type="button" onClick={() => step(-1)} aria-label="Previous photo" data-side="prev">
@@ -140,7 +141,7 @@ export function ListingGallery({ title, photos }: ListingGalleryProps) {
                   aria-label={`Show photo ${at + 1}`}
                   aria-current={at === index ? 'true' : undefined}
                 >
-                  <img src={photo.url} alt="" loading="lazy" />
+                  <img src={photoAt(photo.url, 480)} alt="" loading="lazy" />
                 </button>
               </li>
             ))}

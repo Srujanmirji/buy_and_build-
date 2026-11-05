@@ -8,6 +8,7 @@ import { CompareButton } from './CompareButton';
 import { ShortlistButton } from '../../../shared/components/ShortlistButton';
 import { pgSummary, ratePerSqft } from '../listing-facts';
 import { placeName } from '../../../shared/lib/place-name';
+import { photoAt } from '../../../shared/lib/photo-size';
 
 /**
  * One listing on the marketplace, from the server.
@@ -41,7 +42,7 @@ export function PropertyCard({ listing }: PropertyCardProps) {
       <div className="property-card-photo">
         <Link to={href} tabIndex={-1} aria-hidden="true">
           {listing.coverImageUrl ? (
-            <img src={listing.coverImageUrl} alt="" loading="lazy" />
+            <img src={photoAt(listing.coverImageUrl, 480)} alt="" loading="lazy" />
           ) : (
             // A listing with no photo yet still belongs on the page — but not
             // behind a stock photo that pretends to be it.

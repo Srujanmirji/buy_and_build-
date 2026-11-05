@@ -7,6 +7,7 @@ import {
 import { MAX_PHOTOS, suggestedTitle, type OwnerListingDraft } from '../../post-property';
 import { PostMedia } from './PostMedia';
 import { TextField } from './PostFields';
+import { photoAt } from '../../../../shared/lib/photo-size';
 
 /** A photo picked but not yet sent: the file, and a local preview of it. */
 export interface PickedPhoto {
@@ -133,7 +134,7 @@ export function PhotosStep({
             <ul className="property-post-thumbs" aria-label="Photos you picked">
               {photos.map((photo, index) => (
                 <li key={photo.id}>
-                  <img src={photo.url} alt={`Photo ${index + 1}`} />
+                  <img src={photoAt(photo.url, 480)} alt={`Photo ${index + 1}`} />
                   {index === 0 ? <span className="property-post-cover">Cover</span> : null}
                   <div>
                     {index > 0 ? (

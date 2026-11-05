@@ -17,12 +17,18 @@ import { createListingPhotosRouter } from './listing-photos.routes.js';
 const LISTING = '3f1c1d6e-1111-4a4a-9b9b-000000000001';
 const PHOTO = '3f1c1d6e-2222-4a4a-9b9b-000000000002';
 
-async function serve() {
+async function serve({ hasCopies = true } = {}) {
   const calls: { method: string; args: unknown[] }[] = [];
   const record = (method: string) => async (...args: unknown[]) => {
     calls.push({ method, args });
+    const isSized = hasCopies && args[2] !== undefined;
     return method === 'file'
-      ? { contentType: 'image/jpeg', sizeBytes: 3, stream: Readable.from([Buffer.from([1, 2, 3])]) }
+      ? {
+          contentType: isSized ? 'image/webp' : 'image/jpeg',
+          sizeBytes: 3,
+          stream: Readable.from([Buffer.from([1, 2, 3])]),
+          isSized,
+        }
       : method === 'add'
         ? { id: PHOTO, url: `/v1/listings/photos/${PHOTO}`, isCover: true }
         : [];
@@ -199,6 +205,45 @@ test('removing a photo is a 204', async () => {
 
     assert.equal(response.status, 204);
     assert.deepEqual(app.calls[0]?.args, [LISTING, PHOTO, 'owner']);
+  } finally {
+    await app.close();
+  }
+});
+
+test('a sized copy is asked for by width and cached for a year: it never changes', async () => {
+  const app = await serve();
+  try {
+    const response = await fetch(app.url(`/photos/${PHOTO}?w=480`));
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('content-type'), 'image/webp');
+    assert.equal(response.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+    assert.equal(app.calls[0]?.args[2], 480);
+  } finally {
+    await app.close();
+  }
+});
+
+test('a width with no copy yet is served whole, cached briefly so the copy can replace it', async () => {
+  const app = await serve({ hasCopies: false });
+  try {
+    const response = await fetch(app.url(`/photos/${PHOTO}?w=1600`));
+
+    assert.equal(response.headers.get('content-type'), 'image/jpeg');
+    assert.equal(response.headers.get('cache-control'), 'public, max-age=3600');
+  } finally {
+    await app.close();
+  }
+});
+
+test('a width that is not one of ours is ignored, not an error', async () => {
+  // An <img> cannot do anything useful with a 400.
+  const app = await serve();
+  try {
+    const response = await fetch(app.url(`/photos/${PHOTO}?w=99999`));
+
+    assert.equal(response.status, 200);
+    assert.equal(app.calls[0]?.args[2], undefined);
   } finally {
     await app.close();
   }
