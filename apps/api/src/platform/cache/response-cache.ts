@@ -26,7 +26,29 @@ export function connectRedis(url: string, logger: Logger): Redis {
     enableOfflineQueue: false,
   });
   redis.on('error', (error: Error) => logger.warn({ err: error }, 'redis unavailable'));
+  redis.on('ready', () => void tuneAsCache(redis, logger));
   return redis;
+}
+
+/**
+ * This Redis is only a short-lived cache, so it should drop the least-used
+ * entries when full rather than refuse writes, and never write snapshots to
+ * disk. Set on every connect: the Railway image starts Redis with no memory
+ * limit and `noeviction`, and settings made at runtime are lost on restart.
+ */
+export const CACHE_SETTINGS: ReadonlyArray<readonly [string, string]> = [
+  ['maxmemory', '256mb'],
+  ['maxmemory-policy', 'allkeys-lru'],
+  ['save', ''],
+];
+
+export async function tuneAsCache(redis: Pick<Redis, 'config'>, logger: Logger): Promise<void> {
+  try {
+    for (const [name, value] of CACHE_SETTINGS) await redis.config('SET', name, value);
+  } catch (error) {
+    // A Redis that refuses CONFIG still works as a cache; it just keeps its defaults.
+    logger.warn({ err: error }, 'redis cache settings not applied');
+  }
 }
 
 /**
