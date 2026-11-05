@@ -161,6 +161,15 @@ export function setListingAvailability(
   );
 }
 
+/** The poster deletes their own listing permanently: details, photos, video and documents. */
+export async function deleteListing(listingId: string): Promise<void> {
+  const response = await fetch(`/v1/listings/${encodeURIComponent(listingId)}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not delete this listing.');
+}
+
 /** A buyer reporting a listing. Signed in; the poster never learns who. */
 export function reportListing(
   listingCode: string,

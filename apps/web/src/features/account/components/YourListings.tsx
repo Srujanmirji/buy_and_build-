@@ -95,6 +95,7 @@ export function YourListings() {
                   )
                 }
                 onPhotosChanged={() => void load()}
+                onDeleted={() => setListings((current) => current?.filter((item) => item.id !== listing.id) ?? null)}
               />
             </li>
           ))}

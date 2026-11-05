@@ -28,7 +28,7 @@ const LIVE = {
 function renderCard(listing: Listing = LIVE, askedCount: number | null = 3) {
   render(
     <MemoryRouter>
-      <MyListingCard listing={listing} askedCount={askedCount} onSaved={() => {}} onPhotosChanged={() => {}} />
+      <MyListingCard listing={listing} askedCount={askedCount} onSaved={() => {}} onPhotosChanged={() => {}} onDeleted={() => {}} />
     </MemoryRouter>,
   );
 }

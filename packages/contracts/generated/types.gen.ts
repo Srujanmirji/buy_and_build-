@@ -2566,6 +2566,31 @@ export type SubmitListingResponses = {
 
 export type SubmitListingResponse = SubmitListingResponses[keyof SubmitListingResponses];
 
+export type DeleteListingData = {
+    body?: never;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}';
+};
+
+export type DeleteListingErrors = {
+    /**
+     * No such listing on this account.
+     */
+    404: unknown;
+};
+
+export type DeleteListingResponses = {
+    /**
+     * Deleted.
+     */
+    204: void;
+};
+
+export type DeleteListingResponse = DeleteListingResponses[keyof DeleteListingResponses];
+
 export type UpdateListingData = {
     body: UpdateListingRequest;
     path: {

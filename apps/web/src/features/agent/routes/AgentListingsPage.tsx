@@ -191,6 +191,9 @@ export function AgentListingsPage() {
                             current?.map((item) => (item.id === saved.id ? saved : item)) ?? null,
                         )
                       }
+                      onDeleted={() =>
+                        setListings((current) => current?.filter((item) => item.id !== listing.id) ?? null)
+                      }
                     />
                   )}
                 </li>

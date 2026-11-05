@@ -2,7 +2,7 @@ import type { Executor } from '../../notifications/notifications.repository.js';
 import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { listingMedia, listings, shortlistedListings, type PgRoomOption } from '../estate.schema.js';
+import { listingDocuments, listingMedia, listings, shortlistedListings, type PgRoomOption } from '../estate.schema.js';
 
 /** A saved list long enough for any real search; the read stays bounded. */
 const MAX_SHORTLIST = 200;
@@ -898,6 +898,30 @@ export class EstateRepository {
    * built-up area" can only be answered against the merged result — which
    * means reading what is stored before writing over it.
    */
+  /**
+   * Deletes the poster's own listing for good. Its photos, video, documents,
+   * reports and shortlist entries go with it (each cascades); the files they
+   * point at are returned for the caller to remove from storage. Null when the
+   * listing is not this user's.
+   */
+  async deleteOwned(listingId: string, userId: string) {
+    return this.database.transaction(async (tx) => {
+      const [listing] = await tx
+        .select({ listingCode: listings.listingCode })
+        .from(listings)
+        .where(and(eq(listings.id, listingId), eq(listings.postedByUserId, userId)))
+        .for('update');
+      if (!listing) return null;
+      const [media, documents] = await Promise.all([
+        tx.select({ key: listingMedia.storageKey }).from(listingMedia).where(eq(listingMedia.listingId, listingId)),
+        tx.select({ key: listingDocuments.storageKey }).from(listingDocuments).where(eq(listingDocuments.listingId, listingId)),
+      ]);
+      await tx.delete(listings).where(eq(listings.id, listingId));
+      const keys = [...media, ...documents].map((row) => row.key).filter((key): key is string => Boolean(key));
+      return { listingCode: listing.listingCode, storageKeys: keys };
+    });
+  }
+
   async findOwned(listingId: string, userId: string) {
     const [row] = await this.database
       .select({

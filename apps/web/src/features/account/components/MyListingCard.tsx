@@ -26,10 +26,11 @@ interface MyListingCardProps {
   askedCount: number | null;
   onSaved: (listing: Listing) => void;
   onPhotosChanged: () => void;
+  onDeleted: () => void;
 }
 
 /** One of the owner's listings, and everything they can do with it. */
-export function MyListingCard({ listing, askedCount, onSaved, onPhotosChanged }: MyListingCardProps) {
+export function MyListingCard({ listing, askedCount, onSaved, onPhotosChanged, onDeleted }: MyListingCardProps) {
   const [panel, setPanel] = useState<'photos' | 'verify' | null>(null);
   const [copyState, setCopyState] = useState<'' | 'copied' | 'failed'>('');
   const status = STATUS[listing.status] ?? { label: listing.status.replace(/_/g, ' '), style: 'bg-slate-100 text-slate-700' };
@@ -103,7 +104,7 @@ export function MyListingCard({ listing, askedCount, onSaved, onPhotosChanged }:
         </p>
       ) : null}
 
-      {isEditable ? <ListingEditor listing={listing} onChanged={onSaved} /> : null}
+      {isEditable ? <ListingEditor listing={listing} onChanged={onSaved} onDeleted={onDeleted} /> : null}
 
       <div className="flex flex-wrap gap-2">
         {isPublic && (

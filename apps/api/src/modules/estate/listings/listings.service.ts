@@ -17,7 +17,7 @@ import type {
 import type { AuditRepository } from '../../admin/audit.repository.js';
 import type { ReferralService } from '../../referral/referral.service.js';
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
-import { AUDIO_EXTENSION_FOR as VOICE_OVER_TYPES } from '../../../platform/storage/storage.service.js';
+import { AUDIO_EXTENSION_FOR as VOICE_OVER_TYPES, type StorageService } from '../../../platform/storage/storage.service.js';
 import type { PgRoomOption } from '../estate.schema.js';
 import type { EstateRepository, TenantKind } from './listings.repository.js';
 
@@ -41,6 +41,7 @@ type Repository = Pick<
   | 'removeFromShortlist'
   | 'listShortlist'
   | 'findSimilarTo'
+  | 'deleteOwned'
 >;
 
 type Row = Awaited<ReturnType<EstateRepository['create']>>;
@@ -283,7 +284,32 @@ export class EstateService {
     private readonly notifications?: Pick<NotificationsService, 'record'>,
     /** The referral ledger belongs to the referral module; estate only asks it to pay. */
     private readonly referrals?: Pick<ReferralService, 'awardForApprovedListing'>,
+    /** Where photos and documents live, to remove them with a deleted listing. */
+    private readonly files?: Pick<StorageService, 'remove'>,
   ) {}
+
+  /**
+   * The poster deletes their listing permanently: the row and everything that
+   * cascades from it, then its photos, video and documents in storage. Who
+   * unlocked its contact, referral payouts and the audit log are other
+   * people's records and stay.
+   */
+  async deleteOwned(listingId: string, userId: string): Promise<void> {
+    const deleted = await this.repository.deleteOwned(listingId, userId);
+    if (!deleted) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
+    // ponytail: a file whose removal fails is left behind unreferenced; a sweep of unreferenced keys if that ever matters.
+    const results = await Promise.allSettled(deleted.storageKeys.map((key) => this.files?.remove(key)));
+    await this.audit?.record({
+      action: 'listing.deleted_by_poster',
+      actorUserId: userId,
+      detail: {
+        files: deleted.storageKeys.length,
+        filesNotRemoved: results.filter((result) => result.status === 'rejected').length,
+      },
+      subjectType: 'listing',
+      subjectId: deleted.listingCode,
+    });
+  }
 
   /** Unlike the audit log, a missing payer must fail loudly: approving would quietly skip an agent's money. */
   private payReferral(listingId: string, referralCode: string | null, postedByUserId: string) {
