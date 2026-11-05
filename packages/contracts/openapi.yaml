@@ -3651,15 +3651,39 @@ paths:
             type: string
             pattern: '^[1-9][0-9]{5}$'
           description: The buyer's delivery pincode.
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+          description: >-
+            Products per page; above 100 is treated as 100. Omitted, the whole
+            catalogue is returned, as it was before paging existed. Paging is by
+            product, so every offer on a product comes back on the same page.
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+          description: Products to skip. Only accepted with a limit.
       responses:
         '400':
-          description: The pincode is not a pincode.
+          description: The pincode is not a pincode, or limit/offset are not whole numbers.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Problem'
         '200':
-          description: Every offer that can reach this pincode.
+          description: Every offer that can reach this pincode, on the requested products.
+          headers:
+            X-Total-Count:
+              description: Products on sale in the whole catalogue, for counting pages.
+              schema:
+                type: integer
           content:
             application/json:
               schema:

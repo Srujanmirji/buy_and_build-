@@ -8,6 +8,11 @@ import type { Executor } from '../notifications/notifications.repository.js';
 import type { OrderAudience } from '../notifications/order-messages.js';
 import { orderItems, orders } from './orders.schema.js';
 
+export interface SkuPage {
+  limit: number;
+  offset: number;
+}
+
 export interface NewOrderLine {
   /** The platform's cut, snapshotted so a rate change cannot rewrite it. */
   commissionBp: number;
@@ -152,7 +157,7 @@ export class OrdersRepository {
    * sellers can reach the buyer, and quoting one of their prices would be
    * advertising cement that cannot be delivered.
    */
-  async listActiveSkus(pincode: string | null) {
+  async listActiveSkus(pincode: string | null, page: SkuPage | null = null) {
     /**
      * Whether this offer can actually be bought from here.
      *
@@ -195,8 +200,33 @@ export class OrdersRepository {
       .innerJoin(categories, eq(categories.slug, skus.category))
       .innerJoin(brands, eq(brands.slug, skus.brand))
       .leftJoin(sellers, eq(sellers.id, offers.sellerId))
-      .where(eq(skus.isActive, true))
+      .where(and(eq(skus.isActive, true), page === null ? undefined : this.skuIdsOn(page)))
       .orderBy(skus.category, skus.skuCode);
+  }
+
+  /**
+   * The products on one page, chosen before the offers are joined.
+   *
+   * A product has a row per seller pricing it, so a `LIMIT` on the joined
+   * rows would cut a product's offers in half at the page edge. Paging the
+   * products and joining afterwards keeps every offer with its product.
+   */
+  private skuIdsOn(page: SkuPage) {
+    return inArray(
+      skus.id,
+      this.database
+        .select({ id: skus.id })
+        .from(skus)
+        .where(eq(skus.isActive, true))
+        .orderBy(skus.category, skus.skuCode)
+        .limit(page.limit)
+        .offset(page.offset),
+    );
+  }
+
+  /** Products on sale, for the total a paged client counts pages from. */
+  async countActiveSkus() {
+    return this.database.$count(skus, eq(skus.isActive, true));
   }
 
   /**

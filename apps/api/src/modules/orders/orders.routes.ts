@@ -22,8 +22,13 @@ export function createOrdersRouter(
   const router = Router();
 
   // Public: the catalogue is what the materials page browses, signed in or not.
+  // The body stays a bare array so builds already installed keep working; the
+  // total rides in a header for clients that page with limit/offset.
   router.get('/catalogue/skus', async (request, response) => {
-    response.status(200).json(await orders.catalogue(request.query.pincode));
+    const { pincode, limit, offset } = request.query;
+    const { items, total } = await orders.catalogue(pincode, limit, offset);
+
+    response.status(200).setHeader('X-Total-Count', String(total)).json(items);
   });
 
   // Public for the same reason, and no longer a fixed list — the admin

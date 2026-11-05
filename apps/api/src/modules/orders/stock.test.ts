@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { PGlite } from '@electric-sql/pglite';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 
 /**
  * The stock rules, run against real Postgres.
@@ -11,7 +12,7 @@ import { PGlite } from '@electric-sql/pglite';
  * bugs in this feature were exactly that kind of belief being wrong.
  */
 async function database() {
-  const db = new PGlite();
+  const db = new PGlite({ extensions: { pg_trgm } });
   await db.exec(`
     create schema catalogue;
     create table catalogue.offers (

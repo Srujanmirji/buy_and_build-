@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { PGlite } from '@electric-sql/pglite';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -16,7 +17,7 @@ import { OrdersRepository } from './orders.repository.js';
  * rests on, and it is one `where` clause: worth a test that would fail loudly
  * if somebody simplified it.
  */
-const client = new PGlite();
+const client = new PGlite({ extensions: { pg_trgm } });
 const database = drizzle(client);
 await migrate(database, { migrationsFolder: './db/migrations' });
 // `cement` is seeded by the migration itself, so the fixture only has to point
@@ -110,4 +111,21 @@ test('a seller nobody has set a rate for is not on the shelf', async () => {
   // Found by seeding a real seller against the live database and being told
   // exactly that after adding his cement to a basket.
   assert.ok(!(await sellersVisibleFrom('580001')).includes('Rateless Traders'));
+});
+
+test('paging is by product, so a page edge never splits one product\'s offers', async () => {
+  // Cement has two offers visible from Dharwad. Paged one product at a time,
+  // walking every page must give back exactly the unpaged shelf — a limit on
+  // the joined rows would put the second offer on the next page, or drop it.
+  const whole = await repository.listActiveSkus('580001');
+  const total = await repository.countActiveSkus();
+  const walked = [];
+  for (let offset = 0; offset < total; offset += 1) {
+    const page = await repository.listActiveSkus('580001', { limit: 1, offset });
+    assert.equal(new Set(page.map((row) => row.id)).size, 1);
+    walked.push(...page);
+  }
+
+  assert.equal(total, new Set(whole.map((row) => row.id)).size);
+  assert.deepEqual(walked, whole);
 });

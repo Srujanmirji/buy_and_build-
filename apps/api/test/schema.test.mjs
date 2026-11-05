@@ -6,12 +6,13 @@
  * database is required.
  */
 import { PGlite } from '@electric-sql/pglite';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-const db = new PGlite();
+const db = new PGlite({ extensions: { pg_trgm } });
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../db/migrations');
 await migrate(drizzle(db), { migrationsFolder });
 console.log('✓ migrations apply to an empty database');

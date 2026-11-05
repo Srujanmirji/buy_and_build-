@@ -21,7 +21,7 @@ import {
   readRazorpayConfig,
 } from '../payments/razorpay.js';
 import type { DeliveryRateRow, GeoRepository } from '../geo/geo.repository.js';
-import type { NewOrderLine, OrdersRepository } from './orders.repository.js';
+import type { NewOrderLine, OrdersRepository, SkuPage } from './orders.repository.js';
 
 type DeliveryRate = DeliveryRateRow;
 
@@ -32,6 +32,7 @@ type Repository = Pick<
   | 'findForUser'
   | 'findOffersForPricing'
   | 'findSellerTerms'
+  | 'countActiveSkus'
   | 'listActiveSkus'
   | 'listForUser'
   | 'markPaid'
@@ -193,6 +194,41 @@ function toOrder(row: OrderRow & { sellerName?: string | null }): Order {
   };
 }
 
+export const MAX_SKU_PAGE_SIZE = 100;
+
+/**
+ * `limit` and `offset` from a query string, or no page at all.
+ *
+ * No `limit` means the whole catalogue, which is what every client already in
+ * people's hands asks for — cart and checkout look products up by id in it.
+ * A `limit` that is not a whole number is refused rather than ignored, because
+ * a client that thinks it is paging and is not will hold six hundred rows
+ * without knowing.
+ */
+function toSkuPage(limit: unknown, offset: unknown): SkuPage | null {
+  if (limit === undefined) {
+    if (offset !== undefined) {
+      throw new BadRequestError('INVALID_PAGE', 'An offset needs a limit.');
+    }
+    return null;
+  }
+
+  const size = wholeNumber(limit);
+  const skip = offset === undefined ? 0 : wholeNumber(offset);
+  if (size === null || size < 1 || skip === null) {
+    throw new BadRequestError(
+      'INVALID_PAGE',
+      'limit must be a whole number from 1, and offset a whole number from 0.',
+    );
+  }
+
+  return { limit: Math.min(size, MAX_SKU_PAGE_SIZE), offset: skip };
+}
+
+function wholeNumber(value: unknown): number | null {
+  return typeof value === 'string' && /^\d{1,9}$/.test(value) ? Number(value) : null;
+}
+
 export class OrdersService {
   constructor(
     private readonly repository: Repository,
@@ -210,14 +246,23 @@ export class OrdersService {
    * none of the sellers who can actually reach them, and nothing on the page
    * would say why.
    */
-  async catalogue(pincode?: unknown): Promise<Sku[]> {
+  async catalogue(
+    pincode?: unknown,
+    limit?: unknown,
+    offset?: unknown,
+  ): Promise<{ items: Sku[]; total: number }> {
     const wanted = typeof pincode === 'string' ? pincode.trim() : '';
 
     if (wanted !== '' && !/^[1-9][0-9]{5}$/.test(wanted)) {
       throw new BadRequestError('INVALID_PINCODE', 'A pincode is six digits.');
     }
 
-    return (await this.repository.listActiveSkus(wanted === '' ? null : wanted)).map(toSku);
+    const [rows, total] = await Promise.all([
+      this.repository.listActiveSkus(wanted === '' ? null : wanted, toSkuPage(limit, offset)),
+      this.repository.countActiveSkus(),
+    ]);
+
+    return { items: rows.map(toSku), total };
   }
 
   /**

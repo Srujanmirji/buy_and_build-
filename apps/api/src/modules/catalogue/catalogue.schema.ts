@@ -158,6 +158,12 @@ export const skus = catalogueSchema.table(
       sql`${table.ratingCount} > 0 or ${table.ratingSum} = 0`,
     ),
     index('skus_browse_idx').on(table.category, table.isActive),
+    // For the admin search, `ILIKE '%term%'` on any of the three: a btree
+    // cannot help a leading wildcard, a trigram index can. One per column so
+    // the planner can OR them together.
+    index('skus_name_trgm_idx').using('gin', table.name.op('gin_trgm_ops')),
+    index('skus_brand_trgm_idx').using('gin', table.brand.op('gin_trgm_ops')),
+    index('skus_sku_code_trgm_idx').using('gin', table.skuCode.op('gin_trgm_ops')),
   ],
 );
 
