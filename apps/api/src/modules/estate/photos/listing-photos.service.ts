@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { ReadStream } from 'node:fs';
+import type { Readable } from 'node:stream';
 
 import type { ListingPhoto } from '@buybuild/contracts/types';
 
@@ -129,7 +129,7 @@ export class ListingPhotosService {
   async file(
     photoId: string,
     viewer: Viewer | null,
-  ): Promise<{ contentType: string; sizeBytes: number; stream: ReadStream }> {
+  ): Promise<{ contentType: string; sizeBytes: number; stream: Readable }> {
     const photo = await this.repository.findPhotoFile(photoId);
 
     const visible =

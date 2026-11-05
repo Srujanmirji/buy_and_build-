@@ -1,9 +1,9 @@
-import { createReadStream, type ReadStream } from 'node:fs';
-import { appendFile, mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import type { Readable } from 'node:stream';
 
-import { BadRequestError, ConflictError, NotFoundError } from '../http/app-error.js';
+import { BadRequestError, NotFoundError } from '../http/app-error.js';
+import type { Blobs } from './blobs.js';
+import { DiskBlobs } from './disk-blobs.js';
 
 /**
  * Where bytes live. The only place in this codebase that knows.
@@ -13,13 +13,11 @@ import { BadRequestError, ConflictError, NotFoundError } from '../http/app-error
  * throws them away; the driver app cannot photograph a delivery; and 492
  * imported products point their images at a competitor's CDN.
  *
- * It is a directory on a Railway volume, not a bucket — see
- * docs/driver-app/ARCHITECTURE.md for why, and for the ceilings that choice
- * has (one replica, and a single disk holding the evidence in damage claims).
- *
- * The interface is `save` / `read` / `remove` and nothing else, so swapping the
- * volume for R2 later is this file and an environment variable. Do not import
- * a storage SDK anywhere else — that is what would make the choice permanent.
+ * The bytes sit in a Cloudflare R2 bucket when the R2 settings are present,
+ * and in a directory otherwise (the Railway volume, a laptop, a test) — see
+ * docs/architecture/r2-storage.md. This class decides what may be stored and
+ * under what key; a Blobs backend only keeps the bytes. Do not import a
+ * storage SDK anywhere else — that is what would make the choice permanent.
  *
  * NOTE for whoever wires the read route: serve `contentType` as given and add
  * `X-Content-Type-Options: nosniff`. Without it a browser may sniff its own
@@ -86,11 +84,11 @@ export interface StoredFile {
 }
 
 export class StorageService {
-  private readonly root: string;
+  private readonly blobs: Blobs;
 
-  constructor(root: string) {
-    // Resolved once so every later comparison is against an absolute path.
-    this.root = path.resolve(root);
+  /** A path is a directory on disk; anything else is the backend to use. */
+  constructor(backend: string | Blobs) {
+    this.blobs = typeof backend === 'string' ? new DiskBlobs(backend) : backend;
   }
 
   async save(folder: StorageFolder, bytes: Buffer, contentType: string): Promise<StoredFile> {
@@ -112,104 +110,73 @@ export class StorageService {
       );
     }
 
-    const key = `${folder}/${randomUUID()}.${extension}`;
-    const target = this.pathFor(key);
+    const key = checked(`${folder}/${randomUUID()}.${extension}`);
+    const type = TYPE_FOR.get(extension) as string;
+    await this.blobs.put(key, bytes, type);
 
-    await mkdir(path.dirname(target), { recursive: true });
-    await writeFile(target, bytes, { flag: 'wx' });
-
-    return { key, contentType: TYPE_FOR.get(extension) as string, sizeBytes: bytes.length };
+    return { key, contentType: type, sizeBytes: bytes.length };
   }
 
   /**
-   * A new, empty file for a video that will arrive in pieces, in `uploads`
-   * until it is finished.
+   * A new upload for a video or voice-over that will arrive in pieces, in
+   * `uploads` until it is finished.
    */
   async startPieces(contentType: string): Promise<string> {
     const extension = VIDEO_EXTENSION_FOR.get(contentType) ?? AUDIO_EXTENSION_FOR.get(contentType);
     if (extension === undefined) {
       throw new BadRequestError('FILE_TYPE_NOT_ALLOWED', 'That file type cannot be uploaded.');
     }
-    const key = `uploads/${randomUUID()}.${extension}`;
-    const target = this.pathFor(key);
-    await mkdir(path.dirname(target), { recursive: true });
-    await writeFile(target, Buffer.alloc(0), { flag: 'wx' });
+    const key = checked(`uploads/${randomUUID()}.${extension}`);
+    await this.blobs.startPieces(key);
     return key;
   }
 
   /**
-   * Adds a piece at `offset`, which must be where the file now ends: a piece
+   * Adds a piece at `offset`, which must be where the upload now ends: a piece
    * sent twice, or out of order, is refused rather than written twice.
    */
   async appendPiece(key: string, offset: number, bytes: Buffer): Promise<number> {
-    const target = this.pathFor(key);
-    const info = await stat(target).catch(() => null);
-    if (info === null) throw new NotFoundError('UPLOAD_NOT_FOUND', 'That upload is not here.');
-    if (info.size !== offset) {
-      throw new ConflictError('PIECE_OUT_OF_ORDER', `Expected the piece starting at byte ${info.size}.`);
-    }
-    await appendFile(target, bytes);
-    return info.size + bytes.length;
+    return this.blobs.appendPiece(checked(key), offset, bytes);
   }
 
   /** The size a piecewise upload has reached. */
   async sizeOf(key: string): Promise<number> {
-    const info = await stat(this.pathFor(key)).catch(() => null);
-    if (info === null) throw new NotFoundError('UPLOAD_NOT_FOUND', 'That upload is not here.');
-    return info.size;
+    return this.blobs.sizeOf(checked(key));
   }
 
   /** Moves a finished upload into `folder`, under a fresh name. */
   async promote(key: string, folder: StorageFolder): Promise<string> {
-    const next = `${folder}/${randomUUID()}${key.slice(key.lastIndexOf('.'))}`;
-    const target = this.pathFor(next);
-    await mkdir(path.dirname(target), { recursive: true });
-    await rename(this.pathFor(key), target);
+    const extension = checked(key).slice(key.lastIndexOf('.') + 1);
+    const next = checked(`${folder}/${randomUUID()}.${extension}`);
+    await this.blobs.finishPieces(key, next, TYPE_FOR.get(extension) as string);
     return next;
   }
 
   async read(
     key: string,
     range?: { start: number; end: number },
-  ): Promise<{ stream: ReadStream; contentType: string; sizeBytes: number }> {
-    const target = this.pathFor(key);
-
-    const info = await stat(target).catch(() => null);
-    if (info === null || !info.isFile()) {
-      throw new NotFoundError('FILE_NOT_FOUND', 'That file is not here.');
-    }
+  ): Promise<{ stream: Readable; contentType: string; sizeBytes: number }> {
+    const file = await this.blobs.get(checked(key), range);
+    if (file === null) throw new NotFoundError('FILE_NOT_FOUND', 'That file is not here.');
 
     const extension = key.slice(key.lastIndexOf('.') + 1);
-
-    return {
-      stream: createReadStream(target, range),
-      contentType: TYPE_FOR.get(extension) as string,
-      sizeBytes: info.size,
-    };
+    return { stream: file.stream, contentType: TYPE_FOR.get(extension) as string, sizeBytes: file.sizeBytes };
   }
 
   /** Deleting something already gone is not an error — the caller wanted it gone. */
   async remove(key: string): Promise<void> {
-    await rm(this.pathFor(key), { force: true });
+    await this.blobs.remove(checked(key));
   }
+}
 
-  /**
-   * Key to absolute path, refusing anything that would leave the root.
-   *
-   * Two checks rather than one on purpose. The pattern is the real defence and
-   * the containment check is what catches a future edit that loosens it.
-   */
-  private pathFor(key: string): string {
-    if (!KEY_PATTERN.test(key)) {
-      throw new BadRequestError('FILE_KEY_INVALID', 'That is not a file reference.');
-    }
-
-    const resolved = path.resolve(this.root, key);
-
-    if (resolved !== this.root && !resolved.startsWith(this.root + path.sep)) {
-      throw new BadRequestError('FILE_KEY_INVALID', 'That is not a file reference.');
-    }
-
-    return resolved;
+/**
+ * The one check every key passes before any backend sees it. Keys are made
+ * here, never supplied, so a key of any other shape came from somewhere it
+ * should not have — `..` in a key is the oldest way to read someone else's file.
+ */
+function checked(key: string): string {
+  if (!KEY_PATTERN.test(key)) {
+    throw new BadRequestError('FILE_KEY_INVALID', 'That is not a file reference.');
   }
+  return key;
 }

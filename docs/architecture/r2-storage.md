@@ -1,6 +1,6 @@
 # Moving file storage to Cloudflare R2 (plan for sign-off)
 
-Status: **draft, 2026-11-04. Nothing built.** Chosen over Google Cloud Storage on 2026-11-04:
+Status: **steps 1–2 done 2026-11-05**: bucket created, R2 storage built and tested against it. Next: the copy script and the cut-over. Chosen over Google Cloud Storage on 2026-11-04:
 serving files is free on R2, and the site serves far more photo and video bytes than it stores.
 
 ## Today
