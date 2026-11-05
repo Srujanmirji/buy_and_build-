@@ -200,12 +200,18 @@ const projectsService = new ProjectsService(new ProjectsRepository(database), st
 // Optional: without REDIS_URL (local dev, tests) public reads go straight to Postgres.
 const redisUrl = process.env.REDIS_URL?.trim();
 const PUBLIC_READ_TTL_SECONDS = 60;
+// One connection, one middleware: shared by every public read that is cached.
+const publicReadCache = responseCache(
+  redisUrl ? connectRedis(redisUrl, logger) : undefined,
+  logger,
+  PUBLIC_READ_TTL_SECONDS,
+);
 const listingVideos = new ListingVideoService(estateRepository, storage);
 const listingVoiceOvers = new ListingVideoService(estateRepository, storage, LISTING_VOICE_OVER);
 const estateRouter = createEstateRouter(
   estateService,
   identityService,
-  responseCache(redisUrl ? connectRedis(redisUrl, logger) : undefined, logger, PUBLIC_READ_TTL_SECONDS),
+  publicReadCache,
 );
 // City and locality pages. First, so `/places/...` is never read as a listing id.
 estateRouter.use(createPlacesRouter(new PlacesService(new PlacesRepository(database))));
@@ -260,6 +266,7 @@ const ordersRouter = createOrdersRouter(
   new OrdersService(new OrdersRepository(database), geoRepository, notificationsService),
   identityService,
   catalogueService,
+  publicReadCache,
 );
 
 const geoRouter = createGeoRouter(new GeoService(geoRepository));

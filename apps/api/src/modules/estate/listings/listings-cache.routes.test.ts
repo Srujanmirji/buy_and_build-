@@ -52,7 +52,7 @@ test('public search is served from the cache; the signed-in shortlist never is',
     assert.equal(shortlist.headers.get('x-cache'), null);
 
     assert.deepEqual(calls, ['search', 'shortlist:buyer-1', 'shortlist:buyer-1']);
-    assert.deepEqual([...entries.keys()], ['http:v1:/v1/listings/search?city=bangalore']);
+    assert.deepEqual([...entries.keys()], ['http:v2:/v1/listings/search?city=bangalore']);
   } finally {
     server.close();
     await once(server, 'close');

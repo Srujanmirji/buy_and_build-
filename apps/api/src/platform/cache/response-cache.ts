@@ -3,8 +3,16 @@ import { Redis } from 'ioredis';
 import type { Logger } from 'pino';
 
 /** Bump when a cached response changes shape, so old entries are never read. */
-const KEY_PREFIX = 'http:v1:';
+const KEY_PREFIX = 'http:v2:';
 const MAX_KEY_LENGTH = 1024;
+
+/** Response headers that are part of the answer, so a hit must replay them. */
+const KEPT_HEADERS = ['x-total-count'] as const;
+
+interface CachedResponse {
+  headers: Record<string, string>;
+  body: unknown;
+}
 
 /** The two calls the cache makes, so a test can stand in for Redis. */
 export interface CacheStore {
@@ -73,7 +81,8 @@ export function responseCache(
     try {
       const hit = await store.get(key);
       if (hit !== null) {
-        response.set('x-cache', 'HIT').type('application/json').send(hit);
+        const cached = JSON.parse(hit) as CachedResponse;
+        response.set({ ...cached.headers, 'x-cache': 'HIT' }).json(cached.body);
         return;
       }
     } catch (error) {
@@ -84,8 +93,9 @@ export function responseCache(
     const send = response.json.bind(response);
     response.json = (body: unknown) => {
       if (response.statusCode === 200) {
+        const cached: CachedResponse = { headers: keptHeaders(response), body };
         store
-          .set(key, JSON.stringify(body), 'EX', ttlSeconds)
+          .set(key, JSON.stringify(cached), 'EX', ttlSeconds)
           .catch((error: unknown) => logger.warn({ err: error, key }, 'cache write failed'));
       }
       response.set('x-cache', 'MISS');
@@ -93,4 +103,13 @@ export function responseCache(
     };
     next();
   };
+}
+
+function keptHeaders(response: { getHeader(name: string): unknown }): Record<string, string> {
+  const kept: Record<string, string> = {};
+  for (const name of KEPT_HEADERS) {
+    const value = response.getHeader(name);
+    if (value !== undefined) kept[name] = String(value);
+  }
+  return kept;
 }
