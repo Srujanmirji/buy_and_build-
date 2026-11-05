@@ -14,7 +14,7 @@ async function serve(store: CacheStore | undefined, status = 200) {
   const app = express();
   app.get('/listings', responseCache(store, logger, 60), (_request, response) => {
     handlerRuns += 1;
-    response.status(status).json({ items: [handlerRuns] });
+    response.status(status).setHeader('X-Total-Count', '613').json({ items: [handlerRuns] });
   });
 
   const server = app.listen(0, '127.0.0.1');
@@ -99,5 +99,20 @@ test('with no store configured, every request reaches the handler', async () => 
     assert.equal(app.handlerRuns(), 2);
   } finally {
     await app.close();
+  }
+});
+
+test('a cached response keeps its total, so a paged client can still count pages', async () => {
+  const server = await serve(memoryStore());
+  try {
+    const first = await server.get();
+    const second = await server.get();
+
+    assert.equal(second.headers.get('x-cache'), 'HIT');
+    assert.equal(first.headers.get('x-total-count'), '613');
+    assert.equal(second.headers.get('x-total-count'), '613');
+    assert.deepEqual(await second.json(), { items: [1] });
+  } finally {
+    await server.close();
   }
 });

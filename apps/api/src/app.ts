@@ -1,8 +1,8 @@
-import { randomUUID } from 'node:crypto';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 
 import type { HealthResponse } from '@buybuild/contracts/types';
-import express, { type Express, type Router } from 'express';
+import express, { type Express, type Request, type Router } from 'express';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import type { Logger } from 'pino';
 
@@ -14,16 +14,48 @@ const MAX_REQUEST_ID_LENGTH = 128;
 
 const MINUTE_MS = 60_000;
 
+/** Shorter than this and a key could be guessed, which is the same as public. */
+const MIN_LOAD_TEST_KEY_LENGTH = 32;
+
+/**
+ * Lets a load test past the per-IP read limit, which would otherwise refuse a
+ * single test machine after 300 requests a minute and measure nothing else.
+ *
+ * Only while LOAD_TEST_KEY is set on the server, so it is off unless somebody
+ * turns it on for a test and off again after. Never applied to sign-in.
+ */
+function loadTestBypass(logger: Logger): ((request: Request) => boolean) | undefined {
+  const key = process.env.LOAD_TEST_KEY?.trim() ?? '';
+  if (key === '') return undefined;
+  if (key.length < MIN_LOAD_TEST_KEY_LENGTH) {
+    logger.warn('LOAD_TEST_KEY is too short to be secret; the rate limit bypass is off');
+    return undefined;
+  }
+
+  logger.warn('LOAD_TEST_KEY is set: requests carrying it skip the per-IP read limit');
+  const expected = Buffer.from(key);
+  return (request) => {
+    const sent = Buffer.from(request.get('x-load-test-key') ?? '');
+    return sent.length === expected.length && timingSafeEqual(sent, expected);
+  };
+}
+
 /**
  * Per-IP ceilings. The per-number OTP lock in IdentityService stops one phone
  * being flooded; these stop one machine spraying many numbers, or scraping.
  * In-memory, so each replica counts on its own — swap in a Redis store if
  * the counts ever need to be shared.
  */
-function ipLimit(windowMs: number, limit: number, code: string) {
+function ipLimit(
+  windowMs: number,
+  limit: number,
+  code: string,
+  skip?: (request: Request) => boolean,
+) {
   return rateLimit({
     windowMs,
     limit,
+    ...(skip ? { skip } : {}),
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     // ipKeyGenerator folds an IPv6 address to its /56, so one household cannot
@@ -99,7 +131,7 @@ export function createApp(
 
   app.use(express.json({ limit: '16kb' }));
 
-  app.use('/v1', ipLimit(MINUTE_MS, 300, 'RATE_LIMITED'));
+  app.use('/v1', ipLimit(MINUTE_MS, 300, 'RATE_LIMITED', loadTestBypass(logger)));
   // Only the calls that send a code or exchange one: /me is read on every page.
   app.use(['/v1/auth/otp', '/v1/auth/msg91'], ipLimit(15 * MINUTE_MS, 20, 'SIGN_IN_RATE_LIMITED'));
 

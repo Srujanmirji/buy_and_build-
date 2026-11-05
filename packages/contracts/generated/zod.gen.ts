@@ -3503,14 +3503,20 @@ export const zLookupPincodeResponse = zPincodePlace;
 export const zListSkusQuery = z.object({
     pincode: z.string().regex(/^[1-9][0-9]{5}$/).register(z.globalRegistry, {
         description: 'The buyer\'s delivery pincode.'
-    }).optional()
+    }).optional(),
+    limit: z.int().gte(1).lte(100).register(z.globalRegistry, {
+        description: 'Products per page; above 100 is treated as 100. Omitted, the whole catalogue is returned, as it was before paging existed. Paging is by product, so every offer on a product comes back on the same page.'
+    }).optional(),
+    offset: z.int().gte(0).register(z.globalRegistry, {
+        description: 'Products to skip. Only accepted with a limit.'
+    }).optional().default(0)
 });
 
 /**
- * Every offer that can reach this pincode.
+ * Every offer that can reach this pincode, on the requested products.
  */
 export const zListSkusResponse = z.array(zSku).register(z.globalRegistry, {
-    description: 'Every offer that can reach this pincode.'
+    description: 'Every offer that can reach this pincode, on the requested products.'
 });
 
 /**

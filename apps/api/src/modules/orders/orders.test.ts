@@ -618,3 +618,43 @@ test("the platform's own stock says nobody, not an empty name", async () => {
 
   assert.equal(order.sellerName, null);
 });
+
+function buildCatalogueService() {
+  const seen: { page?: unknown } = {};
+  const repository = {
+    async listActiveSkus(_pincode: string | null, page: unknown) {
+      seen.page = page;
+      return [];
+    },
+    async countActiveSkus() {
+      return 613;
+    },
+  } as unknown as OrdersRepository;
+
+  return { service: new OrdersService(repository), seen };
+}
+
+test('the catalogue without a limit is the whole catalogue, as installed apps expect', async () => {
+  const { service, seen } = buildCatalogueService();
+
+  assert.deepEqual(await service.catalogue(undefined), { items: [], total: 613 });
+  assert.equal(seen.page, null);
+});
+
+test('a limit pages the catalogue and is capped at 100', async () => {
+  const { service, seen } = buildCatalogueService();
+
+  await service.catalogue(undefined, '2');
+  assert.deepEqual(seen.page, { limit: 2, offset: 0 });
+
+  await service.catalogue('580001', '5000', '40');
+  assert.deepEqual(seen.page, { limit: 100, offset: 40 });
+});
+
+test('a limit or offset that is not a whole number is refused, not ignored', async () => {
+  const { service } = buildCatalogueService();
+
+  for (const [limit, offset] of [['0', undefined], ['-1', undefined], ['abc', undefined], ['2', '-3'], [undefined, '10'], [['2', '3'], undefined]]) {
+    await assert.rejects(() => service.catalogue(undefined, limit, offset), /limit|offset/);
+  }
+});

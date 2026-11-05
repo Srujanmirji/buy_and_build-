@@ -5965,13 +5965,21 @@ export type ListSkusData = {
          * The buyer's delivery pincode.
          */
         pincode?: string;
+        /**
+         * Products per page; above 100 is treated as 100. Omitted, the whole catalogue is returned, as it was before paging existed. Paging is by product, so every offer on a product comes back on the same page.
+         */
+        limit?: number;
+        /**
+         * Products to skip. Only accepted with a limit.
+         */
+        offset?: number;
     };
     url: '/v1/catalogue/skus';
 };
 
 export type ListSkusErrors = {
     /**
-     * The pincode is not a pincode.
+     * The pincode is not a pincode, or limit/offset are not whole numbers.
      */
     400: Problem;
 };
@@ -5980,7 +5988,7 @@ export type ListSkusError = ListSkusErrors[keyof ListSkusErrors];
 
 export type ListSkusResponses = {
     /**
-     * Every offer that can reach this pincode.
+     * Every offer that can reach this pincode, on the requested products.
      */
     200: Array<Sku>;
 };
