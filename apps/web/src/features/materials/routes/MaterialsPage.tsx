@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Skeleton } from '@buybuild/ui/Skeleton';
 import { EmptyState } from '@buybuild/ui/EmptyState';
 import { fetchCatalogue } from '../../../shared/api/orders.api';
+import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { toMaterialSKU } from '../../../shared/lib/catalogue';
 import { groupByProduct } from '../grouping';
 import { isBuyable, type BuyableSKU, type MaterialSKU } from '../../../shared/types/materials';
@@ -16,6 +17,14 @@ import {
   useCart,
 } from '../../../shared/stores/cart.store';
 import { type MarketplaceIconName, MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+
+/**
+ * The same shell for every visitor: location and sign-in are read in the
+ * browser after hydration, so the edge can serve it instead of a cold render.
+ */
+export function headers() {
+  return { 'Cache-Control': PUBLIC_PAGE_CACHE };
+}
 
 export function MaterialsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
