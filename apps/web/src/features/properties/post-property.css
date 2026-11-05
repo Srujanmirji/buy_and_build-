@@ -49,8 +49,10 @@
   .property-post {
     padding-block: 32px 80px;
   }
+  /* Steps and a wide form; the score and preview follow the form until
+     there is room for a third column without squeezing the form. */
   .property-post-layout {
-    grid-template-columns: 232px minmax(0, 1fr) 312px;
+    grid-template-columns: 220px minmax(0, 1fr);
     gap: 28px;
     align-items: start;
   }
@@ -59,12 +61,32 @@
     order: 0;
   }
   .property-post-side {
-    position: sticky;
-    top: 96px;
     display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-column: 2;
     gap: 16px;
+    align-items: start;
     order: 0;
   }
+  .property-post-sample {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1280px) {
+  .property-post-layout {
+    grid-template-columns: 232px minmax(0, 1fr) 312px;
+  }
+  .property-post-side {
+    position: sticky;
+    top: 96px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-column: auto;
+  }
+  .property-post-sample {
+    grid-column: auto;
+  }
+}
+@media (min-width: 1024px) {
   .property-post-score,
   .property-post-strength,
   .property-post-sample,
