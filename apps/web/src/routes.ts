@@ -42,6 +42,7 @@ export default [
     route('checkout', 'features/materials/routes/CheckoutPage.tsx'),
 
     route('services/list-your-business', 'features/services/routes/ListYourBusinessPage.tsx'),
+    route('services/plans', 'features/services/routes/PlansPage.tsx'),
     route('services/experts', 'features/services/routes/ExpertsPage.tsx'),
     route('services/experts/:providerCode', 'features/services/routes/ExpertProfilePage.tsx'),
     route('services/become-a-provider', 'features/services/routes/ProviderEnquiryPage.tsx'),
@@ -82,6 +83,8 @@ export default [
         route('saved', 'features/account/routes/AccountSavedPage.tsx'),
         route('searches', 'features/account/routes/AccountSearchesPage.tsx'),
         route('contacts', 'features/account/routes/AccountContactsPage.tsx'),
+        route('interests', 'features/account/routes/AccountInterestsPage.tsx'),
+        route('business', 'features/account/routes/AccountBusinessPage.tsx'),
         route('orders', 'features/account/routes/AccountOrdersPage.tsx'),
         route('profile', 'features/account/routes/AccountProfilePage.tsx'),
       ]),

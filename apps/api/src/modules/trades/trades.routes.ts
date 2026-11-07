@@ -1,4 +1,4 @@
-import { zListProviderRequest } from '@buybuild/contracts/schemas';
+import { zListProviderRequest, zShowInterestRequest } from '@buybuild/contracts/schemas';
 import { Router } from 'express';
 
 import { BadRequestError } from '../../platform/http/app-error.js';
@@ -6,7 +6,16 @@ import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
 import type { TradesService } from './trades.service.js';
 
-type Trades = Pick<TradesService, 'findPublic' | 'list' | 'listMine' | 'search'>;
+type Trades = Pick<
+  TradesService,
+  | 'findPublic'
+  | 'interestSummary'
+  | 'list'
+  | 'listMine'
+  | 'listMyInterests'
+  | 'search'
+  | 'showInterest'
+>;
 type Identity = Pick<IdentityService, 'requireUser'>;
 
 /** Deep enough for any real directory; past it, a filter is the better answer. */
@@ -56,6 +65,35 @@ export function createTradesRouter(trades: Trades, identity: Identity): Router {
     const user = await identity.requireUser(readSessionToken(request));
 
     response.status(200).json(await trades.listMine(user.id));
+  });
+
+  router.get('/mine/:listingCode/interests', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response.status(200).json(await trades.interestSummary(user.id, request.params.listingCode));
+  });
+
+  // Before /:listingCode, or "me" would be read as a provider code.
+  router.get('/me/interests', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response.status(200).json(await trades.listMyInterests(user.id));
+  });
+
+  router.post('/:listingCode/interest', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    const parsed = zShowInterestRequest.safeParse(request.body);
+
+    if (!parsed.success) {
+      throw new BadRequestError(
+        'INVALID_REQUEST_BODY',
+        'Choose the service you are interested in.',
+      );
+    }
+
+    response
+      .status(201)
+      .json(await trades.showInterest(request.params.listingCode, parsed.data, user.id));
   });
 
   router.get('/search', async (request, response) => {

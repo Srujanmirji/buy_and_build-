@@ -11,7 +11,8 @@ import {
   providerServiceNames,
   type ProviderContact,
 } from '../provider-contact';
-import { ExampleEnquiryForm, ExampleRevealCard } from './ExampleContact';
+import { ExampleRevealCard } from './ExampleContact';
+import { InterestDialog } from './InterestDialog';
 import { ProviderProfileCard } from './ProviderProfileCard';
 import { TrustBadge } from './TrustBadge';
 import '../services-reference.css';
@@ -200,6 +201,11 @@ export function ReferenceProfessionalCard({
   const isExample = findExampleProvider(p.listingCode) !== undefined;
   const href = expert ? `/services/experts/${p.listingCode}` : `/services/${p.listingCode}`;
   const category = p.category.replace(/_/g, ' ');
+  const services = providerServiceNames(p.listingCode);
+  // What an interested customer can pick: the services offered, else the trade itself.
+  const interestServices = services.length
+    ? services
+    : [category.charAt(0).toUpperCase() + category.slice(1)];
   const dialogs = (
     <>
       {connect ? (
@@ -231,11 +237,6 @@ export function ReferenceProfessionalCard({
           <ProviderProfileCard
             provider={p}
             contact={contact}
-            enquiryHref={
-              isExample
-                ? undefined
-                : `/services/request?provider=${encodeURIComponent(p.listingCode)}&category=${encodeURIComponent(p.category)}`
-            }
             onReveal={() => setProfileReveal(true)}
             onEnquire={() => {
               setProfileOpen(false);
@@ -259,21 +260,21 @@ export function ReferenceProfessionalCard({
         </ServicesDialog>
       ) : null}
       {enquire ? (
-        <ServicesDialog
-          title={`Send enquiry to ${p.businessName}`}
+        <InterestDialog
+          listingCode={p.listingCode}
+          businessName={p.businessName}
+          services={interestServices}
+          interestCount={p.interestCount}
+          isExample={isExample}
           onClose={() => setEnquire(false)}
-        >
-          <ExampleEnquiryForm businessName={p.businessName} onClose={() => setEnquire(false)} />
-        </ServicesDialog>
+        />
       ) : null}
     </>
   );
 
   const photo = providerPhoto(p.listingCode);
   const subscribed = contact.state === 'public';
-  const services = providerServiceNames(p.listingCode);
   const specializations = profile?.specializations ?? [];
-  const enquiryLink = `/services/request?provider=${encodeURIComponent(p.listingCode)}&category=${encodeURIComponent(p.category)}`;
   return (
     <article className={`svc-row-card${subscribed ? ' svc-row-card-subscribed' : ''}`}>
       <Link to={href} className="svc-row-media" aria-label={`View ${p.businessName}'s profile`}>
@@ -351,14 +352,15 @@ export function ReferenceProfessionalCard({
           <button type="button" onClick={() => setProfileOpen(true)}>
             View profile <span aria-hidden="true">→</span>
           </button>
-          {isExample ? (
-            <button type="button" onClick={() => setEnquire(true)}>
-              Send enquiry
-            </button>
-          ) : (
-            <Link to={enquiryLink}>Send enquiry</Link>
-          )}
+          <button type="button" onClick={() => setEnquire(true)}>
+            I’m interested
+          </button>
         </div>
+        {p.interestCount ? (
+          <p className="svc-row-interest">
+            <strong>{p.interestCount}</strong> interested this month
+          </p>
+        ) : null}
       </div>
       {dialogs}
     </article>

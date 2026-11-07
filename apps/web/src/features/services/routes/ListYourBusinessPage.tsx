@@ -6,6 +6,7 @@ import { zExpertType, zProfessionalSettings } from '@buybuild/contracts/schemas'
 import { Card } from '@buybuild/ui/Card';
 import { Button } from '@buybuild/ui/Button';
 import { listProvider } from '../providers-search.api';
+import { TapListingForm } from '../components/TapListingForm';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
 import '../services-reference.css';
 
@@ -166,6 +167,42 @@ export function ListYourBusinessPage() {
       setIsSaving(false);
     }
   };
+
+  // Businesses list by tapping; expert advisors keep their longer profile form below.
+  if (!expert)
+    return (
+      <div className="services-reference svc-page">
+        <div className="tap-page">
+          <aside className="tap-hero">
+            <p className="svc-hero-eyebrow">For local professionals</p>
+            <h2>Get found by people building near you</h2>
+            <p>Free listing · No commission · Live today</p>
+            <dl>
+              <div>
+                <dt>2 min</dt>
+                <dd>to list</dd>
+              </div>
+              <div>
+                <dt>₹0</dt>
+                <dd>to join</dd>
+              </div>
+              <div>
+                <dt>0%</dt>
+                <dd>commission</dd>
+              </div>
+            </dl>
+          </aside>
+          <div className="tap-main">
+            <Link to="/services" className="tap-back">
+              ← Back to services
+            </Link>
+            <h1>List your business free</h1>
+            <p className="tap-lead">Just tap — no typing needed.</p>
+            <TapListingForm initialCategory={params.get('category') ?? undefined} />
+          </div>
+        </div>
+      </div>
+    );
 
   return (
     <div

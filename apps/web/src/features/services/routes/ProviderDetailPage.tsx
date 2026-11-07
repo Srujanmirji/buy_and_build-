@@ -5,17 +5,15 @@ import { zProfessionalDetail } from '@buybuild/contracts/schemas';
 import { formatPhone } from '@buybuild/utils/formatters';
 import { ProfessionalProfileTabs } from '../components/ProfessionalProfileTabs';
 import { TrustBadge } from '../components/TrustBadge';
-import { ExampleEnquiryForm, ExampleRevealCard } from '../components/ExampleContact';
-import {
-  ProfessionalAvatar,
-  ReferenceServicesNav,
-  ServicesDialog,
-} from '../components/ReferenceServices';
+import { ExampleRevealCard } from '../components/ExampleContact';
+import { InterestDialog } from '../components/InterestDialog';
+import { ProfessionalAvatar, ReferenceServicesNav } from '../components/ReferenceServices';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
 import {
   LOCKED_CONTACT,
   exampleProfessionalDetail,
   findExampleProvider,
+  providerServiceNames,
 } from '../provider-contact';
 import { serviceCall } from '../services.api';
 import '../services-reference.css';
@@ -115,22 +113,13 @@ export function ProviderDetailPage() {
                       Reveal number
                     </a>
                   )}
-                  {example ? (
-                    <button
-                      type="button"
-                      className="service-button service-button-outline"
-                      onClick={() => setEnquire(true)}
-                    >
-                      Send enquiry
-                    </button>
-                  ) : (
-                    <Link
-                      className="service-button service-button-outline"
-                      to={`/services/request?provider=${encodeURIComponent(p.listingCode)}&category=${encodeURIComponent(p.category)}`}
-                    >
-                      Send enquiry
-                    </Link>
-                  )}
+                  <button
+                    type="button"
+                    className="service-button service-button-outline"
+                    onClick={() => setEnquire(true)}
+                  >
+                    I’m interested
+                  </button>
                 </>
               </div>
             </header>
@@ -165,15 +154,18 @@ export function ProviderDetailPage() {
               )}
             </div>
             {enquire ? (
-              <ServicesDialog
-                title={`Send enquiry to ${p.businessName}`}
+              <InterestDialog
+                listingCode={p.listingCode}
+                businessName={p.businessName}
+                services={
+                  providerServiceNames(p.listingCode).length
+                    ? providerServiceNames(p.listingCode)
+                    : [p.category.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())]
+                }
+                interestCount={p.interestCount}
+                isExample={Boolean(example)}
                 onClose={() => setEnquire(false)}
-              >
-                <ExampleEnquiryForm
-                  businessName={p.businessName}
-                  onClose={() => setEnquire(false)}
-                />
-              </ServicesDialog>
+              />
             ) : null}
           </>
         )}

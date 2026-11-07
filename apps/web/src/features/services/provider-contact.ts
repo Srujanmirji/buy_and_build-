@@ -50,6 +50,7 @@ function example(
       averageRating: fields.rating,
       isVerified: index !== 4,
       publishedAt: null,
+      interestCount: [23, 9, 17, 6][index - 1] ?? 0,
     },
     contact,
   };
@@ -163,6 +164,7 @@ function exampleExpert(
       averageRating: fields.rating,
       isVerified: index !== 4,
       publishedAt: null,
+      interestCount: [23, 9, 17, 6][index - 1] ?? 0,
     },
     profile: {
       providerId: id,

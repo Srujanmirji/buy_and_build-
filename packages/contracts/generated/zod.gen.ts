@@ -1262,9 +1262,68 @@ export const zPublicProvider = z.object({
     ratingCount: z.int(),
     averageRating: z.number().nullish(),
     isVerified: z.boolean(),
-    publishedAt: z.iso.datetime().nullish()
+    publishedAt: z.iso.datetime().nullish(),
+    interestCount: z.int().register(z.globalRegistry, {
+        description: 'People interested in the last 30 days. Present on search results.'
+    }).optional()
 }).register(z.globalRegistry, {
     description: 'A trade provider as shown to the public. Carries no owner identity and no contact details.'
+});
+
+export const zShowInterestRequest = z.object({
+    service: z.string().min(2).max(80),
+    area: z.string().min(2).max(80).optional()
+});
+
+export const zShowInterestResult = z.object({
+    interestCount: z.int().register(z.globalRegistry, {
+        description: 'People interested in this business in the last 30 days.'
+    })
+});
+
+export const zMyInterest = z.object({
+    listingCode: z.string(),
+    businessName: z.string(),
+    category: z.string(),
+    service: z.string(),
+    createdAt: z.iso.datetime()
+});
+
+/**
+ * One person's interest, without who they are.
+ */
+export const zProviderInterest = z.object({
+    service: z.string(),
+    area: z.string().nullable(),
+    createdAt: z.iso.datetime()
+}).register(z.globalRegistry, {
+    description: 'One person\'s interest, without who they are.'
+});
+
+export const zProviderInterestSummary = z.object({
+    thisMonth: z.int().register(z.globalRegistry, {
+        description: 'Last 30 days.'
+    }),
+    lastMonth: z.int().register(z.globalRegistry, {
+        description: 'The 30 days before that.'
+    }),
+    thisWeek: z.int().register(z.globalRegistry, {
+        description: 'Last 7 days.'
+    }),
+    today: z.int(),
+    topService: z.object({
+        name: z.string(),
+        count: z.int()
+    }).nullable(),
+    topArea: z.object({
+        name: z.string(),
+        count: z.int()
+    }).nullable(),
+    areas: z.array(z.object({
+        name: z.string(),
+        count: z.int()
+    })).max(5),
+    recent: z.array(zProviderInterest).max(20)
 });
 
 export const zProviderSearchResult = z.object({
@@ -3255,6 +3314,33 @@ export const zListProviderResponse = zPublicProvider;
 export const zListMyProvidersResponse = z.array(zPublicProvider).register(z.globalRegistry, {
     description: 'The user\'s own listings.'
 });
+
+/**
+ * Newest first.
+ */
+export const zListMyInterestsResponse = z.array(zMyInterest).register(z.globalRegistry, {
+    description: 'Newest first.'
+});
+
+export const zGetProviderInterestSummaryPath = z.object({
+    listingCode: z.string()
+});
+
+/**
+ * The summary.
+ */
+export const zGetProviderInterestSummaryResponse = zProviderInterestSummary;
+
+export const zShowInterestBody = zShowInterestRequest;
+
+export const zShowInterestPath = z.object({
+    listingCode: z.string()
+});
+
+/**
+ * Interest recorded. Showing it again updates it.
+ */
+export const zShowInterestResponse = zShowInterestResult;
 
 export const zGetPublicProviderPath = z.object({
     listingCode: z.string()

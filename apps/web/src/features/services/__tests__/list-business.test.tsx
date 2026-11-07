@@ -19,9 +19,31 @@ vi.mock('../providers-search.api', () => ({
   searchProviders: vi.fn(),
 }));
 
+vi.mock('../../../shared/api/geo.api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../shared/api/geo.api')>()),
+  listDistrictAreas: vi.fn().mockResolvedValue({ district: 'Dharwad', areas: ['Vidyanagar'] }),
+}));
+
+// A signed-in tradesperson: listing is linked to their account.
+vi.mock('../../../shared/stores/session.store', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../shared/stores/session.store')>()),
+  useSession: () => ({ user: { id: 'user-1', name: 'Deshpande Electricals' } }),
+}));
+
+/** The expert form still asks for typed details. */
 async function fill(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText(/Business name/i), 'Deshpande Electricals');
   await user.type(screen.getByLabelText(/Area you work from/i), 'Vidyanagar');
+}
+
+/** The business form is tapped, not typed. */
+async function tap(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('button', { name: /Plumbing/ }));
+  await user.click(screen.getByRole('button', { name: 'Leak repair' }));
+  await user.click(screen.getByRole('button', { name: 'Water tank' }));
+  await user.selectOptions(await screen.findByLabelText('Area'), 'Vidyanagar');
+  await user.click(screen.getByRole('button', { name: '5–10 yrs' }));
+  await user.click(screen.getByRole('button', { name: '200–500' }));
 }
 
 describe('Listing your business', () => {
@@ -30,30 +52,42 @@ describe('Listing your business', () => {
     vi.clearAllMocks();
   });
 
-  it('sends what the tradesperson typed, and nothing they could lie about', async () => {
+  it('sends what the tradesperson tapped, and nothing they could lie about', async () => {
     // The failure this guards: a form that could claim a verified badge or a
     // rating nobody gave.
     const user = userEvent.setup();
     const { listProvider } = await import('../providers-search.api');
-    vi.mocked(listProvider).mockResolvedValue({ listingCode: 'SRV-2026-000001' } as never);
+    vi.mocked(listProvider).mockResolvedValue({
+      listingCode: 'SRV-2026-000001',
+      businessName: 'Deshpande Electricals',
+      city: 'Dharwad',
+    } as never);
 
     render(
       <MemoryRouter>
         <ListYourBusinessPage />
       </MemoryRouter>,
     );
-    await fill(user);
+    await tap(user);
     await user.click(screen.getByRole('button', { name: /List my business/i }));
 
     await waitFor(() => expect(vi.mocked(listProvider)).toHaveBeenCalled());
     const body = vi.mocked(listProvider).mock.calls[0]?.[0] ?? {};
-    expect(body.businessName).toBe('Deshpande Electricals');
+    expect(body).toMatchObject({
+      businessName: 'Deshpande Electricals',
+      category: 'plumbers',
+      locality: 'Vidyanagar',
+      about: 'Leak repair · Water tank',
+      experienceYears: 5,
+      projectsCompleted: 200,
+    });
     expect('isVerified' in body).toBe(false);
     expect('ratingCount' in body).toBe(false);
     expect('listingCode' in body).toBe(false);
+    expect(await screen.findByText('You’re listed!')).toBeInTheDocument();
   });
 
-  it('will not submit without the fields a customer needs', async () => {
+  it('will not submit until the work, services and area are chosen', async () => {
     const user = userEvent.setup();
     const { listProvider } = await import('../providers-search.api');
 
@@ -64,7 +98,7 @@ describe('Listing your business', () => {
     );
     await user.click(screen.getByRole('button', { name: /List my business/i }));
 
-    expect(await screen.findByText(/Enter the name customers will see/i)).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/pick your work/i);
     expect(vi.mocked(listProvider)).not.toHaveBeenCalled();
   });
 
@@ -80,22 +114,33 @@ describe('Listing your business', () => {
         <ListYourBusinessPage />
       </MemoryRouter>,
     );
-    await fill(user);
+    await tap(user);
     await user.click(screen.getByRole('button', { name: /List my business/i }));
 
-    expect(await screen.findByTestId('list-business-error')).toHaveTextContent(
+    expect(await screen.findByRole('alert')).toHaveTextContent(
       /already list a business in this trade/i,
     );
   });
 
-  it('does not promise verification in exchange for filling the form', async () => {
+  it('offers verification as a separate step after listing, never as part of the form', async () => {
+    const user = userEvent.setup();
+    const { listProvider } = await import('../providers-search.api');
+    vi.mocked(listProvider).mockResolvedValue({
+      listingCode: 'SRV-2026-000001',
+      businessName: 'Deshpande Electricals',
+      city: 'Dharwad',
+    } as never);
+
     render(
       <MemoryRouter>
         <ListYourBusinessPage />
       </MemoryRouter>,
     );
+    expect(screen.queryByText(/verified/i)).not.toBeInTheDocument();
+    await tap(user);
+    await user.click(screen.getByRole('button', { name: /List my business/i }));
 
-    expect(screen.getByText(/verified badge is a separate check/i)).toBeInTheDocument();
+    expect(await screen.findByText('Get verified')).toBeInTheDocument();
   });
   it('creates the selected expert profile after listing the business, without self-verification', async () => {
     const user = userEvent.setup();

@@ -102,11 +102,11 @@ export function ProviderProfileCard({
             )}
             {enquiryHref ? (
               <Link className="svc-btn svc-btn-outline" to={enquiryHref}>
-                Send enquiry
+                I’m interested
               </Link>
             ) : (
               <button type="button" className="svc-btn svc-btn-outline" onClick={onEnquire}>
-                Send enquiry
+                I’m interested
               </button>
             )}
           </div>

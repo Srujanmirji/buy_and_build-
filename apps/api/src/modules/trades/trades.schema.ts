@@ -9,6 +9,7 @@ import {
   smallint,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -74,5 +75,36 @@ export const providers = tradesSchema.table(
       .where(sql`${table.status} = 'published'`),
     index('providers_posted_by_idx').on(table.postedByUserId, table.updatedAt.desc().nullsFirst()),
     index('providers_coords_idx').on(table.latitude, table.longitude),
+  ],
+);
+
+/**
+ * A customer saying "I'm interested" in a business. One row per customer and
+ * business: showing interest again updates the service and the time, so the
+ * count is people, not taps.
+ */
+export const providerInterests = tradesSchema.table(
+  'provider_interests',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    providerId: uuid('provider_id')
+      .notNull()
+      .references(() => providers.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    service: text('service').notNull(),
+    area: text('area'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('provider_interests_provider_user_unique').on(table.providerId, table.userId),
+    index('provider_interests_provider_created_idx').on(table.providerId, table.createdAt.desc()),
+    index('provider_interests_user_created_idx').on(table.userId, table.createdAt.desc()),
+    check('provider_interests_service_check', sql`char_length(${table.service}) between 2 and 80`),
+    check(
+      'provider_interests_area_check',
+      sql`${table.area} is null or char_length(${table.area}) between 2 and 80`,
+    ),
   ],
 );
