@@ -1,5 +1,7 @@
 import { useSearchParams } from 'react-router';
 import { parseRupeesToPaise } from '@buybuild/utils/formatters';
+import { canonicalServiceType } from '@buybuild/contracts/service-taxonomy';
+import { zExpertType } from '@buybuild/contracts/schemas';
 import { expertSpecializations, groupedServiceOptions } from '../service-types';
 import { AreaFilter } from './AreaFilter';
 import { CheckboxFilters } from './ReferenceServices';
@@ -25,12 +27,29 @@ export function DirectoryFilters({
 }) {
   const [params, setParams] = useSearchParams();
   const typeKey = expert ? 'type' : 'category';
-  const options = expert ? expertSpecializations.map((value) => ({ value, label: value })) : [];
+  const options = expert ? zExpertType.options.map((value) => ({ value, label: value })) : [];
+  const legacySpecializations = splitParam(params.get('type')).filter((value) =>
+    expertSpecializations.includes(value),
+  );
   const toggle = (name: string, value: string) =>
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
-        const values = splitParam(current.get(name));
+        const values = [
+          ...new Set([
+            ...splitParam(current.get(name)).map((item) =>
+              name === 'category' ? canonicalServiceType(item) : item,
+            ),
+            ...(name === 'specialization' ? legacySpecializations : []),
+          ]),
+        ];
+        if (name === 'specialization') {
+          const roles = splitParam(current.get('type')).filter(
+            (value) => !legacySpecializations.includes(value),
+          );
+          if (roles.length) next.set('type', roles.join(','));
+          else next.delete('type');
+        }
         const joined = (
           values.includes(value) ? values.filter((item) => item !== value) : [...values, value]
         ).join(',');
@@ -56,13 +75,22 @@ export function DirectoryFilters({
         </button>
       </div>
       {expert ? (
-        <CheckboxFilters
-          heading="Expert type"
-          options={options}
-          selected={splitParam(params.get(typeKey))}
-          onChange={(value) => toggle(typeKey, value)}
-          moreLabel="expert types"
-        />
+        <>
+          <CheckboxFilters
+            heading="Expert type"
+            options={options}
+            selected={splitParam(params.get(typeKey))}
+            onChange={(value) => toggle(typeKey, value)}
+            moreLabel="expert types"
+          />
+          <CheckboxFilters
+            heading="Specialization"
+            options={expertSpecializations.map((value) => ({ value, label: value }))}
+            selected={[...splitParam(params.get('specialization')), ...legacySpecializations]}
+            onChange={(value) => toggle('specialization', value)}
+            moreLabel="specializations"
+          />
+        </>
       ) : (
         <fieldset className="service-filter-panel">
           <legend>Service type</legend>
@@ -81,7 +109,9 @@ export function DirectoryFilters({
                   <label className="service-filter-option" key={value}>
                     <input
                       type="checkbox"
-                      checked={splitParam(params.get('category')).includes(value)}
+                      checked={splitParam(params.get('category'))
+                        .map(canonicalServiceType)
+                        .includes(value)}
                       onChange={() => toggle('category', value)}
                     />
                     {label}

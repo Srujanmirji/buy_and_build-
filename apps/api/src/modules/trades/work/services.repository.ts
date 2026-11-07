@@ -484,6 +484,7 @@ export class ServicesRepository {
 
   async expertRows(filters: {
     type?: string;
+    specialization?: string;
     city?: string;
     q?: string;
     minPricePaise?: number;
@@ -508,6 +509,13 @@ export class ServicesRepository {
                   sql`${professionalProfiles.specializations} ? ${type.trim()}`,
                 ),
               ),
+          )
+        : undefined,
+      filters.specialization
+        ? or(
+            ...filters.specialization
+              .split(',')
+              .map((value) => sql`${professionalProfiles.specializations} ? ${value.trim()}`),
           )
         : undefined,
       // As in the provider directory: the header picks a district, an expert
@@ -573,6 +581,15 @@ export class ServicesRepository {
         .values(input)
         .returning({ id: professionalPortfolio.id })
     )[0]!;
+  }
+  async setPortfolioImage(id: string, imageUrl: string) {
+    return (
+      await this.db
+        .update(professionalPortfolio)
+        .set({ imageUrl })
+        .where(eq(professionalPortfolio.id, id))
+        .returning()
+    )[0];
   }
   async removePortfolio(id: string) {
     await this.db.delete(professionalPortfolio).where(eq(professionalPortfolio.id, id));

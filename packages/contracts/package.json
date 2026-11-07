@@ -6,7 +6,8 @@
   "sideEffects": false,
   "exports": {
     "./types": "./generated/types.gen.ts",
-    "./schemas": "./generated/zod.gen.ts"
+    "./schemas": "./generated/zod.gen.ts",
+    "./service-taxonomy": "./service-taxonomy.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

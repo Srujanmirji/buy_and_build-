@@ -1,3 +1,5 @@
+import { canonicalServiceType } from '@buybuild/contracts/service-taxonomy';
+
 /** Service groups transcribed from the supplied service-menu references. */
 export const serviceGroups = [
   [
@@ -5,7 +7,6 @@ export const serviceGroups = [
     [
       'Carpentry Contractors',
       'Civil Contractors',
-      'Electrical Contractors',
       'Flooring Contractors',
       'Furniture Contractors',
       'Plumbing Contractors',
@@ -137,11 +138,11 @@ export const nicheServices: Record<string, { value: string; label: string }[]> =
   'Civil Contractors': [
     { value: 'contractors', label: 'Civil contractor' },
     { value: 'masonry', label: 'Mason' },
-    { value: 'electricians', label: 'Electrician' },
     { value: 'plumbers', label: 'Plumber' },
     { value: 'carpenters', label: 'Carpenter' },
     { value: 'flooring', label: 'Tile setter' },
     { value: 'marble_installers', label: 'Marble installer' },
+    { value: 'demolition', label: 'Demolition services' },
   ],
   Contractors: [
     { value: 'painting', label: 'Painter' },
@@ -153,7 +154,28 @@ export const nicheServices: Record<string, { value: string; label: string }[]> =
     { value: 'aluminium_fabrication', label: 'Aluminium fabricator' },
     { value: 'doors_windows', label: 'Glass window installer' },
   ],
-  'House Keeping': [{ value: 'cleaning', label: 'Cleaner / Housekeeping staff' }],
+  'House Keeping': [
+    { value: 'cleaning', label: 'Cleaner / Housekeeping staff' },
+    { value: 'clean_full_home', label: 'Deep home cleaning' },
+    { value: 'clean_bathroom', label: 'Bathroom cleaning' },
+    { value: 'clean_sofa', label: 'Sofa cleaning' },
+    { value: 'clean_tank', label: 'Water tank cleaning' },
+  ],
+  'Electrical Services': [
+    { value: 'electricians', label: 'Electrician / Electrical contractor' },
+    { value: 'earthing_installation', label: 'Earthing installation' },
+    { value: 'earthing_testing', label: 'Earthing testing & maintenance' },
+    { value: 'chemical_earthing', label: 'Chemical earthing' },
+    { value: 'lightning_protection', label: 'Lightning protection installation' },
+  ],
+  'Construction Machinery & Equipment': [
+    { value: 'excavator_services', label: 'Excavator / backhoe services' },
+    { value: 'earthmoving', label: 'Earthmoving & site levelling' },
+    { value: 'crane_services', label: 'Crane & lifting services' },
+    { value: 'concrete_equipment_hire', label: 'Concrete mixer & pump hire' },
+    { value: 'compactor_hire', label: 'Compactor & roller hire' },
+    { value: 'machinery_maintenance', label: 'Construction machinery repair & maintenance' },
+  ],
   'Interior Designers': [{ value: 'interiors', label: 'Interior contractor' }],
   'Pest Control': [{ value: 'pest_control', label: 'Pest control technician' }],
   'Repairs & Services': [
@@ -179,6 +201,8 @@ const constructionFirst = [
   'Interior Designers',
   'Modular Kitchen',
   'Solar Services',
+  'Electrical Services',
+  'Construction Machinery & Equipment',
 ];
 const filterRank = (heading: string) => {
   const rank = constructionFirst.indexOf(heading);
@@ -191,11 +215,18 @@ export const groupedServiceOptions = [
     options: [
       ...(nicheServices[heading] ?? []),
       ...labels.map((label) => ({ value: serviceTypeValue(label), label })),
-    ].filter(
-      (option, index, all) => all.findIndex((item) => item.value === option.value) === index,
-    ),
+    ]
+      .map((option) => ({ ...option, value: canonicalServiceType(option.value) }))
+      .filter(
+        (option, index, all) => all.findIndex((item) => item.value === option.value) === index,
+      ),
   })),
-  ...['Gardening & Landscaping', 'Solar Services'].map((heading) => ({
+  ...[
+    'Gardening & Landscaping',
+    'Solar Services',
+    'Electrical Services',
+    'Construction Machinery & Equipment',
+  ].map((heading) => ({
     heading,
     options: nicheServices[heading] ?? [],
   })),
@@ -220,7 +251,6 @@ export const expertSpecializations = [
   'Industrial',
   'Hospitality',
   'Healthcare',
-  'Interior Designer | Civil Engineer',
   'Residential Construction',
   'Commercial Construction',
   'Renovation & Redevelopment',

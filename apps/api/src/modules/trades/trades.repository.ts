@@ -3,6 +3,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { BadRequestError } from '../../platform/http/app-error.js';
 import { serviceCategories, providers } from './trades.schema.js';
+import { serviceTypeAliases } from '@buybuild/contracts/service-taxonomy';
 
 export interface ProviderSearch {
   /** Comma-separated area names inside the chosen city, e.g. "Dharwad Saptapur". */
@@ -112,7 +113,17 @@ export class TradesRepository {
         ? or(
             inArray(
               providers.category,
-              filters.category.split(',').map((category) => category.trim()),
+              filters.category
+                .split(',')
+                .flatMap((category) => serviceTypeAliases(category.trim())),
+            ),
+            ...filters.category.split(',').map(
+              (category) => sql`exists (
+              select 1 from trades.service_offerings so
+              join trades.service_definitions sd on sd.id = so.service_id
+              where so.provider_id = ${providers.id} and so.is_active = true
+                and sd.is_active = true and sd.id = ${category.trim()}
+            )`,
             ),
             ...filters.category.split(',').map((category) => {
               const phrase = category.trim().replaceAll('_', ' ');

@@ -6616,6 +6616,10 @@ export type SearchExpertsData = {
          */
         type?: string;
         /**
+         * Comma-separated specializations; matches any selected specialization in addition to the selected expert roles.
+         */
+        specialization?: string;
+        /**
          * Comma-separated city names; matches any selected location.
          */
         city?: string;
@@ -6773,6 +6777,65 @@ export type DeleteProfessionalPortfolioResponses = {
 };
 
 export type DeleteProfessionalPortfolioResponse = DeleteProfessionalPortfolioResponses[keyof DeleteProfessionalPortfolioResponses];
+
+export type UploadProfessionalPortfolioImageData = {
+    body: Blob | File;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/portfolio/{id}/image';
+};
+
+export type UploadProfessionalPortfolioImageErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type UploadProfessionalPortfolioImageError = UploadProfessionalPortfolioImageErrors[keyof UploadProfessionalPortfolioImageErrors];
+
+export type UploadProfessionalPortfolioImageResponses = {
+    /**
+     * Image saved
+     */
+    200: ServiceMutationResult;
+};
+
+export type UploadProfessionalPortfolioImageResponse = UploadProfessionalPortfolioImageResponses[keyof UploadProfessionalPortfolioImageResponses];
+
+export type GetProfessionalPortfolioImageData = {
+    body?: never;
+    path: {
+        id: string;
+        file: string;
+    };
+    query?: never;
+    url: '/v1/services/portfolio/{id}/image/{file}';
+};
+
+export type GetProfessionalPortfolioImageErrors = {
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetProfessionalPortfolioImageError = GetProfessionalPortfolioImageErrors[keyof GetProfessionalPortfolioImageErrors];
+
+export type GetProfessionalPortfolioImageResponses = {
+    /**
+     * Portfolio image
+     */
+    200: Blob | File;
+};
+
+export type GetProfessionalPortfolioImageResponse = GetProfessionalPortfolioImageResponses[keyof GetProfessionalPortfolioImageResponses];
 
 export type BookExpertConsultationData = {
     body: BookExpertConsultation;

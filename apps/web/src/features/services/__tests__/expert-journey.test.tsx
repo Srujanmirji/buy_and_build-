@@ -6,11 +6,12 @@ import type { ProfessionalDetail, ProfessionalSettings } from '@buybuild/contrac
 import ConsultationBookingPage from '../routes/ConsultationBookingPage';
 import { ProfessionalProfileTabs } from '../components/ProfessionalProfileTabs';
 import { ProfessionalEditor } from '../components/ProfessionalEditor';
-import { serviceCall, mutateService } from '../services.api';
+import { serviceCall, mutateService, uploadPortfolioImage } from '../services.api';
 vi.mock('../services.api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../services.api')>()),
   serviceCall: vi.fn(),
   mutateService: vi.fn(),
+  uploadPortfolioImage: vi.fn(),
 }));
 const provider = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -188,4 +189,31 @@ it('loads an inactive profile through owner settings and preserves its selected 
   expect(
     screen.getByRole('checkbox', { name: 'Profile available for discovery' }),
   ).not.toBeChecked();
+});
+it('uploads an expert portfolio image after creating its project', async () => {
+  vi.mocked(serviceCall).mockResolvedValue({ profile: null, portfolio: [] });
+  vi.mocked(uploadPortfolioImage).mockResolvedValue();
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter>
+      <ProfessionalEditor businesses={[provider]} />
+    </MemoryRouter>,
+  );
+  await user.click(await screen.findByText('Add a portfolio project'));
+  await user.type(screen.getByRole('textbox', { name: 'Project title' }), 'House plan');
+  await user.type(screen.getByRole('textbox', { name: 'Category' }), 'Residential');
+  await user.type(screen.getByRole('textbox', { name: 'City' }), 'Hubballi');
+  await user.type(
+    screen.getByRole('textbox', { name: 'Description' }),
+    'A residential concept design.',
+  );
+  const image = new File(['photo'], 'house.png', { type: 'image/png' });
+  await user.upload(screen.getByLabelText(/Or upload a project image/), image);
+  await user.click(screen.getByRole('button', { name: 'Add project' }));
+  await waitFor(() =>
+    expect(uploadPortfolioImage).toHaveBeenCalledWith(
+      '44444444-4444-4444-8444-444444444444',
+      image,
+    ),
+  );
 });

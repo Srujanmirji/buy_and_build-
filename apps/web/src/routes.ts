@@ -45,6 +45,7 @@ export default [
     route('services/experts', 'features/services/routes/ExpertsPage.tsx'),
     route('services/experts/:providerCode', 'features/services/routes/ExpertProfilePage.tsx'),
     route('services/become-a-provider', 'features/services/routes/ProviderEnquiryPage.tsx'),
+    route('services/become-an-expert', 'features/services/routes/ExpertOnboardingPage.tsx'),
     route('services/:providerCode', 'features/services/routes/ProviderDetailPage.tsx'),
     route('services', 'features/services/routes/ServicesPage.tsx'),
 

@@ -40,6 +40,7 @@
 .services-reference :focus-visible {
   outline: 2px solid var(--svc-accent);
 }
+.service-onboarding-entry { display: flex; justify-content: flex-end; padding: 8px 0 16px; font-size: 13px; font-weight: 700; color: var(--svc-accent); }
 .services-reference button {
   cursor: pointer;
 }

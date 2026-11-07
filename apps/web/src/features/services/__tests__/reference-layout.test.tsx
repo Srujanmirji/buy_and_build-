@@ -22,7 +22,8 @@ it('replaces the custom hero and type dropdown with expandable checkbox filters 
   expect(await screen.findByText('No experts match these filters.')).toBeInTheDocument();
   expect(screen.queryByText('Plan with the right expertise.')).not.toBeInTheDocument();
   expect(screen.queryByRole('combobox', { name: 'Expert type' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('checkbox', { name: 'Civil Engineer' })).not.toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: 'Civil Engineer' })).toBeInTheDocument();
+  await user.click(screen.getByRole('checkbox', { name: 'Civil Engineer' }));
   await user.click(screen.getByRole('checkbox', { name: 'Residential' }));
   await user.click(screen.getByRole('checkbox', { name: 'Commercial' }));
   expect(screen.getByRole('checkbox', { name: 'Residential' })).toBeChecked();
@@ -33,10 +34,12 @@ it('replaces the custom hero and type dropdown with expandable checkbox filters 
         '+',
         ' ',
       ),
-    ).toContain('Residential,Commercial'),
+    ).toContain('specialization=Residential,Commercial'),
   );
   expect(screen.getByRole('button', { name: 'Grid view' })).toHaveAttribute('aria-pressed', 'true');
   await user.click(screen.getByRole('button', { name: 'More expert types' }));
+  expect(screen.getByRole('checkbox', { name: 'Electrical Engineer' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'More specializations' }));
   expect(screen.getByRole('checkbox', { name: 'Vastu' })).toBeInTheDocument();
 });
 it('lets a price range be corrected by lowering its minimum', async () => {

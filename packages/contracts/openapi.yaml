@@ -3923,6 +3923,12 @@ paths:
           schema:
             type: string
             maxLength: 2000
+        - name: specialization
+          in: query
+          description: Comma-separated specializations; matches any selected specialization in addition to the selected expert roles.
+          schema:
+            type: string
+            maxLength: 2000
         - name: city
           in: query
           description: Comma-separated city names; matches any selected location.
@@ -4064,6 +4070,67 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+  /v1/services/portfolio/{id}/image:
+    put:
+      operationId: uploadProfessionalPortfolioImage
+      tags:
+        - services
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema: { type: string, format: binary }
+          image/png:
+            schema: { type: string, format: binary }
+          image/webp:
+            schema: { type: string, format: binary }
+      responses:
+        '200':
+          description: Image saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMutationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/services/portfolio/{id}/image/{file}:
+    get:
+      operationId: getProfessionalPortfolioImage
+      tags:
+        - services
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: file
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Portfolio image
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+            image/webp:
+              schema: { type: string, format: binary }
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/services/consultations:
     post:
       operationId: bookExpertConsultation

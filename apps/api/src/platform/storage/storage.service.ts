@@ -50,7 +50,10 @@ export const AUDIO_EXTENSION_FOR = new Map<string, string>([
 ]);
 
 const TYPE_FOR = new Map(
-  [...EXTENSION_FOR, ...VIDEO_EXTENSION_FOR, ...AUDIO_EXTENSION_FOR].map(([type, ext]) => [ext, type]),
+  [...EXTENSION_FOR, ...VIDEO_EXTENSION_FOR, ...AUDIO_EXTENSION_FOR].map(([type, ext]) => [
+    ext,
+    type,
+  ]),
 );
 
 /**
@@ -64,6 +67,7 @@ const FOLDERS = [
   'products',
   'listings',
   'service_requests',
+  'professional_portfolio',
   'projects',
   'uploads',
 ] as const;
@@ -187,7 +191,11 @@ export class StorageService {
     if (file === null) throw new NotFoundError('FILE_NOT_FOUND', 'That file is not here.');
 
     const extension = key.slice(key.lastIndexOf('.') + 1);
-    return { stream: file.stream, contentType: TYPE_FOR.get(extension) as string, sizeBytes: file.sizeBytes };
+    return {
+      stream: file.stream,
+      contentType: TYPE_FOR.get(extension) as string,
+      sizeBytes: file.sizeBytes,
+    };
   }
 
   /** Deleting something already gone is not an error — the caller wanted it gone. */

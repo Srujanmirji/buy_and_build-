@@ -59,7 +59,7 @@ export function createServicesRouter(
   storage: StorageService,
 ) {
   const router = Router();
-  const professionals = new ProfessionalsService(store, service);
+  const professionals = new ProfessionalsService(store, service, storage);
   const user = (r: Request) => identity.requireUser(readSessionToken(r));
   router.post('/admin/catalogue', async (r, s) => {
     const u = await identity.requireAdmin(readSessionToken(r));
@@ -232,12 +232,12 @@ export function createServicesRouter(
     const text = (key: string) => {
       if (r.query[key] === undefined) return undefined;
       const value = r.query[key];
-      const limit = key === 'type' || key === 'city' ? 2000 : 160;
+      const list = key === 'type' || key === 'city' || key === 'specialization';
+      const limit = list ? 2000 : 160;
       if (
         typeof value !== 'string' ||
         value.length > limit ||
-        ((key === 'type' || key === 'city') &&
-          (value.split(',').length > 50 || value.split(',').some((part) => !part.trim())))
+        (list && (value.split(',').length > 50 || value.split(',').some((part) => !part.trim())))
       )
         throw new BadRequestError('INVALID_FILTER', 'Use a valid filter value.');
       return value.trim() || undefined;
@@ -245,6 +245,7 @@ export function createServicesRouter(
     s.json(
       await professionals.search({
         type: text('type'),
+        specialization: text('specialization'),
         city: text('city'),
         q: text('q'),
         sort: text('sort'),
@@ -276,6 +277,36 @@ export function createServicesRouter(
         parse(zSavePortfolioItem, r.body),
       ),
     );
+  });
+  router.put(
+    '/portfolio/:id/image',
+    raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '8mb' }),
+    async (r, s) => {
+      const u = await user(r);
+      if (!Buffer.isBuffer(r.body))
+        throw new BadRequestError('FILE_REQUIRED', 'Send a JPEG, PNG or WebP image.');
+      s.json(
+        await professionals.uploadPortfolioImage(
+          u.id,
+          uuid(String(r.params.id)),
+          r.body,
+          r.get('content-type') ?? '',
+        ),
+      );
+    },
+  );
+  router.get('/portfolio/:id/image/:file', async (r, s) => {
+    const file = await professionals.portfolioImage(
+      uuid(String(r.params.id)),
+      String(r.params.file),
+    );
+    s.set({
+      'Content-Type': file.contentType,
+      'Content-Length': String(file.sizeBytes),
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'public, max-age=86400',
+    });
+    file.stream.pipe(s);
   });
   router.delete('/portfolio/:id', async (r, s) => {
     const u = await user(r);

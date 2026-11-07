@@ -4066,6 +4066,9 @@ export const zSearchExpertsQuery = z.object({
     type: z.string().max(2000).register(z.globalRegistry, {
         description: 'Comma-separated expert types; matches any selected type.'
     }).optional(),
+    specialization: z.string().max(2000).register(z.globalRegistry, {
+        description: 'Comma-separated specializations; matches any selected specialization in addition to the selected expert roles.'
+    }).optional(),
     city: z.string().max(2000).register(z.globalRegistry, {
         description: 'Comma-separated city names; matches any selected location.'
     }).optional(),
@@ -4125,6 +4128,29 @@ export const zDeleteProfessionalPortfolioPath = z.object({
  * Success
  */
 export const zDeleteProfessionalPortfolioResponse = zServiceMutationResult;
+
+export const zUploadProfessionalPortfolioImageBody = z.string();
+
+export const zUploadProfessionalPortfolioImagePath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Image saved
+ */
+export const zUploadProfessionalPortfolioImageResponse = zServiceMutationResult;
+
+export const zGetProfessionalPortfolioImagePath = z.object({
+    id: z.uuid(),
+    file: z.string()
+});
+
+/**
+ * Portfolio image
+ */
+export const zGetProfessionalPortfolioImageResponse = z.string().register(z.globalRegistry, {
+    description: 'Portfolio image'
+});
 
 export const zBookExpertConsultationBody = zBookExpertConsultation;
 

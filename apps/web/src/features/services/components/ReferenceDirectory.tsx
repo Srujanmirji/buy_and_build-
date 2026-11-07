@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import type { ExpertSearchResult, ProviderSearchResult } from '@buybuild/contracts/types';
 import { zExpertSearchResult } from '@buybuild/contracts/schemas';
 import { searchProviders } from '../providers-search.api';
@@ -106,6 +106,11 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
       <ServicesBanner expert={expert} />
       <div className="service-directory-content">
         <ReferenceServicesNav />
+        <div className="service-onboarding-entry">
+          <Link to={expert ? '/services/become-an-expert' : '/services/become-a-provider'}>
+            {expert ? 'Join as an expert advisor' : 'Become a service provider'}
+          </Link>
+        </div>
         <div className="service-results-toolbar">
           <div>
             <p role="status">

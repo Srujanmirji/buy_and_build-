@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { PublicProvider, ProfessionalSettings } from '@buybuild/contracts/types';
 import { zProfessionalSettings, zExpertType } from '@buybuild/contracts/schemas';
 import { Button } from '@buybuild/ui/Button';
-import { serviceCall, mutateService, fieldClass } from '../services.api';
+import { serviceCall, mutateService, uploadPortfolioImage, fieldClass } from '../services.api';
 export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[] }) {
   const [chosen, setChosen] = useState(businesses[0]?.id ?? ''),
     [data, setData] = useState<ProfessionalSettings | null>(null),
@@ -201,14 +201,43 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
               onSubmit={(e) => {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
-                void save(`/professionals/${chosen}/portfolio`, {
-                  title: f.get('title'),
-                  description: f.get('description'),
-                  imageUrl: f.get('imageUrl'),
-                  category: f.get('category'),
-                  year: Number(f.get('year')),
-                  city: f.get('city'),
-                });
+                const image = (
+                  e.currentTarget.elements.namedItem('image') as HTMLInputElement | null
+                )?.files?.[0];
+                if (
+                  image &&
+                  image.size &&
+                  (!['image/jpeg', 'image/png', 'image/webp'].includes(image.type) ||
+                    image.size > 8 * 1024 * 1024)
+                ) {
+                  setError('Choose a JPEG, PNG or WebP image under 8 MB.');
+                  return;
+                }
+                setBusy(true);
+                setError('');
+                setNotice('');
+                void (async () => {
+                  try {
+                    const item = await mutateService(`/professionals/${chosen}/portfolio`, {
+                      title: f.get('title'),
+                      description: f.get('description'),
+                      imageUrl: f.get('imageUrl'),
+                      category: f.get('category'),
+                      year: Number(f.get('year')),
+                      city: f.get('city'),
+                    });
+                    if (image?.size) await uploadPortfolioImage(item.id, image);
+                    setNotice('Saved.');
+                    retry((n) => n + 1);
+                  } catch (cause) {
+                    setError(
+                      cause instanceof Error ? cause.message : 'Could not save the project.',
+                    );
+                    retry((n) => n + 1);
+                  } finally {
+                    setBusy(false);
+                  }
+                })();
               }}
             >
               <label>
@@ -266,6 +295,15 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                   type="url"
                   pattern="https://.*"
                   maxLength={2000}
+                />
+              </label>
+              <label className="md:col-span-2">
+                Or upload a project image (JPEG, PNG or WebP, up to 8 MB)
+                <input
+                  className={fieldClass}
+                  name="image"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
                 />
               </label>
               <Button type="submit" disabled={busy}>
