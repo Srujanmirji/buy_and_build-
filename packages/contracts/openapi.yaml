@@ -1653,6 +1653,12 @@ paths:
           in: query
           description: Maximum active service rate, in paise.
           schema: { type: integer, minimum: 0, maximum: 100000000 }
+        - name: minRating
+          in: query
+          description: >-
+            Lowest average rating, from 1 to 5. Providers nobody has rated yet
+            are left out, since they have no rating to compare.
+          schema: { type: number, minimum: 1, maximum: 5 }
         - name: sort
           in: query
           schema:
@@ -1725,6 +1731,87 @@ paths:
                   $ref: '#/components/schemas/PublicProvider'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+
+  /v1/providers/me/interests:
+    get:
+      tags:
+        - Trades
+      operationId: listMyInterests
+      summary: Businesses the signed-in customer has shown interest in
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MyInterest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/providers/mine/{listingCode}/interests:
+    get:
+      tags:
+        - Trades
+      operationId: getProviderInterestSummary
+      summary: How many people showed interest in one of the user's businesses
+      description: >-
+        Counts, services and areas only. Who the people are is not part of a
+        free listing, so names and numbers are absent from this response.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: listingCode
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The summary.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderInterestSummary'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/providers/{listingCode}/interest:
+    post:
+      tags:
+        - Trades
+      operationId: showInterest
+      summary: Tell a business you are interested in one of its services
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: listingCode
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShowInterestRequest'
+      responses:
+        '201':
+          description: Interest recorded. Showing it again updates it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShowInterestResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /v1/providers/{listingCode}:
     get:
@@ -6902,6 +6989,106 @@ components:
           description: Null until someone has rated them; never shown as zero stars.
         isVerified: { type: boolean }
         publishedAt: { type: string, format: date-time, nullable: true }
+        interestCount:
+          type: integer
+          description: People interested in the last 30 days. Present on search results.
+
+    ShowInterestRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - service
+      properties:
+        service: { type: string, minLength: 2, maxLength: 80 }
+        area: { type: string, minLength: 2, maxLength: 80 }
+
+    ShowInterestResult:
+      type: object
+      additionalProperties: false
+      required:
+        - interestCount
+      properties:
+        interestCount:
+          type: integer
+          description: People interested in this business in the last 30 days.
+
+    MyInterest:
+      type: object
+      additionalProperties: false
+      required:
+        - listingCode
+        - businessName
+        - category
+        - service
+        - createdAt
+      properties:
+        listingCode: { type: string }
+        businessName: { type: string }
+        category: { type: string }
+        service: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    ProviderInterest:
+      type: object
+      additionalProperties: false
+      description: One person's interest, without who they are.
+      required:
+        - service
+        - area
+        - createdAt
+      properties:
+        service: { type: string }
+        area: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    ProviderInterestSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - thisMonth
+        - lastMonth
+        - thisWeek
+        - today
+        - topService
+        - topArea
+        - areas
+        - recent
+      properties:
+        thisMonth: { type: integer, description: Last 30 days. }
+        lastMonth: { type: integer, description: The 30 days before that. }
+        thisWeek: { type: integer, description: Last 7 days. }
+        today: { type: integer }
+        topService:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [name, count]
+          properties:
+            name: { type: string }
+            count: { type: integer }
+        topArea:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [name, count]
+          properties:
+            name: { type: string }
+            count: { type: integer }
+        areas:
+          type: array
+          maxItems: 5
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, count]
+            properties:
+              name: { type: string }
+              count: { type: integer }
+        recent:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/ProviderInterest'
 
     ProviderSearchResult:
       type: object

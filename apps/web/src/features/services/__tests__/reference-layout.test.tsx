@@ -36,30 +36,25 @@ it('replaces the custom hero and type dropdown with expandable checkbox filters 
       ),
     ).toContain('specialization=Residential,Commercial'),
   );
-  expect(screen.getByRole('button', { name: 'Grid view' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.queryByRole('button', { name: 'Grid view' })).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'More expert types' }));
   expect(screen.getByRole('checkbox', { name: 'Electrical Engineer' })).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'More specializations' }));
   expect(screen.getByRole('checkbox', { name: 'Vastu' })).toBeInTheDocument();
 });
-it('lets a price range be corrected by lowering its minimum', async () => {
+it('has no fee filter for experts, since the platform only connects people', async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async () => ({ ok: true, json: async () => ({ items: [], total: 0 }) })),
   );
-  const user = userEvent.setup();
   render(
     <MemoryRouter>
       <ExpertsPage />
     </MemoryRouter>,
   );
-  await user.type(screen.getByLabelText('Minimum fee (₹)'), '200');
-  await user.type(screen.getByLabelText('Maximum fee (₹)'), '100');
-  await user.click(screen.getByRole('button', { name: 'Apply price range' }));
-  expect(screen.getByLabelText('Maximum fee (₹)')).toBeInvalid();
-  await user.clear(screen.getByLabelText('Minimum fee (₹)'));
-  await user.type(screen.getByLabelText('Minimum fee (₹)'), '50');
-  expect(screen.getByLabelText('Maximum fee (₹)')).toBeValid();
+  expect(await screen.findByText('No experts match these filters.')).toBeInTheDocument();
+  expect(screen.queryByLabelText('Minimum fee (₹)')).not.toBeInTheDocument();
+  expect(screen.queryByRole('option', { name: 'Price: low to high' })).not.toBeInTheDocument();
 });
 it('keeps the connect dialog open when a nested authentication dialog is cancelled', () => {
   const onClose = vi.fn();

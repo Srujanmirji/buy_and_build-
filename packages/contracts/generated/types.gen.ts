@@ -1132,6 +1132,68 @@ export type PublicProvider = {
     averageRating?: number | null;
     isVerified: boolean;
     publishedAt?: string | null;
+    /**
+     * People interested in the last 30 days. Present on search results.
+     */
+    interestCount?: number;
+};
+
+export type ShowInterestRequest = {
+    service: string;
+    area?: string;
+};
+
+export type ShowInterestResult = {
+    /**
+     * People interested in this business in the last 30 days.
+     */
+    interestCount: number;
+};
+
+export type MyInterest = {
+    listingCode: string;
+    businessName: string;
+    category: string;
+    service: string;
+    createdAt: string;
+};
+
+/**
+ * One person's interest, without who they are.
+ */
+export type ProviderInterest = {
+    service: string;
+    area: string | null;
+    createdAt: string;
+};
+
+export type ProviderInterestSummary = {
+    /**
+     * Last 30 days.
+     */
+    thisMonth: number;
+    /**
+     * The 30 days before that.
+     */
+    lastMonth: number;
+    /**
+     * Last 7 days.
+     */
+    thisWeek: number;
+    today: number;
+    topService: {
+        name: string;
+        count: number;
+    } | null;
+    topArea: {
+        name: string;
+        count: number;
+    } | null;
+    areas: Array<{
+        name: string;
+        count: number;
+    }>;
+    recent: Array<ProviderInterest>;
 };
 
 export type ProviderSearchResult = {
@@ -4131,6 +4193,10 @@ export type SearchProvidersData = {
          * Maximum active service rate, in paise.
          */
         maxPricePaise?: number;
+        /**
+         * Lowest average rating, from 1 to 5. Providers nobody has rated yet are left out, since they have no rating to compare.
+         */
+        minRating?: number;
         sort?: 'rating' | 'experience' | 'recent' | 'lowest_rating';
         limit?: number;
         /**
@@ -4207,6 +4273,97 @@ export type ListMyProvidersResponses = {
 };
 
 export type ListMyProvidersResponse = ListMyProvidersResponses[keyof ListMyProvidersResponses];
+
+export type ListMyInterestsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/providers/me/interests';
+};
+
+export type ListMyInterestsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ListMyInterestsError = ListMyInterestsErrors[keyof ListMyInterestsErrors];
+
+export type ListMyInterestsResponses = {
+    /**
+     * Newest first.
+     */
+    200: Array<MyInterest>;
+};
+
+export type ListMyInterestsResponse = ListMyInterestsResponses[keyof ListMyInterestsResponses];
+
+export type GetProviderInterestSummaryData = {
+    body?: never;
+    path: {
+        listingCode: string;
+    };
+    query?: never;
+    url: '/v1/providers/mine/{listingCode}/interests';
+};
+
+export type GetProviderInterestSummaryErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetProviderInterestSummaryError = GetProviderInterestSummaryErrors[keyof GetProviderInterestSummaryErrors];
+
+export type GetProviderInterestSummaryResponses = {
+    /**
+     * The summary.
+     */
+    200: ProviderInterestSummary;
+};
+
+export type GetProviderInterestSummaryResponse = GetProviderInterestSummaryResponses[keyof GetProviderInterestSummaryResponses];
+
+export type ShowInterestData = {
+    body: ShowInterestRequest;
+    path: {
+        listingCode: string;
+    };
+    query?: never;
+    url: '/v1/providers/{listingCode}/interest';
+};
+
+export type ShowInterestErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ShowInterestError = ShowInterestErrors[keyof ShowInterestErrors];
+
+export type ShowInterestResponses = {
+    /**
+     * Interest recorded. Showing it again updates it.
+     */
+    201: ShowInterestResult;
+};
+
+export type ShowInterestResponse = ShowInterestResponses[keyof ShowInterestResponses];
 
 export type GetPublicProviderData = {
     body?: never;

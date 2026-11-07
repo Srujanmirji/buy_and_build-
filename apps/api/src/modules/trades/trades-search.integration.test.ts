@@ -180,3 +180,33 @@ test('an area narrows the directory to providers in or listed for it', async () 
   assert.equal(inSaptapur.total, 2);
   assert.equal((await trades.search({ area: 'Dharwad Vidyagiri' })).total, 1);
 });
+
+test('a minimum rating leaves out lower-rated and unrated providers', async () => {
+  const pg = new PGlite({ extensions: { pg_trgm } });
+  await migrate(drizzle(pg), { migrationsFolder });
+  const add = async (code: string, ratingSum: number, ratingCount: number) => {
+    const { rows } = await pg.query<{ id: string }>(
+      `insert into identity.users (phone) values ($1) returning id`,
+      [`+9198222${code.slice(-5)}`],
+    );
+    await pg.query(
+      `insert into trades.providers
+         (listing_code, posted_by_user_id, status, business_name, category, locality, city,
+          rating_sum, rating_count, published_at)
+       values ($1, $2, 'published', $1, 'plumbers', 'Vidyanagar', 'Hubballi', $3, $4, now())`,
+      [code, rows[0]!.id, ratingSum, ratingCount],
+    );
+  };
+  await add('SRV-2026-000201', 9, 2); // 4.5
+  await add('SRV-2026-000202', 7, 2); // 3.5
+  await add('SRV-2026-000203', 0, 0); // not rated yet
+  const trades = new TradesService(new TradesRepository(drizzle(pg) as never));
+
+  const fourUp = await trades.search({ minRating: 4 });
+  assert.deepEqual(
+    fourUp.items.map((item) => item.listingCode),
+    ['SRV-2026-000201'],
+  );
+  assert.equal((await trades.search({ minRating: 3 })).total, 2);
+  assert.equal((await trades.search({})).total, 3);
+});

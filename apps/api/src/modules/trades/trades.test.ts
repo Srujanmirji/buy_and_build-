@@ -37,6 +37,9 @@ function buildService(overrides: Record<string, unknown> = {}) {
     async findPublishedByCode() {
       return ROW;
     },
+    async countRecentInterest() {
+      return new Map<string, number>();
+    },
     ...overrides,
   } as unknown as TradesRepository;
 

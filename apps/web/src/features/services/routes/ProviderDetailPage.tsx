@@ -2,19 +2,18 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import type { ProfessionalDetail } from '@buybuild/contracts/types';
 import { zProfessionalDetail } from '@buybuild/contracts/schemas';
-import { formatINR, formatPhone } from '@buybuild/utils/formatters';
+import { formatPhone } from '@buybuild/utils/formatters';
 import { ProfessionalProfileTabs } from '../components/ProfessionalProfileTabs';
-import { ExampleEnquiryForm, ExampleRevealCard } from '../components/ExampleContact';
-import {
-  ProfessionalAvatar,
-  ReferenceServicesNav,
-  ServicesDialog,
-} from '../components/ReferenceServices';
+import { TrustBadge } from '../components/TrustBadge';
+import { ExampleRevealCard } from '../components/ExampleContact';
+import { InterestDialog } from '../components/InterestDialog';
+import { ProfessionalAvatar, ReferenceServicesNav } from '../components/ReferenceServices';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
 import {
   LOCKED_CONTACT,
   exampleProfessionalDetail,
   findExampleProvider,
+  providerServiceNames,
 } from '../provider-contact';
 import { serviceCall } from '../services.api';
 import '../services-reference.css';
@@ -51,7 +50,6 @@ export function ProviderDetailPage() {
   }, [providerCode, attempt, example]);
   const expert = data?.profile?.isExpert,
     p = data?.provider;
-  const fees = data?.offerings.map((offering) => offering.pricePaise) ?? [];
   return (
     <div className="services-reference" data-testid="provider-detail-page">
       <ReferenceServicesNav />
@@ -80,7 +78,7 @@ export function ProviderDetailPage() {
               <div className="service-profile-identity">
                 <div className="service-profile-title">
                   <h1>{p.businessName}</h1>
-                  {p.isVerified ? <span className="service-verified-label">✓ Verified</span> : null}
+                  <TrustBadge subscribed={contact.state === 'public'} verified={p.isVerified} />
                 </div>
                 <p className="service-profile-headline">
                   {data.profile?.headline || p.category.replace(/_/g, ' ')}
@@ -101,52 +99,28 @@ export function ProviderDetailPage() {
                 ) : null}
               </div>
               <div className="service-profile-cta">
-                {expert ? (
-                  <>
-                    <p>Consultation fee</p>
-                    <strong>{fees.length ? formatINR(Math.min(...fees)) : 'No offers yet'}</strong>
-                    {fees.length ? (
-                      <Link
-                        className="service-button service-button-primary"
-                        to={`/services/experts/${p.listingCode}/book`}
-                      >
-                        Book appointment
-                      </Link>
-                    ) : null}
-                  </>
-                ) : (
-                  <>
-                    <p>Discuss your project directly</p>
-                    {contact.state === 'public' ? (
-                      <a
-                        className="service-button service-button-primary"
-                        href={`tel:${contact.phone}`}
-                      >
-                        Call {formatPhone(contact.phone)}
-                      </a>
-                    ) : (
-                      <a className="service-button service-button-primary" href="#contact">
-                        Reveal number
-                      </a>
-                    )}
-                    {example ? (
-                      <button
-                        type="button"
-                        className="service-button service-button-outline"
-                        onClick={() => setEnquire(true)}
-                      >
-                        Send enquiry
-                      </button>
-                    ) : (
-                      <Link
-                        className="service-button service-button-outline"
-                        to={`/services/request?provider=${encodeURIComponent(p.listingCode)}&category=${encodeURIComponent(p.category)}`}
-                      >
-                        Send enquiry
-                      </Link>
-                    )}
-                  </>
-                )}
+                <>
+                  <p>Discuss your project directly</p>
+                  {contact.state === 'public' ? (
+                    <a
+                      className="service-button service-button-primary"
+                      href={`tel:${contact.phone}`}
+                    >
+                      Call {formatPhone(contact.phone)}
+                    </a>
+                  ) : (
+                    <a className="service-button service-button-primary" href="#contact">
+                      Reveal number
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    className="service-button service-button-outline"
+                    onClick={() => setEnquire(true)}
+                  >
+                    I’m interested
+                  </button>
+                </>
               </div>
             </header>
             <ProfessionalProfileTabs code={p.listingCode} initialData={data} />
@@ -157,8 +131,7 @@ export function ProviderDetailPage() {
                     Connect with this professional
                   </h2>
                   <p className="mt-2 text-sm text-on-surface-variant">
-                    <span className="service-subscribed-label">★ Subscribed</span> — this provider
-                    shares their number with everyone.
+                    This provider shares their number with everyone.
                   </p>
                   <a
                     className="service-button service-button-primary mt-4"
@@ -181,15 +154,18 @@ export function ProviderDetailPage() {
               )}
             </div>
             {enquire ? (
-              <ServicesDialog
-                title={`Send enquiry to ${p.businessName}`}
+              <InterestDialog
+                listingCode={p.listingCode}
+                businessName={p.businessName}
+                services={
+                  providerServiceNames(p.listingCode).length
+                    ? providerServiceNames(p.listingCode)
+                    : [p.category.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())]
+                }
+                interestCount={p.interestCount}
+                isExample={Boolean(example)}
                 onClose={() => setEnquire(false)}
-              >
-                <ExampleEnquiryForm
-                  businessName={p.businessName}
-                  onClose={() => setEnquire(false)}
-                />
-              </ServicesDialog>
+              />
             ) : null}
           </>
         )}

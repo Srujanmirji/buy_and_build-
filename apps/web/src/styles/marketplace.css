@@ -24,8 +24,7 @@
      top edge, a tight contact shadow (it rests on something), and a wide soft
      one (how far above the page it floats). One faint blur says none of it. */
   --marketplace-shadow-floating:
-    inset 0 1px 0 rgb(255 255 255 / 90%),
-    0 1px 2px rgb(10 41 54 / 6%),
+    inset 0 1px 0 rgb(255 255 255 / 90%), 0 1px 2px rgb(10 41 54 / 6%),
     0 20px 48px -12px rgb(10 41 54 / 18%);
   /* Fast out of the gate, long gentle settle, no overshoot — the curve iOS
      uses for sheets. Critically damped: nothing here was thrown, so nothing
@@ -921,6 +920,55 @@
   font-size: var(--marketplace-small);
   font-weight: 500;
   white-space: nowrap;
+}
+.marketplace-onboarding-nav {
+  position: relative;
+}
+.marketplace-onboarding-nav > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 2.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+.marketplace-onboarding-nav > summary::-webkit-details-marker {
+  display: none;
+}
+.marketplace-onboarding-nav > summary svg {
+  width: 12px;
+  height: 12px;
+}
+.marketplace-onboarding-nav[open] > summary {
+  color: var(--marketplace-orange-text);
+}
+.marketplace-onboarding-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 240px;
+  padding: 8px;
+  background: var(--marketplace-white);
+  border: 1px solid var(--marketplace-border);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 8%);
+  z-index: 60;
+}
+.marketplace-onboarding-menu a {
+  display: block;
+  padding: 12px;
+  border-radius: 6px;
+}
+.marketplace-onboarding-menu a:hover {
+  background: var(--color-surface);
+}
+@media (min-width: 1024px) and (max-width: 1280px) {
+  .marketplace-main-nav {
+    gap: 1rem;
+  }
+  .marketplace-header-content {
+    gap: 1rem;
+  }
 }
 .marketplace-main-nav > a,
 .marketplace-properties-nav > a {

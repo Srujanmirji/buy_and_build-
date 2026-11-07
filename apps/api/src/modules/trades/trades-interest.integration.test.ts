@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { PGlite } from '@electric-sql/pglite';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
+import { drizzle } from 'drizzle-orm/pglite';
+import { migrate } from 'drizzle-orm/pglite/migrator';
+
+import { TradesRepository } from './trades.repository.js';
+import { TradesService } from './trades.service.js';
+
+/** "I'm interested", against real migrations: the counts are SQL. */
+const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../db/migrations');
+
+async function setup() {
+  const pg = new PGlite({ extensions: { pg_trgm } });
+  await migrate(drizzle(pg), { migrationsFolder });
+
+  const user = async (phone: string) =>
+    (
+      await pg.query<{ id: string }>(
+        `insert into identity.users (phone) values ($1) returning id`,
+        [phone],
+      )
+    ).rows[0]!.id;
+
+  const owner = await user('+919800000100');
+  const customers = [
+    await user('+919800000101'),
+    await user('+919800000102'),
+    await user('+919800000103'),
+  ];
+  await pg.query(
+    `insert into trades.providers
+       (listing_code, posted_by_user_id, status, business_name, category, locality, city, published_at)
+     values ('SRV-2026-000001', $1, 'published', 'Hubli Plumbing Works', 'plumbers',
+             'Deshpande Nagar', 'Dharwad', now())`,
+    [owner],
+  );
+
+  return {
+    pg,
+    owner,
+    customers,
+    trades: new TradesService(new TradesRepository(drizzle(pg) as never)),
+  };
+}
+
+test('interest counts people, not taps, and the owner sees no one by name', async () => {
+  const { owner, customers, trades } = await setup();
+  const [ravi, sneha, deepak] = customers as [string, string, string];
+
+  await trades.showInterest('SRV-2026-000001', { service: 'Drainage', area: 'Saptapur' }, ravi);
+  // Tapping again updates the same person's interest.
+  await trades.showInterest('SRV-2026-000001', { service: 'Leak repair', area: 'Vidyagiri' }, ravi);
+  await trades.showInterest(
+    'SRV-2026-000001',
+    { service: 'Leak repair', area: 'Vidyagiri' },
+    sneha,
+  );
+  const last = await trades.showInterest('SRV-2026-000001', { service: 'Water tank' }, deepak);
+
+  assert.equal(last.interestCount, 3, 'three people, though four taps');
+
+  const summary = await trades.interestSummary(owner, 'SRV-2026-000001');
+  assert.equal(summary.thisMonth, 3);
+  assert.equal(summary.thisWeek, 3);
+  assert.equal(summary.today, 3);
+  assert.deepEqual(summary.topService, { name: 'Leak repair', count: 2 });
+  assert.deepEqual(summary.topArea, { name: 'Vidyagiri', count: 2 });
+  assert.equal(summary.recent.length, 3);
+  assert.equal(summary.recent.find((item) => item.service === 'Water tank')?.area, null);
+
+  const serialised = JSON.stringify(summary);
+  for (const id of customers) {
+    assert.equal(serialised.includes(id), false, 'no customer id reaches the owner');
+  }
+  assert.equal(serialised.includes('+91'), false, 'no phone number reaches the owner');
+});
+
+test('only the owner reads the summary, and nobody shows interest in their own business', async () => {
+  const { owner, customers, trades } = await setup();
+
+  await assert.rejects(trades.interestSummary(customers[0]!, 'SRV-2026-000001'), {
+    code: 'PROVIDER_NOT_FOUND',
+  });
+  await assert.rejects(trades.showInterest('SRV-2026-000001', { service: 'Leak repair' }, owner), {
+    code: 'OWN_LISTING',
+  });
+  await assert.rejects(
+    trades.showInterest('SRV-2026-999999', { service: 'Leak repair' }, customers[0]!),
+    { code: 'PROVIDER_NOT_FOUND' },
+  );
+});
+
+test('search results carry the 30-day interest count, and customers see their own list', async () => {
+  const { pg, customers, trades } = await setup();
+  const [ravi, sneha] = customers as [string, string, string];
+
+  await trades.showInterest('SRV-2026-000001', { service: 'Leak repair' }, ravi);
+  await trades.showInterest('SRV-2026-000001', { service: 'Drainage' }, sneha);
+  // Interest from two months ago no longer counts towards "this month".
+  await pg.query(
+    `update trades.provider_interests set created_at = now() - interval '45 days' where user_id = $1`,
+    [sneha],
+  );
+
+  const page = await trades.search({ category: 'plumbers' });
+  assert.equal(page.items[0]?.interestCount, 1);
+
+  const mine = await trades.listMyInterests(ravi);
+  assert.equal(mine.length, 1);
+  assert.equal(mine[0]?.businessName, 'Hubli Plumbing Works');
+  assert.equal(mine[0]?.service, 'Leak repair');
+});

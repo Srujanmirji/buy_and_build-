@@ -12,4 +12,4 @@ Implementation follows the existing React/Express/Drizzle architecture. Existing
 
 Verification: 15 PGlite integration tests passed; focused frontend suites passed; frontend/backend type checks and repository lint passed. Node 26 frontend tests require NODE_OPTIONS=--no-experimental-webstorage in this Windows environment. The local migration generator and backend tests ran outside the sandbox because the sandbox blocks Windows user lookup.
 
-Migration 0048 is generated and tested against temporary databases. apps/api/.env is absent, so it has not been applied to a running application database. The real API must run db:migrate with its configured database before new registration categories appear. Changes are local, not committed or pushed.
+Migration 0049 is generated and tested against temporary databases. It follows the services branch's 0048 interest migration. apps/api/.env is absent, so it has not been applied to a production database. The real API must run db:migrate with its configured database before new registration categories appear.

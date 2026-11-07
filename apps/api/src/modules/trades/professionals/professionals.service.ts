@@ -56,8 +56,7 @@ export class ProfessionalsService {
     const p = await this.own(userId, id);
     if (input.isExpert && p.category !== 'expert_advisory')
       refuse('List an expert advisory business before creating an expert profile.');
-    if (input.isExpert && (!input.expertTypes.length || !input.consultationModes.length))
-      refuse('Choose an expert type and at least one consultation mode.');
+    if (input.isExpert && !input.expertTypes.length) refuse('Choose an expert type.');
     return this.store.saveProfile(id, {
       providerId: id,
       ...input,

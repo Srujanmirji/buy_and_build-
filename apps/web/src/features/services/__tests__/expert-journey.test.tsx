@@ -126,9 +126,12 @@ it('uses the real profile services, portfolio and completed-job review empty sta
   );
   await user.click(await screen.findByRole('tab', { name: 'services' }));
   expect(screen.getByText('Civil planning consultation')).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Book consultation' })).toHaveAttribute(
+  // The platform connects people: no fee and no booking, just a way to connect.
+  expect(screen.getByText('Price agreed directly with the professional.')).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Book consultation' })).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Connect' })).toHaveAttribute(
     'href',
-    `/services/experts/EXPERT-TEST/book?offering=${offer.id}`,
+    '/services/experts/EXPERT-TEST#contact',
   );
   await user.click(screen.getByRole('tab', { name: 'portfolio' }));
   expect(screen.getByText('No portfolio projects added yet.')).toBeInTheDocument();
@@ -178,7 +181,7 @@ it('loads an inactive profile through owner settings and preserves its selected 
       <ProfessionalEditor businesses={[provider]} />
     </MemoryRouter>,
   );
-  await user.click(await screen.findByText('Expert profile & consultation modes'));
+  await user.click(await screen.findByText('Expert profile'));
   await waitFor(() =>
     expect(serviceCall).toHaveBeenCalledWith(
       `/professionals/${provider.id}/settings`,

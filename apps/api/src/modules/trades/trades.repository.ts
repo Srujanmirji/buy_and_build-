@@ -2,8 +2,8 @@ import { and, asc, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm'
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { BadRequestError } from '../../platform/http/app-error.js';
-import { serviceCategories, providers } from './trades.schema.js';
 import { serviceTypeAliases } from '@buybuild/contracts/service-taxonomy';
+import { providerInterests, serviceCategories, providers } from './trades.schema.js';
 
 export interface ProviderSearch {
   /** Comma-separated area names inside the chosen city, e.g. "Dharwad Saptapur". */
@@ -12,6 +12,8 @@ export interface ProviderSearch {
   city?: string;
   maxPricePaise?: number;
   minPricePaise?: number;
+  /** Lowest average rating, 1 to 5. Providers nobody has rated are left out. */
+  minRating?: number;
   limit?: number;
   /** Rows to skip, for the next page. */
   offset?: number;
@@ -103,6 +105,9 @@ export class TradesRepository {
             }),
           )
         : undefined,
+      filters.minRating === undefined
+        ? undefined
+        : sql`${providers.ratingCount} > 0 and ${providers.ratingSum}::numeric / ${providers.ratingCount} >= ${filters.minRating}`,
       filters.minPricePaise === undefined
         ? undefined
         : sql`${minimumServiceRate} >= ${filters.minPricePaise}`,
@@ -277,5 +282,102 @@ export class TradesRepository {
       .where(eq(providers.status, 'published'))
       .groupBy(providers.category)
       .orderBy(asc(providers.category));
+  }
+
+  /** Records "I'm interested". Showing interest again refreshes the service and the time. */
+  async recordInterest(input: {
+    providerId: string;
+    userId: string;
+    service: string;
+    area: string | null;
+  }) {
+    await this.database
+      .insert(providerInterests)
+      .values({ ...input, createdAt: new Date() })
+      .onConflictDoUpdate({
+        target: [providerInterests.providerId, providerInterests.userId],
+        set: { service: input.service, area: input.area, createdAt: new Date() },
+      });
+  }
+
+  /** The id, owner and status a published provider needs to accept interest. */
+  async findInterestTarget(listingCode: string) {
+    const [row] = await this.database
+      .select({ id: providers.id, ownerUserId: providers.postedByUserId })
+      .from(providers)
+      .where(and(eq(providers.listingCode, listingCode), eq(providers.status, 'published')))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  /** One of this user's own businesses, whatever its status. */
+  async findOwnedByCode(userId: string, listingCode: string) {
+    const [row] = await this.database
+      .select({ id: providers.id })
+      .from(providers)
+      .where(and(eq(providers.listingCode, listingCode), eq(providers.postedByUserId, userId)))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  /**
+   * Interest in the last 30 days for many providers at once — one query for a
+   * whole page of results, never one per card.
+   */
+  async countRecentInterest(providerIds: string[], since: Date) {
+    if (providerIds.length === 0) return new Map<string, number>();
+    const rows = await this.database
+      .select({ providerId: providerInterests.providerId, total: count() })
+      .from(providerInterests)
+      .where(
+        and(
+          inArray(providerInterests.providerId, providerIds),
+          sql`${providerInterests.createdAt} >= ${since}`,
+        ),
+      )
+      .groupBy(providerInterests.providerId);
+
+    return new Map(rows.map((row) => [row.providerId, Number(row.total)]));
+  }
+
+  /**
+   * Everything the owner's summary needs from the last 60 days. Who the people
+   * are is deliberately not selected.
+   */
+  async listInterestSince(providerId: string, since: Date) {
+    return this.database
+      .select({
+        service: providerInterests.service,
+        area: providerInterests.area,
+        createdAt: providerInterests.createdAt,
+      })
+      .from(providerInterests)
+      .where(
+        and(
+          eq(providerInterests.providerId, providerId),
+          sql`${providerInterests.createdAt} >= ${since}`,
+        ),
+      )
+      .orderBy(desc(providerInterests.createdAt))
+      .limit(5000);
+  }
+
+  /** The businesses a customer showed interest in, newest first. */
+  async listInterestsForUser(userId: string, limit = 50) {
+    return this.database
+      .select({
+        listingCode: providers.listingCode,
+        businessName: providers.businessName,
+        category: providers.category,
+        service: providerInterests.service,
+        createdAt: providerInterests.createdAt,
+      })
+      .from(providerInterests)
+      .innerJoin(providers, eq(providers.id, providerInterests.providerId))
+      .where(eq(providerInterests.userId, userId))
+      .orderBy(desc(providerInterests.createdAt))
+      .limit(limit);
   }
 }
