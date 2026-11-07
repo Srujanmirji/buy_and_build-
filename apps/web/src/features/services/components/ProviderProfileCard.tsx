@@ -1,16 +1,23 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import type { PublicProvider } from '@buybuild/contracts/types';
+import type { ProfessionalDetail, PublicProvider } from '@buybuild/contracts/types';
+import { zProfessionalDetail } from '@buybuild/contracts/schemas';
 import { formatPhone } from '@buybuild/utils/formatters';
-import { exampleProfessionalDetail, type ProviderContact } from '../provider-contact';
-import { ProfessionalProfileTabs } from './ProfessionalProfileTabs';
+import {
+  exampleProfessionalDetail,
+  providerPhoto,
+  type ProviderContact,
+} from '../provider-contact';
+import { serviceCall } from '../services.api';
 import { ProfessionalAvatar } from './ReferenceServices';
+import { TrustBadge } from './TrustBadge';
 
 /**
- * A provider's profile as a card over the directory.
+ * A provider's whole profile as a card over the directory: who they are, how
+ * to reach them, what they offer, past work and reviews, in one scroll.
  *
- * The summary comes from the search result already on screen, so it shows at
- * once; the tabs below load services, portfolio and reviews — everything the
- * full page has, without leaving the list.
+ * The header comes from the search result already on screen, so it shows at
+ * once; services, portfolio and reviews load beneath it.
  */
 export function ProviderProfileCard({
   provider: p,
@@ -27,70 +34,182 @@ export function ProviderProfileCard({
   onEnquire: () => void;
 }) {
   const example = exampleProfessionalDetail(p.listingCode);
-  const facts = [
-    p.averageRating == null
-      ? 'Not rated yet'
-      : `${p.averageRating.toFixed(1)} ★ · ${p.ratingCount} reviews`,
-    `${p.experienceYears}+ years`,
-    p.projectsCompleted > 0 ? `${p.projectsCompleted}+ jobs done` : null,
-  ].filter((fact): fact is string => fact !== null);
+  const [detail, setDetail] = useState<ProfessionalDetail | null>(example ?? null);
+  const [error, setError] = useState('');
+  const [attempt, retry] = useState(0);
+  const photo = providerPhoto(p.listingCode);
+
+  useEffect(() => {
+    if (example) return;
+    let current = true;
+    setError('');
+    serviceCall(`/professionals/${encodeURIComponent(p.listingCode)}`, zProfessionalDetail)
+      .then((result) => {
+        if (current) setDetail(result);
+      })
+      .catch((cause: unknown) => {
+        if (current)
+          setError(cause instanceof Error ? cause.message : 'Could not load this profile.');
+      });
+    return () => {
+      current = false;
+    };
+    // `example` is derived from the listing code, which is in the list.
+  }, [p.listingCode, attempt]);
+
+  const services = detail?.offerings.map((offering) => offering.title) ?? [];
   return (
-    <div className="service-profile-card">
-      <div className="service-profile-card-head">
-        <ProfessionalAvatar provider={p} />
-        <div>
-          <p className="service-profile-card-trade">{p.category.replace(/_/g, ' ')}</p>
-          <div className="service-profile-card-badges">
-            {p.isVerified ? <span className="service-verified-label">✓ Verified</span> : null}
+    <div className="svc-profile">
+      {example ? <span className="svc-profile-example">Example profile</span> : null}
+      <header className="svc-profile-head">
+        <div className="svc-profile-photo">
+          {photo ? <img src={photo} alt="" /> : <ProfessionalAvatar provider={p} />}
+        </div>
+        <div className="svc-profile-identity">
+          <h2>{p.businessName}</h2>
+          <p className="svc-profile-trade">
+            {detail?.profile?.headline || p.category.replace(/_/g, ' ')}
+          </p>
+          <ul className="svc-profile-meta">
+            <li>⌖ {[p.locality, p.city].filter(Boolean).join(', ')}</li>
+            <li>{p.experienceYears}+ years</li>
+            {p.projectsCompleted > 0 ? <li>{p.projectsCompleted}+ jobs done</li> : null}
+            <li>
+              {p.averageRating == null ? (
+                'Not rated yet'
+              ) : (
+                <>
+                  <strong className="svc-row-rating">★ {p.averageRating.toFixed(1)}</strong> (
+                  {p.ratingCount})
+                </>
+              )}
+            </li>
+          </ul>
+          {p.isVerified ? (
+            <div className="svc-row-tags">
+              <TrustBadge subscribed={contact.state === 'public'} verified={p.isVerified} />
+            </div>
+          ) : null}
+          <div className="svc-profile-actions">
             {contact.state === 'public' ? (
-              <span className="service-subscribed-label">★ Subscribed</span>
-            ) : null}
+              <a className="svc-btn svc-btn-primary" href={`tel:${contact.phone}`}>
+                Call {formatPhone(contact.phone)}
+              </a>
+            ) : (
+              <button type="button" className="svc-btn svc-btn-primary" onClick={onReveal}>
+                Reveal number
+              </button>
+            )}
+            {enquiryHref ? (
+              <Link className="svc-btn svc-btn-outline" to={enquiryHref}>
+                Send enquiry
+              </Link>
+            ) : (
+              <button type="button" className="svc-btn svc-btn-outline" onClick={onEnquire}>
+                Send enquiry
+              </button>
+            )}
           </div>
         </div>
-      </div>
-      <ul className="service-profile-card-facts">
-        {facts.map((fact) => (
-          <li key={fact}>{fact}</li>
-        ))}
-        <li>⌖ {[p.locality, p.city].filter(Boolean).join(', ')}</li>
-      </ul>
-      <p className="service-profile-card-about">
-        {p.about || 'This professional has not written a description yet.'}
-      </p>
-      <div className="service-profile-card-actions">
-        {contact.state === 'public' ? (
-          <a className="service-button service-button-primary" href={`tel:${contact.phone}`}>
-            Call {formatPhone(contact.phone)}
-          </a>
-        ) : (
+      </header>
+
+      <section className="svc-profile-section">
+        <h3>About</h3>
+        <p>{p.about || 'This professional has not written a description yet.'}</p>
+      </section>
+
+      {error ? (
+        <div className="svc-profile-section" role="alert">
+          <p>{error}</p>
           <button
             type="button"
-            className="service-button service-button-primary"
-            onClick={onReveal}
+            className="svc-btn svc-btn-outline"
+            onClick={() => retry((n) => n + 1)}
           >
-            Reveal number
+            Try again
           </button>
-        )}
-        {enquiryHref ? (
-          <Link className="service-button service-button-outline" to={enquiryHref}>
-            Send enquiry
-          </Link>
-        ) : (
-          <button
-            type="button"
-            className="service-button service-button-outline"
-            onClick={onEnquire}
-          >
-            Send enquiry
-          </button>
-        )}
-      </div>
-      {example ? (
-        <p className="service-area-message">
-          Example profile — services, photos and reviews are illustrative.
-        </p>
-      ) : null}
-      <ProfessionalProfileTabs code={p.listingCode} initialData={example} tabInUrl={false} />
+        </div>
+      ) : !detail ? (
+        <div className="svc-profile-section" role="status">
+          <div className="svc-profile-skeleton animate-pulse" />
+          <span className="sr-only">Loading services and reviews…</span>
+        </div>
+      ) : (
+        <>
+          {detail.profile?.isExpert ? (
+            <section className="svc-profile-section">
+              <h3>Expertise</h3>
+              <div className="svc-chips">
+                {[...detail.profile.expertTypes, ...detail.profile.specializations].map((tag) => (
+                  <span key={tag}>{tag}</span>
+                ))}
+              </div>
+              {detail.profile.languages.length ? (
+                <p className="svc-profile-note">Speaks {detail.profile.languages.join(', ')}</p>
+              ) : null}
+            </section>
+          ) : null}
+          <section className="svc-profile-section">
+            <h3>Services offered</h3>
+            <div className="svc-chips">
+              {(services.length ? services : [p.category.replace(/_/g, ' ')]).map((service) => (
+                <span key={service}>{service}</span>
+              ))}
+            </div>
+            <p className="svc-profile-note">Price agreed directly with the professional.</p>
+          </section>
+
+          {detail.portfolio.length ? (
+            <section className="svc-profile-section">
+              <h3>Past work</h3>
+              <div className="svc-portfolio">
+                {detail.portfolio.map((item) => (
+                  <figure key={item.id}>
+                    {item.imageUrl ? (
+                      <img
+                        src={item.imageUrl}
+                        alt={item.title}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : null}
+                    <figcaption>
+                      <strong>{item.title}</strong>
+                      <span>
+                        {item.year} · {item.city}
+                      </span>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          <section className="svc-profile-section">
+            <h3>Customer reviews</h3>
+            {detail.reviews.length ? (
+              <ul className="svc-reviews">
+                {detail.reviews.map((review) => (
+                  <li key={review.id}>
+                    <span className="svc-review-avatar" aria-hidden="true">
+                      ★
+                    </span>
+                    <div>
+                      <p className="svc-review-stars" aria-label={`${review.rating} out of 5`}>
+                        {'★'.repeat(review.rating)}
+                        <span>{'★'.repeat(5 - review.rating)}</span> {review.rating.toFixed(1)}
+                      </p>
+                      <p>{review.body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="svc-profile-note">No reviews from completed jobs yet.</p>
+            )}
+          </section>
+        </>
+      )}
     </div>
   );
 }

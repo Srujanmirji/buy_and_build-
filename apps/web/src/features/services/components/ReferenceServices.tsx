@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
 import type { ProfessionalDetail, PublicProvider } from '@buybuild/contracts/types';
-import { formatINR, formatPhone } from '@buybuild/utils/formatters';
+import { formatPhone } from '@buybuild/utils/formatters';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
-import { LOCKED_CONTACT, findExampleProvider, type ProviderContact } from '../provider-contact';
+import {
+  LOCKED_CONTACT,
+  findExampleProvider,
+  providerPhoto,
+  providerServiceNames,
+  type ProviderContact,
+} from '../provider-contact';
 import { ExampleEnquiryForm, ExampleRevealCard } from './ExampleContact';
 import { ProviderProfileCard } from './ProviderProfileCard';
+import { TrustBadge } from './TrustBadge';
 import '../services-reference.css';
 
 export function ServicesDialog({
@@ -14,12 +21,15 @@ export function ServicesDialog({
   onClose,
   children,
   wide = false,
+  hideTitle = false,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
-  /** Room for tabbed content, such as a whole profile. */
+  /** Room for a whole profile. */
   wide?: boolean;
+  /** For content that shows its own heading; the title still names the dialog. */
+  hideTitle?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -43,7 +53,7 @@ export function ServicesDialog({
       }}
     >
       <div className="service-dialog-heading">
-        <h2>{title}</h2>
+        <h2 className={hideTitle ? 'sr-only' : undefined}>{title}</h2>
         <button type="button" aria-label="Close dialog" onClick={onClose}>
           ×
         </button>
@@ -174,13 +184,11 @@ export function ProfessionalAvatar({
 export function ReferenceProfessionalCard({
   provider: p,
   profile,
-  fee,
   expert,
   contact = LOCKED_CONTACT,
 }: {
   provider: PublicProvider;
   profile?: ProfessionalDetail['profile'];
-  fee?: number | null;
   expert: boolean;
   contact?: ProviderContact;
 }) {
@@ -192,170 +200,8 @@ export function ReferenceProfessionalCard({
   const isExample = findExampleProvider(p.listingCode) !== undefined;
   const href = expert ? `/services/experts/${p.listingCode}` : `/services/${p.listingCode}`;
   const category = p.category.replace(/_/g, ' ');
-  return (
-    <article
-      className={`service-professional-card ${expert ? 'service-expert-card' : 'service-provider-card'}`}
-    >
-      <div className="service-card-intro">
-        <Link to={href} aria-label={`View ${p.businessName}'s profile`}>
-          <ProfessionalAvatar provider={p} small={expert} />
-        </Link>
-        <div className="service-card-heading">
-          <h3>
-            <Link to={href}>{p.businessName}</Link>
-          </h3>
-          <p className={expert ? 'service-card-headline' : 'service-card-trade'}>
-            {profile?.headline || category}
-          </p>
-          {expert ? <p className="service-card-types">{profile?.expertTypes.join(', ')}</p> : null}
-        </div>
-        {expert ? (
-          <span className="service-rating">
-            {p.averageRating == null ? 'New' : `${p.averageRating.toFixed(1)} ★`}
-          </span>
-        ) : null}
-      </div>
-      <div className="service-card-body">
-        {!expert ? (
-          <p className="service-connect-label">
-            Connect directly <span>with this professional</span>
-          </p>
-        ) : null}
-        <p className={expanded ? 'service-description' : 'service-description service-truncated'}>
-          {p.about ||
-            'Explore this professional’s services and contact them to discuss your project.'}
-        </p>
-        {(p.about?.length ?? 0) > 140 ? (
-          <button
-            type="button"
-            className="service-expand"
-            aria-expanded={expanded}
-            onClick={() => setExpanded(!expanded)}
-          >
-            {expanded ? 'Show less' : 'Show more'}
-          </button>
-        ) : null}
-        <div className="service-card-facts">
-          {!expert ? (
-            <span className="service-rating">
-              {p.averageRating == null ? 'Not rated' : `${p.averageRating.toFixed(1)} ★`}
-            </span>
-          ) : null}
-          <span className={expert ? 'service-experience' : ''}>◇ {p.experienceYears}+ years</span>
-          {!expert ? (
-            <span>
-              ⌖ {p.city}
-              {p.locality ? ` · ${p.locality}` : ''}
-            </span>
-          ) : null}
-          {p.isVerified ? <span className="service-verified-label">✓ Verified</span> : null}
-          {!expert && contact.state === 'public' ? (
-            <span className="service-subscribed-label">★ Subscribed</span>
-          ) : null}
-        </div>
-        {expert && profile ? (
-          <>
-            <div className="service-specialties">
-              {profile.specializations.slice(0, expanded ? undefined : 3).map((tag) => (
-                <span key={tag}>{tag}</span>
-              ))}
-              {profile.specializations.length > 3 && !expanded ? (
-                <button type="button" onClick={() => setExpanded(true)}>
-                  +{profile.specializations.length - 3} more
-                </button>
-              ) : null}
-            </div>
-            <div className="service-modes">
-              {profile.consultationModes.map((mode) => (
-                <span key={mode}>
-                  ✓{' '}
-                  {mode === 'video'
-                    ? 'Video call'
-                    : mode === 'chat'
-                      ? 'Private chat'
-                      : 'Site visit'}
-                </span>
-              ))}
-            </div>
-          </>
-        ) : null}
-      </div>
-      {expert ? (
-        <div className="service-fee-strip">
-          <span>⌖ {p.city}</span>
-          <p>
-            Consultation fee: <strong>{fee == null ? 'Not available' : formatINR(fee)}</strong>
-          </p>
-        </div>
-      ) : null}
-      <div className="service-card-actions">
-        <div>
-          {expert ? (
-            fee != null ? (
-              <Link className="service-button service-button-primary" to={`${href}/book`}>
-                Book now
-              </Link>
-            ) : (
-              <button className="service-button service-button-primary" disabled>
-                No appointments
-              </button>
-            )
-          ) : contact.state === 'public' ? (
-            <a className="service-button service-button-primary" href={`tel:${contact.phone}`}>
-              Call {formatPhone(contact.phone)}
-            </a>
-          ) : (
-            <button
-              className="service-button service-button-primary"
-              onClick={() => setConnect(true)}
-            >
-              <MarketplaceIcon name="message" className="h-4 w-4" />
-              Reveal number
-            </button>
-          )}
-          {!expert ? (
-            <small>
-              {contact.state === 'public'
-                ? 'Number shared by this subscribed provider.'
-                : 'Contact reveal uses your BuyNBuild allowance.'}
-            </small>
-          ) : null}
-        </div>
-        {expert ? null : isExample ? (
-          <button
-            type="button"
-            className="service-button service-button-outline"
-            onClick={() => setEnquire(true)}
-          >
-            Send enquiry
-          </button>
-        ) : (
-          <Link
-            className="service-button service-button-outline"
-            to={`/services/request?provider=${encodeURIComponent(p.listingCode)}&category=${encodeURIComponent(p.category)}`}
-          >
-            Send enquiry
-          </Link>
-        )}
-        {expert ? (
-          <Link className="service-button service-button-outline" to={href}>
-            View profile
-          </Link>
-        ) : (
-          <button
-            type="button"
-            className="service-button service-button-outline"
-            onClick={() => setProfileOpen(true)}
-          >
-            View profile
-          </button>
-        )}
-        {!expert ? (
-          <Link className="service-button service-button-support" to="/support">
-            Need support
-          </Link>
-        ) : null}
-      </div>
+  const dialogs = (
+    <>
       {connect ? (
         <ServicesDialog title={`Connect with ${p.businessName}`} onClose={() => setConnect(false)}>
           {isExample ? (
@@ -376,6 +222,7 @@ export function ReferenceProfessionalCard({
         <ServicesDialog
           title={p.businessName}
           wide
+          hideTitle
           onClose={() => {
             setProfileOpen(false);
             setProfileReveal(false);
@@ -419,6 +266,101 @@ export function ReferenceProfessionalCard({
           <ExampleEnquiryForm businessName={p.businessName} onClose={() => setEnquire(false)} />
         </ServicesDialog>
       ) : null}
+    </>
+  );
+
+  const photo = providerPhoto(p.listingCode);
+  const subscribed = contact.state === 'public';
+  const services = providerServiceNames(p.listingCode);
+  const specializations = profile?.specializations ?? [];
+  const enquiryLink = `/services/request?provider=${encodeURIComponent(p.listingCode)}&category=${encodeURIComponent(p.category)}`;
+  return (
+    <article className={`svc-row-card${subscribed ? ' svc-row-card-subscribed' : ''}`}>
+      <Link to={href} className="svc-row-media" aria-label={`View ${p.businessName}'s profile`}>
+        {photo ? <img src={photo} alt="" loading="lazy" /> : <ProfessionalAvatar provider={p} />}
+      </Link>
+      <div className="svc-row-main">
+        {p.isVerified ? (
+          <div className="svc-row-tags">
+            <TrustBadge subscribed={subscribed} verified={p.isVerified} />
+          </div>
+        ) : null}
+        <h3>
+          <Link to={href}>{p.businessName}</Link>
+        </h3>
+        <p className="svc-row-trade">
+          {(expert
+            ? [profile?.headline || category, ...(profile?.expertTypes ?? [])]
+            : [category, ...(services.length ? services : p.locality ? [p.locality] : [])]
+          ).join(' • ')}
+        </p>
+        <div className="svc-row-meta">
+          <span>
+            <MarketplaceIcon name="pin" className="svc-meta-icon" />
+            {p.city}
+          </span>
+          <span>
+            <MarketplaceIcon name="star" className="svc-meta-icon svc-meta-star" />
+            {p.averageRating == null ? (
+              'Not rated yet'
+            ) : (
+              <>
+                <strong>{p.averageRating.toFixed(1)}</strong>&nbsp;({p.ratingCount} reviews)
+              </>
+            )}
+          </span>
+          <span>
+            <MarketplaceIcon name="briefcase" className="svc-meta-icon" />
+            {p.experienceYears}+ years
+          </span>
+        </div>
+        {expert && specializations.length ? (
+          <div className="svc-row-specialties">
+            {specializations.slice(0, expanded ? undefined : 3).map((tag) => (
+              <span key={tag}>{tag}</span>
+            ))}
+            {specializations.length > 3 && !expanded ? (
+              <button type="button" onClick={() => setExpanded(true)}>
+                +{specializations.length - 3} more
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        <p className="svc-row-about">
+          {p.about ||
+            'Explore this professional’s services and contact them to discuss your project.'}
+        </p>
+      </div>
+      <div className="svc-row-actions">
+        {subscribed ? (
+          <a className="svc-btn svc-btn-primary" href={`tel:${contact.phone}`}>
+            <MarketplaceIcon name="phone" className="svc-btn-icon" />
+            {formatPhone(contact.phone)}
+          </a>
+        ) : (
+          <button
+            type="button"
+            className="svc-btn svc-btn-outline"
+            onClick={() => setConnect(true)}
+          >
+            <MarketplaceIcon name="phone" className="svc-btn-icon" />
+            Reveal number
+          </button>
+        )}
+        <div className="svc-row-links">
+          <button type="button" onClick={() => setProfileOpen(true)}>
+            View profile <span aria-hidden="true">→</span>
+          </button>
+          {isExample ? (
+            <button type="button" onClick={() => setEnquire(true)}>
+              Send enquiry
+            </button>
+          ) : (
+            <Link to={enquiryLink}>Send enquiry</Link>
+          )}
+        </div>
+      </div>
+      {dialogs}
     </article>
   );
 }

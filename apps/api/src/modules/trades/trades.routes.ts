@@ -27,6 +27,12 @@ function asPrice(value: string | undefined): number | undefined {
     : undefined;
 }
 
+/** A star rating to filter by: a number from 1 to 5. */
+function asRating(value: string | undefined): number | undefined {
+  const rating = Number(value);
+  return value !== undefined && value !== '' && rating >= 1 && rating <= 5 ? rating : undefined;
+}
+
 /** Public: browsing the trade directory should not require an account. */
 export function createTradesRouter(trades: Trades, identity: Identity): Router {
   const router = Router();
@@ -65,6 +71,8 @@ export function createTradesRouter(trades: Trades, identity: Identity): Router {
       )
         throw new BadRequestError('INVALID_FILTER', 'Use a valid filter value.');
     }
+    if (query.minRating !== undefined && asRating(query.minRating) === undefined)
+      throw new BadRequestError('INVALID_FILTER', 'A rating filter is a number from 1 to 5.');
     for (const key of ['minPricePaise', 'maxPricePaise']) {
       if (query[key] !== undefined && asPrice(query[key]) === undefined)
         throw new BadRequestError('INVALID_FILTER', 'Use a valid price range.');
@@ -82,6 +90,7 @@ export function createTradesRouter(trades: Trades, identity: Identity): Router {
         category: query.category?.trim() || undefined,
         minPricePaise: asPrice(query.minPricePaise),
         maxPricePaise: asPrice(query.maxPricePaise),
+        minRating: asRating(query.minRating),
         sort: asEnum(query.sort, ['rating', 'experience', 'recent', 'lowest_rating'] as const),
         limit: Number.isFinite(Number(query.limit)) ? Number(query.limit) : undefined,
         offset: asOffset(query.offset),

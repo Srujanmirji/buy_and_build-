@@ -127,7 +127,7 @@ describe('Listing your business', () => {
           isExpert: true,
           headline: 'Civil planning advice',
           expertTypes: ['Civil Engineer'],
-          consultationModes: ['video', 'chat'],
+          consultationModes: [],
         }),
         'PUT',
       ),

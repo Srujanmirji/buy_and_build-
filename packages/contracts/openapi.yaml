@@ -1653,6 +1653,12 @@ paths:
           in: query
           description: Maximum active service rate, in paise.
           schema: { type: integer, minimum: 0, maximum: 100000000 }
+        - name: minRating
+          in: query
+          description: >-
+            Lowest average rating, from 1 to 5. Providers nobody has rated yet
+            are left out, since they have no rating to compare.
+          schema: { type: number, minimum: 1, maximum: 5 }
         - name: sort
           in: query
           schema:

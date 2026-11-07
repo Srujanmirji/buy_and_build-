@@ -2,28 +2,22 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { ProfessionalDetail } from '@buybuild/contracts/types';
 import { zProfessionalDetail } from '@buybuild/contracts/schemas';
-import { formatINR } from '@buybuild/utils/formatters';
 import { Button } from '@buybuild/ui/Button';
 import { serviceCall } from '../services.api';
 export function ProfessionalProfileTabs({
   code,
   initialData,
-  tabInUrl = true,
 }: {
   code: string;
   initialData?: ProfessionalDetail;
-  /** False inside a dialog, where a URL change would re-run the page behind it. */
-  tabInUrl?: boolean;
 }) {
   const [data, setData] = useState<ProfessionalDetail | null>(initialData ?? null),
     [error, setError] = useState(''),
     [attempt, retry] = useState(0);
   const [params, setParams] = useSearchParams();
-  const [localTab, setLocalTab] = useState('about');
-  const urlTab = ['about', 'services', 'portfolio', 'reviews'].includes(params.get('tab') ?? '')
+  const tab = ['about', 'services', 'portfolio', 'reviews'].includes(params.get('tab') ?? '')
     ? params.get('tab')!
     : 'about';
-  const tab = tabInUrl ? urlTab : localTab;
   useEffect(() => {
     if (initialData) {
       setData(initialData);
@@ -101,7 +95,6 @@ export function ProfessionalProfileTabs({
             }}
             className={`px-4 py-3 capitalize font-bold border-b-2 ${tab === t ? 'border-primary text-primary' : 'border-transparent'}`}
             onClick={() => {
-              if (!tabInUrl) return setLocalTab(t);
               const next = new URLSearchParams(params);
               next.set('tab', t);
               setParams(next, { replace: true });
@@ -150,30 +143,13 @@ export function ProfessionalProfileTabs({
                 <article className="rounded-2xl border bg-white p-5 space-y-3" key={o.id}>
                   <h3 className="font-bold text-lg">{o.title}</h3>
                   <p className="text-sm whitespace-pre-line">{o.inclusions}</p>
-                  {/* Experts sell a consultation at a fee. For trades the platform
-                      only connects people; the price is theirs to agree. */}
-                  {expert ? (
-                    <>
-                      <strong className="block">
-                        {formatINR(o.pricePaise)} / {o.unit}
-                      </strong>
-                      <p className="text-xs">
-                        {o.slots.filter((s) => s.reserved < s.capacity).length} available
-                        appointment slots
-                      </p>
-                    </>
-                  ) : (
-                    <p className="text-xs">Price agreed directly with the professional.</p>
-                  )}
+                  {/* The platform connects people; the price is theirs to agree. */}
+                  <p className="text-xs">Price agreed directly with the professional.</p>
                   <Link
                     className="inline-flex rounded-xl bg-brand-ink px-4 py-2 text-white text-sm font-bold"
-                    to={
-                      expert
-                        ? `/services/experts/${code}/book?offering=${o.id}`
-                        : `/services/${code}#contact`
-                    }
+                    to={expert ? `/services/experts/${code}#contact` : `/services/${code}#contact`}
                   >
-                    {expert ? 'Book consultation' : 'Connect'}
+                    Connect
                   </Link>
                 </article>
               ))

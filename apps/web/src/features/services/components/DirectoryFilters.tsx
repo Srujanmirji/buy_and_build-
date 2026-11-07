@@ -1,5 +1,4 @@
 import { useSearchParams } from 'react-router';
-import { parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { expertSpecializations, groupedServiceOptions } from '../service-types';
 import { AreaFilter } from './AreaFilter';
 import { CheckboxFilters } from './ReferenceServices';
@@ -10,9 +9,10 @@ export const splitParam = (value: string | null) => value?.split(',').filter(Boo
 /**
  * The directory's filter column: service or expert type, location and rate.
  *
- * State lives in the URL — category (or type), area, and for experts
- * minPricePaise and maxPricePaise — so results can be shared. The city is the one picked in the
- * header; providers narrow within it by area.
+ * State lives in the URL — category (or type), area and rating — so results
+ * can be shared. The city is the one picked in the header; providers narrow
+ * within it by area. There is no price filter: the platform connects people,
+ * and the price is theirs to agree.
  */
 export function DirectoryFilters({
   expert,
@@ -49,12 +49,28 @@ export function DirectoryFilters({
       <div className="service-filter-reset">
         <strong>Filters</strong>
         <button type="button" onClick={() => setParams({})}>
-          Reset all
+          Clear filters
         </button>
         <button className="service-filter-close" aria-label="Close filters" onClick={onClose}>
           ×
         </button>
       </div>
+      <AreaFilter
+        withAreas={!expert}
+        selected={splitParam(params.get('area'))}
+        onToggle={(area) => toggle('area', area)}
+        onCityChange={() =>
+          setParams(
+            (current) => {
+              const next = new URLSearchParams(current);
+              next.delete('area');
+              next.delete('offset');
+              return next;
+            },
+            { replace: true },
+          )
+        }
+      />
       {expert ? (
         <CheckboxFilters
           heading="Expert type"
@@ -65,7 +81,7 @@ export function DirectoryFilters({
         />
       ) : (
         <fieldset className="service-filter-panel">
-          <legend>Service type</legend>
+          <legend>Service category</legend>
           {groupedServiceOptions.map(({ heading, options: services }) => (
             <details
               className="service-niche"
@@ -93,91 +109,54 @@ export function DirectoryFilters({
         </fieldset>
       )}
       {expert ? null : (
-        <AreaFilter
-          selected={splitParam(params.get('area'))}
-          onToggle={(area) => toggle('area', area)}
-          onCityChange={() =>
-            setParams(
-              (current) => {
-                const next = new URLSearchParams(current);
-                next.delete('area');
-                next.delete('offset');
-                return next;
-              },
-              { replace: true },
-            )
-          }
-        />
+        <fieldset className="service-filter-panel svc-rating-filter">
+          <legend>Rating</legend>
+          {[4, 3, 2].map((stars) => (
+            <label className="service-filter-option" key={stars}>
+              <input
+                type="radio"
+                name="rating"
+                checked={params.get('rating') === String(stars)}
+                onChange={() =>
+                  setParams(
+                    (current) => {
+                      const next = new URLSearchParams(current);
+                      next.set('rating', String(stars));
+                      next.delete('offset');
+                      return next;
+                    },
+                    { replace: true },
+                  )
+                }
+              />
+              <span className="svc-stars" aria-hidden="true">
+                {'★'.repeat(stars)}
+                <span>{'★'.repeat(5 - stars)}</span>
+              </span>
+              {stars} &amp; above
+            </label>
+          ))}
+          {params.has('rating') ? (
+            <button
+              type="button"
+              className="service-show-more"
+              onClick={() =>
+                setParams(
+                  (current) => {
+                    const next = new URLSearchParams(current);
+                    next.delete('rating');
+                    next.delete('offset');
+                    return next;
+                  },
+                  { replace: true },
+                )
+              }
+            >
+              Any rating
+            </button>
+          ) : null}
+        </fieldset>
       )}
-      {/* Experts charge a consultation fee. Trades agree their price with the
-          customer — the platform only connects them — so they have no rate filter. */}
-      {expert ? (
-        <form
-          className="service-filter-panel service-price-filter"
-          key={`${params.get('minPricePaise')}-${params.get('maxPricePaise')}`}
-          onSubmit={(event) => {
-            event.preventDefault();
-            const form = new FormData(event.currentTarget),
-              next = new URLSearchParams(params);
-            const minimum = String(form.get('min') ?? ''),
-              maximum = String(form.get('max') ?? '');
-            if (minimum && maximum && Number(minimum) > Number(maximum)) {
-              event.currentTarget
-                .querySelector<HTMLInputElement>('[name=max]')
-                ?.setCustomValidity('Maximum must be at least the minimum.');
-              event.currentTarget.reportValidity();
-              return;
-            }
-            for (const [name, field] of [
-              ['minPricePaise', minimum],
-              ['maxPricePaise', maximum],
-            ]) {
-              if (field) next.set(name, String(parseRupeesToPaise(field)));
-              else next.delete(name);
-            }
-            next.delete('offset');
-            setParams(next);
-          }}
-        >
-          <h2>Consultation fee</h2>
-          <div>
-            <label>
-              Minimum fee (₹)
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                name="min"
-                onChange={(event) =>
-                  event.currentTarget.form
-                    ?.querySelector<HTMLInputElement>('[name=max]')
-                    ?.setCustomValidity('')
-                }
-                placeholder="Min"
-                defaultValue={
-                  params.has('minPricePaise') ? Number(params.get('minPricePaise')) / 100 : ''
-                }
-              />
-            </label>
-            <span>–</span>
-            <label>
-              Maximum fee (₹)
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                name="max"
-                placeholder="Max"
-                onChange={(e) => e.currentTarget.setCustomValidity('')}
-                defaultValue={
-                  params.has('maxPricePaise') ? Number(params.get('maxPricePaise')) / 100 : ''
-                }
-              />
-            </label>
-          </div>
-          <button className="service-button service-button-primary">Apply price range</button>
-        </form>
-      ) : null}
     </aside>
   );
 }

@@ -1,4 +1,9 @@
-import type { ProfessionalDetail, PublicProvider } from '@buybuild/contracts/types';
+import type {
+  ExpertCard,
+  ProfessionalDetail,
+  ProfessionalProfile,
+  PublicProvider,
+} from '@buybuild/contracts/types';
 
 /**
  * How a provider's number may reach the page.
@@ -43,7 +48,7 @@ function example(
       projectsCompleted: fields.years * 20,
       ratingCount: fields.reviews,
       averageRating: fields.rating,
-      isVerified: index % 2 === 1,
+      isVerified: index !== 4,
       publishedAt: null,
     },
     contact,
@@ -117,8 +122,136 @@ export const exampleProviders: ProviderEntry[] = [
 
 export function findExampleProvider(listingCode: string | undefined) {
   if (!showExampleProviders) return undefined;
-  return exampleProviders.find((entry) => entry.provider.listingCode === listingCode);
+  return (
+    exampleProviders.find((entry) => entry.provider.listingCode === listingCode) ??
+    exampleExperts
+      .map((card): ProviderEntry => ({
+        provider: card.provider,
+        contact: exampleExpertContacts[card.provider.listingCode] ?? LOCKED_CONTACT,
+      }))
+      .find((entry) => entry.provider.listingCode === listingCode)
+  );
 }
+
+function exampleExpert(
+  index: number,
+  fields: Pick<PublicProvider, 'businessName' | 'about' | 'locality' | 'city'> & {
+    rating: number;
+    reviews: number;
+    years: number;
+    feePaise: number;
+    profile: Pick<
+      ProfessionalProfile,
+      'headline' | 'expertTypes' | 'specializations' | 'consultationModes' | 'languages'
+    >;
+  },
+): ExpertCard {
+  const id = `example-expert-${index}`;
+  return {
+    provider: {
+      id,
+      listingCode: `EXAMPLE-E${index}`,
+      businessName: fields.businessName,
+      category: 'expert_advisory',
+      about: fields.about,
+      locality: fields.locality,
+      city: fields.city,
+      pincode: '580001',
+      experienceYears: fields.years,
+      projectsCompleted: fields.years * 12,
+      ratingCount: fields.reviews,
+      averageRating: fields.rating,
+      isVerified: index !== 4,
+      publishedAt: null,
+    },
+    profile: {
+      providerId: id,
+      isExpert: true,
+      credentials: 'Example credentials.',
+      isActive: true,
+      ...fields.profile,
+    },
+    consultationFeePaise: fields.feePaise,
+  };
+}
+
+/** Which example experts subscribed; the others are reached by reveal. */
+const exampleExpertContacts: Record<string, ProviderContact> = {
+  'EXAMPLE-E1': { state: 'public', phone: '+919800000021' },
+  'EXAMPLE-E3': { state: 'public', phone: '+919800000023' },
+};
+
+/** Stand-in expert advisors for the dev server, like exampleProviders. */
+export const exampleExperts: ExpertCard[] = [
+  exampleExpert(1, {
+    businessName: 'Ananya Rao',
+    about: 'Example architect for homes and villas, from first sketches to approved plans.',
+    locality: 'Vidyagiri',
+    city: 'Dharwad',
+    rating: 4.9,
+    reviews: 32,
+    years: 11,
+    feePaise: 1_500_00,
+    profile: {
+      headline: 'Residential architect',
+      expertTypes: ['Architect'],
+      specializations: ['Residential', 'Vastu', 'Sustainable'],
+      consultationModes: ['video', 'site_visit'],
+      languages: ['English', 'Kannada'],
+    },
+  }),
+  exampleExpert(2, {
+    businessName: 'Ravi Desai',
+    about: 'Example structural engineer who checks designs, foundations and old buildings.',
+    locality: 'Saptapur',
+    city: 'Dharwad',
+    rating: 4.8,
+    reviews: 24,
+    years: 12,
+    feePaise: 2_000_00,
+    profile: {
+      headline: 'Structural safety and design checks',
+      expertTypes: ['Structural Engineer', 'Civil Engineer'],
+      specializations: ['Commercial', 'Residential Construction', 'Renovation & Redevelopment'],
+      consultationModes: ['video', 'chat', 'site_visit'],
+      languages: ['English', 'Hindi', 'Kannada'],
+    },
+  }),
+  exampleExpert(3, {
+    businessName: 'Priya Shah',
+    about: 'Example interior designer for homes, offices and modular kitchens.',
+    locality: 'Shrinagar',
+    city: 'Dharwad',
+    rating: 4.7,
+    reviews: 28,
+    years: 8,
+    feePaise: 1_000_00,
+    profile: {
+      headline: 'Homes and office interiors',
+      expertTypes: ['Interior Designer'],
+      specializations: ['Residential Interior Design', 'Modular Kitchen Design'],
+      consultationModes: ['video', 'chat'],
+      languages: ['English', 'Gujarati'],
+    },
+  }),
+  exampleExpert(4, {
+    businessName: 'Arjun Kulkarni',
+    about: 'Example project consultant who plans budgets, timelines and contractors.',
+    locality: 'Malmaddi',
+    city: 'Dharwad',
+    rating: 4.6,
+    reviews: 18,
+    years: 9,
+    feePaise: 1_200_00,
+    profile: {
+      headline: 'Project planning and budgets',
+      expertTypes: ['Construction Consultant', 'Project Manager'],
+      specializations: ['Turnkey Construction Projects', 'Residential Construction'],
+      consultationModes: ['video', 'site_visit'],
+      languages: ['English', 'Kannada', 'Marathi'],
+    },
+  }),
+];
 
 /**
  * The locked examples' numbers, kept apart from exampleProviders so a locked
@@ -128,6 +261,8 @@ export function findExampleProvider(listingCode: string | undefined) {
 const lockedExamplePhones: Record<string, string> = {
   'EXAMPLE-2': '+919800000002',
   'EXAMPLE-4': '+919800000004',
+  'EXAMPLE-E2': '+919800000022',
+  'EXAMPLE-E4': '+919800000024',
 };
 
 export function revealExamplePhone(listingCode: string): string | null {
@@ -177,6 +312,29 @@ const exampleWork: Record<
   },
 };
 
+Object.assign(exampleWork, {
+  'EXAMPLE-E1': {
+    image: '/buildright_architects.jpg',
+    project: 'Courtyard house, Vidyagiri',
+    services: [{ title: 'Design consultation', pricePaise: 1_500_00, unit: 'hour' }],
+  },
+  'EXAMPLE-E2': {
+    image: '/trade_contractor_banner.jpg',
+    project: 'Structural audit, Saptapur',
+    services: [{ title: 'Structural assessment', pricePaise: 2_000_00, unit: 'visit' }],
+  },
+  'EXAMPLE-E3': {
+    image: '/priya_tech_services.jpg',
+    project: 'Office interiors, Shrinagar',
+    services: [{ title: 'Interior consultation', pricePaise: 1_000_00, unit: 'hour' }],
+  },
+  'EXAMPLE-E4': {
+    image: '/hero-architecture.png',
+    project: 'Duplex build plan, Malmaddi',
+    services: [{ title: 'Project planning session', pricePaise: 1_200_00, unit: 'hour' }],
+  },
+});
+
 const exampleReviews = [
   { rating: 5, body: 'Example review: arrived on time and explained the work clearly.' },
   { rating: 4, body: 'Example review: good finish, cleaned up after the job.' },
@@ -191,9 +349,10 @@ export function exampleProfessionalDetail(
   if (!entry) return undefined;
   const { provider } = entry;
   const work = exampleWork[provider.listingCode];
+  const expertCard = exampleExperts.find((card) => card.provider.listingCode === listingCode);
   return {
     provider,
-    profile: null,
+    profile: expertCard?.profile ?? null,
     portfolio: work
       ? [
           {
@@ -227,4 +386,19 @@ export function exampleProfessionalDetail(
       ...review,
     })),
   };
+}
+
+/**
+ * A photo for the card. Providers have no photo field yet, so only the
+ * examples have one; everyone else gets their initials tile.
+ */
+export function providerPhoto(listingCode: string): string | undefined {
+  if (!showExampleProviders) return undefined;
+  return exampleWork[listingCode]?.image;
+}
+
+/** What the card lists after the trade. Only the examples have services. */
+export function providerServiceNames(listingCode: string): string[] {
+  if (!showExampleProviders) return [];
+  return exampleWork[listingCode]?.services.map((service) => service.title) ?? [];
 }

@@ -5,6 +5,7 @@ import { BrandLogo } from '../../shared/components/BrandLogo';
 import { useSession } from '../../shared/stores/session.store';
 import { LocationPickerModal } from '../../shared/components/LocationPickerModal';
 import { PropertiesMegaMenu } from './PropertiesMegaMenu';
+import { ServicesMegaMenu } from './ServicesMegaMenu';
 import { usePremium } from '../../shared/api/premium.api';
 import { MarketplaceIcon } from '../../shared/components/MarketplaceIcon';
 
@@ -15,17 +16,24 @@ export function Header() {
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [isPropertiesMenuOpen, setIsPropertiesMenuOpen] = useState(false);
   const propertiesTrigger = useRef<HTMLButtonElement>(null);
+  const [isServicesMenuOpen, setIsServicesMenuOpen] = useState(false);
+  const servicesTrigger = useRef<HTMLButtonElement>(null);
+  const closeMenus = () => {
+    setIsPropertiesMenuOpen(false);
+    setIsServicesMenuOpen(false);
+  };
   const location = useLocation();
   useEffect(() => {
     setIsPropertiesMenuOpen(false);
+    setIsServicesMenuOpen(false);
   }, [location.pathname, location.search]);
 
   return (
     <header
       className="marketplace-desktop-header"
-      onMouseLeave={() => setIsPropertiesMenuOpen(false)}
+      onMouseLeave={closeMenus}
       onKeyDown={(event) => {
-        if (event.key === 'Escape') setIsPropertiesMenuOpen(false);
+        if (event.key === 'Escape') closeMenus();
       }}
     >
       <div className="marketplace-container marketplace-header-content">
@@ -33,7 +41,10 @@ export function Header() {
         <nav className="marketplace-main-nav" aria-label="Main Navigation">
           <div
             className="marketplace-properties-nav"
-            onMouseEnter={() => setIsPropertiesMenuOpen(true)}
+            onMouseEnter={() => {
+              setIsServicesMenuOpen(false);
+              setIsPropertiesMenuOpen(true);
+            }}
           >
             <NavLink to="/properties">Properties</NavLink>
             <button
@@ -46,9 +57,30 @@ export function Header() {
               <MarketplaceIcon name="chevron" />
             </button>
           </div>
-          <NavLink to="/materials">Materials</NavLink>
-          <NavLink to="/services">Services</NavLink>
-          <NavLink to="/seller">Become a Seller</NavLink>
+          <NavLink to="/materials" onMouseEnter={closeMenus}>
+            Materials
+          </NavLink>
+          <div
+            className="marketplace-properties-nav"
+            onMouseEnter={() => {
+              setIsPropertiesMenuOpen(false);
+              setIsServicesMenuOpen(true);
+            }}
+          >
+            <NavLink to="/services">Services</NavLink>
+            <button
+              ref={servicesTrigger}
+              type="button"
+              aria-label="Browse service categories"
+              aria-expanded={isServicesMenuOpen}
+              onClick={() => setIsServicesMenuOpen((open) => !open)}
+            >
+              <MarketplaceIcon name="chevron" />
+            </button>
+          </div>
+          <NavLink to="/seller" onMouseEnter={closeMenus}>
+            Become a Seller
+          </NavLink>
           <NavLink to="/agent/login">Agent Login</NavLink>
         </nav>
         <div className="marketplace-header-actions">
@@ -77,6 +109,12 @@ export function Header() {
         selectedCity={selectedCity}
         isOpen={isPropertiesMenuOpen}
         onClose={() => setIsPropertiesMenuOpen(false)}
+      />
+      <ServicesMegaMenu
+        triggerRef={servicesTrigger}
+        selectedCity={selectedCity}
+        isOpen={isServicesMenuOpen}
+        onClose={() => setIsServicesMenuOpen(false)}
       />
       <LocationPickerModal
         isOpen={isLocationModalOpen}

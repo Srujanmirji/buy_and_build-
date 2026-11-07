@@ -59,7 +59,6 @@ export function ListYourBusinessPage() {
   const [specializations, setSpecializations] = useState(''),
     [languages, setLanguages] = useState('English'),
     [credentials, setCredentials] = useState('');
-  const [modes, setModes] = useState<('video' | 'chat' | 'site_visit')[]>(['video', 'chat']);
   const [createdBusiness, setCreatedBusiness] = useState<PublicProvider | null>(null);
   const [checkingBusiness, setCheckingBusiness] = useState(
     params.get('category') === 'expert_advisory',
@@ -151,7 +150,7 @@ export function ListYourBusinessPage() {
               .split(',')
               .map((item) => item.trim())
               .filter(Boolean),
-            consultationModes: modes,
+            consultationModes: [],
             credentials,
             isActive: true,
           },
@@ -350,29 +349,6 @@ export function ListYourBusinessPage() {
                     onChange={(event) => setCredentials(event.target.value)}
                   />
                 </label>
-                <fieldset>
-                  <legend>Consultation modes</legend>
-                  {(['video', 'chat', 'site_visit'] as const).map((mode) => (
-                    <label key={mode}>
-                      <input
-                        type="checkbox"
-                        checked={modes.includes(mode)}
-                        onChange={() =>
-                          setModes((current) =>
-                            current.includes(mode)
-                              ? current.filter((item) => item !== mode)
-                              : [...current, mode],
-                          )
-                        }
-                      />
-                      {mode === 'video'
-                        ? 'Video call'
-                        : mode === 'chat'
-                          ? 'Private chat'
-                          : 'Site visit'}
-                    </label>
-                  ))}
-                </fieldset>
               </fieldset>
             ) : null}
             {submitError && (
@@ -390,11 +366,7 @@ export function ListYourBusinessPage() {
               variant="primary"
               size="lg"
               isLoading={isSaving}
-              disabled={
-                (!createdBusiness && !trades.length) ||
-                checkingBusiness ||
-                (expert && !modes.length)
-              }
+              disabled={(!createdBusiness && !trades.length) || checkingBusiness}
               className="w-full"
             >
               {expert ? 'Create expert profile' : 'List my business'}

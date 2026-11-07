@@ -15,6 +15,7 @@ export interface ProviderFilters {
   limit?: number;
   maxPricePaise?: number;
   minPricePaise?: number;
+  minRating?: number;
   offset?: number;
 }
 

@@ -3222,6 +3222,9 @@ export const zSearchProvidersQuery = z.object({
     maxPricePaise: z.int().gte(0).lte(100000000).register(z.globalRegistry, {
         description: 'Maximum active service rate, in paise.'
     }).optional(),
+    minRating: z.number().gte(1).lte(5).register(z.globalRegistry, {
+        description: 'Lowest average rating, from 1 to 5. Providers nobody has rated yet are left out, since they have no rating to compare.'
+    }).optional(),
     sort: z.enum([
         'rating',
         'experience',

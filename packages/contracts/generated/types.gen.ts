@@ -4131,6 +4131,10 @@ export type SearchProvidersData = {
          * Maximum active service rate, in paise.
          */
         maxPricePaise?: number;
+        /**
+         * Lowest average rating, from 1 to 5. Providers nobody has rated yet are left out, since they have no rating to compare.
+         */
+        minRating?: number;
         sort?: 'rating' | 'experience' | 'recent' | 'lowest_rating';
         limit?: number;
         /**

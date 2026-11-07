@@ -22,6 +22,7 @@ const PATHS = {
   lock: 'M6 11h12v10H6ZM8 11V7a4 4 0 1 1 8 0v4',
   key: 'M14 10a6 6 0 1 0-4 4l3 3h3v3h4v-4l-6-6Z',
   shield: 'M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6Z',
+  'shield-check': 'M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6ZM9 12l2 2 4-4',
   crown: 'm3 8 4 4 5-7 5 7 4-4-2 11H5Z',
   briefcase: 'M3 7h18v13H3ZM8 7V4h8v3M3 13h18',
   file: 'M14 3H6v18h12V7Zm0 0v4h4M9 13h6M9 17h6',

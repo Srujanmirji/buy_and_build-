@@ -43,11 +43,27 @@ vi.mock('../shared/api/orders.api', () => ({
 }));
 
 const sku = (skuCode: string, name: string, pricePaise: number) => ({
-  id: `uuid-${skuCode}`, offerId: `offer-${skuCode}`, skuCode, name,
-  category: 'cement' as const, categoryName: 'Cement & binders', brand: 'UltraTech', brandName: 'UltraTech',
-  specification: '50kg bag', pricePaise, mrpPaise: pricePaise + 4000, unit: 'bag',
-  gstRateBp: 2800, inStock: true, minOrderQty: 5, imageUrl: null, badge: null,
-  deliveryTime: null, isQrVerified: true, ratingCount: 10, averageRating: 4.8,
+  id: `uuid-${skuCode}`,
+  offerId: `offer-${skuCode}`,
+  skuCode,
+  name,
+  category: 'cement' as const,
+  categoryName: 'Cement & binders',
+  brand: 'UltraTech',
+  brandName: 'UltraTech',
+  specification: '50kg bag',
+  pricePaise,
+  mrpPaise: pricePaise + 4000,
+  unit: 'bag',
+  gstRateBp: 2800,
+  inStock: true,
+  minOrderQty: 5,
+  imageUrl: null,
+  badge: null,
+  deliveryTime: null,
+  isQrVerified: true,
+  ratingCount: 10,
+  averageRating: 4.8,
 });
 
 const CATALOGUE = [
@@ -57,11 +73,24 @@ const CATALOGUE = [
 ];
 
 const LISTING = {
-  id: 'uuid-prop-1', listingCode: 'PROP-2026-000001', title: '3 BHK near Gokul Road',
-  description: '', purpose: 'sale' as const, propertyType: 'apartment' as const,
-  localityPublic: 'Gokul Road', city: 'Hubballi', state: 'Karnataka', pincode: '580030',
-  bedrooms: 3, bathrooms: 2, builtUpAreaSqft: 1450, salePricePaise: 7500000000,
-  monthlyRentPaise: null, isVerified: true, isAvailable: true, coverImageUrl: null,
+  id: 'uuid-prop-1',
+  listingCode: 'PROP-2026-000001',
+  title: '3 BHK near Gokul Road',
+  description: '',
+  purpose: 'sale' as const,
+  propertyType: 'apartment' as const,
+  localityPublic: 'Gokul Road',
+  city: 'Hubballi',
+  state: 'Karnataka',
+  pincode: '580030',
+  bedrooms: 3,
+  bathrooms: 2,
+  builtUpAreaSqft: 1450,
+  salePricePaise: 7500000000,
+  monthlyRentPaise: null,
+  isVerified: true,
+  isAvailable: true,
+  coverImageUrl: null,
   publishedAt: '2026-08-17T12:00:00.000Z',
 };
 
@@ -120,7 +149,7 @@ describe('Task 05 — Feature Routes & URL State Integration', () => {
     render(<RouterProvider router={memoryRouter} />);
 
     expect(
-      await screen.findByRole('heading', { name: /Connect with\s*service providers/i }),
+      await screen.findByRole('heading', { name: 'Find trusted service professionals' }),
     ).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/\+91\s?9\d{4}\s?\d{5}/);
     expect(document.body.textContent).not.toMatch(/98•/);

@@ -73,7 +73,7 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
         <>
           <details className="rounded-2xl border bg-white p-5">
             <summary className="font-bold cursor-pointer">
-              {expert ? 'Expert profile & consultation modes' : 'Edit professional profile'}
+              {expert ? 'Expert profile' : 'Edit professional profile'}
             </summary>
             <form
               className="grid gap-4 mt-4"
@@ -95,7 +95,7 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                       .split(',')
                       .map((v) => v.trim())
                       .filter(Boolean),
-                    consultationModes: expert ? f.getAll('modes') : [],
+                    consultationModes: [],
                     credentials: f.get('credentials'),
                     isActive: f.get('active') === 'on',
                   },
@@ -128,26 +128,6 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                             defaultChecked={profile?.expertTypes.includes(t)}
                           />{' '}
                           {t}
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                  <fieldset>
-                    <legend className="font-bold text-sm mb-2">Consultation modes</legend>
-                    <div className="flex flex-wrap gap-4">
-                      {(['video', 'chat', 'site_visit'] as const).map((m) => (
-                        <label key={m}>
-                          <input
-                            type="checkbox"
-                            name="modes"
-                            value={m}
-                            defaultChecked={profile?.consultationModes.includes(m)}
-                          />{' '}
-                          {m === 'video'
-                            ? 'Video call'
-                            : m === 'chat'
-                              ? 'Private chat'
-                              : 'Site visit'}
                         </label>
                       ))}
                     </div>

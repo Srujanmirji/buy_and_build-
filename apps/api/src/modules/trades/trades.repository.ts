@@ -11,6 +11,8 @@ export interface ProviderSearch {
   city?: string;
   maxPricePaise?: number;
   minPricePaise?: number;
+  /** Lowest average rating, 1 to 5. Providers nobody has rated are left out. */
+  minRating?: number;
   limit?: number;
   /** Rows to skip, for the next page. */
   offset?: number;
@@ -102,6 +104,9 @@ export class TradesRepository {
             }),
           )
         : undefined,
+      filters.minRating === undefined
+        ? undefined
+        : sql`${providers.ratingCount} > 0 and ${providers.ratingSum}::numeric / ${providers.ratingCount} >= ${filters.minRating}`,
       filters.minPricePaise === undefined
         ? undefined
         : sql`${minimumServiceRate} >= ${filters.minPricePaise}`,
