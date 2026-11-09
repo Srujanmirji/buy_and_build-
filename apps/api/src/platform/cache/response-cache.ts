@@ -67,12 +67,40 @@ export async function tuneAsCache(redis: Pick<Redis, 'config'>, logger: Logger):
  * number — must never sit behind this. Without a store it does nothing, and a
  * Redis failure is logged and the request carries on uncached.
  */
+/** How long a browser keeps a shareable read before asking again. */
+const BROWSER_SECONDS = 60;
+
 export function responseCache(
   store: CacheStore | undefined,
   logger: Logger,
   ttlSeconds: number,
+  options: {
+    /**
+     * Also let browsers and the CDN in front (Vercel's edge) keep a successful
+     * response: briefly in a browser, for `ttlSeconds` at the edge. Only for
+     * reads that change rarely — an edge copy cannot be taken back early.
+     */
+    shareable?: boolean;
+  } = {},
 ): RequestHandler {
-  if (!store) return (_request, _response, next) => next();
+  const edgeHeader = `public, max-age=${Math.min(BROWSER_SECONDS, ttlSeconds)}, s-maxage=${ttlSeconds}`;
+  // Set on success only: an error marked shareable would be served from the
+  // edge long after it was fixed.
+  const markShareable = (response: { statusCode: number; set(name: string, value: string): unknown }) => {
+    if (options.shareable && response.statusCode === 200) response.set('Cache-Control', edgeHeader);
+  };
+
+  if (!store) {
+    if (!options.shareable) return (_request, _response, next) => next();
+    return (_request, response, next) => {
+      const send = response.json.bind(response);
+      response.json = (body: unknown) => {
+        markShareable(response);
+        return send(body);
+      };
+      next();
+    };
+  }
 
   return async (request, response, next) => {
     const key = `${KEY_PREFIX}${request.originalUrl}`;
@@ -82,7 +110,9 @@ export function responseCache(
       const hit = await store.get(key);
       if (hit !== null) {
         const cached = JSON.parse(hit) as CachedResponse;
-        response.set({ ...cached.headers, 'x-cache': 'HIT' }).json(cached.body);
+        response.set({ ...cached.headers, 'x-cache': 'HIT' });
+        markShareable(response);
+        response.json(cached.body);
         return;
       }
     } catch (error) {
@@ -99,6 +129,7 @@ export function responseCache(
           .catch((error: unknown) => logger.warn({ err: error, key }, 'cache write failed'));
       }
       response.set('x-cache', 'MISS');
+      markShareable(response);
       return send(body);
     };
     next();

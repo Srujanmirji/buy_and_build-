@@ -200,12 +200,13 @@ const projectsService = new ProjectsService(new ProjectsRepository(database), st
 // Optional: without REDIS_URL (local dev, tests) public reads go straight to Postgres.
 const redisUrl = process.env.REDIS_URL?.trim();
 const PUBLIC_READ_TTL_SECONDS = 60;
-// One connection, one middleware: shared by every public read that is cached.
-const publicReadCache = responseCache(
-  redisUrl ? connectRedis(redisUrl, logger) : undefined,
-  logger,
-  PUBLIC_READ_TTL_SECONDS,
-);
+/** Categories, pincodes, city and locality pages: they change in minutes, not seconds. */
+const RARE_READ_TTL_SECONDS = 600;
+// One connection, shared by every public read that is cached.
+const cacheStore = redisUrl ? connectRedis(redisUrl, logger) : undefined;
+const publicReadCache = responseCache(cacheStore, logger, PUBLIC_READ_TTL_SECONDS);
+// Also kept by browsers and Vercel's edge, so most of these never reach the API.
+const rareReadCache = responseCache(cacheStore, logger, RARE_READ_TTL_SECONDS, { shareable: true });
 const listingVideos = new ListingVideoService(estateRepository, storage);
 const listingVoiceOvers = new ListingVideoService(estateRepository, storage, LISTING_VOICE_OVER);
 const estateRouter = createEstateRouter(
@@ -214,7 +215,7 @@ const estateRouter = createEstateRouter(
   publicReadCache,
 );
 // City and locality pages. First, so `/places/...` is never read as a listing id.
-estateRouter.use(createPlacesRouter(new PlacesService(new PlacesRepository(database))));
+estateRouter.use(createPlacesRouter(new PlacesService(new PlacesRepository(database)), rareReadCache));
 const savedSearches = new SavedSearchesService(
   new SavedSearchesRepository(database),
   (filters) => estateRepository.searchPublished(filters),
@@ -267,9 +268,10 @@ const ordersRouter = createOrdersRouter(
   identityService,
   catalogueService,
   publicReadCache,
+  rareReadCache,
 );
 
-const geoRouter = createGeoRouter(new GeoService(geoRepository));
+const geoRouter = createGeoRouter(new GeoService(geoRepository), rareReadCache);
 
 const tradesService = new TradesService(new TradesRepository(database));
 const tradesRouter = createTradesRouter(tradesService, identityService);
