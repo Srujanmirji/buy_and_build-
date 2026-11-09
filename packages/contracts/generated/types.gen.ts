@@ -474,6 +474,10 @@ export type SubmitListingRequest = {
      */
     propertyFloor?: number;
     facing?: 'north' | 'south' | 'east' | 'west' | 'north_east' | 'north_west' | 'south_east' | 'south_west';
+    /**
+     * Sale only. How the seller holds the title.
+     */
+    ownershipType?: 'freehold' | 'leasehold' | 'cooperative_society' | 'power_of_attorney';
     parking?: 'none' | 'two_wheeler' | 'four_wheeler' | 'both';
     amenities?: Array<string>;
     furnishingItems?: FurnishingItems;
@@ -631,6 +635,10 @@ export type UpdateListingRequest = {
      */
     propertyFloor?: number;
     facing?: 'north' | 'south' | 'east' | 'west' | 'north_east' | 'north_west' | 'south_east' | 'south_west';
+    /**
+     * Sale only. How the seller holds the title.
+     */
+    ownershipType?: 'freehold' | 'leasehold' | 'cooperative_society' | 'power_of_attorney';
     parking?: 'none' | 'two_wheeler' | 'four_wheeler' | 'both';
     amenities?: Array<string>;
     furnishingItems?: FurnishingItems;
@@ -992,6 +1000,7 @@ export type PublicListing = {
     totalFloors?: number | null;
     propertyFloor?: number | null;
     facing?: string | null;
+    ownershipType?: 'freehold' | 'leasehold' | 'cooperative_society' | 'power_of_attorney' | null;
     parking?: string | null;
     amenities?: Array<string>;
     furnishingItems?: FurnishingItems;

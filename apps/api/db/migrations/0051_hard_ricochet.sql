@@ -1,0 +1,2 @@
+ALTER TABLE "estate"."listings" ADD COLUMN "ownership_type" text;--> statement-breakpoint
+ALTER TABLE "estate"."listings" ADD CONSTRAINT "listings_ownership_type_check" CHECK ("estate"."listings"."ownership_type" in ('freehold', 'leasehold', 'cooperative_society', 'power_of_attorney'));

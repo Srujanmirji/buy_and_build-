@@ -153,6 +153,7 @@ export interface OwnerListingDraft {
   deposit: string;
   maintenance: string;
   possession: '' | 'ready' | 'under_construction';
+  ownershipType: '' | NonNullable<ListingFields['ownershipType']>;
   carpetArea: string;
   floor: string;
   totalFloors: string;
@@ -219,6 +220,7 @@ export const EMPTY_DRAFT: OwnerListingDraft = {
   deposit: '',
   maintenance: '',
   possession: '',
+  ownershipType: '',
   carpetArea: '',
   floor: '',
   totalFloors: '',
@@ -402,6 +404,7 @@ export function toFields(draft: OwnerListingDraft): ListingFields {
     furnishing: isPlot(draft) ? undefined : draft.furnishing || undefined,
     parking: isPlot(draft) ? undefined : draft.parking || undefined,
     possession: isRent ? undefined : draft.possession || undefined,
+    ownershipType: isRent ? undefined : draft.ownershipType || undefined,
     carpetAreaSqft: isPlot(draft) ? undefined : inSqft(draft.carpetArea, draft.areaUnit),
     propertyFloor: isPlot(draft) ? undefined : floorNumber(draft.floor),
     totalFloors: isPlot(draft) ? undefined : wholeNumber(draft.totalFloors),

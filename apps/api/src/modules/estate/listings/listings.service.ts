@@ -120,6 +120,7 @@ export function toPublicListing(row: PublicRow): PublicListing {
     totalFloors: row.totalFloors,
     propertyFloor: row.propertyFloor,
     facing: row.facing,
+    ownershipType: row.ownershipType as PublicListing['ownershipType'],
     parking: row.parking,
     amenities: row.amenities,
     furnishingItems: row.furnishingItems,
@@ -181,6 +182,7 @@ interface ListingShape {
   propertyType?: string;
   propertySubtype?: string | null;
   locatedIn?: string | null;
+  ownershipType?: string | null;
 }
 
 /** The narrower kinds each property type may name; types not listed take none. */
@@ -205,6 +207,9 @@ function assertCoherent(listing: ListingShape): void {
     if (!(PROPERTY_SUBTYPES[listing.propertyType] ?? []).includes(listing.propertySubtype)) {
       throw new BadRequestError('INVALID_SUBTYPE', 'That kind does not fit this property type');
     }
+  }
+  if (listing.ownershipType != null && listing.purpose !== 'sale') {
+    throw new BadRequestError('OWNERSHIP_FOR_SALE_ONLY', 'Ownership type is only asked of a property for sale');
   }
   if (listing.locatedIn != null && listing.propertyType !== undefined && listing.propertyType !== 'commercial_shop') {
     throw new BadRequestError('INVALID_LOCATED_IN', 'Only a shop or showroom says where it is located');
@@ -414,6 +419,7 @@ export class EstateService {
       propertyType: current.propertyType,
       propertySubtype: patch.propertySubtype ?? current.propertySubtype,
       locatedIn: patch.locatedIn ?? current.locatedIn,
+      ownershipType: patch.ownershipType,
     });
 
     const updated = await this.repository.updateOwned(listingId, userId, patch);
