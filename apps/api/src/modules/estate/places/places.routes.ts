@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { type Request, type RequestHandler, Router } from 'express';
 
 import { NotFoundError } from '../../../platform/http/app-error.js';
 import type { PlacesService } from './places.service.js';
@@ -20,32 +20,44 @@ function slugParam(value: string | undefined): string {
  * search engine. Mounted under /v1/listings ahead of the photos and documents
  * routers, so `/places/...` is never read as a listing id.
  */
-export function createPlacesRouter(places: Places): Router {
+export function createPlacesRouter(
+  places: Places,
+  // City and locality pages change as listings come and go: minutes, not seconds.
+  rareReadCache: RequestHandler = (_request, _response, next) => next(),
+): Router {
   const router = Router();
 
   /** For the website's /sitemap.xml. Public, like everything it lists. */
-  router.get('/sitemap', async (_request, response) => {
+  router.get('/sitemap', rareReadCache, async (_request, response) => {
     response.status(200).json(await places.sitemap());
   });
 
-  router.get('/places', async (_request, response) => {
+  router.get('/places', rareReadCache, async (_request, response) => {
     response.status(200).json(await places.cities());
   });
 
-  router.get('/places/:citySlug', async (request, response) => {
-    response.status(200).json(await places.city(slugParam(request.params.citySlug)));
-  });
+  router.get(
+    '/places/:citySlug',
+    rareReadCache,
+    async (request: Request<{ citySlug: string }>, response) => {
+      response.status(200).json(await places.city(slugParam(request.params.citySlug)));
+    },
+  );
 
-  router.get('/places/:citySlug/:localitySlug', async (request, response) => {
-    response
-      .status(200)
-      .json(
-        await places.locality(
-          slugParam(request.params.citySlug),
-          slugParam(request.params.localitySlug),
-        ),
-      );
-  });
+  router.get(
+    '/places/:citySlug/:localitySlug',
+    rareReadCache,
+    async (request: Request<{ citySlug: string; localitySlug: string }>, response) => {
+      response
+        .status(200)
+        .json(
+          await places.locality(
+            slugParam(request.params.citySlug),
+            slugParam(request.params.localitySlug),
+          ),
+        );
+    },
+  );
 
   return router;
 }

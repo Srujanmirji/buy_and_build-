@@ -21,6 +21,8 @@ export function createOrdersRouter(
   // Public, the same for every viewer, keyed by URL: safe to cache. A price
   // edit reaches the shelf within the TTL; checkout always prices from the DB.
   publicReadCache: RequestHandler = (_request, _response, next) => next(),
+  // Categories change when an admin edits them.
+  rareReadCache: RequestHandler = (_request, _response, next) => next(),
 ): Router {
   const router = Router();
 
@@ -35,7 +37,7 @@ export function createOrdersRouter(
 
   // Public for the same reason, and no longer a fixed list — the admin
   // maintains it, so a client renders what it is given.
-  router.get('/catalogue/categories', async (_request, response) => {
+  router.get('/catalogue/categories', rareReadCache, async (_request, response) => {
     response.status(200).json(await catalogue.categories());
   });
 
