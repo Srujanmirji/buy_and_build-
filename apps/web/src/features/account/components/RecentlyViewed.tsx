@@ -11,16 +11,23 @@ import { placeName } from '../../../shared/lib/place-name';
  * Kept in this browser, not the account: the page says so rather than let
  * someone wonder why their phone shows a different list.
  */
-export function RecentlyViewed() {
-  const { listings, hasHistory, isLoading, hasFailed } = useRecentListings();
+export function RecentlyViewed({ limit, seeAllTo }: { limit?: number; seeAllTo?: string }) {
+  const { listings, hasHistory, isLoading, hasFailed } = useRecentListings(limit);
 
   return (
     <section aria-labelledby="overview-recent" className="space-y-3">
-      <div>
-        <h2 id="overview-recent" className="font-heading font-black text-lg text-on-surface">
-          Recently viewed
-        </h2>
-        <p className="text-xs text-on-surface-variant">Kept in this browser only.</p>
+      <div className="flex items-baseline justify-between gap-3">
+        <div>
+          <h2 id="overview-recent" className="font-heading font-black text-lg text-on-surface">
+            Recently viewed
+          </h2>
+          <p className="text-xs text-on-surface-variant">Kept in this browser only.</p>
+        </div>
+        {seeAllTo && listings.length > 0 ? (
+          <Link to={seeAllTo} className="text-sm font-bold text-primary">
+            See all
+          </Link>
+        ) : null}
       </div>
       {isLoading ? (
         <p role="status" className="text-sm font-bold text-on-surface-variant">
@@ -44,7 +51,7 @@ export function RecentlyViewed() {
       ) : (
         <ul className="grid gap-2 sm:grid-cols-2" data-testid="recently-viewed">
           {listings.map((listing) => (
-            <li key={listing.id}>
+            <li key={listing.id} className="min-w-0">
               <RecentRow listing={listing} />
             </li>
           ))}

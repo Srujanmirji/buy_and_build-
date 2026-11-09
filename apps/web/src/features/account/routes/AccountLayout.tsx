@@ -6,6 +6,7 @@ const SECTIONS: ReadonlyArray<{ to: string; label: string; icon: MarketplaceIcon
   { to: '/account', label: 'Overview', icon: 'grid', end: true },
   { to: '/account/listings', label: 'My listings', icon: 'home' },
   { to: '/account/leads', label: 'Leads', icon: 'phone' },
+  { to: '/account/activity', label: 'My activity', icon: 'clock' },
   { to: '/account/saved', label: 'Saved', icon: 'heart' },
   { to: '/account/searches', label: 'Searches', icon: 'search' },
   { to: '/account/contacts', label: 'Contacts', icon: 'users' },

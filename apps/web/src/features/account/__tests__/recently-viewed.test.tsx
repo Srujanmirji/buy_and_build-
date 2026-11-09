@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { RecentlyViewed } from '../components/RecentlyViewed';
+import { AccountActivityPage } from '../routes/AccountActivityPage';
 import * as search from '../../../shared/api/listings-search.api';
 import { RECENTLY_VIEWED } from '../../../shared/lib/browser-lists';
 
@@ -74,5 +75,34 @@ describe('recently viewed on the account', () => {
     renderWith(['PROP-1']);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the listings you viewed');
+  });
+
+  test('the overview shows the first few and links to My activity for the rest', async () => {
+    vi.spyOn(search, 'fetchPublicListing').mockImplementation(async (code) => listing(code, `Flat ${code}`));
+    localStorage.setItem(RECENTLY_VIEWED.key, JSON.stringify(['A', 'B', 'C', 'D', 'E']));
+    render(
+      <MemoryRouter>
+        <RecentlyViewed limit={4} seeAllTo="/account/activity" />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findAllByRole('link', { name: /^Flat/ })).toHaveLength(4);
+    expect(screen.getByRole('link', { name: 'See all' })).toHaveAttribute('href', '/account/activity');
+  });
+
+  test('My activity shows everything viewed, and points to saved, searches and contacts', async () => {
+    vi.spyOn(search, 'fetchPublicListing').mockImplementation(async (code) => listing(code, `Flat ${code}`));
+    localStorage.setItem(RECENTLY_VIEWED.key, JSON.stringify(['A', 'B', 'C', 'D', 'E']));
+    render(
+      <MemoryRouter>
+        <AccountActivityPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findAllByRole('link', { name: /^Flat/ })).toHaveLength(5);
+    expect(screen.queryByRole('link', { name: 'See all' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Saved properties/ })).toHaveAttribute('href', '/account/saved');
+    expect(screen.getByRole('link', { name: /Saved searches/ })).toHaveAttribute('href', '/account/searches');
+    expect(screen.getByRole('link', { name: /Numbers you revealed/ })).toHaveAttribute('href', '/account/contacts');
   });
 });

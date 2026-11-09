@@ -159,7 +159,7 @@ export function AccountOverviewPage() {
         )}
       </section>
 
-      <RecentlyViewed />
+      <RecentlyViewed limit={4} seeAllTo="/account/activity" />
 
       <section aria-label="Quick actions" className="flex flex-wrap gap-3">
         <Link
