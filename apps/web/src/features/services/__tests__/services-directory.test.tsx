@@ -56,7 +56,7 @@ describe('Services directory', () => {
   test('5. Organic providers keep the order the server returned', async () => {
     await renderDirectory();
 
-    const titles = within(screen.getByRole('main'))
+    const titles = within(screen.getByRole('region', { name: 'Service provider results' }))
       .getAllByRole('heading', { level: 3 })
       .map((heading) => heading.textContent ?? '');
 
@@ -72,14 +72,27 @@ describe('Services directory', () => {
     expect(screen.queryByText(/1,240\+|890\+|450\+|50,000\+/)).not.toBeInTheDocument();
   });
 
-  test('10. Listing a business is one link that works, and nothing promises reach we do not have', async () => {
+  test('10. The directory uses a compact switch without the removed onboarding row', async () => {
     await renderDirectory();
-
-    expect(screen.getByRole('link', { name: 'List your business free' })).toHaveAttribute(
-      'href',
-      '/services/list-your-business',
+    expect(screen.getByRole('link', { name: 'Service providers' })).toHaveAttribute(
+      'aria-current',
+      'page',
     );
+    expect(screen.getByRole('link', { name: 'Expert advisors' })).toHaveAttribute(
+      'href',
+      '/services/experts',
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Become a service provider' }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Advertise With Us/i })).not.toBeInTheDocument();
+  });
+
+  test('11. Service providers have no rate filter: the price is agreed with them', async () => {
+    await renderDirectory();
+    expect(screen.queryByRole('heading', { name: 'Service rate' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Minimum fee (₹)')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Maximum fee (₹)')).not.toBeInTheDocument();
   });
 
   test('12. The directory makes no third-party request', async () => {

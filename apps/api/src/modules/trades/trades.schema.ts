@@ -17,12 +17,7 @@ import { users } from '../identity/identity.schema.js';
 
 export const tradesSchema = pgSchema('trades');
 
-export const serviceCategory = tradesSchema.enum('service_category', [
-  'architects',
-  'plumbers',
-  'electricians',
-  'contractors',
-]);
+export const serviceCategories = tradesSchema.table('service_categories', { slug: text('slug').primaryKey(), name: text('name').notNull(), group: text('group_name').notNull(), isActive: boolean('is_active').notNull().default(true) });
 
 export const listingStatus = tradesSchema.enum('listing_status', [
   'draft',
@@ -47,7 +42,7 @@ export const providers = tradesSchema.table(
       .references(() => users.id),
     status: listingStatus('status').notNull().default('draft'),
     businessName: text('business_name').notNull(),
-    category: serviceCategory('category').notNull(),
+    category: text('category').notNull().references(() => serviceCategories.slug),
     about: text('about').notNull().default(''),
     locality: text('locality').notNull(),
     city: text('city').notNull(),

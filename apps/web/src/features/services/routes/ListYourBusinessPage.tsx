@@ -1,10 +1,13 @@
+import { catalogue, mutateService, myBusinesses, serviceCall } from '../services.api';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
-import type { ListProviderRequest } from '@buybuild/contracts/types';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import type { ListProviderRequest, PublicProvider, ExpertType } from '@buybuild/contracts/types';
+import { zExpertType, zProfessionalSettings } from '@buybuild/contracts/schemas';
 import { Card } from '@buybuild/ui/Card';
 import { Button } from '@buybuild/ui/Button';
 import { listProvider } from '../providers-search.api';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
+import '../services-reference.css';
 
 /**
  * Where a tradesperson lists their own business.
@@ -18,12 +21,6 @@ import { useSelectedPlace } from '../../../shared/stores/location.store';
  * whether to call. Verification is a separate step, and the form says so
  * rather than implying that filling it in makes you verified.
  */
-const TRADES = [
-  { value: 'plumbers', label: 'Plumbing' },
-  { value: 'electricians', label: 'Electrical' },
-  { value: 'contractors', label: 'Contracting & civil work' },
-  { value: 'architects', label: 'Architecture & design' },
-] as const;
 
 const inputClass =
   'w-full px-4 py-2.5 rounded-xl border border-outline-variant text-sm bg-surface-container-lowest font-medium focus:outline-none focus:ring-2 focus:ring-primary-container';
@@ -32,16 +29,74 @@ type Errors = Partial<Record<'businessName' | 'locality' | 'city', string>>;
 
 export function ListYourBusinessPage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [trades, setTrades] = useState<{ value: string; label: string }[]>([]);
+  const [catalogueError, setCatalogueError] = useState('');
+  const [catalogueAttempt, retryCatalogue] = useState(0);
+  useEffect(() => {
+    setCatalogueError('');
+    catalogue()
+      .then((d) => setTrades(d.categories.map((c) => ({ value: c.slug, label: c.name }))))
+      .catch((e: unknown) =>
+        setCatalogueError(e instanceof Error ? e.message : 'Could not load service categories.'),
+      );
+  }, [catalogueAttempt]);
   const place = useSelectedPlace();
 
   const [businessName, setBusinessName] = useState('');
-  const [category, setCategory] = useState<ListProviderRequest['category']>('plumbers');
+  const [category, setCategory] = useState<ListProviderRequest['category']>(
+    params.get('category') ?? 'plumbers',
+  );
   const [about, setAbout] = useState('');
   const [locality, setLocality] = useState('');
   const [city, setCity] = useState(place.district);
   const [pincode, setPincode] = useState(place.pincode);
   const [experienceYears, setExperienceYears] = useState('');
   const [projectsCompleted, setProjectsCompleted] = useState('');
+  const expert = category === 'expert_advisory';
+  const [headline, setHeadline] = useState(''),
+    [expertType, setExpertType] = useState<ExpertType>('Civil Engineer');
+  const [specializations, setSpecializations] = useState(''),
+    [languages, setLanguages] = useState('English'),
+    [credentials, setCredentials] = useState('');
+  const [modes, setModes] = useState<('video' | 'chat' | 'site_visit')[]>(['video', 'chat']);
+  const [createdBusiness, setCreatedBusiness] = useState<PublicProvider | null>(null);
+  const [checkingBusiness, setCheckingBusiness] = useState(
+    params.get('category') === 'expert_advisory',
+  );
+  useEffect(() => {
+    if (params.get('category') !== 'expert_advisory') return;
+    let current = true;
+    void myBusinesses()
+      .then(async (businesses) => {
+        const found = businesses.find((business) => business.category === 'expert_advisory');
+        if (!found) return;
+        const settings = await serviceCall(
+          `/professionals/${found.id}/settings`,
+          zProfessionalSettings,
+        );
+        if (!current) return;
+        if (settings.profile) {
+          navigate(`/services/experts/${found.listingCode}`, { replace: true });
+          return;
+        }
+        setCreatedBusiness(found);
+        setBusinessName(found.businessName);
+        setLocality(found.locality);
+        setCity(found.city);
+        setPincode(found.pincode ?? '');
+        setAbout(found.about ?? '');
+        setExperienceYears(String(found.experienceYears));
+        setProjectsCompleted(String(found.projectsCompleted));
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (current) setCheckingBusiness(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, [params, navigate]);
 
   const [errors, setErrors] = useState<Errors>({});
   const [submitError, setSubmitError] = useState('');
@@ -68,18 +123,44 @@ export function ListYourBusinessPage() {
     setIsSaving(true);
     setSubmitError('');
     try {
-      const listed = await listProvider({
-        businessName: businessName.trim(),
-        category,
-        locality: locality.trim(),
-        city: city.trim(),
-        ...(about.trim() ? { about: about.trim() } : {}),
-        ...(/^[1-9][0-9]{5}$/.test(pincode.trim()) ? { pincode: pincode.trim() } : {}),
-        ...(experienceYears ? { experienceYears: Number(experienceYears) } : {}),
-        ...(projectsCompleted ? { projectsCompleted: Number(projectsCompleted) } : {}),
-      });
-
-      navigate(`/services/${listed.listingCode}`);
+      const listed =
+        createdBusiness ??
+        (await listProvider({
+          businessName: businessName.trim(),
+          category,
+          locality: locality.trim(),
+          city: city.trim(),
+          ...(about.trim() ? { about: about.trim() } : {}),
+          ...(/^[1-9][0-9]{5}$/.test(pincode.trim()) ? { pincode: pincode.trim() } : {}),
+          ...(experienceYears ? { experienceYears: Number(experienceYears) } : {}),
+          ...(projectsCompleted ? { projectsCompleted: Number(projectsCompleted) } : {}),
+        }));
+      if (expert) {
+        setCreatedBusiness(listed);
+        await mutateService(
+          `/professionals/${listed.id}/profile`,
+          {
+            isExpert: true,
+            headline,
+            expertTypes: [expertType],
+            specializations: specializations
+              .split(',')
+              .map((item) => item.trim())
+              .filter(Boolean),
+            languages: languages
+              .split(',')
+              .map((item) => item.trim())
+              .filter(Boolean),
+            consultationModes: modes,
+            credentials,
+            isActive: true,
+          },
+          'PUT',
+        );
+      }
+      navigate(
+        expert ? `/services/experts/${listed.listingCode}` : `/services/${listed.listingCode}`,
+      );
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'Could not list your business.');
     } finally {
@@ -88,113 +169,212 @@ export function ListYourBusinessPage() {
   };
 
   return (
-    <div className="bg-surface min-h-screen">
+    <div
+      className={`bg-surface min-h-screen ${expert ? 'services-reference service-expert-registration' : ''}`}
+    >
       <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <Link to="/services" className="text-xs font-bold text-on-surface-variant hover:underline">
           ← Back to services
         </Link>
 
         <h1 className="font-heading font-black text-2xl sm:text-3xl text-on-surface mt-4">
-          List your business
+          {expert ? 'Join as an expert advisor' : 'List your business'}
         </h1>
         <p className="text-sm text-on-surface-variant mt-2 leading-relaxed">
-          You will appear in the directory straight away. Free, and no documents needed to be
-          listed — the verified badge is a separate check we do afterwards.
+          {expert
+            ? 'Use your BuyNBuild account to create your professional profile. Add your expertise below; verification and appointment availability are managed separately.'
+            : 'You will appear in the directory straight away. Free, and no documents needed to be listed — the verified badge is a separate check we do afterwards.'}
         </p>
 
         <Card className="mt-6">
           <form onSubmit={handleSubmit} data-testid="list-business-form" className="space-y-4">
-            <Field label="Business name" id="businessName" error={errors.businessName} required>
-              <input
-                id="businessName"
-                className={inputClass}
-                value={businessName}
-                onChange={(event) => setBusinessName(event.target.value)}
-                placeholder="Hubli Plumbing & Sanitary Works"
-              />
-            </Field>
-
-            <Field label="Trade" id="category" required>
-              <select
-                id="category"
-                className={inputClass}
-                value={category}
-                onChange={(event) =>
-                  setCategory(event.target.value as ListProviderRequest['category'])
-                }
-              >
-                {TRADES.map((trade) => (
-                  <option key={trade.value} value={trade.value}>
-                    {trade.label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Field label="Area you work from" id="locality" error={errors.locality} required>
+            {checkingBusiness ? <p role="status">Checking your existing business…</p> : null}
+            {createdBusiness ? (
+              <p className="service-saved-business-note">
+                Business details are saved. Complete or retry the professional information below;
+                your business will not be created again.
+              </p>
+            ) : null}
+            <fieldset className="space-y-4" disabled={!!createdBusiness || checkingBusiness}>
+              <Field label="Business name" id="businessName" error={errors.businessName} required>
                 <input
-                  id="locality"
+                  id="businessName"
                   className={inputClass}
-                  value={locality}
-                  onChange={(event) => setLocality(event.target.value)}
-                  placeholder="Deshpande Nagar"
+                  value={businessName}
+                  onChange={(event) => setBusinessName(event.target.value)}
+                  placeholder="Hubli Plumbing & Sanitary Works"
                 />
               </Field>
-
-              <Field label="City" id="city" error={errors.city} required>
-                <input
-                  id="city"
+            </fieldset>
+            {catalogueError ? (
+              <div role="alert">
+                <p>{catalogueError}</p>
+                <Button variant="outline" onClick={() => retryCatalogue((n) => n + 1)}>
+                  Reload categories
+                </Button>
+              </div>
+            ) : !trades.length ? (
+              <p role="status">Loading service categories…</p>
+            ) : null}
+            <fieldset className="space-y-4" disabled={!!createdBusiness || checkingBusiness}>
+              <Field label="Trade" id="category" required>
+                <select
+                  id="category"
+                  disabled={!!createdBusiness}
                   className={inputClass}
-                  value={city}
-                  onChange={(event) => setCity(event.target.value)}
-                />
+                  value={category}
+                  onChange={(event) =>
+                    setCategory(event.target.value as ListProviderRequest['category'])
+                  }
+                >
+                  {trades.map((trade) => (
+                    <option key={trade.value} value={trade.value}>
+                      {trade.label}
+                    </option>
+                  ))}
+                </select>
               </Field>
 
-              <Field label="Pincode" id="pincode">
-                <input
-                  id="pincode"
-                  inputMode="numeric"
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label="Area you work from" id="locality" error={errors.locality} required>
+                  <input
+                    id="locality"
+                    className={inputClass}
+                    value={locality}
+                    onChange={(event) => setLocality(event.target.value)}
+                    placeholder="Deshpande Nagar"
+                  />
+                </Field>
+
+                <Field label="City" id="city" error={errors.city} required>
+                  <input
+                    id="city"
+                    className={inputClass}
+                    value={city}
+                    onChange={(event) => setCity(event.target.value)}
+                  />
+                </Field>
+
+                <Field label="Pincode" id="pincode">
+                  <input
+                    id="pincode"
+                    inputMode="numeric"
+                    className={inputClass}
+                    value={pincode}
+                    onChange={(event) => setPincode(event.target.value)}
+                  />
+                </Field>
+
+                <Field label="Years in the trade" id="experienceYears">
+                  <input
+                    id="experienceYears"
+                    inputMode="numeric"
+                    className={inputClass}
+                    value={experienceYears}
+                    onChange={(event) => setExperienceYears(event.target.value.replace(/\D/g, ''))}
+                    placeholder="12"
+                  />
+                </Field>
+
+                <Field label="Jobs completed" id="projectsCompleted">
+                  <input
+                    id="projectsCompleted"
+                    inputMode="numeric"
+                    className={inputClass}
+                    value={projectsCompleted}
+                    onChange={(event) =>
+                      setProjectsCompleted(event.target.value.replace(/\D/g, ''))
+                    }
+                    placeholder="300"
+                  />
+                </Field>
+              </div>
+
+              <Field label="What you do" id="about">
+                <textarea
+                  id="about"
+                  rows={4}
                   className={inputClass}
-                  value={pincode}
-                  onChange={(event) => setPincode(event.target.value)}
+                  value={about}
+                  onChange={(event) => setAbout(event.target.value)}
+                  placeholder="Bathroom fittings, drainage, borewell connections. Same-day callouts across Hubballi."
                 />
               </Field>
-
-              <Field label="Years in the trade" id="experienceYears">
-                <input
-                  id="experienceYears"
-                  inputMode="numeric"
-                  className={inputClass}
-                  value={experienceYears}
-                  onChange={(event) => setExperienceYears(event.target.value.replace(/\D/g, ''))}
-                  placeholder="12"
-                />
-              </Field>
-
-              <Field label="Jobs completed" id="projectsCompleted">
-                <input
-                  id="projectsCompleted"
-                  inputMode="numeric"
-                  className={inputClass}
-                  value={projectsCompleted}
-                  onChange={(event) => setProjectsCompleted(event.target.value.replace(/\D/g, ''))}
-                  placeholder="300"
-                />
-              </Field>
-            </div>
-
-            <Field label="What you do" id="about">
-              <textarea
-                id="about"
-                rows={4}
-                className={inputClass}
-                value={about}
-                onChange={(event) => setAbout(event.target.value)}
-                placeholder="Bathroom fittings, drainage, borewell connections. Same-day callouts across Hubballi."
-              />
-            </Field>
-
+            </fieldset>
+            {expert ? (
+              <fieldset className="service-expert-registration-fields" disabled={isSaving}>
+                <legend>Professional information</legend>
+                <label>
+                  Professional title
+                  <select
+                    value={expertType}
+                    onChange={(event) => setExpertType(event.target.value as ExpertType)}
+                  >
+                    {zExpertType.options.map((type) => (
+                      <option key={type}>{type}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Professional headline
+                  <input
+                    value={headline}
+                    required
+                    minLength={3}
+                    maxLength={160}
+                    placeholder="Your main area of expertise"
+                    onChange={(event) => setHeadline(event.target.value)}
+                  />
+                </label>
+                <label>
+                  Specializations (comma separated)
+                  <input
+                    value={specializations}
+                    maxLength={600}
+                    onChange={(event) => setSpecializations(event.target.value)}
+                  />
+                </label>
+                <label>
+                  Languages (comma separated)
+                  <input
+                    value={languages}
+                    maxLength={300}
+                    onChange={(event) => setLanguages(event.target.value)}
+                  />
+                </label>
+                <label>
+                  Qualifications and experience
+                  <textarea
+                    value={credentials}
+                    maxLength={2000}
+                    onChange={(event) => setCredentials(event.target.value)}
+                  />
+                </label>
+                <fieldset>
+                  <legend>Consultation modes</legend>
+                  {(['video', 'chat', 'site_visit'] as const).map((mode) => (
+                    <label key={mode}>
+                      <input
+                        type="checkbox"
+                        checked={modes.includes(mode)}
+                        onChange={() =>
+                          setModes((current) =>
+                            current.includes(mode)
+                              ? current.filter((item) => item !== mode)
+                              : [...current, mode],
+                          )
+                        }
+                      />
+                      {mode === 'video'
+                        ? 'Video call'
+                        : mode === 'chat'
+                          ? 'Private chat'
+                          : 'Site visit'}
+                    </label>
+                  ))}
+                </fieldset>
+              </fieldset>
+            ) : null}
             {submitError && (
               <p
                 role="alert"
@@ -205,8 +385,19 @@ export function ListYourBusinessPage() {
               </p>
             )}
 
-            <Button type="submit" variant="primary" size="lg" isLoading={isSaving} className="w-full">
-              List my business
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              isLoading={isSaving}
+              disabled={
+                (!createdBusiness && !trades.length) ||
+                checkingBusiness ||
+                (expert && !modes.length)
+              }
+              className="w-full"
+            >
+              {expert ? 'Create expert profile' : 'List my business'}
             </Button>
 
             <p className="text-xs text-on-surface-variant leading-relaxed">

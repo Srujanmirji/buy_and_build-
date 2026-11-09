@@ -1,6 +1,9 @@
 import { Link } from 'react-router';
 import type { PublicProvider } from '@buybuild/contracts/types';
-import { type MarketplaceIconName, MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import {
+  type MarketplaceIconName,
+  MarketplaceIcon,
+} from '../../../shared/components/MarketplaceIcon';
 
 /**
  * One provider in the directory.

@@ -19,12 +19,15 @@
 - Browse and order construction materials, with a cart and scheduled site delivery
 - Enter an agent referral code while posting a listing; the agent earns on every approved listing
 - See prices and delivery charges that vary by state and district
+- Services: expanded directory/contact reveal, private work requests and provider quotes, package booking and niche job progress (approved 31 October 2026)
+- Completed-job customer reviews, private request threads and attachments; customer-approved repair variations and construction milestones
+- Service payments go directly to providers. Customer reports/provider acknowledgements do not represent BuyNBuild settlement.
 
 ## Out of scope
 
-- **In-app chat or messaging.** Contact reveal hands over a phone number; the conversation happens off-platform. Chat is a moderation and support burden we can't carry at launch.
+- **General-purpose chat.** Services have private request threads; unrestricted marketplace messaging remains out of scope.
 - **Automated delivery routing, driver apps, live tracking.** Belongs with Materials.
-- **Ratings and reviews.** Tempting, but meaningless with no transaction history and easily gamed at low volume. v2.
+- **Unverified reviews.** Services accept one customer review per completed job. Reviews without a qualifying transaction remain out of scope.
 - **Home loans, insurance, EMI calculators, or any financial product.** Regulated, and not the core loop.
 - **Kannada or Hindi localisation.** English only at launch. Adding i18n later is real work but not architectural.
 

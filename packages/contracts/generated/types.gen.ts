@@ -1102,7 +1102,7 @@ export type ListingSearchResult = {
  */
 export type ListProviderRequest = {
     businessName: string;
-    category: 'architects' | 'plumbers' | 'electricians' | 'contractors';
+    category: string;
     about?: string;
     locality: string;
     city: string;
@@ -1118,7 +1118,7 @@ export type PublicProvider = {
     id: string;
     listingCode: string;
     businessName: string;
-    category: 'architects' | 'plumbers' | 'electricians' | 'contractors';
+    category: string;
     about?: string;
     locality: string;
     city: string;
@@ -1487,6 +1487,14 @@ export type PincodePlace = Place & {
      * The areas this pincode covers, from India Post's office names, alphabetical. Empty when the reference data has none.
      */
     localities: Array<string>;
+};
+
+export type DistrictAreas = {
+    district: string;
+    /**
+     * Area names, nearest first when a point was sent.
+     */
+    areas: Array<string>;
 };
 
 export type PlaceSuggestion = Place & {
@@ -2025,6 +2033,377 @@ export type Order = {
     placedAt: string;
 };
 
+export type ProfessionalSettings = {
+    profile: ProfessionalProfile | null;
+    portfolio: Array<PortfolioItem>;
+};
+
+export type ExpertType = 'Civil Engineer' | 'Structural Engineer' | 'Architect' | 'Interior Designer' | 'Project Manager' | 'Construction Consultant' | 'Quantity Surveyor' | 'Site Engineer' | 'Quality Control (QC) Engineer' | 'Safety Officer (HSE Engineer)' | 'Building Inspector' | 'Electrical Engineer' | 'Plumbing Engineer' | 'Construction Auditor' | 'Building Consultant' | 'Valuation Engineer' | 'Contracts Manager' | 'Planning Engineer' | 'Fire Safety Consultant' | 'Building Services Consultant' | 'Vastu Shastra Consultant';
+
+export type SaveProfessionalProfile = {
+    isExpert: boolean;
+    headline: string;
+    expertTypes: Array<ExpertType>;
+    specializations: Array<string>;
+    languages: Array<string>;
+    consultationModes: Array<'video' | 'chat' | 'site_visit'>;
+    credentials: string;
+    isActive: boolean;
+};
+
+export type ProfessionalProfile = {
+    providerId: string;
+    isExpert: boolean;
+    headline: string;
+    expertTypes: Array<ExpertType>;
+    specializations: Array<string>;
+    languages: Array<string>;
+    consultationModes: Array<'video' | 'chat' | 'site_visit'>;
+    credentials: string;
+    isActive: boolean;
+};
+
+export type SavePortfolioItem = {
+    title: string;
+    description: string;
+    imageUrl: string;
+    category: string;
+    year: number;
+    city: string;
+};
+
+export type PortfolioItem = {
+    id: string;
+    providerId: string;
+    title: string;
+    description: string;
+    imageUrl: string;
+    category: string;
+    year: number;
+    city: string;
+};
+
+export type PublicServiceReview = {
+    id: string;
+    rating: number;
+    body: string;
+};
+
+export type ProfessionalDetail = {
+    provider: PublicProvider;
+    profile: ProfessionalProfile | null;
+    portfolio: Array<PortfolioItem>;
+    offerings: Array<ServiceOffering>;
+    reviews: Array<PublicServiceReview>;
+};
+
+export type ExpertCard = {
+    provider: PublicProvider;
+    profile: ProfessionalProfile;
+    consultationFeePaise: number | null;
+};
+
+export type ExpertSearchResult = {
+    items: Array<ExpertCard>;
+    total: number;
+};
+
+export type BookExpertConsultation = {
+    offeringId: string;
+    slotId: string;
+    mode: 'video' | 'chat' | 'site_visit';
+    notes?: string;
+    address?: string;
+    pincode?: string;
+    idempotencyKey: string;
+};
+
+export type ServiceJobMessage = {
+    id: string;
+    senderRole: 'customer' | 'provider';
+    body: string;
+    createdAt: string;
+};
+
+export type ServiceSession = {
+    jobId: string;
+    meetingUrl: string | null;
+    messages: Array<ServiceJobMessage>;
+};
+
+export type SendJobMessage = {
+    body: string;
+};
+
+export type SaveMeetingLink = {
+    meetingUrl: string;
+};
+
+export type ProviderEnquiry = {
+    name: string;
+    phone: string;
+    email: string;
+};
+
+export type ProviderEnquiryItem = {
+    id: string;
+    name: string;
+    phone: string;
+    email: string;
+    status: 'new' | 'contacted' | 'closed';
+    createdAt: string;
+};
+
+export type ReviewProviderEnquiry = {
+    status: 'new' | 'contacted' | 'closed';
+    reason: string;
+};
+
+export type ServiceDefinition = {
+    id: string;
+    category: string;
+    name: string;
+    mode: 'contact' | 'quote' | 'package';
+    niche: 'project' | 'repair' | 'visit' | 'recurring' | 'consultation';
+    description: string;
+    isActive: boolean;
+};
+
+export type ServiceCategory = {
+    slug: string;
+    name: string;
+    group: string;
+    isActive: boolean;
+};
+
+export type ServiceCatalogue = {
+    categories: Array<ServiceCategory>;
+    services: Array<ServiceDefinition>;
+};
+
+export type ServiceSlot = {
+    id: string;
+    startsAt: string;
+    endsAt: string;
+    capacity: number;
+    reserved: number;
+};
+
+export type ServiceOffering = {
+    id: string;
+    providerId: string;
+    providerCode: string;
+    providerName: string;
+    serviceId: string;
+    title: string;
+    pricePaise: number;
+    unit: string;
+    inclusions: string;
+    pincodes: Array<string>;
+    isActive: boolean;
+    slots: Array<ServiceSlot>;
+};
+
+export type ServiceQuote = {
+    id: string;
+    requestId: string;
+    providerId: string;
+    providerName: string;
+    pricePaise: number;
+    scope: string;
+    exclusions: string;
+    materials: string;
+    expiresAt: string;
+    status: string;
+};
+
+export type ServiceMessage = {
+    id: string;
+    providerId: string;
+    senderRole: 'customer' | 'provider';
+    body: string;
+    createdAt: string;
+};
+
+export type ServiceAttachment = {
+    id: string;
+    fileName: string;
+};
+
+export type ServiceRequest = {
+    id: string;
+    serviceId: string;
+    serviceName: string;
+    brief: string;
+    pincode: string;
+    address: string;
+    preferredDate: string | null;
+    status: string;
+    viewerRole: 'customer' | 'provider' | 'admin';
+    recipients: Array<{
+        id: string;
+        code: string;
+        name: string;
+    }>;
+    quotes: Array<ServiceQuote>;
+    messages: Array<ServiceMessage>;
+    attachments: Array<ServiceAttachment>;
+};
+
+export type ServiceEvent = {
+    id: string;
+    action: string;
+    detail: string;
+    createdAt: string;
+};
+
+export type ServiceJob = {
+    id: string;
+    serviceId: string;
+    serviceName: string;
+    providerId: string;
+    providerName: string;
+    requestId: string | null;
+    quoteId: string | null;
+    slotId: string | null;
+    scheduledStart: string | null;
+    scheduledEnd: string | null;
+    quantity: number;
+    pricePaise: number;
+    scope: string;
+    address: string;
+    pincode: string;
+    niche: string;
+    status: string;
+    arrivalCode: string | null;
+    paymentStatus: string;
+    pendingPricePaise: number | null;
+    pendingScope: string | null;
+    viewerRole: 'customer' | 'provider' | 'admin';
+    events: Array<ServiceEvent>;
+    review: {
+        rating: number;
+        body: string;
+    } | null;
+};
+
+export type ServiceWorkspace = {
+    requests: Array<ServiceRequest>;
+    jobs: Array<ServiceJob>;
+    offerings: Array<ServiceOffering>;
+};
+
+export type CreateServiceRequest = {
+    serviceId: string;
+    providerCodes: Array<string>;
+    brief: string;
+    pincode: string;
+    address: string;
+    preferredDate?: string;
+};
+
+export type CreateServiceQuote = {
+    providerId: string;
+    pricePaise: number;
+    scope: string;
+    exclusions: string;
+    materials: string;
+    expiresAt: string;
+};
+
+export type AcceptServiceQuote = {
+    idempotencyKey: string;
+};
+
+export type BookServicePackage = {
+    offeringId: string;
+    slotId: string;
+    quantity: number;
+    pincode: string;
+    address: string;
+    idempotencyKey: string;
+};
+
+export type SaveServiceOffering = {
+    providerId: string;
+    serviceId: string;
+    title: string;
+    pricePaise: number;
+    unit: string;
+    inclusions: string;
+    pincodes: Array<string>;
+};
+
+export type AddServiceSlot = {
+    startsAt: string;
+    endsAt: string;
+    capacity: number;
+};
+
+export type ServiceJobAction = {
+    resolution?: 'resume' | 'cancel';
+    action: 'accept' | 'reject' | 'schedule' | 'on_the_way' | 'arrived' | 'start' | 'site_visit' | 'planning' | 'milestone_work' | 'milestone_review' | 'approve_milestone' | 'inspection' | 'propose_variation' | 'approve_variation' | 'repairing' | 'testing' | 'next_visit' | 'start_session' | 'request_completion' | 'complete' | 'cancel' | 'dispute' | 'resolve' | 'payment_reported' | 'payment_acknowledged';
+    startsAt?: string;
+    endsAt?: string;
+    code?: string;
+    reason?: string;
+    pricePaise?: number;
+    scope?: string;
+};
+
+export type SendServiceMessage = {
+    providerId: string;
+    body: string;
+};
+
+export type ReviewServiceJob = {
+    rating: number;
+    body: string;
+};
+
+export type UpdateServiceDefinition = {
+    name: string;
+    description: string;
+    isActive: boolean;
+};
+
+export type ServiceMutationResult = {
+    id: string;
+};
+
+export type SaveServiceDefinition = {
+    id: string;
+    category: string;
+    categoryName: string;
+    group: 'Construction' | 'Repairs' | 'Home' | 'Other' | 'Experts';
+    name: string;
+    mode: 'contact' | 'quote' | 'package';
+    niche: 'project' | 'repair' | 'visit' | 'recurring' | 'consultation';
+    description: string;
+    isActive: boolean;
+};
+
+export type ServiceProviderReview = {
+    status: 'published' | 'paused';
+    isVerified: boolean;
+    reason: string;
+};
+
+export type ServiceProviderReviewItem = {
+    id: string;
+    listingCode: string;
+    businessName: string;
+    category: string;
+    city: string;
+    status: string;
+    isVerified: boolean;
+    reviewerFeedback: string | null;
+};
+
+export type ServiceOfferingActive = {
+    isActive: boolean;
+};
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -2098,8 +2477,10 @@ export type SendOtpResponses = {
     /**
      * Whether a code was sent, or how long the number is locked
      */
-    200: unknown;
+    200: OtpRequestResult;
 };
+
+export type SendOtpResponse = SendOtpResponses[keyof SendOtpResponses];
 
 export type RequestOtpData = {
     body: RequestOtpRequest;
@@ -3729,10 +4110,28 @@ export type SearchProvidersData = {
     body?: never;
     path?: never;
     query?: {
+        /**
+         * Comma-separated city or district names; matches any selected location.
+         */
         city?: string;
-        category?: 'architects' | 'plumbers' | 'electricians' | 'contractors';
+        /**
+         * Comma-separated area names inside the city, as /v1/geo/areas lists them; matches the provider's own locality or their pincode's areas.
+         */
+        area?: string;
+        /**
+         * Comma-separated category slugs; matches any selected category.
+         */
+        category?: string;
         q?: string;
-        sort?: 'rating' | 'experience' | 'recent';
+        /**
+         * Minimum active service rate, in paise.
+         */
+        minPricePaise?: number;
+        /**
+         * Maximum active service rate, in paise.
+         */
+        maxPricePaise?: number;
+        sort?: 'rating' | 'experience' | 'recent' | 'lowest_rating';
         limit?: number;
         /**
          * Businesses to skip, for the next page: send the number already shown. Results keep the same order between pages.
@@ -5894,6 +6293,35 @@ export type SuggestPlacesResponses = {
 
 export type SuggestPlacesResponse = SuggestPlacesResponses[keyof SuggestPlacesResponses];
 
+export type ListDistrictAreasData = {
+    body?: never;
+    path?: never;
+    query: {
+        district: string;
+        lat?: number;
+        lng?: number;
+    };
+    url: '/v1/geo/areas';
+};
+
+export type ListDistrictAreasErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+};
+
+export type ListDistrictAreasError = ListDistrictAreasErrors[keyof ListDistrictAreasErrors];
+
+export type ListDistrictAreasResponses = {
+    /**
+     * The district and its areas.
+     */
+    200: DistrictAreas;
+};
+
+export type ListDistrictAreasResponse = ListDistrictAreasResponses[keyof ListDistrictAreasResponses];
+
 export type FindNearestPlaceData = {
     body?: never;
     path?: never;
@@ -6179,6 +6607,1041 @@ export type GetMyOrderResponses = {
 };
 
 export type GetMyOrderResponse = GetMyOrderResponses[keyof GetMyOrderResponses];
+
+export type ProfessionalSettingsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/professionals/{id}/settings';
+};
+
+export type ProfessionalSettingsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ProfessionalSettingsError = ProfessionalSettingsErrors[keyof ProfessionalSettingsErrors];
+
+export type ProfessionalSettingsResponses = {
+    /**
+     * Own professional settings
+     */
+    200: ProfessionalSettings;
+};
+
+export type ProfessionalSettingsResponse = ProfessionalSettingsResponses[keyof ProfessionalSettingsResponses];
+
+export type SearchExpertsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Comma-separated expert types; matches any selected type.
+         */
+        type?: string;
+        /**
+         * Comma-separated city names; matches any selected location.
+         */
+        city?: string;
+        q?: string;
+        sort?: 'latest' | 'rating' | 'fee_asc' | 'fee_desc';
+        offset?: number;
+        minPricePaise?: number;
+        maxPricePaise?: number;
+    };
+    url: '/v1/services/experts';
+};
+
+export type SearchExpertsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type SearchExpertsError = SearchExpertsErrors[keyof SearchExpertsErrors];
+
+export type SearchExpertsResponses = {
+    /**
+     * Success
+     */
+    200: ExpertSearchResult;
+};
+
+export type SearchExpertsResponse = SearchExpertsResponses[keyof SearchExpertsResponses];
+
+export type ProfessionalDetailData = {
+    body?: never;
+    path: {
+        code: string;
+    };
+    query?: never;
+    url: '/v1/services/professionals/{code}';
+};
+
+export type ProfessionalDetailErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ProfessionalDetailError = ProfessionalDetailErrors[keyof ProfessionalDetailErrors];
+
+export type ProfessionalDetailResponses = {
+    /**
+     * Success
+     */
+    200: ProfessionalDetail;
+};
+
+export type ProfessionalDetailResponse = ProfessionalDetailResponses[keyof ProfessionalDetailResponses];
+
+export type SaveProfessionalProfileData = {
+    body: SaveProfessionalProfile;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/professionals/{id}/profile';
+};
+
+export type SaveProfessionalProfileErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type SaveProfessionalProfileError = SaveProfessionalProfileErrors[keyof SaveProfessionalProfileErrors];
+
+export type SaveProfessionalProfileResponses = {
+    /**
+     * Success
+     */
+    200: ServiceMutationResult;
+};
+
+export type SaveProfessionalProfileResponse = SaveProfessionalProfileResponses[keyof SaveProfessionalProfileResponses];
+
+export type AddProfessionalPortfolioData = {
+    body: SavePortfolioItem;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/professionals/{id}/portfolio';
+};
+
+export type AddProfessionalPortfolioErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type AddProfessionalPortfolioError = AddProfessionalPortfolioErrors[keyof AddProfessionalPortfolioErrors];
+
+export type AddProfessionalPortfolioResponses = {
+    /**
+     * Success
+     */
+    200: ServiceMutationResult;
+};
+
+export type AddProfessionalPortfolioResponse = AddProfessionalPortfolioResponses[keyof AddProfessionalPortfolioResponses];
+
+export type DeleteProfessionalPortfolioData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/portfolio/{id}';
+};
+
+export type DeleteProfessionalPortfolioErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type DeleteProfessionalPortfolioError = DeleteProfessionalPortfolioErrors[keyof DeleteProfessionalPortfolioErrors];
+
+export type DeleteProfessionalPortfolioResponses = {
+    /**
+     * Success
+     */
+    200: ServiceMutationResult;
+};
+
+export type DeleteProfessionalPortfolioResponse = DeleteProfessionalPortfolioResponses[keyof DeleteProfessionalPortfolioResponses];
+
+export type BookExpertConsultationData = {
+    body: BookExpertConsultation;
+    path?: never;
+    query?: never;
+    url: '/v1/services/consultations';
+};
+
+export type BookExpertConsultationErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type BookExpertConsultationError = BookExpertConsultationErrors[keyof BookExpertConsultationErrors];
+
+export type BookExpertConsultationResponses = {
+    /**
+     * Success
+     */
+    200: ServiceMutationResult;
+};
+
+export type BookExpertConsultationResponse = BookExpertConsultationResponses[keyof BookExpertConsultationResponses];
+
+export type GetServiceSessionData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/jobs/{id}/session';
+};
+
+export type GetServiceSessionErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type GetServiceSessionError = GetServiceSessionErrors[keyof GetServiceSessionErrors];
+
+export type GetServiceSessionResponses = {
+    /**
+     * Success
+     */
+    200: ServiceSession;
+};
+
+export type GetServiceSessionResponse = GetServiceSessionResponses[keyof GetServiceSessionResponses];
+
+export type SendJobMessageData = {
+    body: SendJobMessage;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/jobs/{id}/messages';
+};
+
+export type SendJobMessageErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type SendJobMessageError = SendJobMessageErrors[keyof SendJobMessageErrors];
+
+export type SendJobMessageResponses = {
+    /**
+     * Success
+     */
+    200: ServiceMutationResult;
+};
+
+export type SendJobMessageResponse = SendJobMessageResponses[keyof SendJobMessageResponses];
+
+export type SaveMeetingLinkData = {
+    body: SaveMeetingLink;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/jobs/{id}/meeting';
+};
+
+export type SaveMeetingLinkErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type SaveMeetingLinkError = SaveMeetingLinkErrors[keyof SaveMeetingLinkErrors];
+
+export type SaveMeetingLinkResponses = {
+    /**
+     * Success
+     */
+    200: ServiceMutationResult;
+};
+
+export type SaveMeetingLinkResponse = SaveMeetingLinkResponses[keyof SaveMeetingLinkResponses];
+
+export type SubmitProviderEnquiryData = {
+    body: ProviderEnquiry;
+    path?: never;
+    query?: never;
+    url: '/v1/services/provider-enquiries';
+};
+
+export type SubmitProviderEnquiryErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type SubmitProviderEnquiryError = SubmitProviderEnquiryErrors[keyof SubmitProviderEnquiryErrors];
+
+export type SubmitProviderEnquiryResponses = {
+    /**
+     * Success
+     */
+    200: ServiceMutationResult;
+};
+
+export type SubmitProviderEnquiryResponse = SubmitProviderEnquiryResponses[keyof SubmitProviderEnquiryResponses];
+
+export type ListProviderEnquiriesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/services/admin/enquiries';
+};
+
+export type ListProviderEnquiriesErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ListProviderEnquiriesError = ListProviderEnquiriesErrors[keyof ListProviderEnquiriesErrors];
+
+export type ListProviderEnquiriesResponses = {
+    /**
+     * Success
+     */
+    200: Array<ProviderEnquiryItem>;
+};
+
+export type ListProviderEnquiriesResponse = ListProviderEnquiriesResponses[keyof ListProviderEnquiriesResponses];
+
+export type ReviewProviderEnquiryData = {
+    body: ReviewProviderEnquiry;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/admin/enquiries/{id}';
+};
+
+export type ReviewProviderEnquiryErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ReviewProviderEnquiryError = ReviewProviderEnquiryErrors[keyof ReviewProviderEnquiryErrors];
+
+export type ReviewProviderEnquiryResponses = {
+    /**
+     * Success
+     */
+    200: ServiceMutationResult;
+};
+
+export type ReviewProviderEnquiryResponse = ReviewProviderEnquiryResponses[keyof ReviewProviderEnquiryResponses];
+
+export type ServiceCatalogueData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/services/catalogue';
+};
+
+export type ServiceCatalogueErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ServiceCatalogueError = ServiceCatalogueErrors[keyof ServiceCatalogueErrors];
+
+export type ServiceCatalogueResponses = {
+    /**
+     * Success
+     */
+    200: ServiceCatalogue;
+};
+
+export type ServiceCatalogueResponse = ServiceCatalogueResponses[keyof ServiceCatalogueResponses];
+
+export type ServiceOfferingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/services/offerings';
+};
+
+export type ServiceOfferingsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ServiceOfferingsError = ServiceOfferingsErrors[keyof ServiceOfferingsErrors];
+
+export type ServiceOfferingsResponses = {
+    /**
+     * Success
+     */
+    200: Array<ServiceOffering>;
+};
+
+export type ServiceOfferingsResponse = ServiceOfferingsResponses[keyof ServiceOfferingsResponses];
+
+export type SaveServiceOfferingData = {
+    body: SaveServiceOffering;
+    path?: never;
+    query?: never;
+    url: '/v1/services/offerings';
+};
+
+export type SaveServiceOfferingErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type SaveServiceOfferingError = SaveServiceOfferingErrors[keyof SaveServiceOfferingErrors];
+
+export type SaveServiceOfferingResponses = {
+    /**
+     * Success
+     */
+    200: ServiceMutationResult;
+};
+
+export type SaveServiceOfferingResponse = SaveServiceOfferingResponses[keyof SaveServiceOfferingResponses];
+
+export type AddServiceSlotData = {
+    body: AddServiceSlot;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/offerings/{id}/slots';
+};
+
+export type AddServiceSlotErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type AddServiceSlotError = AddServiceSlotErrors[keyof AddServiceSlotErrors];
+
+export type AddServiceSlotResponses = {
+    /**
+     * Success
+     */
+    200: ServiceMutationResult;
+};
+
+export type AddServiceSlotResponse = AddServiceSlotResponses[keyof AddServiceSlotResponses];
+
+export type SetServiceOfferingActiveData = {
+    body: ServiceOfferingActive;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/offerings/{id}/active';
+};
+
+export type SetServiceOfferingActiveErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type SetServiceOfferingActiveError = SetServiceOfferingActiveErrors[keyof SetServiceOfferingActiveErrors];
+
+export type SetServiceOfferingActiveResponses = {
+    /**
+     * Success
+     */
+    200: ServiceMutationResult;
+};
+
+export type SetServiceOfferingActiveResponse = SetServiceOfferingActiveResponses[keyof SetServiceOfferingActiveResponses];
+
+export type CreateServiceRequestData = {
+    body: CreateServiceRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/services/requests';
+};
+
+export type CreateServiceRequestErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type CreateServiceRequestError = CreateServiceRequestErrors[keyof CreateServiceRequestErrors];
+
+export type CreateServiceRequestResponses = {
+    /**
+     * Success
+     */
+    200: ServiceMutationResult;
+};
+
+export type CreateServiceRequestResponse = CreateServiceRequestResponses[keyof CreateServiceRequestResponses];
+
+export type ServiceWorkspaceData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/services/workspace';
+};
+
+export type ServiceWorkspaceErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ServiceWorkspaceError = ServiceWorkspaceErrors[keyof ServiceWorkspaceErrors];
+
+export type ServiceWorkspaceResponses = {
+    /**
+     * Success
+     */
+    200: ServiceWorkspace;
+};
+
+export type ServiceWorkspaceResponse = ServiceWorkspaceResponses[keyof ServiceWorkspaceResponses];
+
+export type CreateServiceQuoteData = {
+    body: CreateServiceQuote;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/requests/{id}/quotes';
+};
+
+export type CreateServiceQuoteErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type CreateServiceQuoteError = CreateServiceQuoteErrors[keyof CreateServiceQuoteErrors];
+
+export type CreateServiceQuoteResponses = {
+    /**
+     * Success
+     */
+    200: ServiceMutationResult;
+};
+
+export type CreateServiceQuoteResponse = CreateServiceQuoteResponses[keyof CreateServiceQuoteResponses];
+
+export type AcceptServiceQuoteData = {
+    body: AcceptServiceQuote;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/quotes/{id}/accept';
+};
+
+export type AcceptServiceQuoteErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type AcceptServiceQuoteError = AcceptServiceQuoteErrors[keyof AcceptServiceQuoteErrors];
+
+export type AcceptServiceQuoteResponses = {
+    /**
+     * Success
+     */
+    200: ServiceMutationResult;
+};
+
+export type AcceptServiceQuoteResponse = AcceptServiceQuoteResponses[keyof AcceptServiceQuoteResponses];
+
+export type BookServicePackageData = {
+    body: BookServicePackage;
+    path?: never;
+    query?: never;
+    url: '/v1/services/bookings';
+};
+
+export type BookServicePackageErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type BookServicePackageError = BookServicePackageErrors[keyof BookServicePackageErrors];
+
+export type BookServicePackageResponses = {
+    /**
+     * Success
+     */
+    200: ServiceMutationResult;
+};
+
+export type BookServicePackageResponse = BookServicePackageResponses[keyof BookServicePackageResponses];
+
+export type ServiceJobActionData = {
+    body: ServiceJobAction;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/jobs/{id}/actions';
+};
+
+export type ServiceJobActionErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ServiceJobActionError = ServiceJobActionErrors[keyof ServiceJobActionErrors];
+
+export type ServiceJobActionResponses = {
+    /**
+     * Success
+     */
+    200: ServiceMutationResult;
+};
+
+export type ServiceJobActionResponse = ServiceJobActionResponses[keyof ServiceJobActionResponses];
+
+export type SendServiceMessageData = {
+    body: SendServiceMessage;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/requests/{id}/messages';
+};
+
+export type SendServiceMessageErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type SendServiceMessageError = SendServiceMessageErrors[keyof SendServiceMessageErrors];
+
+export type SendServiceMessageResponses = {
+    /**
+     * Success
+     */
+    200: ServiceMutationResult;
+};
+
+export type SendServiceMessageResponse = SendServiceMessageResponses[keyof SendServiceMessageResponses];
+
+export type ReviewServiceJobData = {
+    body: ReviewServiceJob;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/jobs/{id}/review';
+};
+
+export type ReviewServiceJobErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ReviewServiceJobError = ReviewServiceJobErrors[keyof ReviewServiceJobErrors];
+
+export type ReviewServiceJobResponses = {
+    /**
+     * Success
+     */
+    200: ServiceMutationResult;
+};
+
+export type ReviewServiceJobResponse = ReviewServiceJobResponses[keyof ReviewServiceJobResponses];
+
+export type AdminServiceCatalogueData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/services/admin/catalogue';
+};
+
+export type AdminServiceCatalogueErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type AdminServiceCatalogueError = AdminServiceCatalogueErrors[keyof AdminServiceCatalogueErrors];
+
+export type AdminServiceCatalogueResponses = {
+    /**
+     * Success
+     */
+    200: ServiceCatalogue;
+};
+
+export type AdminServiceCatalogueResponse = AdminServiceCatalogueResponses[keyof AdminServiceCatalogueResponses];
+
+export type CreateServiceDefinitionData = {
+    body: SaveServiceDefinition;
+    path?: never;
+    query?: never;
+    url: '/v1/services/admin/catalogue';
+};
+
+export type CreateServiceDefinitionErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type CreateServiceDefinitionError = CreateServiceDefinitionErrors[keyof CreateServiceDefinitionErrors];
+
+export type CreateServiceDefinitionResponses = {
+    /**
+     * Success
+     */
+    200: ServiceMutationResult;
+};
+
+export type CreateServiceDefinitionResponse = CreateServiceDefinitionResponses[keyof CreateServiceDefinitionResponses];
+
+export type UpdateServiceDefinitionData = {
+    body: UpdateServiceDefinition;
+    path: {
+        serviceId: string;
+    };
+    query?: never;
+    url: '/v1/services/admin/catalogue/{serviceId}';
+};
+
+export type UpdateServiceDefinitionErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type UpdateServiceDefinitionError = UpdateServiceDefinitionErrors[keyof UpdateServiceDefinitionErrors];
+
+export type UpdateServiceDefinitionResponses = {
+    /**
+     * Success
+     */
+    200: ServiceMutationResult;
+};
+
+export type UpdateServiceDefinitionResponse = UpdateServiceDefinitionResponses[keyof UpdateServiceDefinitionResponses];
+
+export type AdminServiceWorkspaceData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/services/admin/workspace';
+};
+
+export type AdminServiceWorkspaceErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type AdminServiceWorkspaceError = AdminServiceWorkspaceErrors[keyof AdminServiceWorkspaceErrors];
+
+export type AdminServiceWorkspaceResponses = {
+    /**
+     * Success
+     */
+    200: ServiceWorkspace;
+};
+
+export type AdminServiceWorkspaceResponse = AdminServiceWorkspaceResponses[keyof AdminServiceWorkspaceResponses];
+
+export type ServiceProviderReviewListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/services/admin/providers';
+};
+
+export type ServiceProviderReviewListErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ServiceProviderReviewListError = ServiceProviderReviewListErrors[keyof ServiceProviderReviewListErrors];
+
+export type ServiceProviderReviewListResponses = {
+    /**
+     * Success
+     */
+    200: Array<ServiceProviderReviewItem>;
+};
+
+export type ServiceProviderReviewListResponse = ServiceProviderReviewListResponses[keyof ServiceProviderReviewListResponses];
+
+export type ReviewServiceProviderData = {
+    body: ServiceProviderReview;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/admin/providers/{id}';
+};
+
+export type ReviewServiceProviderErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ReviewServiceProviderError = ReviewServiceProviderErrors[keyof ReviewServiceProviderErrors];
+
+export type ReviewServiceProviderResponses = {
+    /**
+     * Success
+     */
+    200: ServiceMutationResult;
+};
+
+export type ReviewServiceProviderResponse = ReviewServiceProviderResponses[keyof ReviewServiceProviderResponses];
+
+export type AttachServiceRequestFileData = {
+    body: Blob | File;
+    headers?: {
+        'x-file-name'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/requests/{id}/attachment';
+};
+
+export type AttachServiceRequestFileErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type AttachServiceRequestFileError = AttachServiceRequestFileErrors[keyof AttachServiceRequestFileErrors];
+
+export type AttachServiceRequestFileResponses = {
+    /**
+     * Stored attachment
+     */
+    200: ServiceMutationResult;
+};
+
+export type AttachServiceRequestFileResponse = AttachServiceRequestFileResponses[keyof AttachServiceRequestFileResponses];
+
+export type DownloadServiceRequestFileData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/services/attachments/{id}';
+};
+
+export type DownloadServiceRequestFileErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type DownloadServiceRequestFileError = DownloadServiceRequestFileErrors[keyof DownloadServiceRequestFileErrors];
+
+export type DownloadServiceRequestFileResponses = {
+    /**
+     * Private file download with no-store and attachment disposition
+     */
+    200: Blob | File;
+};
+
+export type DownloadServiceRequestFileResponse = DownloadServiceRequestFileResponses[keyof DownloadServiceRequestFileResponses];
 
 export type SearchProjectsData = {
     body?: never;

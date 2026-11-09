@@ -10,7 +10,7 @@
     "dev": "tsx watch --env-file-if-exists=.env src/main.ts",
     "lint": "tsc --noEmit",
     "start": "node --env-file-if-exists=.env dist/src/main.js",
-    "test": "node test/schema.test.mjs && tsx --test 'src/**/*.test.ts'",
+    "test": "node test/schema.test.mjs && tsx --test \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

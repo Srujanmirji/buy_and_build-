@@ -330,6 +330,13 @@
       "when": 1793880128540,
       "tag": "0046_sku_search_trgm",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1793887888504,
+      "tag": "0047_hesitant_kid_colt",
+      "breakpoints": true
     }
   ]
 }

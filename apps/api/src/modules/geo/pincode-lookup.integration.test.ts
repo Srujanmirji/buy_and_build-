@@ -40,3 +40,25 @@ test('a pincode loaded before localities existed answers with none, not an error
 
   assert.deepEqual((await geo.lookupPincode('580020')).localities, []);
 });
+
+test("a district's areas come nearest first, each once", async () => {
+  const { pg, geo } = await setup();
+  await pg.query(
+    `insert into geo.pincodes (pincode, district, state, latitude, longitude, localities) values
+       ('580001', 'DHARWAD', 'KARNATAKA', 15.454, 75.006, array['Dharwad Saptapur', 'Dharwad City']),
+       ('580020', 'DHARWAD', 'KARNATAKA', 15.364, 75.124, array['Hubballi Vidyanagar', 'Dharwad City']),
+       ('590001', 'BELAGAVI', 'KARNATAKA', 15.850, 74.500, array['Belagavi Fort'])`,
+  );
+
+  const nearHubballi = await geo.areas('Dharwad', 15.36, 75.12);
+  assert.equal(nearHubballi.district, 'Dharwad');
+  assert.deepEqual(nearHubballi.areas, ['Dharwad City', 'Hubballi Vidyanagar', 'Dharwad Saptapur']);
+
+  // Without a point they are alphabetical, and another district never leaks in.
+  assert.deepEqual((await geo.areas('dharwad')).areas, [
+    'Dharwad City',
+    'Dharwad Saptapur',
+    'Hubballi Vidyanagar',
+  ]);
+  await assert.rejects(geo.areas('x'), /district/);
+});

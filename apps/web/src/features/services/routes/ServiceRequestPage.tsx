@@ -1,0 +1,391 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, Navigate, useSearchParams } from 'react-router';
+import type { ServiceCatalogue, ServiceOffering, PublicProvider } from '@buybuild/contracts/types';
+import { Button } from '@buybuild/ui/Button';
+import { formatINR } from '@buybuild/utils/formatters';
+import { catalogue, serviceOfferings, mutateService, fieldClass } from '../services.api';
+import { findProvider, searchProviders } from '../providers-search.api';
+import { useSelectedPlace, placeLabel } from '../../../shared/stores/location.store';
+
+export default function ServiceRequestPage() {
+  const [params, setParams] = useSearchParams();
+  const place = useSelectedPlace();
+  const [data, setData] = useState<ServiceCatalogue | null>(null),
+    [people, setPeople] = useState<PublicProvider[]>([]),
+    [offers, setOffers] = useState<ServiceOffering[]>([]),
+    [selected, setSelected] = useState<string[]>(
+      params.get('provider') ? [params.get('provider')!] : [],
+    ),
+    [error, setError] = useState(''),
+    [loading, setLoading] = useState(true),
+    [saving, setSaving] = useState(false),
+    [done, setDone] = useState(''),
+    [mode, setMode] = useState('quote'),
+    [attempt, retry] = useState(0),
+    [offeringId, setOffering] = useState(''),
+    [slotId, setSlot] = useState(''),
+    [quantity, setQuantity] = useState(1);
+  const serviceId =
+    params.get('service') ??
+    data?.services.find((s) => s.category === params.get('category'))?.id ??
+    '';
+  const key = useRef(crypto.randomUUID());
+  const providerCode = params.get('provider');
+  const definition = data?.services.find((s) => s.id === serviceId);
+  const offer = offers.find((o) => o.id === offeringId);
+  useEffect(() => {
+    let current = true;
+    setLoading(true);
+    setError('');
+    catalogue()
+      .then(async (cat) => {
+        const d = cat.services.find((s) => s.id === serviceId);
+        const [providers, packages, chosen] = await Promise.all([
+          searchProviders({ category: d?.category, city: placeLabel(place) }),
+          serviceOfferings(serviceId || undefined, providerCode ?? undefined),
+          providerCode ? findProvider(providerCode) : Promise.resolve(null),
+        ]);
+        if (current) {
+          setData(cat);
+          setPeople(
+            chosen &&
+              chosen.category === d?.category &&
+              !providers.items.some((p) => p.id === chosen.id)
+              ? [chosen, ...providers.items]
+              : providers.items,
+          );
+          setOffers(packages);
+        }
+      })
+      .catch((e: unknown) => {
+        if (current) setError(e instanceof Error ? e.message : 'Could not load services.');
+      })
+      .finally(() => {
+        if (current) setLoading(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, [serviceId, place, attempt, providerCode]);
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSaving(true);
+    setError('');
+    const form = new FormData(event.currentTarget);
+    try {
+      if (!definition) throw new Error('Choose a service.');
+      let result;
+      if (mode === 'package') {
+        if (!offer || !slotId) throw new Error('Choose a provider package and available slot.');
+        result = await mutateService('/bookings', {
+          offeringId: offer.id,
+          slotId,
+          quantity,
+          pincode: form.get('pincode'),
+          address: form.get('address'),
+          idempotencyKey: key.current,
+        });
+      } else {
+        if (selected.length === 0) throw new Error('Choose at least one provider.');
+        result = await mutateService('/requests', {
+          serviceId,
+          providerCodes: selected,
+          brief: form.get('brief'),
+          pincode: form.get('pincode'),
+          address: form.get('address'),
+          ...(form.get('preferredDate') ? { preferredDate: form.get('preferredDate') } : {}),
+        });
+        const file = form.get('attachment');
+        if (file instanceof File && file.size) {
+          const response = await fetch(`/v1/services/requests/${result.id}/attachment`, {
+            method: 'PUT',
+            credentials: 'include',
+            headers: { 'Content-Type': file.type, 'x-file-name': file.name },
+            body: file,
+          });
+          if (!response.ok) {
+            setDone(
+              'Your request was saved. The attachment could not upload; add it from My requests.',
+            );
+            return;
+          }
+        }
+      }
+      setDone(
+        mode === 'package'
+          ? 'Booking requested. Your provider will confirm the appointment.'
+          : 'Request sent to your selected providers. Compare their quotes in My requests.',
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not send your request.');
+    } finally {
+      setSaving(false);
+    }
+  };
+  if (definition?.niche === 'consultation')
+    return (
+      <Navigate
+        replace
+        to={
+          providerCode
+            ? `/services/experts/${encodeURIComponent(providerCode)}/book`
+            : '/services/experts'
+        }
+      />
+    );
+  if (done)
+    return (
+      <div className="max-w-3xl mx-auto p-8">
+        <h1 className="text-2xl font-bold">Your service request</h1>
+        <p role="status" className="my-5">
+          {done}
+        </p>
+        <Link to="/services/workspace" className="text-primary font-bold">
+          View requests and bookings →
+        </Link>
+      </div>
+    );
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-8 space-y-5">
+      <Link to="/services" className="text-primary font-bold">
+        ← All services
+      </Link>
+      <h1 className="font-heading text-3xl font-extrabold">Find the right help</h1>
+      <p className="text-on-surface-variant">
+        Choose a specialist, request a quote or book a package. Payments go directly to your
+        provider.
+      </p>
+      {error ? (
+        <div role="alert" className="p-4 border border-rose-200 rounded-xl">
+          {error}{' '}
+          <Button variant="ghost" onClick={() => retry((n) => n + 1)}>
+            Try again
+          </Button>
+        </div>
+      ) : null}
+      <label className="block text-sm font-bold">
+        Service
+        <select
+          className={fieldClass}
+          value={serviceId}
+          onChange={(e) => {
+            const next = data?.services.find((s) => s.id === e.target.value);
+            const chosen = people.find((p) => p.listingCode === providerCode);
+            const keepProvider =
+              chosen && chosen.category === next?.category ? chosen.listingCode : null;
+            setSelected(keepProvider ? [keepProvider] : []);
+            setOffering('');
+            setSlot('');
+            setParams({
+              service: e.target.value,
+              ...(keepProvider ? { provider: keepProvider } : {}),
+            });
+          }}
+        >
+          <option value="">Choose a service</option>
+          {data?.services
+            .filter((s) => s.niche !== 'consultation')
+            .map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+        </select>
+      </label>
+      {loading ? (
+        <p role="status">Loading providers and packages…</p>
+      ) : definition ? (
+        <>
+          <p>{definition.description}</p>
+          <div className="flex flex-wrap gap-3">
+            <Button
+              variant={mode === 'quote' ? 'secondary' : 'outline'}
+              onClick={() => setMode('quote')}
+            >
+              Request quotes
+            </Button>
+            <Button
+              variant={mode === 'package' ? 'secondary' : 'outline'}
+              onClick={() => setMode('package')}
+            >
+              Book a package
+            </Button>
+          </div>
+          <form
+            onSubmit={(e) => void submit(e)}
+            className="grid gap-5 rounded-2xl bg-white border border-slate-200 p-5 md:p-8"
+          >
+            <fieldset>
+              <legend className="text-lg font-bold mb-3">
+                {mode === 'quote' ? 'Choose up to five providers' : 'Choose a package'}
+              </legend>
+              {mode === 'quote' ? (
+                people.length ? (
+                  people.map((p) => (
+                    <label key={p.id} className="block border border-slate-200 rounded-xl p-4 mb-3">
+                      <input
+                        type="checkbox"
+                        checked={selected.includes(p.listingCode)}
+                        disabled={!selected.includes(p.listingCode) && selected.length >= 5}
+                        onChange={(e) =>
+                          setSelected((old) =>
+                            e.target.checked
+                              ? [...old, p.listingCode]
+                              : old.filter((c) => c !== p.listingCode),
+                          )
+                        }
+                      />{' '}
+                      <span className="font-bold">{p.businessName}</span> · {p.locality}, {p.city}{' '}
+                      <Link to={`/services/${p.listingCode}#contact`} className="text-primary ml-3">
+                        Profile &amp; contact
+                      </Link>
+                    </label>
+                  ))
+                ) : (
+                  <p role="status">
+                    No providers in {placeLabel(place)} offer this service yet. Try another location
+                    from the website header.
+                  </p>
+                )
+              ) : offers.length ? (
+                <>
+                  <select
+                    aria-label="Provider package"
+                    className={fieldClass}
+                    value={offeringId}
+                    onChange={(e) => {
+                      setOffering(e.target.value);
+                      setSlot('');
+                    }}
+                  >
+                    <option value="">Choose a provider package</option>
+                    {offers.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.title} · {o.providerName} · {formatINR(o.pricePaise)} / {o.unit}
+                      </option>
+                    ))}
+                  </select>
+                  {offer ? (
+                    <div className="mt-4 space-y-3">
+                      <p>{offer.inclusions}</p>
+                      <p className="text-sm">Serving pincodes: {offer.pincodes.join(', ')}</p>
+                      <label className="block">
+                        Units
+                        <input
+                          className={fieldClass}
+                          type="number"
+                          min="1"
+                          max="100"
+                          value={quantity}
+                          onChange={(e) => setQuantity(Number(e.target.value))}
+                          required
+                        />
+                      </label>
+                      <label className="block">
+                        Appointment
+                        <select
+                          className={fieldClass}
+                          value={slotId}
+                          onChange={(e) => setSlot(e.target.value)}
+                          required
+                        >
+                          <option value="">Choose an available slot</option>
+                          {offer.slots
+                            .filter((s) => s.reserved < s.capacity)
+                            .map((s) => (
+                              <option key={s.id} value={s.id}>
+                                {new Date(s.startsAt).toLocaleString()} —{' '}
+                                {new Date(s.endsAt).toLocaleTimeString()}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                      <p className="font-bold">
+                        Package total: {formatINR(offer.pricePaise * quantity)}
+                      </p>
+                      <p className="text-sm">
+                        Extra work requires a quote you approve. The server confirms availability
+                        and the total.
+                      </p>
+                    </div>
+                  ) : null}
+                </>
+              ) : (
+                <p role="status">
+                  No provider packages are available yet. Request a quote instead.
+                </p>
+              )}
+            </fieldset>
+            {mode === 'quote' ? (
+              <>
+                <label className="block font-bold text-sm">
+                  Describe the work
+                  <textarea
+                    name="brief"
+                    minLength={10}
+                    maxLength={4000}
+                    required
+                    className={fieldClass}
+                  />
+                </label>
+                <label className="block text-sm">
+                  Preferred date
+                  <input
+                    name="preferredDate"
+                    type="date"
+                    min={new Date().toISOString().slice(0, 10)}
+                    className={fieldClass}
+                  />
+                </label>
+                <label className="block text-sm">
+                  Optional photo or brief (JPEG, PNG, WebP or PDF, up to 8 MB)
+                  <input
+                    name="attachment"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,application/pdf"
+                    className={fieldClass}
+                  />
+                </label>
+              </>
+            ) : null}
+            <div className="grid md:grid-cols-2 gap-4">
+              <label className="block text-sm font-bold">
+                Service pincode
+                <input
+                  className={fieldClass}
+                  name="pincode"
+                  defaultValue={place.pincode}
+                  pattern="[1-9][0-9]{5}"
+                  maxLength={6}
+                  required
+                />
+              </label>
+              <label className="block text-sm font-bold">
+                Service address
+                <input
+                  className={fieldClass}
+                  name="address"
+                  minLength={5}
+                  maxLength={500}
+                  required
+                />
+              </label>
+            </div>
+            <p className="text-sm text-on-surface-variant">
+              Your exact address stays private until you accept a quote, or book a package.
+            </p>
+            <Button
+              type="submit"
+              isLoading={saving}
+              disabled={mode === 'package' ? !offer || !slotId : selected.length === 0}
+            >
+              {mode === 'quote' ? 'Send request' : 'Request booking'}
+            </Button>
+          </form>
+        </>
+      ) : (
+        <p>Choose the service you need to see local providers.</p>
+      )}
+    </div>
+  );
+}
