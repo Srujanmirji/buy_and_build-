@@ -6061,6 +6061,19 @@ components:
           type: string
           nullable: true
           description: The cover photo, on the owner's own list only.
+        completeness:
+          type: object
+          additionalProperties: false
+          description: What the poster has filled in, so their own list can show how complete each listing is. On the owner's list only.
+          required: [photoCount, descriptionLength, hasArea, hasBedrooms, hasDeposit, hasAvailableFrom, hasPossession]
+          properties:
+            photoCount: { type: integer, minimum: 0, description: Photos only; floor plans and videos are not counted. }
+            descriptionLength: { type: integer, minimum: 0 }
+            hasArea: { type: boolean, description: A built-up or plot area was given. }
+            hasBedrooms: { type: boolean }
+            hasDeposit: { type: boolean }
+            hasAvailableFrom: { type: boolean }
+            hasPossession: { type: boolean }
         reviewerFeedback:
           type: string
           nullable: true

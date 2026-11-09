@@ -99,3 +99,38 @@ describe('leads opened from one listing', () => {
     expect(screen.getByRole('link', { name: 'Show all leads' })).toHaveAttribute('href', '/account/leads');
   });
 });
+
+describe('the strength bar on a card', () => {
+  const THIN = { photoCount: 0, descriptionLength: 0, hasArea: true, hasBedrooms: true, hasDeposit: true, hasAvailableFrom: true, hasPossession: false };
+
+  test('shows how complete it is and the next steps, then opens the photos to fix the first', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(listingsApi, 'fetchListingPhotos').mockResolvedValue([]);
+    renderCard({ ...LIVE, furnishing: 'semi_furnished', pincode: '580031', completeness: THIN } as Listing);
+
+    expect(screen.getByRole('progressbar', { name: 'Listing strength' })).toHaveAttribute('aria-valuenow', '55');
+    expect(screen.getByText(/Add a photo/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Add photos' }));
+
+    expect(await screen.findByRole('region', { name: 'Photos of 2 BHK in Vidyanagar' })).toBeInTheDocument();
+  });
+
+  test('says it is complete, and offers only the badge, once everything is filled in', () => {
+    renderCard({
+      ...LIVE,
+      furnishing: 'semi_furnished',
+      pincode: '580031',
+      completeness: { ...THIN, photoCount: 4, descriptionLength: 90 },
+    } as Listing);
+
+    expect(screen.getByRole('progressbar', { name: 'Listing strength' })).toHaveAttribute('aria-valuenow', '100');
+    expect(screen.getByText(/upload proof for the Verified badge/)).toBeInTheDocument();
+  });
+
+  test('no bar for a rented listing', () => {
+    renderCard({ ...LIVE, status: 'unavailable', completeness: THIN } as Listing);
+
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  });
+});

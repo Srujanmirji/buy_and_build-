@@ -1047,7 +1047,19 @@ export class EstateRepository {
 
   async listForUser(userId: string, limit = 100) {
     return this.database
-      .select({ ...SELECT_LISTING, coverImageUrl: listingMedia.url })
+      .select({
+        ...SELECT_LISTING,
+        coverImageUrl: listingMedia.url,
+        // What is filled in, for the owner's strength bar. Photos only: a
+        // floor plan or video is not what buyers scroll past a listing for.
+        photoCount: sql<number>`(select count(*)::int from ${listingMedia} where ${listingMedia.listingId} = ${listings.id} and ${listingMedia.kind} = 'photo')`,
+        descriptionLength: sql<number>`length(${listings.description})`,
+        hasArea: sql<boolean>`(${listings.builtUpAreaSqft} is not null or ${listings.plotAreaSqft} is not null)`,
+        hasBedrooms: sql<boolean>`${listings.bedrooms} is not null`,
+        hasDeposit: sql<boolean>`${listings.securityDepositPaise} is not null`,
+        hasAvailableFrom: sql<boolean>`${listings.availableFrom} is not null`,
+        hasPossession: sql<boolean>`${listings.possessionStatus} is not null`,
+      })
       .from(listings)
       // The cover, so an owner can tell their listings apart at a glance.
       .leftJoin(listingMedia, and(eq(listingMedia.listingId, listings.id), COVER_PHOTO_JOIN))

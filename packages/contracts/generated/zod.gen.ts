@@ -588,6 +588,21 @@ export const zListing = z.object({
     monthlyRentPaise: z.int().nullish(),
     referralCode: z.string().nullish(),
     coverImageUrl: z.string().nullish(),
+    completeness: z.object({
+        photoCount: z.int().gte(0).register(z.globalRegistry, {
+            description: 'Photos only; floor plans and videos are not counted.'
+        }),
+        descriptionLength: z.int().gte(0),
+        hasArea: z.boolean().register(z.globalRegistry, {
+            description: 'A built-up or plot area was given.'
+        }),
+        hasBedrooms: z.boolean(),
+        hasDeposit: z.boolean(),
+        hasAvailableFrom: z.boolean(),
+        hasPossession: z.boolean()
+    }).register(z.globalRegistry, {
+        description: 'What the poster has filled in, so their own list can show how complete each listing is. On the owner\'s list only.'
+    }).optional(),
     reviewerFeedback: z.string().nullish(),
     createdAt: z.iso.datetime()
 });

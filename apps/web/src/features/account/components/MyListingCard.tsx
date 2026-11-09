@@ -7,7 +7,9 @@ import { ListingDocuments } from '../../../shared/components/ListingDocuments';
 import { ListingEditor } from '../../../shared/components/ListingEditor';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { placeName } from '../../../shared/lib/place-name';
+import { listingHealth } from '../listing-health';
 import { ListingPhotoManager } from './ListingPhotoManager';
+import { ListingStrengthBar, type StrengthAction } from './ListingStrengthBar';
 
 const STATUS: Record<string, { label: string; style: string }> = {
   published: { label: 'Live', style: 'bg-emerald-100 text-emerald-800' },
@@ -40,6 +42,27 @@ export function MyListingCard({ listing, askedCount, onSaved, onPhotosChanged, o
   const path = `/properties/${listing.listingCode}`;
   const url = typeof window === 'undefined' ? path : `${window.location.origin}${path}`;
   const toggle = (next: 'photos' | 'verify') => setPanel((open) => (open === next ? null : next));
+  const health = listingHealth(listing);
+  // Up to two next steps: what is missing from the listing, then the badge.
+  // The badge is not scored: it says who owns it, not how complete it is.
+  const actions: StrengthAction[] = health
+    ? [
+        ...health.tips.map((tip) => ({
+          key: tip.text,
+          text: tip.text,
+          button: tip.fix === 'photos' ? { label: 'Add photos', onPress: () => setPanel('photos') } : undefined,
+        })),
+        ...(!listing.isVerified
+          ? [
+              {
+                key: 'verify',
+                text: 'Show buyers you own it: upload proof for the Verified badge.',
+                button: { label: 'Get verified', onPress: () => setPanel('verify') },
+              },
+            ]
+          : []),
+      ].slice(0, 2)
+    : [];
 
   async function copyLink() {
     try {
@@ -96,6 +119,8 @@ export function MyListingCard({ listing, askedCount, onSaved, onPhotosChanged, o
           ) : null}
         </div>
       </div>
+
+      {health ? <ListingStrengthBar health={health} actions={actions} /> : null}
 
       {/* The reviewer's note is the only thing that says why a listing went. */}
       {listing.status === 'rejected' && listing.reviewerFeedback ? (
