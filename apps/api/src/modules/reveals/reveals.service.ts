@@ -1,11 +1,18 @@
 import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
 import { contactRevealed } from '../notifications/lead-messages.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
-import type { RevealsRepository, SubjectType } from './reveals.repository.js';
+import type { LeadStatus, OwnedCodes, RevealsRepository, SubjectType } from './reveals.repository.js';
 
 type Repository = Pick<
   RevealsRepository,
-  'countThisMonth' | 'countReceived' | 'findExisting' | 'findPhone' | 'listForUser' | 'listReceived' | 'spend'
+  | 'countThisMonth'
+  | 'countReceived'
+  | 'findExisting'
+  | 'findPhone'
+  | 'listForUser'
+  | 'listReceived'
+  | 'setReceivedStatus'
+  | 'spend'
 >;
 type Notifications = Pick<NotificationsService, 'record'>;
 
@@ -30,6 +37,7 @@ export type Subjects = Record<SubjectType, SubjectDirectory>;
 export const FREE_MONTHLY_REVEALS = 5;
 
 const SUBJECT_TYPES = new Set<SubjectType>(['listing', 'provider', 'project']);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface RevealedContact {
   subjectType: SubjectType;
@@ -84,15 +92,11 @@ export class RevealsService {
    */
   /** How many people asked on each of the owner's listings and businesses. */
   async receivedCounts(ownerUserId: string) {
-    const [listing, provider, project] = await Promise.all([
-      this.subjects.listing.listCodesPostedBy(ownerUserId),
-      this.subjects.provider.listCodesPostedBy(ownerUserId),
-      this.subjects.project.listCodesPostedBy(ownerUserId),
-    ]);
-    return this.repository.countReceived(ownerUserId, { listing, provider, project });
+    return this.repository.countReceived(ownerUserId, await this.ownedBy(ownerUserId));
   }
 
-  async received(ownerUserId: string) {
+  /** Everything this person posts now, by type: whose leads they may see. */
+  private async ownedBy(ownerUserId: string): Promise<OwnedCodes> {
     const [listing, provider, project] = await Promise.all([
       this.subjects.listing.listCodesPostedBy(ownerUserId),
       this.subjects.provider.listCodesPostedBy(ownerUserId),
@@ -100,7 +104,22 @@ export class RevealsService {
     ]);
     // ponytail: every code an owner posts goes into one `in (...)`; fine for a
     // person's listings, a join-backed read model if an owner ever has thousands.
-    const rows = await this.repository.listReceived(ownerUserId, { listing, provider, project });
+    return { listing, provider, project };
+  }
+
+  /**
+   * The owner's note on where they are with one lead. A lead they cannot see
+   * is a 404, the same as one that does not exist.
+   */
+  async setLeadStatus(ownerUserId: string, revealId: string, status: LeadStatus): Promise<void> {
+    const saved =
+      UUID.test(revealId) &&
+      (await this.repository.setReceivedStatus(ownerUserId, await this.ownedBy(ownerUserId), revealId, status));
+    if (!saved) throw new NotFoundError('LEAD_NOT_FOUND', 'That lead is not on your listings.');
+  }
+
+  async received(ownerUserId: string) {
+    const rows = await this.repository.listReceived(ownerUserId, await this.ownedBy(ownerUserId));
 
     return rows.map((row) => ({
       id: row.id,
@@ -110,6 +129,7 @@ export class RevealsService {
       buyerName: row.buyerName,
       buyerPhone: row.buyerPhone,
       revealedAt: row.revealedAt.toISOString(),
+      status: row.status,
     }));
   }
 

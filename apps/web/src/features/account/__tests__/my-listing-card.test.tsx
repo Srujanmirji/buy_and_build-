@@ -85,8 +85,8 @@ describe('an owner’s listing card', () => {
 describe('leads opened from one listing', () => {
   test('show only that listing’s leads', async () => {
     vi.spyOn(revealsApi, 'fetchReceivedReveals').mockResolvedValue([
-      { id: 'a', subjectType: 'listing', subjectCode: 'PROP-1', subjectName: 'Flat one', buyerName: 'Ravi', buyerPhone: '+919845012345', revealedAt: '2026-10-31T00:00:00.000Z' },
-      { id: 'b', subjectType: 'listing', subjectCode: 'PROP-2', subjectName: 'Flat two', buyerName: 'Asha', buyerPhone: '+919900112233', revealedAt: '2026-10-30T00:00:00.000Z' },
+      { id: 'a', subjectType: 'listing', subjectCode: 'PROP-1', subjectName: 'Flat one', buyerName: 'Ravi', buyerPhone: '+919845012345', revealedAt: '2026-10-31T00:00:00.000Z', status: 'new' },
+      { id: 'b', subjectType: 'listing', subjectCode: 'PROP-2', subjectName: 'Flat two', buyerName: 'Asha', buyerPhone: '+919900112233', revealedAt: '2026-10-30T00:00:00.000Z', status: 'new' },
     ]);
     render(
       <MemoryRouter initialEntries={['/account/leads?listing=PROP-1']}>

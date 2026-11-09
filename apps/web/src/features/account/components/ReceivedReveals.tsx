@@ -1,9 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import type { ReceivedContactReveal } from '@buybuild/contracts/types';
+import type { LeadStatus, ReceivedContactReveal } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
 import { formatPhone } from '@buybuild/utils/formatters';
-import { fetchReceivedReveals } from '../../../shared/api/reveals.api';
+import { fetchReceivedReveals, setLeadStatus } from '../../../shared/api/reveals.api';
+
+const STATUS_LABELS: Record<LeadStatus, string> = {
+  new: 'New',
+  called: 'Called',
+  visit_done: 'Visit done',
+  not_interested: 'Not interested',
+};
 
 /**
  * Who asked for your number — the owner's half of a reveal.
@@ -21,6 +28,22 @@ export function ReceivedReveals() {
   const [params] = useSearchParams();
   const only = params.get('listing');
   const shown = only ? leads.filter((lead) => lead.subjectCode === only) : leads;
+  const [saveErrors, setSaveErrors] = useState<Record<string, string>>({});
+
+  // Shown at once; put back, with a reason, if the server says no.
+  const changeStatus = (lead: ReceivedContactReveal, status: LeadStatus) => {
+    const withStatus = (next: LeadStatus) =>
+      setLeads((current) => current.map((item) => (item.id === lead.id ? { ...item, status: next } : item)));
+    withStatus(status);
+    setSaveErrors(({ [lead.id]: _cleared, ...rest }) => rest);
+    setLeadStatus(lead.id, status).catch((cause: unknown) => {
+      withStatus(lead.status);
+      setSaveErrors((current) => ({
+        ...current,
+        [lead.id]: cause instanceof Error ? cause.message : 'Could not save the status.',
+      }));
+    });
+  };
 
   useEffect(() => {
     let isCurrent = true;
@@ -95,17 +118,52 @@ export function ReceivedReveals() {
                     on {new Date(lead.revealedAt).toLocaleDateString('en-IN')}
                   </p>
                 </div>
-                <a
-                  href={`tel:${lead.buyerPhone}`}
-                  className="inline-flex min-h-[44px] items-center rounded-xl border border-outline-variant px-4 text-sm font-black text-on-surface no-underline hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
-                >
-                  {formatPhone(lead.buyerPhone)}
-                </a>
+                <div className="flex flex-wrap items-end gap-2">
+                  <LeadStatusSelect
+                    status={lead.status}
+                    onChange={(status) => changeStatus(lead, status)}
+                  />
+                  <a
+                    href={`tel:${lead.buyerPhone}`}
+                    className="inline-flex min-h-[44px] items-center rounded-xl border border-outline-variant px-4 text-sm font-black text-on-surface no-underline hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+                  >
+                    {formatPhone(lead.buyerPhone)}
+                  </a>
+                </div>
+                {saveErrors[lead.id] ? (
+                  <p role="alert" className="basis-full text-xs font-bold text-error">
+                    {saveErrors[lead.id]}
+                  </p>
+                ) : null}
               </Card>
             </li>
           ))}
         </ul>
       )}
     </section>
+  );
+}
+
+/** Where the owner is with one lead. Theirs alone; the buyer never sees it. */
+function LeadStatusSelect({ status, onChange }: { status: LeadStatus; onChange: (status: LeadStatus) => void }) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-xs font-bold text-on-surface-variant">
+        Status
+      </label>
+      <select
+        id={id}
+        value={status}
+        onChange={(event) => onChange(event.target.value as LeadStatus)}
+        className="min-h-[44px] rounded-xl border border-outline-variant bg-white px-3 text-sm font-bold text-on-surface cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+      >
+        {(Object.keys(STATUS_LABELS) as LeadStatus[]).map((value) => (
+          <option key={value} value={value}>
+            {STATUS_LABELS[value]}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }

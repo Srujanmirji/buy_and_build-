@@ -1546,6 +1546,18 @@ export const zReceivedRevealCounts = z.object({
     }))
 });
 
+/**
+ * Where the owner says they are with this lead. The owner's own note; the buyer never sees it.
+ */
+export const zLeadStatus = z.enum([
+    'new',
+    'called',
+    'visit_done',
+    'not_interested'
+]).register(z.globalRegistry, {
+    description: 'Where the owner says they are with this lead. The owner\'s own note; the buyer never sees it.'
+});
+
 export const zReceivedContactReveal = z.object({
     id: z.uuid(),
     subjectType: z.enum([
@@ -1559,11 +1571,16 @@ export const zReceivedContactReveal = z.object({
     }),
     buyerName: z.string().nullable(),
     buyerPhone: z.string(),
-    revealedAt: z.iso.datetime()
+    revealedAt: z.iso.datetime(),
+    status: zLeadStatus
 });
 
 export const zReceivedContactReveals = z.object({
     items: z.array(zReceivedContactReveal)
+});
+
+export const zSetLeadStatusRequest = z.object({
+    status: zLeadStatus
 });
 
 export const zPremiumPriceNotice = z.object({
@@ -3321,6 +3338,19 @@ export const zRevealContactResponse = zRevealedContact;
  * The most recent 50
  */
 export const zGetReceivedContactRevealsResponse = zReceivedContactReveals;
+
+export const zSetLeadStatusBody = zSetLeadStatusRequest;
+
+export const zSetLeadStatusPath = z.object({
+    revealId: z.uuid()
+});
+
+/**
+ * Saved.
+ */
+export const zSetLeadStatusResponse = z.void().register(z.globalRegistry, {
+    description: 'Saved.'
+});
 
 /**
  * Counts per subject

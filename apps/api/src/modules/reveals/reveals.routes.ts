@@ -1,4 +1,7 @@
 import { Router } from 'express';
+import { zSetLeadStatusRequest } from '@buybuild/contracts/schemas';
+
+import { BadRequestError } from '../../platform/http/app-error.js';
 
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
@@ -29,6 +32,18 @@ export function createRevealsRouter(service: RevealsService, identity: Identity)
     const user = await identity.requireUser(readSessionToken(request));
 
     response.status(200).json({ items: await service.received(user.id) });
+  });
+
+  /** The owner marks where they are with one lead. */
+  router.patch('/received/:revealId', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    const parsed = zSetLeadStatusRequest.safeParse(request.body);
+    if (!parsed.success) {
+      throw new BadRequestError('INVALID_REQUEST_BODY', 'status must be new, called, visit_done or not_interested');
+    }
+
+    await service.setLeadStatus(user.id, request.params.revealId, parsed.data.status);
+    response.status(204).end();
   });
 
   /** How many people asked on each of the owner's listings, for their dashboard. */
