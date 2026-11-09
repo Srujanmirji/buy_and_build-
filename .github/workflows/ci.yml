@@ -6,42 +6,69 @@ on:
   pull_request:
     branches: [main]
 
-# A newer push to the same branch cancels the older run — no point finishing
-# a check for a commit that has already been replaced.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# The backend suite was 8½ of CI's 12 minutes: on a 2-core runner node:test runs
+# its files one at a time. It is split across three runners here, beside a job
+# for everything else, so CI takes about as long as its slowest piece.
 jobs:
-  verify:
-    name: Typecheck, lint, test, build
+  checks:
+    name: Typecheck, lint, web tests, build
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
-
-      # Reads the pinned version from package.json "packageManager".
       - uses: pnpm/action-setup@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: pnpm
-
-      # --frozen-lockfile fails if pnpm-lock.yaml disagrees with the
-      # package.json files, which is what catches a lockfile someone forgot
-      # to commit — exactly the break we hit after the apps/web/ rename.
       - name: Install
         run: pnpm install --frozen-lockfile
-
       - name: Typecheck
         run: pnpm typecheck
-
       - name: Lint
         run: pnpm lint
-
-      - name: Test
-        run: pnpm test
-
+      - name: Test (all but the backend, which runs in its own jobs)
+        run: pnpm turbo run test --filter='!@buybuild/backend'
       - name: Build
         run: pnpm build
+
+  backend-tests:
+    name: Backend tests (${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Schema check
+        if: matrix.shard == 1
+        working-directory: apps/api
+        run: node test/schema.test.mjs
+      - name: Test
+        working-directory: apps/api
+        run: pnpm exec tsx --test --test-shard=${{ matrix.shard }}/3 'src/**/*.test.ts'
+
+  # Branch protection requires a check with exactly this name. It passes only
+  # when every job above passed, so the rule keeps meaning "all of CI is green".
+  verify:
+    name: Typecheck, lint, test, build
+    needs: [checks, backend-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed
+        run: |
+          echo "checks: ${{ needs.checks.result }}, backend tests: ${{ needs.backend-tests.result }}"
+          test "${{ needs.checks.result }}" = success
+          test "${{ needs.backend-tests.result }}" = success
