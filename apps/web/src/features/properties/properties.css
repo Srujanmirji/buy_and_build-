@@ -206,6 +206,124 @@
   font-weight: 600;
   white-space: nowrap;
 }
+/* The signed-in person's avatar, and their account menu behind it. */
+.property-account {
+  position: relative;
+}
+.property-account-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--property-ink);
+  cursor: pointer;
+}
+.property-account-trigger > svg {
+  width: 16px;
+  height: 16px;
+  transform: rotate(90deg);
+  transition: transform 150ms ease-out;
+}
+.property-account-trigger[aria-expanded='true'] > svg {
+  transform: rotate(-90deg);
+}
+.property-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--property-sage-pale);
+  color: var(--property-green);
+  font-size: var(--property-text-sm);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.property-avatar svg {
+  width: 18px;
+  height: 18px;
+}
+.property-account-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  width: min(280px, calc(100vw - 32px));
+  padding: 12px 8px;
+  border: 1px solid var(--property-border);
+  border-radius: var(--property-panel-radius);
+  background: var(--property-white);
+  box-shadow: var(--property-menu-shadow);
+}
+.property-account-menu ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.property-account-menu a,
+.property-account-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--property-ink);
+  font: inherit;
+  font-size: var(--property-text-sm);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.property-account-menu a:hover,
+.property-account-menu button:hover {
+  background: var(--property-mist);
+}
+.property-account-menu a:focus-visible,
+.property-account-menu button:focus-visible,
+.property-account-trigger:focus-visible {
+  outline: 2px solid var(--property-action);
+  outline-offset: 2px;
+}
+.property-account-menu .property-account-name {
+  margin: 0 0 8px;
+  padding: 0 12px;
+  color: var(--property-ink);
+  font-size: var(--property-text-base);
+  font-weight: 800;
+}
+.property-account-menu .property-account-heading {
+  margin: 8px 0 4px;
+  padding: 12px 12px 0;
+  border-top: 1px solid var(--property-border);
+  color: var(--property-muted);
+  font-size: var(--property-text-xs);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.property-account-free {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--property-green-pale);
+  color: var(--property-green);
+  font-size: var(--property-text-xs);
+  font-weight: 800;
+}
+@media (prefers-reduced-motion: reduce) {
+  .property-account-trigger > svg {
+    transition: none;
+  }
+}
+
 .property-post-link span,
 .property-search-post span {
   background: var(--property-orange-pale);
