@@ -87,3 +87,15 @@ test('a page offset is a whole number; junk is dropped', async () => {
   assert.equal((await searchedWith('offset=-24')).offset, undefined);
   assert.equal((await searchedWith('offset=two')).offset, undefined);
 });
+
+test('area bounds are whole sq ft and "with photos" is only ever true; junk is dropped', async () => {
+  const filters = await searchedWith('minAreaSqft=800&maxAreaSqft=1500&hasPhotos=true');
+  assert.equal(filters.minAreaSqft, 800);
+  assert.equal(filters.maxAreaSqft, 1500);
+  assert.equal(filters.hasPhotos, true);
+
+  const junk = await searchedWith('minAreaSqft=-5&maxAreaSqft=1e3x&hasPhotos=yes');
+  assert.equal(junk.minAreaSqft, undefined);
+  assert.equal(junk.maxAreaSqft, undefined);
+  assert.equal(junk.hasPhotos, undefined);
+});

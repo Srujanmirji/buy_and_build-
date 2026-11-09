@@ -3467,6 +3467,18 @@ export type SearchListingsData = {
          * A date. Keeps listings available on or before it, and those that did not give a date. For "available now", send today.
          */
         availableBy?: string;
+        /**
+         * Smallest area in sq ft. A plot or farmland is measured by its plot area, anything else by its built-up area (or plot area when that is all it gives). A listing with no area is left out once a bound is set.
+         */
+        minAreaSqft?: number;
+        /**
+         * Largest area in sq ft, measured as for minAreaSqft.
+         */
+        maxAreaSqft?: number;
+        /**
+         * When true, only listings with at least one photo. Floor plans do not count.
+         */
+        hasPhotos?: boolean;
         sort?: 'recent' | 'price_low_high' | 'price_high_low';
         limit?: number;
         /**

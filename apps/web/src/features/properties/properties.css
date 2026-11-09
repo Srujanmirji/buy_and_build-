@@ -3479,6 +3479,30 @@ details.property-filter-group {
   accent-color: var(--property-action);
 }
 
+/* Area: two selects side by side, each with its own visible label. */
+.property-filter-area {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.property-filter-select {
+  display: grid;
+  gap: 4px;
+  color: var(--property-muted);
+  font-size: var(--property-text-xs);
+}
+.property-filter-select select {
+  min-height: 44px;
+  min-width: 0;
+  padding: 0 8px;
+  border: 1px solid var(--property-control-border);
+  border-radius: 6px;
+  background: var(--property-white);
+  color: var(--property-ink);
+  font: inherit;
+  font-size: var(--property-text-sm);
+}
+
 /* The row card: photo, facts, then poster and contact. Stacks on a phone. */
 .property-row-card {
   display: grid;

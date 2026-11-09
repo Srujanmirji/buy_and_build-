@@ -15,7 +15,7 @@ function isCalendarDate(value: string | undefined): value is string {
  * refused: a stale filter in a shared link should still show results.
  */
 export function parseSearchQuery(query: Record<string, string | undefined>): ListingSearch {
-  /** A budget bound only counts if it is a whole, non-negative number. */
+  /** A budget or area bound only counts if it is a whole, non-negative number. */
   const asPaise = (value: string | undefined) => {
     const paise = Number(value);
     return value !== undefined && Number.isInteger(paise) && paise >= 0 ? paise : undefined;
@@ -67,6 +67,10 @@ export function parseSearchQuery(query: Record<string, string | undefined>): Lis
     food: query.food === 'true' ? true : undefined,
     sharing: asList(query.sharing, ['1', '2', '3', '4'] as const)?.map(Number),
     availableBy: isCalendarDate(query.availableBy) ? query.availableBy : undefined,
+    // Whole sq ft, read with the same check as an amount.
+    minAreaSqft: asPaise(query.minAreaSqft),
+    maxAreaSqft: asPaise(query.maxAreaSqft),
+    hasPhotos: query.hasPhotos === 'true' ? true : undefined,
     limit: Number.isFinite(Number(query.limit)) ? Number(query.limit) : undefined,
     // A whole number of rows, read with the same check as an amount.
     offset: asPaise(query.offset),

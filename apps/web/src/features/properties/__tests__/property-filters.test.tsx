@@ -31,6 +31,9 @@ const NONE: PropertyFilterState = {
   pgFor: '',
   foodOnly: false,
   sharing: '',
+  minArea: '',
+  maxArea: '',
+  photosOnly: false,
 };
 // A Thursday, mid-month — far from any month or year boundary.
 const TODAY = new Date(2026, 9, 15);
@@ -123,6 +126,24 @@ async function renderPage(entry = '/properties') {
 
 const lastSearch = (mock: Awaited<ReturnType<typeof renderPage>>) =>
   mock.mock.calls[mock.mock.calls.length - 1]?.[0];
+
+describe('area and photo filters', () => {
+  test('area bounds reach the API in sq ft on every tab but PG, which rents a bed', () => {
+    const state = { ...NONE, minArea: '750', maxArea: '1500' };
+    expect(apiFilters(state, 'buy', TODAY)).toMatchObject({ minAreaSqft: 750, maxAreaSqft: 1500 });
+    expect(apiFilters(state, 'plots', TODAY)).toMatchObject({ minAreaSqft: 750, maxAreaSqft: 1500 });
+    expect(apiFilters(state, 'pg', TODAY).minAreaSqft).toBeUndefined();
+  });
+
+  test('"with photos" applies everywhere', () => {
+    expect(apiFilters({ ...NONE, photosOnly: true }, 'pg', TODAY).hasPhotos).toBe('true');
+  });
+
+  test('only offered sizes are read from the URL', () => {
+    const state = filterStateFromParams(new URLSearchParams('minarea=1000&maxarea=123&photos=1'));
+    expect(state).toMatchObject({ minArea: '1000', maxArea: '', photosOnly: true });
+  });
+});
 
 describe('house-rule filters', () => {
   test('reach the API on the rent tab', () => {
