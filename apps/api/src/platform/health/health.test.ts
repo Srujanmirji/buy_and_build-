@@ -21,6 +21,7 @@ test('GET /health returns the service status and request ID', async () => {
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('x-request-id'), 'health-test-request');
     assert.equal(response.headers.has('x-powered-by'), false);
+    assert.match(response.headers.get('server-timing') ?? '', /^app;dur=\d+\.\d$/);
     assert.deepEqual(await response.json(), { status: 'ok' });
   } finally {
     server.close();

@@ -118,6 +118,13 @@ export function createApp(
     const startedAt = performance.now();
 
     response.setHeader('x-request-id', requestId);
+    // Time spent in this process, so a client can tell it apart from the network.
+    const writeHead = response.writeHead;
+    response.writeHead = ((...args: Parameters<typeof writeHead>) => {
+      const durationMs = (performance.now() - startedAt).toFixed(1);
+      if (!response.headersSent) response.setHeader('server-timing', `app;dur=${durationMs}`);
+      return writeHead.apply(response, args);
+    }) as typeof writeHead;
     response.once('finish', () => {
       logger.info(
         {
