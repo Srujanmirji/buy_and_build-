@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { Links, Meta, Outlet, Scripts } from 'react-router';
 import type { LinksFunction, MetaFunction } from 'react-router';
+import { ConsentedInsights } from './shared/components/ConsentedInsights';
 import { RouteErrorBoundary } from './shared/components/RouteErrorBoundary';
 import { verifyStoredSession } from './shared/stores/session.store';
 import './styles/global.css';
@@ -52,6 +53,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </head>
       <body className="bg-slate-50 text-slate-900 antialiased min-h-screen max-w-full overflow-x-hidden">
         {children}
+        <ConsentedInsights />
         <Scripts />
       </body>
     </html>
