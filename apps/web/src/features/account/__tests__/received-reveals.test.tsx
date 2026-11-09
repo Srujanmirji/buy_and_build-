@@ -1,5 +1,5 @@
 import { describe, expect, test, vi, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { ReceivedReveals } from '../components/ReceivedReveals';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
@@ -30,6 +30,7 @@ describe('who asked for your number', () => {
         buyerName: 'Ravi',
         buyerPhone: '+919845012345',
         revealedAt: '2026-10-20T10:00:00.000Z',
+        status: 'new',
       },
       {
         id: '2',
@@ -39,6 +40,7 @@ describe('who asked for your number', () => {
         buyerName: null,
         buyerPhone: '+919845099999',
         revealedAt: '2026-10-19T10:00:00.000Z',
+        status: 'called',
       },
     ]);
     renderLeads();
@@ -57,6 +59,35 @@ describe('who asked for your number', () => {
       'href',
       '/services/SRV-2026-000002',
     );
+  });
+
+  test('the owner marks a lead, and a failed save puts it back and says why', async () => {
+    vi.spyOn(reveals, 'fetchReceivedReveals').mockResolvedValue([
+      {
+        id: '1',
+        subjectType: 'listing',
+        subjectCode: 'PROP-2026-000001',
+        subjectName: 'Flat',
+        buyerName: 'Ravi',
+        buyerPhone: '+919845012345',
+        revealedAt: '2026-10-20T10:00:00.000Z',
+        status: 'new',
+      },
+    ]);
+    const save = vi.spyOn(reveals, 'setLeadStatus').mockResolvedValueOnce();
+    renderLeads();
+
+    const select = await screen.findByLabelText('Status');
+    expect(select).toHaveValue('new');
+
+    fireEvent.change(select, { target: { value: 'visit_done' } });
+    expect(save).toHaveBeenCalledWith('1', 'visit_done');
+    expect(select).toHaveValue('visit_done');
+
+    save.mockRejectedValueOnce(new Error('Could not save the status.'));
+    fireEvent.change(select, { target: { value: 'not_interested' } });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not save the status.');
+    await waitFor(() => expect(select).toHaveValue('visit_done'));
   });
 
   test('nobody yet says what will appear, rather than nothing', async () => {

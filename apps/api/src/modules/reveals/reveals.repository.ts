@@ -7,6 +7,7 @@ import { startOfMonth } from '../../platform/time/month.js';
 import { contactReveals } from './reveals.schema.js';
 
 export type SubjectType = 'listing' | 'provider' | 'project';
+export type LeadStatus = (typeof contactReveals.ownerStatus.enumValues)[number];
 
 /** The codes whose leads belong to one owner, per subject type. */
 export type OwnedCodes = Record<SubjectType, string[]>;
@@ -143,13 +144,7 @@ export class RevealsRepository {
    * subjects. Every reveal counts, shared or not: a number names nobody.
    */
   async countReceived(ownerUserId: string, owned: OwnedCodes) {
-    const ownsSubject = or(
-      ...(Object.entries(owned) as [SubjectType, string[]][])
-        .filter(([, codes]) => codes.length > 0)
-        .map(([type, codes]) =>
-          and(eq(contactReveals.subjectType, type), inArray(contactReveals.subjectCode, codes)),
-        ),
-    );
+    const ownsSubject = aboutOwned(owned);
     if (ownsSubject === undefined) return [];
 
     return this.database
@@ -164,14 +159,7 @@ export class RevealsRepository {
   }
 
   async listReceived(ownerUserId: string, owned: OwnedCodes, limit = 50) {
-    const ownsSubject = or(
-      ...(Object.entries(owned) as [SubjectType, string[]][])
-        .filter(([, codes]) => codes.length > 0)
-        .map(([type, codes]) =>
-          and(eq(contactReveals.subjectType, type), inArray(contactReveals.subjectCode, codes)),
-        ),
-    );
-    // Owns nothing: no leads, and `or()` of nothing would match every row.
+    const ownsSubject = aboutOwned(owned);
     if (ownsSubject === undefined) return [];
 
     return this.database
@@ -183,6 +171,7 @@ export class RevealsRepository {
         buyerName: users.fullName,
         buyerPhone: users.phone,
         revealedAt: contactReveals.revealedAt,
+        status: contactReveals.ownerStatus,
       })
       .from(contactReveals)
       .innerJoin(users, eq(users.id, contactReveals.userId))
@@ -196,4 +185,49 @@ export class RevealsRepository {
       .orderBy(desc(contactReveals.revealedAt))
       .limit(limit);
   }
+
+  /**
+   * Sets the owner's status on one lead, if it is one they can see: shared
+   * with them, on something they post now, and not their own reveal. False
+   * when it is not, which the caller answers the same as a lead that does not
+   * exist.
+   */
+  async setReceivedStatus(
+    ownerUserId: string,
+    owned: OwnedCodes,
+    revealId: string,
+    status: LeadStatus,
+  ): Promise<boolean> {
+    const ownsSubject = aboutOwned(owned);
+    if (ownsSubject === undefined) return false;
+
+    const updated = await this.database
+      .update(contactReveals)
+      .set({ ownerStatus: status })
+      .where(
+        and(
+          eq(contactReveals.id, revealId),
+          eq(contactReveals.sharedWithOwner, true),
+          ne(contactReveals.userId, ownerUserId),
+          ownsSubject,
+        ),
+      )
+      .returning({ id: contactReveals.id });
+
+    return updated.length > 0;
+  }
+}
+
+/**
+ * Reveals of anything in `owned`. Undefined when it is empty, because `or()`
+ * of nothing would match every row, so callers must treat that as "no leads".
+ */
+function aboutOwned(owned: OwnedCodes) {
+  return or(
+    ...(Object.entries(owned) as [SubjectType, string[]][])
+      .filter(([, codes]) => codes.length > 0)
+      .map(([type, codes]) =>
+        and(eq(contactReveals.subjectType, type), inArray(contactReveals.subjectCode, codes)),
+      ),
+  );
 }

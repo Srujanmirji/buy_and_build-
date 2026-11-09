@@ -7,6 +7,9 @@ export const revealsSchema = pgSchema('reveals');
 
 export const revealSubject = revealsSchema.enum('reveal_subject', ['listing', 'provider', 'project']);
 
+/** Where the owner says they are with a lead. Theirs alone; the buyer never sees it. */
+export const leadStatus = revealsSchema.enum('lead_status', ['new', 'called', 'visit_done', 'not_interested']);
+
 /**
  * Who has been given whose phone number.
  *
@@ -48,6 +51,8 @@ export const contactReveals = revealsSchema.table(
      * number stays with us.
      */
     sharedWithOwner: boolean('shared_with_owner').notNull().default(false),
+    /** The owner's follow-up on this lead. Only meaningful when shared with them. */
+    ownerStatus: leadStatus('owner_status').notNull().default('new'),
   },
   (table) => [
     unique('contact_reveals_once_per_subject').on(

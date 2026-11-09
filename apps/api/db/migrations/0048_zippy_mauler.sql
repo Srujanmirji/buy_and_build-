@@ -1,0 +1,2 @@
+CREATE TYPE "reveals"."lead_status" AS ENUM('new', 'called', 'visit_done', 'not_interested');--> statement-breakpoint
+ALTER TABLE "reveals"."contact_reveals" ADD COLUMN "owner_status" "reveals"."lead_status" DEFAULT 'new' NOT NULL;

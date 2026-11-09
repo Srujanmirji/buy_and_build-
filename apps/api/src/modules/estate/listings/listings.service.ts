@@ -462,6 +462,15 @@ export class EstateService {
     return (await this.repository.listForUser(userId)).map((row) => ({
       ...toListing(row),
       coverImageUrl: row.coverImageUrl,
+      completeness: {
+        photoCount: row.photoCount,
+        descriptionLength: row.descriptionLength,
+        hasArea: row.hasArea,
+        hasBedrooms: row.hasBedrooms,
+        hasDeposit: row.hasDeposit,
+        hasAvailableFrom: row.hasAvailableFrom,
+        hasPossession: row.hasPossession,
+      },
     }));
   }
 

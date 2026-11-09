@@ -85,8 +85,8 @@ describe('an owner’s listing card', () => {
 describe('leads opened from one listing', () => {
   test('show only that listing’s leads', async () => {
     vi.spyOn(revealsApi, 'fetchReceivedReveals').mockResolvedValue([
-      { id: 'a', subjectType: 'listing', subjectCode: 'PROP-1', subjectName: 'Flat one', buyerName: 'Ravi', buyerPhone: '+919845012345', revealedAt: '2026-10-31T00:00:00.000Z' },
-      { id: 'b', subjectType: 'listing', subjectCode: 'PROP-2', subjectName: 'Flat two', buyerName: 'Asha', buyerPhone: '+919900112233', revealedAt: '2026-10-30T00:00:00.000Z' },
+      { id: 'a', subjectType: 'listing', subjectCode: 'PROP-1', subjectName: 'Flat one', buyerName: 'Ravi', buyerPhone: '+919845012345', revealedAt: '2026-10-31T00:00:00.000Z', status: 'new' },
+      { id: 'b', subjectType: 'listing', subjectCode: 'PROP-2', subjectName: 'Flat two', buyerName: 'Asha', buyerPhone: '+919900112233', revealedAt: '2026-10-30T00:00:00.000Z', status: 'new' },
     ]);
     render(
       <MemoryRouter initialEntries={['/account/leads?listing=PROP-1']}>
@@ -97,5 +97,40 @@ describe('leads opened from one listing', () => {
     expect(await screen.findByText('Ravi')).toBeInTheDocument();
     expect(screen.queryByText('Asha')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Show all leads' })).toHaveAttribute('href', '/account/leads');
+  });
+});
+
+describe('the strength bar on a card', () => {
+  const THIN = { photoCount: 0, descriptionLength: 0, hasArea: true, hasBedrooms: true, hasDeposit: true, hasAvailableFrom: true, hasPossession: false };
+
+  test('shows how complete it is and the next steps, then opens the photos to fix the first', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(listingsApi, 'fetchListingPhotos').mockResolvedValue([]);
+    renderCard({ ...LIVE, furnishing: 'semi_furnished', pincode: '580031', completeness: THIN } as Listing);
+
+    expect(screen.getByRole('progressbar', { name: 'Listing strength' })).toHaveAttribute('aria-valuenow', '55');
+    expect(screen.getByText(/Add a photo/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Add photos' }));
+
+    expect(await screen.findByRole('region', { name: 'Photos of 2 BHK in Vidyanagar' })).toBeInTheDocument();
+  });
+
+  test('says it is complete, and offers only the badge, once everything is filled in', () => {
+    renderCard({
+      ...LIVE,
+      furnishing: 'semi_furnished',
+      pincode: '580031',
+      completeness: { ...THIN, photoCount: 4, descriptionLength: 90 },
+    } as Listing);
+
+    expect(screen.getByRole('progressbar', { name: 'Listing strength' })).toHaveAttribute('aria-valuenow', '100');
+    expect(screen.getByText(/upload proof for the Verified badge/)).toBeInTheDocument();
+  });
+
+  test('no bar for a rented listing', () => {
+    renderCard({ ...LIVE, status: 'unavailable', completeness: THIN } as Listing);
+
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 });

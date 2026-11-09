@@ -1884,6 +1884,35 @@ paths:
                 $ref: '#/components/schemas/ReceivedContactReveals'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+  /v1/contact-reveals/received/{revealId}:
+    patch:
+      operationId: setLeadStatus
+      summary: Mark where the owner is with one lead
+      description: >-
+        Only the owner of the listing or business the lead asked about can set
+        it, and only on a lead they can see. Anything else is a 404, so the
+        answer says nothing about leads on other people's listings.
+      tags: [reveals]
+      parameters:
+        - name: revealId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetLeadStatusRequest'
+      responses:
+        '204':
+          description: Saved.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/contact-reveals/received/counts:
     get:
       operationId: getReceivedContactRevealCounts
@@ -6061,6 +6090,19 @@ components:
           type: string
           nullable: true
           description: The cover photo, on the owner's own list only.
+        completeness:
+          type: object
+          additionalProperties: false
+          description: What the poster has filled in, so their own list can show how complete each listing is. On the owner's list only.
+          required: [photoCount, descriptionLength, hasArea, hasBedrooms, hasDeposit, hasAvailableFrom, hasPossession]
+          properties:
+            photoCount: { type: integer, minimum: 0, description: Photos only; floor plans and videos are not counted. }
+            descriptionLength: { type: integer, minimum: 0 }
+            hasArea: { type: boolean, description: A built-up or plot area was given. }
+            hasBedrooms: { type: boolean }
+            hasDeposit: { type: boolean }
+            hasAvailableFrom: { type: boolean }
+            hasPossession: { type: boolean }
         reviewerFeedback:
           type: string
           nullable: true
@@ -7442,7 +7484,7 @@ components:
             $ref: '#/components/schemas/ReceivedContactReveal'
     ReceivedContactReveal:
       type: object
-      required: [id, subjectType, subjectCode, subjectName, buyerName, buyerPhone, revealedAt]
+      required: [id, subjectType, subjectCode, subjectName, buyerName, buyerPhone, revealedAt, status]
       properties:
         id: { type: string, format: uuid }
         subjectType: { type: string, enum: [listing, provider, project] }
@@ -7451,6 +7493,21 @@ components:
         buyerName: { type: string, nullable: true, description: Null when the buyer has not given one. }
         buyerPhone: { type: string }
         revealedAt: { type: string, format: date-time }
+        status:
+          $ref: '#/components/schemas/LeadStatus'
+    LeadStatus:
+      type: string
+      enum: [new, called, visit_done, not_interested]
+      description: >-
+        Where the owner says they are with this lead. The owner's own note;
+        the buyer never sees it.
+    SetLeadStatusRequest:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          $ref: '#/components/schemas/LeadStatus'
     PremiumPriceNotice:
       type: object
       required: [previousPricePaise, pricePaise, changedAt]

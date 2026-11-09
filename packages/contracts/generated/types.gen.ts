@@ -533,6 +533,24 @@ export type Listing = {
      * The cover photo, on the owner's own list only.
      */
     coverImageUrl?: string | null;
+    /**
+     * What the poster has filled in, so their own list can show how complete each listing is. On the owner's list only.
+     */
+    completeness?: {
+        /**
+         * Photos only; floor plans and videos are not counted.
+         */
+        photoCount: number;
+        descriptionLength: number;
+        /**
+         * A built-up or plot area was given.
+         */
+        hasArea: boolean;
+        hasBedrooms: boolean;
+        hasDeposit: boolean;
+        hasAvailableFrom: boolean;
+        hasPossession: boolean;
+    };
     reviewerFeedback?: string | null;
     createdAt: string;
 };
@@ -1381,6 +1399,16 @@ export type ReceivedContactReveal = {
     buyerName: string | null;
     buyerPhone: string;
     revealedAt: string;
+    status: LeadStatus;
+};
+
+/**
+ * Where the owner says they are with this lead. The owner's own note; the buyer never sees it.
+ */
+export type LeadStatus = 'new' | 'called' | 'visit_done' | 'not_interested';
+
+export type SetLeadStatusRequest = {
+    status: LeadStatus;
 };
 
 export type PremiumPriceNotice = {
@@ -4398,6 +4426,41 @@ export type GetReceivedContactRevealsResponses = {
 };
 
 export type GetReceivedContactRevealsResponse = GetReceivedContactRevealsResponses[keyof GetReceivedContactRevealsResponses];
+
+export type SetLeadStatusData = {
+    body: SetLeadStatusRequest;
+    path: {
+        revealId: string;
+    };
+    query?: never;
+    url: '/v1/contact-reveals/received/{revealId}';
+};
+
+export type SetLeadStatusErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type SetLeadStatusError = SetLeadStatusErrors[keyof SetLeadStatusErrors];
+
+export type SetLeadStatusResponses = {
+    /**
+     * Saved.
+     */
+    204: void;
+};
+
+export type SetLeadStatusResponse = SetLeadStatusResponses[keyof SetLeadStatusResponses];
 
 export type GetReceivedContactRevealCountsData = {
     body?: never;
