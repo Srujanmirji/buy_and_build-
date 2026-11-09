@@ -79,7 +79,8 @@ import { ReferralRepository } from './modules/referral/referral.repository.js';
 import { createReferralRouter } from './modules/referral/referral.routes.js';
 import { ReferralService } from './modules/referral/referral.service.js';
 import { createApp } from './app.js';
-import { database } from './platform/database/database.js';
+import { database, databasePool } from './platform/database/database.js';
+import { startRuntimeStats } from './platform/observability/runtime-stats.js';
 import { UpstreamServiceError } from './platform/http/app-error.js';
 
 const logger = pino({ level: process.env.LOG_LEVEL ?? 'info' });
@@ -332,6 +333,8 @@ createApp(
     logger.info({ port }, 'API listening');
   },
 );
+
+startRuntimeStats(logger, databasePool);
 
 /**
  * Saved-search alerts, hourly. Production only: a local API shares the
