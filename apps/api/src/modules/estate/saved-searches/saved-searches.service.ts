@@ -16,12 +16,14 @@ const ALERT_INTERVAL_MS = 24 * 60 * 60 * 1000;
 /** Searches looked at per run; the rest wait for the next hour. */
 const RUN_BATCH = 200;
 
-/** The filters /v1/listings/search understands, and nothing else, may be saved. */
-const QUERY_KEYS = new Set([
-  'city', 'q', 'purpose', 'propertyType', 'minPricePaise', 'maxPricePaise', 'bedrooms', 'furnishing',
-  'possession', 'parking', 'listedBy', 'verified', 'postedBy', 'tenant', 'pets', 'nonVeg', 'availableBy',
-  'minAreaSqft', 'maxAreaSqft', 'hasPhotos',
-]);
+/**
+ * The filters /v1/listings/search understands, and nothing else, may be saved:
+ * read from the search's own parser, so a filter added there is saved too.
+ * Paging and order are left out; an alert counts what is new, not a page of it.
+ */
+const QUERY_KEYS = new Set(
+  Object.keys(parseSearchQuery({})).filter((key) => !['limit', 'offset', 'sort'].includes(key)),
+);
 
 /** A saved search opens on the properties pages, as a path and query: never another site. */
 const URL_PATTERN = /^\/properties\/[A-Za-z0-9/_?=&,.%+-]*$/;

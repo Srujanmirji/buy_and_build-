@@ -119,3 +119,35 @@ test('one failing search does not stop the rest', async () => {
 
   assert.deepEqual(await service.runAlerts(NOW), { checked: 2, alerted: 1 });
 });
+
+test('a saved PG search keeps who it is for, meals and sharing', async () => {
+  const { service, calls } = build();
+
+  await service.add('u1', {
+    label: 'PGs for women with meals',
+    url: '/properties/search?tab=pg&pgfor=women&food=1&sharing=2',
+    query: { city: 'Dharwad', propertyType: 'pg', pgFor: 'women', food: 'true', sharing: '2' },
+  });
+
+  assert.deepEqual((calls.add[0] as { apiQuery: unknown }).apiQuery, {
+    city: 'Dharwad',
+    propertyType: 'pg',
+    pgFor: 'women',
+    food: 'true',
+    sharing: '2',
+  });
+});
+
+test('every filter the search understands can be saved, so alerts mean what the page meant', async () => {
+  const { parseSearchQuery } = await import('../listings/search-query.js');
+  const filters = Object.keys(parseSearchQuery({})).filter((key) => !['limit', 'offset', 'sort'].includes(key));
+  const { service, calls } = build();
+
+  await service.add('u1', {
+    label: 'everything',
+    url: '/properties/search',
+    query: Object.fromEntries(filters.map((key) => [key, 'x'])),
+  });
+
+  assert.deepEqual(Object.keys((calls.add[0] as { apiQuery: object }).apiQuery).sort(), [...filters].sort());
+});
