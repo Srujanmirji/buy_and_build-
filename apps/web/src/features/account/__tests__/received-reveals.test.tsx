@@ -81,14 +81,14 @@ describe('who asked for your number', () => {
     const select = await screen.findByLabelText('Status');
     expect(select).toHaveValue('new');
 
-    fireEvent.change(select, { target: { value: 'visit_done' } });
-    expect(save).toHaveBeenCalledWith('1', { status: 'visit_done' });
-    expect(select).toHaveValue('visit_done');
+    fireEvent.change(select, { target: { value: 'visit_planned' } });
+    expect(save).toHaveBeenCalledWith('1', { status: 'visit_planned' });
+    expect(select).toHaveValue('visit_planned');
 
     save.mockRejectedValueOnce(new Error('Could not save the status.'));
-    fireEvent.change(select, { target: { value: 'not_interested' } });
+    fireEvent.change(select, { target: { value: 'closed' } });
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not save the status.');
-    await waitFor(() => expect(select).toHaveValue('visit_done'));
+    await waitFor(() => expect(select).toHaveValue('visit_planned'));
   });
 
   test('tabs show the leads in one status, and the URL can open on one', async () => {

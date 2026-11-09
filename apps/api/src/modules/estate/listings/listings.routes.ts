@@ -1,6 +1,7 @@
 import {
   zModerateListingRequest,
   zSetListingAvailabilityRequest,
+  zSetListingPausedRequest,
   zSubmitListingRequest,
   zUpdateListingRequest,
 } from '@buybuild/contracts/schemas';
@@ -21,6 +22,7 @@ type Estate = Pick<
   | 'moderationQueue'
   | 'search'
   | 'setAvailability'
+  | 'setPaused'
   | 'submit'
   | 'update'
   | 'shortlist'
@@ -149,6 +151,17 @@ export function createEstateRouter(
     response
       .status(200)
       .json(await estate.setAvailability(request.params.listingId, user.id, parsed.data));
+  });
+
+  router.patch('/:listingId/pause', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    const parsed = zSetListingPausedRequest.safeParse(request.body);
+
+    if (!parsed.success) {
+      throw new BadRequestError('INVALID_REQUEST_BODY', 'isPaused must be true or false');
+    }
+
+    response.status(200).json(await estate.setPaused(request.params.listingId, user.id, parsed.data));
   });
 
   router.get('/admin/queue', async (request, response) => {

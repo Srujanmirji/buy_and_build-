@@ -619,6 +619,49 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ListingStateConflict'
+
+  /v1/listings/{listingId}/pause:
+    patch:
+      tags:
+        - Listings
+      operationId: setListingPaused
+      summary: Pause a live listing, or resume a paused one
+      description: >-
+        The owner's own pause: the listing leaves search and its page answers
+        404 until it is resumed, with nothing else about it changed. Only a
+        live listing can be paused, and only a paused one resumed; anything
+        else is a 409, so a listing hidden by our team cannot be brought back
+        this way.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetListingPausedRequest'
+      responses:
+        '200':
+          description: The listing, as it now stands.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ListingStateConflict'
 
   /v1/listings/documents/{documentId}:
     get:
@@ -6250,6 +6293,13 @@ components:
           type: string
           enum: [ready, under_construction]
 
+    SetListingPausedRequest:
+      type: object
+      additionalProperties: false
+      required: [isPaused]
+      properties:
+        isPaused:
+          type: boolean
     SetListingAvailabilityRequest:
       type: object
       additionalProperties: false
@@ -7517,7 +7567,7 @@ components:
           description: The owner's own note on this lead. The buyer never sees it.
     LeadStatus:
       type: string
-      enum: [new, called, visit_done, not_interested]
+      enum: [new, called, visit_planned, closed]
       description: >-
         Where the owner says they are with this lead. The owner's own note;
         the buyer never sees it.
@@ -9876,6 +9926,16 @@ components:
 
     EmailTaken:
       description: That email address already belongs to another account.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    ListingStateConflict:
+      description: >-
+        The listing is not in a state this change applies to: only a live
+        listing can be paused or marked sold or rented, and only a paused or
+        sold one brought back.
       content:
         application/problem+json:
           schema:

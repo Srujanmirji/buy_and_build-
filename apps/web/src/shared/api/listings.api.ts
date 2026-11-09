@@ -18,6 +18,7 @@ import type {
   ListingPhoto,
   ListingVerificationResult,
   SetListingAvailabilityRequest,
+  SetListingPausedRequest,
   UpdateListingRequest,
   ListingReportReceipt,
   ModerateListingRequest,
@@ -151,6 +152,20 @@ export function setListingAvailability(
 ): Promise<Listing> {
   return request(
     `/v1/listings/${encodeURIComponent(listingId)}/availability`,
+    {
+      body: JSON.stringify(body),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'PATCH',
+    },
+    zListing,
+    'Could not change this listing.',
+  );
+}
+
+/** The owner pauses a live listing (out of search, page answers 404) or resumes it. */
+export function setListingPaused(listingId: string, body: SetListingPausedRequest): Promise<Listing> {
+  return request(
+    `/v1/listings/${encodeURIComponent(listingId)}/pause`,
     {
       body: JSON.stringify(body),
       headers: { 'Content-Type': 'application/json' },

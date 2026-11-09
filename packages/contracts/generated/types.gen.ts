@@ -661,6 +661,10 @@ export type UpdateListingRequest = {
     possessionStatus?: 'ready' | 'under_construction';
 };
 
+export type SetListingPausedRequest = {
+    isPaused: boolean;
+};
+
 export type SetListingAvailabilityRequest = {
     /**
      * False once the property is sold or rented. True puts it back in search, for the sale that fell through.
@@ -1409,7 +1413,7 @@ export type ReceivedContactReveal = {
 /**
  * Where the owner says they are with this lead. The owner's own note; the buyer never sees it.
  */
-export type LeadStatus = 'new' | 'called' | 'visit_done' | 'not_interested';
+export type LeadStatus = 'new' | 'called' | 'visit_planned' | 'closed';
 
 /**
  * The status, the note, or both. An empty note clears it.
@@ -3065,6 +3069,10 @@ export type SetListingAvailabilityErrors = {
      * The requested resource does not exist for this user.
      */
     404: Problem;
+    /**
+     * The listing is not in a state this change applies to: only a live listing can be paused or marked sold or rented, and only a paused or sold one brought back.
+     */
+    409: Problem;
 };
 
 export type SetListingAvailabilityError = SetListingAvailabilityErrors[keyof SetListingAvailabilityErrors];
@@ -3077,6 +3085,45 @@ export type SetListingAvailabilityResponses = {
 };
 
 export type SetListingAvailabilityResponse = SetListingAvailabilityResponses[keyof SetListingAvailabilityResponses];
+
+export type SetListingPausedData = {
+    body: SetListingPausedRequest;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/pause';
+};
+
+export type SetListingPausedErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The listing is not in a state this change applies to: only a live listing can be paused or marked sold or rented, and only a paused or sold one brought back.
+     */
+    409: Problem;
+};
+
+export type SetListingPausedError = SetListingPausedErrors[keyof SetListingPausedErrors];
+
+export type SetListingPausedResponses = {
+    /**
+     * The listing, as it now stands.
+     */
+    200: Listing;
+};
+
+export type SetListingPausedResponse = SetListingPausedResponses[keyof SetListingPausedResponses];
 
 export type GetListingDocumentData = {
     body?: never;

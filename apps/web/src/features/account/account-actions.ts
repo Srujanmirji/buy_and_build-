@@ -13,7 +13,7 @@ const MAX_ACTIONS = 4;
 
 /**
  * What needs the owner's attention, most pressing first: a listing taken down
- * or paused before an unfinished profile, before a badge they could earn.
+ * or hidden for a check, then one they paused, before an unfinished profile, before a badge they could earn.
  * Only what they can act on — nothing is listed that needs our team instead.
  */
 export function accountActions(listings: readonly Listing[], isOnboarded: boolean): AccountAction[] {
@@ -28,13 +28,23 @@ export function accountActions(listings: readonly Listing[], isOnboarded: boolea
       isUrgent: true,
     }));
 
+  const hidden = listings
+    .filter((listing) => listing.status === 'under_review')
+    .map((listing) => ({
+      key: `hidden-${listing.id}`,
+      text: `“${listing.title}” is hidden while our team checks a report about it.`,
+      to: '/account/listings',
+      isUrgent: true,
+    }));
+
+  // Paused by the owner: theirs to resume, so a reminder rather than an alarm.
   const paused = listings
     .filter((listing) => listing.status === 'paused')
     .map((listing) => ({
       key: `paused-${listing.id}`,
-      text: `“${listing.title}” is paused while our team checks it.`,
-      to: '/account/listings',
-      isUrgent: true,
+      text: `“${listing.title}” is paused. Buyers cannot find it until you resume it.`,
+      to: '/account/listings?status=paused',
+      isUrgent: false,
     }));
 
   const profile = isOnboarded
@@ -57,5 +67,5 @@ export function accountActions(listings: readonly Listing[], isOnboarded: boolea
       isUrgent: false,
     }));
 
-  return [...takenDown, ...paused, ...profile, ...unverified].slice(0, MAX_ACTIONS);
+  return [...takenDown, ...hidden, ...paused, ...profile, ...unverified].slice(0, MAX_ACTIONS);
 }
