@@ -234,9 +234,9 @@ test('a lead starts as new, and its owner can mark where they are with it', asyn
   const [lead] = await reveals.received(owner);
   assert.equal(lead?.status, 'new');
 
-  await reveals.setLeadStatus(owner, lead!.id, { status: 'visit_done' });
+  await reveals.setLeadStatus(owner, lead!.id, { status: 'visit_planned' });
 
-  assert.equal((await reveals.received(owner))[0]?.status, 'visit_done');
+  assert.equal((await reveals.received(owner))[0]?.status, 'visit_planned');
 });
 
 test('nobody else can set the status of a lead, and the answer gives nothing away', async () => {

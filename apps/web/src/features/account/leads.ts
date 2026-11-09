@@ -3,8 +3,8 @@ import type { LeadStatus, ReceivedContactReveal } from '@buybuild/contracts/type
 export const LEAD_STATUS_LABELS: Record<LeadStatus, string> = {
   new: 'New',
   called: 'Called',
-  visit_done: 'Visit done',
-  not_interested: 'Not interested',
+  visit_planned: 'Visit planned',
+  closed: 'Closed',
 };
 
 /**

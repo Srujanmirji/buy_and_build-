@@ -53,4 +53,23 @@ describe('what needs the owner’s attention', () => {
     const many = Array.from({ length: 6 }, (_, n) => ({ ...LISTING, id: `l${n}`, isVerified: false }));
     expect(accountActions(many, true)).toHaveLength(4);
   });
+
+  it('says a listing hidden for a check is our team’s, and one the owner paused is theirs to resume', () => {
+    const actions = accountActions(
+      [
+        { ...LISTING, id: 'p', title: 'Shop', status: 'paused' },
+        { ...LISTING, id: 'h', title: 'Flat', status: 'under_review' },
+      ],
+      true,
+    );
+
+    expect(actions).toEqual([
+      expect.objectContaining({ text: '“Flat” is hidden while our team checks a report about it.', isUrgent: true }),
+      expect.objectContaining({
+        text: '“Shop” is paused. Buyers cannot find it until you resume it.',
+        to: '/account/listings?status=paused',
+        isUrgent: false,
+      }),
+    ]);
+  });
 });

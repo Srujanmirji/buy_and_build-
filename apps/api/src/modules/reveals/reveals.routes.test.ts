@@ -43,7 +43,7 @@ test('a status, a note, or both are passed on', async () => {
 });
 
 test('an empty body, an unknown status or a note over 500 characters is refused', async () => {
-  for (const body of [{}, { status: 'closed' }, { note: 'x'.repeat(501) }]) {
+  for (const body of [{}, { status: 'visit_done' }, { note: 'x'.repeat(501) }]) {
     const { status, calls } = await patchLead(body);
     assert.equal(status, 400, JSON.stringify(body));
     assert.deepEqual(calls, []);

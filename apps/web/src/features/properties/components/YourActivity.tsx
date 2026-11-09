@@ -1,13 +1,6 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import type { PublicListing } from '@buybuild/contracts/types';
-import { fetchPublicListing } from '../../../shared/api/listings-search.api';
-import {
-  RECENTLY_VIEWED,
-  SAVED_SEARCHES,
-  type SavedSearch,
-  useBrowserList,
-} from '../browser-lists';
+import { SAVED_SEARCHES, type SavedSearch, useBrowserList } from '../../../shared/lib/browser-lists';
+import { useRecentListings } from '../../../shared/hooks/use-recent-listings';
 import { PropertyCard } from './PropertyCard';
 import { PropertyIcon } from './PropertyIcon';
 
@@ -20,26 +13,7 @@ const SHOWN = 4;
  */
 export function YourActivity() {
   const saved = useBrowserList<SavedSearch>(SAVED_SEARCHES.key);
-  const recentCodes = useBrowserList<string>(RECENTLY_VIEWED.key);
-  const [recent, setRecent] = useState<PublicListing[]>([]);
-  const codesKey = recentCodes.slice(0, SHOWN).join(',');
-
-  useEffect(() => {
-    if (!codesKey) return;
-    let isCurrent = true;
-    Promise.all(codesKey.split(',').map((code) => fetchPublicListing(code).catch(() => null)))
-      .then((found) => {
-        // A listing that failed to load or was taken down simply drops out.
-        if (isCurrent)
-          setRecent(found.filter((l): l is PublicListing => l !== null && l.isAvailable));
-      })
-      .catch(() => undefined);
-    return () => {
-      isCurrent = false;
-    };
-  }, [codesKey]);
-
-  const visibleRecent = codesKey ? recent : [];
+  const { listings: visibleRecent } = useRecentListings(SHOWN);
   if (saved.length === 0 && visibleRecent.length === 0) return null;
 
   return (

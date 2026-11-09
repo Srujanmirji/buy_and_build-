@@ -351,6 +351,13 @@
       "when": 1794242103353,
       "tag": "0049_solid_nightcrawler",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1794244510045,
+      "tag": "0050_known_stepford_cuckoos",
+      "breakpoints": true
     }
   ]
 }

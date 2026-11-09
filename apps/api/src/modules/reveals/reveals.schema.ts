@@ -8,7 +8,7 @@ export const revealsSchema = pgSchema('reveals');
 export const revealSubject = revealsSchema.enum('reveal_subject', ['listing', 'provider', 'project']);
 
 /** Where the owner says they are with a lead. Theirs alone; the buyer never sees it. */
-export const leadStatus = revealsSchema.enum('lead_status', ['new', 'called', 'visit_done', 'not_interested']);
+export const leadStatus = revealsSchema.enum('lead_status', ['new', 'called', 'visit_planned', 'closed']);
 
 /**
  * Who has been given whose phone number.

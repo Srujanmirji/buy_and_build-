@@ -10,7 +10,7 @@ const LEAD: ReceivedContactReveal = {
   buyerName: 'Ravi',
   buyerPhone: '+919845012345',
   revealedAt: '2026-11-08T10:00:00.000Z',
-  status: 'visit_done',
+  status: 'visit_planned',
   note: 'Call after 6pm,\nnot before',
 };
 
@@ -18,7 +18,7 @@ describe('leads as CSV', () => {
   test('one header and one row per lead, quoted where needed', () => {
     expect(leadsCsv([LEAD])).toBe(
       'Asked on,Name,Phone,Asked about,Code,Status,Note\r\n' +
-        '2026-11-08,Ravi,9845012345,"2 BHK, ""corner"" flat",PROP-1,Visit done,"Call after 6pm,\nnot before"\r\n',
+        '2026-11-08,Ravi,9845012345,"2 BHK, ""corner"" flat",PROP-1,Visit planned,"Call after 6pm,\nnot before"\r\n',
     );
   });
 

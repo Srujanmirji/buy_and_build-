@@ -10,16 +10,17 @@ import type {
   ModerateListingRequest,
   ModerationResult,
   SetListingAvailabilityRequest,
+  SetListingPausedRequest,
   SubmitListingRequest,
   UpdateListingRequest,
 } from '@buybuild/contracts/types';
 
 import type { AuditRepository } from '../../admin/audit.repository.js';
 import type { ReferralService } from '../../referral/referral.service.js';
-import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
+import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
 import { AUDIO_EXTENSION_FOR as VOICE_OVER_TYPES, type StorageService } from '../../../platform/storage/storage.service.js';
 import type { PgRoomOption } from '../estate.schema.js';
-import type { EstateRepository, TenantKind } from './listings.repository.js';
+import type { EstateRepository, ListingStatus, TenantKind } from './listings.repository.js';
 
 type Repository = Pick<
   EstateRepository,
@@ -32,7 +33,7 @@ type Repository = Pick<
   | 'findAwaitingReview'
   | 'findOwned'
   | 'listForUser'
-  | 'setAvailability'
+  | 'moveStatus'
   | 'updateOwned'
   | 'listAwaitingReview'
   | 'listPhotos'
@@ -432,10 +433,30 @@ export class EstateService {
     userId: string,
     body: SetListingAvailabilityRequest,
   ): Promise<Listing> {
-    await this.mine(listingId, userId);
+    return body.isAvailable
+      ? this.move(listingId, userId, 'unavailable', 'published', 'Only a sold or rented listing can be put back.')
+      : this.move(listingId, userId, 'published', 'unavailable', 'Only a live listing can be marked sold or rented.');
+  }
 
-    const updated = await this.repository.setAvailability(listingId, userId, body.isAvailable);
-    if (!updated) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
+  /** The owner's own pause: out of search until resumed, nothing else changed. */
+  async setPaused(listingId: string, userId: string, body: SetListingPausedRequest): Promise<Listing> {
+    return body.isPaused
+      ? this.move(listingId, userId, 'published', 'paused', 'Only a live listing can be paused.')
+      : this.move(listingId, userId, 'paused', 'published', 'Only a paused listing can be resumed.');
+  }
+
+  /**
+   * The only status changes an owner makes themselves. A listing in any other
+   * state, such as one hidden while our team checks reports about it, is
+   * refused rather than quietly published.
+   */
+  private async move(listingId: string, userId: string, from: ListingStatus, to: ListingStatus, refusal: string) {
+    const listing = await this.mine(listingId, userId);
+    if (listing.status !== from) throw new ConflictError('LISTING_STATE', refusal);
+
+    const updated = await this.repository.moveStatus(listingId, userId, from, to);
+    // Changed between the read and the write: the same answer, as the state no longer fits.
+    if (!updated) throw new ConflictError('LISTING_STATE', refusal);
 
     return toListing(updated);
   }

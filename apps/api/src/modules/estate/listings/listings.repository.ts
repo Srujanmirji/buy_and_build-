@@ -20,6 +20,7 @@ const SHORTLIST_VISIBLE_STATUSES = ['published', 'unavailable'] as const;
 export type TenantKind = 'family' | 'bachelor_men' | 'bachelor_women' | 'company';
 
 type Furnishing = NonNullable<(typeof listings.furnishing.enumValues)[number]>;
+export type ListingStatus = (typeof listings.status.enumValues)[number];
 export type PossessionStatus = 'ready' | 'under_construction';
 
 /** Places one search may name. More turns a search into a whole city. */
@@ -1053,11 +1054,23 @@ export class EstateRepository {
    * purpose. `publishedAt` is left as it was — the listing was published then,
    * and a relist is not a new publication.
    */
-  async setAvailability(listingId: string, userId: string, isAvailable: boolean) {
+  /**
+   * Moves the poster's own listing from one status to another, only if it is
+   * still in `from`: a listing our team hid meanwhile is not brought back by a
+   * click made on a page loaded before. Null when it was not in `from`.
+   */
+  async moveStatus(
+    listingId: string,
+    userId: string,
+    from: ListingStatus,
+    to: ListingStatus,
+  ) {
     const [row] = await this.database
       .update(listings)
-      .set({ status: isAvailable ? 'published' : 'unavailable', updatedAt: new Date() })
-      .where(and(eq(listings.id, listingId), eq(listings.postedByUserId, userId)))
+      .set({ status: to, updatedAt: new Date() })
+      .where(
+        and(eq(listings.id, listingId), eq(listings.postedByUserId, userId), eq(listings.status, from)),
+      )
       .returning(SELECT_LISTING);
 
     return row ?? null;

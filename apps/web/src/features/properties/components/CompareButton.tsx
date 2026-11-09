@@ -1,5 +1,5 @@
 import { useIsHydrated } from '../../../shared/hooks/use-is-hydrated';
-import { COMPARE, readList, useBrowserList, writeList } from '../browser-lists';
+import { COMPARE, readList, useBrowserList, writeList } from '../../../shared/lib/browser-lists';
 
 interface CompareButtonProps {
   listingCode: string;

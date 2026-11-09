@@ -175,12 +175,26 @@ export function MyListingCard({
                 label="More"
                 items={
                   [
-                    {
-                      key: 'availability',
-                      label: controls.availabilityLabel,
-                      onSelect: controls.changeAvailability,
-                      isDisabled: controls.isBusy,
-                    },
+                    ...(controls.availability
+                      ? [
+                          {
+                            key: 'availability',
+                            label: controls.availability.label,
+                            onSelect: controls.availability.change,
+                            isDisabled: controls.isBusy,
+                          },
+                        ]
+                      : []),
+                    ...(controls.pause
+                      ? [
+                          {
+                            key: 'pause',
+                            label: controls.pause.label,
+                            onSelect: controls.pause.change,
+                            isDisabled: controls.isBusy,
+                          },
+                        ]
+                      : []),
                     ...(listing.isVerified
                       ? []
                       : [

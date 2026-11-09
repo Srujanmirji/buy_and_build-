@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
@@ -69,6 +69,36 @@ describe('an owner’s listing card', () => {
     await user.keyboard('{Escape}');
     expect(more).toHaveAttribute('aria-expanded', 'false');
     expect(more).toHaveFocus();
+  });
+
+  test('Pause in the menu pauses the listing; a paused one offers Resume and no Mark as rented', async () => {
+    const user = userEvent.setup();
+    const pause = vi
+      .spyOn(listingsApi, 'setListingPaused')
+      .mockResolvedValue({ ...LIVE, status: 'paused' } as Listing);
+    renderCard();
+
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    await user.click(screen.getByRole('button', { name: 'Pause' }));
+    expect(pause).toHaveBeenCalledWith(LIVE.id, { isPaused: true });
+    expect(await screen.findByText(/Paused\. It is out of search/)).toBeInTheDocument();
+
+    cleanup();
+    renderCard({ ...LIVE, status: 'paused' } as Listing);
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    expect(screen.getByRole('button', { name: 'Resume' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mark as rented' })).not.toBeInTheDocument();
+  });
+
+  test('a listing our team hid offers no status change at all', async () => {
+    const user = userEvent.setup();
+    renderCard({ ...LIVE, status: 'under_review' } as Listing);
+
+    expect(screen.getByText('Hidden for a check')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    for (const name of ['Pause', 'Resume', 'Mark as rented', 'Put back on the market']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
   });
 
   test('Delete in the menu still asks before deleting', async () => {

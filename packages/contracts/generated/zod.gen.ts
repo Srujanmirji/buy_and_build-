@@ -450,6 +450,10 @@ export const zReferralAdminOverview = z.object({
     pendingWithdrawals: z.array(zAdminWithdrawalRequest)
 });
 
+export const zSetListingPausedRequest = z.object({
+    isPaused: z.boolean()
+});
+
 export const zSetListingAvailabilityRequest = z.object({
     isAvailable: z.boolean().register(z.globalRegistry, {
         description: 'False once the property is sold or rented. True puts it back in search, for the sale that fell through.'
@@ -1552,8 +1556,8 @@ export const zReceivedRevealCounts = z.object({
 export const zLeadStatus = z.enum([
     'new',
     'called',
-    'visit_done',
-    'not_interested'
+    'visit_planned',
+    'closed'
 ]).register(z.globalRegistry, {
     description: 'Where the owner says they are with this lead. The owner\'s own note; the buyer never sees it.'
 });
@@ -2790,6 +2794,17 @@ export const zSetListingAvailabilityPath = z.object({
  * The listing, as it now stands.
  */
 export const zSetListingAvailabilityResponse = zListing;
+
+export const zSetListingPausedBody = zSetListingPausedRequest;
+
+export const zSetListingPausedPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The listing, as it now stands.
+ */
+export const zSetListingPausedResponse = zListing;
 
 export const zGetListingDocumentPath = z.object({
     documentId: z.uuid()

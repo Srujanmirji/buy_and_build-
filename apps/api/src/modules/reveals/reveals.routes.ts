@@ -42,7 +42,7 @@ export function createRevealsRouter(service: RevealsService, identity: Identity)
     if (!parsed.success || (parsed.data.status === undefined && parsed.data.note === undefined)) {
       throw new BadRequestError(
         'INVALID_REQUEST_BODY',
-        'Send a status (new, called, visit_done or not_interested), a note of up to 500 characters, or both',
+        'Send a status (new, called, visit_planned or closed), a note of up to 500 characters, or both',
       );
     }
 
