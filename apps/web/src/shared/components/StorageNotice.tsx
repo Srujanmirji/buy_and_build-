@@ -46,6 +46,33 @@ export function openCookieSettings(): void {
   window.dispatchEvent(new Event(OPEN_COOKIE_SETTINGS_EVENT));
 }
 
+const CONSENT_CHANGED_EVENT = 'buybuild:cookie-consent-changed';
+
+/**
+ * Whether this visitor allowed optional analytics. False on the server, on
+ * first paint and until they say yes; follows the choice when it changes,
+ * here or in another tab.
+ */
+export function useAnalyticsConsent(): boolean {
+  const [isAllowed, setIsAllowed] = useState(false);
+
+  useEffect(() => {
+    const read = () => setIsAllowed(getCookieConsent()?.analytics === true);
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === COOKIE_CONSENT_KEY) read();
+    };
+    read();
+    window.addEventListener(CONSENT_CHANGED_EVENT, read);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(CONSENT_CHANGED_EVENT, read);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
+
+  return isAllowed;
+}
+
 export function StorageNotice() {
   /**
    * Hidden until the browser says otherwise.
@@ -88,6 +115,7 @@ export function StorageNotice() {
     } catch {
       // The choice still applies for this visit when browser storage is unavailable.
     }
+    window.dispatchEvent(new Event(CONSENT_CHANGED_EVENT));
     setAnalytics(nextAnalytics);
     setMarketing(nextMarketing);
     setIsBannerVisible(false);
