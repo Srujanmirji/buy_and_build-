@@ -218,6 +218,38 @@ test('"available by" keeps earlier dates and listings that gave none', async () 
   ]);
 });
 
+test('area: land by its plot, anything else by its built-up area', async () => {
+  const { post, titles } = await setup();
+  await post({ title: 'small flat', builtUpAreaSqft: 650 });
+  await post({ title: 'big flat', builtUpAreaSqft: 1800 });
+  // A villa on a large plot is still the size of the house.
+  await post({ title: 'villa', propertyType: 'villa', builtUpAreaSqft: 1200, plotAreaSqft: 3000 });
+  await post({ title: 'plot', propertyType: 'plot', plotAreaSqft: 2400 });
+  await post({ title: 'no area' });
+
+  assert.deepEqual(await titles({ minAreaSqft: 1000, maxAreaSqft: 2000 }), ['big flat', 'villa']);
+  assert.deepEqual(await titles({ minAreaSqft: 2000 }), ['plot']);
+  assert.deepEqual(await titles({ maxAreaSqft: 700 }), ['small flat']);
+  // No bound set: a listing without an area is not hidden.
+  assert.ok((await titles({})).includes('no area'));
+});
+
+test('"with photos" keeps listings with a photo; a floor plan alone is not one', async () => {
+  const { pg, post, titles } = await setup();
+  const withPhoto = await post({ title: 'photo' });
+  const planOnly = await post({ title: 'floor plan only' });
+  await post({ title: 'nothing' });
+  await pg.query(
+    `insert into estate.listing_media (listing_id, kind, url)
+     select id, case when listing_code = $1 then 'photo' else 'floor_plan' end, '/x'
+       from estate.listings where listing_code in ($1, $2)`,
+    [withPhoto.listingCode, planOnly.listingCode],
+  );
+
+  assert.deepEqual(await titles({ hasPhotos: true }), ['photo']);
+  assert.equal((await titles({})).length, 3);
+});
+
 test('impossible details are refused before anything is saved', async () => {
   const { post, titles } = await setup();
 

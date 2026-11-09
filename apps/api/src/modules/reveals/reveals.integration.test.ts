@@ -234,7 +234,7 @@ test('a lead starts as new, and its owner can mark where they are with it', asyn
   const [lead] = await reveals.received(owner);
   assert.equal(lead?.status, 'new');
 
-  await reveals.setLeadStatus(owner, lead!.id, 'visit_done');
+  await reveals.setLeadStatus(owner, lead!.id, { status: 'visit_done' });
 
   assert.equal((await reveals.received(owner))[0]?.status, 'visit_done');
 });
@@ -253,13 +253,34 @@ test('nobody else can set the status of a lead, and the answer gives nothing awa
     [owner, 'not-a-uuid'],
     [owner, '00000000-0000-4000-8000-000000000000'],
   ] as const) {
-    await assert.rejects(reveals.setLeadStatus(who, id, 'called'), /not on your listings/);
+    await assert.rejects(reveals.setLeadStatus(who, id, { status: 'called' }), /not on your listings/);
   }
 
   // A lead the buyer never agreed to share is not the owner's to mark either.
   await pg.query('update reveals.contact_reveals set shared_with_owner = false');
-  await assert.rejects(reveals.setLeadStatus(owner, lead!.id, 'called'), /not on your listings/);
+  await assert.rejects(reveals.setLeadStatus(owner, lead!.id, { status: 'called' }), /not on your listings/);
 
   const { rows } = await pg.query<{ owner_status: string }>('select owner_status from reveals.contact_reveals');
   assert.deepEqual(rows, [{ owner_status: 'new' }]);
+});
+
+test('the owner can note something on a lead, change it, and clear it', async () => {
+  const { user, owner, post, reveals } = await setup();
+  const listing = await post('Flat');
+  await reveals.reveal({ userId: await user('Asha'), subjectType: 'listing', subjectCode: listing.listingCode });
+  const [lead] = await reveals.received(owner);
+  assert.equal(lead?.note, null);
+
+  await reveals.setLeadStatus(owner, lead!.id, { note: '  Call after 6pm  ' });
+  assert.deepEqual(
+    (await reveals.received(owner)).map(({ note, status }) => ({ note, status })),
+    [{ note: 'Call after 6pm', status: 'new' }],
+    'a note alone leaves the status as it was',
+  );
+
+  await reveals.setLeadStatus(owner, lead!.id, { status: 'called', note: '   ' });
+  assert.deepEqual(
+    (await reveals.received(owner)).map(({ note, status }) => ({ note, status })),
+    [{ note: null, status: 'called' }],
+  );
 });

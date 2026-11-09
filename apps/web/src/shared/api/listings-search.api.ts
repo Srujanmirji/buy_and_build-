@@ -22,6 +22,11 @@ export interface ListingFilters {
   pgFor?: string;
   food?: string;
   sharing?: string;
+  /** Area bounds in whole sq ft. */
+  minAreaSqft?: number;
+  maxAreaSqft?: number;
+  /** 'true' keeps only listings with a photo. */
+  hasPhotos?: string;
   limit?: number;
   /** Rows to skip: page 2 of 24 is offset 24. */
   offset?: number;

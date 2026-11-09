@@ -20,6 +20,7 @@ const RUN_BATCH = 200;
 const QUERY_KEYS = new Set([
   'city', 'q', 'purpose', 'propertyType', 'minPricePaise', 'maxPricePaise', 'bedrooms', 'furnishing',
   'possession', 'parking', 'listedBy', 'verified', 'postedBy', 'tenant', 'pets', 'nonVeg', 'availableBy',
+  'minAreaSqft', 'maxAreaSqft', 'hasPhotos',
 ]);
 
 /** A saved search opens on the properties pages, as a path and query: never another site. */

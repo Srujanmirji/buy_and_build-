@@ -38,11 +38,15 @@ export function createRevealsRouter(service: RevealsService, identity: Identity)
   router.patch('/received/:revealId', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
     const parsed = zSetLeadStatusRequest.safeParse(request.body);
-    if (!parsed.success) {
-      throw new BadRequestError('INVALID_REQUEST_BODY', 'status must be new, called, visit_done or not_interested');
+    // The generated schema cannot say "at least one of", so an empty body is caught here.
+    if (!parsed.success || (parsed.data.status === undefined && parsed.data.note === undefined)) {
+      throw new BadRequestError(
+        'INVALID_REQUEST_BODY',
+        'Send a status (new, called, visit_done or not_interested), a note of up to 500 characters, or both',
+      );
     }
 
-    await service.setLeadStatus(user.id, request.params.revealId, parsed.data.status);
+    await service.setLeadStatus(user.id, request.params.revealId, parsed.data);
     response.status(204).end();
   });
 

@@ -344,6 +344,13 @@
       "when": 1794238199758,
       "tag": "0048_zippy_mauler",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1794242103353,
+      "tag": "0049_solid_nightcrawler",
+      "breakpoints": true
     }
   ]
 }

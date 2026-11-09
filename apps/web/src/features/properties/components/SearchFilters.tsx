@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { budgetsFor } from '../budget-bands';
 import {
+  AREA_STOPS,
   AVAILABILITY_OPTIONS,
   BHK_OPTIONS,
   FILTER_KEYS,
@@ -16,6 +17,7 @@ import {
   PG_FOR_FILTERS,
   SHARING_FILTERS,
 } from '../property-filters';
+import { formatArea } from '@buybuild/utils/formatters';
 import { HOME_TYPES } from '../property-search';
 
 interface Option {
@@ -94,6 +96,27 @@ export function SearchFilters() {
       <label className="property-filter-option">
         <input type="checkbox" checked={isOn} onChange={() => set({ [name]: isOn ? '' : '1' })} />
         {label}
+      </label>
+    );
+  }
+
+  /** One end of the area range. A choice that would cross the other end is not offered. */
+  function areaSelect(name: 'minarea' | 'maxarea', label: string, anyLabel: string, value: string) {
+    const other = Number(name === 'minarea' ? state.maxArea : state.minArea) || null;
+    const stops = AREA_STOPS.filter((stop) =>
+      other === null ? true : name === 'minarea' ? Number(stop) <= other : Number(stop) >= other,
+    );
+    return (
+      <label className="property-filter-select">
+        <span>{label}</span>
+        <select value={value} onChange={(event) => set({ [name]: event.target.value })}>
+          <option value="">{anyLabel}</option>
+          {stops.map((stop) => (
+            <option key={stop} value={stop}>
+              {formatArea(Number(stop))}
+            </option>
+          ))}
+        </select>
       </label>
     );
   }
@@ -213,6 +236,18 @@ export function SearchFilters() {
           [{ value: '', label: 'Any' }, ...PARKING_OPTIONS],
           state.parking,
         )}
+
+      {!isPg &&
+        group(
+          'Area',
+          state.minArea !== '' || state.maxArea !== '',
+          <div className="property-filter-area">
+            {areaSelect('minarea', 'Min', 'No min', state.minArea)}
+            {areaSelect('maxarea', 'Max', 'No max', state.maxArea)}
+          </div>,
+        )}
+
+      {group('Photos', state.photosOnly, check('photos', 'With photos only', state.photosOnly))}
 
       {group(
         'Posted by and checks',

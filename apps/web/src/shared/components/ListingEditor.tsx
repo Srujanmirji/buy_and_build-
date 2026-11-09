@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Listing, UpdateListingRequest } from '@buybuild/contracts/types';
 
 type PropertyType = NonNullable<UpdateListingRequest['propertyType']>;
@@ -26,6 +26,21 @@ interface ListingEditorProps {
   onChanged: (listing: Listing) => void;
   /** Called once the listing is deleted for good; offers Delete when given. */
   onDeleted?: () => void;
+  /**
+   * Lays out the actions beside "Edit details" in place of the default
+   * buttons. The editor still owns what they do: saving, the delete
+   * confirmation and the messages after.
+   */
+  actions?: (controls: EditorControls) => ReactNode;
+}
+
+export interface EditorControls {
+  /** "Mark as rented", "Mark as sold" or "Put back on the market". */
+  availabilityLabel: string;
+  changeAvailability: () => void;
+  /** Asks for confirmation first; absent when the page offers no delete. */
+  startDelete?: () => void;
+  isBusy: boolean;
 }
 
 const PROPERTY_TYPES: readonly PropertyType[] = [
@@ -56,7 +71,7 @@ function toRupees(paise: number | null | undefined): string {
   return paise === null || paise === undefined ? '' : String(paise / 100);
 }
 
-export function ListingEditor({ listing, onChanged, onDeleted }: ListingEditorProps) {
+export function ListingEditor({ listing, onChanged, onDeleted, actions }: ListingEditorProps) {
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -178,7 +193,29 @@ export function ListingEditor({ listing, onChanged, onDeleted }: ListingEditorPr
 
   return (
     <div className="pt-3 mt-1 border-t border-slate-100 space-y-3">
-      {!isEditing && (
+      {!isEditing && actions && (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-xs"
+            onClick={() => {
+              setIsEditing(true);
+              setNotice('');
+            }}
+          >
+            Edit details
+          </Button>
+          {actions({
+            availabilityLabel: isAvailable ? `Mark as ${closedWord}` : 'Put back on the market',
+            changeAvailability: () => void changeAvailability(!isAvailable),
+            startDelete: onDeleted ? () => setIsConfirmingDelete(true) : undefined,
+            isBusy: isSaving || isConfirmingDelete,
+          })}
+        </div>
+      )}
+
+      {!isEditing && !actions && (
         <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"

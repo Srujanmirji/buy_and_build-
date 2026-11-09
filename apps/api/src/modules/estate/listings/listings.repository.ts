@@ -30,6 +30,11 @@ export interface ListingSearch {
   bedrooms?: number[];
   /** YYYY-MM-DD. Listings with no date count as available. */
   availableBy?: string;
+  /** Area bounds in sq ft: land by its plot area, anything else by its built-up area. */
+  minAreaSqft?: number;
+  maxAreaSqft?: number;
+  /** At least one photo; floor plans and videos do not count. */
+  hasPhotos?: boolean;
   city?: string;
   furnishing?: Furnishing[];
   listedBy?: 'owner';
@@ -432,6 +437,13 @@ export class EstateRepository {
     // and the ordering have to coalesce them — otherwise every rental looks
     // free and falls into every budget band.
     const price = sql`coalesce(${listings.salePricePaise}, ${listings.monthlyRentPaise})`;
+    /**
+     * The area a buyer means: land by its plot, a home or shop by its built-up
+     * area. A villa gives both, and its plot is not its size.
+     */
+    const area = sql`case when ${listings.propertyType} in ('plot', 'agricultural')
+      then ${listings.plotAreaSqft}
+      else coalesce(${listings.builtUpAreaSqft}, ${listings.plotAreaSqft}) end`;
 
     const where = and(
       eq(listings.status, 'published'),
@@ -481,6 +493,12 @@ export class EstateRepository {
       // available rather than hidden from every "available now" search.
       filters.availableBy
         ? or(isNull(listings.availableFrom), lte(listings.availableFrom, filters.availableBy))
+        : undefined,
+      filters.minAreaSqft === undefined ? undefined : sql`${area} >= ${filters.minAreaSqft}`,
+      filters.maxAreaSqft === undefined ? undefined : sql`${area} <= ${filters.maxAreaSqft}`,
+      // listing_media_listing_idx makes this one index probe per listing.
+      filters.hasPhotos
+        ? sql`exists (select 1 from ${listingMedia} where ${listingMedia.listingId} = ${listings.id} and ${listingMedia.kind} = 'photo')`
         : undefined,
     );
 

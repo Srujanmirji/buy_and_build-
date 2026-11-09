@@ -3,14 +3,15 @@ import { Link, useSearchParams } from 'react-router';
 import type { LeadStatus, ReceivedContactReveal } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
 import { formatPhone } from '@buybuild/utils/formatters';
-import { fetchReceivedReveals, setLeadStatus } from '../../../shared/api/reveals.api';
-
-const STATUS_LABELS: Record<LeadStatus, string> = {
-  new: 'New',
-  called: 'Called',
-  visit_done: 'Visit done',
-  not_interested: 'Not interested',
-};
+import { fetchReceivedReveals, updateLead } from '../../../shared/api/reveals.api';
+import {
+  LEAD_SINCE_OPTIONS,
+  LEAD_STATUS_LABELS as STATUS_LABELS,
+  leadsCsv,
+  leadsSince,
+} from '../leads';
+import { LeadNote } from './LeadNote';
+import { StatusFilter, countByStatus } from './StatusFilter';
 
 /**
  * Who asked for your number — the owner's half of a reveal.
@@ -25,24 +26,42 @@ export function ReceivedReveals() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   // Opened from one listing's card: show that listing's leads only.
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const only = params.get('listing');
-  const shown = only ? leads.filter((lead) => lead.subjectCode === only) : leads;
+  const since = params.get('since');
+  // Listing, then date: the status tabs count what is left.
+  const forListing = leadsSince(
+    only ? leads.filter((lead) => lead.subjectCode === only) : leads,
+    since,
+    new Date(),
+  );
+  const onlyStatus = params.get('status');
+  const shown = onlyStatus ? forListing.filter((lead) => lead.status === onlyStatus) : forListing;
   const [saveErrors, setSaveErrors] = useState<Record<string, string>>({});
 
   // Shown at once; put back, with a reason, if the server says no.
   const changeStatus = (lead: ReceivedContactReveal, status: LeadStatus) => {
     const withStatus = (next: LeadStatus) =>
-      setLeads((current) => current.map((item) => (item.id === lead.id ? { ...item, status: next } : item)));
+      setLeads((current) =>
+        current.map((item) => (item.id === lead.id ? { ...item, status: next } : item)),
+      );
     withStatus(status);
     setSaveErrors(({ [lead.id]: _cleared, ...rest }) => rest);
-    setLeadStatus(lead.id, status).catch((cause: unknown) => {
+    updateLead(lead.id, { status }).catch((cause: unknown) => {
       withStatus(lead.status);
       setSaveErrors((current) => ({
         ...current,
         [lead.id]: cause instanceof Error ? cause.message : 'Could not save the status.',
       }));
     });
+  };
+
+  const saveNote = async (lead: ReceivedContactReveal, note: string) => {
+    await updateLead(lead.id, { note });
+    const saved = note.trim() || null;
+    setLeads((current) =>
+      current.map((item) => (item.id === lead.id ? { ...item, note: saved } : item)),
+    );
   };
 
   useEffect(() => {
@@ -55,7 +74,9 @@ export function ReceivedReveals() {
       })
       .catch((cause: unknown) => {
         if (!isCurrent) return;
-        setError(cause instanceof Error ? cause.message : 'Could not load who asked for your number.');
+        setError(
+          cause instanceof Error ? cause.message : 'Could not load who asked for your number.',
+        );
       })
       .finally(() => {
         if (isCurrent) setIsLoading(false);
@@ -66,6 +87,44 @@ export function ReceivedReveals() {
     };
   }, []);
 
+  /** Date range and download: what is shown is what is downloaded. */
+  const toolbar = (
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <label className="flex flex-col gap-1 text-xs font-bold text-on-surface-variant">
+        Asked
+        <select
+          value={since ?? ''}
+          onChange={(event) =>
+            setParams(
+              (current) => {
+                const next = new URLSearchParams(current);
+                if (event.target.value) next.set('since', event.target.value);
+                else next.delete('since');
+                return next;
+              },
+              { replace: true },
+            )
+          }
+          className="min-h-[44px] rounded-xl border border-outline-variant bg-white px-3 text-sm font-bold text-on-surface cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+        >
+          {LEAD_SINCE_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button
+        type="button"
+        disabled={shown.length === 0}
+        onClick={() => downloadCsv(shown)}
+        className="min-h-[44px] rounded-xl border border-outline-variant px-4 text-sm font-bold text-on-surface cursor-pointer hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container disabled:opacity-60 disabled:cursor-not-allowed"
+      >
+        Download CSV
+      </button>
+    </div>
+  );
+
   return (
     <section aria-labelledby="leads-heading" className="space-y-3" id="leads">
       <h2 id="leads-heading" className="font-heading font-black text-lg text-on-surface">
@@ -74,8 +133,11 @@ export function ReceivedReveals() {
 
       {only && !isLoading && !error ? (
         <p className="text-sm text-on-surface-variant">
-          Leads for one listing. The count on your listing includes buyers who chose not to share their details, so it
-          can be higher. <Link to="/account/leads" className="font-bold text-primary">Show all leads</Link>
+          Leads for one listing. The count on your listing includes buyers who chose not to share
+          their details, so it can be higher.{' '}
+          <Link to="/account/leads" className="font-bold text-primary">
+            Show all leads
+          </Link>
         </p>
       ) : null}
 
@@ -91,61 +153,104 @@ export function ReceivedReveals() {
             {error}
           </p>
         </Card>
+      ) : leads.length > 0 && shown.length === 0 ? (
+        <>
+          {toolbar}
+          <StatusFilter label="Show leads that are" options={leadOptions(forListing)} />
+          <Card>
+            <p className="text-sm text-on-surface-variant py-6 text-center">
+              {onlyStatus && STATUS_LABELS[onlyStatus as LeadStatus]
+                ? `No leads marked ${STATUS_LABELS[onlyStatus as LeadStatus].toLowerCase()}`
+                : 'No leads'}
+              {since ? ' in this period' : ''}.
+            </p>
+          </Card>
+        </>
       ) : shown.length === 0 ? (
         <Card>
           <p className="text-sm text-on-surface-variant py-6 text-center">
-            Nobody yet. When someone reveals your number on a property or business you have
-            listed, their name and number appear here so you can call them back.
+            Nobody yet. When someone reveals your number on a property or business you have listed,
+            their name and number appear here so you can call them back.
           </p>
         </Card>
       ) : (
-        <ul className="space-y-3" data-testid="received-reveals">
-          {shown.map((lead) => (
-            <li key={lead.id}>
-              <Card padding="none" className="p-5 flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-heading font-bold text-sm text-on-surface">
-                    {lead.buyerName ?? 'A buyer'}
-                  </p>
-                  <p className="text-xs text-on-surface-variant mt-0.5">
-                    Asked about{' '}
-                    <Link
-                      to={`/${lead.subjectType === 'listing' ? 'properties' : 'services'}/${lead.subjectCode}`}
-                      className="font-bold text-on-surface underline-offset-2 hover:underline"
+        <>
+          {toolbar}
+          <StatusFilter label="Show leads that are" options={leadOptions(forListing)} />
+          <ul className="space-y-3" data-testid="received-reveals">
+            {shown.map((lead) => (
+              <li key={lead.id}>
+                <Card
+                  padding="none"
+                  className="p-5 flex flex-wrap items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p className="font-heading font-bold text-sm text-on-surface">
+                      {lead.buyerName ?? 'A buyer'}
+                    </p>
+                    <p className="text-xs text-on-surface-variant mt-0.5">
+                      Asked about{' '}
+                      <Link
+                        to={`/${lead.subjectType === 'listing' ? 'properties' : 'services'}/${lead.subjectCode}`}
+                        className="font-bold text-on-surface underline-offset-2 hover:underline"
+                      >
+                        {lead.subjectName === '' ? lead.subjectCode : lead.subjectName}
+                      </Link>{' '}
+                      on {new Date(lead.revealedAt).toLocaleDateString('en-IN')}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-end gap-2">
+                    <LeadStatusSelect
+                      status={lead.status}
+                      onChange={(status) => changeStatus(lead, status)}
+                    />
+                    <a
+                      href={`tel:${lead.buyerPhone}`}
+                      className="inline-flex min-h-[44px] items-center rounded-xl border border-outline-variant px-4 text-sm font-black text-on-surface no-underline hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
                     >
-                      {lead.subjectName === '' ? lead.subjectCode : lead.subjectName}
-                    </Link>{' '}
-                    on {new Date(lead.revealedAt).toLocaleDateString('en-IN')}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-end gap-2">
-                  <LeadStatusSelect
-                    status={lead.status}
-                    onChange={(status) => changeStatus(lead, status)}
-                  />
-                  <a
-                    href={`tel:${lead.buyerPhone}`}
-                    className="inline-flex min-h-[44px] items-center rounded-xl border border-outline-variant px-4 text-sm font-black text-on-surface no-underline hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
-                  >
-                    {formatPhone(lead.buyerPhone)}
-                  </a>
-                </div>
-                {saveErrors[lead.id] ? (
-                  <p role="alert" className="basis-full text-xs font-bold text-error">
-                    {saveErrors[lead.id]}
-                  </p>
-                ) : null}
-              </Card>
-            </li>
-          ))}
-        </ul>
+                      {formatPhone(lead.buyerPhone)}
+                    </a>
+                  </div>
+                  <LeadNote note={lead.note ?? null} onSave={(note) => saveNote(lead, note)} />
+                  {saveErrors[lead.id] ? (
+                    <p role="alert" className="basis-full text-xs font-bold text-error">
+                      {saveErrors[lead.id]}
+                    </p>
+                  ) : null}
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );
 }
 
+/**
+ * Saves the shown leads as a file. ponytail: the list holds the newest 50, so
+ * the file does too; a server-side export when an owner outgrows that.
+ */
+function downloadCsv(leads: ReceivedContactReveal[]) {
+  const url = URL.createObjectURL(new Blob([leadsCsv(leads)], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `leads-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+const leadOptions = (leads: ReceivedContactReveal[]) =>
+  countByStatus(leads, (lead) => lead.status, Object.entries(STATUS_LABELS));
+
 /** Where the owner is with one lead. Theirs alone; the buyer never sees it. */
-function LeadStatusSelect({ status, onChange }: { status: LeadStatus; onChange: (status: LeadStatus) => void }) {
+function LeadStatusSelect({
+  status,
+  onChange,
+}: {
+  status: LeadStatus;
+  onChange: (status: LeadStatus) => void;
+}) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1">

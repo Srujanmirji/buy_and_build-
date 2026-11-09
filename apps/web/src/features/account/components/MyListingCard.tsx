@@ -8,16 +8,10 @@ import { ListingEditor } from '../../../shared/components/ListingEditor';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { placeName } from '../../../shared/lib/place-name';
 import { listingHealth } from '../listing-health';
+import { LISTING_STATUS } from '../listing-status';
 import { ListingPhotoManager } from './ListingPhotoManager';
 import { ListingStrengthBar, type StrengthAction } from './ListingStrengthBar';
-
-const STATUS: Record<string, { label: string; style: string }> = {
-  published: { label: 'Live', style: 'bg-emerald-100 text-emerald-800' },
-  unavailable: { label: 'Sold or rented', style: 'bg-slate-200 text-slate-700' },
-  rejected: { label: 'Taken down', style: 'bg-rose-100 text-rose-800' },
-  paused: { label: 'Paused for a check', style: 'bg-amber-100 text-amber-900' },
-  archived: { label: 'Archived', style: 'bg-slate-200 text-slate-700' },
-};
+import { MoreMenu, type MoreMenuItem } from './MoreMenu';
 
 const ACTION =
   'inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-outline-variant px-3.5 text-sm font-bold text-on-surface no-underline cursor-pointer hover:bg-surface-container-low';
@@ -32,10 +26,19 @@ interface MyListingCardProps {
 }
 
 /** One of the owner's listings, and everything they can do with it. */
-export function MyListingCard({ listing, askedCount, onSaved, onPhotosChanged, onDeleted }: MyListingCardProps) {
+export function MyListingCard({
+  listing,
+  askedCount,
+  onSaved,
+  onPhotosChanged,
+  onDeleted,
+}: MyListingCardProps) {
   const [panel, setPanel] = useState<'photos' | 'verify' | null>(null);
   const [copyState, setCopyState] = useState<'' | 'copied' | 'failed'>('');
-  const status = STATUS[listing.status] ?? { label: listing.status.replace(/_/g, ' '), style: 'bg-slate-100 text-slate-700' };
+  const status = LISTING_STATUS[listing.status] ?? {
+    label: listing.status.replace(/_/g, ' '),
+    style: 'bg-slate-100 text-slate-700',
+  };
   const price = listing.purpose === 'sale' ? listing.salePricePaise : listing.monthlyRentPaise;
   const isPublic = listing.status === 'published' || listing.status === 'unavailable';
   const isEditable = listing.status !== 'rejected' && listing.status !== 'archived';
@@ -50,7 +53,10 @@ export function MyListingCard({ listing, askedCount, onSaved, onPhotosChanged, o
         ...health.tips.map((tip) => ({
           key: tip.text,
           text: tip.text,
-          button: tip.fix === 'photos' ? { label: 'Add photos', onPress: () => setPanel('photos') } : undefined,
+          button:
+            tip.fix === 'photos'
+              ? { label: 'Add photos', onPress: () => setPanel('photos') }
+              : undefined,
         })),
         ...(!listing.isVerified
           ? [
@@ -74,7 +80,7 @@ export function MyListingCard({ listing, askedCount, onSaved, onPhotosChanged, o
   }
 
   return (
-    <Card padding="none" className="p-5 space-y-3">
+    <Card padding="none" isClipped={false} className="p-5 space-y-3">
       <div className="flex gap-4">
         <div className="h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-slate-100 flex items-center justify-center">
           {listing.coverImageUrl ? (
@@ -85,11 +91,17 @@ export function MyListingCard({ listing, askedCount, onSaved, onPhotosChanged, o
         </div>
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${status.style}`}>{status.label}</span>
+            <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${status.style}`}>
+              {status.label}
+            </span>
             {listing.isVerified ? (
-              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Verified</span>
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                Verified
+              </span>
             ) : isEditable ? (
-              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-900">Not verified</span>
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-900">
+                Not verified
+              </span>
             ) : null}
           </div>
           <p className="font-heading font-black text-base text-on-surface">
@@ -103,16 +115,23 @@ export function MyListingCard({ listing, askedCount, onSaved, onPhotosChanged, o
           </p>
           <p className="text-xs text-on-surface-variant">
             {placeName(listing.localityPublic, listing.city)} ·{' '}
-            {price ? `${formatINR(price)}${listing.purpose === 'rent' ? ' a month' : ''}` : 'No price given'} · posted{' '}
-            {new Date(listing.createdAt).toLocaleDateString('en-IN')}
+            {price
+              ? `${formatINR(price)}${listing.purpose === 'rent' ? ' a month' : ''}`
+              : 'No price given'}{' '}
+            · posted {new Date(listing.createdAt).toLocaleDateString('en-IN')}
           </p>
           {askedCount !== null && listing.status !== 'rejected' ? (
             <p className="text-xs font-semibold text-on-surface">
               {askedCount === 0 ? (
                 'Nobody has asked for your number yet'
               ) : (
-                <Link to={`/account/leads?listing=${encodeURIComponent(listing.listingCode)}`} className="hover:underline">
-                  {askedCount === 1 ? '1 person asked for your number' : `${askedCount} people asked for your number`}
+                <Link
+                  to={`/account/leads?listing=${encodeURIComponent(listing.listingCode)}`}
+                  className="hover:underline"
+                >
+                  {askedCount === 1
+                    ? '1 person asked for your number'
+                    : `${askedCount} people asked for your number`}
                 </Link>
               )}
             </p>
@@ -129,57 +148,103 @@ export function MyListingCard({ listing, askedCount, onSaved, onPhotosChanged, o
         </p>
       ) : null}
 
-      {isEditable ? <ListingEditor listing={listing} onChanged={onSaved} onDeleted={onDeleted} /> : null}
-
-      <div className="flex flex-wrap gap-2">
-        {isPublic && (
+      {/* The listing's own actions first; the less frequent ones behind More. */}
+      {isEditable ? (
+        <ListingEditor
+          listing={listing}
+          onChanged={onSaved}
+          onDeleted={onDeleted}
+          actions={(controls) => (
+            <>
+              <button
+                type="button"
+                className={ACTION}
+                aria-expanded={panel === 'photos'}
+                onClick={() => toggle('photos')}
+              >
+                <MarketplaceIcon name="camera" className="h-4 w-4" />
+                Photos
+              </button>
+              {isPublic && (
+                <Link to={path} className={ACTION}>
+                  <MarketplaceIcon name="eye" className="h-4 w-4" />
+                  View
+                </Link>
+              )}
+              <MoreMenu
+                label="More"
+                items={
+                  [
+                    {
+                      key: 'availability',
+                      label: controls.availabilityLabel,
+                      onSelect: controls.changeAvailability,
+                      isDisabled: controls.isBusy,
+                    },
+                    ...(listing.isVerified
+                      ? []
+                      : [
+                          {
+                            key: 'verify',
+                            label: 'Get verified',
+                            onSelect: () => setPanel('verify'),
+                          },
+                        ]),
+                    ...(listing.status === 'published'
+                      ? [
+                          {
+                            key: 'whatsapp',
+                            label: 'Share on WhatsApp',
+                            href: `https://wa.me/?text=${encodeURIComponent(`${listing.title} — ${url}`)}`,
+                          },
+                          { key: 'copy', label: 'Copy link', onSelect: () => void copyLink() },
+                        ]
+                      : []),
+                    ...(controls.startDelete
+                      ? [
+                          {
+                            key: 'delete',
+                            label: 'Delete',
+                            onSelect: controls.startDelete,
+                            isDanger: true,
+                            isDisabled: controls.isBusy,
+                          },
+                        ]
+                      : []),
+                  ] satisfies MoreMenuItem[]
+                }
+              />
+            </>
+          )}
+        />
+      ) : isPublic ? (
+        <div className="flex flex-wrap gap-2">
           <Link to={path} className={ACTION}>
             <MarketplaceIcon name="eye" className="h-4 w-4" />
             View
           </Link>
-        )}
-        {isEditable && (
-          <button type="button" className={ACTION} aria-expanded={panel === 'photos'} onClick={() => toggle('photos')}>
-            <MarketplaceIcon name="camera" className="h-4 w-4" />
-            Photos
-          </button>
-        )}
-        {isEditable && !listing.isVerified && (
-          <button type="button" className={ACTION} aria-expanded={panel === 'verify'} onClick={() => toggle('verify')}>
-            <MarketplaceIcon name="shield" className="h-4 w-4" />
-            Get verified
-          </button>
-        )}
-        {listing.status === 'published' && (
-          <>
-            <a
-              className={ACTION}
-              href={`https://wa.me/?text=${encodeURIComponent(`${listing.title} — ${url}`)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <MarketplaceIcon name="message" className="h-4 w-4" />
-              Share on WhatsApp
-            </a>
-            <button type="button" className={ACTION} onClick={() => void copyLink()}>
-              <MarketplaceIcon name="file" className="h-4 w-4" />
-              Copy link
-            </button>
-          </>
-        )}
-      </div>
+        </div>
+      ) : null}
       <p role="status" className="text-xs font-semibold text-on-surface-variant">
-        {copyState === 'copied' ? 'Link copied.' : copyState === 'failed' ? `Could not copy. The link is ${url}` : ''}
+        {copyState === 'copied'
+          ? 'Link copied.'
+          : copyState === 'failed'
+            ? `Could not copy. The link is ${url}`
+            : ''}
       </p>
 
       {panel === 'photos' && (
-        <ListingPhotoManager listingId={listing.id} title={listing.title} onChanged={onPhotosChanged} />
+        <ListingPhotoManager
+          listingId={listing.id}
+          title={listing.title}
+          onChanged={onPhotosChanged}
+        />
       )}
       {panel === 'verify' && (
         <div className="rounded-xl border border-outline-variant p-4 space-y-2">
           <p className="text-sm text-on-surface-variant">
-            Upload a document showing you own it, such as a sale deed or a tax receipt. Only our team sees it; once
-            checked, the listing gets the Verified badge.
+            Upload a document showing you own it, such as a sale deed or a tax receipt. Only our
+            team sees it; once checked, the listing gets the Verified badge.
           </p>
           <ListingDocuments listingId={listing.id} />
         </div>
