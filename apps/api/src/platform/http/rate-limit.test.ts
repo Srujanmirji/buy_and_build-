@@ -40,7 +40,10 @@ test('one visitor is refused with 429 after 20 sign-in attempts, without locking
     // A second visitor behind the same proxy is not caught by the first one's limit.
     assert.equal((await fetch(`${base}/otp/request`, from('198.51.100.2'))).status, 204);
 
-    assert.equal((await fetch(`${base}/me`, { headers: { 'x-real-ip': '198.51.100.1' } })).status, 204);
+    assert.equal(
+      (await fetch(`${base}/me`, { headers: { 'x-real-ip': '198.51.100.1' } })).status,
+      204,
+    );
   } finally {
     server.close();
     await once(server, 'close');
@@ -87,7 +90,7 @@ async function readMe(base: string, count: number, key?: string) {
 test('a load test with the key set on the server is not held to the per-IP read limit', async () => {
   const server = await serveWithLoadTestKey(LOAD_TEST_KEY);
   try {
-    const statuses = await readMe(server.base, 310, LOAD_TEST_KEY);
+    const statuses = await readMe(server.base, 1510, LOAD_TEST_KEY);
     assert.ok(statuses.every((status) => status === 204));
   } finally {
     await server.close();
@@ -97,7 +100,7 @@ test('a load test with the key set on the server is not held to the per-IP read 
 test('a wrong key, or no key on the server, is limited like anybody else', async () => {
   const wrong = await serveWithLoadTestKey(LOAD_TEST_KEY);
   try {
-    const statuses = await readMe(wrong.base, 301, 'x'.repeat(40));
+    const statuses = await readMe(wrong.base, 1501, 'x'.repeat(40));
     assert.equal(statuses.at(-1), 429);
   } finally {
     await wrong.close();
@@ -106,14 +109,14 @@ test('a wrong key, or no key on the server, is limited like anybody else', async
   // A short key is treated as unset: guessable is the same as public.
   const short = await serveWithLoadTestKey('short');
   try {
-    assert.equal((await readMe(short.base, 301, 'short')).at(-1), 429);
+    assert.equal((await readMe(short.base, 1501, 'short')).at(-1), 429);
   } finally {
     await short.close();
   }
 
   const unset = await serveWithLoadTestKey(undefined);
   try {
-    assert.equal((await readMe(unset.base, 301, LOAD_TEST_KEY)).at(-1), 429);
+    assert.equal((await readMe(unset.base, 1501, LOAD_TEST_KEY)).at(-1), 429);
   } finally {
     await unset.close();
   }
@@ -122,9 +125,32 @@ test('a wrong key, or no key on the server, is limited like anybody else', async
 test('the key never lifts the sign-in limit', async () => {
   const server = await serveWithLoadTestKey(LOAD_TEST_KEY);
   try {
-    const post = { method: 'POST', headers: { 'x-real-ip': '198.51.100.9', 'x-load-test-key': LOAD_TEST_KEY } };
+    const post = {
+      method: 'POST',
+      headers: { 'x-real-ip': '198.51.100.9', 'x-load-test-key': LOAD_TEST_KEY },
+    };
     for (let i = 0; i < 20; i += 1) await fetch(`${server.base}/otp/request`, post);
     assert.equal((await fetch(`${server.base}/otp/request`, post)).status, 429);
+  } finally {
+    await server.close();
+  }
+});
+
+test('one address may read far more than it may write, and the two are counted apart', async () => {
+  const server = await serveWithLoadTestKey(undefined);
+  try {
+    // A carrier's whole neighbourhood browsing from one address.
+    const reads = await readMe(server.base, 1000);
+    assert.ok(reads.every((status) => status === 204));
+
+    const post = { method: 'POST', headers: { 'x-real-ip': '198.51.100.9' } };
+    const writes = [];
+    for (let i = 0; i < 301; i += 1) writes.push((await fetch(`${server.base}/me`, post)).status);
+    assert.equal(writes.at(-1), 429);
+    assert.ok(writes.slice(0, 300).every((status) => status !== 429));
+
+    // Writes running out does not stop reads.
+    assert.equal((await readMe(server.base, 1)).at(-1), 204);
   } finally {
     await server.close();
   }

@@ -14,6 +14,11 @@ const MAX_REQUEST_ID_LENGTH = 128;
 
 const MINUTE_MS = 60_000;
 
+/** Per address per replica. Reads are cached and cheap; one address can be a whole carrier's customers. */
+const READS_PER_MINUTE = 1500;
+/** Posting, ordering, editing: what abuse costs. */
+const WRITES_PER_MINUTE = 300;
+
 /** Shorter than this and a key could be guessed, which is the same as public. */
 const MIN_LOAD_TEST_KEY_LENGTH = 32;
 
@@ -132,7 +137,30 @@ export function createApp(
 
   app.use(express.json({ limit: '16kb' }));
 
-  app.use('/v1', ipLimit(MINUTE_MS, 300, 'RATE_LIMITED', loadTestBypass(logger)));
+  // Reads and writes are counted apart. Indian mobile carriers put many
+  // customers behind one address, so a read limit sized for one person refuses
+  // a whole neighbourhood browsing at once; reads are cheap and mostly served
+  // from cache. Writes stay tight: they are what spam and scraping cost.
+  const bypass = loadTestBypass(logger);
+  const isRead = (request: Request) => request.method === 'GET' || request.method === 'HEAD';
+  app.use(
+    '/v1',
+    ipLimit(
+      MINUTE_MS,
+      READS_PER_MINUTE,
+      'RATE_LIMITED',
+      (request) => !isRead(request) || (bypass?.(request) ?? false),
+    ),
+  );
+  app.use(
+    '/v1',
+    ipLimit(
+      MINUTE_MS,
+      WRITES_PER_MINUTE,
+      'RATE_LIMITED',
+      (request) => isRead(request) || (bypass?.(request) ?? false),
+    ),
+  );
   // Only the calls that send a code or exchange one: /me is read on every page.
   app.use(['/v1/auth/otp', '/v1/auth/msg91'], ipLimit(15 * MINUTE_MS, 20, 'SIGN_IN_RATE_LIMITED'));
 
