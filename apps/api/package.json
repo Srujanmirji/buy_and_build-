@@ -9,7 +9,7 @@
     "db:migrate": "node --env-file-if-exists=.env ../../node_modules/drizzle-kit/bin.cjs migrate --config=db/drizzle.config.ts",
     "dev": "tsx watch --env-file-if-exists=.env src/main.ts",
     "lint": "tsc --noEmit",
-    "start": "node --env-file-if-exists=.env dist/src/main.js",
+    "start": "node --env-file-if-exists=.env dist/src/server.js",
     "test": "node test/schema.test.mjs && tsx --test \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },

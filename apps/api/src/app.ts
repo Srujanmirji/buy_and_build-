@@ -8,6 +8,7 @@ import type { Logger } from 'pino';
 
 import { NotFoundError, TooManyRequestsError } from './platform/http/app-error.js';
 import { clientIp } from './platform/http/client-ip.js';
+import { shareOf } from './platform/runtime/workers.js';
 import { createErrorHandler } from './platform/http/error.middleware.js';
 
 const MAX_REQUEST_ID_LENGTH = 128;
@@ -18,6 +19,10 @@ const MINUTE_MS = 60_000;
 const READS_PER_MINUTE = 1500;
 /** Posting, ordering, editing: what abuse costs. */
 const WRITES_PER_MINUTE = 300;
+/** Codes sent or exchanged; the per-number lock in IdentityService is the other half. */
+const SIGN_INS_PER_15_MINUTES = 20;
+// Each limit is counted in memory per process. With several processes on a
+// replica (WEB_CONCURRENCY) each takes its share, so a replica's total never grows.
 
 /** Shorter than this and a key could be guessed, which is the same as public. */
 const MIN_LOAD_TEST_KEY_LENGTH = 32;
@@ -147,7 +152,7 @@ export function createApp(
     '/v1',
     ipLimit(
       MINUTE_MS,
-      READS_PER_MINUTE,
+      shareOf(READS_PER_MINUTE),
       'RATE_LIMITED',
       (request) => !isRead(request) || (bypass?.(request) ?? false),
     ),
@@ -156,13 +161,16 @@ export function createApp(
     '/v1',
     ipLimit(
       MINUTE_MS,
-      WRITES_PER_MINUTE,
+      shareOf(WRITES_PER_MINUTE),
       'RATE_LIMITED',
       (request) => isRead(request) || (bypass?.(request) ?? false),
     ),
   );
   // Only the calls that send a code or exchange one: /me is read on every page.
-  app.use(['/v1/auth/otp', '/v1/auth/msg91'], ipLimit(15 * MINUTE_MS, 20, 'SIGN_IN_RATE_LIMITED'));
+  app.use(
+    ['/v1/auth/otp', '/v1/auth/msg91'],
+    ipLimit(15 * MINUTE_MS, shareOf(SIGN_INS_PER_15_MINUTES), 'SIGN_IN_RATE_LIMITED'),
+  );
 
   if (identityRouter) {
     app.use('/v1/auth', identityRouter);
