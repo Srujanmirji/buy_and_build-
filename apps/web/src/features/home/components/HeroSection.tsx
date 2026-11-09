@@ -76,7 +76,9 @@ export function HeroSection() {
       <section className="marketplace-hero" aria-labelledby="home-heading">
         <img
           className="marketplace-hero-art"
-          src="/hero-architecture.png"
+          src="/hero-architecture-1536.webp"
+          srcSet="/hero-architecture-828.webp 828w, /hero-architecture-1536.webp 1536w"
+          sizes="100vw"
           alt="Contemporary villa with steel, cement, plywood and paint ready to build"
           width="1536"
           height="1024"

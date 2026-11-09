@@ -535,6 +535,8 @@ export function MaterialsPage() {
                           <img
                             src={prod.imageUrl}
                             alt={prod.name}
+                            loading="lazy"
+                            decoding="async"
                             className="max-h-44 object-contain drop-shadow-sm group-hover:scale-105 transition-transform duration-300"
                           />
                         </Link>
@@ -771,6 +773,7 @@ export function MaterialsPage() {
                       <img
                         src={item.sku.imageUrl}
                         alt={item.sku.name}
+                        loading="lazy"
                         className="w-14 h-14 object-contain bg-slate-50 p-1 rounded-xl border border-slate-200 shrink-0"
                       />
                     ) : (

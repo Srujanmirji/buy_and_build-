@@ -228,7 +228,7 @@ export function MaterialProductDetailPage() {
                       : 'border-outline-variant opacity-75 hover:opacity-100'
                   }`}
                 >
-                  <img src={image} alt="" className="h-full w-full object-contain" />
+                  <img src={image} alt="" loading="lazy" className="h-full w-full object-contain" />
                 </button>
               ))}
             </div>
@@ -238,6 +238,7 @@ export function MaterialProductDetailPage() {
                 <img
                   src={galleryImages[activeImage]}
                   alt={`${product.name} product view ${activeImage + 1}`}
+                  fetchPriority="high"
                   className="max-h-full max-w-full object-contain drop-shadow-xl"
                 />
               ) : (
@@ -534,7 +535,12 @@ export function MaterialProductDetailPage() {
               >
                 <div className="flex aspect-[4/3] items-center justify-center bg-surface-container-low p-5">
                   {item.imageUrl ? (
-                    <img src={item.imageUrl} alt={item.name} className="max-h-full max-w-full object-contain" />
+                    <img
+                      src={item.imageUrl}
+                      alt={item.name}
+                      loading="lazy"
+                      className="max-h-full max-w-full object-contain"
+                    />
                   ) : (
                     <span
                       aria-hidden

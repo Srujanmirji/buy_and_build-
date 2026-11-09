@@ -70,7 +70,7 @@ export const SAMPLE_PROPERTIES: FeaturedProperty[] = [
     // The hero's own photograph. There are four real property photos for five
     // places on this page, so one repeats; this one never shares the screen
     // with the featured row, and the browser already has it from the hero.
-    imageUrl: '/hero-architecture.png',
+    imageUrl: '/hero-architecture-828.webp',
     badge: 'New launch',
     href: '/properties',
     isSample: true,
