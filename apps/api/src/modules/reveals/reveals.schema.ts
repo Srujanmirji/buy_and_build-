@@ -53,6 +53,8 @@ export const contactReveals = revealsSchema.table(
     sharedWithOwner: boolean('shared_with_owner').notNull().default(false),
     /** The owner's follow-up on this lead. Only meaningful when shared with them. */
     ownerStatus: leadStatus('owner_status').notNull().default('new'),
+    /** The owner's own note on this lead ("call after 6pm"). Theirs alone, like the status. */
+    ownerNote: text('owner_note'),
   },
   (table) => [
     unique('contact_reveals_once_per_subject').on(

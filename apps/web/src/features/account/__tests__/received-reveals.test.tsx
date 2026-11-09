@@ -1,5 +1,6 @@
 import { describe, expect, test, vi, afterEach } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { ReceivedReveals } from '../components/ReceivedReveals';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
@@ -74,14 +75,14 @@ describe('who asked for your number', () => {
         status: 'new',
       },
     ]);
-    const save = vi.spyOn(reveals, 'setLeadStatus').mockResolvedValueOnce();
+    const save = vi.spyOn(reveals, 'updateLead').mockResolvedValueOnce();
     renderLeads();
 
     const select = await screen.findByLabelText('Status');
     expect(select).toHaveValue('new');
 
     fireEvent.change(select, { target: { value: 'visit_done' } });
-    expect(save).toHaveBeenCalledWith('1', 'visit_done');
+    expect(save).toHaveBeenCalledWith('1', { status: 'visit_done' });
     expect(select).toHaveValue('visit_done');
 
     save.mockRejectedValueOnce(new Error('Could not save the status.'));
@@ -117,6 +118,33 @@ describe('who asked for your number', () => {
     expect(screen.getByText('Ravi')).toBeInTheDocument();
     expect(screen.getByText('Meera')).toBeInTheDocument();
     expect(screen.queryByText('Asha')).not.toBeInTheDocument();
+  });
+
+  test('the owner adds a note, and it shows on the lead once saved', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(reveals, 'fetchReceivedReveals').mockResolvedValue([
+      {
+        id: '1',
+        subjectType: 'listing',
+        subjectCode: 'PROP-1',
+        subjectName: 'Flat',
+        buyerName: 'Ravi',
+        buyerPhone: '+919845012345',
+        revealedAt: '2026-10-20T10:00:00.000Z',
+        status: 'new',
+        note: null,
+      },
+    ]);
+    const save = vi.spyOn(reveals, 'updateLead').mockResolvedValue();
+    renderLeads();
+
+    await user.click(await screen.findByRole('button', { name: 'Add note' }));
+    await user.type(screen.getByLabelText(/Note/), 'Call after 6pm');
+    await user.click(screen.getByRole('button', { name: 'Save note' }));
+
+    expect(save).toHaveBeenCalledWith('1', { note: 'Call after 6pm' });
+    expect(await screen.findByText('Call after 6pm')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit note' })).toBeInTheDocument();
   });
 
   test('nobody yet says what will appear, rather than nothing', async () => {

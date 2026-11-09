@@ -1902,7 +1902,7 @@ paths:
   /v1/contact-reveals/received/{revealId}:
     patch:
       operationId: setLeadStatus
-      summary: Mark where the owner is with one lead
+      summary: Mark where the owner is with one lead, or note something about it
       description: >-
         Only the owner of the listing or business the lead asked about can set
         it, and only on a lead they can see. Anything else is a 404, so the
@@ -7510,6 +7510,11 @@ components:
         revealedAt: { type: string, format: date-time }
         status:
           $ref: '#/components/schemas/LeadStatus'
+        note:
+          type: string
+          nullable: true
+          maxLength: 500
+          description: The owner's own note on this lead. The buyer never sees it.
     LeadStatus:
       type: string
       enum: [new, called, visit_done, not_interested]
@@ -7519,10 +7524,14 @@ components:
     SetLeadStatusRequest:
       type: object
       additionalProperties: false
-      required: [status]
+      minProperties: 1
+      description: The status, the note, or both. An empty note clears it.
       properties:
         status:
           $ref: '#/components/schemas/LeadStatus'
+        note:
+          type: string
+          maxLength: 500
     PremiumPriceNotice:
       type: object
       required: [previousPricePaise, pricePaise, changedAt]

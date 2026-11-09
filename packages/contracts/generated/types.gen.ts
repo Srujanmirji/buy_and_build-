@@ -1400,6 +1400,10 @@ export type ReceivedContactReveal = {
     buyerPhone: string;
     revealedAt: string;
     status: LeadStatus;
+    /**
+     * The owner's own note on this lead. The buyer never sees it.
+     */
+    note?: string | null;
 };
 
 /**
@@ -1407,8 +1411,12 @@ export type ReceivedContactReveal = {
  */
 export type LeadStatus = 'new' | 'called' | 'visit_done' | 'not_interested';
 
+/**
+ * The status, the note, or both. An empty note clears it.
+ */
 export type SetLeadStatusRequest = {
-    status: LeadStatus;
+    status?: LeadStatus;
+    note?: string;
 };
 
 export type PremiumPriceNotice = {

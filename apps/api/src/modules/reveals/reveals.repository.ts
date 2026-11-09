@@ -172,6 +172,7 @@ export class RevealsRepository {
         buyerPhone: users.phone,
         revealedAt: contactReveals.revealedAt,
         status: contactReveals.ownerStatus,
+        note: contactReveals.ownerNote,
       })
       .from(contactReveals)
       .innerJoin(users, eq(users.id, contactReveals.userId))
@@ -187,7 +188,7 @@ export class RevealsRepository {
   }
 
   /**
-   * Sets the owner's status on one lead, if it is one they can see: shared
+   * Sets the owner's status or note on one lead, if it is one they can see: shared
    * with them, on something they post now, and not their own reveal. False
    * when it is not, which the caller answers the same as a lead that does not
    * exist.
@@ -196,14 +197,17 @@ export class RevealsRepository {
     ownerUserId: string,
     owned: OwnedCodes,
     revealId: string,
-    status: LeadStatus,
+    change: { status?: LeadStatus; note?: string | null },
   ): Promise<boolean> {
     const ownsSubject = aboutOwned(owned);
     if (ownsSubject === undefined) return false;
 
     const updated = await this.database
       .update(contactReveals)
-      .set({ ownerStatus: status })
+      .set({
+        ...(change.status === undefined ? {} : { ownerStatus: change.status }),
+        ...(change.note === undefined ? {} : { ownerNote: change.note }),
+      })
       .where(
         and(
           eq(contactReveals.id, revealId),

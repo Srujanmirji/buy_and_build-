@@ -1,0 +1,1 @@
+ALTER TABLE "reveals"."contact_reveals" ADD COLUMN "owner_note" text;

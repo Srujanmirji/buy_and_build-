@@ -1572,15 +1572,22 @@ export const zReceivedContactReveal = z.object({
     buyerName: z.string().nullable(),
     buyerPhone: z.string(),
     revealedAt: z.iso.datetime(),
-    status: zLeadStatus
+    status: zLeadStatus,
+    note: z.string().max(500).nullish()
 });
 
 export const zReceivedContactReveals = z.object({
     items: z.array(zReceivedContactReveal)
 });
 
+/**
+ * The status, the note, or both. An empty note clears it.
+ */
 export const zSetLeadStatusRequest = z.object({
-    status: zLeadStatus
+    status: zLeadStatus.optional(),
+    note: z.string().max(500).optional()
+}).register(z.globalRegistry, {
+    description: 'The status, the note, or both. An empty note clears it.'
 });
 
 export const zPremiumPriceNotice = z.object({

@@ -108,13 +108,22 @@ export class RevealsService {
   }
 
   /**
-   * The owner's note on where they are with one lead. A lead they cannot see
+   * The owner's status and note on one lead. A lead they cannot see
    * is a 404, the same as one that does not exist.
    */
-  async setLeadStatus(ownerUserId: string, revealId: string, status: LeadStatus): Promise<void> {
+  async setLeadStatus(
+    ownerUserId: string,
+    revealId: string,
+    change: { status?: LeadStatus; note?: string },
+  ): Promise<void> {
+    // Blank is "no note", stored as null so a cleared note and a never-written one read the same.
+    const note = change.note === undefined ? undefined : change.note.trim() || null;
     const saved =
       UUID.test(revealId) &&
-      (await this.repository.setReceivedStatus(ownerUserId, await this.ownedBy(ownerUserId), revealId, status));
+      (await this.repository.setReceivedStatus(ownerUserId, await this.ownedBy(ownerUserId), revealId, {
+        status: change.status,
+        note,
+      }));
     if (!saved) throw new NotFoundError('LEAD_NOT_FOUND', 'That lead is not on your listings.');
   }
 
@@ -130,6 +139,7 @@ export class RevealsService {
       buyerPhone: row.buyerPhone,
       revealedAt: row.revealedAt.toISOString(),
       status: row.status,
+      note: row.note,
     }));
   }
 
