@@ -9,10 +9,15 @@ import { CheckoutPage } from '../routes/CheckoutPage';
  * someone to paying, these are the behaviours worth pinning: it must never send
  * a price, and it must never lose the basket on a failed request.
  */
-vi.mock('../../../shared/api/orders.api', () => ({
-  fetchCatalogue: vi.fn(),
-  placeOrder: vi.fn(),
-}));
+vi.mock('../../../shared/api/orders.api', async () => {
+  const { pagedFrom } = await import('../../../test/catalogue-page-mock');
+  const fetchCatalogue = vi.fn();
+  return {
+    fetchCatalogue,
+    fetchCataloguePage: pagedFrom(fetchCatalogue),
+    placeOrder: vi.fn(),
+  };
+});
 
 const CEMENT = {
   id: 'uuid-cement', offerId: 'offer-cement', skuCode: 'mat-101',

@@ -15,7 +15,14 @@ import {
 
 // The moderation queue reads from the API now, so this route needs the client
 // stubbed — in jsdom there is no server to answer it.
-vi.mock('../shared/api/orders.api', () => ({ fetchCatalogue: vi.fn() }));
+vi.mock('../shared/api/orders.api', async () => {
+  const { pagedFrom } = await import('./catalogue-page-mock');
+  const fetchCatalogue = vi.fn();
+  return {
+    fetchCatalogue,
+    fetchCataloguePage: pagedFrom(fetchCatalogue),
+  };
+});
 
 const sku = (skuCode: string, name: string, pricePaise: number) => ({
   id: `uuid-${skuCode}`, offerId: `offer-${skuCode}`, skuCode, name,

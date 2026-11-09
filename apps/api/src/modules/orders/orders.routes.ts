@@ -28,8 +28,7 @@ export function createOrdersRouter(
   // The body stays a bare array so builds already installed keep working; the
   // total rides in a header for clients that page with limit/offset.
   router.get('/catalogue/skus', publicReadCache, async (request, response) => {
-    const { pincode, limit, offset } = request.query;
-    const { items, total } = await orders.catalogue(pincode, limit, offset);
+    const { items, total } = await orders.catalogue(request.query);
 
     response.status(200).setHeader('X-Total-Count', String(total)).json(items);
   });

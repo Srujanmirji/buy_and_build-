@@ -9,7 +9,7 @@ import type { MaterialSKU } from '../types/materials';
  * — see features/orders/pricing.ts — so changing the identity here would
  * silently orphan every basket already saved in someone's browser.
  */
-const CATEGORY_LABEL: Record<Sku['category'], MaterialSKU['category']> = {
+export const CATEGORY_LABEL: Record<Sku['category'], MaterialSKU['category']> = {
   cement: 'Cement',
   steel: 'Steel',
   plywood: 'Plywood',
@@ -19,6 +19,11 @@ const CATEGORY_LABEL: Record<Sku['category'], MaterialSKU['category']> = {
   hardware: 'Hardware',
   kitchen_bath: 'Kitchen & Bath',
 };
+
+/** The other way: what the server and the URL call a category the screen labels. */
+export const CATEGORY_SLUG = Object.fromEntries(
+  Object.entries(CATEGORY_LABEL).map(([slug, label]) => [label, slug]),
+) as Record<string, Sku['category']>;
 
 export function toMaterialSKU(sku: Sku): MaterialSKU {
   // No offer, no price. Everything downstream branches on this rather than

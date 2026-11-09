@@ -8,7 +8,14 @@ import { MaterialProductDetailPage } from '../routes/MaterialProductDetailPage';
  * kept a hard-coded copy, so a repriced product showed one number on the shelf
  * and another on its own page — with checkout billing a third.
  */
-vi.mock('../../../shared/api/orders.api', () => ({ fetchCatalogue: vi.fn() }));
+vi.mock('../../../shared/api/orders.api', async () => {
+  const { pagedFrom } = await import('../../../test/catalogue-page-mock');
+  const fetchCatalogue = vi.fn();
+  return {
+    fetchCatalogue,
+    fetchCataloguePage: pagedFrom(fetchCatalogue),
+  };
+});
 
 const sku = (skuCode: string, name: string, pricePaise: number) => ({
   id: `uuid-${skuCode}`, skuCode, name, category: 'cement' as const, brand: 'UltraTech',
