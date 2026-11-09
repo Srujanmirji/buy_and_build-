@@ -121,11 +121,63 @@ test('paging is by product, so a page edge never splits one product\'s offers', 
   const total = await repository.countActiveSkus();
   const walked = [];
   for (let offset = 0; offset < total; offset += 1) {
-    const page = await repository.listActiveSkus('580001', { limit: 1, offset });
+    const page = await repository.listActiveSkus('580001', { page: { limit: 1, offset } });
     assert.equal(new Set(page.map((row) => row.id)).size, 1);
     walked.push(...page);
   }
 
   assert.equal(total, new Set(whole.map((row) => row.id)).size);
   assert.deepEqual(walked, whole);
+});
+
+const productIds = (rows: { id: string }[]) => [...new Set(rows.map((row) => row.id))];
+
+test('buyable products come first, whatever the sort', async () => {
+  for (const sort of ['relevance', 'price_asc', 'price_desc'] as const) {
+    const rows = await repository.listActiveSkus('580001', { sort });
+    const firstEnquiry = rows.findIndex((row) => row.offerId === null);
+    const lastBuyable = rows.map((row) => row.offerId !== null).lastIndexOf(true);
+    assert.ok(firstEnquiry === -1 || lastBuyable < firstEnquiry, sort);
+  }
+});
+
+test('search reads name, brand, category and code; the total counts only what matches', async () => {
+  for (const q of ['OPC 53', 'ultratech', 'Cement', 'mat-901']) {
+    const rows = await repository.listActiveSkus('580001', { q });
+    assert.ok(rows.some((row) => row.skuCode === 'mat-901'), q);
+    assert.equal(await repository.countActiveSkus('580001', { q }), productIds(rows).length, q);
+  }
+  assert.deepEqual(await repository.listActiveSkus('580001', { q: 'no such thing anywhere' }), []);
+});
+
+test('category and brand narrow to exactly those', async () => {
+  const cement = await repository.listActiveSkus(null, { category: 'cement' });
+  assert.ok(cement.length > 0 && cement.every((row) => row.category === 'cement'));
+
+  const branded = await repository.listActiveSkus(null, { brands: ['ultratech', 'acc'] });
+  assert.ok(branded.length > 0 && branded.every((row) => ['ultratech', 'acc'].includes(row.brand)));
+});
+
+test('in stock means a seller who reaches here has it', async () => {
+  const rows = await repository.listActiveSkus('580001', { inStock: true });
+  assert.deepEqual(productIds(rows), productIds(rows.filter((row) => row.inStock === true)));
+  assert.ok(rows.some((row) => row.skuCode === 'mat-901'));
+});
+
+test('a product page asks by code, a basket by offer, and gets every offer on it', async () => {
+  const byCode = await repository.listActiveSkus('580001', { codes: ['mat-901'] });
+  assert.deepEqual(productIds(byCode).length, 1);
+  assert.deepEqual(byCode.map((row) => row.sellerName ?? 'the platform').sort(), ['Dharwad Traders', 'the platform']);
+
+  const offerId = byCode.find((row) => row.sellerName === 'Dharwad Traders')?.offerId as string;
+  const byOffer = await repository.listActiveSkus('580001', { offerIds: [offerId] });
+  assert.deepEqual(productIds(byOffer), productIds(byCode));
+});
+
+test('a page of the cheapest cement is the cheapest cement, in order', async () => {
+  const rows = await repository.listActiveSkus('580001', { category: 'cement', sort: 'price_asc', page: { limit: 3, offset: 0 } });
+  const cheapest = productIds(rows).map((id) => Math.min(...rows.filter((row) => row.id === id && row.pricePaise !== null).map((row) => Number(row.pricePaise))));
+  const buyable = cheapest.filter(Number.isFinite);
+  assert.deepEqual(buyable, [...buyable].sort((a, b) => a - b));
+  assert.ok(productIds(rows).length <= 3);
 });

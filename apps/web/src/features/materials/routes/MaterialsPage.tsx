@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Skeleton } from '@buybuild/ui/Skeleton';
 import { EmptyState } from '@buybuild/ui/EmptyState';
-import { fetchCatalogue } from '../../../shared/api/orders.api';
+import { fetchCataloguePage, type CatalogueQuery, type CatalogueSort } from '../../../shared/api/orders.api';
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
-import { toMaterialSKU } from '../../../shared/lib/catalogue';
+import { CATEGORY_LABEL, CATEGORY_SLUG, toMaterialSKU } from '../../../shared/lib/catalogue';
 import { groupByProduct } from '../grouping';
 import { isBuyable, type BuyableSKU, type MaterialSKU } from '../../../shared/types/materials';
 import { formatINR } from '@buybuild/utils/formatters';
@@ -26,6 +26,35 @@ export function headers() {
   return { 'Cache-Control': PUBLIC_PAGE_CACHE };
 }
 
+/** Products per request, and per press of "Show more". */
+const PAGE_SIZE = 24;
+
+/** A pause after typing, so a search is one request rather than one per key. */
+const SEARCH_PAUSE_MS = 250;
+
+/** The sort menu's choices, and what each asks the server for. */
+const SORT_PARAM: Record<string, CatalogueSort> = {
+  Relevance: 'relevance',
+  PriceLowHigh: 'price_asc',
+  PriceHighLow: 'price_desc',
+};
+
+/** The brands offered as filters, by the slug the server matches on. */
+const FILTER_BRANDS = [
+  { slug: 'ultratech', name: 'UltraTech' },
+  { slug: 'centuryply', name: 'CenturyPly' },
+  { slug: 'polycab', name: 'Polycab' },
+  { slug: 'finolex', name: 'Finolex' },
+  { slug: 'action_tesa', name: 'Action TESA' },
+  { slug: 'asian_paints', name: 'Asian Paints' },
+  { slug: 'bosch', name: 'Bosch' },
+  { slug: 'astral', name: 'Astral' },
+  { slug: 'acc', name: 'ACC' },
+  { slug: 'ambuja', name: 'Ambuja' },
+  { slug: 'jindal_panther', name: 'Jindal Panther' },
+  { slug: 'nirali', name: 'Nirali' },
+] as const;
+
 export function MaterialsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -40,34 +69,88 @@ export function MaterialsPage() {
   // What is on sale depends on where the buyer is: sellers register the
   // pincodes they deliver to, and only theirs reach this buyer.
   const place = useSelectedPlace();
+  // Filters live in the URL, so a filtered shelf can be shared, bookmarked and
+  // crawled, and the back button undoes the last filter.
+  const searchQuery = searchParams.get('search') || '';
+  const categorySlug = searchParams.get('category') || '';
+  const selectedCategory: string = CATEGORY_LABEL[categorySlug as keyof typeof CATEGORY_LABEL] ?? 'All';
+  const brandKey = searchParams.get('brand') || '';
+  const selectedBrands = brandKey.split(',').filter(Boolean);
+  const inStockOnly = searchParams.get('inStock') === 'true';
+  const sortParam = searchParams.get('sort') || 'relevance';
+  const sortBy = Object.keys(SORT_PARAM).find((key) => SORT_PARAM[key] === sortParam) ?? 'Relevance';
+
+  /** Sets one filter in the URL, keeping the others. Typing replaces history rather than adding to it. */
+  const updateFilter = (name: string, value: string | null) => {
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (value) next.set(name, value);
+        else next.delete(name);
+        return next;
+      },
+      { replace: name === 'search' },
+    );
+  };
+
+  /**
+   * The shelf, a page at a time, filtered and sorted on the server.
+   *
+   * It used to download the whole catalogue and filter it here: six hundred
+   * products then, forty thousand once the scrape lands. Refetched when the
+   * buyer moves too, because a shelf left over from the last place shows the
+   * wrong sellers at the wrong prices.
+   */
+  const shelfQuery: CatalogueQuery = useMemo(
+    () => ({
+      pincode: place.pincode,
+      q: searchQuery.trim() || undefined,
+      category: categorySlug || undefined,
+      brands: brandKey ? brandKey.split(',') : undefined,
+      inStock: inStockOnly || undefined,
+      sort: SORT_PARAM[sortBy],
+    }),
+    [place.pincode, searchQuery, categorySlug, brandKey, inStockOnly, sortBy],
+  );
   const [catalogue, setCatalogue] = useState<MaterialSKU[]>([]);
+  const [total, setTotal] = useState(0);
   const [isCatalogueLoading, setIsCatalogueLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [catalogueError, setCatalogueError] = useState('');
+  const [moreError, setMoreError] = useState('');
+  // The query a "Show more" belongs to: a page that lands after the filters
+  // changed belongs to a shelf nobody is looking at any more.
+  const currentQuery = useRef(shelfQuery);
 
   useEffect(() => {
+    currentQuery.current = shelfQuery;
     let isCurrent = true;
-    fetchCatalogue(place.pincode)
-      .then((skus) => {
-        if (!isCurrent) return;
-        setCatalogue(skus.map(toMaterialSKU));
-        setCatalogueError('');
-      })
-      .catch((error: unknown) => {
-        if (!isCurrent) return;
-        setCatalogueError(
-          error instanceof Error ? error.message : 'Could not load the materials catalogue.',
-        );
-      })
-      .finally(() => {
-        if (isCurrent) setIsCatalogueLoading(false);
-      });
+    setIsCatalogueLoading(true);
+    setMoreError('');
+    const timer = setTimeout(() => {
+      fetchCataloguePage({ ...shelfQuery, limit: PAGE_SIZE, offset: 0 })
+        .then((page) => {
+          if (!isCurrent) return;
+          setCatalogue(page.items.map(toMaterialSKU));
+          setTotal(page.total);
+          setCatalogueError('');
+        })
+        .catch((error: unknown) => {
+          if (!isCurrent) return;
+          setCatalogueError(
+            error instanceof Error ? error.message : 'Could not load the materials catalogue.',
+          );
+        })
+        .finally(() => {
+          if (isCurrent) setIsCatalogueLoading(false);
+        });
+    }, SEARCH_PAUSE_MS);
 
     return () => {
       isCurrent = false;
+      clearTimeout(timer);
     };
-  // Refetched when the buyer moves: a shelf left over from the last
-    // place shows the wrong sellers at the wrong prices.
-  }, [place.pincode]);
+  }, [shelfQuery]);
 
   const cart = useCart();
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
@@ -75,13 +158,6 @@ export function MaterialsPage() {
   const deliveryPincode = place.pincode;
   const [wishlist, setWishlist] = useState<string[]>([]);
 
-  // Filters State
-  const [selectedCategory, setSelectedCategory] = useState('All');
-  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
-  const [inStockOnly, setInStockOnly] = useState(false);
-  const [sortBy, setSortBy] = useState('Relevance');
-
-  const searchQuery = searchParams.get('search') || '';
 
   useEffect(() => {
     document.title = 'Construction Materials — Buy N Build';
@@ -124,9 +200,6 @@ export function MaterialsPage() {
   const remainingForFreeDelivery = Math.max(0, freeDeliveryThresholdPaise - cartTotalPaise);
 
   const clearAllFilters = () => {
-    setSelectedCategory('All');
-    setSelectedBrands([]);
-    setInStockOnly(false);
     setSearchParams(new URLSearchParams());
   };
 
@@ -141,20 +214,6 @@ export function MaterialsPage() {
     { label: 'Steel', icon: 'crane', subtitle: 'TMT Rebars' },
   ];
 
-  const availableBrands = [
-    'UltraTech',
-    'CenturyPly',
-    'Polycab',
-    'Finolex',
-    'Action TESA',
-    'Asian Paints',
-    'Bosch',
-    'Astral',
-    'ACC',
-    'Ambuja',
-    'Jindal Panther',
-    'Nirali',
-  ];
 
   /**
    * One card per product, not per offer.
@@ -178,52 +237,23 @@ export function MaterialsPage() {
     [catalogue],
   );
 
-  // Filter Catalog Items
-  const filteredProducts = shelf.filter((prod) => {
-    // Search query
-    if (
-      searchQuery &&
-      !prod.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
-      !prod.brand.toLowerCase().includes(searchQuery.toLowerCase()) &&
-      !prod.category.toLowerCase().includes(searchQuery.toLowerCase())
-    ) {
-      return false;
-    }
-
-    // Category filter
-    if (selectedCategory !== 'All' && prod.category !== selectedCategory) {
-      return false;
-    }
-
-    // Brand filter
-    if (selectedBrands.length > 0 && !selectedBrands.includes(prod.brand)) {
-      return false;
-    }
-
-    // In Stock filter
-    if (inStockOnly && !prod.inStock) {
-      return false;
-    }
-
-    return true;
-  }).sort((a, b) => {
-    // Buyable before browsable, whatever else is asked for. A shop that leads
-    // with six hundred things nobody can buy looks broken, however the rest of
-    // the sort is set.
-    if (a.isEnquiryOnly !== b.isEnquiryOnly) return a.isEnquiryOnly ? 1 : -1;
-
-    // A product with no seller has no price to sort by. It goes last either
-    // way, rather than sorting as if it were free.
-    if (sortBy === 'PriceLowHigh' || sortBy === 'PriceHighLow') {
-      if (a.pricePaise === null || b.pricePaise === null) {
-        return (a.pricePaise === null ? 1 : 0) - (b.pricePaise === null ? 1 : 0);
-      }
-      return sortBy === 'PriceLowHigh'
-        ? a.pricePaise - b.pricePaise
-        : b.pricePaise - a.pricePaise;
-    }
-    return 0;
-  });
+  /** The next page, appended. Products are counted, not offer rows. */
+  const loadMore = () => {
+    const query = shelfQuery;
+    setIsLoadingMore(true);
+    setMoreError('');
+    fetchCataloguePage({ ...query, limit: PAGE_SIZE, offset: shelf.length })
+      .then((page) => {
+        if (currentQuery.current !== query) return;
+        setCatalogue((current) => [...current, ...page.items.map(toMaterialSKU)]);
+        setTotal(page.total);
+      })
+      .catch((error: unknown) => {
+        if (currentQuery.current !== query) return;
+        setMoreError(error instanceof Error ? error.message : 'Could not load more materials.');
+      })
+      .finally(() => setIsLoadingMore(false));
+  };
 
   return (
     <div
@@ -253,14 +283,14 @@ export function MaterialsPage() {
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchParams(e.target.value ? { search: e.target.value } : {})}
+                onChange={(e) => updateFilter('search', e.target.value || null)}
                 placeholder="Search Cement, CenturyPly, Polycab wire, Asian Paints, Sinks..."
                 className="w-full bg-transparent text-xs md:text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none"
               />
               {searchQuery && (
                 <button
                   type="button"
-                  onClick={() => setSearchParams({})}
+                  onClick={() => updateFilter('search', null)}
                   aria-label="Clear search"
                   className="text-slate-400 hover:text-slate-600 font-bold text-xs cursor-pointer"
                 >
@@ -325,7 +355,7 @@ export function MaterialsPage() {
             {selectedCategory !== 'All' && (
               <button
                 type="button"
-                onClick={() => setSelectedCategory('All')}
+                onClick={() => updateFilter('category', null)}
                 className="text-xs font-bold text-emerald-800 hover:underline cursor-pointer"
               >
                 View All Categories
@@ -340,7 +370,7 @@ export function MaterialsPage() {
                 <button
                   key={cat.label}
                   type="button"
-                  onClick={() => setSelectedCategory(isSelected ? 'All' : cat.label)}
+                  onClick={() => updateFilter('category', isSelected ? null : (CATEGORY_SLUG[cat.label] ?? null))}
                   className={`p-3 rounded-2xl text-center transition cursor-pointer border flex flex-col items-center justify-center gap-1.5 ${
                     isSelected
                       ? 'bg-brand-ink text-white border-brand-ink shadow-md scale-105'
@@ -388,7 +418,7 @@ export function MaterialsPage() {
               <input
                 type="checkbox"
                 checked={inStockOnly}
-                onChange={(e) => setInStockOnly(e.target.checked)}
+                onChange={(e) => updateFilter('inStock', e.target.checked ? 'true' : null)}
                 className="w-4 h-4 text-brand-ink rounded focus:ring-brand-ink"
               />
             </label>
@@ -399,25 +429,26 @@ export function MaterialsPage() {
               Brand
             </h3>
             <div className="space-y-2 text-xs font-semibold text-slate-700 max-h-60 overflow-y-auto pr-1">
-              {availableBrands.map((brandName) => {
-                const isChecked = selectedBrands.includes(brandName);
+              {FILTER_BRANDS.map((brand) => {
+                const isChecked = selectedBrands.includes(brand.slug);
                 return (
                   <label
-                    key={brandName}
+                    key={brand.slug}
                     className="flex items-center justify-between cursor-pointer hover:text-slate-900"
                   >
                     <div className="flex items-center gap-2">
                       <input
                         type="checkbox"
                         checked={isChecked}
-                        onChange={() =>
-                          setSelectedBrands((prev) =>
-                            isChecked ? prev.filter((b) => b !== brandName) : [...prev, brandName],
-                          )
-                        }
+                        onChange={() => {
+                          const next = isChecked
+                            ? selectedBrands.filter((slug) => slug !== brand.slug)
+                            : [...selectedBrands, brand.slug];
+                          updateFilter('brand', next.join(',') || null);
+                        }}
                         className="w-4 h-4 rounded text-brand-ink focus:ring-brand-ink"
                       />
-                      <span>{brandName}</span>
+                      <span>{brand.name}</span>
                     </div>
                   </label>
                 );
@@ -433,7 +464,7 @@ export function MaterialsPage() {
                 Materials
               </h3>
               <p className="text-xs text-slate-500 font-semibold mt-0.5">
-                Showing {filteredProducts.length} products priced for {deliveryPincode}
+                Showing {shelf.length} of {total} products priced for {deliveryPincode}
               </p>
             </div>
 
@@ -441,7 +472,7 @@ export function MaterialsPage() {
               <span className="text-xs font-extrabold text-slate-500">Sort by:</span>
               <select
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
+                onChange={(e) => updateFilter('sort', SORT_PARAM[e.target.value] === 'relevance' ? null : (SORT_PARAM[e.target.value] ?? null))}
                 className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 focus:outline-none cursor-pointer"
               >
                 <option value="Relevance">Relevance</option>
@@ -465,14 +496,15 @@ export function MaterialsPage() {
             >
               {catalogueError}
             </div>
-          ) : filteredProducts.length === 0 ? (
+          ) : shelf.length === 0 ? (
             <EmptyState
               title="No Construction Materials Found"
               description={`No materials match your filters or query "${searchQuery}".`}
             />
           ) : (
+            <>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-              {filteredProducts.map((prod) => {
+              {shelf.map((prod) => {
                 const qtyInCart = getCartQuantity(prod.id);
                 const isWishlisted = wishlist.includes(prod.id);
                 return (
@@ -639,6 +671,27 @@ export function MaterialsPage() {
                 );
               })}
             </div>
+            {shelf.length < total && (
+              <div className="flex flex-col items-center gap-2 pt-2">
+                {moreError && (
+                  <p role="alert" className="text-sm font-bold text-rose-800">
+                    {moreError}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={loadMore}
+                  disabled={isLoadingMore}
+                  className="min-h-11 rounded-2xl border border-slate-300 bg-white px-6 text-sm font-black text-slate-900 hover:border-slate-900 disabled:cursor-wait disabled:opacity-60"
+                >
+                  {isLoadingMore ? 'Loading…' : `Show ${Math.min(PAGE_SIZE, total - shelf.length)} more`}
+                </button>
+                <p className="text-xs font-semibold text-slate-500">
+                  {shelf.length} of {total} shown
+                </p>
+              </div>
+            )}
+            </>
           )}
         </main>
       </div>

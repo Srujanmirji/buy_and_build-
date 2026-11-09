@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { formatINR } from '@buybuild/utils/formatters';
-import { fetchCatalogue } from '../../../shared/api/orders.api';
+import { fetchCataloguePage } from '../../../shared/api/orders.api';
 import { groupByProduct } from '../grouping';
 import { isBuyable } from '../../../shared/types/materials';
 import { addToCart } from '../../../shared/stores/cart.store';
-import { toMaterialSKU } from '../../../shared/lib/catalogue';
+import { CATEGORY_SLUG, toMaterialSKU } from '../../../shared/lib/catalogue';
 import type { MaterialSKU } from '../../../shared/types/materials';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
@@ -73,6 +73,9 @@ function getSpecifications(product: MaterialSKU) {
   ];
 }
 
+/** Products suggested under one product's page. */
+const RELATED_COUNT = 4;
+
 export function MaterialProductDetailPage() {
   const { productId } = useParams();
 
@@ -92,9 +95,28 @@ export function MaterialProductDetailPage() {
 
   useEffect(() => {
     let isCurrent = true;
-    fetchCatalogue(place.pincode)
+    setCatalogue(null);
+    setLoadFailed(false);
+
+    // This product with every seller of it, then a few from its category to
+    // suggest. Only those: the whole catalogue used to come down to show one.
+    const load = async () => {
+      const own = productId
+        ? (await fetchCataloguePage({ pincode: place.pincode, codes: [productId] })).items.map(toMaterialSKU)
+        : [];
+      const category = own[0] ? CATEGORY_SLUG[own[0].category] : undefined;
+      // A related shelf that fails to load is a missing extra, not a broken page.
+      const related = category
+        ? await fetchCataloguePage({ pincode: place.pincode, category, limit: RELATED_COUNT + 1 })
+            .then((page) => page.items.map(toMaterialSKU))
+            .catch(() => [])
+        : [];
+      return [...own, ...related];
+    };
+
+    load()
       .then((skus) => {
-        if (isCurrent) setCatalogue(skus.map(toMaterialSKU));
+        if (isCurrent) setCatalogue(skus);
       })
       .catch(() => {
         if (isCurrent) setLoadFailed(true);
@@ -105,7 +127,7 @@ export function MaterialProductDetailPage() {
     };
   // Refetched when the buyer moves: a shelf left over from the last
     // place shows the wrong sellers at the wrong prices.
-  }, [place.pincode]);
+  }, [place.pincode, productId]);
 
   /**
    * Every seller of this product, cheapest first.

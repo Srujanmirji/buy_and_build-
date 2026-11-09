@@ -124,3 +124,57 @@ export function confirmOrderPayment(input: ConfirmPaymentRequest): Promise<Order
     'Could not confirm the payment.',
   );
 }
+
+export type CatalogueSort = 'relevance' | 'price_asc' | 'price_desc';
+
+/** What a shelf asks the server for. Every field optional: none is everything. */
+export interface CatalogueQuery {
+  pincode?: string;
+  q?: string;
+  category?: string;
+  brands?: string[];
+  inStock?: boolean;
+  sort?: CatalogueSort;
+  codes?: string[];
+  offerIds?: string[];
+  limit?: number;
+  offset?: number;
+}
+
+export function catalogueSearch(query: CatalogueQuery): string {
+  const params = new URLSearchParams();
+  if (query.pincode) params.set('pincode', query.pincode);
+  if (query.q) params.set('q', query.q);
+  if (query.category) params.set('category', query.category);
+  if (query.brands?.length) params.set('brand', query.brands.join(','));
+  if (query.inStock) params.set('inStock', 'true');
+  if (query.sort && query.sort !== 'relevance') params.set('sort', query.sort);
+  if (query.codes?.length) params.set('code', query.codes.join(','));
+  if (query.offerIds?.length) params.set('offerIds', query.offerIds.join(','));
+  if (query.limit !== undefined) params.set('limit', String(query.limit));
+  if (query.offset) params.set('offset', String(query.offset));
+  const search = params.toString();
+  return search ? `?${search}` : '';
+}
+
+/**
+ * Part of the catalogue, filtered and paged on the server, with how many
+ * products match in all — what "Showing 24 of 613" reads.
+ *
+ * The total arrives in a header so the body stays the bare array older
+ * clients read; without the header (an API older than paging) it is the
+ * number of products that came back.
+ */
+export async function fetchCataloguePage(query: CatalogueQuery): Promise<{ items: Sku[]; total: number }> {
+  const response = await fetch(`/v1/catalogue/skus${catalogueSearch(query)}`, { credentials: 'include' });
+  const json: unknown = await response.json().catch(() => null);
+  if (!response.ok) throw problemError(response, json, 'Could not load the materials catalogue.');
+
+  const parsed = arrayOf(zSku).safeParse(json);
+  if (!parsed.success || parsed.data === undefined) {
+    throw new Error('The server returned an unexpected response.');
+  }
+  const header = Number(response.headers.get('X-Total-Count'));
+  const total = Number.isInteger(header) && header >= 0 ? header : new Set(parsed.data.map((sku) => sku.id)).size;
+  return { items: parsed.data, total };
+}

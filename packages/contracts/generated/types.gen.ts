@@ -6401,13 +6401,41 @@ export type ListSkusData = {
          * Products to skip. Only accepted with a limit.
          */
         offset?: number;
+        /**
+         * Search across product name, brand, category and SKU code.
+         */
+        q?: string;
+        /**
+         * A category slug, e.g. kitchen_bath.
+         */
+        category?: string;
+        /**
+         * Comma-separated brand slugs, e.g. ultratech,acc. Up to 50.
+         */
+        brand?: string;
+        /**
+         * Only products some seller who reaches this pincode has in stock.
+         */
+        inStock?: 'true';
+        /**
+         * Buyable products always come before enquiry-only ones; within each, by the cheapest price that reaches this pincode, or by category and code.
+         */
+        sort?: 'relevance' | 'price_asc' | 'price_desc';
+        /**
+         * Comma-separated SKU codes, e.g. mat-101. A product page asks for one.
+         */
+        code?: string;
+        /**
+         * Comma-separated offer ids. The products those offers are on, with every offer; a basket being priced.
+         */
+        offerIds?: string;
     };
     url: '/v1/catalogue/skus';
 };
 
 export type ListSkusErrors = {
     /**
-     * The pincode is not a pincode, or limit/offset are not whole numbers.
+     * The pincode is not a pincode, limit/offset are not whole numbers, or a filter is malformed.
      */
     400: Problem;
 };

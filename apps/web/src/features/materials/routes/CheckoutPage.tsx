@@ -8,7 +8,7 @@ import { formatINR } from '@buybuild/utils/formatters';
 import { clearCart, removeFromCart, setQuantity, useCart } from '../../../shared/stores/cart.store';
 import {
   confirmOrderPayment,
-  fetchCatalogue,
+  fetchCataloguePage,
   placeOrder,
   startOrderPayment,
 } from '../../../shared/api/orders.api';
@@ -61,18 +61,32 @@ export function CheckoutPage() {
     document.title = 'Checkout — Buy N Build';
   }, []);
 
+  // Only the offers in the basket are priced: the whole catalogue used to come
+  // down to price three lines. A key, not the array, so a quantity change does
+  // not refetch.
+  const offerKey = [...new Set(cart.map((item) => item.sku.offerId))].sort().join(',');
+
   useEffect(() => {
-    fetchCatalogue(place.pincode)
-      .then((skus) => {
-        setCatalogue(skus);
+    if (offerKey === '') {
+      setCatalogue([]);
+      return;
+    }
+    let isCurrent = true;
+    fetchCataloguePage({ pincode: place.pincode, offerIds: offerKey.split(',') })
+      .then((page) => {
+        if (!isCurrent) return;
+        setCatalogue(page.items);
         setLoadError('');
       })
       .catch((error: unknown) => {
-        setLoadError(error instanceof Error ? error.message : 'Could not load current prices.');
+        if (isCurrent) setLoadError(error instanceof Error ? error.message : 'Could not load current prices.');
       });
+    return () => {
+      isCurrent = false;
+    };
   // Refetched when the buyer moves: a shelf left over from the last
     // place shows the wrong sellers at the wrong prices.
-  }, [place.pincode]);
+  }, [place.pincode, offerKey]);
 
   const validate = (): FormErrors => {
     const next: FormErrors = {};

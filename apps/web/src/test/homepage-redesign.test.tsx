@@ -11,7 +11,14 @@ import { fetchCatalogue } from '../shared/api/orders.api';
 import { searchListings } from '../shared/api/listings-search.api';
 import { getCart } from '../shared/stores/cart.store';
 
-vi.mock('../shared/api/orders.api', () => ({ fetchCatalogue: vi.fn() }));
+vi.mock('../shared/api/orders.api', async () => {
+  const { pagedFrom } = await import('../test/catalogue-page-mock');
+  const fetchCatalogue = vi.fn();
+  return {
+    fetchCatalogue,
+    fetchCataloguePage: pagedFrom(fetchCatalogue),
+  };
+});
 vi.mock('../shared/api/listings-search.api', () => ({ searchListings: vi.fn() }));
 
 const LISTING: PublicListing = {

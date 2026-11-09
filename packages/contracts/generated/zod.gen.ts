@@ -4004,7 +4004,32 @@ export const zListSkusQuery = z.object({
     }).optional(),
     offset: z.int().gte(0).register(z.globalRegistry, {
         description: 'Products to skip. Only accepted with a limit.'
-    }).optional().default(0)
+    }).optional().default(0),
+    q: z.string().max(120).register(z.globalRegistry, {
+        description: 'Search across product name, brand, category and SKU code.'
+    }).optional(),
+    category: z.string().regex(/^[a-z0-9_]{1,40}$/).register(z.globalRegistry, {
+        description: 'A category slug, e.g. kitchen_bath.'
+    }).optional(),
+    brand: z.string().register(z.globalRegistry, {
+        description: 'Comma-separated brand slugs, e.g. ultratech,acc. Up to 50.'
+    }).optional(),
+    inStock: z.enum(['true']).register(z.globalRegistry, {
+        description: 'Only products some seller who reaches this pincode has in stock.'
+    }).optional(),
+    sort: z.enum([
+        'relevance',
+        'price_asc',
+        'price_desc'
+    ]).register(z.globalRegistry, {
+        description: 'Buyable products always come before enquiry-only ones; within each, by the cheapest price that reaches this pincode, or by category and code.'
+    }).optional().default('relevance'),
+    code: z.string().register(z.globalRegistry, {
+        description: 'Comma-separated SKU codes, e.g. mat-101. A product page asks for one.'
+    }).optional(),
+    offerIds: z.string().register(z.globalRegistry, {
+        description: 'Comma-separated offer ids. The products those offers are on, with every offer; a basket being priced.'
+    }).optional()
 });
 
 /**
