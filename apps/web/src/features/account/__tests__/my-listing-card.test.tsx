@@ -46,7 +46,40 @@ describe('an owner’s listing card', () => {
       'href',
       '/account/leads?listing=PROP-1',
     );
-    expect(screen.getByRole('link', { name: 'Share on WhatsApp' })).toHaveAttribute('href', expect.stringContaining('wa.me'));
+  });
+
+  test('keeps the less frequent actions behind More, closed until asked for', async () => {
+    const user = userEvent.setup();
+    renderCard();
+    const more = screen.getByRole('button', { name: 'More' });
+
+    expect(screen.queryByRole('link', { name: 'Share on WhatsApp' })).not.toBeInTheDocument();
+    await user.click(more);
+
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('link', { name: 'Share on WhatsApp' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('wa.me'),
+    );
+    for (const name of ['Mark as rented', 'Get verified', 'Copy link', 'Delete']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
+
+    // Escape closes it and puts the keyboard back where it was.
+    await user.keyboard('{Escape}');
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    expect(more).toHaveFocus();
+  });
+
+  test('Delete in the menu still asks before deleting', async () => {
+    const user = userEvent.setup();
+    renderCard();
+
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+
+    expect(screen.getByRole('alertdialog', { name: /permanently\?/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete permanently' })).toBeInTheDocument();
   });
 
   test('opens the photos, and makes another one the cover', async () => {
