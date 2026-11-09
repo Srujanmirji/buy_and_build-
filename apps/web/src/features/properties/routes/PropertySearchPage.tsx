@@ -23,7 +23,7 @@ import {
   useBrowserList,
   withFirst,
   writeList,
-} from '../browser-lists';
+} from '../../../shared/lib/browser-lists';
 import {
   shouldRevalidateOnPathOnly,
   useListingSearch,
