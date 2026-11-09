@@ -238,3 +238,10 @@ test('only live ↔ paused and live ↔ sold: a listing our team hid cannot be b
   await estate.setPaused(listing.id, poster, { isPaused: true });
   await assert.rejects(estate.setAvailability(listing.id, poster, { isAvailable: false }), { code: 'LISTING_STATE' });
 });
+
+test('the owner can add or correct how the title is held on a sale', async () => {
+  const { poster, estate, listing } = await setup();
+
+  await estate.update(listing.id, poster, { ownershipType: 'cooperative_society' });
+  assert.equal((await estate.findPublic(listing.listingCode)).ownershipType, 'cooperative_society');
+});

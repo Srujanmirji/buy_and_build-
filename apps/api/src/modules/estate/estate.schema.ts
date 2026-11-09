@@ -127,6 +127,8 @@ export const listings = estateSchema.table(
     totalFloors: smallint('total_floors'),
     propertyFloor: smallint('property_floor'),
     facing: text('facing'),
+    /** Sale only: how the seller holds the title, which decides what a buyer can get a loan against. */
+    ownershipType: text('ownership_type'),
     parking: text('parking'),
     amenities: text('amenities')
       .array()
@@ -224,6 +226,10 @@ export const listings = estateSchema.table(
     check('listings_annual_dues_paise_check', sql`${table.annualDuesPaise} >= 0`),
     check('listings_plot_area_sqft_check', sql`${table.plotAreaSqft} > 0`),
     check('listings_property_age_years_check', sql`${table.propertyAgeYears} >= 0`),
+    check(
+      'listings_ownership_type_check',
+      sql`${table.ownershipType} in ('freehold', 'leasehold', 'cooperative_society', 'power_of_attorney')`,
+    ),
     check('listings_sale_price_paise_check', sql`${table.salePricePaise} >= 0`),
     check('listings_monthly_rent_paise_check', sql`${table.monthlyRentPaise} >= 0`),
     check('listings_maintenance_paise_check', sql`${table.maintenancePaise} >= 0`),

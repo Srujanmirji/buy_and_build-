@@ -98,6 +98,7 @@ export interface ListingDetails {
   bookingAmountPaise?: number;
   annualDuesPaise?: number;
   facing?: string;
+  ownershipType?: string;
   furnishing?: Furnishing;
   isPriceNegotiable?: boolean;
   maintenancePaise?: number;
@@ -252,6 +253,7 @@ export const SELECT_PUBLIC = {
   totalFloors: listings.totalFloors,
   propertyFloor: listings.propertyFloor,
   facing: listings.facing,
+  ownershipType: listings.ownershipType,
   parking: listings.parking,
   amenities: listings.amenities,
   furnishingItems: listings.furnishingItems,
@@ -396,6 +398,7 @@ export class EstateRepository {
         totalFloors: input.totalFloors,
         propertyFloor: input.propertyFloor,
         facing: input.facing,
+        ownershipType: input.ownershipType,
         parking: input.parking,
         amenities: input.amenities,
         furnishingItems: input.furnishingItems,
@@ -1017,6 +1020,7 @@ export class EstateRepository {
         totalFloors: patch.totalFloors,
         propertyFloor: patch.propertyFloor,
         facing: patch.facing,
+        ownershipType: patch.ownershipType,
         parking: patch.parking,
         amenities: patch.amenities,
         furnishingItems: patch.furnishingItems,

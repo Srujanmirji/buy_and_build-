@@ -6047,6 +6047,10 @@ components:
         facing:
           type: string
           enum: [north, south, east, west, north_east, north_west, south_east, south_west]
+        ownershipType:
+          type: string
+          enum: [freehold, leasehold, cooperative_society, power_of_attorney]
+          description: Sale only. How the seller holds the title.
         parking:
           type: string
           enum: [none, two_wheeler, four_wheeler, both]
@@ -6263,6 +6267,10 @@ components:
         facing:
           type: string
           enum: [north, south, east, west, north_east, north_west, south_east, south_west]
+        ownershipType:
+          type: string
+          enum: [freehold, leasehold, cooperative_society, power_of_attorney]
+          description: Sale only. How the seller holds the title.
         parking:
           type: string
           enum: [none, two_wheeler, four_wheeler, both]
@@ -6745,6 +6753,10 @@ components:
         totalFloors: { type: integer, nullable: true }
         propertyFloor: { type: integer, nullable: true }
         facing: { type: string, nullable: true }
+        ownershipType:
+          type: string
+          nullable: true
+          enum: [freehold, leasehold, cooperative_society, power_of_attorney, null]
         parking: { type: string, nullable: true }
         amenities:
           type: array

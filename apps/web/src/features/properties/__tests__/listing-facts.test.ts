@@ -55,6 +55,7 @@ describe('listingFacts', () => {
       furnishing: 'fully_furnished',
       parking: 'four_wheeler',
       possessionStatus: 'ready',
+      ownershipType: 'cooperative_society',
     });
 
     expect(facts.map((fact) => fact.label)).toEqual([
@@ -66,12 +67,14 @@ describe('listingFacts', () => {
       'Furnishing',
       'Parking',
       'Possession',
+      'Ownership',
     ]);
     expect(facts).toContainEqual({ label: 'Floor', value: '2nd of 4' });
     expect(facts).toContainEqual({ label: 'Facing', value: 'South east' });
     expect(facts).toContainEqual({ label: 'Furnishing', value: 'Fully furnished' });
     expect(facts).toContainEqual({ label: 'Parking', value: 'Car' });
     expect(facts).toContainEqual({ label: 'Possession', value: 'Ready to move' });
+    expect(facts).toContainEqual({ label: 'Ownership', value: 'Co-operative society' });
   });
 
   it('calls a brand-new building new rather than zero years old', () => {

@@ -358,6 +358,13 @@
       "when": 1794244510045,
       "tag": "0050_known_stepford_cuckoos",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1794246750497,
+      "tag": "0051_hard_ricochet",
+      "breakpoints": true
     }
   ]
 }

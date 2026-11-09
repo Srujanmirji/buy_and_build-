@@ -818,6 +818,14 @@ export const zSubmitListingRequest = z.object({
         'south_east',
         'south_west'
     ]).optional(),
+    ownershipType: z.enum([
+        'freehold',
+        'leasehold',
+        'cooperative_society',
+        'power_of_attorney'
+    ]).register(z.globalRegistry, {
+        description: 'Sale only. How the seller holds the title.'
+    }).optional(),
     parking: z.enum([
         'none',
         'two_wheeler',
@@ -964,6 +972,14 @@ export const zUpdateListingRequest = z.object({
         'south_east',
         'south_west'
     ]).optional(),
+    ownershipType: z.enum([
+        'freehold',
+        'leasehold',
+        'cooperative_society',
+        'power_of_attorney'
+    ]).register(z.globalRegistry, {
+        description: 'Sale only. How the seller holds the title.'
+    }).optional(),
     parking: z.enum([
         'none',
         'two_wheeler',
@@ -1110,6 +1126,12 @@ export const zPublicListing = z.object({
     totalFloors: z.int().nullish(),
     propertyFloor: z.int().nullish(),
     facing: z.string().nullish(),
+    ownershipType: z.enum([
+        'freehold',
+        'leasehold',
+        'cooperative_society',
+        'power_of_attorney'
+    ]).nullish(),
     parking: z.string().nullish(),
     amenities: z.array(z.string()).optional(),
     furnishingItems: zFurnishingItems.optional(),

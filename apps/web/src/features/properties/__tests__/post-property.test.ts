@@ -109,6 +109,16 @@ describe('the listing an owner sends', () => {
       expect(request[field]).toBeUndefined();
     }
   });
+  test('ownership is sent for a sale and never for a rental', () => {
+    const sale = toListingRequest(
+      toFields({ ...RENT_FLAT, purpose: 'sale', price: '45,00,000', ownershipType: 'freehold' }),
+    );
+    expect(sale.ownershipType).toBe('freehold');
+
+    const rental = toListingRequest(toFields({ ...RENT_FLAT, ownershipType: 'freehold' }));
+    expect(rental.ownershipType).toBeUndefined();
+  });
+
   test('a pinned location is sent as a pair, and a lone half not at all', () => {
     const pinned = toListingRequest(toFields({ ...RENT_FLAT, latitude: '15.451234', longitude: '75.012345' }));
     expect(pinned).toMatchObject({ latitude: 15.451234, longitude: 75.012345 });

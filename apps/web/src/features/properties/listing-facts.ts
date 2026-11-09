@@ -25,6 +25,14 @@ const POSSESSION: Record<NonNullable<PublicListing['possessionStatus']>, string>
   under_construction: 'Under construction',
 };
 
+/** How the title is held; exported so the post form offers the same words. */
+export const OWNERSHIP: Record<NonNullable<PublicListing['ownershipType']>, string> = {
+  freehold: 'Freehold',
+  leasehold: 'Leasehold',
+  cooperative_society: 'Co-operative society',
+  power_of_attorney: 'Power of attorney',
+};
+
 const WATER: Record<NonNullable<PublicListing['waterSupply']>, string> = {
   corporation: 'Corporation',
   borewell: 'Borewell',
@@ -96,6 +104,7 @@ export function listingFacts(listing: PublicListing): ListingFact[] {
     ['Furnishing', listing.furnishing ? FURNISHING[listing.furnishing] : null],
     ['Parking', listing.parking ? (PARKING[listing.parking] ?? humanise(listing.parking)) : null],
     ['Possession', listing.possessionStatus ? POSSESSION[listing.possessionStatus] : null],
+    ['Ownership', listing.ownershipType ? OWNERSHIP[listing.ownershipType] : null],
     ['Water supply', listing.waterSupply ? WATER[listing.waterSupply] : null],
     ['Gated security', listing.hasGatedSecurity == null ? null : listing.hasGatedSecurity ? 'Yes' : 'No'],
   ];

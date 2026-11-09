@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useSession } from '../../../shared/stores/session.store';
+import { AccountMenu } from './AccountMenu';
 import { placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
 import { LocationPickerModal } from '../../../shared/components/LocationPickerModal';
 import { tabFromParams } from '../property-filters';
@@ -231,13 +232,13 @@ export function PropertyHeader() {
             <span>{city}</span>
             <PropertyIcon name="chevron" />
           </button>
-          <Link
-            className="property-icon-button"
-            to={session ? '/account' : '/auth'}
-            aria-label={session ? `Account: ${session.user.name}` : 'Login / Register'}
-          >
-            <PropertyIcon name="user" />
-          </Link>
+          {session ? (
+            <AccountMenu session={session} />
+          ) : (
+            <Link className="property-icon-button" to="/auth" aria-label="Login / Register">
+              <PropertyIcon name="user" />
+            </Link>
+          )}
           <button
             className="property-icon-button property-mobile-toggle"
             type="button"
