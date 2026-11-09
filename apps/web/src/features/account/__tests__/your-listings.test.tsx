@@ -1,5 +1,5 @@
 import { describe, expect, test, vi, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
 import { YourListings } from '../components/YourListings';
@@ -22,9 +22,9 @@ const LIVE = {
   createdAt: '2026-10-22T10:00:00.000Z',
 } as unknown as Listing;
 
-function renderSection() {
+function renderSection(url = '/account/listings') {
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[url]}>
       <YourListings />
     </MemoryRouter>,
   );
@@ -69,5 +69,41 @@ describe('your listings', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Server down');
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  test('tabs narrow the list by status, offering only statuses that have listings', async () => {
+    vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue([
+      LIVE,
+      { ...LIVE, id: 'l-2', listingCode: 'PROP-2', title: 'Flat that went', status: 'unavailable' } as Listing,
+      { ...LIVE, id: 'l-3', listingCode: 'PROP-3', title: 'Another live flat' } as Listing,
+    ]);
+    vi.spyOn(listingsApi, 'fetchMyListingDocuments').mockResolvedValue([]);
+    renderSection();
+
+    const tabs = within(await screen.findByRole('group', { name: 'Show listings that are' }));
+    expect(tabs.getAllByRole('button').map((tab) => tab.textContent)).toEqual([
+      'All · 3',
+      'Live · 2',
+      'Sold or rented · 1',
+    ]);
+    expect(tabs.getByRole('button', { name: 'All · 3' })).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(tabs.getByRole('button', { name: 'Sold or rented · 1' }));
+
+    expect(tabs.getByRole('button', { name: 'Sold or rented · 1' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('link', { name: 'Flat that went' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: LIVE.title })).not.toBeInTheDocument();
+  });
+
+  test('the status in the URL is the one shown, and one status alone needs no tabs', async () => {
+    vi.spyOn(listingsApi, 'fetchMyListings').mockResolvedValue([LIVE]);
+    vi.spyOn(listingsApi, 'fetchMyListingDocuments').mockResolvedValue([]);
+    renderSection('/account/listings?status=unavailable');
+
+    // Opened on a status with nothing in it: still says so, with the way back.
+    expect(await screen.findByText('None of your listings are sold or rented right now.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'All · 1' }));
+    expect(screen.getByRole('link', { name: LIVE.title })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Show listings that are' })).not.toBeInTheDocument();
   });
 });

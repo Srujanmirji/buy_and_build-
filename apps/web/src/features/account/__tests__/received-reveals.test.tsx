@@ -1,5 +1,5 @@
 import { describe, expect, test, vi, afterEach } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { ReceivedReveals } from '../components/ReceivedReveals';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
@@ -9,9 +9,9 @@ import * as reveals from '../../../shared/api/reveals.api';
  * The owner's half of a reveal: who asked, with a number to call back — and
  * the buyer told, before revealing, that this is what happens.
  */
-function renderLeads() {
+function renderLeads(url = '/account/leads') {
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[url]}>
       <ReceivedReveals />
     </MemoryRouter>,
   );
@@ -88,6 +88,35 @@ describe('who asked for your number', () => {
     fireEvent.change(select, { target: { value: 'not_interested' } });
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not save the status.');
     await waitFor(() => expect(select).toHaveValue('visit_done'));
+  });
+
+  test('tabs show the leads in one status, and the URL can open on one', async () => {
+    const lead = (id: string, buyerName: string, status: 'new' | 'called') => ({
+      id,
+      subjectType: 'listing' as const,
+      subjectCode: 'PROP-1',
+      subjectName: 'Flat',
+      buyerName,
+      buyerPhone: '+919845012345',
+      revealedAt: '2026-10-20T10:00:00.000Z',
+      status,
+    });
+    vi.spyOn(reveals, 'fetchReceivedReveals').mockResolvedValue([
+      lead('1', 'Ravi', 'new'),
+      lead('2', 'Asha', 'called'),
+      lead('3', 'Meera', 'new'),
+    ]);
+    renderLeads('/account/leads?status=called');
+
+    expect(await screen.findByText('Asha')).toBeInTheDocument();
+    expect(screen.queryByText('Ravi')).not.toBeInTheDocument();
+
+    const tabs = within(screen.getByRole('group', { name: 'Show leads that are' }));
+    fireEvent.click(tabs.getByRole('button', { name: 'New · 2' }));
+
+    expect(screen.getByText('Ravi')).toBeInTheDocument();
+    expect(screen.getByText('Meera')).toBeInTheDocument();
+    expect(screen.queryByText('Asha')).not.toBeInTheDocument();
   });
 
   test('nobody yet says what will appear, rather than nothing', async () => {

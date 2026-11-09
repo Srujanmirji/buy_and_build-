@@ -1,0 +1,8 @@
+/** What each listing status reads as to its owner, in the order the owner cares about. */
+export const LISTING_STATUS: Record<string, { label: string; style: string }> = {
+  published: { label: 'Live', style: 'bg-emerald-100 text-emerald-800' },
+  paused: { label: 'Paused for a check', style: 'bg-amber-100 text-amber-900' },
+  unavailable: { label: 'Sold or rented', style: 'bg-slate-200 text-slate-700' },
+  rejected: { label: 'Taken down', style: 'bg-rose-100 text-rose-800' },
+  archived: { label: 'Archived', style: 'bg-slate-200 text-slate-700' },
+};

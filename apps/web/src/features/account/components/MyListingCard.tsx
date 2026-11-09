@@ -8,16 +8,9 @@ import { ListingEditor } from '../../../shared/components/ListingEditor';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { placeName } from '../../../shared/lib/place-name';
 import { listingHealth } from '../listing-health';
+import { LISTING_STATUS } from '../listing-status';
 import { ListingPhotoManager } from './ListingPhotoManager';
 import { ListingStrengthBar, type StrengthAction } from './ListingStrengthBar';
-
-const STATUS: Record<string, { label: string; style: string }> = {
-  published: { label: 'Live', style: 'bg-emerald-100 text-emerald-800' },
-  unavailable: { label: 'Sold or rented', style: 'bg-slate-200 text-slate-700' },
-  rejected: { label: 'Taken down', style: 'bg-rose-100 text-rose-800' },
-  paused: { label: 'Paused for a check', style: 'bg-amber-100 text-amber-900' },
-  archived: { label: 'Archived', style: 'bg-slate-200 text-slate-700' },
-};
 
 const ACTION =
   'inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-outline-variant px-3.5 text-sm font-bold text-on-surface no-underline cursor-pointer hover:bg-surface-container-low';
@@ -35,7 +28,7 @@ interface MyListingCardProps {
 export function MyListingCard({ listing, askedCount, onSaved, onPhotosChanged, onDeleted }: MyListingCardProps) {
   const [panel, setPanel] = useState<'photos' | 'verify' | null>(null);
   const [copyState, setCopyState] = useState<'' | 'copied' | 'failed'>('');
-  const status = STATUS[listing.status] ?? { label: listing.status.replace(/_/g, ' '), style: 'bg-slate-100 text-slate-700' };
+  const status = LISTING_STATUS[listing.status] ?? { label: listing.status.replace(/_/g, ' '), style: 'bg-slate-100 text-slate-700' };
   const price = listing.purpose === 'sale' ? listing.salePricePaise : listing.monthlyRentPaise;
   const isPublic = listing.status === 'published' || listing.status === 'unavailable';
   const isEditable = listing.status !== 'rejected' && listing.status !== 'archived';
