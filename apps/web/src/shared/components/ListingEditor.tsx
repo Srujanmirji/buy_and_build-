@@ -220,7 +220,7 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions }: Listin
 
   return (
     <div className="pt-3 mt-1 border-t border-slate-100 space-y-3">
-      {!isEditing && actions && (
+      {!isEditing && (
         <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
@@ -233,59 +233,48 @@ export function ListingEditor({ listing, onChanged, onDeleted, actions }: Listin
           >
             Edit details
           </Button>
-          {actions({
-            availability: canChangeAvailability
-              ? {
-                  label: isAvailable ? `Mark as ${closedWord}` : 'Put back on the market',
-                  change: () => void changeAvailability(!isAvailable),
-                }
-              : undefined,
-            pause: canPause
-              ? {
-                  label: listing.status === 'paused' ? 'Resume' : 'Pause',
-                  change: () => void changePaused(listing.status !== 'paused'),
-                }
-              : undefined,
-            startDelete: onDeleted ? () => setIsConfirmingDelete(true) : undefined,
-            isBusy: isSaving || isConfirmingDelete,
-          })}
-        </div>
-      )}
-
-      {!isEditing && !actions && (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="text-xs"
-            onClick={() => {
-              setIsEditing(true);
-              setNotice('');
-            }}
-          >
-            Edit details
-          </Button>
-          {canChangeAvailability && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="text-xs"
-              disabled={isSaving}
-              onClick={() => void changeAvailability(!isAvailable)}
-            >
-              {isAvailable ? `Mark as ${closedWord}` : 'Put back on the market'}
-            </Button>
-          )}
-          {onDeleted && !isConfirmingDelete && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="text-xs text-rose-800 border-rose-300 hover:bg-rose-50"
-              disabled={isSaving}
-              onClick={() => setIsConfirmingDelete(true)}
-            >
-              Delete
-            </Button>
+          {actions ? (
+            actions({
+              availability: canChangeAvailability
+                ? {
+                    label: isAvailable ? `Mark as ${closedWord}` : 'Put back on the market',
+                    change: () => void changeAvailability(!isAvailable),
+                  }
+                : undefined,
+              pause: canPause
+                ? {
+                    label: listing.status === 'paused' ? 'Resume' : 'Pause',
+                    change: () => void changePaused(listing.status !== 'paused'),
+                  }
+                : undefined,
+              startDelete: onDeleted ? () => setIsConfirmingDelete(true) : undefined,
+              isBusy: isSaving || isConfirmingDelete,
+            })
+          ) : (
+            <>
+              {canChangeAvailability && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-xs"
+                  disabled={isSaving}
+                  onClick={() => void changeAvailability(!isAvailable)}
+                >
+                  {isAvailable ? `Mark as ${closedWord}` : 'Put back on the market'}
+                </Button>
+              )}
+              {onDeleted && !isConfirmingDelete && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-xs text-rose-800 border-rose-300 hover:bg-rose-50"
+                  disabled={isSaving}
+                  onClick={() => setIsConfirmingDelete(true)}
+                >
+                  Delete
+                </Button>
+              )}
+            </>
           )}
         </div>
       )}

@@ -13,7 +13,8 @@ import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/compo
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
 import { ShortlistButton } from '../../../shared/components/ShortlistButton';
 import { SellerVerificationBadge } from './SellerVerificationBadge';
-import { LAND_TYPES, furnishingLabel, humanise, parkingLabel, ratePerSqft, rentUnit } from '../listing-facts';
+import { furnishingLabel, humanise, parkingLabel, ratePerSqft, rentUnit } from '../listing-facts';
+import { LAND_TYPES } from '../../../shared/lib/listing-strength';
 
 const LISTED_BY: Record<string, string> = { owner: 'Owner', agent: 'Agent', builder: 'Builder' };
 

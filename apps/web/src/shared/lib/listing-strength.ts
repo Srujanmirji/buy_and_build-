@@ -1,3 +1,6 @@
+/** Land is measured and priced by its plot, not a built-up area. */
+export const LAND_TYPES: ReadonlySet<string> = new Set(['plot', 'agricultural']);
+
 /** Long enough to say something a title cannot. */
 const MIN_DESCRIPTION = 60;
 

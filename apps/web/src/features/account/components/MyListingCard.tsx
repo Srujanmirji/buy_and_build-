@@ -173,60 +173,34 @@ export function MyListingCard({
               )}
               <MoreMenu
                 label="More"
-                items={
-                  [
-                    ...(controls.availability
-                      ? [
-                          {
-                            key: 'availability',
-                            label: controls.availability.label,
-                            onSelect: controls.availability.change,
-                            isDisabled: controls.isBusy,
-                          },
-                        ]
-                      : []),
-                    ...(controls.pause
-                      ? [
-                          {
-                            key: 'pause',
-                            label: controls.pause.label,
-                            onSelect: controls.pause.change,
-                            isDisabled: controls.isBusy,
-                          },
-                        ]
-                      : []),
-                    ...(listing.isVerified
-                      ? []
-                      : [
-                          {
-                            key: 'verify',
-                            label: 'Get verified',
-                            onSelect: () => setPanel('verify'),
-                          },
-                        ]),
-                    ...(listing.status === 'published'
-                      ? [
-                          {
-                            key: 'whatsapp',
-                            label: 'Share on WhatsApp',
-                            href: `https://wa.me/?text=${encodeURIComponent(`${listing.title} — ${url}`)}`,
-                          },
-                          { key: 'copy', label: 'Copy link', onSelect: () => void copyLink() },
-                        ]
-                      : []),
-                    ...(controls.startDelete
-                      ? [
-                          {
-                            key: 'delete',
-                            label: 'Delete',
-                            onSelect: controls.startDelete,
-                            isDanger: true,
-                            isDisabled: controls.isBusy,
-                          },
-                        ]
-                      : []),
-                  ] satisfies MoreMenuItem[]
-                }
+                items={present<MoreMenuItem>([
+                    controls.availability && {
+                      key: 'availability',
+                      label: controls.availability.label,
+                      onSelect: controls.availability.change,
+                      isDisabled: controls.isBusy,
+                    },
+                    controls.pause && {
+                      key: 'pause',
+                      label: controls.pause.label,
+                      onSelect: controls.pause.change,
+                      isDisabled: controls.isBusy,
+                    },
+                    !listing.isVerified && { key: 'verify', label: 'Get verified', onSelect: () => setPanel('verify') },
+                    listing.status === 'published' && {
+                      key: 'whatsapp',
+                      label: 'Share on WhatsApp',
+                      href: `https://wa.me/?text=${encodeURIComponent(`${listing.title} — ${url}`)}`,
+                    },
+                    listing.status === 'published' && { key: 'copy', label: 'Copy link', onSelect: () => void copyLink() },
+                    controls.startDelete && {
+                      key: 'delete',
+                      label: 'Delete',
+                      onSelect: controls.startDelete,
+                      isDanger: true,
+                      isDisabled: controls.isBusy,
+                    },
+                ])}
               />
             </>
           )}
@@ -265,4 +239,9 @@ export function MyListingCard({
       )}
     </Card>
   );
+}
+
+/** The items whose condition held: `[cond && item, …]` without the falses. */
+function present<T>(items: Array<T | false | undefined>): T[] {
+  return items.filter((item): item is T => Boolean(item));
 }
