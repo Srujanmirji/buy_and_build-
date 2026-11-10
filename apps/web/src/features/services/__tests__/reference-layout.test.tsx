@@ -19,7 +19,7 @@ it('replaces the custom hero and type dropdown with expandable checkbox filters 
       <Location />
     </MemoryRouter>,
   );
-  expect(await screen.findByText('No experts match these filters.')).toBeInTheDocument();
+  expect(await screen.findByText(/No expert advisors listed in .+ yet\./)).toBeInTheDocument();
   expect(screen.queryByText('Plan with the right expertise.')).not.toBeInTheDocument();
   expect(screen.queryByRole('combobox', { name: 'Expert type' })).not.toBeInTheDocument();
   expect(screen.queryByRole('checkbox', { name: 'Civil Engineer' })).not.toBeInTheDocument();

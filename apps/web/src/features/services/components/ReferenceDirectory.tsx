@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import type { ExpertSearchResult, ProviderSearchResult } from '@buybuild/contracts/types';
 import { zExpertSearchResult } from '@buybuild/contracts/schemas';
 import { searchProviders } from '../providers-search.api';
@@ -79,6 +79,10 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
   // Filtered by the same city, service types and areas as a real search.
   const areas = splitParam(params.get('area')).map((area) => area.toLowerCase());
   const types = splitParam(params.get('category'));
+  // A search the visitor narrowed can be widened; one with nothing to narrow
+  // cannot, and saying "match these filters" there blames filters for an
+  // empty directory.
+  const isFiltered = types.length > 0 || areas.length > 0 || Boolean(params.get('q'));
   const usingExamples =
     showExampleProviders && !expert && !loading && (error !== '' || providers.total === 0);
   const examples = usingExamples
@@ -219,7 +223,7 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
                 ))}
                 <span className="sr-only">Loading professionals…</span>
               </div>
-            ) : count === 0 ? (
+            ) : count === 0 && isFiltered ? (
               <div className="service-result-state">
                 <h2>
                   {expert ? 'No experts match these filters.' : 'No providers match these filters.'}
@@ -231,6 +235,27 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
                 >
                   Clear filters
                 </button>
+              </div>
+            ) : count === 0 ? (
+              <div className="service-result-state">
+                <h2>
+                  {expert
+                    ? `No expert advisors listed in ${city} yet.`
+                    : `No service providers listed in ${city} yet.`}
+                </h2>
+                <p>
+                  {expert
+                    ? 'Architects, engineers and consultants here can be the first. Listing is free.'
+                    : 'Electricians, plumbers, contractors and other local businesses can be the first. Listing is free.'}
+                </p>
+                <div className="service-result-actions">
+                  <Link className="service-button service-button-primary" to="/services/list-your-business">
+                    List your business
+                  </Link>
+                  <Link className="service-button service-button-outline" to="/services/request">
+                    Ask for a service
+                  </Link>
+                </div>
               </div>
             ) : (
               <div className={grid ? 'service-card-grid' : 'service-card-list'}>

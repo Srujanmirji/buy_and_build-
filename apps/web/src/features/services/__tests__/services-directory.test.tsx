@@ -108,4 +108,32 @@ describe('Services directory', () => {
     expect(external).toEqual([]);
     fetchSpy.mockRestore();
   });
+
+  test('13. Nothing listed yet says so, with a way to list or to ask, not a filter to clear', async () => {
+    render(
+      <MemoryRouter initialEntries={['/services?city=Dharwad']}>
+        <ServicesPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('No service providers listed in Dharwad yet.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'List your business' })).toHaveAttribute(
+      'href',
+      '/services/list-your-business',
+    );
+    expect(screen.getByRole('link', { name: 'Ask for a service' })).toHaveAttribute('href', '/services/request');
+    expect(screen.queryByText(/match these filters/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+  });
+
+  test('14. A filtered search with no results still offers to clear the filters', async () => {
+    render(
+      <MemoryRouter initialEntries={['/services?city=Dharwad&category=plumbers']}>
+        <ServicesPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('No providers match these filters.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeInTheDocument();
+  });
 });
