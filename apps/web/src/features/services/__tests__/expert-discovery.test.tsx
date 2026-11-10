@@ -16,7 +16,7 @@ describe('expert and service-provider discovery', () => {
         <ExpertsPage />
       </MemoryRouter>,
     );
-    expect(await screen.findByText('No experts match these filters.')).toBeInTheDocument();
+    expect(await screen.findByText(/No expert advisors listed in .+ yet\./)).toBeInTheDocument();
     // Expert filters are specializations; the onboarding links left the directory.
     expect(screen.getByRole('checkbox', { name: 'Residential' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Become an expert' })).not.toBeInTheDocument();

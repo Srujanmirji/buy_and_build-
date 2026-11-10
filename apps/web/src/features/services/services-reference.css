@@ -595,6 +595,20 @@
   font-size: 18px;
   font-weight: 600;
 }
+.service-result-state p {
+  max-width: 46ch;
+  color: var(--svc-muted);
+}
+.service-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.service-result-actions .service-button {
+  min-height: 44px;
+  text-decoration: none;
+}
 .service-directory-pagination {
   display: flex;
   justify-content: space-between;
