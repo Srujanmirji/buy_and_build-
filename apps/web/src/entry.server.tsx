@@ -27,8 +27,8 @@ function contentSecurityPolicy(nonce: string): string {
     // the map picker's and the listing area map's script and data; its tiles
     // are images, already allowed.
     `script-src 'self' 'nonce-${nonce}' https://verify.msg91.com https://maps.googleapis.com`,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
     "img-src 'self' data: https:",
     // places.googleapis.com: the listing page's nearby places (Places API, New).
     "connect-src 'self' https://control.msg91.com https://msg91backup.phone91.com https://maps.googleapis.com https://places.googleapis.com",
