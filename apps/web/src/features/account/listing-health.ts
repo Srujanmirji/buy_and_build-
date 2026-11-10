@@ -1,7 +1,6 @@
 import type { Listing } from '@buybuild/contracts/types';
-import { strengthOf, type StrengthTip } from '../../shared/lib/listing-strength';
+import { strengthOf, type StrengthTip, LAND_TYPES } from '../../shared/lib/listing-strength';
 
-const LAND_TYPES = new Set(['plot', 'agricultural']);
 const HOME_TYPES = new Set(['apartment', 'villa', 'builder_floor', 'serviced_apartment', 'farmhouse', 'other_residential']);
 
 /** Only a listing that can still be improved and is still wanted gets a bar. */

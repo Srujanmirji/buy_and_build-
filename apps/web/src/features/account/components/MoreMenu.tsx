@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { useDismissable } from '../../../shared/hooks/use-dismissable';
 
 export type MoreMenuItem =
   | { key: string; label: string; onSelect: () => void; isDanger?: boolean; isDisabled?: boolean }
@@ -18,23 +19,7 @@ export function MoreMenu({ label, items }: { label: string; items: MoreMenuItem[
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onPointer = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setIsOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      setIsOpen(false);
-      trigger.current?.focus();
-    };
-    document.addEventListener('pointerdown', onPointer);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onPointer);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [isOpen]);
+  useDismissable(isOpen, () => setIsOpen(false), root, trigger);
 
   const close = () => {
     setIsOpen(false);

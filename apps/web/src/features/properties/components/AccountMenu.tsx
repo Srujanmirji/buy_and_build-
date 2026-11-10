@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { signOut, type Session } from '../../../shared/stores/session.store';
 import { PropertyIcon } from './PropertyIcon';
+import { useDismissable } from '../../../shared/hooks/use-dismissable';
 
 const ACCOUNT_LINKS = [
   { to: '/account', label: 'My account' },
@@ -42,23 +43,7 @@ export function AccountMenu({ session }: { session: Session }) {
   const name = session.user.name?.trim() ?? '';
   const initials = initialsOf(name);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onPointer = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setIsOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      setIsOpen(false);
-      trigger.current?.focus();
-    };
-    document.addEventListener('pointerdown', onPointer);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onPointer);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [isOpen]);
+  useDismissable(isOpen, () => setIsOpen(false), root, trigger);
 
   const close = () => setIsOpen(false);
 

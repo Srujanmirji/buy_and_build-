@@ -1,6 +1,7 @@
 import type { PublicListing } from '@buybuild/contracts/types';
 import { formatArea, formatINR } from '@buybuild/utils/formatters';
 import { LOCATED_IN_OPTIONS, SUBTYPE_OPTIONS } from './post-property';
+import { LAND_TYPES } from '../../shared/lib/listing-strength';
 
 export interface ListingFact {
   label: string;
@@ -47,7 +48,6 @@ const TENANTS: Record<string, string> = {
 };
 
 /** Land is measured by its plot; anything built on it, by the building. */
-export const LAND_TYPES: ReadonlySet<PublicListing['propertyType']> = new Set(['plot', 'agricultural']);
 
 /** A stored value in words: "north_east" → "North east". */
 export function humanise(value: string): string {
