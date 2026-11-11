@@ -962,13 +962,43 @@
 .marketplace-onboarding-menu a:hover {
   background: var(--color-surface);
 }
-@media (min-width: 1024px) and (max-width: 1280px) {
+/* With the "Join as a professional" menu the nav is one item longer: tighten
+   the spacing on narrower desktops so Sign in never runs off the edge. */
+@media (min-width: 1024px) and (max-width: 1535px) {
   .marketplace-main-nav {
-    gap: 1rem;
+    gap: 1.1rem;
   }
-  .marketplace-header-content {
-    gap: 1rem;
+  .marketplace-header-content,
+  .marketplace-header-actions {
+    gap: 0.875rem;
   }
+}
+@media (min-width: 1024px) and (max-width: 1365px) {
+  .marketplace-main-nav {
+    gap: 0.8rem;
+  }
+  .marketplace-location-button {
+    padding-inline: 0.5rem;
+  }
+  .marketplace-header-content > a:first-child {
+    font-size: 1.25rem;
+  }
+  .marketplace-location-button > svg:last-child {
+    display: none;
+  }
+  .marketplace-header-actions .marketplace-button {
+    padding-inline: 0.875rem;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .marketplace-main-nav {
+    gap: 0.45rem;
+    font-size: 0.8125rem;
+  }
+}
+.marketplace-header-actions > a {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .marketplace-main-nav > a,
 .marketplace-properties-nav > a {
