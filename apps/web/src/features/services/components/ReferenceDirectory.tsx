@@ -5,6 +5,7 @@ import { zExpertSearchResult } from '@buybuild/contracts/schemas';
 import { canonicalServiceType } from '@buybuild/contracts/service-taxonomy';
 import { searchProviders } from '../providers-search.api';
 import { serviceCall } from '../services.api';
+import { directorySearchTerms } from '../directory-catalogue';
 import { placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
 import {
   LOCKED_CONTACT,
@@ -38,6 +39,9 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
     setError('');
     const query = new URLSearchParams(key);
     query.delete('view');
+    const searchTerms = directorySearchTerms(query, expert);
+    query.delete('serviceFilter');
+    if (searchTerms.length) query.set(expert ? 'type' : 'category', searchTerms.join(','));
     if (!query.has('city')) query.set('city', city);
     const request = expert
       ? serviceCall(`/experts?${query}`, zExpertSearchResult).then((data) => {
@@ -82,12 +86,13 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
   // page. A production build never does.
   // Filtered by the same city, service types and areas as a real search.
   const areas = splitParam(params.get('area')).map((area) => area.toLowerCase());
-  const types = splitParam(params.get('category')).map(canonicalServiceType);
+  const searchTerms = directorySearchTerms(params, expert);
+  const types = searchTerms.map(canonicalServiceType);
   const usingExamples =
     showExampleProviders &&
     !loading &&
     (error !== '' || (expert ? experts.total : providers.total) === 0);
-  const expertTypes = splitParam(params.get('type'));
+  const expertTypes = searchTerms.map((term) => term.trim().toLowerCase());
   const specializations = splitParam(params.get('specialization'));
   const isFiltered =
     (expert ? expertTypes.length > 0 || specializations.length > 0 : types.length > 0) ||
@@ -101,10 +106,8 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
           ({ provider, profile }) =>
             provider.city.toLowerCase() === city.toLowerCase() &&
             (!expertTypes.length ||
-              expertTypes.some(
-                (type) =>
-                  profile.expertTypes.some((role) => role === type) ||
-                  profile.specializations.includes(type),
+              [...profile.expertTypes, ...profile.specializations].some((type) =>
+                expertTypes.includes(type.trim().toLowerCase()),
               )) &&
             (!specializations.length ||
               specializations.some((value) => profile.specializations.includes(value))),
@@ -170,6 +173,7 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
             expert={expert}
             open={filtersOpen}
             onClose={() => setFiltersOpen(false)}
+            showClear={isFiltered && (loading || Boolean(error) || count > 0)}
           />
           <section
             id="service-results"

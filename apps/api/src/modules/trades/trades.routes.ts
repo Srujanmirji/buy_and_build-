@@ -100,12 +100,14 @@ export function createTradesRouter(trades: Trades, identity: Identity): Router {
     const query = request.query as Record<string, string | undefined>;
     for (const key of ['area', 'city', 'category', 'q']) {
       const value = query[key];
+      const maxLength = key === 'category' ? 4000 : key === 'q' ? 120 : 2000;
+      const maxItems = key === 'category' ? 150 : 50;
       if (
         value !== undefined &&
         (typeof value !== 'string' ||
-          value.length > (key === 'q' ? 120 : 2000) ||
+          value.length > maxLength ||
           (key !== 'q' &&
-            (value.split(',').length > 50 || value.split(',').some((part) => !part.trim()))))
+            (value.split(',').length > maxItems || value.split(',').some((part) => !part.trim()))))
       )
         throw new BadRequestError('INVALID_FILTER', 'Use a valid filter value.');
     }

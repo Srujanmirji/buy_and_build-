@@ -39,7 +39,7 @@ const profile = {
   isExpert: true,
   headline: 'Civil design consultations',
   expertTypes: ['Civil Engineer' as const],
-  specializations: ['Residential'],
+  specializations: ['Residential', 'Tax Consultants'],
   languages: ['English'],
   consultationModes: ['video' as const, 'chat' as const],
   credentials: 'Civil engineering experience',
@@ -52,6 +52,7 @@ test('expert ownership and public profile protect private data and consultation 
     await x.experts.saveProfile(x.owner, x.provider, profile);
     const result = await x.experts.search({ type: 'Civil Engineer' });
     assert.equal(result.total, 1);
+    assert.equal((await x.experts.search({ type: 'TAX CONSULTANTS' })).total, 1);
     assert.equal(result.items[0]!.consultationFeePaise, null);
     assert.equal((await x.experts.search({ type: 'Architect' })).total, 0);
     assert.equal(

@@ -500,16 +500,16 @@ export class ServicesRepository {
       eq(professionalProfiles.isExpert, true),
       eq(professionalProfiles.isActive, true),
       filters.type
-        ? or(
-            ...filters.type
-              .split(',')
-              .map((type) =>
-                or(
-                  sql`${professionalProfiles.expertTypes} ? ${type.trim()}`,
-                  sql`${professionalProfiles.specializations} ? ${type.trim()}`,
-                ),
-              ),
-          )
+        ? sql`exists (
+            select 1
+            from jsonb_array_elements_text(
+              ${professionalProfiles.expertTypes} || ${professionalProfiles.specializations}
+            ) as types(label)
+            where ${inArray(
+              sql<string>`lower(trim(types.label))`,
+              filters.type.split(',').map((type) => type.trim().toLowerCase()),
+            )}
+          )`
         : undefined,
       filters.specialization
         ? or(

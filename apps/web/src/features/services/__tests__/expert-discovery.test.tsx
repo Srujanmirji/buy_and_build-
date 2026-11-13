@@ -16,7 +16,7 @@ describe('expert and service-provider discovery', () => {
       </MemoryRouter>,
     );
     expect(await screen.findByText(/No expert advisors listed in .+ yet\./)).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: 'Residential' })).toBeInTheDocument();
+    expect(screen.getByText('EXPERT CONSULTANTS', { selector: 'summary' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Join as an expert advisor' })).toHaveAttribute(
       'href',
       '/services/become-an-expert',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupedServiceOptions } from '../service-types';
+import { directorySearchTerms, expertFilters, providerFilters } from '../directory-catalogue';
 import { canonicalServiceType, serviceTypeAliases } from '@buybuild/contracts/service-taxonomy';
 
 describe('service type filter', () => {
@@ -10,41 +10,47 @@ describe('service type filter', () => {
     expect(canonicalServiceType('constructor')).toBe('constructor');
     expect(canonicalServiceType('__proto__')).toBe('__proto__');
   });
-  it('gives each filter value one checkbox, so two never tick together', () => {
-    const values = groupedServiceOptions.flatMap((group) => group.options.map((o) => o.value));
-    expect(new Set(values).size).toBe(values.length);
+  it('gives repeated worksheet labels independent checkboxes', () => {
+    const home = providerFilters[0]?.niches[1];
+    const welders = home?.options.filter(({ label }) => label === 'WELDER') ?? [];
+    expect(welders).toHaveLength(2);
+    expect(welders[0]?.id).not.toBe(welders[1]?.id);
+    expect(welders[0]?.terms).toEqual(welders[1]?.terms);
   });
 
-  it('puts construction first and keeps every group', () => {
-    expect(groupedServiceOptions.map((group) => group.heading).slice(0, 2)).toEqual([
-      'Civil Contractors',
-      'Contractors',
+  it('keeps the Sheet1 sections and selectable rows without sub-services', () => {
+    expect(providerFilters.map(({ heading }) => heading)).toEqual([
+      'BUILD AND REPAIR',
+      'HOME HYGIENE',
+      'APPLIANCE AND ELECTRONICS REPAIR',
+      'EVENTS',
+      'TRAVEL',
+      null,
     ]);
-    expect(groupedServiceOptions).toHaveLength(16);
-    expect(groupedServiceOptions.every((group) => group.options.length > 0)).toBe(true);
+    expect(
+      providerFilters.at(-1)?.niches.flatMap(({ options }) => options.map(({ label }) => label)),
+    ).toEqual(['AUTOMOBILE/VEHICLE SERVICES', 'BOOK TICKETS']);
+    expect(expertFilters[0]?.niches[0]?.options).toHaveLength(18);
   });
-  it('exposes existing cleaning definitions and new earthing, demolition and machinery trades', () => {
-    const values = groupedServiceOptions.flatMap((group) => group.options.map((o) => o.value));
-    expect(values).toEqual(
-      expect.arrayContaining([
-        'clean_full_home',
-        'clean_bathroom',
-        'clean_tank',
-        'clean_sofa',
-        'demolition',
-        'earthing_installation',
-        'earthing_testing',
-        'chemical_earthing',
-        'lightning_protection',
-        'excavator_services',
-        'earthmoving',
-        'crane_services',
-        'concrete_equipment_hire',
-        'compactor_hire',
-        'machinery_maintenance',
-      ]),
+  it('expands ALL OPTION within its niche and preserves existing category links', () => {
+    const params = new URLSearchParams({
+      category: 'electricians',
+      serviceFilter: 'construction_equipments:1',
+    });
+    const terms = directorySearchTerms(params, false);
+    expect(terms).toContain('excavator_services');
+    expect(terms).toContain('electricians');
+    expect(terms).not.toContain('plumbers');
+  });
+  it('fits the full client catalogue into the directory search limits', () => {
+    const ids = providerFilters.flatMap(({ niches }) =>
+      niches.flatMap(({ options }) => options.map(({ id }) => id)),
     );
-    expect(values).not.toContain('painting_contractors');
-    expect(values.filter((value) => value === 'painting')).toHaveLength(1);
+    const terms = directorySearchTerms(
+      new URLSearchParams({ serviceFilter: ids.join(',') }),
+      false,
+    );
+    expect(terms.length).toBeLessThanOrEqual(150);
+    expect(terms.join(',').length).toBeLessThanOrEqual(4000);
   });
 });
