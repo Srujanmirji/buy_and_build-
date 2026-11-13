@@ -117,6 +117,7 @@ export function PropertySearchPanel({ city, showQuickFilters = true }: PropertyS
       : []),
     { label: 'Owner listings', pressed: state.ownerOnly, toggle: () => toggle('owner', '1') },
     { label: 'Verified', pressed: state.verifiedOnly, toggle: () => toggle('verified', '1') },
+    { label: 'With photos', pressed: state.photosOnly, toggle: () => toggle('photos', '1') },
   ];
 
   return (

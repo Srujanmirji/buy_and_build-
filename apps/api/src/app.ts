@@ -8,11 +8,21 @@ import type { Logger } from 'pino';
 
 import { NotFoundError, TooManyRequestsError } from './platform/http/app-error.js';
 import { clientIp } from './platform/http/client-ip.js';
+import { shareOf } from './platform/runtime/workers.js';
 import { createErrorHandler } from './platform/http/error.middleware.js';
 
 const MAX_REQUEST_ID_LENGTH = 128;
 
 const MINUTE_MS = 60_000;
+
+/** Per address per replica. Reads are cached and cheap; one address can be a whole carrier's customers. */
+const READS_PER_MINUTE = 1500;
+/** Posting, ordering, editing: what abuse costs. */
+const WRITES_PER_MINUTE = 300;
+/** Codes sent or exchanged; the per-number lock in IdentityService is the other half. */
+const SIGN_INS_PER_15_MINUTES = 20;
+// Each limit is counted in memory per process. With several processes on a
+// replica (WEB_CONCURRENCY) each takes its share, so a replica's total never grows.
 
 /** Shorter than this and a key could be guessed, which is the same as public. */
 const MIN_LOAD_TEST_KEY_LENGTH = 32;
@@ -108,6 +118,13 @@ export function createApp(
     const startedAt = performance.now();
 
     response.setHeader('x-request-id', requestId);
+    // Time spent in this process, so a client can tell it apart from the network.
+    const writeHead = response.writeHead;
+    response.writeHead = ((...args: Parameters<typeof writeHead>) => {
+      const durationMs = (performance.now() - startedAt).toFixed(1);
+      if (!response.headersSent) response.setHeader('server-timing', `app;dur=${durationMs}`);
+      return writeHead.apply(response, args);
+    }) as typeof writeHead;
     response.once('finish', () => {
       logger.info(
         {
@@ -132,9 +149,35 @@ export function createApp(
 
   app.use(express.json({ limit: '16kb' }));
 
-  app.use('/v1', ipLimit(MINUTE_MS, 300, 'RATE_LIMITED', loadTestBypass(logger)));
+  // Reads and writes are counted apart. Indian mobile carriers put many
+  // customers behind one address, so a read limit sized for one person refuses
+  // a whole neighbourhood browsing at once; reads are cheap and mostly served
+  // from cache. Writes stay tight: they are what spam and scraping cost.
+  const bypass = loadTestBypass(logger);
+  const isRead = (request: Request) => request.method === 'GET' || request.method === 'HEAD';
+  app.use(
+    '/v1',
+    ipLimit(
+      MINUTE_MS,
+      shareOf(READS_PER_MINUTE),
+      'RATE_LIMITED',
+      (request) => !isRead(request) || (bypass?.(request) ?? false),
+    ),
+  );
+  app.use(
+    '/v1',
+    ipLimit(
+      MINUTE_MS,
+      shareOf(WRITES_PER_MINUTE),
+      'RATE_LIMITED',
+      (request) => isRead(request) || (bypass?.(request) ?? false),
+    ),
+  );
   // Only the calls that send a code or exchange one: /me is read on every page.
-  app.use(['/v1/auth/otp', '/v1/auth/msg91'], ipLimit(15 * MINUTE_MS, 20, 'SIGN_IN_RATE_LIMITED'));
+  app.use(
+    ['/v1/auth/otp', '/v1/auth/msg91'],
+    ipLimit(15 * MINUTE_MS, shareOf(SIGN_INS_PER_15_MINUTES), 'SIGN_IN_RATE_LIMITED'),
+  );
 
   if (identityRouter) {
     app.use('/v1/auth', identityRouter);

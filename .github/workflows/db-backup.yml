@@ -1,0 +1,74 @@
+name: Database backup
+
+# Railway's Hobby plan keeps no scheduled backups of Postgres, so this makes
+# one every night and keeps the last 30 days in a private R2 bucket — away
+# from Railway, so a problem there does not take the backups with it.
+# Restore: download a file and `gunzip -c file.sql.gz | psql "$TARGET_URL"`
+# with PostgreSQL 18 tools (tested on 9 Nov 2026: 44 tables, 21,131 rows).
+
+on:
+  schedule:
+    - cron: '30 21 * * *' # 03:00 India time
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Back up Postgres to R2
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BUCKET: ${{ secrets.BACKUP_R2_BUCKET }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      # Newer AWS CLIs add checksums R2 does not accept on every request.
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      R2_ENDPOINT: https://${{ secrets.BACKUP_R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      PREFIX: postgres
+      KEEP_DAYS: 30
+      # A real dump is several MB; anything this small means it stopped early.
+      MIN_BYTES: 500000
+    steps:
+      - name: Dump with PostgreSQL 18, the server's own version
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          FILE="railway-$(date -u +%Y-%m-%dT%H%MZ).sql.gz"
+          docker run --rm -e DATABASE_URL postgres:18 \
+            sh -c 'pg_dump "$DATABASE_URL" --no-owner --no-privileges' | gzip -9 > "$FILE"
+          echo "FILE=$FILE" >> "$GITHUB_ENV"
+
+      - name: Refuse a dump that is not whole
+        run: |
+          set -euo pipefail
+          SIZE=$(stat -c %s "$FILE")
+          echo "Compressed size: $SIZE bytes"
+          test "$SIZE" -ge "$MIN_BYTES"
+          gunzip -c "$FILE" | tail -n 20 | grep -q 'PostgreSQL database dump complete'
+
+      - name: Upload to R2
+        run: |
+          set -euo pipefail
+          aws s3 cp "$FILE" "s3://$BUCKET/$PREFIX/$FILE" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          aws s3 ls "s3://$BUCKET/$PREFIX/$FILE" --endpoint-url "$R2_ENDPOINT"
+
+      - name: Delete backups older than ${{ env.KEEP_DAYS }} days
+        run: |
+          set -euo pipefail
+          CUTOFF=$(date -u -d "-$KEEP_DAYS days" +%Y-%m-%d)
+          aws s3 ls "s3://$BUCKET/$PREFIX/" --endpoint-url "$R2_ENDPOINT" | awk '{print $4}' | while read -r NAME; do
+            DAY=$(echo "$NAME" | sed -nE 's/^railway-([0-9]{4}-[0-9]{2}-[0-9]{2})T.*/\1/p')
+            if [ -n "$DAY" ] && [ "$DAY" \< "$CUTOFF" ]; then
+              echo "Deleting $NAME"
+              aws s3 rm "s3://$BUCKET/$PREFIX/$NAME" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+            fi
+          done

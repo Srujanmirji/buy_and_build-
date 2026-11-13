@@ -204,3 +204,44 @@ test('a listing an admin took down is finished with', async () => {
     /taken down/i,
   );
 });
+
+test('paused by its owner, it leaves search and its page until resumed', async () => {
+  const { poster, estate, listing, inSearch } = await setup();
+
+  const paused = await estate.setPaused(listing.id, poster, { isPaused: true });
+  assert.equal(paused.status, 'paused');
+  assert.equal(await inSearch(), false);
+  await assert.rejects(estate.findPublic(listing.listingCode), { code: 'LISTING_NOT_FOUND' });
+
+  const resumed = await estate.setPaused(listing.id, poster, { isPaused: false });
+  assert.equal(resumed.status, 'published');
+  assert.equal(await inSearch(), true);
+});
+
+test('only live ↔ paused and live ↔ sold: a listing our team hid cannot be brought back by its owner', async () => {
+  const { pg, poster, estate, listing, inSearch } = await setup();
+  // Hidden while our team checks reports about it.
+  await pg.query(`update estate.listings set status = 'under_review' where id = $1`, [listing.id]);
+
+  for (const attempt of [
+    () => estate.setAvailability(listing.id, poster, { isAvailable: false }),
+    () => estate.setAvailability(listing.id, poster, { isAvailable: true }),
+    () => estate.setPaused(listing.id, poster, { isPaused: true }),
+    () => estate.setPaused(listing.id, poster, { isPaused: false }),
+  ]) {
+    await assert.rejects(attempt, { code: 'LISTING_STATE' });
+  }
+  assert.equal(await inSearch(), false);
+
+  // A paused listing is not marked sold, and a sold one is not paused.
+  await pg.query(`update estate.listings set status = 'published' where id = $1`, [listing.id]);
+  await estate.setPaused(listing.id, poster, { isPaused: true });
+  await assert.rejects(estate.setAvailability(listing.id, poster, { isAvailable: false }), { code: 'LISTING_STATE' });
+});
+
+test('the owner can add or correct how the title is held on a sale', async () => {
+  const { poster, estate, listing } = await setup();
+
+  await estate.update(listing.id, poster, { ownershipType: 'cooperative_society' });
+  assert.equal((await estate.findPublic(listing.listingCode)).ownershipType, 'cooperative_society');
+});

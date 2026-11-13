@@ -1,9 +1,17 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import userEvent from '@testing-library/user-event';
 import { MaterialsPage } from '../routes/MaterialsPage';
 
-vi.mock('../../../shared/api/orders.api', () => ({ fetchCatalogue: vi.fn() }));
+vi.mock('../../../shared/api/orders.api', async () => {
+  const { pagedFrom } = await import('../../../test/catalogue-page-mock');
+  const fetchCatalogue = vi.fn();
+  return {
+    fetchCatalogue,
+    fetchCataloguePage: pagedFrom(fetchCatalogue),
+  };
+});
 
 const sku = (skuCode: string, name: string, pricePaise: number) => ({
   id: `uuid-${skuCode}`,
@@ -71,5 +79,53 @@ describe('Materials catalogue', () => {
 
     expect(external).toEqual([]);
     fetchSpy.mockRestore();
+  });
+});
+
+describe('Materials shelf, paged and filtered on the server', () => {
+  test('filters in the URL become the query the server is asked', async () => {
+    const { fetchCataloguePage } = await import('../../../shared/api/orders.api');
+    render(
+      <MemoryRouter initialEntries={['/materials?search=cement&category=cement&brand=ultratech,acc&inStock=true&sort=price_asc']}>
+        <MaterialsPage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByText(/UltraTech Super Cement/i);
+    expect(vi.mocked(fetchCataloguePage)).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        q: 'cement',
+        category: 'cement',
+        brands: ['ultratech', 'acc'],
+        inStock: true,
+        sort: 'price_asc',
+        limit: 24,
+        offset: 0,
+      }),
+    );
+    expect(screen.getByRole('checkbox', { name: 'UltraTech' })).toBeChecked();
+  });
+
+  test('"Show more" asks for the next products and adds them below', async () => {
+    const user = userEvent.setup();
+    const { fetchCataloguePage } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCataloguePage)
+      .mockResolvedValueOnce({ items: CATALOGUE.slice(0, 2), total: 3 })
+      .mockResolvedValueOnce({ items: CATALOGUE.slice(2), total: 3 });
+    render(
+      <MemoryRouter initialEntries={['/materials']}>
+        <MaterialsPage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByText(/ACC Gold Water Shield Cement/i);
+    expect(screen.queryByText(/CenturyPly Club Prime/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Showing 2 of 3 products/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Show 1 more' }));
+
+    expect(await screen.findByText(/CenturyPly Club Prime/i)).toBeInTheDocument();
+    expect(vi.mocked(fetchCataloguePage)).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 2 }));
+    expect(screen.queryByRole('button', { name: /more/ })).not.toBeInTheDocument();
   });
 });

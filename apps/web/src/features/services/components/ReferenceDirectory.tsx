@@ -89,6 +89,11 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
     (error !== '' || (expert ? experts.total : providers.total) === 0);
   const expertTypes = splitParam(params.get('type'));
   const specializations = splitParam(params.get('specialization'));
+  const isFiltered =
+    (expert ? expertTypes.length > 0 || specializations.length > 0 : types.length > 0) ||
+    areas.length > 0 ||
+    params.has('rating') ||
+    Boolean(params.get('q'));
   // Subscribed experts lead too, as providers do.
   const expertEntries = (
     expert && usingExamples
@@ -232,7 +237,7 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
                 ))}
                 <span className="sr-only">Loading professionals…</span>
               </div>
-            ) : count === 0 ? (
+            ) : count === 0 && isFiltered ? (
               <div className="service-result-state">
                 <h2>
                   {expert ? 'No experts match these filters.' : 'No providers match these filters.'}
@@ -244,6 +249,27 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
                 >
                   Clear filters
                 </button>
+              </div>
+            ) : count === 0 ? (
+              <div className="service-result-state">
+                <h2>
+                  {expert
+                    ? `No expert advisors listed in ${city} yet.`
+                    : `No service providers listed in ${city} yet.`}
+                </h2>
+                <p>
+                  {expert
+                    ? 'Architects, engineers and consultants here can be the first. Listing is free.'
+                    : 'Electricians, plumbers, contractors and other local businesses can be the first. Listing is free.'}
+                </p>
+                <div className="service-result-actions">
+                  <Link className="service-button service-button-primary" to="/services/list-your-business">
+                    List your business
+                  </Link>
+                  <Link className="service-button service-button-outline" to="/services/request">
+                    Ask for a service
+                  </Link>
+                </div>
               </div>
             ) : (
               <div className="service-card-list">

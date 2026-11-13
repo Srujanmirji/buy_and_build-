@@ -1,4 +1,5 @@
-import { and, desc, eq, exists, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, ilike, inArray, isNotNull, isNull, min, or, sql } from 'drizzle-orm';
+import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { brands, categories, offers, skus } from '../catalogue/catalogue.schema.js';
@@ -11,6 +12,22 @@ import { orderItems, orders } from './orders.schema.js';
 export interface SkuPage {
   limit: number;
   offset: number;
+}
+
+export type SkuSort = 'relevance' | 'price_asc' | 'price_desc';
+
+/** What a catalogue read narrows to. Every field optional: none is the whole shelf. */
+export interface SkuQuery {
+  q?: string;
+  category?: string;
+  brands?: string[];
+  inStock?: boolean;
+  sort?: SkuSort;
+  /** Only these products, by sku code: a product page. */
+  codes?: string[];
+  /** Only the products these offers are on: a basket being priced. */
+  offerIds?: string[];
+  page?: SkuPage;
 }
 
 export interface NewOrderLine {
@@ -157,26 +174,49 @@ export class OrdersRepository {
    * sellers can reach the buyer, and quoting one of their prices would be
    * advertising cement that cannot be delivered.
    */
-  async listActiveSkus(pincode: string | null, page: SkuPage | null = null) {
-    /**
-     * Whether this offer can actually be bought from here.
-     *
-     * The seller check is an `exists` rather than a join so that it can sit in
-     * the offer's own `ON` clause. That placement is the whole trick: a
-     * condition in the `WHERE` would drop the row, taking the product with it,
-     * and a product nobody delivers to would vanish instead of becoming an
-     * enquiry — which is the behaviour being replaced.
-     *
-     * A seller with no commission rate is excluded on purpose. The order
-     * service refuses rather than inventing a rate, so pricing his goods would
-     * put a number on a card that checkout then rejects. Found by seeding a
-     * real seller and being told `SELLER_NOT_READY` after adding his cement to
-     * a basket.
-     */
-    const buyableHere = pincode === null
-      ? isNull(offers.sellerId)
+  async listActiveSkus(pincode: string | null, query: SkuQuery = {}) {
+    const offerHere = this.buyableHere(offers, pincode);
+    const order = this.productOrder(pincode, query.sort ?? 'relevance');
+
+    return this.database
+      .select(SKU_WITH_OFFER)
+      .from(skus)
+      .leftJoin(offers, and(eq(offers.skuId, skus.id), eq(offers.isActive, true), offerHere))
+      .innerJoin(categories, eq(categories.slug, skus.category))
+      .innerJoin(brands, eq(brands.slug, skus.brand))
+      .leftJoin(sellers, eq(sellers.id, offers.sellerId))
+      .where(
+        query.page === undefined
+          ? this.productFilter(pincode, query)
+          : inArray(skus.id, this.productIdsOn(pincode, query, query.page)),
+      )
+      .orderBy(...order, skus.id, asc(offers.pricePaise));
+  }
+
+  /**
+   * Whether an offer can actually be bought from here.
+   *
+   * The seller check is an `exists` rather than a join so that it can sit in
+   * the offer's own `ON` clause. That placement is the whole trick: a
+   * condition in the `WHERE` would drop the row, taking the product with it,
+   * and a product nobody delivers to would vanish instead of becoming an
+   * enquiry — which is the behaviour being replaced.
+   *
+   * A seller with no commission rate is excluded on purpose. The order
+   * service refuses rather than inventing a rate, so pricing his goods would
+   * put a number on a card that checkout then rejects. Found by seeding a
+   * real seller and being told `SELLER_NOT_READY` after adding his cement to
+   * a basket.
+   *
+   * Takes the offers table as an argument so the same rule can be asked of an
+   * alias inside a subquery — the cheapest price a product sorts by must come
+   * from exactly the offers its card would show.
+   */
+  private buyableHere(table: { sellerId: AnyPgColumn }, pincode: string | null) {
+    return pincode === null
+      ? isNull(table.sellerId)
       : or(
-          isNull(offers.sellerId),
+          isNull(table.sellerId),
           exists(
             this.database
               .select({ one: sql`1` })
@@ -184,7 +224,7 @@ export class OrdersRepository {
               .innerJoin(sellerPincodes, eq(sellerPincodes.sellerId, sellers.id))
               .where(
                 and(
-                  eq(sellers.id, offers.sellerId),
+                  eq(sellers.id, table.sellerId),
                   eq(sellers.status, 'active'),
                   isNotNull(sellers.commissionBp),
                   eq(sellerPincodes.pincode, pincode),
@@ -192,16 +232,94 @@ export class OrdersRepository {
               ),
           ),
         );
+  }
 
-    return this.database
-      .select(SKU_WITH_OFFER)
-      .from(skus)
-      .leftJoin(offers, and(eq(offers.skuId, skus.id), eq(offers.isActive, true), buyableHere))
-      .innerJoin(categories, eq(categories.slug, skus.category))
-      .innerJoin(brands, eq(brands.slug, skus.brand))
-      .leftJoin(sellers, eq(sellers.id, offers.sellerId))
-      .where(and(eq(skus.isActive, true), page === null ? undefined : this.skuIdsOn(page)))
-      .orderBy(skus.category, skus.skuCode);
+  /** The cheapest live offer on the product that reaches here; null for an enquiry. */
+  private cheapestHere(pincode: string | null) {
+    const best = alias(offers, 'best');
+    return sql<number | null>`(${this.database
+      .select({ price: min(best.pricePaise) })
+      .from(best)
+      .where(and(eq(best.skuId, skus.id), eq(best.isActive, true), this.buyableHere(best, pincode)))})`;
+  }
+
+  /**
+   * Which products a query matches, judged per product rather than per offer
+   * row, so a page of 24 is 24 products.
+   *
+   * `inStock` means some seller who reaches here has it: a product only an
+   * out-of-stock seller lists is left out. Search reads name, brand, category
+   * and code, as the screen did when it filtered in the browser.
+   */
+  private productFilter(pincode: string | null, query: SkuQuery) {
+    const conditions = [eq(skus.isActive, true)];
+
+    if (query.q) {
+      const term = `%${query.q}%`;
+      const matches = or(
+        ilike(skus.name, term),
+        ilike(skus.skuCode, term),
+        exists(
+          this.database
+            .select({ one: sql`1` })
+            .from(brands)
+            .where(and(eq(brands.slug, skus.brand), ilike(brands.name, term))),
+        ),
+        exists(
+          this.database
+            .select({ one: sql`1` })
+            .from(categories)
+            .where(and(eq(categories.slug, skus.category), ilike(categories.name, term))),
+        ),
+      );
+      if (matches) conditions.push(matches);
+    }
+    if (query.category) conditions.push(eq(skus.category, query.category));
+    if (query.brands && query.brands.length > 0) conditions.push(inArray(skus.brand, query.brands));
+    if (query.codes) conditions.push(inArray(skus.skuCode, query.codes.length > 0 ? query.codes : ['']));
+    if (query.offerIds) {
+      const named = alias(offers, 'named');
+      conditions.push(
+        exists(
+          this.database
+            .select({ one: sql`1` })
+            .from(named)
+            .where(and(eq(named.skuId, skus.id), inArray(named.id, query.offerIds.length > 0 ? query.offerIds : [''])))
+        ),
+      );
+    }
+    if (query.inStock) {
+      const stocked = alias(offers, 'stocked');
+      conditions.push(
+        exists(
+          this.database
+            .select({ one: sql`1` })
+            .from(stocked)
+            .where(
+              and(
+                eq(stocked.skuId, skus.id),
+                eq(stocked.isActive, true),
+                eq(stocked.inStock, true),
+                this.buyableHere(stocked, pincode),
+              ),
+            ),
+        ),
+      );
+    }
+    return and(...conditions);
+  }
+
+  /**
+   * Buyable before enquiry-only, whatever else is asked for: a shop that leads
+   * with things nobody can buy looks broken. Then by price when asked, and by
+   * category and code otherwise, so a page boundary always falls in one place.
+   */
+  private productOrder(pincode: string | null, sort: SkuSort) {
+    const price = this.cheapestHere(pincode);
+    const buyableFirst = sql`(${price}) is null`;
+    if (sort === 'price_asc') return [buyableFirst, asc(price), skus.skuCode];
+    if (sort === 'price_desc') return [buyableFirst, desc(price), skus.skuCode];
+    return [buyableFirst, skus.category, skus.skuCode];
   }
 
   /**
@@ -211,22 +329,19 @@ export class OrdersRepository {
    * rows would cut a product's offers in half at the page edge. Paging the
    * products and joining afterwards keeps every offer with its product.
    */
-  private skuIdsOn(page: SkuPage) {
-    return inArray(
-      skus.id,
-      this.database
-        .select({ id: skus.id })
-        .from(skus)
-        .where(eq(skus.isActive, true))
-        .orderBy(skus.category, skus.skuCode)
-        .limit(page.limit)
-        .offset(page.offset),
-    );
+  private productIdsOn(pincode: string | null, query: SkuQuery, page: SkuPage) {
+    return this.database
+      .select({ id: skus.id })
+      .from(skus)
+      .where(this.productFilter(pincode, query))
+      .orderBy(...this.productOrder(pincode, query.sort ?? 'relevance'))
+      .limit(page.limit)
+      .offset(page.offset);
   }
 
-  /** Products on sale, for the total a paged client counts pages from. */
-  async countActiveSkus() {
-    return this.database.$count(skus, eq(skus.isActive, true));
+  /** How many products the query matches, for the total a paged client counts from. */
+  async countActiveSkus(pincode: string | null = null, query: SkuQuery = {}) {
+    return this.database.$count(skus, this.productFilter(pincode, query));
   }
 
   /**

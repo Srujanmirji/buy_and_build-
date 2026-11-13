@@ -20,6 +20,7 @@ const SHORTLIST_VISIBLE_STATUSES = ['published', 'unavailable'] as const;
 export type TenantKind = 'family' | 'bachelor_men' | 'bachelor_women' | 'company';
 
 type Furnishing = NonNullable<(typeof listings.furnishing.enumValues)[number]>;
+export type ListingStatus = (typeof listings.status.enumValues)[number];
 export type PossessionStatus = 'ready' | 'under_construction';
 
 /** Places one search may name. More turns a search into a whole city. */
@@ -30,6 +31,11 @@ export interface ListingSearch {
   bedrooms?: number[];
   /** YYYY-MM-DD. Listings with no date count as available. */
   availableBy?: string;
+  /** Area bounds in sq ft: land by its plot area, anything else by its built-up area. */
+  minAreaSqft?: number;
+  maxAreaSqft?: number;
+  /** At least one photo; floor plans and videos do not count. */
+  hasPhotos?: boolean;
   city?: string;
   furnishing?: Furnishing[];
   listedBy?: 'owner';
@@ -92,6 +98,7 @@ export interface ListingDetails {
   bookingAmountPaise?: number;
   annualDuesPaise?: number;
   facing?: string;
+  ownershipType?: string;
   furnishing?: Furnishing;
   isPriceNegotiable?: boolean;
   maintenancePaise?: number;
@@ -246,6 +253,7 @@ export const SELECT_PUBLIC = {
   totalFloors: listings.totalFloors,
   propertyFloor: listings.propertyFloor,
   facing: listings.facing,
+  ownershipType: listings.ownershipType,
   parking: listings.parking,
   amenities: listings.amenities,
   furnishingItems: listings.furnishingItems,
@@ -390,6 +398,7 @@ export class EstateRepository {
         totalFloors: input.totalFloors,
         propertyFloor: input.propertyFloor,
         facing: input.facing,
+        ownershipType: input.ownershipType,
         parking: input.parking,
         amenities: input.amenities,
         furnishingItems: input.furnishingItems,
@@ -432,6 +441,13 @@ export class EstateRepository {
     // and the ordering have to coalesce them — otherwise every rental looks
     // free and falls into every budget band.
     const price = sql`coalesce(${listings.salePricePaise}, ${listings.monthlyRentPaise})`;
+    /**
+     * The area a buyer means: land by its plot, a home or shop by its built-up
+     * area. A villa gives both, and its plot is not its size.
+     */
+    const area = sql`case when ${listings.propertyType} in ('plot', 'agricultural')
+      then ${listings.plotAreaSqft}
+      else coalesce(${listings.builtUpAreaSqft}, ${listings.plotAreaSqft}) end`;
 
     const where = and(
       eq(listings.status, 'published'),
@@ -481,6 +497,12 @@ export class EstateRepository {
       // available rather than hidden from every "available now" search.
       filters.availableBy
         ? or(isNull(listings.availableFrom), lte(listings.availableFrom, filters.availableBy))
+        : undefined,
+      filters.minAreaSqft === undefined ? undefined : sql`${area} >= ${filters.minAreaSqft}`,
+      filters.maxAreaSqft === undefined ? undefined : sql`${area} <= ${filters.maxAreaSqft}`,
+      // listing_media_listing_idx makes this one index probe per listing.
+      filters.hasPhotos
+        ? sql`exists (select 1 from ${listingMedia} where ${listingMedia.listingId} = ${listings.id} and ${listingMedia.kind} = 'photo')`
         : undefined,
     );
 
@@ -998,6 +1020,7 @@ export class EstateRepository {
         totalFloors: patch.totalFloors,
         propertyFloor: patch.propertyFloor,
         facing: patch.facing,
+        ownershipType: patch.ownershipType,
         parking: patch.parking,
         amenities: patch.amenities,
         furnishingItems: patch.furnishingItems,
@@ -1035,11 +1058,23 @@ export class EstateRepository {
    * purpose. `publishedAt` is left as it was — the listing was published then,
    * and a relist is not a new publication.
    */
-  async setAvailability(listingId: string, userId: string, isAvailable: boolean) {
+  /**
+   * Moves the poster's own listing from one status to another, only if it is
+   * still in `from`: a listing our team hid meanwhile is not brought back by a
+   * click made on a page loaded before. Null when it was not in `from`.
+   */
+  async moveStatus(
+    listingId: string,
+    userId: string,
+    from: ListingStatus,
+    to: ListingStatus,
+  ) {
     const [row] = await this.database
       .update(listings)
-      .set({ status: isAvailable ? 'published' : 'unavailable', updatedAt: new Date() })
-      .where(and(eq(listings.id, listingId), eq(listings.postedByUserId, userId)))
+      .set({ status: to, updatedAt: new Date() })
+      .where(
+        and(eq(listings.id, listingId), eq(listings.postedByUserId, userId), eq(listings.status, from)),
+      )
       .returning(SELECT_LISTING);
 
     return row ?? null;
@@ -1047,7 +1082,19 @@ export class EstateRepository {
 
   async listForUser(userId: string, limit = 100) {
     return this.database
-      .select({ ...SELECT_LISTING, coverImageUrl: listingMedia.url })
+      .select({
+        ...SELECT_LISTING,
+        coverImageUrl: listingMedia.url,
+        // What is filled in, for the owner's strength bar. Photos only: a
+        // floor plan or video is not what buyers scroll past a listing for.
+        photoCount: sql<number>`(select count(*)::int from ${listingMedia} where ${listingMedia.listingId} = ${listings.id} and ${listingMedia.kind} = 'photo')`,
+        descriptionLength: sql<number>`length(${listings.description})`,
+        hasArea: sql<boolean>`(${listings.builtUpAreaSqft} is not null or ${listings.plotAreaSqft} is not null)`,
+        hasBedrooms: sql<boolean>`${listings.bedrooms} is not null`,
+        hasDeposit: sql<boolean>`${listings.securityDepositPaise} is not null`,
+        hasAvailableFrom: sql<boolean>`${listings.availableFrom} is not null`,
+        hasPossession: sql<boolean>`${listings.possessionStatus} is not null`,
+      })
       .from(listings)
       // The cover, so an owner can tell their listings apart at a glance.
       .leftJoin(listingMedia, and(eq(listingMedia.listingId, listings.id), COVER_PHOTO_JOIN))

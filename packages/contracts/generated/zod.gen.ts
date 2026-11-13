@@ -450,6 +450,10 @@ export const zReferralAdminOverview = z.object({
     pendingWithdrawals: z.array(zAdminWithdrawalRequest)
 });
 
+export const zSetListingPausedRequest = z.object({
+    isPaused: z.boolean()
+});
+
 export const zSetListingAvailabilityRequest = z.object({
     isAvailable: z.boolean().register(z.globalRegistry, {
         description: 'False once the property is sold or rented. True puts it back in search, for the sale that fell through.'
@@ -588,6 +592,21 @@ export const zListing = z.object({
     monthlyRentPaise: z.int().nullish(),
     referralCode: z.string().nullish(),
     coverImageUrl: z.string().nullish(),
+    completeness: z.object({
+        photoCount: z.int().gte(0).register(z.globalRegistry, {
+            description: 'Photos only; floor plans and videos are not counted.'
+        }),
+        descriptionLength: z.int().gte(0),
+        hasArea: z.boolean().register(z.globalRegistry, {
+            description: 'A built-up or plot area was given.'
+        }),
+        hasBedrooms: z.boolean(),
+        hasDeposit: z.boolean(),
+        hasAvailableFrom: z.boolean(),
+        hasPossession: z.boolean()
+    }).register(z.globalRegistry, {
+        description: 'What the poster has filled in, so their own list can show how complete each listing is. On the owner\'s list only.'
+    }).optional(),
     reviewerFeedback: z.string().nullish(),
     createdAt: z.iso.datetime()
 });
@@ -799,6 +818,14 @@ export const zSubmitListingRequest = z.object({
         'south_east',
         'south_west'
     ]).optional(),
+    ownershipType: z.enum([
+        'freehold',
+        'leasehold',
+        'cooperative_society',
+        'power_of_attorney'
+    ]).register(z.globalRegistry, {
+        description: 'Sale only. How the seller holds the title.'
+    }).optional(),
     parking: z.enum([
         'none',
         'two_wheeler',
@@ -945,6 +972,14 @@ export const zUpdateListingRequest = z.object({
         'south_east',
         'south_west'
     ]).optional(),
+    ownershipType: z.enum([
+        'freehold',
+        'leasehold',
+        'cooperative_society',
+        'power_of_attorney'
+    ]).register(z.globalRegistry, {
+        description: 'Sale only. How the seller holds the title.'
+    }).optional(),
     parking: z.enum([
         'none',
         'two_wheeler',
@@ -1091,6 +1126,12 @@ export const zPublicListing = z.object({
     totalFloors: z.int().nullish(),
     propertyFloor: z.int().nullish(),
     facing: z.string().nullish(),
+    ownershipType: z.enum([
+        'freehold',
+        'leasehold',
+        'cooperative_society',
+        'power_of_attorney'
+    ]).nullish(),
     parking: z.string().nullish(),
     amenities: z.array(z.string()).optional(),
     furnishingItems: zFurnishingItems.optional(),
@@ -1590,6 +1631,18 @@ export const zReceivedRevealCounts = z.object({
     }))
 });
 
+/**
+ * Where the owner says they are with this lead. The owner's own note; the buyer never sees it.
+ */
+export const zLeadStatus = z.enum([
+    'new',
+    'called',
+    'visit_planned',
+    'closed'
+]).register(z.globalRegistry, {
+    description: 'Where the owner says they are with this lead. The owner\'s own note; the buyer never sees it.'
+});
+
 export const zReceivedContactReveal = z.object({
     id: z.uuid(),
     subjectType: z.enum([
@@ -1603,11 +1656,23 @@ export const zReceivedContactReveal = z.object({
     }),
     buyerName: z.string().nullable(),
     buyerPhone: z.string(),
-    revealedAt: z.iso.datetime()
+    revealedAt: z.iso.datetime(),
+    status: zLeadStatus,
+    note: z.string().max(500).nullish()
 });
 
 export const zReceivedContactReveals = z.object({
     items: z.array(zReceivedContactReveal)
+});
+
+/**
+ * The status, the note, or both. An empty note clears it.
+ */
+export const zSetLeadStatusRequest = z.object({
+    status: zLeadStatus.optional(),
+    note: z.string().max(500).optional()
+}).register(z.globalRegistry, {
+    description: 'The status, the note, or both. An empty note clears it.'
 });
 
 export const zPremiumPriceNotice = z.object({
@@ -2811,6 +2876,17 @@ export const zSetListingAvailabilityPath = z.object({
  */
 export const zSetListingAvailabilityResponse = zListing;
 
+export const zSetListingPausedBody = zSetListingPausedRequest;
+
+export const zSetListingPausedPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The listing, as it now stands.
+ */
+export const zSetListingPausedResponse = zListing;
+
 export const zGetListingDocumentPath = z.object({
     documentId: z.uuid()
 });
@@ -2977,6 +3053,15 @@ export const zSearchListingsQuery = z.object({
     }).optional(),
     availableBy: z.iso.date().register(z.globalRegistry, {
         description: 'A date. Keeps listings available on or before it, and those that did not give a date. For "available now", send today.'
+    }).optional(),
+    minAreaSqft: z.int().gte(0).register(z.globalRegistry, {
+        description: 'Smallest area in sq ft. A plot or farmland is measured by its plot area, anything else by its built-up area (or plot area when that is all it gives). A listing with no area is left out once a bound is set.'
+    }).optional(),
+    maxAreaSqft: z.int().gte(0).register(z.globalRegistry, {
+        description: 'Largest area in sq ft, measured as for minAreaSqft.'
+    }).optional(),
+    hasPhotos: z.boolean().register(z.globalRegistry, {
+        description: 'When true, only listings with at least one photo. Floor plans do not count.'
     }).optional(),
     sort: z.enum([
         'recent',
@@ -3395,6 +3480,19 @@ export const zRevealContactResponse = zRevealedContact;
  * The most recent 50
  */
 export const zGetReceivedContactRevealsResponse = zReceivedContactReveals;
+
+export const zSetLeadStatusBody = zSetLeadStatusRequest;
+
+export const zSetLeadStatusPath = z.object({
+    revealId: z.uuid()
+});
+
+/**
+ * Saved.
+ */
+export const zSetLeadStatusResponse = z.void().register(z.globalRegistry, {
+    description: 'Saved.'
+});
 
 /**
  * Counts per subject
@@ -4093,7 +4191,32 @@ export const zListSkusQuery = z.object({
     }).optional(),
     offset: z.int().gte(0).register(z.globalRegistry, {
         description: 'Products to skip. Only accepted with a limit.'
-    }).optional().default(0)
+    }).optional().default(0),
+    q: z.string().max(120).register(z.globalRegistry, {
+        description: 'Search across product name, brand, category and SKU code.'
+    }).optional(),
+    category: z.string().regex(/^[a-z0-9_]{1,40}$/).register(z.globalRegistry, {
+        description: 'A category slug, e.g. kitchen_bath.'
+    }).optional(),
+    brand: z.string().register(z.globalRegistry, {
+        description: 'Comma-separated brand slugs, e.g. ultratech,acc. Up to 50.'
+    }).optional(),
+    inStock: z.enum(['true']).register(z.globalRegistry, {
+        description: 'Only products some seller who reaches this pincode has in stock.'
+    }).optional(),
+    sort: z.enum([
+        'relevance',
+        'price_asc',
+        'price_desc'
+    ]).register(z.globalRegistry, {
+        description: 'Buyable products always come before enquiry-only ones; within each, by the cheapest price that reaches this pincode, or by category and code.'
+    }).optional().default('relevance'),
+    code: z.string().register(z.globalRegistry, {
+        description: 'Comma-separated SKU codes, e.g. mat-101. A product page asks for one.'
+    }).optional(),
+    offerIds: z.string().register(z.globalRegistry, {
+        description: 'Comma-separated offer ids. The products those offers are on, with every offer; a basket being priced.'
+    }).optional()
 });
 
 /**

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { Links, Meta, Outlet, Scripts } from 'react-router';
 import type { LinksFunction, MetaFunction } from 'react-router';
+import { ConsentedInsights } from './shared/components/ConsentedInsights';
 import { RouteErrorBoundary } from './shared/components/RouteErrorBoundary';
 import { verifyStoredSession } from './shared/stores/session.store';
 import './styles/global.css';
@@ -11,12 +12,10 @@ export const links: LinksFunction = () => [
   { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32.png' },
   { rel: 'icon', type: 'image/png', sizes: '512x512', href: '/favicon-512.png' },
   { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
-  { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-  { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
-  {
-    rel: 'stylesheet',
-    href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap',
-  },
+  // Every page sets its text in Inter: fetch it with the page rather than after
+  // the stylesheet asks for it. Manrope (headings in the account and dashboards,
+  // not the home or property pages) and the ₹ file load when a page uses them.
+  { rel: 'preload', href: '/fonts/inter-latin.woff2', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
 ];
 
 export const meta: MetaFunction = () => [
@@ -52,6 +51,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </head>
       <body className="bg-slate-50 text-slate-900 antialiased min-h-screen max-w-full overflow-x-hidden">
         {children}
+        <ConsentedInsights />
         <Scripts />
       </body>
     </html>

@@ -5,7 +5,7 @@ import { formatPropertyPrice } from '@buybuild/utils/formatters';
 import { ReportListing } from './ReportListing';
 import { ListingMedia } from './ListingGallery';
 import { CompareButton } from './CompareButton';
-import { RECENTLY_VIEWED, readList, withFirst, writeList } from '../browser-lists';
+import { RECENTLY_VIEWED, readList, withFirst, writeList } from '../../../shared/lib/browser-lists';
 import { propertyUrl } from '../property-search';
 import { ListingPriceCard, ListingQuickActions, ListingSellerCard, memberSince, postedOn } from './ListingPriceCard';
 import { PropertyCard } from './PropertyCard';

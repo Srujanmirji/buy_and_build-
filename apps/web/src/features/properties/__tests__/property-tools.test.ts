@@ -6,7 +6,7 @@ import {
   ratePerSqftRupees,
 } from '../property-tools';
 import { pageWindow } from '../components/SearchPagination';
-import { withFirst } from '../browser-lists';
+import { withFirst } from '../../../shared/lib/browser-lists';
 
 const LAKH = 100_000_00;
 

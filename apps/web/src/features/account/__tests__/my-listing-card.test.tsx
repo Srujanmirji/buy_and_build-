@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
@@ -46,7 +46,70 @@ describe('an owner’s listing card', () => {
       'href',
       '/account/leads?listing=PROP-1',
     );
-    expect(screen.getByRole('link', { name: 'Share on WhatsApp' })).toHaveAttribute('href', expect.stringContaining('wa.me'));
+  });
+
+  test('keeps the less frequent actions behind More, closed until asked for', async () => {
+    const user = userEvent.setup();
+    renderCard();
+    const more = screen.getByRole('button', { name: 'More' });
+
+    expect(screen.queryByRole('link', { name: 'Share on WhatsApp' })).not.toBeInTheDocument();
+    await user.click(more);
+
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('link', { name: 'Share on WhatsApp' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('wa.me'),
+    );
+    for (const name of ['Mark as rented', 'Get verified', 'Copy link', 'Delete']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
+
+    // Escape closes it and puts the keyboard back where it was.
+    await user.keyboard('{Escape}');
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    expect(more).toHaveFocus();
+  });
+
+  test('Pause in the menu pauses the listing; a paused one offers Resume and no Mark as rented', async () => {
+    const user = userEvent.setup();
+    const pause = vi
+      .spyOn(listingsApi, 'setListingPaused')
+      .mockResolvedValue({ ...LIVE, status: 'paused' } as Listing);
+    renderCard();
+
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    await user.click(screen.getByRole('button', { name: 'Pause' }));
+    expect(pause).toHaveBeenCalledWith(LIVE.id, { isPaused: true });
+    expect(await screen.findByText(/Paused\. It is out of search/)).toBeInTheDocument();
+
+    cleanup();
+    renderCard({ ...LIVE, status: 'paused' } as Listing);
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    expect(screen.getByRole('button', { name: 'Resume' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mark as rented' })).not.toBeInTheDocument();
+  });
+
+  test('a listing our team hid offers no status change at all', async () => {
+    const user = userEvent.setup();
+    renderCard({ ...LIVE, status: 'under_review' } as Listing);
+
+    expect(screen.getByText('Hidden for a check')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    for (const name of ['Pause', 'Resume', 'Mark as rented', 'Put back on the market']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
+  });
+
+  test('Delete in the menu still asks before deleting', async () => {
+    const user = userEvent.setup();
+    renderCard();
+
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+
+    expect(screen.getByRole('alertdialog', { name: /permanently\?/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete permanently' })).toBeInTheDocument();
   });
 
   test('opens the photos, and makes another one the cover', async () => {
@@ -85,8 +148,8 @@ describe('an owner’s listing card', () => {
 describe('leads opened from one listing', () => {
   test('show only that listing’s leads', async () => {
     vi.spyOn(revealsApi, 'fetchReceivedReveals').mockResolvedValue([
-      { id: 'a', subjectType: 'listing', subjectCode: 'PROP-1', subjectName: 'Flat one', buyerName: 'Ravi', buyerPhone: '+919845012345', revealedAt: '2026-10-31T00:00:00.000Z' },
-      { id: 'b', subjectType: 'listing', subjectCode: 'PROP-2', subjectName: 'Flat two', buyerName: 'Asha', buyerPhone: '+919900112233', revealedAt: '2026-10-30T00:00:00.000Z' },
+      { id: 'a', subjectType: 'listing', subjectCode: 'PROP-1', subjectName: 'Flat one', buyerName: 'Ravi', buyerPhone: '+919845012345', revealedAt: '2026-10-31T00:00:00.000Z', status: 'new' },
+      { id: 'b', subjectType: 'listing', subjectCode: 'PROP-2', subjectName: 'Flat two', buyerName: 'Asha', buyerPhone: '+919900112233', revealedAt: '2026-10-30T00:00:00.000Z', status: 'new' },
     ]);
     render(
       <MemoryRouter initialEntries={['/account/leads?listing=PROP-1']}>
@@ -97,5 +160,40 @@ describe('leads opened from one listing', () => {
     expect(await screen.findByText('Ravi')).toBeInTheDocument();
     expect(screen.queryByText('Asha')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Show all leads' })).toHaveAttribute('href', '/account/leads');
+  });
+});
+
+describe('the strength bar on a card', () => {
+  const THIN = { photoCount: 0, descriptionLength: 0, hasArea: true, hasBedrooms: true, hasDeposit: true, hasAvailableFrom: true, hasPossession: false };
+
+  test('shows how complete it is and the next steps, then opens the photos to fix the first', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(listingsApi, 'fetchListingPhotos').mockResolvedValue([]);
+    renderCard({ ...LIVE, furnishing: 'semi_furnished', pincode: '580031', completeness: THIN } as Listing);
+
+    expect(screen.getByRole('progressbar', { name: 'Listing strength' })).toHaveAttribute('aria-valuenow', '55');
+    expect(screen.getByText(/Add a photo/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Add photos' }));
+
+    expect(await screen.findByRole('region', { name: 'Photos of 2 BHK in Vidyanagar' })).toBeInTheDocument();
+  });
+
+  test('says it is complete, and offers only the badge, once everything is filled in', () => {
+    renderCard({
+      ...LIVE,
+      furnishing: 'semi_furnished',
+      pincode: '580031',
+      completeness: { ...THIN, photoCount: 4, descriptionLength: 90 },
+    } as Listing);
+
+    expect(screen.getByRole('progressbar', { name: 'Listing strength' })).toHaveAttribute('aria-valuenow', '100');
+    expect(screen.getByText(/upload proof for the Verified badge/)).toBeInTheDocument();
+  });
+
+  test('no bar for a rented listing', () => {
+    renderCard({ ...LIVE, status: 'unavailable', completeness: THIN } as Listing);
+
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 });

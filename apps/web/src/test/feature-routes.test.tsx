@@ -37,10 +37,15 @@ vi.mock('../shared/api/listings-search.api', () => ({
 
 // The account page reads orders too; a partial mock leaves fetchMyOrders
 // undefined and the component throws on render.
-vi.mock('../shared/api/orders.api', () => ({
-  fetchCatalogue: vi.fn(),
-  fetchMyOrders: vi.fn(),
-}));
+vi.mock('../shared/api/orders.api', async () => {
+  const { pagedFrom } = await import('./catalogue-page-mock');
+  const fetchCatalogue = vi.fn();
+  return {
+    fetchCatalogue,
+    fetchCataloguePage: pagedFrom(fetchCatalogue),
+    fetchMyOrders: vi.fn(),
+  };
+});
 
 const sku = (skuCode: string, name: string, pricePaise: number) => ({
   id: `uuid-${skuCode}`,

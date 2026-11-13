@@ -21,7 +21,7 @@ import {
   readRazorpayConfig,
 } from '../payments/razorpay.js';
 import type { DeliveryRateRow, GeoRepository } from '../geo/geo.repository.js';
-import type { NewOrderLine, OrdersRepository, SkuPage } from './orders.repository.js';
+import type { NewOrderLine, OrdersRepository, SkuPage, SkuQuery, SkuSort } from './orders.repository.js';
 
 type DeliveryRate = DeliveryRateRow;
 
@@ -229,6 +229,52 @@ function wholeNumber(value: unknown): number | null {
   return typeof value === 'string' && /^\d{1,9}$/.test(value) ? Number(value) : null;
 }
 
+const SORTS: readonly SkuSort[] = ['relevance', 'price_asc', 'price_desc'];
+const SLUG = /^[a-z0-9_]{1,40}$/;
+const SKU_CODE = /^[A-Za-z0-9-]{1,40}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** A product page, or a basket: more than this is not either. */
+const MAX_LISTED = 50;
+
+/**
+ * A comma-separated list where every entry must look like `shape`. Absent is
+ * undefined; anything malformed is refused, so a typo in a link is a visible
+ * error rather than a page that silently ignores the filter.
+ */
+function listOf(value: unknown, shape: RegExp, name: string): string[] | undefined {
+  if (value === undefined) return undefined;
+  const entries = typeof value === 'string' ? value.split(',').map((entry) => entry.trim()) : [];
+  if (entries.length === 0 || entries.length > MAX_LISTED || !entries.every((entry) => shape.test(entry))) {
+    throw new BadRequestError('INVALID_FILTER', `${name} is not a valid list.`);
+  }
+  return entries;
+}
+
+/** The query string of a catalogue read, checked. Nothing in it is trusted. */
+function toSkuQuery(query: Record<string, unknown>): SkuQuery {
+  const q = typeof query.q === 'string' ? query.q.trim().slice(0, 120) : '';
+  const category = query.category;
+  if (category !== undefined && (typeof category !== 'string' || !SLUG.test(category))) {
+    throw new BadRequestError('INVALID_FILTER', 'category is not a category.');
+  }
+  const sort = query.sort;
+  if (sort !== undefined && !SORTS.includes(sort as SkuSort)) {
+    throw new BadRequestError('INVALID_FILTER', `sort is one of ${SORTS.join(', ')}.`);
+  }
+  const page = toSkuPage(query.limit, query.offset);
+
+  return {
+    ...(q === '' ? {} : { q }),
+    ...(category === undefined ? {} : { category: category as string }),
+    ...(query.brand === undefined ? {} : { brands: listOf(query.brand, SLUG, 'brand') }),
+    ...(query.inStock === 'true' ? { inStock: true } : {}),
+    ...(sort === undefined ? {} : { sort: sort as SkuSort }),
+    ...(query.code === undefined ? {} : { codes: listOf(query.code, SKU_CODE, 'code') }),
+    ...(query.offerIds === undefined ? {} : { offerIds: listOf(query.offerIds, UUID, 'offerIds') }),
+    ...(page === null ? {} : { page }),
+  };
+}
+
 export class OrdersService {
   constructor(
     private readonly repository: Repository,
@@ -246,20 +292,21 @@ export class OrdersService {
    * none of the sellers who can actually reach them, and nothing on the page
    * would say why.
    */
-  async catalogue(
-    pincode?: unknown,
-    limit?: unknown,
-    offset?: unknown,
-  ): Promise<{ items: Sku[]; total: number }> {
-    const wanted = typeof pincode === 'string' ? pincode.trim() : '';
+  async catalogue(query: Record<string, unknown> = {}): Promise<{ items: Sku[]; total: number }> {
+    const wanted = typeof query.pincode === 'string' ? query.pincode.trim() : '';
 
     if (wanted !== '' && !/^[1-9][0-9]{5}$/.test(wanted)) {
       throw new BadRequestError('INVALID_PINCODE', 'A pincode is six digits.');
     }
 
+    const pincode = wanted === '' ? null : wanted;
+    const filters = toSkuQuery(query);
+    // The total counts products matching the filters, never the page: it is
+    // what "Showing 24 of 613" reads.
+    const { page: _page, ...matching } = filters;
     const [rows, total] = await Promise.all([
-      this.repository.listActiveSkus(wanted === '' ? null : wanted, toSkuPage(limit, offset)),
-      this.repository.countActiveSkus(),
+      this.repository.listActiveSkus(pincode, filters),
+      this.repository.countActiveSkus(pincode, matching),
     ]);
 
     return { items: rows.map(toSku), total };

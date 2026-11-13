@@ -7,7 +7,7 @@ import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundar
 import { useIsHydrated } from '../../../shared/hooks/use-is-hydrated';
 import { fetchPublicListing } from '../../../shared/api/listings-search.api';
 import { placeName } from '../../../shared/lib/place-name';
-import { COMPARE, readList, useBrowserList, writeList } from '../browser-lists';
+import { COMPARE, readList, useBrowserList, writeList } from '../../../shared/lib/browser-lists';
 import { humanise, listingFacts, ratePerSqft } from '../listing-facts';
 import { PropertyIcon } from '../components/PropertyIcon';
 

@@ -619,6 +619,49 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ListingStateConflict'
+
+  /v1/listings/{listingId}/pause:
+    patch:
+      tags:
+        - Listings
+      operationId: setListingPaused
+      summary: Pause a live listing, or resume a paused one
+      description: >-
+        The owner's own pause: the listing leaves search and its page answers
+        404 until it is resumed, with nothing else about it changed. Only a
+        live listing can be paused, and only a paused one resumed; anything
+        else is a 409, so a listing hidden by our team cannot be brought back
+        this way.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetListingPausedRequest'
+      responses:
+        '200':
+          description: The listing, as it now stands.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ListingStateConflict'
 
   /v1/listings/documents/{documentId}:
     get:
@@ -1043,6 +1086,21 @@ paths:
             A date. Keeps listings available on or before it, and those that did
             not give a date. For "available now", send today.
           schema: { type: string, format: date }
+        - name: minAreaSqft
+          in: query
+          description: >-
+            Smallest area in sq ft. A plot or farmland is measured by its plot
+            area, anything else by its built-up area (or plot area when that is
+            all it gives). A listing with no area is left out once a bound is set.
+          schema: { type: integer, minimum: 0 }
+        - name: maxAreaSqft
+          in: query
+          description: Largest area in sq ft, measured as for minAreaSqft.
+          schema: { type: integer, minimum: 0 }
+        - name: hasPhotos
+          in: query
+          description: When true, only listings with at least one photo. Floor plans do not count.
+          schema: { type: boolean }
         - name: sort
           in: query
           schema:
@@ -1971,6 +2029,35 @@ paths:
                 $ref: '#/components/schemas/ReceivedContactReveals'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+  /v1/contact-reveals/received/{revealId}:
+    patch:
+      operationId: setLeadStatus
+      summary: Mark where the owner is with one lead, or note something about it
+      description: >-
+        Only the owner of the listing or business the lead asked about can set
+        it, and only on a lead they can see. Anything else is a 404, so the
+        answer says nothing about leads on other people's listings.
+      tags: [reveals]
+      parameters:
+        - name: revealId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetLeadStatusRequest'
+      responses:
+        '204':
+          description: Saved.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/contact-reveals/received/counts:
     get:
       operationId: getReceivedContactRevealCounts
@@ -3807,9 +3894,58 @@ paths:
             minimum: 0
             default: 0
           description: Products to skip. Only accepted with a limit.
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 120
+          description: Search across product name, brand, category and SKU code.
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[a-z0-9_]{1,40}$'
+          description: A category slug, e.g. kitchen_bath.
+        - name: brand
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Comma-separated brand slugs, e.g. ultratech,acc. Up to 50.
+        - name: inStock
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ['true']
+          description: Only products some seller who reaches this pincode has in stock.
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [relevance, price_asc, price_desc]
+            default: relevance
+          description: >-
+            Buyable products always come before enquiry-only ones; within each,
+            by the cheapest price that reaches this pincode, or by category and code.
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Comma-separated SKU codes, e.g. mat-101. A product page asks for one.
+        - name: offerIds
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Comma-separated offer ids. The products those offers are on, with every offer; a basket being priced.
       responses:
         '400':
-          description: The pincode is not a pincode, or limit/offset are not whole numbers.
+          description: The pincode is not a pincode, limit/offset are not whole numbers, or a filter is malformed.
           content:
             application/json:
               schema:
@@ -3818,7 +3954,7 @@ paths:
           description: Every offer that can reach this pincode, on the requested products.
           headers:
             X-Total-Count:
-              description: Products on sale in the whole catalogue, for counting pages.
+              description: Products matching the filters (not the page), for counting pages.
               schema:
                 type: integer
           content:
@@ -6065,6 +6201,10 @@ components:
         facing:
           type: string
           enum: [north, south, east, west, north_east, north_west, south_east, south_west]
+        ownershipType:
+          type: string
+          enum: [freehold, leasehold, cooperative_society, power_of_attorney]
+          description: Sale only. How the seller holds the title.
         parking:
           type: string
           enum: [none, two_wheeler, four_wheeler, both]
@@ -6166,6 +6306,19 @@ components:
           type: string
           nullable: true
           description: The cover photo, on the owner's own list only.
+        completeness:
+          type: object
+          additionalProperties: false
+          description: What the poster has filled in, so their own list can show how complete each listing is. On the owner's list only.
+          required: [photoCount, descriptionLength, hasArea, hasBedrooms, hasDeposit, hasAvailableFrom, hasPossession]
+          properties:
+            photoCount: { type: integer, minimum: 0, description: Photos only; floor plans and videos are not counted. }
+            descriptionLength: { type: integer, minimum: 0 }
+            hasArea: { type: boolean, description: A built-up or plot area was given. }
+            hasBedrooms: { type: boolean }
+            hasDeposit: { type: boolean }
+            hasAvailableFrom: { type: boolean }
+            hasPossession: { type: boolean }
         reviewerFeedback:
           type: string
           nullable: true
@@ -6268,6 +6421,10 @@ components:
         facing:
           type: string
           enum: [north, south, east, west, north_east, north_west, south_east, south_west]
+        ownershipType:
+          type: string
+          enum: [freehold, leasehold, cooperative_society, power_of_attorney]
+          description: Sale only. How the seller holds the title.
         parking:
           type: string
           enum: [none, two_wheeler, four_wheeler, both]
@@ -6298,6 +6455,13 @@ components:
           type: string
           enum: [ready, under_construction]
 
+    SetListingPausedRequest:
+      type: object
+      additionalProperties: false
+      required: [isPaused]
+      properties:
+        isPaused:
+          type: boolean
     SetListingAvailabilityRequest:
       type: object
       additionalProperties: false
@@ -6743,6 +6907,10 @@ components:
         totalFloors: { type: integer, nullable: true }
         propertyFloor: { type: integer, nullable: true }
         facing: { type: string, nullable: true }
+        ownershipType:
+          type: string
+          nullable: true
+          enum: [freehold, leasehold, cooperative_society, power_of_attorney, null]
         parking: { type: string, nullable: true }
         amenities:
           type: array
@@ -7647,7 +7815,7 @@ components:
             $ref: '#/components/schemas/ReceivedContactReveal'
     ReceivedContactReveal:
       type: object
-      required: [id, subjectType, subjectCode, subjectName, buyerName, buyerPhone, revealedAt]
+      required: [id, subjectType, subjectCode, subjectName, buyerName, buyerPhone, revealedAt, status]
       properties:
         id: { type: string, format: uuid }
         subjectType: { type: string, enum: [listing, provider, project] }
@@ -7656,6 +7824,30 @@ components:
         buyerName: { type: string, nullable: true, description: Null when the buyer has not given one. }
         buyerPhone: { type: string }
         revealedAt: { type: string, format: date-time }
+        status:
+          $ref: '#/components/schemas/LeadStatus'
+        note:
+          type: string
+          nullable: true
+          maxLength: 500
+          description: The owner's own note on this lead. The buyer never sees it.
+    LeadStatus:
+      type: string
+      enum: [new, called, visit_planned, closed]
+      description: >-
+        Where the owner says they are with this lead. The owner's own note;
+        the buyer never sees it.
+    SetLeadStatusRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: The status, the note, or both. An empty note clears it.
+      properties:
+        status:
+          $ref: '#/components/schemas/LeadStatus'
+        note:
+          type: string
+          maxLength: 500
     PremiumPriceNotice:
       type: object
       required: [previousPricePaise, pricePaise, changedAt]
@@ -10000,6 +10192,16 @@ components:
 
     EmailTaken:
       description: That email address already belongs to another account.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+    ListingStateConflict:
+      description: >-
+        The listing is not in a state this change applies to: only a live
+        listing can be paused or marked sold or rented, and only a paused or
+        sold one brought back.
       content:
         application/problem+json:
           schema:

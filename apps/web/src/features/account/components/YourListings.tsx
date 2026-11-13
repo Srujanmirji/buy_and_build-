@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
 import { fetchMyListings } from '../../../shared/api/listings.api';
 import { fetchReceivedRevealCounts } from '../../../shared/api/reveals.api';
+import { LISTING_STATUS } from '../listing-status';
 import { MyListingCard } from './MyListingCard';
-
+import { StatusFilter, countByStatus } from './StatusFilter';
 
 /**
  * The properties this account has posted.
@@ -20,6 +21,9 @@ export function YourListings() {
   // Null when the counts could not be read: the listings still show, without them.
   const [askedCounts, setAskedCounts] = useState<Record<string, number> | null>(null);
   const [error, setError] = useState('');
+  const [params] = useSearchParams();
+  const only = params.get('status');
+  const shown = listings && only ? listings.filter((listing) => listing.status === only) : listings;
 
   const load = useCallback(async () => {
     setError('');
@@ -79,27 +83,51 @@ export function YourListings() {
           </p>
         </Card>
       ) : (
-        <ul className="space-y-3" data-testid="your-listings">
-          {listings.map((listing) => (
-            <li key={listing.id}>
-              <MyListingCard
-                listing={listing}
-                askedCount={askedCounts === null ? null : (askedCounts[listing.listingCode] ?? 0)}
-                // An edit returns the listing without its cover; keep the one on screen.
-                onSaved={(saved) =>
-                  setListings(
-                    (current) =>
-                      current?.map((item) =>
-                        item.id === saved.id ? { ...saved, coverImageUrl: item.coverImageUrl } : item,
-                      ) ?? null,
-                  )
-                }
-                onPhotosChanged={() => void load()}
-                onDeleted={() => setListings((current) => current?.filter((item) => item.id !== listing.id) ?? null)}
-              />
-            </li>
-          ))}
-        </ul>
+        <>
+          <StatusFilter
+            label="Show listings that are"
+            options={countByStatus(
+              listings,
+              (listing) => listing.status,
+              Object.entries(LISTING_STATUS).map(([value, { label }]) => [value, label]),
+            )}
+          />
+          {shown?.length === 0 ? (
+            <Card>
+              <p className="text-sm text-on-surface-variant py-6 text-center">
+                None of your listings are{' '}
+                {(LISTING_STATUS[only ?? '']?.label ?? only ?? '').toLowerCase()} right now.
+              </p>
+            </Card>
+          ) : null}
+          <ul className="space-y-3" data-testid="your-listings">
+            {(shown ?? []).map((listing) => (
+              <li key={listing.id}>
+                <MyListingCard
+                  listing={listing}
+                  askedCount={askedCounts === null ? null : (askedCounts[listing.listingCode] ?? 0)}
+                  // An edit returns the listing without its cover; keep the one on screen.
+                  onSaved={(saved) =>
+                    setListings(
+                      (current) =>
+                        current?.map((item) =>
+                          item.id === saved.id
+                            ? { ...saved, coverImageUrl: item.coverImageUrl }
+                            : item,
+                        ) ?? null,
+                    )
+                  }
+                  onPhotosChanged={() => void load()}
+                  onDeleted={() =>
+                    setListings(
+                      (current) => current?.filter((item) => item.id !== listing.id) ?? null,
+                    )
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );

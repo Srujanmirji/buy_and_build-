@@ -1,5 +1,6 @@
 import { describe, expect, test, vi, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { ReceivedReveals } from '../components/ReceivedReveals';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
@@ -9,9 +10,9 @@ import * as reveals from '../../../shared/api/reveals.api';
  * The owner's half of a reveal: who asked, with a number to call back — and
  * the buyer told, before revealing, that this is what happens.
  */
-function renderLeads() {
+function renderLeads(url = '/account/leads') {
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[url]}>
       <ReceivedReveals />
     </MemoryRouter>,
   );
@@ -30,6 +31,7 @@ describe('who asked for your number', () => {
         buyerName: 'Ravi',
         buyerPhone: '+919845012345',
         revealedAt: '2026-10-20T10:00:00.000Z',
+        status: 'new',
       },
       {
         id: '2',
@@ -39,6 +41,7 @@ describe('who asked for your number', () => {
         buyerName: null,
         buyerPhone: '+919845099999',
         revealedAt: '2026-10-19T10:00:00.000Z',
+        status: 'called',
       },
     ]);
     renderLeads();
@@ -57,6 +60,91 @@ describe('who asked for your number', () => {
       'href',
       '/services/SRV-2026-000002',
     );
+  });
+
+  test('the owner marks a lead, and a failed save puts it back and says why', async () => {
+    vi.spyOn(reveals, 'fetchReceivedReveals').mockResolvedValue([
+      {
+        id: '1',
+        subjectType: 'listing',
+        subjectCode: 'PROP-2026-000001',
+        subjectName: 'Flat',
+        buyerName: 'Ravi',
+        buyerPhone: '+919845012345',
+        revealedAt: '2026-10-20T10:00:00.000Z',
+        status: 'new',
+      },
+    ]);
+    const save = vi.spyOn(reveals, 'updateLead').mockResolvedValueOnce();
+    renderLeads();
+
+    const select = await screen.findByLabelText('Status');
+    expect(select).toHaveValue('new');
+
+    fireEvent.change(select, { target: { value: 'visit_planned' } });
+    expect(save).toHaveBeenCalledWith('1', { status: 'visit_planned' });
+    expect(select).toHaveValue('visit_planned');
+
+    save.mockRejectedValueOnce(new Error('Could not save the status.'));
+    fireEvent.change(select, { target: { value: 'closed' } });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not save the status.');
+    await waitFor(() => expect(select).toHaveValue('visit_planned'));
+  });
+
+  test('tabs show the leads in one status, and the URL can open on one', async () => {
+    const lead = (id: string, buyerName: string, status: 'new' | 'called') => ({
+      id,
+      subjectType: 'listing' as const,
+      subjectCode: 'PROP-1',
+      subjectName: 'Flat',
+      buyerName,
+      buyerPhone: '+919845012345',
+      revealedAt: '2026-10-20T10:00:00.000Z',
+      status,
+    });
+    vi.spyOn(reveals, 'fetchReceivedReveals').mockResolvedValue([
+      lead('1', 'Ravi', 'new'),
+      lead('2', 'Asha', 'called'),
+      lead('3', 'Meera', 'new'),
+    ]);
+    renderLeads('/account/leads?status=called');
+
+    expect(await screen.findByText('Asha')).toBeInTheDocument();
+    expect(screen.queryByText('Ravi')).not.toBeInTheDocument();
+
+    const tabs = within(screen.getByRole('group', { name: 'Show leads that are' }));
+    fireEvent.click(tabs.getByRole('button', { name: 'New · 2' }));
+
+    expect(screen.getByText('Ravi')).toBeInTheDocument();
+    expect(screen.getByText('Meera')).toBeInTheDocument();
+    expect(screen.queryByText('Asha')).not.toBeInTheDocument();
+  });
+
+  test('the owner adds a note, and it shows on the lead once saved', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(reveals, 'fetchReceivedReveals').mockResolvedValue([
+      {
+        id: '1',
+        subjectType: 'listing',
+        subjectCode: 'PROP-1',
+        subjectName: 'Flat',
+        buyerName: 'Ravi',
+        buyerPhone: '+919845012345',
+        revealedAt: '2026-10-20T10:00:00.000Z',
+        status: 'new',
+        note: null,
+      },
+    ]);
+    const save = vi.spyOn(reveals, 'updateLead').mockResolvedValue();
+    renderLeads();
+
+    await user.click(await screen.findByRole('button', { name: 'Add note' }));
+    await user.type(screen.getByLabelText(/Note/), 'Call after 6pm');
+    await user.click(screen.getByRole('button', { name: 'Save note' }));
+
+    expect(save).toHaveBeenCalledWith('1', { note: 'Call after 6pm' });
+    expect(await screen.findByText('Call after 6pm')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit note' })).toBeInTheDocument();
   });
 
   test('nobody yet says what will appear, rather than nothing', async () => {

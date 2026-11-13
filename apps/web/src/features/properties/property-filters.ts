@@ -39,7 +39,17 @@ export interface PropertyFilterState {
   foodOnly: boolean;
   /** PG only: "1,2" — beds per room, 4 for four or more. */
   sharing: string;
+  /** '' or one of AREA_STOPS, in sq ft. Not offered for a PG, which rents a bed. */
+  minArea: string;
+  maxArea: string;
+  photosOnly: boolean;
 }
+
+/** The sizes offered as area bounds, in sq ft: a flat's range, then a plot's. */
+export const AREA_STOPS = ['500', '750', '1000', '1500', '2000', '3000', '5000', '10000'] as const;
+
+const isAreaStop = (value: string | null): value is string =>
+  value !== null && (AREA_STOPS as readonly string[]).includes(value);
 
 export const PG_FOR_FILTERS = [
   { value: 'women', label: 'For women' },
@@ -154,6 +164,9 @@ export function apiFilters(
     pgFor: tab === 'pg' && state.pgFor ? state.pgFor : undefined,
     food: tab === 'pg' && state.foodOnly ? 'true' : undefined,
     sharing: tab === 'pg' && state.sharing ? state.sharing : undefined,
+    minAreaSqft: tab !== 'pg' && state.minArea ? Number(state.minArea) : undefined,
+    maxAreaSqft: tab !== 'pg' && state.maxArea ? Number(state.maxArea) : undefined,
+    hasPhotos: state.photosOnly ? 'true' : undefined,
   };
 }
 
@@ -172,6 +185,9 @@ export const FILTER_KEYS = [
   'pgfor',
   'food',
   'sharing',
+  'minarea',
+  'maxarea',
+  'photos',
 ];
 
 export const PROPERTY_TABS = ['buy', 'rent', 'pg', 'commercial', 'plots'] as const;
@@ -221,6 +237,9 @@ export function filterStateFromParams(params: URLSearchParams): PropertyFilterSt
       .split(',')
       .filter((value) => SHARING_FILTERS.some((option) => option.value === value))
       .join(','),
+    minArea: isAreaStop(params.get('minarea')) ? params.get('minarea')! : '',
+    maxArea: isAreaStop(params.get('maxarea')) ? params.get('maxarea')! : '',
+    photosOnly: params.get('photos') === '1',
   };
 }
 
@@ -277,7 +296,8 @@ function homeType(params: URLSearchParams): string | undefined {
 export function activeFilterCount(state: PropertyFilterState): number {
   return (
     state.bhk.split(',').filter(Boolean).length +
-    [state.furnishing, state.possession, state.parking, state.available, state.tenant].filter(Boolean).length +
+    [state.furnishing, state.possession, state.parking, state.available, state.tenant, state.minArea, state.maxArea]
+      .filter(Boolean).length +
     Number(state.ownerOnly) +
     Number(state.verifiedOnly) +
     state.posted.split(',').filter(Boolean).length +
@@ -285,6 +305,7 @@ export function activeFilterCount(state: PropertyFilterState): number {
     Number(state.nonVegOnly) +
     Number(Boolean(state.pgFor)) +
     Number(state.foodOnly) +
+    Number(state.photosOnly) +
     state.sharing.split(',').filter(Boolean).length
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Listing, UpdateListingRequest } from '@buybuild/contracts/types';
 
 type PropertyType = NonNullable<UpdateListingRequest['propertyType']>;
@@ -8,7 +8,12 @@ import { ListingDocuments } from './ListingDocuments';
 import { ListingVideoManager } from './ListingVideoManager';
 import { LocationPin, type MapPoint } from './LocationPin';
 import { FurnishingItemsPicker } from './FurnishingItemsPicker';
-import { setListingAvailability, updateListing, deleteListing } from '../api/listings.api';
+import {
+  setListingAvailability,
+  setListingPaused,
+  updateListing,
+  deleteListing,
+} from '../api/listings.api';
 
 /**
  * What a poster can do to their own listing after posting it.
@@ -26,6 +31,22 @@ interface ListingEditorProps {
   onChanged: (listing: Listing) => void;
   /** Called once the listing is deleted for good; offers Delete when given. */
   onDeleted?: () => void;
+  /**
+   * Lays out the actions beside "Edit details" in place of the default
+   * buttons. The editor still owns what they do: saving, the delete
+   * confirmation and the messages after.
+   */
+  actions?: (controls: EditorControls) => ReactNode;
+}
+
+export interface EditorControls {
+  /** "Mark as rented", "Mark as sold" or "Put back on the market"; absent when neither applies. */
+  availability?: { label: string; change: () => void };
+  /** "Pause" or "Resume"; absent when the listing is neither live nor paused by its owner. */
+  pause?: { label: string; change: () => void };
+  /** Asks for confirmation first; absent when the page offers no delete. */
+  startDelete?: () => void;
+  isBusy: boolean;
 }
 
 const PROPERTY_TYPES: readonly PropertyType[] = [
@@ -56,7 +77,7 @@ function toRupees(paise: number | null | undefined): string {
   return paise === null || paise === undefined ? '' : String(paise / 100);
 }
 
-export function ListingEditor({ listing, onChanged, onDeleted }: ListingEditorProps) {
+export function ListingEditor({ listing, onChanged, onDeleted, actions }: ListingEditorProps) {
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -65,6 +86,10 @@ export function ListingEditor({ listing, onChanged, onDeleted }: ListingEditorPr
 
   const isForSale = listing.purpose === 'sale';
   const isAvailable = listing.status !== 'unavailable';
+  // Only live ↔ sold and live ↔ paused are the owner's to change; the API
+  // refuses the rest, so nothing else is offered (a listing our team hid stays hidden).
+  const canChangeAvailability = listing.status === 'published' || listing.status === 'unavailable';
+  const canPause = listing.status === 'published' || listing.status === 'paused';
   // "Sold" and "rented" are the same state; which word applies comes from the
   // listing's purpose, not from a second column.
   const closedWord = isForSale ? 'sold' : 'rented';
@@ -158,6 +183,23 @@ export function ListingEditor({ listing, onChanged, onDeleted }: ListingEditorPr
     }
   }
 
+  async function changePaused(isPaused: boolean) {
+    setIsSaving(true);
+    setError('');
+    try {
+      onChanged(await setListingPaused(listing.id, { isPaused }));
+      setNotice(
+        isPaused
+          ? 'Paused. It is out of search and its page is hidden until you resume it.'
+          : 'Resumed, and in search again.',
+      );
+    } catch (cause: unknown) {
+      setError(cause instanceof Error ? cause.message : 'Could not change this listing.');
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
   async function changeAvailability(next: boolean) {
     setIsSaving(true);
     setError('');
@@ -191,25 +233,48 @@ export function ListingEditor({ listing, onChanged, onDeleted }: ListingEditorPr
           >
             Edit details
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="text-xs"
-            disabled={isSaving}
-            onClick={() => void changeAvailability(!isAvailable)}
-          >
-            {isAvailable ? `Mark as ${closedWord}` : 'Put back on the market'}
-          </Button>
-          {onDeleted && !isConfirmingDelete && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="text-xs text-rose-800 border-rose-300 hover:bg-rose-50"
-              disabled={isSaving}
-              onClick={() => setIsConfirmingDelete(true)}
-            >
-              Delete
-            </Button>
+          {actions ? (
+            actions({
+              availability: canChangeAvailability
+                ? {
+                    label: isAvailable ? `Mark as ${closedWord}` : 'Put back on the market',
+                    change: () => void changeAvailability(!isAvailable),
+                  }
+                : undefined,
+              pause: canPause
+                ? {
+                    label: listing.status === 'paused' ? 'Resume' : 'Pause',
+                    change: () => void changePaused(listing.status !== 'paused'),
+                  }
+                : undefined,
+              startDelete: onDeleted ? () => setIsConfirmingDelete(true) : undefined,
+              isBusy: isSaving || isConfirmingDelete,
+            })
+          ) : (
+            <>
+              {canChangeAvailability && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-xs"
+                  disabled={isSaving}
+                  onClick={() => void changeAvailability(!isAvailable)}
+                >
+                  {isAvailable ? `Mark as ${closedWord}` : 'Put back on the market'}
+                </Button>
+              )}
+              {onDeleted && !isConfirmingDelete && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-xs text-rose-800 border-rose-300 hover:bg-rose-50"
+                  disabled={isSaving}
+                  onClick={() => setIsConfirmingDelete(true)}
+                >
+                  Delete
+                </Button>
+              )}
+            </>
           )}
         </div>
       )}

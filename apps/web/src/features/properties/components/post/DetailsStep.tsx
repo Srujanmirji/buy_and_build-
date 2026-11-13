@@ -6,6 +6,7 @@ import { formatINR, formatPropertyPrice, parseRupeesToPaise } from '@buybuild/ut
 import { ChoiceGroup, TextField } from './PostFields';
 import type { StepProps } from './BasicsStep';
 import { PgProfile } from './PgProfile';
+import { OWNERSHIP } from '../../listing-facts';
 import { FurnishingItemsPicker } from '../../../../shared/components/FurnishingItemsPicker';
 
 const digits = (text: string, max: number) => text.replace(/\D/g, '').slice(0, max);
@@ -23,6 +24,11 @@ const BEDROOMS = [
  * The questions that depend on what it is. A plot has no bedrooms and no
  * furnishing; asking anyway is how forms end up full of guesses.
  */
+const OWNERSHIP_OPTIONS = (Object.keys(OWNERSHIP) as Array<keyof typeof OWNERSHIP>).map((value) => ({
+  value,
+  label: OWNERSHIP[value],
+}));
+
 export function DetailsStep({ draft, errors, update }: StepProps) {
   const isHome = draft.category === 'residential';
   const isPlot = draft.category === 'plot';
@@ -188,17 +194,27 @@ export function DetailsStep({ draft, errors, update }: StepProps) {
           />
         </div>
       ) : (
-        <ChoiceGroup
-          name="possession"
-          legend="Possession"
-          options={[
-            { value: 'ready', label: 'Ready to move' },
-            { value: 'under_construction', label: 'Under construction' },
-          ]}
-          value={draft.possession}
-          onChange={(possession) => update({ possession })}
-          optional
-        />
+        <>
+          <ChoiceGroup
+            name="possession"
+            legend="Possession"
+            options={[
+              { value: 'ready', label: 'Ready to move' },
+              { value: 'under_construction', label: 'Under construction' },
+            ]}
+            value={draft.possession}
+            onChange={(possession) => update({ possession })}
+            optional
+          />
+          <ChoiceGroup
+            name="ownership"
+            legend="Ownership"
+            options={OWNERSHIP_OPTIONS}
+            value={draft.ownershipType}
+            onChange={(ownershipType) => update({ ownershipType })}
+            optional
+          />
+        </>
       )}
 
       {isPlot ? null : (

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { OrdersService } from './orders.service.js';
-import type { NewOrder, OrdersRepository } from './orders.repository.js';
+import type { NewOrder, OrdersRepository, SkuQuery } from './orders.repository.js';
 
 const CEMENT = {
   id: 'sku-cement',
@@ -620,13 +620,14 @@ test("the platform's own stock says nobody, not an empty name", async () => {
 });
 
 function buildCatalogueService() {
-  const seen: { page?: unknown } = {};
+  const seen: { query?: SkuQuery; counted?: SkuQuery } = {};
   const repository = {
-    async listActiveSkus(_pincode: string | null, page: unknown) {
-      seen.page = page;
+    async listActiveSkus(_pincode: string | null, query: SkuQuery) {
+      seen.query = query;
       return [];
     },
-    async countActiveSkus() {
+    async countActiveSkus(_pincode: string | null, query: SkuQuery) {
+      seen.counted = query;
       return 613;
     },
   } as unknown as OrdersRepository;
@@ -637,24 +638,74 @@ function buildCatalogueService() {
 test('the catalogue without a limit is the whole catalogue, as installed apps expect', async () => {
   const { service, seen } = buildCatalogueService();
 
-  assert.deepEqual(await service.catalogue(undefined), { items: [], total: 613 });
-  assert.equal(seen.page, null);
+  assert.deepEqual(await service.catalogue({}), { items: [], total: 613 });
+  assert.equal(seen.query?.page, undefined);
 });
 
 test('a limit pages the catalogue and is capped at 100', async () => {
   const { service, seen } = buildCatalogueService();
 
-  await service.catalogue(undefined, '2');
-  assert.deepEqual(seen.page, { limit: 2, offset: 0 });
+  await service.catalogue({ limit: '2' });
+  assert.deepEqual(seen.query?.page, { limit: 2, offset: 0 });
 
-  await service.catalogue('580001', '5000', '40');
-  assert.deepEqual(seen.page, { limit: 100, offset: 40 });
+  await service.catalogue({ pincode: '580001', limit: '5000', offset: '40' });
+  assert.deepEqual(seen.query?.page, { limit: 100, offset: 40 });
 });
 
 test('a limit or offset that is not a whole number is refused, not ignored', async () => {
   const { service } = buildCatalogueService();
 
   for (const [limit, offset] of [['0', undefined], ['-1', undefined], ['abc', undefined], ['2', '-3'], [undefined, '10'], [['2', '3'], undefined]]) {
-    await assert.rejects(() => service.catalogue(undefined, limit, offset), /limit|offset/);
+    await assert.rejects(() => service.catalogue({ limit, offset }), /limit|offset/);
+  }
+});
+
+test('filters reach the query, and the total counts every matching product, not the page', async () => {
+  const { service, seen } = buildCatalogueService();
+
+  await service.catalogue({
+    q: '  cement ',
+    category: 'cement',
+    brand: 'ultratech,acc',
+    inStock: 'true',
+    sort: 'price_asc',
+    limit: '24',
+  });
+
+  assert.deepEqual(seen.query, {
+    q: 'cement',
+    category: 'cement',
+    brands: ['ultratech', 'acc'],
+    inStock: true,
+    sort: 'price_asc',
+    page: { limit: 24, offset: 0 },
+  });
+  assert.equal(seen.counted?.page, undefined);
+  assert.equal(seen.counted?.category, 'cement');
+});
+
+test('a product page and a basket ask by code and by offer', async () => {
+  const { service, seen } = buildCatalogueService();
+
+  await service.catalogue({ code: 'mat-101' });
+  assert.deepEqual(seen.query?.codes, ['mat-101']);
+
+  await service.catalogue({ offerIds: '3f1c1d6e-2222-4a4a-9b9b-000000000002' });
+  assert.deepEqual(seen.query?.offerIds, ['3f1c1d6e-2222-4a4a-9b9b-000000000002']);
+});
+
+test('a malformed filter is refused, so a broken link shows an error instead of everything', async () => {
+  const { service } = buildCatalogueService();
+
+  for (const query of [
+    { category: 'Cement & Co' },
+    { sort: 'cheapest' },
+    { brand: 'ultra tech' },
+    { brand: '' },
+    { code: 'mat 101' },
+    { offerIds: 'not-a-uuid' },
+    { offerIds: Array.from({ length: 51 }, () => '3f1c1d6e-2222-4a4a-9b9b-000000000002').join(',') },
+  ]) {
+    await assert.rejects(() => service.catalogue(query), { code: 'INVALID_FILTER' });
   }
 });

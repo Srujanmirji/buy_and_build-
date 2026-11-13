@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
-import { fetchCatalogue } from '../../../shared/api/orders.api';
+import { fetchCataloguePage } from '../../../shared/api/orders.api';
 import { toMaterialSKU } from '../../../shared/lib/catalogue';
 import { searchListings } from '../../../shared/api/listings-search.api';
 import { toFeaturedProperty } from '../featured';
@@ -39,7 +39,9 @@ export function FeaturedDiscovery() {
   const materials = useMarketplaceCollection(
     useCallback(
       async () =>
-        (await fetchCatalogue(place.pincode))
+        // Four in-stock products that can be bought here; the server puts
+        // buyable ones first, so a small page is enough.
+        (await fetchCataloguePage({ pincode: place.pincode, inStock: true, limit: 4 })).items
           .filter((sku) => sku.offerId !== null && sku.pricePaise !== null)
           .slice(0, 4)
           .map(toMaterialSKU),

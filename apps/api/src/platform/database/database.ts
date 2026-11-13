@@ -1,5 +1,6 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
+import { shareOf } from '../runtime/workers.js';
 
 const databaseUrl = process.env.DATABASE_URL;
 
@@ -25,7 +26,9 @@ if (hostname.endsWith('.railway.internal') && !process.env.RAILWAY_ENVIRONMENT) 
 // pg defaults to 10 connections, which caps the API long before Node does.
 // Keep max × replicas under Postgres's max_connections (100 on Railway).
 const DEFAULT_POOL_MAX = 20;
-const poolMax = Number(process.env.DB_POOL_MAX) || DEFAULT_POOL_MAX;
+// Per process: with several copies of the API on one replica (WEB_CONCURRENCY),
+// each gets its share, so a replica's connections to Postgres do not multiply.
+const poolMax = Number(process.env.DB_POOL_MAX) || shareOf(DEFAULT_POOL_MAX);
 
 export const databasePool = new Pool({
   connectionString: databaseUrl,

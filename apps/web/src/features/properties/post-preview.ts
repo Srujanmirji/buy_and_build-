@@ -1,61 +1,34 @@
 import type { PublicListing } from '@buybuild/contracts/types';
 import { parseRupeesToPaise } from '@buybuild/utils/formatters';
+import { strengthOf } from '../../shared/lib/listing-strength';
 import { suggestedTitle, type OwnerListingDraft } from './post-property';
 
-/** Long enough to say something a title cannot. */
-const MIN_DESCRIPTION = 60;
-
-interface Check {
-  isDone: boolean;
-  weight: number;
-  tip: string;
-}
-
 /**
- * How complete a listing is, and the next things worth adding, in the order
- * they matter to a buyer. Only checks what the form asks; nothing is scored
- * that the owner cannot change.
+ * How complete the draft is, and the next two things worth adding. The rules
+ * live in `strengthOf`, shared with the owner's own list.
  */
 export function listingStrength(
   draft: OwnerListingDraft,
   photoCount: number,
 ): { percent: number; tips: string[] } {
-  const isPlot = draft.category === 'plot';
-  const isRent = draft.purpose === 'rent';
   const has = (value: string) => value.trim() !== '';
-
-  const checks: Check[] = [
-    { isDone: photoCount >= 1, weight: 20, tip: 'Add a photo — buyers scroll past listings without one.' },
-    { isDone: photoCount >= 3, weight: 10, tip: 'Add at least 3 photos so buyers can see each room.' },
-    { isDone: has(draft.propertyType), weight: 5, tip: 'Choose what kind of property it is.' },
-    { isDone: has(draft.pincode) && has(draft.locality), weight: 10, tip: 'Add the pincode and locality.' },
-    { isDone: parseRupeesToPaise(draft.price) !== null, weight: 10, tip: `Add the ${isRent ? 'monthly rent' : 'asking price'}.` },
-    { isDone: has(draft.area), weight: 10, tip: `Add the ${isPlot ? 'plot' : 'built-up'} area.` },
-    ...(isPlot
-      ? []
-      : [
-          { isDone: has(draft.bedrooms), weight: 5, tip: 'Say how many bedrooms it has.' },
-          { isDone: has(draft.furnishing), weight: 5, tip: 'Say whether it is furnished.' },
-        ]),
-    ...(isRent
-      ? [
-          { isDone: has(draft.deposit), weight: 5, tip: 'Add the security deposit.' },
-          { isDone: has(draft.availableFrom), weight: 5, tip: 'Say when it is free to move in.' },
-        ]
-      : [{ isDone: has(draft.possession), weight: 5, tip: 'Say whether it is ready to move in.' }]),
-    {
-      isDone: draft.description.trim().length >= MIN_DESCRIPTION,
-      weight: 15,
-      tip: 'Describe it in a few lines: light, neighbours, what is nearby.',
-    },
-  ];
-
-  const total = checks.reduce((sum, check) => sum + check.weight, 0);
-  const done = checks.filter((check) => check.isDone).reduce((sum, check) => sum + check.weight, 0);
-  return {
-    percent: Math.round((done / total) * 100),
-    tips: checks.filter((check) => !check.isDone).slice(0, 2).map((check) => check.tip),
-  };
+  const { percent, tips } = strengthOf({
+    isRent: draft.purpose === 'rent',
+    isPlot: draft.category === 'plot',
+    asksBedrooms: draft.category === 'residential',
+    photoCount,
+    hasType: has(draft.propertyType),
+    hasLocation: has(draft.pincode) && has(draft.locality),
+    hasPrice: parseRupeesToPaise(draft.price) !== null,
+    hasArea: has(draft.area),
+    hasBedrooms: has(draft.bedrooms),
+    hasFurnishing: has(draft.furnishing),
+    hasDeposit: has(draft.deposit),
+    hasAvailableFrom: has(draft.availableFrom),
+    hasPossession: has(draft.possession),
+    descriptionLength: draft.description.trim().length,
+  });
+  return { percent, tips: tips.slice(0, 2).map((tip) => tip.text) };
 }
 
 function wholeNumber(value: string): number | null {

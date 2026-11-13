@@ -9,6 +9,7 @@ import { fetchShortlist } from '../../../shared/api/shortlist.api';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { useSession } from '../../../shared/stores/session.store';
 import { accountActions } from '../account-actions';
+import { RecentlyViewed } from '../components/RecentlyViewed';
 
 export const meta = () => [{ title: 'My Account — Buy N Build' }];
 
@@ -157,6 +158,8 @@ export function AccountOverviewPage() {
           </ul>
         )}
       </section>
+
+      <RecentlyViewed limit={4} seeAllTo="/account/activity" />
 
       <section aria-label="Quick actions" className="flex flex-wrap gap-3">
         <Link

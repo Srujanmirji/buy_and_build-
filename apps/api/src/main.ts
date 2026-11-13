@@ -79,7 +79,8 @@ import { ReferralRepository } from './modules/referral/referral.repository.js';
 import { createReferralRouter } from './modules/referral/referral.routes.js';
 import { ReferralService } from './modules/referral/referral.service.js';
 import { createApp } from './app.js';
-import { database } from './platform/database/database.js';
+import { database, databasePool } from './platform/database/database.js';
+import { startRuntimeStats } from './platform/observability/runtime-stats.js';
 import { UpstreamServiceError } from './platform/http/app-error.js';
 
 const logger = pino({ level: process.env.LOG_LEVEL ?? 'info' });
@@ -203,12 +204,13 @@ const projectsService = new ProjectsService(new ProjectsRepository(database), st
 // Optional: without REDIS_URL (local dev, tests) public reads go straight to Postgres.
 const redisUrl = process.env.REDIS_URL?.trim();
 const PUBLIC_READ_TTL_SECONDS = 60;
-// One connection, one middleware: shared by every public read that is cached.
-const publicReadCache = responseCache(
-  redisUrl ? connectRedis(redisUrl, logger) : undefined,
-  logger,
-  PUBLIC_READ_TTL_SECONDS,
-);
+/** Categories, pincodes, city and locality pages: they change in minutes, not seconds. */
+const RARE_READ_TTL_SECONDS = 600;
+// One connection, shared by every public read that is cached.
+const cacheStore = redisUrl ? connectRedis(redisUrl, logger) : undefined;
+const publicReadCache = responseCache(cacheStore, logger, PUBLIC_READ_TTL_SECONDS);
+// Also kept by browsers and Vercel's edge, so most of these never reach the API.
+const rareReadCache = responseCache(cacheStore, logger, RARE_READ_TTL_SECONDS, { shareable: true });
 const listingVideos = new ListingVideoService(estateRepository, storage);
 const listingVoiceOvers = new ListingVideoService(estateRepository, storage, LISTING_VOICE_OVER);
 const estateRouter = createEstateRouter(
@@ -217,7 +219,7 @@ const estateRouter = createEstateRouter(
   publicReadCache,
 );
 // City and locality pages. First, so `/places/...` is never read as a listing id.
-estateRouter.use(createPlacesRouter(new PlacesService(new PlacesRepository(database))));
+estateRouter.use(createPlacesRouter(new PlacesService(new PlacesRepository(database)), rareReadCache));
 const savedSearches = new SavedSearchesService(
   new SavedSearchesRepository(database),
   (filters) => estateRepository.searchPublished(filters),
@@ -270,9 +272,10 @@ const ordersRouter = createOrdersRouter(
   identityService,
   catalogueService,
   publicReadCache,
+  rareReadCache,
 );
 
-const geoRouter = createGeoRouter(new GeoService(geoRepository));
+const geoRouter = createGeoRouter(new GeoService(geoRepository), rareReadCache);
 
 const servicesStore = new ServicesRepository(database);
 const tradesService = new TradesService(new TradesRepository(database));
@@ -330,6 +333,8 @@ createApp(
     logger.info({ port }, 'API listening');
   },
 );
+
+startRuntimeStats(logger, databasePool);
 
 /**
  * Saved-search alerts, hourly. Production only: a local API shares the

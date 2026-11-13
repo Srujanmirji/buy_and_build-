@@ -116,3 +116,52 @@ test('a cached response keeps its total, so a paged client can still count pages
     await server.close();
   }
 });
+
+async function serveShareable(store: CacheStore | undefined, status = 200) {
+  const app = express();
+  app.get('/categories', responseCache(store, logger, 600, { shareable: true }), (_request, response) => {
+    response.status(status).json({ items: ['cement'] });
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  assert(address && typeof address === 'object');
+  return {
+    get: () => fetch(`http://127.0.0.1:${address.port}/categories`),
+    close: async () => {
+      server.close();
+      await once(server, 'close');
+    },
+  };
+}
+
+test('a shareable read tells browsers and the edge they may keep it, on a miss and a hit', async () => {
+  const server = await serveShareable(memoryStore());
+  try {
+    const miss = await server.get();
+    const hit = await server.get();
+    assert.equal(miss.headers.get('cache-control'), 'public, max-age=60, s-maxage=600');
+    assert.equal(hit.headers.get('x-cache'), 'HIT');
+    assert.equal(hit.headers.get('cache-control'), 'public, max-age=60, s-maxage=600');
+  } finally {
+    await server.close();
+  }
+});
+
+test('an error is never marked shareable, so no edge keeps it', async () => {
+  const server = await serveShareable(memoryStore(), 500);
+  try {
+    assert.equal((await server.get()).headers.get('cache-control'), null);
+  } finally {
+    await server.close();
+  }
+});
+
+test('without Redis a shareable read is still marked for the edge', async () => {
+  const server = await serveShareable(undefined);
+  try {
+    assert.equal((await server.get()).headers.get('cache-control'), 'public, max-age=60, s-maxage=600');
+  } finally {
+    await server.close();
+  }
+});

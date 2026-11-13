@@ -474,6 +474,10 @@ export type SubmitListingRequest = {
      */
     propertyFloor?: number;
     facing?: 'north' | 'south' | 'east' | 'west' | 'north_east' | 'north_west' | 'south_east' | 'south_west';
+    /**
+     * Sale only. How the seller holds the title.
+     */
+    ownershipType?: 'freehold' | 'leasehold' | 'cooperative_society' | 'power_of_attorney';
     parking?: 'none' | 'two_wheeler' | 'four_wheeler' | 'both';
     amenities?: Array<string>;
     furnishingItems?: FurnishingItems;
@@ -533,6 +537,24 @@ export type Listing = {
      * The cover photo, on the owner's own list only.
      */
     coverImageUrl?: string | null;
+    /**
+     * What the poster has filled in, so their own list can show how complete each listing is. On the owner's list only.
+     */
+    completeness?: {
+        /**
+         * Photos only; floor plans and videos are not counted.
+         */
+        photoCount: number;
+        descriptionLength: number;
+        /**
+         * A built-up or plot area was given.
+         */
+        hasArea: boolean;
+        hasBedrooms: boolean;
+        hasDeposit: boolean;
+        hasAvailableFrom: boolean;
+        hasPossession: boolean;
+    };
     reviewerFeedback?: string | null;
     createdAt: string;
 };
@@ -613,6 +635,10 @@ export type UpdateListingRequest = {
      */
     propertyFloor?: number;
     facing?: 'north' | 'south' | 'east' | 'west' | 'north_east' | 'north_west' | 'south_east' | 'south_west';
+    /**
+     * Sale only. How the seller holds the title.
+     */
+    ownershipType?: 'freehold' | 'leasehold' | 'cooperative_society' | 'power_of_attorney';
     parking?: 'none' | 'two_wheeler' | 'four_wheeler' | 'both';
     amenities?: Array<string>;
     furnishingItems?: FurnishingItems;
@@ -641,6 +667,10 @@ export type UpdateListingRequest = {
     lockInMonths?: number;
     noticeMonths?: number;
     possessionStatus?: 'ready' | 'under_construction';
+};
+
+export type SetListingPausedRequest = {
+    isPaused: boolean;
 };
 
 export type SetListingAvailabilityRequest = {
@@ -970,6 +1000,7 @@ export type PublicListing = {
     totalFloors?: number | null;
     propertyFloor?: number | null;
     facing?: string | null;
+    ownershipType?: 'freehold' | 'leasehold' | 'cooperative_society' | 'power_of_attorney' | null;
     parking?: string | null;
     amenities?: Array<string>;
     furnishingItems?: FurnishingItems;
@@ -1443,6 +1474,24 @@ export type ReceivedContactReveal = {
     buyerName: string | null;
     buyerPhone: string;
     revealedAt: string;
+    status: LeadStatus;
+    /**
+     * The owner's own note on this lead. The buyer never sees it.
+     */
+    note?: string | null;
+};
+
+/**
+ * Where the owner says they are with this lead. The owner's own note; the buyer never sees it.
+ */
+export type LeadStatus = 'new' | 'called' | 'visit_planned' | 'closed';
+
+/**
+ * The status, the note, or both. An empty note clears it.
+ */
+export type SetLeadStatusRequest = {
+    status?: LeadStatus;
+    note?: string;
 };
 
 export type PremiumPriceNotice = {
@@ -3091,6 +3140,10 @@ export type SetListingAvailabilityErrors = {
      * The requested resource does not exist for this user.
      */
     404: Problem;
+    /**
+     * The listing is not in a state this change applies to: only a live listing can be paused or marked sold or rented, and only a paused or sold one brought back.
+     */
+    409: Problem;
 };
 
 export type SetListingAvailabilityError = SetListingAvailabilityErrors[keyof SetListingAvailabilityErrors];
@@ -3103,6 +3156,45 @@ export type SetListingAvailabilityResponses = {
 };
 
 export type SetListingAvailabilityResponse = SetListingAvailabilityResponses[keyof SetListingAvailabilityResponses];
+
+export type SetListingPausedData = {
+    body: SetListingPausedRequest;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/pause';
+};
+
+export type SetListingPausedErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The listing is not in a state this change applies to: only a live listing can be paused or marked sold or rented, and only a paused or sold one brought back.
+     */
+    409: Problem;
+};
+
+export type SetListingPausedError = SetListingPausedErrors[keyof SetListingPausedErrors];
+
+export type SetListingPausedResponses = {
+    /**
+     * The listing, as it now stands.
+     */
+    200: Listing;
+};
+
+export type SetListingPausedResponse = SetListingPausedResponses[keyof SetListingPausedResponses];
 
 export type GetListingDocumentData = {
     body?: never;
@@ -3501,6 +3593,18 @@ export type SearchListingsData = {
          * A date. Keeps listings available on or before it, and those that did not give a date. For "available now", send today.
          */
         availableBy?: string;
+        /**
+         * Smallest area in sq ft. A plot or farmland is measured by its plot area, anything else by its built-up area (or plot area when that is all it gives). A listing with no area is left out once a bound is set.
+         */
+        minAreaSqft?: number;
+        /**
+         * Largest area in sq ft, measured as for minAreaSqft.
+         */
+        maxAreaSqft?: number;
+        /**
+         * When true, only listings with at least one photo. Floor plans do not count.
+         */
+        hasPhotos?: boolean;
         sort?: 'recent' | 'price_low_high' | 'price_high_low';
         limit?: number;
         /**
@@ -4555,6 +4659,41 @@ export type GetReceivedContactRevealsResponses = {
 };
 
 export type GetReceivedContactRevealsResponse = GetReceivedContactRevealsResponses[keyof GetReceivedContactRevealsResponses];
+
+export type SetLeadStatusData = {
+    body: SetLeadStatusRequest;
+    path: {
+        revealId: string;
+    };
+    query?: never;
+    url: '/v1/contact-reveals/received/{revealId}';
+};
+
+export type SetLeadStatusErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type SetLeadStatusError = SetLeadStatusErrors[keyof SetLeadStatusErrors];
+
+export type SetLeadStatusResponses = {
+    /**
+     * Saved.
+     */
+    204: void;
+};
+
+export type SetLeadStatusResponse = SetLeadStatusResponses[keyof SetLeadStatusResponses];
 
 export type GetReceivedContactRevealCountsData = {
     body?: never;
@@ -6558,13 +6697,41 @@ export type ListSkusData = {
          * Products to skip. Only accepted with a limit.
          */
         offset?: number;
+        /**
+         * Search across product name, brand, category and SKU code.
+         */
+        q?: string;
+        /**
+         * A category slug, e.g. kitchen_bath.
+         */
+        category?: string;
+        /**
+         * Comma-separated brand slugs, e.g. ultratech,acc. Up to 50.
+         */
+        brand?: string;
+        /**
+         * Only products some seller who reaches this pincode has in stock.
+         */
+        inStock?: 'true';
+        /**
+         * Buyable products always come before enquiry-only ones; within each, by the cheapest price that reaches this pincode, or by category and code.
+         */
+        sort?: 'relevance' | 'price_asc' | 'price_desc';
+        /**
+         * Comma-separated SKU codes, e.g. mat-101. A product page asks for one.
+         */
+        code?: string;
+        /**
+         * Comma-separated offer ids. The products those offers are on, with every offer; a basket being priced.
+         */
+        offerIds?: string;
     };
     url: '/v1/catalogue/skus';
 };
 
 export type ListSkusErrors = {
     /**
-     * The pincode is not a pincode, or limit/offset are not whole numbers.
+     * The pincode is not a pincode, limit/offset are not whole numbers, or a filter is malformed.
      */
     400: Problem;
 };

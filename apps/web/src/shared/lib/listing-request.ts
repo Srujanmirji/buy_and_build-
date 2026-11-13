@@ -47,6 +47,7 @@ export interface ListingFields {
   propertyFloor?: number;
   totalFloors?: number;
   facing?: SubmitListingRequest['facing'];
+  ownershipType?: SubmitListingRequest['ownershipType'];
   propertyAgeYears?: number;
   balconies?: number;
   preferredTenants?: SubmitListingRequest['preferredTenants'];
@@ -141,6 +142,8 @@ export function toListingRequest(fields: ListingFields): SubmitListingRequest {
     propertyFloor: fields.propertyFloor,
     totalFloors: count(fields.totalFloors),
     facing: fields.facing,
+    // How the title is held is a buyer's question, not a tenant's.
+    ownershipType: isSale ? fields.ownershipType : undefined,
     propertyAgeYears: fields.propertyAgeYears,
     balconies: fields.balconies,
     // House rules only mean anything for a rental.

@@ -1,5 +1,5 @@
 {
-  "id": "6defe064-610f-4ba5-8244-ed5b32e06c82",
+  "id": "76fde05f-8d92-47b5-954f-3d740ba927d9",
   "prevId": "1da490f5-803c-4417-a19a-7320ab5f442b",
   "version": "7",
   "dialect": "postgresql",
@@ -6380,6 +6380,14 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "owner_status": {
+          "name": "owner_status",
+          "type": "lead_status",
+          "typeSchema": "reveals",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'new'"
         }
       },
       "indexes": {
@@ -7075,159 +7083,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "trades.provider_interests": {
-      "name": "provider_interests",
-      "schema": "trades",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "provider_id": {
-          "name": "provider_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "service": {
-          "name": "service",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "area": {
-          "name": "area",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "provider_interests_provider_user_unique": {
-          "name": "provider_interests_provider_user_unique",
-          "columns": [
-            {
-              "expression": "provider_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "provider_interests_provider_created_idx": {
-          "name": "provider_interests_provider_created_idx",
-          "columns": [
-            {
-              "expression": "provider_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "provider_interests_user_created_idx": {
-          "name": "provider_interests_user_created_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "provider_interests_provider_id_providers_id_fk": {
-          "name": "provider_interests_provider_id_providers_id_fk",
-          "tableFrom": "provider_interests",
-          "tableTo": "providers",
-          "schemaTo": "trades",
-          "columnsFrom": [
-            "provider_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "provider_interests_user_id_users_id_fk": {
-          "name": "provider_interests_user_id_users_id_fk",
-          "tableFrom": "provider_interests",
-          "tableTo": "users",
-          "schemaTo": "identity",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "provider_interests_service_check": {
-          "name": "provider_interests_service_check",
-          "value": "char_length(\"trades\".\"provider_interests\".\"service\") between 2 and 80"
-        },
-        "provider_interests_area_check": {
-          "name": "provider_interests_area_check",
-          "value": "\"trades\".\"provider_interests\".\"area\" is null or char_length(\"trades\".\"provider_interests\".\"area\") between 2 and 80"
-        }
-      },
       "isRLSEnabled": false
     },
     "trades.providers": {
@@ -9072,6 +8927,16 @@
         "requested",
         "paid",
         "rejected"
+      ]
+    },
+    "reveals.lead_status": {
+      "name": "lead_status",
+      "schema": "reveals",
+      "values": [
+        "new",
+        "called",
+        "visit_done",
+        "not_interested"
       ]
     },
     "reveals.reveal_subject": {

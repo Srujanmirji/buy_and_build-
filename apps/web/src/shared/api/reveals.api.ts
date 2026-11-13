@@ -8,6 +8,7 @@ import {
 import type {
   ContactRevealSummary,
   ReceivedContactReveal,
+  SetLeadStatusRequest,
   RevealedContact,
 } from '@buybuild/contracts/types';
 
@@ -58,4 +59,15 @@ export async function fetchReceivedRevealCounts(): Promise<Record<string, number
   return Object.fromEntries(
     parsed.data.items.filter((item) => item.subjectType === 'listing').map((item) => [item.subjectCode, item.count]),
   );
+}
+
+/** The owner marks where they are with one lead, notes something on it, or both. */
+export async function updateLead(revealId: string, change: SetLeadStatusRequest): Promise<void> {
+  const response = await fetch(`/v1/contact-reveals/received/${encodeURIComponent(revealId)}`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(change),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not save that change.');
 }
