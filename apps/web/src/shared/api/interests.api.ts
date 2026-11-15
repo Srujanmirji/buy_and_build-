@@ -1,5 +1,5 @@
 import { zMyInterest, zProviderInterestSummary } from '@buybuild/contracts/schemas';
-import { problemError } from '../../shared/api/problem';
+import { problemError } from './problem';
 
 async function getJson<T>(
   path: string,

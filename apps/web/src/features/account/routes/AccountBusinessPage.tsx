@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { ProviderInterestSummary, PublicProvider } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
-import { TrustBadge } from '../../services/components/TrustBadge';
-import { interestSummary, timeAgo } from '../../services/interests.api';
-import { myBusinesses } from '../../services/services.api';
-import { EXAMPLE_NOTE, exampleBusiness, exampleSummary } from '../../services/example-business';
-import { showExampleProviders } from '../../services/provider-contact';
-import '../../services/services-reference.css';
+import { TrustBadge } from '../../../shared/components/TrustBadge';
+import { interestSummary, timeAgo } from '../../../shared/api/interests.api';
+import { myBusinesses } from '../../../shared/api/businesses.api';
+import { EXAMPLE_NOTE, exampleBusiness, exampleSummary } from '../../../shared/lib/example-business';
+import { showExampleProviders } from '../../../shared/lib/provider-contact';
+import '../../../styles/services-reference.css';
 
 export const meta = () => [{ title: 'My business — Buy N Build' }];
 

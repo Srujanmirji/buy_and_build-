@@ -7,10 +7,10 @@ import {
   exampleProfessionalDetail,
   providerPhoto,
   type ProviderContact,
-} from '../provider-contact';
+} from '../../../shared/lib/provider-contact';
 import { serviceCall } from '../services.api';
 import { ProfessionalAvatar } from './ReferenceServices';
-import { TrustBadge } from './TrustBadge';
+import { TrustBadge } from '../../../shared/components/TrustBadge';
 
 /**
  * A provider's whole profile as a card over the directory: who they are, how

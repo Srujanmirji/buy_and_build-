@@ -3,16 +3,17 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { ListYourBusinessPage } from '../routes/ListYourBusinessPage';
-import { catalogue, mutateService, myBusinesses, serviceCall } from '../services.api';
+import { catalogue, mutateService, serviceCall } from '../services.api';
+import { myBusinesses } from '../../../shared/api/businesses.api';
 import { listProvider } from '../providers-search.api';
 import { useSession } from '../../../shared/stores/session.store';
 
 vi.mock('../services.api', () => ({
   catalogue: vi.fn(),
   mutateService: vi.fn(),
-  myBusinesses: vi.fn(),
   serviceCall: vi.fn(),
 }));
+vi.mock('../../../shared/api/businesses.api', () => ({ myBusinesses: vi.fn() }));
 vi.mock('../providers-search.api', () => ({ listProvider: vi.fn() }));
 vi.mock('../../../shared/stores/session.store', () => ({ useSession: vi.fn() }));
 const provider = {

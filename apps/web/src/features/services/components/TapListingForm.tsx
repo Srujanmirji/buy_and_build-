@@ -17,8 +17,8 @@ import {
   exampleAreas,
   exampleBusiness,
   exampleCategories,
-} from '../example-business';
-import { showExampleProviders } from '../provider-contact';
+} from '../../../shared/lib/example-business';
+import { showExampleProviders } from '../../../shared/lib/provider-contact';
 
 /** The trades most people list under, as big tiles. Everything else is under "More". */
 const TILES: { slug: string; label: string; icon: MarketplaceIconName }[] = [

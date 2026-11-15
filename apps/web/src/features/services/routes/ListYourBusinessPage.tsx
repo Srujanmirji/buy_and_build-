@@ -5,7 +5,8 @@ import { zExpertType, zProfessionalSettings } from '@buybuild/contracts/schemas'
 import { Button } from '@buybuild/ui/Button';
 import { useSession } from '../../../shared/stores/session.store';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
-import { catalogue, mutateService, myBusinesses, serviceCall } from '../services.api';
+import { catalogue, mutateService, serviceCall } from '../services.api';
+import { myBusinesses } from '../../../shared/api/businesses.api';
 import { listProvider } from '../providers-search.api';
 import { expertSpecializations } from '../service-types';
 import {
@@ -18,7 +19,7 @@ import {
   splitValues,
   type ProfessionalDraft,
 } from '../onboarding';
-import '../services-reference.css';
+import '../../../styles/services-reference.css';
 import '../services-onboarding.css';
 
 export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?: boolean }) {

@@ -3,7 +3,6 @@ import {
   zServiceWorkspace,
   zServiceOffering,
   zServiceMutationResult,
-  zPublicProvider,
 } from '@buybuild/contracts/schemas';
 import { problemError } from '../../shared/api/problem';
 export async function serviceCall<T>(
@@ -44,12 +43,6 @@ export async function uploadPortfolioImage(id: string, file: File): Promise<void
     const json: unknown = await response.json().catch(() => null);
     throw problemError(response, json, 'Could not upload the project image.');
   }
-}
-export async function myBusinesses() {
-  const response = await fetch('/v1/providers/mine', { credentials: 'include' });
-  const json: unknown = await response.json();
-  if (!response.ok) throw problemError(response, json, 'Could not load your businesses.');
-  return zPublicProvider.array().parse(json);
 }
 export const fieldClass =
   'w-full rounded-xl border border-outline-variant bg-white px-4 py-3 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary';

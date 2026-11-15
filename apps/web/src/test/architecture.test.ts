@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from 'node:fs';
-import { dirname, join, normalize, relative } from 'node:path';
+import { dirname, join, normalize, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -17,8 +17,14 @@ import { describe, expect, it } from 'vitest';
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..');
 const IMPORT = /(?:\bfrom|\bimport\(|\bimport)\s*['"](\.{1,2}\/[^'"]+)['"]/g;
 
+// readdirSync and relative() answer in the platform's separator. The layer
+// names below are split on '/', so on Windows every path arrived as one
+// unsplittable string and the rules below matched nothing at all.
+const slashed = (file: string) => file.split(sep).join('/');
+
 function sourceFiles(): string[] {
   return (readdirSync(SRC, { recursive: true }) as string[])
+    .map(slashed)
     .filter((file) => /\.tsx?$/.test(file) && !/__tests__|\.test\./.test(file))
     .filter((file) => !file.startsWith('test/'));
 }
@@ -29,7 +35,7 @@ function violations(): string[] {
     const [layer, feature] = file.split('/');
     const text = readFileSync(join(SRC, file), 'utf8');
     for (const [, specifier] of text.matchAll(IMPORT)) {
-      const target = relative(SRC, normalize(join(SRC, dirname(file), specifier)));
+      const target = slashed(relative(SRC, normalize(join(SRC, dirname(file), specifier))));
       const [targetLayer, targetFeature] = target.split('/');
       const crossFeature =
         layer === 'features' &&
