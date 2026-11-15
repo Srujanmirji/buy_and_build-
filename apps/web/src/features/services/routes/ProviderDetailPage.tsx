@@ -4,7 +4,7 @@ import type { ProfessionalDetail } from '@buybuild/contracts/types';
 import { zProfessionalDetail } from '@buybuild/contracts/schemas';
 import { formatPhone } from '@buybuild/utils/formatters';
 import { ProfessionalProfileTabs } from '../components/ProfessionalProfileTabs';
-import { TrustBadge } from '../components/TrustBadge';
+import { TrustBadge } from '../../../shared/components/TrustBadge';
 import { ExampleRevealCard } from '../components/ExampleContact';
 import { InterestDialog } from '../components/InterestDialog';
 import { ProfessionalAvatar, ReferenceServicesNav } from '../components/ReferenceServices';
@@ -14,9 +14,9 @@ import {
   exampleProfessionalDetail,
   findExampleProvider,
   providerServiceNames,
-} from '../provider-contact';
+} from '../../../shared/lib/provider-contact';
 import { serviceCall } from '../services.api';
-import '../services-reference.css';
+import '../../../styles/services-reference.css';
 
 export function ProviderDetailPage() {
   const { providerCode } = useParams();

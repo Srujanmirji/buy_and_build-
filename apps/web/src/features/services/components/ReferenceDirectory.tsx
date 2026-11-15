@@ -13,11 +13,11 @@ import {
   exampleProviders,
   findExampleProvider,
   showExampleProviders,
-} from '../provider-contact';
+} from '../../../shared/lib/provider-contact';
 import { DirectoryFilters, splitParam } from './DirectoryFilters';
 import { DirectoryHero } from './DirectoryHero';
 import { ReferenceProfessionalCard } from './ReferenceServices';
-import '../services-reference.css';
+import '../../../styles/services-reference.css';
 
 export function ReferenceDirectory({ expert }: { expert: boolean }) {
   const [params, setParams] = useSearchParams();

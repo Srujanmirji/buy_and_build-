@@ -10,12 +10,12 @@ import {
   providerPhoto,
   providerServiceNames,
   type ProviderContact,
-} from '../provider-contact';
+} from '../../../shared/lib/provider-contact';
 import { ExampleRevealCard } from './ExampleContact';
 import { InterestDialog } from './InterestDialog';
 import { ProviderProfileCard } from './ProviderProfileCard';
-import { TrustBadge } from './TrustBadge';
-import '../services-reference.css';
+import { TrustBadge } from '../../../shared/components/TrustBadge';
+import '../../../styles/services-reference.css';
 
 export function ServicesDialog({
   title,

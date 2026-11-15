@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router';
 import { expertFilters, filterValues, providerFilters } from '../directory-catalogue';
 import { AreaFilter } from './AreaFilter';
-import '../services-reference.css';
+import '../../../styles/services-reference.css';
 
 export const splitParam = filterValues;
 

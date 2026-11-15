@@ -15,14 +15,8 @@ import type {
 import { zServiceCatalogue } from '@buybuild/contracts/schemas';
 import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { Button } from '@buybuild/ui/Button';
-import {
-  catalogue,
-  workspace,
-  mutateService,
-  serviceCall,
-  myBusinesses,
-  fieldClass,
-} from '../services.api';
+import { catalogue, workspace, mutateService, serviceCall, fieldClass } from '../services.api';
+import { myBusinesses } from '../../../shared/api/businesses.api';
 
 const label = (s: string) => s.replaceAll('_', ' ');
 const value = (f: FormData, key: string) => String(f.get(key) ?? '').trim();

@@ -1,4 +1,4 @@
-import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { MarketplaceIcon } from './MarketplaceIcon';
 
 /**
  * One trust badge per professional, never two:

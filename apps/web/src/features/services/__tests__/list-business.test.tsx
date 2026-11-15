@@ -3,16 +3,17 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { ListYourBusinessPage } from '../routes/ListYourBusinessPage';
-import { catalogue, mutateService, myBusinesses, serviceCall } from '../services.api';
+import { catalogue, mutateService, serviceCall } from '../services.api';
+import { myBusinesses } from '../../../shared/api/businesses.api';
 import { listProvider } from '../providers-search.api';
 import { useSession } from '../../../shared/stores/session.store';
 
 vi.mock('../services.api', () => ({
   catalogue: vi.fn(),
   mutateService: vi.fn(),
-  myBusinesses: vi.fn(),
   serviceCall: vi.fn(),
 }));
+vi.mock('../../../shared/api/businesses.api', () => ({ myBusinesses: vi.fn() }));
 vi.mock('../providers-search.api', () => ({ listProvider: vi.fn() }));
 vi.mock('../../../shared/stores/session.store', () => ({ useSession: vi.fn() }));
 const provider = {
@@ -236,6 +237,20 @@ describe('Professional onboarding', () => {
     await user.click(screen.getByRole('button', { name: 'Save professional profile' }));
     await screen.findByRole('heading', { name: 'Your service provider profile is ready' });
     expect(listProvider).not.toHaveBeenCalled();
+  });
+  it('keeps the catalogue retry usable when the trade list fails to load', async () => {
+    vi.mocked(catalogue)
+      .mockRejectedValueOnce(new Error('Catalogue unavailable'))
+      .mockResolvedValueOnce({ categories, services: [] });
+    const user = userEvent.setup();
+    mount();
+    const retry = await screen.findByRole('button', { name: 'Reload categories' });
+    await waitFor(() => expect(retry).toBeEnabled());
+    await user.click(retry);
+    expect(await screen.findByRole('option', { name: 'Earthing installation' })).toBeInTheDocument();
+    expect(screen.queryByText('Catalogue unavailable')).not.toBeInTheDocument();
+    await business(user);
+    expect(screen.getByRole('heading', { name: 'Service area' })).toBeInTheDocument();
   });
   it('does not bypass a failed account check and offers a retry', async () => {
     vi.mocked(myBusinesses)
