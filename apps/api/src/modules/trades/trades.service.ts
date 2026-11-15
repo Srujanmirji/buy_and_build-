@@ -1,10 +1,14 @@
 import type {
   ListProviderRequest,
+  MyInterest,
+  ProviderInterestSummary,
   ProviderSearchResult,
   PublicProvider,
+  ShowInterestRequest,
+  ShowInterestResult,
 } from '@buybuild/contracts/types';
 
-import { ConflictError, NotFoundError } from '../../platform/http/app-error.js';
+import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
 import type { ProviderSearch, TradesRepository } from './trades.repository.js';
 
 type Repository = Pick<
@@ -17,7 +21,24 @@ type Repository = Pick<
   | 'listCategoriesInUse'
   | 'listForUser'
   | 'searchPublished'
+  | 'recordInterest'
+  | 'findInterestTarget'
+  | 'findOwnedByCode'
+  | 'countRecentInterest'
+  | 'listInterestSince'
+  | 'listInterestsForUser'
 >;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The most common value and how often it appears, or null for an empty list. */
+function tally(values: (string | null)[]) {
+  const counts = new Map<string, number>();
+  for (const value of values) if (value) counts.set(value, (counts.get(value) ?? 0) + 1);
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([name, count]) => ({ name, count }));
+}
 
 type ProviderRow = NonNullable<Awaited<ReturnType<TradesRepository['findPublishedByCode']>>>;
 
@@ -50,9 +71,85 @@ export function toPublicProvider(row: ProviderRow): PublicProvider {
 export class TradesService {
   constructor(private readonly repository: Repository) {}
 
-  async search(filters: ProviderSearch): Promise<ProviderSearchResult> {
+  async search(filters: ProviderSearch, now = new Date()): Promise<ProviderSearchResult> {
     const { rows, total } = await this.repository.searchPublished(filters);
-    return { items: rows.map(toPublicProvider), total };
+    const interest = await this.repository.countRecentInterest(
+      rows.map((row) => row.id),
+      new Date(now.getTime() - 30 * DAY_MS),
+    );
+    return {
+      items: rows.map((row) => ({
+        ...toPublicProvider(row),
+        interestCount: interest.get(row.id) ?? 0,
+      })),
+      total,
+    };
+  }
+
+  /**
+   * A customer says "I'm interested". Their name and number are not sent to the
+   * business; the business sees that someone is interested, in what, and where.
+   */
+  async showInterest(
+    listingCode: string,
+    input: ShowInterestRequest,
+    userId: string,
+    now = new Date(),
+  ): Promise<ShowInterestResult> {
+    const target = await this.repository.findInterestTarget(listingCode);
+    if (!target) throw new NotFoundError('PROVIDER_NOT_FOUND', 'No such provider');
+    if (target.ownerUserId === userId)
+      throw new BadRequestError('OWN_LISTING', 'You cannot show interest in your own business.');
+
+    await this.repository.recordInterest({
+      providerId: target.id,
+      userId,
+      service: input.service.trim(),
+      area: input.area?.trim() || null,
+    });
+    const counts = await this.repository.countRecentInterest(
+      [target.id],
+      new Date(now.getTime() - 30 * DAY_MS),
+    );
+    return { interestCount: counts.get(target.id) ?? 0 };
+  }
+
+  /** The owner's view of interest in one of their businesses. Counts only, never people. */
+  async interestSummary(
+    userId: string,
+    listingCode: string,
+    now = new Date(),
+  ): Promise<ProviderInterestSummary> {
+    const owned = await this.repository.findOwnedByCode(userId, listingCode);
+    if (!owned) throw new NotFoundError('PROVIDER_NOT_FOUND', 'No such provider');
+
+    const ago = (days: number) => now.getTime() - days * DAY_MS;
+    const rows = await this.repository.listInterestSince(owned.id, new Date(ago(60)));
+    const month = rows.filter((row) => row.createdAt.getTime() >= ago(30));
+    const services = tally(month.map((row) => row.service));
+    const areas = tally(month.map((row) => row.area));
+
+    return {
+      thisMonth: month.length,
+      lastMonth: rows.length - month.length,
+      thisWeek: month.filter((row) => row.createdAt.getTime() >= ago(7)).length,
+      today: month.filter((row) => row.createdAt.getTime() >= ago(1)).length,
+      topService: services[0] ?? null,
+      topArea: areas[0] ?? null,
+      areas: areas.slice(0, 5),
+      recent: month.slice(0, 20).map((row) => ({
+        service: row.service,
+        area: row.area,
+        createdAt: row.createdAt.toISOString(),
+      })),
+    };
+  }
+
+  async listMyInterests(userId: string): Promise<MyInterest[]> {
+    return (await this.repository.listInterestsForUser(userId)).map((row) => ({
+      ...row,
+      createdAt: row.createdAt.toISOString(),
+    }));
   }
 
   /**

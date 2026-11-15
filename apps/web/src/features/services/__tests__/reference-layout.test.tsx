@@ -1,16 +1,20 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
 import ExpertsPage from '../routes/ExpertsPage';
+import ServicesPage from '../routes/ServicesPage';
 import { ServicesDialog } from '../components/ReferenceServices';
 
 afterEach(() => vi.unstubAllGlobals());
 function Location() {
   return <output aria-label="Current URL">{useLocation().search}</output>;
 }
-it('replaces the custom hero and type dropdown with expandable checkbox filters that combine selections', async () => {
-  const fetcher = vi.fn(async () => ({ ok: true, json: async () => ({ items: [], total: 0 }) }));
+it('uses Sheet1 expert options and sends their search terms to the expert directory', async () => {
+  const fetcher = vi.fn(async (_url: string) => ({
+    ok: true,
+    json: async () => ({ items: [], total: 0 }),
+  }));
   vi.stubGlobal('fetch', fetcher);
   const user = userEvent.setup();
   render(
@@ -22,41 +26,72 @@ it('replaces the custom hero and type dropdown with expandable checkbox filters 
   expect(await screen.findByText(/No expert advisors listed in .+ yet\./)).toBeInTheDocument();
   expect(screen.queryByText('Plan with the right expertise.')).not.toBeInTheDocument();
   expect(screen.queryByRole('combobox', { name: 'Expert type' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('checkbox', { name: 'Civil Engineer' })).not.toBeInTheDocument();
-  await user.click(screen.getByRole('checkbox', { name: 'Residential' }));
-  await user.click(screen.getByRole('checkbox', { name: 'Commercial' }));
-  expect(screen.getByRole('checkbox', { name: 'Residential' })).toBeChecked();
-  expect(screen.getByRole('checkbox', { name: 'Commercial' })).toBeChecked();
+  await user.click(screen.getByText('BUILD AND REPAIR', { selector: 'summary' }));
+  await user.click(screen.getByText('EXPERT CONSULTANTS', { selector: 'summary' }));
+  await user.click(screen.getByRole('checkbox', { name: 'CIVIL ENGINEERS' }));
+  await user.click(screen.getByRole('checkbox', { name: 'TAX CONSULTANTS' }));
+  expect(screen.getByRole('checkbox', { name: 'CIVIL ENGINEERS' })).toBeChecked();
+  expect(screen.getByRole('checkbox', { name: 'TAX CONSULTANTS' })).toBeChecked();
+  expect(screen.getByLabelText('Current URL').textContent).toContain('serviceFilter=');
   await waitFor(() =>
     expect(
-      decodeURIComponent(screen.getByLabelText('Current URL').textContent ?? '').replaceAll(
-        '+',
-        ' ',
+      fetcher.mock.calls.some(([url]) =>
+        new URL(url, 'http://localhost').searchParams
+          .get('type')
+          ?.includes('Civil Engineer,TAX CONSULTANTS'),
       ),
-    ).toContain('Residential,Commercial'),
+    ).toBe(true),
   );
-  expect(screen.getByRole('button', { name: 'Grid view' })).toHaveAttribute('aria-pressed', 'true');
-  await user.click(screen.getByRole('button', { name: 'More expert types' }));
-  expect(screen.getByRole('checkbox', { name: 'Vastu' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Grid view' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('checkbox', { name: 'Residential' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('checkbox', { name: 'ALL OPTION' }));
+  expect(screen.getByRole('checkbox', { name: 'ALL OPTION' })).toBeChecked();
+  expect(screen.getByRole('checkbox', { name: 'CIVIL ENGINEERS' })).not.toBeChecked();
 });
-it('lets a price range be corrected by lowering its minimum', async () => {
+it('keeps provider niches independent and restores selected Sheet1 filters from the URL', async () => {
+  const fetcher = vi.fn(async (_url: string) => ({
+    ok: true,
+    json: async () => ({ items: [], total: 0 }),
+  }));
+  vi.stubGlobal('fetch', fetcher);
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={['/services?serviceFilter=construction_workers%3A6']}>
+      <ServicesPage />
+    </MemoryRouter>,
+  );
+  await screen.findByText('No providers match these filters.');
+  const workers = screen.getByText('CONSTRUCTION WORKERS', { selector: 'summary' }).parentElement!;
+  expect(within(workers).getByRole('checkbox', { name: 'PLUMBER' })).toBeChecked();
+  await user.click(screen.getByText('HOME REPAIRS', { selector: 'summary' }));
+  const repairs = screen.getByText('HOME REPAIRS', { selector: 'summary' }).parentElement!;
+  expect(within(repairs).getByRole('checkbox', { name: 'PLUMBER' })).not.toBeChecked();
+  await user.click(within(repairs).getByRole('checkbox', { name: 'ALL OPTION' }));
+  expect(within(workers).getByRole('checkbox', { name: 'PLUMBER' })).toBeChecked();
+  await waitFor(() =>
+    expect(
+      fetcher.mock.calls.some(([url]) => {
+        const categories = new URL(url, 'http://localhost').searchParams
+          .get('category')
+          ?.split(',');
+        return categories?.includes('plumbers') && categories.includes('solar');
+      }),
+    ).toBe(true),
+  );
+});
+it('has no fee filter for experts, since the platform only connects people', async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async () => ({ ok: true, json: async () => ({ items: [], total: 0 }) })),
   );
-  const user = userEvent.setup();
   render(
     <MemoryRouter>
       <ExpertsPage />
     </MemoryRouter>,
   );
-  await user.type(screen.getByLabelText('Minimum fee (₹)'), '200');
-  await user.type(screen.getByLabelText('Maximum fee (₹)'), '100');
-  await user.click(screen.getByRole('button', { name: 'Apply price range' }));
-  expect(screen.getByLabelText('Maximum fee (₹)')).toBeInvalid();
-  await user.clear(screen.getByLabelText('Minimum fee (₹)'));
-  await user.type(screen.getByLabelText('Minimum fee (₹)'), '50');
-  expect(screen.getByLabelText('Maximum fee (₹)')).toBeValid();
+  expect(await screen.findByText(/No expert advisors listed in .+ yet\./)).toBeInTheDocument();
+  expect(screen.queryByLabelText('Minimum fee (₹)')).not.toBeInTheDocument();
+  expect(screen.queryByRole('option', { name: 'Price: low to high' })).not.toBeInTheDocument();
 });
 it('keeps the connect dialog open when a nested authentication dialog is cancelled', () => {
   const onClose = vi.fn();

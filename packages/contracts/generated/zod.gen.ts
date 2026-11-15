@@ -1303,9 +1303,68 @@ export const zPublicProvider = z.object({
     ratingCount: z.int(),
     averageRating: z.number().nullish(),
     isVerified: z.boolean(),
-    publishedAt: z.iso.datetime().nullish()
+    publishedAt: z.iso.datetime().nullish(),
+    interestCount: z.int().register(z.globalRegistry, {
+        description: 'People interested in the last 30 days. Present on search results.'
+    }).optional()
 }).register(z.globalRegistry, {
     description: 'A trade provider as shown to the public. Carries no owner identity and no contact details.'
+});
+
+export const zShowInterestRequest = z.object({
+    service: z.string().min(2).max(80),
+    area: z.string().min(2).max(80).optional()
+});
+
+export const zShowInterestResult = z.object({
+    interestCount: z.int().register(z.globalRegistry, {
+        description: 'People interested in this business in the last 30 days.'
+    })
+});
+
+export const zMyInterest = z.object({
+    listingCode: z.string(),
+    businessName: z.string(),
+    category: z.string(),
+    service: z.string(),
+    createdAt: z.iso.datetime()
+});
+
+/**
+ * One person's interest, without who they are.
+ */
+export const zProviderInterest = z.object({
+    service: z.string(),
+    area: z.string().nullable(),
+    createdAt: z.iso.datetime()
+}).register(z.globalRegistry, {
+    description: 'One person\'s interest, without who they are.'
+});
+
+export const zProviderInterestSummary = z.object({
+    thisMonth: z.int().register(z.globalRegistry, {
+        description: 'Last 30 days.'
+    }),
+    lastMonth: z.int().register(z.globalRegistry, {
+        description: 'The 30 days before that.'
+    }),
+    thisWeek: z.int().register(z.globalRegistry, {
+        description: 'Last 7 days.'
+    }),
+    today: z.int(),
+    topService: z.object({
+        name: z.string(),
+        count: z.int()
+    }).nullable(),
+    topArea: z.object({
+        name: z.string(),
+        count: z.int()
+    }).nullable(),
+    areas: z.array(z.object({
+        name: z.string(),
+        count: z.int()
+    })).max(5),
+    recent: z.array(zProviderInterest).max(20)
 });
 
 export const zProviderSearchResult = z.object({
@@ -3307,6 +3366,9 @@ export const zSearchProvidersQuery = z.object({
     maxPricePaise: z.int().gte(0).lte(100000000).register(z.globalRegistry, {
         description: 'Maximum active service rate, in paise.'
     }).optional(),
+    minRating: z.number().gte(1).lte(5).register(z.globalRegistry, {
+        description: 'Lowest average rating, from 1 to 5. Providers nobody has rated yet are left out, since they have no rating to compare.'
+    }).optional(),
     sort: z.enum([
         'rating',
         'experience',
@@ -3337,6 +3399,33 @@ export const zListProviderResponse = zPublicProvider;
 export const zListMyProvidersResponse = z.array(zPublicProvider).register(z.globalRegistry, {
     description: 'The user\'s own listings.'
 });
+
+/**
+ * Newest first.
+ */
+export const zListMyInterestsResponse = z.array(zMyInterest).register(z.globalRegistry, {
+    description: 'Newest first.'
+});
+
+export const zGetProviderInterestSummaryPath = z.object({
+    listingCode: z.string()
+});
+
+/**
+ * The summary.
+ */
+export const zGetProviderInterestSummaryResponse = zProviderInterestSummary;
+
+export const zShowInterestBody = zShowInterestRequest;
+
+export const zShowInterestPath = z.object({
+    listingCode: z.string()
+});
+
+/**
+ * Interest recorded. Showing it again updates it.
+ */
+export const zShowInterestResponse = zShowInterestResult;
 
 export const zGetPublicProviderPath = z.object({
     listingCode: z.string()
@@ -4189,6 +4278,9 @@ export const zSearchExpertsQuery = z.object({
     type: z.string().max(2000).register(z.globalRegistry, {
         description: 'Comma-separated expert types; matches any selected type.'
     }).optional(),
+    specialization: z.string().max(2000).register(z.globalRegistry, {
+        description: 'Comma-separated specializations; matches any selected specialization in addition to the selected expert roles.'
+    }).optional(),
     city: z.string().max(2000).register(z.globalRegistry, {
         description: 'Comma-separated city names; matches any selected location.'
     }).optional(),
@@ -4248,6 +4340,29 @@ export const zDeleteProfessionalPortfolioPath = z.object({
  * Success
  */
 export const zDeleteProfessionalPortfolioResponse = zServiceMutationResult;
+
+export const zUploadProfessionalPortfolioImageBody = z.string();
+
+export const zUploadProfessionalPortfolioImagePath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * Image saved
+ */
+export const zUploadProfessionalPortfolioImageResponse = zServiceMutationResult;
+
+export const zGetProfessionalPortfolioImagePath = z.object({
+    id: z.uuid(),
+    file: z.string()
+});
+
+/**
+ * Portfolio image
+ */
+export const zGetProfessionalPortfolioImageResponse = z.string().register(z.globalRegistry, {
+    description: 'Portfolio image'
+});
 
 export const zBookExpertConsultationBody = zBookExpertConsultation;
 

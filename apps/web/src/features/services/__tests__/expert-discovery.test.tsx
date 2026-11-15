@@ -1,5 +1,4 @@
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import ExpertsPage from '../routes/ExpertsPage';
@@ -17,9 +16,11 @@ describe('expert and service-provider discovery', () => {
       </MemoryRouter>,
     );
     expect(await screen.findByText(/No expert advisors listed in .+ yet\./)).toBeInTheDocument();
-    // Expert filters are specializations; the onboarding links left the directory.
-    expect(screen.getByRole('checkbox', { name: 'Residential' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Become an expert' })).not.toBeInTheDocument();
+    expect(screen.getByText('EXPERT CONSULTANTS', { selector: 'summary' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Join as an expert advisor' })).toHaveAttribute(
+      'href',
+      '/services/become-an-expert',
+    );
   });
   it('shows retryable discovery errors', async () => {
     vi.stubGlobal(
@@ -36,26 +37,18 @@ describe('expert and service-provider discovery', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Network unavailable');
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
-  it('submits a provider enquiry separately from publishing a business', async () => {
+  it('starts provider onboarding through the existing account sign-in flow', async () => {
     const request = vi.fn(async () => ({
       ok: true,
-      json: async () => ({ id: '11111111-1111-4111-8111-111111111111' }),
+      json: async () => ({ categories: [], services: [] }),
     }));
     vi.stubGlobal('fetch', request);
-    const u = userEvent.setup();
     render(
       <MemoryRouter>
         <ProviderEnquiryPage />
       </MemoryRouter>,
     );
-    await u.type(screen.getByLabelText('Full name'), 'Test Professional');
-    await u.type(screen.getByLabelText('Contact number'), '9800008001');
-    await u.type(screen.getByLabelText('Email address'), 'professional@example.com');
-    await u.click(screen.getByRole('button', { name: 'Submit enquiry' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Enquiry received');
-    expect(request).toHaveBeenCalledWith(
-      '/v1/services/provider-enquiries',
-      expect.objectContaining({ method: 'POST' }),
-    );
+    expect(await screen.findByRole('link', { name: 'Sign in to continue' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Submit enquiry' })).not.toBeInTheDocument();
   });
 });

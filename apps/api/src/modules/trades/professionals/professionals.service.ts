@@ -9,6 +9,8 @@ import type {
   ServiceSession,
 } from '@buybuild/contracts/types';
 import { ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
+import type { StorageService } from '../../../platform/storage/storage.service.js';
+import { stripImageMetadata } from '../../../platform/storage/strip-metadata.js';
 import { toPublicProvider } from '../trades.service.js';
 import type { ServicesRepository } from '../work/services.repository.js';
 import type { ServicesService } from '../work/services.service.js';
@@ -31,10 +33,19 @@ function safeImage(url: string) {
     return refuse('Use an HTTPS image URL.');
   return parsed.href;
 }
+const portfolioImageUrl = (id: string, file: string) =>
+  `/v1/services/portfolio/${id}/image/${file}`;
+function portfolioImageKey(url: string, id: string): string | null {
+  const prefix = `/v1/services/portfolio/${id}/image/`;
+  if (!url.startsWith(prefix)) return null;
+  const file = url.slice(prefix.length);
+  return /^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(file) ? `professional_portfolio/${file}` : null;
+}
 export class ProfessionalsService {
   constructor(
     private readonly store: ServicesRepository,
     private readonly work: ServicesService,
+    private readonly storage?: StorageService,
   ) {}
   private async own(userId: string, id: string) {
     const p = await this.store.provider(id);
@@ -45,8 +56,7 @@ export class ProfessionalsService {
     const p = await this.own(userId, id);
     if (input.isExpert && p.category !== 'expert_advisory')
       refuse('List an expert advisory business before creating an expert profile.');
-    if (input.isExpert && (!input.expertTypes.length || !input.consultationModes.length))
-      refuse('Choose an expert type and at least one consultation mode.');
+    if (input.isExpert && !input.expertTypes.length) refuse('Choose an expert type.');
     return this.store.saveProfile(id, {
       providerId: id,
       ...input,
@@ -65,6 +75,7 @@ export class ProfessionalsService {
   }
   async search(filters: {
     type?: string;
+    specialization?: string;
     city?: string;
     q?: string;
     minPricePaise?: number;
@@ -118,7 +129,38 @@ export class ProfessionalsService {
     const item = await this.store.portfolioItem(id);
     if (!item) return missing();
     await this.own(userId, item.providerId);
-    return this.store.removePortfolio(id);
+    const result = await this.store.removePortfolio(id);
+    const key = portfolioImageKey(item.imageUrl, id);
+    if (key) await this.storage?.remove(key).catch(() => undefined);
+    return result;
+  }
+  async portfolioImage(id: string, file: string) {
+    const item = await this.store.portfolioItem(id);
+    if (!item || item.imageUrl !== portfolioImageUrl(id, file)) return missing();
+    const provider = await this.store.provider(item.providerId);
+    if (!provider || provider.status !== 'published') return missing();
+    return this.storage!.read(`professional_portfolio/${file}`);
+  }
+  async uploadPortfolioImage(userId: string, id: string, bytes: Buffer, contentType: string) {
+    const item = await this.store.portfolioItem(id);
+    if (!item) return missing();
+    await this.own(userId, item.providerId);
+    const type = contentType.split(';')[0]?.trim().toLowerCase() ?? '';
+    const stored = await this.storage!.save(
+      'professional_portfolio',
+      stripImageMetadata(bytes, type),
+      type,
+    );
+    const file = stored.key.split('/')[1]!;
+    const oldKey = portfolioImageKey(item.imageUrl, id);
+    try {
+      await this.store.setPortfolioImage(id, portfolioImageUrl(id, file));
+    } catch (error) {
+      await this.storage!.remove(stored.key);
+      throw error;
+    }
+    if (oldKey) await this.storage!.remove(oldKey).catch(() => undefined);
+    return { id, imageUrl: portfolioImageUrl(id, file) };
   }
   async book(userId: string, input: BookExpertConsultation) {
     return this.work.book(

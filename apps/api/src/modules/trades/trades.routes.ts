@@ -1,4 +1,4 @@
-import { zListProviderRequest } from '@buybuild/contracts/schemas';
+import { zListProviderRequest, zShowInterestRequest } from '@buybuild/contracts/schemas';
 import { Router } from 'express';
 
 import { BadRequestError } from '../../platform/http/app-error.js';
@@ -6,7 +6,16 @@ import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
 import type { TradesService } from './trades.service.js';
 
-type Trades = Pick<TradesService, 'findPublic' | 'list' | 'listMine' | 'search'>;
+type Trades = Pick<
+  TradesService,
+  | 'findPublic'
+  | 'interestSummary'
+  | 'list'
+  | 'listMine'
+  | 'listMyInterests'
+  | 'search'
+  | 'showInterest'
+>;
 type Identity = Pick<IdentityService, 'requireUser'>;
 
 /** Deep enough for any real directory; past it, a filter is the better answer. */
@@ -25,6 +34,12 @@ function asPrice(value: string | undefined): number | undefined {
   return value !== undefined && Number.isInteger(price) && price >= 0 && price <= 100_000_000
     ? price
     : undefined;
+}
+
+/** A star rating to filter by: a number from 1 to 5. */
+function asRating(value: string | undefined): number | undefined {
+  const rating = Number(value);
+  return value !== undefined && value !== '' && rating >= 1 && rating <= 5 ? rating : undefined;
 }
 
 /** Public: browsing the trade directory should not require an account. */
@@ -52,19 +67,52 @@ export function createTradesRouter(trades: Trades, identity: Identity): Router {
     response.status(200).json(await trades.listMine(user.id));
   });
 
+  router.get('/mine/:listingCode/interests', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response.status(200).json(await trades.interestSummary(user.id, request.params.listingCode));
+  });
+
+  // Before /:listingCode, or "me" would be read as a provider code.
+  router.get('/me/interests', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response.status(200).json(await trades.listMyInterests(user.id));
+  });
+
+  router.post('/:listingCode/interest', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    const parsed = zShowInterestRequest.safeParse(request.body);
+
+    if (!parsed.success) {
+      throw new BadRequestError(
+        'INVALID_REQUEST_BODY',
+        'Choose the service you are interested in.',
+      );
+    }
+
+    response
+      .status(201)
+      .json(await trades.showInterest(request.params.listingCode, parsed.data, user.id));
+  });
+
   router.get('/search', async (request, response) => {
     const query = request.query as Record<string, string | undefined>;
     for (const key of ['area', 'city', 'category', 'q']) {
       const value = query[key];
+      const maxLength = key === 'category' ? 4000 : key === 'q' ? 120 : 2000;
+      const maxItems = key === 'category' ? 150 : 50;
       if (
         value !== undefined &&
         (typeof value !== 'string' ||
-          value.length > (key === 'q' ? 120 : 2000) ||
+          value.length > maxLength ||
           (key !== 'q' &&
-            (value.split(',').length > 50 || value.split(',').some((part) => !part.trim()))))
+            (value.split(',').length > maxItems || value.split(',').some((part) => !part.trim()))))
       )
         throw new BadRequestError('INVALID_FILTER', 'Use a valid filter value.');
     }
+    if (query.minRating !== undefined && asRating(query.minRating) === undefined)
+      throw new BadRequestError('INVALID_FILTER', 'A rating filter is a number from 1 to 5.');
     for (const key of ['minPricePaise', 'maxPricePaise']) {
       if (query[key] !== undefined && asPrice(query[key]) === undefined)
         throw new BadRequestError('INVALID_FILTER', 'Use a valid price range.');
@@ -82,6 +130,7 @@ export function createTradesRouter(trades: Trades, identity: Identity): Router {
         category: query.category?.trim() || undefined,
         minPricePaise: asPrice(query.minPricePaise),
         maxPricePaise: asPrice(query.maxPricePaise),
+        minRating: asRating(query.minRating),
         sort: asEnum(query.sort, ['rating', 'experience', 'recent', 'lowest_rating'] as const),
         limit: Number.isFinite(Number(query.limit)) ? Number(query.limit) : undefined,
         offset: asOffset(query.offset),

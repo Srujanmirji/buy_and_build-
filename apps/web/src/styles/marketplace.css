@@ -24,8 +24,7 @@
      top edge, a tight contact shadow (it rests on something), and a wide soft
      one (how far above the page it floats). One faint blur says none of it. */
   --marketplace-shadow-floating:
-    inset 0 1px 0 rgb(255 255 255 / 90%),
-    0 1px 2px rgb(10 41 54 / 6%),
+    inset 0 1px 0 rgb(255 255 255 / 90%), 0 1px 2px rgb(10 41 54 / 6%),
     0 20px 48px -12px rgb(10 41 54 / 18%);
   /* Fast out of the gate, long gentle settle, no overshoot — the curve iOS
      uses for sheets. Critically damped: nothing here was thrown, so nothing
@@ -920,6 +919,85 @@
   gap: 1.75rem;
   font-size: var(--marketplace-small);
   font-weight: 500;
+  white-space: nowrap;
+}
+.marketplace-onboarding-nav {
+  position: relative;
+}
+.marketplace-onboarding-nav > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 2.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+.marketplace-onboarding-nav > summary::-webkit-details-marker {
+  display: none;
+}
+.marketplace-onboarding-nav > summary svg {
+  width: 12px;
+  height: 12px;
+}
+.marketplace-onboarding-nav[open] > summary {
+  color: var(--marketplace-orange-text);
+}
+.marketplace-onboarding-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 240px;
+  padding: 8px;
+  background: var(--marketplace-white);
+  border: 1px solid var(--marketplace-border);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 8%);
+  z-index: 60;
+}
+.marketplace-onboarding-menu a {
+  display: block;
+  padding: 12px;
+  border-radius: 6px;
+}
+.marketplace-onboarding-menu a:hover {
+  background: var(--color-surface);
+}
+/* With the "Join as a professional" menu the nav is one item longer: tighten
+   the spacing on narrower desktops so Sign in never runs off the edge. */
+@media (min-width: 1024px) and (max-width: 1535px) {
+  .marketplace-main-nav {
+    gap: 1.1rem;
+  }
+  .marketplace-header-content,
+  .marketplace-header-actions {
+    gap: 0.875rem;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1365px) {
+  .marketplace-main-nav {
+    gap: 0.8rem;
+  }
+  .marketplace-location-button {
+    padding-inline: 0.5rem;
+  }
+  .marketplace-header-content > a:first-child {
+    font-size: 1.25rem;
+  }
+  .marketplace-location-button > svg:last-child {
+    display: none;
+  }
+  .marketplace-header-actions .marketplace-button {
+    padding-inline: 0.875rem;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .marketplace-main-nav {
+    gap: 0.45rem;
+    font-size: 0.8125rem;
+  }
+}
+.marketplace-header-actions > a {
+  flex-shrink: 0;
   white-space: nowrap;
 }
 .marketplace-main-nav > a,

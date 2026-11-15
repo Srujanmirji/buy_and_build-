@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { listDistrictAreas } from '../../../shared/api/geo.api';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
-
-const SHOWN = 6;
 
 type AreaState =
   | { status: 'loading' }
@@ -20,17 +19,21 @@ export function AreaFilter({
   selected,
   onToggle,
   onCityChange,
+  withAreas = true,
 }: {
   selected: string[];
   onToggle: (area: string) => void;
   /** Called when the header city changes, so stale areas can be cleared. */
   onCityChange: () => void;
+  /** False where the search has no area filter: only the city is shown. */
+  withAreas?: boolean;
 }) {
   const place = useSelectedPlace();
   const city = placeLabel(place);
   const [state, setState] = useState<AreaState>({ status: 'loading' });
   const [attempt, retry] = useState(0);
-  const [expanded, setExpanded] = useState(false);
+  const [open, setOpen] = useState(false);
+  const dropdown = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
   const previousCity = useRef(city);
   const clearStale = useRef(onCityChange);
@@ -41,6 +44,7 @@ export function AreaFilter({
       previousCity.current = city;
       clearStale.current();
     }
+    if (!withAreas) return;
     let current = true;
     setState({ status: 'loading' });
     listDistrictAreas(place)
@@ -58,9 +62,45 @@ export function AreaFilter({
       current = false;
     };
     // The city and its point are what change the answer, not the object.
-  }, [city, place.latitude, place.longitude, attempt]);
+  }, [city, place.latitude, place.longitude, attempt, withAreas]);
 
-  const heading = `Area in ${city}`;
+  // The panel closes like any menu: Escape, or a click anywhere else.
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent | KeyboardEvent) => {
+      if (
+        event instanceof KeyboardEvent
+          ? event.key === 'Escape'
+          : !dropdown.current?.contains(event.target as Node)
+      )
+        setOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [open]);
+
+  const heading = 'Location';
+  const cityBox = (
+    <p className="svc-location-city">
+      <span className="svc-location-name">
+        <MarketplaceIcon name="pin" className="svc-meta-icon" />
+        {city}
+      </span>
+      <small>Change the city at the top of the page</small>
+    </p>
+  );
+  if (!withAreas) {
+    return (
+      <fieldset className="service-filter-panel">
+        <legend>{heading}</legend>
+        {cityBox}
+      </fieldset>
+    );
+  }
   if (state.status === 'loading') {
     return (
       <fieldset className="service-filter-panel" aria-busy="true">
@@ -100,53 +140,94 @@ export function AreaFilter({
 
   const needle = query.trim().toLowerCase();
   const matching = state.areas.filter((area) => area.toLowerCase().includes(needle));
-  const rest = matching.filter((area) => !selected.includes(area));
-  const shown = [
-    ...selected,
-    ...(expanded || needle ? rest : rest.slice(0, Math.max(0, SHOWN - selected.length))),
+  // Chosen areas first, so a choice never scrolls out of sight.
+  const listed = [
+    ...matching.filter((area) => selected.includes(area)),
+    ...matching.filter((area) => !selected.includes(area)),
   ];
+  const summary =
+    selected.length === 0
+      ? 'All nearby areas'
+      : selected.length === 1
+        ? selected[0]
+        : `${selected.length} areas selected`;
   return (
     <fieldset className="service-filter-panel">
       <legend>{heading}</legend>
-      <p className="service-area-hint">Nearest to you first</p>
-      <label className="service-area-search">
-        <span className="sr-only">Search areas in {city}</span>
-        <input
-          type="search"
-          value={query}
-          placeholder={`Search ${state.areas.length} areas`}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-      </label>
-      <div
-        className={
-          expanded || needle ? 'service-area-list service-area-list-open' : 'service-area-list'
-        }
-      >
-        {shown.map((area) => (
-          <label className="service-filter-option" key={area}>
-            <input
-              type="checkbox"
-              checked={selected.includes(area)}
-              onChange={() => onToggle(area)}
-            />
-            {area}
-          </label>
-        ))}
-        {needle && matching.length === 0 ? (
-          <p className="service-area-message">No area matches “{query.trim()}”.</p>
-        ) : null}
-      </div>
-      {!needle && rest.length > SHOWN - selected.length ? (
+      <p className="svc-location-city">
+        <span className="svc-location-name">
+          <MarketplaceIcon name="pin" className="svc-meta-icon" />
+          {city}
+        </span>
+        <small>Change the city at the top of the page</small>
+      </p>
+      <div className="svc-area-dropdown" ref={dropdown}>
         <button
           type="button"
-          className="service-show-more"
-          aria-expanded={expanded}
-          aria-label={expanded ? 'Fewer areas' : 'More areas'}
-          onClick={() => setExpanded(!expanded)}
+          className="svc-area-trigger"
+          aria-expanded={open}
+          aria-controls="area-options"
+          onClick={() => setOpen(!open)}
         >
-          {expanded ? 'Show less ⌃' : `Show all ${state.areas.length} areas ⌄`}
+          <span>{summary}</span>
+          <MarketplaceIcon name="chevron" className="svc-area-chevron" />
         </button>
+        {open ? (
+          <div className="svc-area-panel" id="area-options">
+            <label className="service-area-search">
+              <span className="sr-only">Search areas in {city}</span>
+              <input
+                type="search"
+                value={query}
+                autoFocus
+                placeholder={`Search ${state.areas.length} areas`}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+            <p className="service-area-hint">Nearest to you first</p>
+            <div className="svc-area-options">
+              {listed.map((area) => (
+                <label className="service-filter-option" key={area}>
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(area)}
+                    onChange={() => onToggle(area)}
+                  />
+                  {area}
+                </label>
+              ))}
+              {needle && matching.length === 0 ? (
+                <p className="service-area-message">No area matches “{query.trim()}”.</p>
+              ) : null}
+            </div>
+            <div className="svc-area-panel-actions">
+              <button
+                type="button"
+                disabled={selected.length === 0}
+                onClick={() => selected.forEach((area) => onToggle(area))}
+              >
+                Clear
+              </button>
+              <button type="button" className="svc-area-done" onClick={() => setOpen(false)}>
+                Done
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+      {selected.length > 1 ? (
+        <div className="svc-area-chips">
+          {selected.map((area) => (
+            <button
+              type="button"
+              key={area}
+              aria-label={`Remove ${area}`}
+              onClick={() => onToggle(area)}
+            >
+              {area} <span aria-hidden="true">×</span>
+            </button>
+          ))}
+        </div>
       ) : null}
     </fieldset>
   );

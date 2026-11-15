@@ -69,6 +69,64 @@ test('an offset past the end is an empty page, not an error', async () => {
   assert.equal(page.total, 2);
 });
 
+test('legacy trade filters match canonical provider categories', async () => {
+  const trades = await setup(2);
+  assert.equal((await trades.search({ category: 'plumbing_contractors' })).total, 2);
+  assert.equal((await trades.search({ category: 'plumbers,plumbing_contractors' })).total, 2);
+});
+
+test('new trades are registerable and specific cleaning filters match active offerings', async () => {
+  const pg = new PGlite({ extensions: { pg_trgm } });
+  try {
+    const db = drizzle(pg);
+    await migrate(db, { migrationsFolder });
+    const store = new TradesRepository(db as never);
+    const trades = new TradesService(store);
+    const owner = (
+      await pg.query<{ id: string }>(
+        "insert into identity.users(phone) values ('+919800009999') returning id",
+      )
+    ).rows[0]!.id;
+    const base = {
+      businessName: 'Local specialist',
+      city: 'Hubballi',
+      locality: 'Vidyanagar',
+      experienceYears: 1,
+      projectsCompleted: 0,
+    };
+    for (const category of [
+      'earthing_installation',
+      'earthing_testing',
+      'chemical_earthing',
+      'lightning_protection',
+      'demolition',
+      'excavator_services',
+      'earthmoving',
+      'crane_services',
+      'concrete_equipment_hire',
+      'compactor_hire',
+      'machinery_maintenance',
+    ]) {
+      const provider = await trades.list({ ...base, category }, owner);
+      assert.equal(provider.category, category);
+      assert.equal((await trades.search({ category })).total, 1);
+    }
+    const cleaner = await trades.list({ ...base, category: 'cleaning' }, owner);
+    await pg.query(
+      "insert into trades.service_offerings(provider_id,service_id,title,price_paise,unit,inclusions,pincodes) values ($1,'clean_tank','Tank package',50000,'visit','Tank cleaning','{}')",
+      [cleaner.id],
+    );
+    assert.equal((await trades.search({ category: 'clean_tank' })).total, 1);
+    assert.equal((await trades.search({ category: 'clean_sofa' })).total, 0);
+    await pg.query('update trades.service_offerings set is_active=false where provider_id=$1', [
+      cleaner.id,
+    ]);
+    assert.equal((await trades.search({ category: 'clean_tank' })).total, 0);
+  } finally {
+    await pg.close();
+  }
+});
+
 test('service menu terms match provider descriptions before pagination and combine with categories', async () => {
   const trades = await setup(3);
   const match = await trades.search({ category: 'plumber_1', limit: 1 });
@@ -121,4 +179,34 @@ test('an area narrows the directory to providers in or listed for it', async () 
   ]);
   assert.equal(inSaptapur.total, 2);
   assert.equal((await trades.search({ area: 'Dharwad Vidyagiri' })).total, 1);
+});
+
+test('a minimum rating leaves out lower-rated and unrated providers', async () => {
+  const pg = new PGlite({ extensions: { pg_trgm } });
+  await migrate(drizzle(pg), { migrationsFolder });
+  const add = async (code: string, ratingSum: number, ratingCount: number) => {
+    const { rows } = await pg.query<{ id: string }>(
+      `insert into identity.users (phone) values ($1) returning id`,
+      [`+9198222${code.slice(-5)}`],
+    );
+    await pg.query(
+      `insert into trades.providers
+         (listing_code, posted_by_user_id, status, business_name, category, locality, city,
+          rating_sum, rating_count, published_at)
+       values ($1, $2, 'published', $1, 'plumbers', 'Vidyanagar', 'Hubballi', $3, $4, now())`,
+      [code, rows[0]!.id, ratingSum, ratingCount],
+    );
+  };
+  await add('SRV-2026-000201', 9, 2); // 4.5
+  await add('SRV-2026-000202', 7, 2); // 3.5
+  await add('SRV-2026-000203', 0, 0); // not rated yet
+  const trades = new TradesService(new TradesRepository(drizzle(pg) as never));
+
+  const fourUp = await trades.search({ minRating: 4 });
+  assert.deepEqual(
+    fourUp.items.map((item) => item.listingCode),
+    ['SRV-2026-000201'],
+  );
+  assert.equal((await trades.search({ minRating: 3 })).total, 2);
+  assert.equal((await trades.search({})).total, 3);
 });

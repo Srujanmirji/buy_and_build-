@@ -5,6 +5,10 @@ import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { fileURLToPath } from 'node:url';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { StorageService } from '../../../platform/storage/storage.service.js';
 import { ServicesRepository } from '../work/services.repository.js';
 import { ServicesService } from '../work/services.service.js';
 import { ProfessionalsService } from './professionals.service.js';
@@ -35,7 +39,7 @@ const profile = {
   isExpert: true,
   headline: 'Civil design consultations',
   expertTypes: ['Civil Engineer' as const],
-  specializations: ['Residential'],
+  specializations: ['Residential', 'Tax Consultants'],
   languages: ['English'],
   consultationModes: ['video' as const, 'chat' as const],
   credentials: 'Civil engineering experience',
@@ -48,8 +52,21 @@ test('expert ownership and public profile protect private data and consultation 
     await x.experts.saveProfile(x.owner, x.provider, profile);
     const result = await x.experts.search({ type: 'Civil Engineer' });
     assert.equal(result.total, 1);
+    assert.equal((await x.experts.search({ type: 'TAX CONSULTANTS' })).total, 1);
     assert.equal(result.items[0]!.consultationFeePaise, null);
     assert.equal((await x.experts.search({ type: 'Architect' })).total, 0);
+    assert.equal(
+      (await x.experts.search({ type: 'Civil Engineer', specialization: 'Residential' })).total,
+      1,
+    );
+    assert.equal(
+      (await x.experts.search({ type: 'Civil Engineer', specialization: 'Industrial' })).total,
+      0,
+    );
+    assert.equal(
+      (await x.experts.search({ type: 'Architect', specialization: 'Residential' })).total,
+      0,
+    );
     assert.equal(
       (await x.experts.search({ type: 'Architect,Civil Engineer', city: 'Dharwad,Hubballi' }))
         .total,
@@ -71,6 +88,40 @@ test('expert ownership and public profile protect private data and consultation 
     await x.experts.removePortfolio(x.owner, item.id);
   } finally {
     await x.pg.close();
+  }
+});
+test('portfolio image upload keeps bytes in shared storage and checks ownership and current URL', async () => {
+  const x = await setup();
+  const root = await mkdtemp(path.join(tmpdir(), 'bnb-portfolio-'));
+  try {
+    const experts = new ProfessionalsService(x.store, x.work, new StorageService(root));
+    const item = await experts.addPortfolio(x.owner, x.provider, {
+      title: 'Residential concept',
+      description: 'Original residential planning project',
+      imageUrl: '',
+      category: 'Residential',
+      year: 2026,
+      city: 'Hubballi',
+    });
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lXcAAAAASUVORK5CYII=',
+      'base64',
+    );
+    await assert.rejects(experts.uploadPortfolioImage(x.stranger, item.id, png, 'image/png'));
+    const saved = await experts.uploadPortfolioImage(x.owner, item.id, png, 'image/png');
+    assert.match(saved.imageUrl, new RegExp(`/v1/services/portfolio/${item.id}/image/`));
+    const file = saved.imageUrl.split('/').at(-1)!;
+    const data = await experts.portfolioImage(item.id, file);
+    assert.equal(data.contentType, 'image/png');
+    let size = 0;
+    for await (const chunk of data.stream) size += (chunk as Buffer).length;
+    assert.ok(size > 0);
+    await assert.rejects(experts.portfolioImage(item.id, 'unrelated.png'));
+    await experts.removePortfolio(x.owner, item.id);
+    await assert.rejects(experts.portfolioImage(item.id, file));
+  } finally {
+    await x.pg.close();
+    await rm(root, { recursive: true, force: true });
   }
 });
 test('remote consultations reserve real slots, isolate sessions and have no physical arrival-code step', async () => {

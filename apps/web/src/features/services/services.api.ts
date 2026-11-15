@@ -33,6 +33,18 @@ export const mutateService = (path: string, body: unknown, method = 'POST') =>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
+export async function uploadPortfolioImage(id: string, file: File): Promise<void> {
+  const response = await fetch(`/v1/services/portfolio/${encodeURIComponent(id)}/image`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': file.type },
+    body: file,
+  });
+  if (!response.ok) {
+    const json: unknown = await response.json().catch(() => null);
+    throw problemError(response, json, 'Could not upload the project image.');
+  }
+}
 export async function myBusinesses() {
   const response = await fetch('/v1/providers/mine', { credentials: 'include' });
   const json: unknown = await response.json();

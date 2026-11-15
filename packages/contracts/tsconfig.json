@@ -3,5 +3,5 @@
   "compilerOptions": {
     "composite": true
   },
-  "include": ["generated/**/*.ts"]
+  "include": ["generated/**/*.ts", "service-taxonomy.ts"]
 }
