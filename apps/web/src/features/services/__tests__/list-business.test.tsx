@@ -237,6 +237,20 @@ describe('Professional onboarding', () => {
     await screen.findByRole('heading', { name: 'Your service provider profile is ready' });
     expect(listProvider).not.toHaveBeenCalled();
   });
+  it('keeps the catalogue retry usable when the trade list fails to load', async () => {
+    vi.mocked(catalogue)
+      .mockRejectedValueOnce(new Error('Catalogue unavailable'))
+      .mockResolvedValueOnce({ categories, services: [] });
+    const user = userEvent.setup();
+    mount();
+    const retry = await screen.findByRole('button', { name: 'Reload categories' });
+    await waitFor(() => expect(retry).toBeEnabled());
+    await user.click(retry);
+    expect(await screen.findByRole('option', { name: 'Earthing installation' })).toBeInTheDocument();
+    expect(screen.queryByText('Catalogue unavailable')).not.toBeInTheDocument();
+    await business(user);
+    expect(screen.getByRole('heading', { name: 'Service area' })).toBeInTheDocument();
+  });
   it('does not bypass a failed account check and offers a retry', async () => {
     vi.mocked(myBusinesses)
       .mockRejectedValueOnce(new Error('Network error'))
