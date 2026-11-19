@@ -73,7 +73,14 @@ developer.android.com instead.
 
 ## Navigation
 
-**Bottom bar, the same on every screen:** Home · Search · Sell · Saved · Account.
+**Bottom bar changes with the section** (decided 2026-11-19, see the log):
+
+- Properties: Home · Search · Sell · Saved · Account
+- Materials: Home · Categories · Cart · Orders · Account
+- Services: Home · Search · Interests · Account
+
+Change section with the tiles on the Properties Home, or the Properties |
+Materials | Services switch at the top of the Materials and Services homes.
 
 - **Sell** is a seller hub: post a property, my listings, leads and views. It is a
   place, so it belongs in the tab bar; "Post" would be an action.
@@ -179,6 +186,19 @@ screen is built, then update `theme.ts` and this file together.
 ## Decision log
 
 Newest first.
+
+**2026-11-19 — Bottom tabs now change with the section (reverses the fixed
+bar).** The user asked again for section-based tabs and chose them knowing
+they go against Apple's and Google's advice to keep tab bar destinations the
+same everywhere (advice, not a store rule; it does not risk rejection).
+Properties: Home · Search · Sell · Saved · Account. Materials: Home ·
+Categories · Cart · Orders · Account (the cart count sits on the Cart tab, not
+in the header). Services: Home · Search · Interests · Account. Changing
+section: the three tiles on the Properties Home (Properties is marked current),
+and a Properties | Materials | Services switch at the top of the Materials and
+Services homes. Product details and Orders use the Materials tabs; the pro
+profile uses the Services tabs; checkout stays a modal with no bar. Tablet
+follows the same sets. Account is the same screen in every section.
 
 **2026-11-19 — Desktop skipped; tablet approved.** Desktop is the existing
 website (`apps/web`), which keeps its own design system
