@@ -47,6 +47,41 @@ match it: layout, tokens, copy, states and section tabs.
 - **Every screen PR** includes a screenshot of the build next to the canvas
   board, in light and dark.
 
+## Skills — which one to use when
+
+Claude Code loads these by name (`/skill-name`) or on its own when the task
+matches. The app is **Expo / React Native**, so the native-Swift skills only
+apply to the few native pieces: SwiftUI controls through Expo UI (3.0) and the
+Live Activity widget (3.3).
+
+**Where they live.** Apple's skills are in `~/.claude/skills`, exported from
+Xcode 27.2 with `xcrun agent skills export --output-dir ~/.claude/skills`. After
+an Xcode update, run it again with `--replace-existing`. Community skills are in
+the repo, in `.claude/skills` and `skills-lock.json`; the teammate gets them with
+`npx skills experimental_install`.
+
+| Task                                                                    | Skill                                    | Notes                                                                                                                                                               |
+| ----------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Any screen or shared component (0.2–0.5, all of section 1)              | `expo-native-ui`                         | The main UI skill: native tabs, stack headers, modals, Expo UI. Use it before `swiftui-*`.                                                                          |
+| SwiftUI controls through `@expo/ui` (3.0), Live Activity in Swift (3.3) | `swiftui-specialist`, then `swiftui-pro` | Apple's rules first, then Paul Hudson's list of common agent mistakes as a review. Not for React Native screens.                                                    |
+| New SwiftUI 27 APIs, Liquid Glass (3.1)                                 | `swiftui-whats-new-27`                   | Check which APIs need iOS 27 before using them.                                                                                                                     |
+| iPad (3.4), and iPhone Duo / split screen / Stage Manager               | `app-resizability`                       | In Expo, check `supportsTablet` and `requireFullScreen` in `app.json`. Then test folded, unfolded and rotated in the simulator.                                     |
+| Checking a task before marking it done                                  | `device-interaction`                     | Launches the app in the simulator, takes screenshots and taps through the flow. Use it for the light/dark and largest-text checks in "done when".                   |
+| Slow screen, high memory, dropped frames                                | `xctrace`                                | Profile with Instruments from the command line.                                                                                                                     |
+| App icon (4.3)                                                          | `app-icon`                               | Start from the logo files already in the repo. Covers the Expo icon config and Icon Composer (Liquid Glass). We don't need its SnapAI image generator.              |
+| Before every TestFlight / App Review submission (4.5)                   | `app-store-preflight-skills`             | Scans an Xcode project, so run `npx expo prebuild -p ios` first (don't commit `ios/`). The deeper metadata check needs the `asc` CLI, a **new tool, so ask first**. |
+| Translating the app into Indian languages (not planned yet)             | `ios-localization`                       | Use only its date, number and plural formatting rules and the `app.json` permission strings. String Catalogs don't apply to React Native text.                      |
+| After launch: store listing health                                      | `aso-audit`                              | Needs the live App Store ID, so only after the app is published.                                                                                                    |
+| After launch: paid search ads                                           | `apple-search-ads`                       | Only if we run Apple Search Ads. Never spend without approval.                                                                                                      |
+| Siri / Shortcuts (not planned)                                          | `app-intents-specialist`                 | Siri App Integration and Siri Evaluations need the Xcode 27.3 beta and aren't installed.                                                                            |
+
+**Not for this app:** `building-document-based-swiftui-applications`,
+`adopt-c-bounds-safety`, `modernize-tests` (our tests are Vitest) and
+`audit-xcode-security-settings` (the `ios/` folder is regenerated by prebuild,
+so build settings changed there are lost). macOS Touch Gestures isn't needed:
+there is no Mac app. The `android/skills` pack (Compose, edge-to-edge, Play
+billing and others) is installed for the teammate; see [ANDROID.md](ANDROID.md).
+
 ## Apple rules that apply to this app
 
 Checked against Apple's official pages on 2026-11-19. Before each submission,
