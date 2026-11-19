@@ -187,6 +187,26 @@ screen is built, then update `theme.ts` and this file together.
 
 Newest first.
 
+**2026-11-19 — Logos from `LoGo/` chosen.** In-app header (Home, all four
+boards): `buy-n-build-app-icon-1024.png`, the orange tile with the white bnb
+mark. It reads on the photo hero in light and dark. Also the iOS and Android
+launcher icon. Live Activity and any spot that needs a mark without a
+container: `buy-n-build-monogram.png` (closes that open item). Splash or
+onboarding on light: `buy-n-build-primary-signature.png`; on orange:
+`buy-n-build-reverse-logo.png`. Not for dark screens: compact lockup, header
+logo, monochrome logo and primary signature. Their "BUY N BUILD" text is dark
+and disappears on the navy ground, so they need a light-text variant before
+dark use. The favicon files are for the website.
+
+**2026-11-19 — Audit correction pass.** All 30 findings now have a status in
+[DESIGN-AUDIT.md](DESIGN-AUDIT.md). Design changes: tappable elements use
+minimum heights (Dynamic Type); "Ask a question" is behind a launch flag that
+is off by default; "Block this buyer" added to Leads, and "Report or block" on
+listings and businesses. Native specs added for Liquid Glass (system tab bar,
+navigation bar, glass buttons on photos only), text styles, icons and the
+screen-reader test plan. Store blockers are unchanged: account deletion API
+and iPhone IAP.
+
 **2026-11-19 — Pre-release design audit.** Full report in
 [DESIGN-AUDIT.md](DESIGN-AUDIT.md): 24 designs (96 boards), 30 issues. Fixed in
 the designs: every iPhone hit region is now at least 44 pt (HIG Buttons) and
@@ -556,7 +576,6 @@ Chosen by the client after seeing mocks that showed booking and a time promise.
 - Reconcile `theme.ts` with the approved tokens (see Tokens).
 - Account deletion screen: design and build (store blocker).
 - iOS upgrade screens must use Apple IAP: design with the system purchase sheet.
-- A logo mark without a container, for the Live Activity.
 - Confirm whether Expo 57's native tabs give the iPhone tab bar Liquid Glass.
 - Verify Google Play's account-deletion and billing rules.
 - Listing enquiries ("Ask a question", screen 7): needs a messaging API; planned, not built.
