@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   buttonDisabled: { backgroundColor: colors.placeholder },
-  buttonText: { color: colors.white, fontFamily: fonts.bold, fontSize: 14 },
+  buttonText: { color: colors.onAction, fontFamily: fonts.bold, fontSize: 14 },
   buttonQuiet: {
     borderColor: colors.control,
     borderWidth: 1,

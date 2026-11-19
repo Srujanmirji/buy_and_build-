@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { ImageBackground, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { searchParam, webSearchUrl } from '@/features/estate/savedSearch';
 import { EMPTY_FILTERS, type SearchFilters } from '@/features/estate/searchFilters';
+import { goToSection } from '@/features/navigation/goToSection';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { colors, fonts, radius } from '@/lib/theme';
 
@@ -34,19 +35,17 @@ const POPULAR: readonly { label: string; filters: Partial<SearchFilters> }[] = [
  */
 const BROWSE: Record<
   Exclude<Mode, 'properties'>,
-  { text: string; button: string; icon: IconName; to: string }
+  { text: string; button: string; icon: IconName }
 > = {
   materials: {
     text: 'Cement, steel, plywood and more from sellers who deliver to your pincode.',
     button: 'Browse materials',
     icon: 'building',
-    to: '/materials',
   },
   services: {
     text: 'Architects, contractors, electricians and plumbers near you.',
     button: 'Find services',
     icon: 'user',
-    to: '/services',
   },
 };
 
@@ -139,7 +138,7 @@ export function HomeHero() {
               accessibilityRole="button"
             >
               <Text style={styles.searchText}>Search</Text>
-              <Icon name="arrow" size={18} color={colors.white} />
+              <Icon name="arrow" size={18} color={colors.onAction} />
             </Pressable>
 
             <Text style={styles.popularLabel}>Popular:</Text>
@@ -160,12 +159,12 @@ export function HomeHero() {
           <View style={styles.form}>
             <Text style={styles.browseText}>{BROWSE[mode].text}</Text>
             <Pressable
-              onPress={() => router.push(BROWSE[mode].to as '/materials' | '/services')}
+              onPress={() => goToSection('properties', mode)}
               style={({ pressed }) => [styles.search, pressed && styles.searchPressed]}
               accessibilityRole="button"
             >
               <Text style={styles.searchText}>{BROWSE[mode].button}</Text>
-              <Icon name="arrow" size={18} color={colors.white} />
+              <Icon name="arrow" size={18} color={colors.onAction} />
             </Pressable>
           </View>
         )}
@@ -198,12 +197,12 @@ const styles = StyleSheet.create({
     color: colors.ink,
     letterSpacing: -1,
   },
-  headlineAccent: { color: colors.action },
+  headlineAccent: { color: colors.actionText },
   lead: { fontSize: 16, lineHeight: 24, fontFamily: fonts.regular, color: colors.ink },
   card: {
     marginTop: -48,
     backgroundColor: colors.surface,
-    borderRadius: radius.panel,
+    borderRadius: radius.sheet,
     borderWidth: 1,
     borderColor: colors.border,
     shadowColor: colors.ink,
@@ -227,9 +226,9 @@ const styles = StyleSheet.create({
     borderBottomColor: 'transparent',
     marginBottom: -1,
   },
-  tabOn: { borderBottomColor: colors.action },
+  tabOn: { borderBottomColor: colors.actionText },
   tabText: { fontSize: 15, fontFamily: fonts.semibold, color: colors.muted },
-  tabTextOn: { color: colors.action },
+  tabTextOn: { color: colors.actionText },
   form: { padding: 16, gap: 12 },
   field: {
     flexDirection: 'row',
@@ -258,7 +257,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.action,
   },
   searchPressed: { backgroundColor: colors.actionPressed },
-  searchText: { fontSize: 16, fontFamily: fonts.bold, color: colors.white },
+  searchText: { fontSize: 16, fontFamily: fonts.bold, color: colors.onAction },
   popularLabel: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink, marginTop: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {

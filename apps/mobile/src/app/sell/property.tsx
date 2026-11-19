@@ -250,7 +250,7 @@ export default function PostProperty() {
         accessibilityRole="button"
       >
         {isPosting ? (
-          <ActivityIndicator color={colors.white} />
+          <ActivityIndicator color={colors.onAction} />
         ) : (
           <Text style={styles.buttonText}>Post listing</Text>
         )}
@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   busy: { opacity: 0.7 },
-  buttonText: { color: colors.white, fontFamily: fonts.bold, fontSize: 14 },
+  buttonText: { color: colors.onAction, fontFamily: fonts.bold, fontSize: 14 },
   error: { backgroundColor: colors.errorPale, borderColor: colors.errorLine, borderWidth: 1, borderRadius: radius.card, padding: 14 },
   errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
 });

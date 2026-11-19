@@ -73,7 +73,7 @@ export default function Checkout() {
       // Cleared only once the server has the order. Clearing first loses the
       // basket on a failed request and leaves nothing to retry with.
       clear();
-      router.replace(`/order/${order.orderCode}`);
+      router.dismissTo(`/order/${order.orderCode}`);
     } catch (cause) {
       // A pincode nobody delivers to is not a fault, it is an answer — and it
       // is about one field, so it should not read like the order failed.
@@ -181,7 +181,7 @@ export default function Checkout() {
         accessibilityRole="button"
       >
         {isPlacing ? (
-          <ActivityIndicator color={colors.white} />
+          <ActivityIndicator color={colors.onAction} />
         ) : (
           <Text style={styles.buttonText}>Place order</Text>
         )}
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   buttonBusy: { opacity: 0.7 },
-  buttonText: { color: colors.white, fontFamily: fonts.bold, fontSize: 14 },
+  buttonText: { color: colors.onAction, fontFamily: fonts.bold, fontSize: 14 },
   error: { backgroundColor: colors.errorPale, borderColor: colors.errorLine, borderWidth: 1, borderRadius: radius.card, padding: 14 },
   errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
 });

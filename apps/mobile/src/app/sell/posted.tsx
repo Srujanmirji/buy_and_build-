@@ -30,11 +30,11 @@ export default function Posted() {
         if it is taken down you will be told why.
       </Text>
 
-      <Pressable style={styles.button} onPress={() => router.replace('/sell')} accessibilityRole="button">
+      <Pressable style={styles.button} onPress={() => router.dismissTo('/sell')} accessibilityRole="button">
         <Text style={styles.buttonText}>List something else</Text>
       </Pressable>
 
-      <Pressable onPress={() => router.replace('/')} accessibilityRole="button">
+      <Pressable onPress={() => router.dismissTo('/')} accessibilityRole="button">
         <Text style={styles.link}>Back to materials</Text>
       </Pressable>
     </View>
@@ -53,6 +53,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 20,
   },
-  buttonText: { color: colors.white, fontFamily: fonts.bold, fontSize: 14 },
+  buttonText: { color: colors.onAction, fontFamily: fonts.bold, fontSize: 14 },
   link: { color: colors.muted, fontFamily: fonts.bold, fontSize: 13, textAlign: 'center', paddingVertical: 14 },
 });

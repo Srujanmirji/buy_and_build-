@@ -6,7 +6,7 @@ import { sellerBadge, type SellerBadgeKind } from './listingDisplay';
 
 /** The website's badge colours (properties.css, .property-seller-badge). */
 const LOOK: Record<SellerBadgeKind, { background: string; line: string; ink: string }> = {
-  owner: { background: colors.actionPale, line: colors.badgeOwnerLine, ink: colors.action },
+  owner: { background: colors.actionPale, line: colors.badgeOwnerLine, ink: colors.actionText },
   owner_verified: { background: colors.badgeAgentBg, line: colors.badgeAgentLine, ink: colors.badgeAgentInk },
   agent_verified: { background: colors.badgeAgentBg, line: colors.badgeAgentLine, ink: colors.badgeAgentInk },
   bnb_verified_agent: { background: colors.badgeBnbBg, line: colors.badgeBnbLine, ink: colors.badgeBnbInk },

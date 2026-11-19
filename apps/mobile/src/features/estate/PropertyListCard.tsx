@@ -135,5 +135,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.action,
   },
   primaryPressed: { backgroundColor: colors.actionPressed },
-  primaryText: { fontSize: 14, fontFamily: fonts.semibold, color: colors.white },
+  primaryText: { fontSize: 14, fontFamily: fonts.semibold, color: colors.onAction },
 });
