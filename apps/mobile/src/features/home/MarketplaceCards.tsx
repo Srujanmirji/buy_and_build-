@@ -1,6 +1,9 @@
 import { router } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
+import { goToSection } from '@/features/navigation/goToSection';
+import type { SectionId } from '@/features/navigation/sections';
 import { Icon } from '@/features/ui/Icon';
+import { StatusPill } from '@/features/ui/StatusPill';
 import { colors, fonts, radius } from '@/lib/theme';
 
 /** The website's three marketplaces, in its words and with its photographs. */
@@ -8,27 +11,36 @@ const MARKETPLACES: readonly {
   title: string;
   detail: string;
   image: ImageSourcePropType;
-  to: '/properties' | '/materials' | '/services';
+  section: SectionId;
 }[] = [
   {
     title: 'Properties',
     detail: 'Buy, rent or invest in residential and commercial spaces.',
     image: require('../../../assets/home/properties.jpg'),
-    to: '/properties',
+    section: 'properties',
   },
   {
     title: 'Building Materials',
     detail: 'Construction essentials from local suppliers.',
     image: require('../../../assets/home/materials.jpg'),
-    to: '/materials',
+    section: 'materials',
   },
   {
     title: 'Local Services',
     detail: 'Find professionals for your construction project.',
     image: require('../../../assets/home/services.jpg'),
-    to: '/services',
+    section: 'services',
   },
 ];
+
+/**
+ * The section tiles (0.4). Properties is the section you are in, so it is
+ * marked current and opens its search; the other two switch the tab bar.
+ */
+function open(section: SectionId) {
+  if (section === 'properties') router.push('/properties');
+  else goToSection('properties', section);
+}
 
 export function MarketplaceCards() {
   return (
@@ -36,19 +48,21 @@ export function MarketplaceCards() {
       {MARKETPLACES.map((item) => (
         <Pressable
           key={item.title}
-          onPress={() => router.push(item.to)}
+          onPress={() => open(item.section)}
           style={({ pressed }) => [styles.card, pressed && styles.pressed]}
           accessibilityRole="link"
           accessibilityLabel={`${item.title}. ${item.detail}`}
+          accessibilityState={{ selected: item.section === 'properties' }}
         >
           <Image source={item.image} style={styles.photo} resizeMode="cover" />
           <View style={styles.body}>
             <View style={styles.words}>
               <Text style={styles.title}>{item.title}</Text>
+              {item.section === 'properties' ? <StatusPill label="You are here" tone="progress" /> : null}
               <Text style={styles.detail}>{item.detail}</Text>
             </View>
             <View style={styles.arrow}>
-              <Icon name="arrow" size={20} color={colors.action} />
+              <Icon name="arrow" size={20} color={colors.actionText} />
             </View>
           </View>
         </Pressable>

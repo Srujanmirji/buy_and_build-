@@ -117,20 +117,20 @@ because Apple changes them.
 
 ## 0. Foundations — do first, the teammate waits on these
 
-- [ ] **0.1 Theme.** Bring `src/lib/theme.ts` into line with the DESIGN.md tokens:
+- [~] **0.1 Theme.** Built 2026-11-19; light and dark contrast checked by `theme.test.ts`. Left: the Android check (ANDROID.md 0.3), and VoiceOver and largest text on a device. Dark mode stays off until screens move to `useColors()` (DESIGN.md log). Bring `src/lib/theme.ts` into line with the DESIGN.md tokens:
   - orange fill #FF5A00 with #001722 text, replacing #BD4000 with white
   - white ground, the dark palette and the Android outlines #83949C / #61798A
   - Manrope and Inter mapped to text styles that scale with the phone's text-size setting (the table in DESIGN-AUDIT.md)
-- [ ] **0.2 Shared components** in `src/features/ui`: Button (primary/secondary), Chip, Card (full, row, small), Sheet, Stepper, StatusPill, and the empty, loading, error and offline states (screen 22).
+- [~] **0.2 Shared components** Built 2026-11-19 in `src/features/ui` (`ScreenState` covers empty, error and offline; `LoadingSkeleton` is loading). Left: the Android check (ANDROID.md 0.3), and VoiceOver and largest text on a device. The list: Button (primary/secondary), Chip, Card (full, row, small), Sheet, Stepper, StatusPill, and the empty, loading, error and offline states (screen 22).
   - Every one has a 44 pt / 48 dp minimum touch target and minimum heights, not fixed ones.
   - Every one has a screen-reader label.
-- [ ] **0.3 Section tab bars.** Three tab sets that change with the section:
+- [~] **0.3 Section tab bars.** Built 2026-11-19 with native tabs, one navigator per section; switching proved on the iOS 26.5 simulator, so no JS fallback. Left: the Android check (ANDROID.md 0.3), and VoiceOver and largest text on a device. Three tab sets that change with the section:
   - Properties: Home · Search · Sell · Saved · Account
   - Materials: Home · Categories · Cart · Orders · Account
   - Services: Home · Search · Interests · Account
   - Use Expo Router native tabs (`expo-router/unstable-native-tabs`, SDK 54–57) so iOS draws real Liquid Glass. First prove it can switch between tab sets; if it can't, fall back to the JS tab bar and record that in DESIGN.md.
-- [ ] **0.4 Section switch.** The tiles on the Properties Home, plus the Properties | Materials | Services switch on the Materials and Services homes.
-- [ ] **0.5 Navigation shell.** Native stack headers, with large titles on Sell and Account. Checkout, sign-in and the photo viewer open as full-screen modals.
+- [~] **0.4 Section switch.** Built 2026-11-19 (`SectionSwitch`, `goToSection`). React Native until Expo UI (3.0). Left: the Android check (ANDROID.md 0.3), and VoiceOver and largest text on a device. The tiles on the Properties Home, plus the Properties | Materials | Services switch on the Materials and Services homes.
+- [~] **0.5 Navigation shell.** Built 2026-11-19. Not yet checked signed in, with no API running: large titles, checkout to order, posted to Sell. The photo viewer modal comes with the gallery (1.4). Left: the Android check (ANDROID.md 0.3), and VoiceOver and largest text on a device. Native stack headers, with large titles on Sell and Account. Checkout, sign-in and the photo viewer open as full-screen modals.
 - [ ] **0.6 Hand-off.** Tell the teammate the foundations are merged; they start their section from here.
 
 ## 1. Properties screens (yours)

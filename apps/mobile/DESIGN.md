@@ -155,12 +155,12 @@ At 88% every label stays 4.5:1+ and every icon 3:1+ even over a dark photo; at
 - **Touch targets:** 44pt on iPhone, 48dp on Android, minimum.
 - **Shadow** only on floating layers (tab bar, sheets). Cards sit flat.
 
-### Not reconciled yet
+### In code
 
-`src/lib/theme.ts` today uses `action: '#BD4000'` with **white** text and a
-cream-green page `#F8FAF7`. The approved design uses `#FF5A00` with **dark** text
-on white, as the website's marketplace does. Decide which one wins when the first
-screen is built, then update `theme.ts` and this file together.
+`src/lib/theme.ts` holds these tokens (reconciled 2026-11-19, see the log):
+`palettes.light` and `palettes.dark`, `textStyles` (the Dynamic Type mapping in
+DESIGN-AUDIT.md), `radius` and `minTouch` per platform. Contrast for every text
+pair in both palettes is checked by `src/lib/theme.test.ts`.
 
 ---
 
@@ -186,6 +186,45 @@ screen is built, then update `theme.ts` and this file together.
 ## Decision log
 
 Newest first.
+
+**2026-11-19 — Foundations built (IOS.md 0.1–0.5).** Code-led decisions:
+
+- **Theme reconciled: the design wins.** `theme.ts` now uses `#FF5A00` with
+  `#001722` text on a white ground; `#BD4000` with white text and the cream
+  page are gone. Every white label on the orange fill became `onAction`, and
+  orange used as text became `actionText` (`#B83D00`, dark `#FF8A4C`), because
+  white on `#FF5A00` is 3.1:1. Two values the design did not give were chosen
+  and checked: pressed orange `#E65000` (4.8:1 with `#001722`) and the dark
+  error/warning/badge pairs. Android outlines `#83949C` / `#61798A`.
+- **Dark palette is in code, the app stays light for now.** Existing screens
+  read the light palette at import time and can't follow the system setting.
+  Shared components and navigation read `useColors()`. `app.json` switches to
+  `automatic` once every screen has moved over (sections 1 and 3), so the app
+  is never half dark.
+- **Native tabs can switch tab sets: no fallback needed.** Proved on an iPhone
+  17 Pro simulator (iOS 26.5, Expo Go, SDK 57): each section is its own
+  `NativeTabs` navigator in the root stack, and switching swaps the whole
+  system tab bar (Liquid Glass) — Properties ↔ Materials ↔ Services. Swapping
+  tabs inside one bar was rejected: hiding a native tab remounts the bar and
+  loses state. Properties is the root; Materials and Services open over it with
+  a fade, so Back returns to Properties and history never stacks sections.
+- **Every tab is its own stack**, so details keep their tab bar and tab
+  (screen 5). Details shared by several tabs (`/properties/[code]`,
+  `/material/[id]`, `/services/[code]`) and Account are Expo Router shared
+  routes; the copy in the tab you are in is used.
+- **Sell icon is `tag`.** `house.badge.plus` is not an SF Symbol. Android
+  keeps `add_home`.
+- **Selected tab:** ink label, icon in orange text `#B83D00` rather than the
+  fill orange, which is under 3:1 on the glass.
+- **Modals:** sign-in, checkout, the post wizard and the business form are
+  full-screen modals with Close top left. Sign-in reached by a redirect is the
+  only screen left, so Close goes Home there. The photo viewer gets the same
+  presentation when the gallery is built (1.4).
+- **The section switch is React Native for now.** The system segmented control
+  needs Expo UI (`@expo/ui`), a new dependency (IOS.md 3.0).
+- **Interim tab screens.** Categories, Services Search and Interests point to
+  the existing lists until ANDROID.md 3.1 and 3.5 build them; Saved shows saved
+  searches until 1.8 adds saved homes. None may ship as is (App Review 2.1).
 
 **2026-11-19 — Logos from `LoGo/` chosen.** In-app header (Home, all four
 boards): `buy-n-build-app-icon-1024.png`, the orange tile with the white bnb
@@ -573,10 +612,9 @@ Chosen by the client after seeing mocks that showed booking and a time promise.
 
 ## Open
 
-- Reconcile `theme.ts` with the approved tokens (see Tokens).
 - Account deletion screen: design and build (store blocker).
 - iOS upgrade screens must use Apple IAP: design with the system purchase sheet.
-- Confirm whether Expo 57's native tabs give the iPhone tab bar Liquid Glass.
+- Turn on dark mode (`app.json` `automatic`) once every screen reads `useColors()`.
 - Verify Google Play's account-deletion and billing rules.
 - Listing enquiries ("Ask a question", screen 7): needs a messaging API; planned, not built.
 - Notifications inbox API: the server stores notifications with read state but no endpoint serves them (screen 20).

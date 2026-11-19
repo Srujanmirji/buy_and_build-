@@ -262,5 +262,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.action,
   },
   pressed: { opacity: 0.8 },
-  applyText: { color: colors.white, fontSize: 15, fontFamily: fonts.bold },
+  applyText: { color: colors.onAction, fontSize: 15, fontFamily: fonts.bold },
 });

@@ -135,7 +135,7 @@ export default function OnboardingScreen() {
         disabled={isBusy}
         accessibilityRole="button"
       >
-        {isBusy ? <ActivityIndicator color={colors.white} /> : <Text style={styles.buttonText}>Continue</Text>}
+        {isBusy ? <ActivityIndicator color={colors.onAction} /> : <Text style={styles.buttonText}>Continue</Text>}
       </Pressable>
 
       {/* Skipping leaves the account unfinished; nothing else is blocked. */}
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   buttonBusy: { opacity: 0.7 },
-  buttonText: { color: colors.white, fontFamily: fonts.bold, fontSize: 14 },
+  buttonText: { color: colors.onAction, fontFamily: fonts.bold, fontSize: 14 },
   link: { color: colors.muted, fontFamily: fonts.bold, fontSize: 12, textAlign: 'center', paddingVertical: 12 },
   error: { backgroundColor: colors.errorPale, borderColor: colors.errorLine, borderWidth: 1, borderRadius: radius.card, padding: 14 },
   errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
