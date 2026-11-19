@@ -3,11 +3,8 @@ import { Link } from 'react-router';
 import type { ProfessionalDetail, PublicProvider } from '@buybuild/contracts/types';
 import { zProfessionalDetail } from '@buybuild/contracts/schemas';
 import { formatPhone } from '@buybuild/utils/formatters';
-import {
-  exampleProfessionalDetail,
-  providerPhoto,
-  type ProviderContact,
-} from '../../../shared/lib/provider-contact';
+import { type ProviderContact } from '../../../shared/lib/provider-contact';
+import { exampleProfessionalDetail, providerPhoto } from '../directory-examples';
 import { serviceCall } from '../services.api';
 import { ProfessionalAvatar } from './ReferenceServices';
 import { TrustBadge } from '../../../shared/components/TrustBadge';

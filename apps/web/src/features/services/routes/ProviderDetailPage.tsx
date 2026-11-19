@@ -9,12 +9,12 @@ import { ExampleRevealCard } from '../components/ExampleContact';
 import { InterestDialog } from '../components/InterestDialog';
 import { ProfessionalAvatar, ReferenceServicesNav } from '../components/ReferenceServices';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
+import { LOCKED_CONTACT } from '../../../shared/lib/provider-contact';
 import {
-  LOCKED_CONTACT,
   exampleProfessionalDetail,
   findExampleProvider,
   providerServiceNames,
-} from '../../../shared/lib/provider-contact';
+} from '../directory-examples';
 import { serviceCall } from '../services.api';
 import '../../../styles/services-reference.css';
 
@@ -52,8 +52,9 @@ export function ProviderDetailPage() {
     p = data?.provider;
   return (
     <div className="services-reference" data-testid="provider-detail-page">
-      <ReferenceServicesNav />
       <div className="service-profile-page">
+        {/* Inside the page container, so it lines up with the profile below it. */}
+        <ReferenceServicesNav />
         <Link className="service-profile-back" to={expert ? '/services/experts' : '/services'}>
           ← {expert ? 'Expert advisors' : 'Service providers'}
         </Link>
