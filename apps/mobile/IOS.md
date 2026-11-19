@@ -1,0 +1,164 @@
+# iOS track — the app owner
+
+Buy N Build is **one shared Expo / React Native app**, in `apps/mobile`. Two
+people build it at once:
+
+|                    | You (this file)                                                                  | Teammate ([ANDROID.md](ANDROID.md))                              |
+| ------------------ | -------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Foundations        | Theme, shared components, navigation, section tab bars                           | Reviews the foundations; Android checks                          |
+| Shared screens     | **Properties** (screens 1–13) and **Account**                                    | **Materials** and **Services** (14–20)                           |
+| Platform-only work | Liquid Glass, Apple in-app purchase, Live Activity, App Store                    | Material 3 details, predictive back, Play billing and Play Store |
+| Backend            | Account deletion, App Store purchase checks, notifications inbox, push, blocking | Cashfree payments and Cashfree payouts                           |
+
+A screen is built **once** and works on both phones. Its owner builds it, and
+the other person checks it on their platform before it's marked done.
+
+**Read before any task:**
+
+- [AGENTS.md](AGENTS.md) and [ARCHITECTURE.md](ARCHITECTURE.md)
+- [DESIGN.md](DESIGN.md), for the approved design and decisions
+- [DESIGN-AUDIT.md](DESIGN-AUDIT.md), for the native specs (Liquid Glass, text
+  styles, icons) and the store checklist
+- The design canvas (private): https://claude.ai/artifact/LUkeMkarkxY8n6a3XAYDLk
+
+**Legend:** `[ ]` not started · `[~]` part-done (name what's missing) · `[x]` done · `[!]` blocked
+
+**Every task is done only when:**
+
+- `pnpm --filter @buybuild/app typecheck`, `lint` and `test` pass, and `pnpm lint` passes at the root.
+- It works in light and dark on an iPhone, and the teammate has checked it on Android.
+- VoiceOver reads it, and nothing clips at the largest text size.
+
+## Design is the source of truth
+
+The approved UI/UX is the design canvas plus [DESIGN.md](DESIGN.md). The app must
+match it: layout, tokens, copy, states and section tabs.
+
+- **Build from the canvas.** Take every value from DESIGN.md tokens and
+  `theme.ts`, never from guesses. Raw hex and one-off sizes in screens are not
+  allowed.
+- **Design changes go to the design first.** Update the canvas and log the
+  change in DESIGN.md, then change the app in the same PR, or the next one,
+  linked to it. Code that differs from the design without a DESIGN.md entry is
+  a bug.
+- **Code-led changes** (something turns out unbuildable or wrong in practice):
+  fix the code, then update the canvas and DESIGN.md the same day, so the two
+  never drift.
+- **Every screen PR** includes a screenshot of the build next to the canvas
+  board, in light and dark.
+
+## Apple rules that apply to this app
+
+Checked against Apple's official pages on 2026-11-19. Before each submission,
+re-check the [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)
+and the [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/),
+because Apple changes them.
+
+| Rule                                | What it means here                                                                                                                                | Where                      |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| **5.1.1(v) Account deletion**       | Anyone who can create an account must be able to delete it inside the app.                                                                        | Task 2.1, blocker          |
+| **5.1.1(v) Browsing without login** | Browsing never asks for sign-in; only contacting, checkout and saving do.                                                                         | Sign-in (21)               |
+| **5.1.1(i) Privacy policy**         | A link in App Store Connect and inside the app.                                                                                                   | Account › Legal, sign-in   |
+| **5.1.2 Tracking (ATT)**            | Ask permission only if a tracking or ads SDK is added; privacy labels must match.                                                                 | Task 4.2                   |
+| **3.1.1 In-app purchase**           | Premium (more reveals) is a digital unlock, so on iOS it must use Apple IAP. Never sell it through Cashfree on iOS, and don't link out to buy it. | Task 3.2, blocker          |
+| **3.1.3(e) Physical goods**         | Building materials are physical, so Cashfree is allowed for them.                                                                                 | Checkout (16)              |
+| **1.2 User-generated content**      | Listings, ratings and businesses need a way to filter content, to report it (with timely responses), to block users, and published contact info.  | Task 2.2, Help and support |
+| **2.1 Completeness**                | No dead buttons, placeholder text or test data. "Ask a question" stays off until its API exists; the notifications inbox needs its API.           | All screens                |
+| **2.3 / 2.3.2 Metadata**            | Screenshots show real behaviour and mark Premium as paid. No real brand names or unlicensed photos.                                               | Task 4.3                   |
+| **4.1 Copycats**                    | Original design only (see DESIGN-AUDIT.md, originality).                                                                                          | —                          |
+| **4.8 Login services**              | Not required: the app uses its own phone login. If Google or another social login is ever added, Sign in with Apple must be offered too.          | —                          |
+| **HIG**                             | 44×44 pt touch targets, Dynamic Type, VoiceOver, dark mode, and Liquid Glass only on navigation and controls.                                     | DESIGN-AUDIT.md            |
+
+**Before each submission:**
+
+- [ ] Delete-account flow works end to end on a real build.
+- [ ] Premium buys through IAP only; restore works.
+- [ ] No placeholder content, test accounts are documented in App Review notes, and the demo login works.
+- [ ] Privacy labels match every SDK in the build.
+- [ ] Notification and photo permissions are asked in context, with clear purpose strings in `app.json`.
+- [ ] Screenshots: no real brands, licensed photos only.
+
+---
+
+## 0. Foundations — do first, the teammate waits on these
+
+- [ ] **0.1 Theme.** Bring `src/lib/theme.ts` into line with the DESIGN.md tokens:
+  - orange fill #FF5A00 with #001722 text, replacing #BD4000 with white
+  - white ground, the dark palette and the Android outlines #83949C / #61798A
+  - Manrope and Inter mapped to text styles that scale with the phone's text-size setting (the table in DESIGN-AUDIT.md)
+- [ ] **0.2 Shared components** in `src/features/ui`: Button (primary/secondary), Chip, Card (full, row, small), Sheet, Stepper, StatusPill, and the empty, loading, error and offline states (screen 22).
+  - Every one has a 44 pt / 48 dp minimum touch target and minimum heights, not fixed ones.
+  - Every one has a screen-reader label.
+- [ ] **0.3 Section tab bars.** Three tab sets that change with the section:
+  - Properties: Home · Search · Sell · Saved · Account
+  - Materials: Home · Categories · Cart · Orders · Account
+  - Services: Home · Search · Interests · Account
+  - Use Expo Router native tabs (`expo-router/unstable-native-tabs`, SDK 54–57) so iOS draws real Liquid Glass. First prove it can switch between tab sets; if it can't, fall back to the JS tab bar and record that in DESIGN.md.
+- [ ] **0.4 Section switch.** The tiles on the Properties Home, plus the Properties | Materials | Services switch on the Materials and Services homes.
+- [ ] **0.5 Navigation shell.** Native stack headers, with large titles on Sell and Account. Checkout, sign-in and the photo viewer open as full-screen modals.
+- [ ] **0.6 Hand-off.** Tell the teammate the foundations are merged; they start their section from here.
+
+## 1. Properties screens (yours)
+
+All on endpoints that exist today. Search filters live in the route params.
+Every list has four states: loading, empty, error and filled.
+
+- [ ] **1.1 Home** (screen 1) — hero search, Buy/Rent chips, section tiles, "New in Dharwad".
+- [ ] **1.2 Discover** (2) and **Search and filters** (3): `/v1/listings/search` and places; filters in a sheet.
+- [ ] **1.3 Listing cards** (4): full, row and small variants, with save.
+- [ ] **1.4 Property details** (5) and **Gallery** (6): `/listings/public/{code}` and `/similar`. "Ask a question" stays behind the `askEnabled` flag, **off at launch**.
+- [ ] **1.5 Contact owner** (7): `/v1/contact-reveals`.
+  - The number is never in the app until the server returns it.
+  - `ContactPanel` keeps its locked variant with no `phone` field.
+- [ ] **1.6 Post wizard** (8): `POST /v1/listings`, photo upload, the system photo picker via `expo-image-picker`. Tap a photo for its options; no long-press.
+- [ ] **1.7 Sell dashboard** (9), **My listings** (10) and **Leads** (11): received reveals, counts, lead status, pause, availability and delete.
+- [ ] **1.8 Saved** (12): `/listings/shortlist` and `/saved-searches`, with Undo.
+- [ ] **1.9 Account** (13) and **Sign-in** (21): `/auth/me`, OTP. The token is kept only in `expo-secure-store`. Close keeps the person browsing.
+
+## 2. Backend — yours
+
+Each change starts in `packages/contracts/openapi.yaml`, then
+`pnpm gen:contracts`. Never write an API type by hand.
+
+- [ ] **2.1 Account deletion — App Store blocker.**
+  - The endpoint: delete or anonymise the user, take listings down, revoke sessions, and keep only what the law requires.
+  - Then the screen on Account, with OTP confirmation.
+- [ ] **2.2 Blocking users.** Block and unblock endpoints. "Block this buyer" on Leads, and "Report or block" on listings and businesses.
+- [ ] **2.3 Notifications inbox.** `GET /v1/notifications` (paged) and mark as read. Then screen 20.
+- [ ] **2.4 Push.** A device-token table and endpoint, with sending through the existing notification outbox.
+  - Needs `expo-notifications`, a **new dependency, so ask first**.
+  - Ask permission in context (screen 20), never at launch.
+
+## 3. iOS-only
+
+- [ ] **3.1 Liquid Glass.** Follow the spec table in DESIGN-AUDIT.md:
+  - system tab bar and navigation bars
+  - glass buttons (`UIButton.Configuration.glass()` / `.glassEffect()`) only over photos
+  - no glass on cards or content
+- [ ] **3.2 Apple in-app purchase for Premium — App Store blocker.**
+  - StoreKit 2 products, plus a server check of each App Store transaction.
+  - Restore purchases.
+  - Premium must never be sold through Cashfree on iOS.
+  - Needs an in-app purchase library, a **new dependency, so ask first**.
+- [ ] **3.3 Delivery Live Activity.** An ActivityKit widget extension in Swift.
+  - State is only `{status, slot, sellerName}`; no address and no delivery code.
+  - Updated by push and ended at delivery.
+  - Needs 2.4.
+- [ ] **3.4 iPad.** The search split view from the tablet design.
+
+## 4. App Store release
+
+- [ ] **4.1 Apple Developer account,** bundle ID, signing through EAS.
+- [ ] **4.2 Privacy.** Privacy labels and the privacy policy link. Add the tracking (ATT) prompt only if a tracking SDK is added.
+- [ ] **4.3 Screenshots and metadata.**
+  - No real brand names (UltraTech and others) and only licensed photos.
+  - Mark Premium as paid.
+- [ ] **4.4 Device testing.** VoiceOver, largest text size, Reduce Motion and dark mode on a real iPhone, using the test plan in DESIGN-AUDIT.md.
+- [ ] **4.5 TestFlight,** then App Review. Approval is never guaranteed.
+
+## Working together
+
+- **Branches:** `ios/<task>` off the shared mobile branch, one task per PR.
+- **Don't edit the teammate's section files.** Ask instead. Shared files (`src/lib/*`, `src/features/ui/*`, theme) change through a PR the other person reviews.
+- **Log every design decision in DESIGN.md the same day.**
+- Shared screens must pass **both** rule lists: Apple in [IOS.md](IOS.md) and Google in [ANDROID.md](ANDROID.md).
