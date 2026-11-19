@@ -4,7 +4,8 @@ dist
 .DS_Store
 *.log
 .env
-.env.local
+.env.*
+!.env.example
 
 # Agent harness config — local tooling, not product code
 .agent/

@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "turbo dev",
     "db:migrate": "pnpm --filter @buybuild/backend db:migrate",
+    "env:pull": "doppler secrets download --no-file --format env --scope apps/api > apps/api/.env && doppler secrets download --no-file --format env --scope apps/web > apps/web/.env",
     "typecheck": "turbo typecheck",
     "test": "turbo test",
     "lint": "turbo lint",
