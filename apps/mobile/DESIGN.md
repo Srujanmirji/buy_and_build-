@@ -119,7 +119,7 @@ Materials | Services switch at the top of the Materials and Services homes.
 | Orange                  | `#FF5A00`             | Primary button and selected chip fill, always with `#001722` text | 5.9:1                            |
 | Orange text             | `#B83D00`             | Links, "See all", selected icons                                  | 5.7:1 on white, 5.1:1 on surface |
 | Verified                | `#DCFCE7` / `#166534` | Verified badge background / text                                  | 6.5:1                            |
-| Android chip outline    | `#C9C3BC`             | Unselected filter chip border                                     | —                                |
+| Android chip outline    | `#83949C`             | Unselected filter chip border                                     | —                                |
 | Android control outline | `#83949C`             | Text fields, switch off                                           | 3.1:1 (non-text)                 |
 
 ### Dark
@@ -186,6 +186,16 @@ screen is built, then update `theme.ts` and this file together.
 ## Decision log
 
 Newest first.
+
+**2026-11-19 — Pre-release design audit.** Full report in
+[DESIGN-AUDIT.md](DESIGN-AUDIT.md): 24 designs (96 boards), 30 issues. Fixed in
+the designs: every iPhone hit region is now at least 44 pt (HIG Buttons) and
+every Android touch target 48 dp; Android outlines changed to #83949C (light)
+and #61798A (dark) to pass 3:1 (WCAG 1.4.11); the post-wizard photo options
+open on tap instead of a hidden long-press. Still open: account deletion and
+iPhone IAP (store blockers), real Liquid Glass via system components, Dynamic
+Type in the build, blocking users (App Review 1.2), and legal review of brand
+names and photo rights in sample content.
 
 **2026-11-19 — Bottom tabs now change with the section (reverses the fixed
 bar).** The user asked again for section-based tabs and chose them knowing
