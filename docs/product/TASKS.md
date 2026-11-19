@@ -16,11 +16,10 @@ part — a list without one just becomes a pile.
    admin can mark a request paid, but no money moves. Needs Razorpay payouts,
    so it is gated on the client's KYC below.
 
-2. **[ ] Seller document uploads.** Applications now arrive and can be
-   reviewed, but the wizard's Aadhaar, PAN, GST and cancelled-cheque uploads go
-   nowhere: there is no object storage anywhere in the project. Without them an
-   application cannot actually be verified. Needs a storage decision (S3,
-   Cloudflare R2) before it is worth building.
+2. **[x] Seller document uploads.** _Done 2026-09-10, recorded 2026-11-19._
+   The wizard's uploads reach the server (`seller-documents.test.ts`), and the
+   admin opens each file from the application review. Storage moved to
+   Cloudflare R2 on 2026-11-05, behind an explicit `FILE_STORAGE` switch.
 
 3. **[x] Decide what seller approval grants.** _Answered by the materials
    marketplace below:_ an approved application creates a seller, and a seller
@@ -34,13 +33,16 @@ part — a list without one just becomes a pile.
    month. What is missing is the selling: no subscription table, no Razorpay
    subscription flow, and nothing that raises a member's allowance above the
    free one. Gated on the client's Razorpay KYC below.
+   The same gap now covers services: the Plans page offers Free vs **BnB
+   Assured** at the premium price, but buying it is "round 2" — nothing takes
+   the payment yet (2026-11-07).
 
-5. **[ ] Abuse queue and Ads manager are unbuilt products, not wiring.**
-   Both are hard-coded markup, but neither has anything behind it to connect:
-   there is no report button, table or route anywhere for abuse, and
-   advertising is four fixture files with no backend. Decide whether either
-   ships before launch — the honest interim is to remove the tabs rather than
-   leave screens that look operational.
+5. **[~] Abuse queue and Ads manager.** Abuse is real for property listings:
+   buyers report a listing (`POST /:listingCode/reports`) and the admin's Abuse
+   Queue resolves them. There is still no way to report a user, a seller, a
+   material or a service provider. The Ads manager tab is gone from the admin
+   console; the ad placements themselves are still fixture data with no
+   backend (see Known gaps).
 
 6. **[~] Agent workspace.** _Unparked 2026-10-20 — the client wants agents,
    who are paid, kept apart from customers, who are not._ Done: a separate agent /
@@ -48,10 +50,11 @@ part — a list without one just becomes a pile.
    real ones that save to `identity.agent_applications` with real Aadhaar and PAN
    scans; an admin review in the KYC tab whose approval creates the paid
    `referral.agents` row and its referral code. Aadhaar is stored as its last four
-   digits only. Still missing: the property listing form's step 8 authorization
-   letter upload is simulated (`DocumentUploadCard`), and the form passes a
-   hard-coded `DEMO_AGENT_CODE` as the agent's own code; agents' payout bank
-   details are never collected, so `referral.agents.payout_*` stays empty.
+   digits only. Still missing (checked 2026-11-19): the agent property form
+   still passes a hard-coded `DEMO_AGENT_CODE` as the agent's own code
+   (`AgentPropertyFormPage.tsx`); its authorization-letter upload still goes
+   through `DocumentUploadCard`; agents' payout bank details are never
+   collected, so `referral.agents.payout_*` stays empty.
 
 
 ---
@@ -90,9 +93,8 @@ What is needed from the client before any of it shows a buyer anything:
 - [ ] **The product categories.** Twelve proposed; the client is entering the
       products, so they should match how he thinks about his stock. Blocks the
       product screen, which blocks everything he wants to do.
-- [ ] **Whether brands become a list too.** Buyers browse category → brand →
-      seller, and `brand` is free text today, so one brand can exist under three
-      spellings and split its own page.
+- [x] **Whether brands become a list too.** They did: the admin console has a
+      Brands tab, and three spellings of one brand can be merged into one.
 - [ ] **The hold period** — 2 days or 3, from delivery. Not fixed.
 - [ ] **Who pays for damage that happens in transit.** Loading is the seller's
       responsibility and unloading is the platform's, so damage appearing only
@@ -126,14 +128,100 @@ are first on this page for that reason.
       written "Buy N Build". If the domain is wrong then support@, grievance@
       and seller-support@ all go nowhere. All four now live in
       `apps/web/src/shared/lib/contact-details.ts` — one edit once the answer is known.
-- [ ] **One brand name.** "Buy N Build" appears 95 times and "Buy & Build" 19.
-      Pick one.
+- [~] **One brand name.** Mostly settled in practice: on the website,
+      "Buy N Build" appears 146 times and "Buy & Build" 5 (counted 2026-11-19).
+      Confirm "Buy N Build" and fix the last five.
 - [ ] **Subscription pricing** — needed to check the referral economics stand up
       at ₹400 per approved listing.
 
 ---
 
 ## Done
+
+### Shipped 2026-10-21 to 2026-11-10
+
+Recorded 2026-11-19 from the commit history; nothing here was on the list
+above when it was built. The services work merged from `main` on 2026-11-19
+has its own section below.
+
+- [x] **Properties marketplace redesign.** A results page built around a wide
+      listing row, compare, tools and reference navigation. A two-column listing
+      page with a photo mosaic, a sticky price card, an owner card, similar
+      properties, locality insights, nearby places (Google Places), a Google
+      map with the pin placed where the poster put it, and a video streamed in
+      pieces.
+- [x] **Posting a property.** A five-step guided form with a live preview, a
+      listing strength score, edit links, price details, furnishing items with
+      counts, house rules, amenities that follow the kind of property, a map
+      pin, photos and video. Owners post from the website as well as the app.
+- [x] **More property kinds.** PG and co-living (who it is for, meals,
+      sharing); builder floor, serviced apartment, farmhouse, hospitality;
+      super built-up area, area units, sale charges, and how the title is held.
+- [x] **New projects and builders.** In the API and on the website, with
+      review, RERA-verified and verified-builder marks, and a New Projects menu.
+- [x] **Owner tools.** Edit, pause and permanently delete a listing; a Manage
+      menu on each card; status tabs on My listings and Leads; lead statuses
+      (New, Called, Visit done, Not interested), notes, a date range and CSV
+      download; the owner sees who asked for their number and is told.
+- [x] **Buyer tools.** Shortlist, saved searches with new-match alerts,
+      recently viewed, My activity, area, with-photos, 1 RK and parking filters,
+      and paging through results.
+- [x] **Trust marks.** Verified-owner and seller verification badges, a
+      staff-granted Verified Agent badge, posted-by filters, and who posted a
+      listing and since when. DigiLocker groundwork only — not connected.
+- [x] **Services marketplace.** Providers and experts, contact by subscription
+      (a locked card never carries a phone), area and rate filters, profile
+      cards with portfolio and reviews.
+- [x] **The app catches up.** Website look, home layout and bottom tab bar,
+      search filters, saved searches, listing video and map, photos and
+      furnishing on the post form.
+- [x] **File storage on Cloudflare R2.** With a copy-to-R2 script and an
+      explicit `FILE_STORAGE` switch. Listing photos served as small WebP copies
+      with metadata stripped.
+- [x] **Performance and capacity.** Per-IP rate limits (reads and writes
+      counted apart), Redis as a bounded LRU cache for public reads, server-side
+      paging of the materials catalogue with `pg_trgm` search, several API
+      processes per replica, the website rendered in Singapore with home and
+      materials edge-cached, a static map until tapped, images cut from 19 MB
+      to 2.7 MB, self-hosted fonts.
+- [x] **Ops.** Nightly Postgres backup to R2, keeping 30 days; backend tests
+      split across three CI runners; Vercel Analytics and Speed Insights after
+      cookie consent; a load test run against the API.
+- [x] **Module boundaries enforced.** A test fails on any new cross-module
+      schema or repository import; reveals reads listings and providers
+      through their services.
+
+### Services marketplace, round 1 (2026-11-07 to 2026-11-15)
+
+Merged from `main` (PRs up to #94). Plans are in
+[docs/superpowers/plans/](../superpowers/plans/).
+
+- [x] **Directory redesign.** Photo banner with search and category chips, a
+      Services mega menu in the header, minimal provider and expert cards, an
+      area dropdown and a rating filter (`minRating`). No prices, fees or
+      booking anywhere; experts list without consultation modes.
+- [x] **One trust badge per card.** "BnB Assured" (subscribed and verified) or
+      "Verified".
+- [x] **"I'm interested" replaces Send enquiry.** The customer picks a
+      service; the business sees counts, services and areas, never names or
+      numbers. `trades.provider_interests`, a 30-day count on search results,
+      My interests for customers and My business for owners.
+- [x] **Professional onboarding.** A four-step guided flow for service
+      providers and expert advisors (business and trade, service area, details,
+      review), on the existing account sign-in, with drafts that survive a
+      reload and resume for an existing listing. "Join as a professional" in
+      the header.
+- [x] **Service taxonomy.** Earthing, demolition and construction machinery
+      added; old filter labels aliased so existing URLs keep working; expert
+      roles shown apart from specialisations; registration trades grouped by
+      catalogue niche. The shared list lives in
+      `packages/contracts/service-taxonomy.ts`.
+- [x] **The client's directory filters** (his "Sheet1") applied to the
+      directory, in `features/services/directory-catalogue.ts`.
+- [x] **Web layering check** runs on Windows and the code obeys it.
+- [~] **Migrations 0052 and 0053** (interests, taxonomy gaps) are tested against
+      throwaway databases. Whether they have been applied to production is not
+      recorded — check before relying on the new categories live.
 
 ### Admin console on real data
 
