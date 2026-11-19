@@ -10,24 +10,30 @@ Read `AGENTS.md` and `ARCHITECTURE.md` first. Every task ends with `pnpm lint` p
 
 **Legend:** `[x]` done · `[~]` partly done, with what is missing spelled out · `[ ]` not started.
 
+_Sections 1–10 re-checked against the code on 2026-11-19. Much of it was built
+in a different shape from the original plan — no separate `kyc`, `billing`,
+`directory` or `leads` modules, no worker, server-side sessions instead of
+JWTs. Where that happened the line says what exists instead, so the box
+reflects the need being met, not the plan being followed._
+
 ## 1. Foundation
 
-- [ ] 1.1 Init Turborepo + pnpm workspaces with `apps/api`, `apps/worker`, `packages/*`
-- [ ] 1.2 Shared tsconfig, eslint and prettier in `packages/config`, strict mode on
+- [~] 1.1 Turborepo + pnpm workspaces — `apps/api`, `apps/web`, `apps/mobile`, `packages/{config,contracts,ui,utils}` (2026-10-20). No `apps/worker`.
+- [x] 1.2 Shared tsconfig and eslint in `packages/config`, strict mode on
 - [x] 1.3 Express 5 app skeleton with health check, request ID, structured logging (pino)
 - [x] 1.4 Error taxonomy: `AppError` subclasses + a single error-handling middleware
 - [x] 1.5 Drizzle setup, connection pool, `pnpm db:migrate` wired
 - [x] 1.6 Define Drizzle tables module by module
 - [x] 1.7 First migration runs clean against an empty database
-- [~] 1.8 Seed script: cities, localities, categories for the launch city — `scripts/load-pincodes.mjs` loads all 19,586 Indian pincodes; categories still to do
-- [ ] 1.9 Redis client + BullMQ queue registration
+- [x] 1.8 Seed data — all 19,586 Indian pincodes via `scripts/load-pincodes.mjs`; product categories are admin-managed (`POST /categories`) rather than seeded
+- [~] 1.9 Redis client — used as a bounded LRU cache for public reads (`platform/cache`). No BullMQ queues.
 - [ ] 1.10 `apps/worker` entrypoint sharing the same modules
-- [ ] 1.11 Vitest setup with a test database and per-test transaction rollback
+- [~] 1.11 Vitest with unit and `*.integration.test.ts` suites against a real Postgres, split across three CI runners; per-test transaction rollback not confirmed
 
 ## 2. Contract layer
 
 - [x] 2.1 `packages/contracts/openapi.yaml` skeleton: info, servers, security schemes, error responses
-- [ ] 2.2 Pagination, sorting and filter conventions defined once and reused
+- [~] 2.2 Pagination — offset paging on listing, provider and SKU search; not one shared convention, and not keyset
 - [x] 2.3 `pnpm gen:contracts` generating Zod schemas + types into `packages/contracts`
 - [~] 2.4 Request validation middleware driven by the generated schemas — every route validates with the generated Zod schema, but per-route rather than as middleware
 - [ ] 2.5 `packages/sdk` typed client generated from the same spec
@@ -35,71 +41,82 @@ Read `AGENTS.md` and `ARCHITECTURE.md` first. Every task ends with `pnpm lint` p
 ## 3. Identity
 
 - [x] 3.1 `identity` module scaffold — routes, service, repository, mapper
-- [ ] 3.2 OTP request endpoint with Redis rate limiting (per phone, per IP)
-- [x] 3.3 OTP verify → create or fetch user → issue tokens
-- [ ] 3.4 Access token (15min JWT) + rotating refresh token in httpOnly cookie
-- [ ] 3.5 Refresh endpoint with rotation and reuse detection
-- [ ] 3.6 Logout: revoke session, add to Redis denylist
-- [~] 3.7 `requireAuth` middleware + `requireCapability(cap)` guard — `requireUser` and `requireAdmin` exist and are enforced on every protected route; no capability system yet
-- [ ] 3.8 Capability grant/revoke service, called by KYC on approval
-- [~] 3.9 Profile read and update endpoints — onboarding write done (`POST /v1/auth/onboarding`); `GET /v1/auth/me` is specified but not implemented
+- [~] 3.2 OTP request — phone OTP through MSG91 (`/otp/send`, `/msg91/verify`); a per-IP rate limit covers every route. No per-phone limit found.
+- [x] 3.3 OTP verify → create or fetch user → issue session
+- [ ] 3.4 Access token (15min JWT) + rotating refresh token — _not built; sign-in uses a server-side session cookie. Decide whether this is still wanted._
+- [ ] 3.5 Refresh endpoint with rotation and reuse detection — _same as 3.4_
+- [x] 3.6 Logout revokes the session (`POST /logout`); no denylist needed with server-side sessions
+- [~] 3.7 `requireUser`, `requireAdmin` and a seller guard are enforced on protected routes; no general capability system
+- [ ] 3.8 Capability grant/revoke service — approvals create a seller or agent row instead (see 4.8)
+- [x] 3.9 Profile read and update — `GET`/`PATCH /v1/auth/me`, onboarding write
 
 ## 4. KYC
 
-- [ ] 4.1 `kyc` module scaffold + application create (DRAFT)
-- [ ] 4.2 Presigned upload URLs into the private KYC bucket
-- [ ] 4.3 Submit application → SUBMITTED, enqueue verification job
-- [ ] 4.4 KYC provider adapter behind an interface (stub implementation first)
-- [ ] 4.5 Worker job: call provider, store token + masked last-4, never the raw number
-- [ ] 4.6 Status transition service writing to `kyc.status_events` on every change
-- [ ] 4.7 Admin review endpoints: approve, reject, request more info
-- [ ] 4.8 On approval, grant capabilities by track (personal → post, business → sell)
-- [ ] 4.9 Worker job: purge documents past `purge_after`
+Built as two application flows — seller applications (`seller` module) and
+agent applications (`referral` module) — rather than a `kyc` module.
+
+- [x] 4.1 Applications created as drafts (`PUT /draft`, `POST /applications`)
+- [~] 4.2 Document uploads go through the API into private storage (R2 when configured), not presigned URLs
+- [~] 4.3 Submit moves an application to review; no verification job
+- [ ] 4.4 KYC provider adapter — DigiLocker groundwork only, not connected
+- [~] 4.5 Agent Aadhaar stored as its last four digits only; no provider token, no worker job
+- [ ] 4.6 Status transition history table
+- [x] 4.7 Admin review: approve, reject, request more information — for both flows
+- [x] 4.8 Approval grants by track — a seller row (may register pincodes and post offers) or a paid `referral.agents` row with a code
+- [ ] 4.9 Purge documents past a retention date
 
 ## 5. Billing and entitlements
 
-- [ ] 5.1 `billing` module scaffold + plan and entitlement seed data
-- [ ] 5.2 `resolveEntitlements(userId)` with Redis caching and explicit invalidation
-- [ ] 5.3 Razorpay client wrapper + subscription creation endpoint
-- [ ] 5.4 Webhook endpoint: signature verification, idempotent insert into `webhook_events`
-- [ ] 5.5 Webhook handlers — activated, charged, halted, cancelled, expired
+Razorpay is built against test keys for **orders**; subscriptions are not
+started. Gated on the client's Razorpay KYC.
+
+- [~] 5.1 `premium` module: admin sets the price and the free-month switch. No plans or entitlements tables.
+- [ ] 5.2 `resolveEntitlements(userId)` — reveal allowance is a fixed free 5 a month
+- [~] 5.3 Razorpay client wrapper used for order payments; no subscription creation
+- [~] 5.4 Payment confirmation is idempotent against a retried callback or a webhook arriving beside it (`orders.repository.ts`); no subscription webhook endpoint
+- [ ] 5.5 Subscription webhook handlers — activated, charged, halted, cancelled, expired
 - [ ] 5.6 Apple IAP: App Store Server API receipt verification
 - [ ] 5.7 Apple Server Notifications V2 handler mapped to the same grant path
-- [ ] 5.8 Ledger service: write balanced double-entry rows in one transaction
+- [~] 5.8 Append-only ledgers for referral and seller payouts (`BEFORE UPDATE OR DELETE` triggers, balance as a sum); not double-entry
 - [ ] 5.9 On subscription change, refresh `contact_public` on the user's listings and provider row
 - [ ] 5.10 Worker job: monthly partition creation for ledger and audit log
 - [ ] 5.11 Worker job: nightly reconciliation of `contact_public` against live subscriptions
 
 ## 6. Estate
 
-- [ ] 6.1 **`listings.service.ts` written by hand — this is the gold standard file**
-- [~] 6.2 Listing CRUD with ownership checks in the service layer — create and list-own done, scoped by session; no update or delete yet
-- [ ] 6.3 Slug generation and uniqueness per city
-- [ ] 6.4 Media: presigned upload, cover selection, ordering, EXIF stripping on ingest
-- [~] 6.5 Publish flow: DRAFT → PENDING_REVIEW → ACTIVE, with listing-slot quota check — submit lands in PENDING_REVIEW and moderation publishes; no quota check
-- [ ] 6.6 Search endpoint — locality, price range, type, beds, sorting, keyset pagination
-- [ ] 6.7 Geo search by radius using the GiST index
-- [ ] 6.8 Listing detail with the correct contact state resolved (locked/unlocked/public)
-- [ ] 6.9 Facet counts via a materialized view, refreshed by the worker
+- [x] 6.1 `listings.service.ts` — the reference file named in `AGENTS.md`
+- [x] 6.2 Listing CRUD with ownership checks — create, update, pause, availability, permanent delete
+- [~] 6.3 Listings use a public listing code rather than a slug; builders have slugs
+- [x] 6.4 Media — photo upload, ordering, cover, metadata stripping on ingest, WebP sizes; video uploaded in pieces and streamed. Uploads go through the API, not presigned.
+- [~] 6.5 Listings go live on posting and are reviewed afterwards (admin moderate); no listing-slot quota
+- [~] 6.6 Search — locality (up to three), price, type, beds, 1 RK, parking, area, with-photos, sorting, offset paging; not keyset
+- [ ] 6.7 Geo search by radius — no `ST_DWithin` and no GiST index in the migrations. Listings carry a pin for display only.
+- [x] 6.8 Listing detail resolves contact state; the number is absent until revealed, and an owner cannot reveal their own
+- [ ] 6.9 Facet counts via a materialized view
 
 ## 7. Directory
 
-- [ ] 7.1 `directory` module scaffold + provider profile CRUD
-- [ ] 7.2 Category assignment with a single enforced primary
-- [ ] 7.3 Coverage area: radius or polygon, with serviceability check
-- [ ] 7.4 Provider search — category, distance, rating, verified filter
-- [ ] 7.5 Provider detail with contact state resolved
+Built as the `trades` module (providers and experts).
+
+- [x] 7.1 Provider profile, settings and portfolio endpoints; four-step onboarding for providers and experts on the existing account sign-in (2026-11-07)
+- [~] 7.2 Categories are one shared taxonomy (`packages/contracts/service-taxonomy.ts`, migration 0053 adds earthing, demolition and machinery; legacy labels aliased). A single enforced primary is not confirmed.
+- [~] 7.3 Coverage by city area (`GET /v1/geo/areas`), nearest first; no radius or polygon
+- [~] 7.4 Provider search — service type (matched on structured offerings), area, rating (`minRating`), rate range for experts, construction groups first, 30-day interest count on results; no distance filter
+- [x] 7.5 Provider detail with contact state resolved — subscribed providers are public; a locked card never carries a phone
 
 ## 8. Leads and contact reveal
 
-- [ ] 8.1 `leads` module scaffold
-- [ ] 8.2 **Contact resolution service — owner-public checked before viewer quota**
-- [ ] 8.3 `POST /leads/reveal` — entitlement check, ledger write, return number
-- [ ] 8.4 Idempotency: re-revealing an already-revealed contact never burns quota
-- [ ] 8.5 Quota exhausted response with reset date
-- [ ] 8.6 Enquiry create + seller inbox endpoints
-- [ ] 8.7 Reveal history endpoint for the buyer account page
-- [ ] 8.8 Rate limiting and anomaly detection on reveal and search
+Built as the `reveals` module plus enquiries in `estate` and `trades`.
+
+- [x] 8.1 `reveals` module
+- [~] 8.2 Contact resolution — owner-public checked for subscribed providers; listings have no owner subscription yet
+- [~] 8.3 Reveal endpoint with the monthly allowance, counted per account; no ledger write
+- [x] 8.4 Re-revealing an already-revealed contact costs nothing
+- [~] 8.5 Allowance exhausted response; reset date not returned
+- [x] 8.6 Enquiries and the owner's leads inbox — statuses, notes, date range, CSV. For services, "I'm interested" (`POST /v1/providers/{code}/interest`, `trades.provider_interests`, migration 0052) replaces enquiries: the business sees counts, services and areas, never who
+- [ ] 8.9 BnB Assured purchase for service businesses — the plan is shown at the premium price; no payment path (see 5.3)
+- [~] 8.7 The owner sees who revealed their number (`/received`); a buyer's own reveal history surfaces through My activity — not verified against an endpoint
+- [~] 8.8 Per-IP rate limiting, reads and writes counted apart; no anomaly detection
 
 ## 8b. Referral programme
 
@@ -113,29 +130,29 @@ being the client's headline feature — recording it so it stops being invisible
 - [x] 8b.5 Award on listing approval, never on submission
 - [x] 8b.6 Database guards: one award per listing, no self-referral, amount pinned to settings
 - [x] 8b.7 Admin: settings, agent block/remove, withdrawal settle, refund on rejection
-- [ ] 8b.8 Agent-facing listing submission UI wired to the API (still localStorage)
+- [~] 8b.8 Agent portal posts and reads real listings; the property form still sends a hard-coded `DEMO_AGENT_CODE`
 - [ ] 8b.9 Payout execution — the ledger records what is owed; nothing pays it out yet
 - [ ] 8b.10 TDS on commission above the annual threshold (s.194H)
 
 ## 9. Ops
 
-- [ ] 9.1 Audit log service, called from every admin mutation
+- [~] 9.1 Append-only audit log, written from admin and agent-application mutations; not confirmed for every admin mutation
 - [x] 9.2 Moderation queue endpoints: listing approve, reject with reason
-- [ ] 9.3 Abuse report intake and queue
-- [ ] 9.4 Admin user and seller management endpoints
-- [ ] 9.5 Notification service: SMS + push adapters behind one interface
+- [~] 9.3 Abuse reports for property listings, with an admin queue and resolve; nothing for users, sellers, materials or providers
+- [x] 9.4 Admin user (disable) and seller (commission) management
+- [~] 9.5 `notifications` module for order, lead, review and saved-search messages; no push adapter, live SMS blocked on DLT
 - [ ] 9.6 Worker jobs for notification dispatch with retry and dead-letter
 
 ## 10. Hardening
 
-- [ ] 10.1 **Serializer audit: no locked contact number appears in any response payload**
+- [ ] 10.1 **Serializer audit: no locked contact number appears in any response payload** — gating is tested per feature; the sweep itself has not been done
 - [ ] 10.2 IDOR sweep — every `/:id` endpoint scoped by owner or capability
 - [ ] 10.3 Query-count assertion in tests; fail any endpoint over threshold (N+1 guard)
 - [ ] 10.4 `EXPLAIN ANALYZE` on the ten hottest queries; confirm index usage
 - [ ] 10.5 PgBouncer deployed in transaction mode before a second API replica
-- [ ] 10.6 Load test with k6 against staging, realistic query mix
-- [ ] 10.7 Nightly `pg_dump` to object storage + a verified restore
-- [ ] 10.8 Sentry, uptime alerting, Railway spend alerts at 50% and 80%
+- [~] 10.6 Load test run against the API (keyed past the per-IP limit, with server timing reported); not k6 against staging
+- [~] 10.7 Nightly `pg_dump` to R2, kept 30 days (`.github/workflows/db-backup.yml`); a restore has not been verified
+- [ ] 10.8 Sentry, uptime alerting, Railway spend alerts — Vercel Speed Insights only
 
 ---
 
@@ -282,7 +299,7 @@ Three decisions, made 2026-08-27:
       `geo.delivery_rates` stays for the platform's own stock and for
       serviceability. It is still empty, so platform orders are still the flat
       ₹250.
-- [ ] 11.8 One seller per cart, enforced server-side. A basket that reaches
+- [x] 11.8 One seller per cart, enforced server-side (`orders.test.ts`, "one order cannot carry two sellers"). A basket that reaches
       `POST /v1/orders` with two sellers in it is refused — the client is not
       the only thing that can post to that endpoint.
 - [x] 11.9 `payouts.ledger_entries` — append-only, the same shape as the
