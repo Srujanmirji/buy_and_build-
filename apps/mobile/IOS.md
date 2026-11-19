@@ -3,12 +3,12 @@
 Buy N Build is **one shared Expo / React Native app**, in `apps/mobile`. Two
 people build it at once:
 
-|                    | You (this file)                                                                  | Teammate ([ANDROID.md](ANDROID.md))                              |
-| ------------------ | -------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Foundations        | Theme, shared components, navigation, section tab bars                           | Reviews the foundations; Android checks                          |
-| Shared screens     | **Properties** (screens 1–13) and **Account**                                    | **Materials** and **Services** (14–20)                           |
-| Platform-only work | Liquid Glass, Apple in-app purchase, Live Activity, App Store                    | Material 3 details, predictive back, Play billing and Play Store |
-| Backend            | Account deletion, App Store purchase checks, notifications inbox, push, blocking | Cashfree payments and Cashfree payouts                           |
+|                    | You (this file)                                                                           | Teammate ([ANDROID.md](ANDROID.md))                              |
+| ------------------ | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Foundations        | Theme, shared components, navigation, section tab bars                                    | Reviews the foundations; Android checks                          |
+| Shared screens     | **Properties** (screens 1–13) and **Account**                                             | **Materials** and **Services** (14–20)                           |
+| Platform-only work | SwiftUI controls (Expo UI), Liquid Glass, Apple in-app purchase, Live Activity, App Store | Material 3 details, predictive back, Play billing and Play Store |
+| Backend            | Account deletion, App Store purchase checks, notifications inbox, push, blocking          | Cashfree payments and Cashfree payouts                           |
 
 A screen is built **once** and works on both phones. Its owner builds it, and
 the other person checks it on their platform before it's marked done.
@@ -130,6 +130,25 @@ Each change starts in `packages/contracts/openapi.yaml`, then
   - Ask permission in context (screen 20), never at launch.
 
 ## 3. iOS-only
+
+**How the iPhone UI is built.** Screens are React Native, shared with Android.
+On iPhone, the controls Apple draws best are real **SwiftUI**, through
+[Expo UI](https://docs.expo.dev/versions/latest/sdk/ui/) (`@expo/ui`). Expo
+describes it as components that "build UIs directly with Jetpack Compose and
+SwiftUI from React", placed inside a `Host` view.
+
+- [ ] **3.0 SwiftUI controls with Expo UI.**
+  - **Check first:** confirm `@expo/ui` is supported on our Expo SDK (57) and how stable it is, on Expo's docs. It's a **new dependency, so ask before adding it**.
+  - **Use SwiftUI for:**
+    - segmented controls (Discover, Post wizard, My listings, the section switch)
+    - toggles (filters, house rules)
+    - pickers and menus (sort, the ⋯ actions, delivery slot)
+    - glass buttons over photos
+    - the stepper (quantity)
+  - **Keep React Native for:** lists, cards, layout and anything with our own styling.
+  - **Platform split:** each control lives in a small `*.ios.tsx` file next to its shared component. Android keeps the React Native or Material version, so your teammate's work is unaffected.
+  - **Rules still apply:** the SwiftUI controls follow the DESIGN.md tokens (orange #FF5A00 tint, text styles), 44 pt targets, VoiceOver labels and Dynamic Type.
+  - **Fallback:** if a control can't match the design or isn't stable, keep the React Native one and record why in DESIGN.md.
 
 - [ ] **3.1 Liquid Glass.** Follow the spec table in DESIGN-AUDIT.md:
   - system tab bar and navigation bars
