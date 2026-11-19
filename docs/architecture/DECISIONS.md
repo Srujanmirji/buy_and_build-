@@ -6,6 +6,33 @@ Write an entry when you make a choice someone (including the AI, including futur
 
 ---
 
+## 2026-11-19 — Mobile app redesign: design log lives in apps/mobile/DESIGN.md
+
+**Decision:** The mobile app is being redesigned screen by screen (22 screens, iPhone
+and Android, light and dark), designed and approved on a design canvas before any code.
+Every design decision, including rejected ones, is logged in
+[apps/mobile/DESIGN.md](../../apps/mobile/DESIGN.md). This entry records only the ones
+that change product behaviour or carry store risk.
+
+**Who decided:** the client, in session.
+
+- **One bottom bar on every screen: Home · Search · Sell · Saved · Account.** No
+  per-section tabs and no "Post" tab: Apple's tab bar guidance says tabs are places
+  that don't change, and Android's navigation bar is for "consistent destinations".
+- **Account deletion in the app is required** for the App Store (App Review 5.1.1).
+  Neither the app nor the API has it today. It blocks submission.
+- **On iOS, Premium (number reveals) and BnB Assured must be sold through Apple
+  in-app purchase** (App Review 3.1.1). This restates the 2026-08-04 entry below for
+  the new screens. Materials orders stay on Razorpay as physical goods (3.1.3(e)).
+- **No star ratings on properties**, no invented discounts, no "10 minute delivery":
+  the product has none of these, so the design does not claim them.
+
+**What did not change:** contact gating ("Reveal number", number absent until
+revealed), "I'm interested" for services, and React Native for the app (only the
+Dynamic Island Live Activity is SwiftUI, which Apple requires).
+
+---
+
 ## 2026-09-10 — Reversed: driver screens go in the Expo app after all
 
 **Decision:** The two driver screens are built in the existing Expo app under
