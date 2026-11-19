@@ -1,26 +1,34 @@
-import type {
-  ExpertType,
-  ListProviderRequest,
-  SaveProfessionalProfile,
-} from '@buybuild/contracts/types';
+import type { ListProviderRequest, SaveProfessionalProfile } from '@buybuild/contracts/types';
+import { zListProviderRequest, zSaveProfessionalProfile } from '@buybuild/contracts/schemas';
+import { CONTACT_DETAILS_MESSAGE, hasContactDetails } from '@buybuild/contracts/contact-details';
 import {
-  zExpertType,
-  zListProviderRequest,
-  zSaveProfessionalProfile,
-} from '@buybuild/contracts/schemas';
+  expertRoleChoices,
+  expertRoleFields,
+  rolesFromProfile,
+  tradeLabel,
+  tradeTerms,
+} from './onboarding-options';
 
+/**
+ * The onboarding form's state. Apart from the business name and pincode,
+ * every value is picked from a list: the fewer boxes to type in, the fewer
+ * places to slip a phone number past contact access.
+ */
 export interface ProfessionalDraft {
   role: 'provider' | 'expert';
   businessName: string;
   category: string;
+  /** Other sub-services in the same niche it also does; found under those too. */
+  alsoCategories: string[];
   locality: string;
   city: string;
   pincode: string;
+  /** Kept from a saved listing; the form no longer asks for it. */
   about: string;
   experienceYears: string;
   projectsCompleted: string;
-  headline: string;
-  expertTypes: ExpertType[];
+  /** Sheet1 expert roles, as expertRoleChoices values. */
+  expertRoles: string[];
   specializations: string;
   languages: string;
   credentials: string;
@@ -35,14 +43,14 @@ export const newProfessionalDraft = (
   role: expert ? 'expert' : 'provider',
   businessName: '',
   category: expert ? 'expert_advisory' : '',
+  alsoCategories: [],
   locality: '',
   city,
   pincode,
   about: '',
   experienceYears: '',
   projectsCompleted: '',
-  headline: '',
-  expertTypes: [],
+  expertRoles: [],
   specializations: '',
   languages: 'English',
   credentials: '',
@@ -56,10 +64,37 @@ export const splitValues = (value: string) => [
       .filter(Boolean),
   ),
 ];
+/** Adds or removes one pick from a comma-separated field. */
+export const toggleValue = (value: string, item: string) => {
+  const items = splitValues(value);
+  return (items.includes(item) ? items.filter((each) => each !== item) : [...items, item]).join(
+    ', ',
+  );
+};
+export const roleLabels = (roles: readonly string[]) =>
+  expertRoleChoices.filter((choice) => roles.includes(choice.value)).map((choice) => choice.label);
+
+/** The profile's headline, written from what was picked rather than typed. */
+export function headlineFor(draft: ProfessionalDraft) {
+  const where = draft.locality.trim() || draft.city.trim();
+  const what =
+    draft.role === 'expert'
+      ? roleLabels(draft.expertRoles).join(' · ')
+      : (tradeLabel(draft.category) ?? draft.category.replaceAll('_', ' '));
+  const headline = where && draft.role !== 'expert' ? `${what} in ${where}` : what;
+  return (headline.trim().length >= 3 ? headline : 'Professional services').slice(0, 160);
+}
 export function businessInput(draft: ProfessionalDraft): ListProviderRequest {
   return {
     businessName: draft.businessName.trim(),
     category: draft.category,
+    ...(draft.role === 'provider' && draft.alsoCategories.length
+      ? {
+          alsoCategories: draft.alsoCategories
+            .filter((term) => term !== draft.category)
+            .slice(0, 10),
+        }
+      : {}),
     locality: draft.locality.trim(),
     city: draft.city.trim(),
     about: draft.about.trim(),
@@ -70,11 +105,14 @@ export function businessInput(draft: ProfessionalDraft): ListProviderRequest {
 }
 export function professionalInput(draft: ProfessionalDraft): SaveProfessionalProfile {
   const expert = draft.role === 'expert';
+  const { expertTypes, roleSpecializations } = expertRoleFields(expert ? draft.expertRoles : []);
   return {
     isExpert: expert,
-    headline: draft.headline.trim(),
-    expertTypes: expert ? draft.expertTypes : [],
-    specializations: splitValues(draft.specializations),
+    headline: headlineFor(draft),
+    expertTypes,
+    specializations: [
+      ...new Set([...roleSpecializations, ...splitValues(draft.specializations)]),
+    ].slice(0, 30),
     languages: splitValues(draft.languages),
     consultationModes: expert ? draft.modes : [],
     credentials: draft.credentials.trim(),
@@ -90,19 +128,21 @@ export function onboardingErrors(draft: ProfessionalDraft, step: number): Record
       : step === 1
         ? ['locality', 'city', 'pincode']
         : step === 2
-          ? ['about', 'experienceYears', 'projectsCompleted']
+          ? ['experienceYears', 'projectsCompleted']
           : null;
   if (!business.success)
     for (const issue of business.error.issues) {
       const key = String(issue.path[0]);
       if (!relevant || relevant.includes(key)) errors[key] = issue.message;
     }
+  if ((step === 0 || step >= 3) && !errors.businessName && hasContactDetails(draft.businessName))
+    errors.businessName = CONTACT_DETAILS_MESSAGE;
+  if ((step === 0 || step >= 3) && draft.role === 'expert' && !draft.expertRoles.length)
+    errors.expertRoles = 'Choose at least one role.';
   if (step >= 2) {
     const profile = zSaveProfessionalProfile.safeParse(professionalInput(draft));
     if (!profile.success)
       for (const issue of profile.error.issues) errors[String(issue.path[0])] = issue.message;
-    if (draft.role === 'expert' && !draft.expertTypes.length)
-      errors.expertTypes = 'Choose at least one professional role.';
     if (draft.role === 'expert' && !draft.modes.length)
       errors.modes = 'Choose at least one consultation mode.';
   }
@@ -127,22 +167,28 @@ export function restoreProfessionalDraft(
       'about',
       'experienceYears',
       'projectsCompleted',
-      'headline',
       'specializations',
       'languages',
       'credentials',
     ] as const)
       if (typeof source[key] === 'string') result[key] = source[key].slice(0, 4000);
     if (source.role === 'expert' || source.role === 'provider') result.role = source.role;
-    if (Array.isArray(source.expertTypes))
-      result.expertTypes = source.expertTypes
-        .filter((value): value is ExpertType => zExpertType.safeParse(value).success)
-        .slice(0, 21);
+    const strings = (value: unknown) =>
+      Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+    result.alsoCategories = strings(source.alsoCategories)
+      .filter((term) => tradeTerms.includes(term))
+      .slice(0, 10);
+    // Drafts saved before roles came from Sheet1 kept them as expertTypes.
+    result.expertRoles = rolesFromProfile(
+      [...strings(source.expertRoles), ...strings(source.expertTypes)],
+      [],
+    );
     if (Array.isArray(source.modes))
       result.modes = source.modes.filter(
         (value): value is ProfessionalDraft['modes'][number] =>
           value === 'video' || value === 'chat' || value === 'site_visit',
       );
+    if (result.role === 'expert') result.alsoCategories = [];
     if (result.role === 'expert') result.category = 'expert_advisory';
     else if (result.category === 'expert_advisory') result.category = '';
     return result;

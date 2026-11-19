@@ -1140,6 +1140,10 @@ export type ListProviderRequest = {
     pincode?: string;
     experienceYears?: number;
     projectsCompleted?: number;
+    /**
+     * Other sub-services in the same niche the business also does. The listing is found under each of them as well as under its category. Each must be an active service category other than the main one.
+     */
+    alsoCategories?: Array<string>;
 };
 
 /**
@@ -1150,6 +1154,10 @@ export type PublicProvider = {
     listingCode: string;
     businessName: string;
     category: string;
+    /**
+     * Other sub-services the business also does, by category.
+     */
+    alsoCategories?: Array<string>;
     about?: string;
     locality: string;
     city: string;

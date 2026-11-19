@@ -56,7 +56,11 @@ export class ProfessionalsService {
     const p = await this.own(userId, id);
     if (input.isExpert && p.category !== 'expert_advisory')
       refuse('List an expert advisory business before creating an expert profile.');
-    if (input.isExpert && !input.expertTypes.length) refuse('Choose an expert type.');
+    // A role is required. The client's catalogue has roles beyond the
+    // expert-type list (astrologer, tax consultant), which arrive as
+    // specializations — the expert search matches those as roles too.
+    if (input.isExpert && !input.expertTypes.length && !input.specializations.length)
+      refuse('Choose an expert type.');
     return this.store.saveProfile(id, {
       providerId: id,
       ...input,

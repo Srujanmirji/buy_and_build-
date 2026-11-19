@@ -45,8 +45,12 @@ globalThis.Request = JsdomCompatRequest as unknown as typeof Request;
 /**
  * jsdom has <dialog> but not its methods. Enough of them for components that
  * open one: `open` toggles, and closing fires `close` as a browser would.
+ * Skipped in a `@vitest-environment node` file, which has no DOM at all.
  */
-if (typeof HTMLDialogElement.prototype.showModal !== 'function') {
+if (
+  typeof HTMLDialogElement !== 'undefined' &&
+  typeof HTMLDialogElement.prototype.showModal !== 'function'
+) {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
     this.open = true;
   };
@@ -63,5 +67,5 @@ afterEach(() => {
   // answer into the next.
   resetPremiumCache();
   // A test that navigates leaves jsdom on that URL.
-  window.history.replaceState({}, '', '/');
+  if (typeof window !== 'undefined') window.history.replaceState({}, '', '/');
 });
