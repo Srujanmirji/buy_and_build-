@@ -428,7 +428,7 @@ the website's post page: What are you listing · Where is it · Property profile
 allowed included). "I am" is required with no default, because the API treats
 who may list a property as a legal question; Continue stays off until it is
 picked. The map pin is for the poster only. Up to 20 photos, first is the
-cover, hold for options (no drag-only control). Finishes on "Your property is
+cover, tap a photo for its options (no long-press or drag-only control; changed by the audit). Finishes on "Your property is
 live": live on submit, reviewed afterwards, photos finish uploading in the
 background. Awaiting approval.
 
