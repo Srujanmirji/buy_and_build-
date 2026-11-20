@@ -24,7 +24,7 @@ and dark (412×915). Tablet and desktop follow the phone screens.
 | 1   | Home                                    | Approved 2026-11-19 | 2026-11-20 (iPhone, no API yet) |
 | 2   | Property discovery                      | Approved 2026-11-19 | 2026-11-20 (iPhone, no API yet) |
 | 3   | Property search and filters             | Approved 2026-11-19 | 2026-11-20 (iPhone, no API yet) |
-| 4   | Property listing cards                  | Approved 2026-11-19 | —     |
+| 4   | Property listing cards                  | Approved 2026-11-19 | 2026-11-20 (not yet seen with data) |
 | 5   | Property details                        | Approved 2026-11-19 | —     |
 | 6   | Image gallery                           | Approved 2026-11-19 | —     |
 | 7   | Contact owner and enquiry flow          | Approved 2026-11-19 | —     |
@@ -186,6 +186,25 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 ## Decision log
 
 Newest first.
+
+**2026-11-20 — Screen 4, Listing cards, built (IOS.md 1.3).** Full card (in
+Search now), row card (for Saved, 1.8, and Similar, 1.4) and the small card
+from Home, all on shared helpers (`cardHeadline`, `cardMeta`, `pricePerSqft`,
+`photoBadge`). Save is real: the heart uses `/v1/listings/shortlist`, shows at
+once and rolls back if the server refuses; signed out it opens sign-in and
+comes back. Code-led decisions:
+
+- **Small card stays 248 pt with a 150 pt photo,** as on the approved Home
+  board; the cards board draws it at 160 pt. The two boards disagree; Home is
+  the screen people see. Fix the cards board to match.
+- **Areas read "sq.ft"**, the shared `formatArea` used across the app and
+  website, not the board's "sq ft".
+- **No full card for new projects yet:** Search has no project results.
+- **A sold or rented saved home** is greyed with "Sold" or "Rented out" on the
+  photo and "No longer available" in words; it can't be opened, so it offers
+  Remove instead of the heart.
+- **Not seen with real data:** without a running API the simulator shows no
+  cards. Check with data before marking the screen built.
 
 **2026-11-20 — Screens 2 and 3, Discover and Search, built (IOS.md 1.2).**
 Code-led decisions:

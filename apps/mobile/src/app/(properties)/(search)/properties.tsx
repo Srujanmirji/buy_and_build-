@@ -4,7 +4,7 @@ import { FlatList, RefreshControl, StyleSheet } from 'react-native';
 import { dealNoun, dealOf, dealSearch } from '@/features/estate/deals';
 import type { ListingPurpose } from '@/features/estate/estate.client';
 import { FilterSheet } from '@/features/estate/FilterSheet';
-import { PropertyListCard } from '@/features/estate/PropertyListCard';
+import { ListingFullCard } from '@/features/estate/ListingFullCard';
 import { SearchHeader } from '@/features/estate/SearchHeader';
 import { SortSheet } from '@/features/estate/SortSheet';
 import { searchFromParam } from '@/features/estate/savedSearch';
@@ -39,6 +39,8 @@ export default function Search() {
   const [isFiltering, setFiltering] = useState(false);
   const [isSorting, setSorting] = useState(false);
   const listings = useListings(purpose, filters);
+  // One clock per render, so every card's "2 days ago" agrees.
+  const now = new Date();
   const deal = dealOf(purpose, filters);
   const noun = dealNoun(deal);
 
@@ -51,7 +53,7 @@ export default function Search() {
       <FlatList
         data={listings.data?.items ?? []}
         keyExtractor={(listing) => listing.listingCode}
-        renderItem={({ item }) => <PropertyListCard listing={item} />}
+        renderItem={({ item }) => <ListingFullCard listing={item} now={now} />}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         style={{ backgroundColor: c.page }}

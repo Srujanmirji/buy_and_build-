@@ -25,3 +25,24 @@ export function formatMemberSince(iso: string | null | undefined): string | null
   if (Number.isNaN(date.getTime())) return null;
   return `Member since ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const WEEKS_FROM_DAYS = 7;
+const DATE_FROM_DAYS = 60;
+
+/**
+ * How long ago a listing went live, as cards say it: "today", "2 days ago",
+ * "3 weeks ago", then the date once it is old enough that weeks stop helping.
+ * `now` is passed in so the words can be tested.
+ */
+export function postedAgo(iso: string | null | undefined, now: Date): string | null {
+  if (iso == null) return null;
+  const then = new Date(iso);
+  if (Number.isNaN(then.getTime())) return null;
+  const days = Math.floor((now.getTime() - then.getTime()) / DAY_MS);
+  if (days <= 0) return 'today';
+  if (days === 1) return 'yesterday';
+  if (days < WEEKS_FROM_DAYS * 2) return `${days} days ago`;
+  if (days < DATE_FROM_DAYS) return `${Math.floor(days / WEEKS_FROM_DAYS)} weeks ago`;
+  return formatShortDate(iso);
+}
