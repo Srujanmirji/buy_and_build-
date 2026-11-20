@@ -1,0 +1,197 @@
+import type { LeadStatus, Listing, ReceivedContactReveal, ReceivedRevealCounts } from '@buybuild/contracts/types';
+
+/**
+ * The owner's side of Properties (screens 9–11): which of their listings a
+ * filter shows, what the ⋯ menu may offer, how many people asked, and how
+ * complete each one is. Pure, so the rules are tested without a phone.
+ */
+
+export type ListingFilter = 'all' | 'live' | 'paused' | 'rented';
+
+export const LISTING_FILTERS: readonly { id: ListingFilter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'live', label: 'Live' },
+  { id: 'paused', label: 'Paused' },
+  { id: 'rented', label: 'Rented' },
+];
+
+/** "Rented" on the board covers sold too: the API has one state for both. */
+const FILTER_STATUS: Record<Exclude<ListingFilter, 'all'>, string> = {
+  live: 'published',
+  paused: 'paused',
+  rented: 'unavailable',
+};
+
+/** A filter from the URL; anything unknown is All rather than an empty list. */
+export function asListingFilter(value: string | undefined): ListingFilter {
+  return LISTING_FILTERS.some((filter) => filter.id === value) ? (value as ListingFilter) : 'all';
+}
+
+export function filterListings(listings: readonly Listing[], filter: ListingFilter): Listing[] {
+  return filter === 'all' ? [...listings] : listings.filter((listing) => listing.status === FILTER_STATUS[filter]);
+}
+
+export type ListingAction = 'pause' | 'resume' | 'mark_unavailable' | 'put_back' | 'delete';
+
+/**
+ * Only what the API will accept from this state (screen 10): pause and
+ * "mark rented" from live, resume from paused, "put back" from rented or
+ * sold. Anything else (under review, taken down by our team) can only be
+ * deleted. Delete is always last, because it is the one that can't be undone.
+ */
+export function listingActions(status: string): ListingAction[] {
+  switch (status) {
+    case 'published':
+      return ['pause', 'mark_unavailable', 'delete'];
+    case 'paused':
+      return ['resume', 'delete'];
+    case 'unavailable':
+      return ['put_back', 'delete'];
+    default:
+      return ['delete'];
+  }
+}
+
+export function actionLabel(action: ListingAction, purpose: Listing['purpose']): string {
+  switch (action) {
+    case 'pause':
+      return 'Pause';
+    case 'resume':
+      return 'Resume';
+    case 'mark_unavailable':
+      return purpose === 'rent' ? 'Mark rented' : 'Mark sold';
+    case 'put_back':
+      return 'Put back on the market';
+    case 'delete':
+      return 'Delete';
+  }
+}
+
+/** Live and rented have their own words for an owner; the rest use the shared labels. */
+export function ownerStatus(listing: Pick<Listing, 'status' | 'purpose'>): { label: string; tone: 'success' | 'neutral' | 'warning' } | null {
+  switch (listing.status) {
+    case 'published':
+      return { label: 'Live', tone: 'success' };
+    case 'paused':
+      return { label: 'Paused', tone: 'neutral' };
+    case 'unavailable':
+      return { label: listing.purpose === 'rent' ? 'Rented' : 'Sold', tone: 'neutral' };
+    default:
+      return null;
+  }
+}
+
+/**
+ * How many people asked about each listing, from one request for all of
+ * them (no request per row). A listing nobody asked about has no row, so
+ * it reads 0; null while the counts haven't arrived, so nothing is claimed.
+ */
+export function askedByCode(counts: ReceivedRevealCounts | undefined): (listingCode: string) => number | null {
+  if (!counts) return () => null;
+  const byCode = new Map(
+    counts.items.filter((row) => row.subjectType === 'listing').map((row) => [row.subjectCode, row.count]),
+  );
+  return (listingCode) => byCode.get(listingCode) ?? 0;
+}
+
+export function askedLabel(count: number): string {
+  if (count === 0) return 'No one has asked yet';
+  return count === 1 ? '1 person asked' : `${count} people asked`;
+}
+
+/** The received list is the latest this many; a month with more shows "50+". */
+export const RECEIVED_LIMIT = 50;
+
+/**
+ * People who asked for the owner's number since the 1st of this month, from
+ * the received list. That list holds the latest 50, so when all 50 are this
+ * month the true number may be higher, and the dashboard says "50+".
+ */
+export function askedThisMonth(items: readonly Pick<ReceivedContactReveal, 'revealedAt'>[], now: Date): string {
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  const count = items.filter((item) => new Date(item.revealedAt).getTime() >= monthStart).length;
+  return count >= RECEIVED_LIMIT ? `${RECEIVED_LIMIT}+` : String(count);
+}
+
+export const LEAD_STATUSES: readonly { id: LeadStatus; label: string }[] = [
+  { id: 'new', label: 'New' },
+  { id: 'called', label: 'Called' },
+  { id: 'visit_planned', label: 'Visit planned' },
+  { id: 'closed', label: 'Closed' },
+];
+
+export function leadStatusLabel(status: LeadStatus): string {
+  return LEAD_STATUSES.find((entry) => entry.id === status)?.label ?? status;
+}
+
+/** A status from the URL, or null for All. */
+export function asLeadStatus(value: string | undefined): LeadStatus | null {
+  return LEAD_STATUSES.find((entry) => entry.id === value)?.id ?? null;
+}
+
+/** The API refuses a longer note. */
+export const LEAD_NOTE_MAX = 500;
+
+const LAND_TYPES: ReadonlySet<string> = new Set(['plot', 'agricultural']);
+const HOME_TYPES: ReadonlySet<string> = new Set([
+  'apartment',
+  'villa',
+  'builder_floor',
+  'serviced_apartment',
+  'farmhouse',
+  'other_residential',
+]);
+const MIN_DESCRIPTION = 60;
+
+/**
+ * How complete a live or paused listing is, and the one thing most worth
+ * adding next, from the API's `completeness`. Null for a sold, rented or
+ * taken-down listing: a nudge there only nags about something finished.
+ *
+ * ponytail: the website's weights (shared/lib/listing-strength.ts), copied
+ * so both clients show the same percent. Move it into packages/utils if a
+ * third client needs it.
+ */
+export function listingStrength(listing: Listing): { percent: number; tip: string | null } | null {
+  const filled = listing.completeness;
+  if (!filled || (listing.status !== 'published' && listing.status !== 'paused')) return null;
+
+  const isRent = listing.purpose === 'rent';
+  const isPlot = LAND_TYPES.has(listing.propertyType);
+  const price = isRent ? listing.monthlyRentPaise : listing.salePricePaise;
+  const checks: { isDone: boolean; weight: number; tip: string }[] = [
+    { isDone: filled.photoCount >= 1, weight: 20, tip: 'Add a photo — buyers scroll past listings without one.' },
+    { isDone: filled.photoCount >= 3, weight: 10, tip: 'Add at least 3 photos so buyers can see each room.' },
+    // The type: every posted listing has one, but it counts towards the percent.
+    { isDone: true, weight: 5, tip: '' },
+    {
+      isDone: Boolean(listing.pincode) && listing.localityPublic.trim() !== '',
+      weight: 10,
+      tip: 'Add the pincode and locality.',
+    },
+    { isDone: (price ?? 0) > 0, weight: 10, tip: `Add the ${isRent ? 'monthly rent' : 'asking price'}.` },
+    { isDone: filled.hasArea, weight: 10, tip: `Add the ${isPlot ? 'plot' : 'built-up'} area.` },
+    ...(HOME_TYPES.has(listing.propertyType)
+      ? [{ isDone: filled.hasBedrooms, weight: 5, tip: 'Say how many bedrooms it has.' }]
+      : []),
+    ...(isPlot ? [] : [{ isDone: Boolean(listing.furnishing), weight: 5, tip: 'Say whether it is furnished.' }]),
+    ...(isRent
+      ? [
+          { isDone: filled.hasDeposit, weight: 5, tip: 'Add the security deposit.' },
+          { isDone: filled.hasAvailableFrom, weight: 5, tip: 'Say when it is free to move in.' },
+        ]
+      : [{ isDone: filled.hasPossession, weight: 5, tip: 'Say whether it is ready to move in.' }]),
+    {
+      isDone: filled.descriptionLength >= MIN_DESCRIPTION,
+      weight: 15,
+      tip: 'Describe it in a few lines: light, neighbours, what is nearby.',
+    },
+  ];
+
+  const total = checks.reduce((sum, check) => sum + check.weight, 0);
+  const done = checks.filter((check) => check.isDone).reduce((sum, check) => sum + check.weight, 0);
+  return {
+    percent: Math.round((done / total) * 100),
+    tip: checks.find((check) => !check.isDone)?.tip ?? null,
+  };
+}

@@ -187,6 +187,42 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 
 Newest first.
 
+**2026-11-20 — Screens 9, 10 and 11, Sell, My listings and Leads, built
+(IOS.md 1.7).** Sell is the hub from the board: Post a property (the one
+orange button), two numbers, Recent leads with Call and See all, Your listings
+with status, how many asked and a completeness nudge, and Manage. My listings
+has the All · Live · Paused · Rented filter and the ⋯ menu (the system action
+sheet on iPhone, an alert menu on Android); Delete is red, last and asks to
+confirm. Leads has status chips and a sheet with Call, the four statuses and a
+private note (500 max). Filters live in the URL
+(`/sell/listings?filter=paused`, `/sell/leads?status=new`). Three requests in
+parallel feed the hub (listings, leads, counts); none is made per row.
+Code-led decisions:
+
+- **"People asked this month" counts the received leads since the 1st.** The
+  counts endpoint is all-time, so the month comes from the leads list. That
+  list is the latest 50, so a month with 50 or more reads "50+".
+- **No Edit in the ⋯ menu yet.** `PATCH /v1/listings/{id}` exists, but editing
+  needs its own form (the wizard's fields, prefilled); a menu item that opens
+  nothing fails App Review 2.1. It can be added without a contract change.
+- **"Block this buyer" is not drawn** in the lead sheet: the block endpoint is
+  task 2.2. It comes with that task.
+- **"Rented" also holds sold homes:** the API has one state for both; the row
+  says Rented or Sold from the listing's purpose, and the menu says Mark
+  rented or Mark sold.
+- **Paused listings don't open:** their page answers 404, so the row says
+  "Hidden from buyers" instead. Live, sold and rented rows open the page buyers
+  see.
+- **Completeness uses the website's weights** (percent plus the first missing
+  thing), copied into `myListings.ts` so both clients show the same number.
+- **Your business stays on Sell,** under the listings: the old Sell screen was
+  the only way in to post or see a business, and the board has no place for
+  it. Each business shows Live or Not live yet; "List your business" opens the
+  existing form.
+- **The old "What you have listed" screen is gone;** My listings replaces it,
+  and "Go to my listings" after posting opens it.
+- **Not seen with real data:** these screens need sign-in and the API.
+
 **2026-11-20 — Screen 8, Post property wizard, built (IOS.md 1.6).** Five
 steps with the board's titles and leads, a progress bar, Back and Continue
 pinned at the bottom; "I am" has no default and Continue stays off until it is

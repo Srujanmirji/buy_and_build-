@@ -1,5 +1,17 @@
-import { useQuery } from '@tanstack/react-query';
-import { getCityPlace, getPublicListing, getSimilarListings, listMyListings, listPlaces, searchListings, type ListingPurpose } from './estate.client';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { ListingAction } from './myListings';
+import {
+  deleteListing,
+  getCityPlace,
+  getPublicListing,
+  getSimilarListings,
+  listMyListings,
+  listPlaces,
+  searchListings,
+  setListingAvailability,
+  setListingPaused,
+  type ListingPurpose,
+} from './estate.client';
 import type { SearchFilters } from './searchFilters';
 
 export function useListings(purpose: ListingPurpose, filters: SearchFilters, isEnabled = true) {
@@ -47,5 +59,39 @@ export function useSimilarListings(listingCode: string) {
     queryKey: ['similar', listingCode],
     queryFn: () => getSimilarListings(listingCode),
     enabled: listingCode !== '',
+  });
+}
+
+function runAction(listingId: string, action: ListingAction): Promise<unknown> {
+  switch (action) {
+    case 'pause':
+      return setListingPaused(listingId, true);
+    case 'resume':
+      return setListingPaused(listingId, false);
+    case 'mark_unavailable':
+      return setListingAvailability(listingId, false);
+    case 'put_back':
+      return setListingAvailability(listingId, true);
+    case 'delete':
+      return deleteListing(listingId);
+  }
+}
+
+/**
+ * One ⋯ action on the owner's listing. Either way the list is reread: on
+ * success it changed, and a 409 means what the screen showed was stale.
+ * Search and the public page change too, so those are dropped as well.
+ */
+export function useListingAction() {
+  const queryClient = useQueryClient();
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['my-listings'] }),
+      queryClient.invalidateQueries({ queryKey: ['listings'] }),
+      queryClient.invalidateQueries({ queryKey: ['listing'] }),
+    ]);
+  return useMutation({
+    mutationFn: ({ listingId, action }: { listingId: string; action: ListingAction }) => runAction(listingId, action),
+    onSettled: refresh,
   });
 }

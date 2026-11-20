@@ -33,7 +33,7 @@ export default function Posted() {
       {code ? <Text style={[textStyles.footnote, { color: c.muted }]} selectable>Listing {code}</Text> : null}
       <View style={styles.buttons}>
         {code ? <Button label="View listing" onPress={() => router.dismissTo(`/properties/${code}`)} /> : null}
-        <Button label="Go to my listings" variant="secondary" onPress={() => router.dismissTo('/sell/listed')} />
+        <Button label="Go to my listings" variant="secondary" onPress={() => router.dismissTo('/sell/listings')} />
       </View>
     </ScrollView>
   );
