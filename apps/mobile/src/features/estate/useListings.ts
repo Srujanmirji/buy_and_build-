@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { getCityPlace, getPublicListing, listMyListings, listPlaces, searchListings, type ListingPurpose } from './estate.client';
+import { getCityPlace, getPublicListing, getSimilarListings, listMyListings, listPlaces, searchListings, type ListingPurpose } from './estate.client';
 import type { SearchFilters } from './searchFilters';
 
 export function useListings(purpose: ListingPurpose, filters: SearchFilters, isEnabled = true) {
@@ -39,5 +39,13 @@ export function useCityPlace(citySlug: string | null) {
     queryFn: () => getCityPlace(citySlug ?? ''),
     enabled: citySlug !== null,
     staleTime: PLACES_STALE_MS,
+  });
+}
+
+export function useSimilarListings(listingCode: string) {
+  return useQuery({
+    queryKey: ['similar', listingCode],
+    queryFn: () => getSimilarListings(listingCode),
+    enabled: listingCode !== '',
   });
 }

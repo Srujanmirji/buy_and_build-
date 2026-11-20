@@ -34,6 +34,10 @@ const PATHS = {
   blocks: 'M4 13h7v7H4ZM13 13h7v7h-7ZM8.5 4h7v7h-7Z',
   wrench: 'M14.7 6.3a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3l8.7-8.7M5 5l4 4',
   chevronDown: 'm6 9 6 6 6-6',
+  chevronLeft: 'm15 18-6-6 6-6',
+  chevronRight: 'm9 18 6-6-6-6',
+  close: 'M6 6l12 12M18 6 6 18',
+  share: 'M12 3v13M7 8l5-5 5 5M5 13v7h14v-7',
 } as const;
 
 export type IconName = keyof typeof PATHS;

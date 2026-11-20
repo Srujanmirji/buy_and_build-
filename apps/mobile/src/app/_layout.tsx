@@ -115,6 +115,8 @@ export default function RootLayout() {
                   <Stack.Screen name="sell/property" options={modal} />
                   <Stack.Screen name="sell/service" options={modal} />
                   <Stack.Screen name="sell/posted" options={{ ...modal, headerLeft: () => null }} />
+                  {/* The photo viewer draws its own black chrome, Close included. */}
+                  <Stack.Screen name="photos/[code]" options={{ presentation: 'fullScreenModal', headerShown: false }} />
                 </Stack>
               </RouteGuard>
             </SafeAreaProvider>

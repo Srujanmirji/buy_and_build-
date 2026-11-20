@@ -25,8 +25,8 @@ and dark (412×915). Tablet and desktop follow the phone screens.
 | 2   | Property discovery                      | Approved 2026-11-19 | 2026-11-20 (iPhone, no API yet) |
 | 3   | Property search and filters             | Approved 2026-11-19 | 2026-11-20 (iPhone, no API yet) |
 | 4   | Property listing cards                  | Approved 2026-11-19 | 2026-11-20 (not yet seen with data) |
-| 5   | Property details                        | Approved 2026-11-19 | —     |
-| 6   | Image gallery                           | Approved 2026-11-19 | —     |
+| 5   | Property details                        | Approved 2026-11-19 | 2026-11-20 (not yet seen with data) |
+| 6   | Image gallery                           | Approved 2026-11-19 | 2026-11-20 (not yet seen with data) |
 | 7   | Contact owner and enquiry flow          | Approved 2026-11-19 | —     |
 | 8   | Post property wizard                    | Approved 2026-11-19 | —     |
 | 9   | Seller dashboard                        | Approved 2026-11-19 | —     |
@@ -186,6 +186,29 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 ## Decision log
 
 Newest first.
+
+**2026-11-20 — Screens 5 and 6, Property details and Gallery, built (IOS.md
+1.4).** Details follows the board top to bottom; the photo opens All photos
+(pushed, tab bar stays), and a photo opens the full-screen viewer (a modal,
+black in both themes, swipe, pinch to zoom, Previous and Next, thumbnails).
+Code-led decisions:
+
+- **Buttons over the photo** (back, share, save) are light discs drawn in React
+  Native; system glass buttons come with Expo UI (IOS.md 3.0).
+- **"Ask a question" is not rendered:** it is behind `askEnabled`, off at
+  launch, and no messaging API exists yet. No flag code until there is.
+- **One Contact owner, under the price.** The owner card at the bottom shows
+  who posted it without a second button, so there is one contact flow.
+- **No "Report or block" link yet:** report and block endpoints are task 2.2;
+  a link that does nothing fails App Review 2.1.
+- **Gallery is not grouped by room:** photos carry no room name in the API.
+  It shows one large photo then a pair, repeating. Add rooms when the upload
+  records them.
+- **Share** sends the website's link for the home when the site address is
+  set (`EXPO_PUBLIC_ASSET_BASE_URL`), else the title and listing code.
+- **Similar homes** use the row card and appear only when the API returns some.
+- **Not seen with real data:** the simulator has no API, so only the error
+  state was checked (it keeps Back and the tab bar).
 
 **2026-11-20 — Screen 4, Listing cards, built (IOS.md 1.3).** Full card (in
 Search now), row card (for Saved, 1.8, and Similar, 1.4) and the small card
