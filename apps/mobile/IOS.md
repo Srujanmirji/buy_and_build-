@@ -145,7 +145,7 @@ Every list has four states: loading, empty, error and filled.
 - [~] **1.5 Contact owner** (7): `/v1/contact-reveals`. Built 2026-11-20 (DESIGN.md log). Left: try it signed in against a running API, Copy (needs `expo-clipboard`, ask first), See Premium with IAP (3.2), the Android check and VoiceOver.
   - The number is never in the app until the server returns it.
   - `ContactPanel` keeps its locked variant with no `phone` field.
-- [ ] **1.6 Post wizard** (8): `POST /v1/listings`, photo upload, the system photo picker via `expo-image-picker`. Tap a photo for its options; no long-press.
+- [~] **1.6 Post wizard** (8): `POST /v1/listings`, photo upload, the system photo picker via `expo-image-picker`. Tap a photo for its options; no long-press. Built 2026-11-20 (DESIGN.md log). Left: post one signed in against a running API (photos too), the map pin and optional extras, the Android check and VoiceOver.
 - [ ] **1.7 Sell dashboard** (9), **My listings** (10) and **Leads** (11): received reveals, counts, lead status, pause, availability and delete.
 - [ ] **1.8 Saved** (12): `/listings/shortlist` and `/saved-searches`, with Undo.
 - [ ] **1.9 Account** (13) and **Sign-in** (21): `/auth/me`, OTP. The token is kept only in `expo-secure-store`. Close keeps the person browsing.
