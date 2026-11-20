@@ -694,6 +694,11 @@
   margin: auto;
   padding: 24px 24px 48px;
 }
+/* On a profile the switch sits on its own line, above the back link. */
+.service-profile-page > .service-directory-switch {
+  display: flex;
+  width: fit-content;
+}
 .service-profile-back {
   display: inline-block;
   color: var(--svc-muted);
