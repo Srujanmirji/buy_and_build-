@@ -127,6 +127,40 @@ test('new trades are registerable and specific cleaning filters match active off
   }
 });
 
+test('a business is found under the other sub-services it also does, which must be real categories', async () => {
+  const pg = new PGlite({ extensions: { pg_trgm } });
+  try {
+    const db = drizzle(pg);
+    await migrate(db, { migrationsFolder });
+    const trades = new TradesService(new TradesRepository(db as never));
+    const owner = (
+      await pg.query<{ id: string }>(
+        "insert into identity.users(phone) values ('+919800009998') returning id",
+      )
+    ).rows[0]!.id;
+    const base = { businessName: 'Patil Home Repairs', city: 'Hubballi', locality: 'Vidyanagar' };
+
+    // Sheet1 trades that only migration 0054 adds: registrable as main or extra.
+    const listed = await trades.list(
+      { ...base, category: 'plumbers', alsoCategories: ['handyman', 'plumbers', 'handyman', 'lock'] },
+      owner,
+    );
+    // Once each, and the main trade is not repeated as an extra.
+    assert.deepEqual(listed.alsoCategories, ['handyman', 'lock']);
+    assert.equal((await trades.search({ category: 'plumbers' })).total, 1);
+    assert.equal((await trades.search({ category: 'handyman' })).total, 1);
+    assert.equal((await trades.search({ category: 'lock' })).total, 1);
+    assert.equal((await trades.search({ category: 'painting' })).total, 0);
+
+    await assert.rejects(
+      trades.list({ ...base, category: 'painting', alsoCategories: ['not_a_trade'] }, owner),
+      /active service categories for the other services/,
+    );
+  } finally {
+    await pg.close();
+  }
+});
+
 test('service menu terms match provider descriptions before pagination and combine with categories', async () => {
   const trades = await setup(3);
   const match = await trades.search({ category: 'plumber_1', limit: 1 });

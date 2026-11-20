@@ -379,6 +379,20 @@
       "when": 1794533800115,
       "tag": "0053_service_taxonomy_gaps",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1795116617265,
+      "tag": "0054_sheet1_service_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1795117350851,
+      "tag": "0055_provider_also_categories",
+      "breakpoints": true
     }
   ]
 }

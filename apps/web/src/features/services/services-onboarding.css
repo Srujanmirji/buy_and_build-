@@ -225,6 +225,14 @@
   width: 16px;
   height: 16px;
 }
+.professional-checks label.professional-soon {
+  color: var(--svc-muted);
+  cursor: not-allowed;
+}
+.professional-checks label.professional-soon small {
+  margin-left: auto;
+  font-size: 11px;
+}
 .professional-suggestions {
   display: flex;
   flex-wrap: wrap;

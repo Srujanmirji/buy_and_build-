@@ -44,6 +44,16 @@ export const providers = tradesSchema.table(
     status: listingStatus('status').notNull().default('draft'),
     businessName: text('business_name').notNull(),
     category: text('category').notNull().references(() => serviceCategories.slug),
+    /**
+     * Other sub-services in the same niche the business also does, by category
+     * slug. The search finds the listing under each of them as well as under
+     * its own category. An array cannot carry a foreign key, so the service
+     * checks each one is an active category before saving.
+     */
+    alsoCategories: text('also_categories')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     about: text('about').notNull().default(''),
     locality: text('locality').notNull(),
     city: text('city').notNull(),
@@ -70,6 +80,11 @@ export const providers = tradesSchema.table(
     check('providers_projects_completed_check', sql`${table.projectsCompleted} >= 0`),
     check('providers_rating_sum_check', sql`${table.ratingSum} >= 0`),
     check('providers_rating_count_check', sql`${table.ratingCount} >= 0`),
+    check(
+      'providers_also_categories_check',
+      sql`cardinality(${table.alsoCategories}) <= 10`,
+    ),
+    index('providers_also_categories_idx').using('gin', table.alsoCategories),
     index('providers_browse_idx')
       .on(table.city, table.category, table.publishedAt.desc().nullsFirst())
       .where(sql`${table.status} = 'published'`),

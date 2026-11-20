@@ -1,5 +1,10 @@
 import { Button } from '@buybuild/ui/Button';
-import { getSession, setSession, signOut } from '../../../shared/stores/session.store';
+import {
+  DEV_DEMO_USER_ID,
+  getSession,
+  setSession,
+  signOut,
+} from '../../../shared/stores/session.store';
 import type { UserProfile } from '../../../shared/types/auth';
 
 /**
@@ -17,7 +22,7 @@ import type { UserProfile } from '../../../shared/types/auth';
  */
 
 const DEMO_USER: UserProfile = {
-  id: 'dev-user',
+  id: DEV_DEMO_USER_ID,
   name: 'Demo User',
   phone: '9876543210',
   email: 'demo@buybuild.in',
@@ -68,6 +73,21 @@ export function DevLoginPage() {
             className="w-full bg-amber-500 text-brand-ink font-black text-sm rounded-xl border-none"
           >
             Approved agent &rarr; referral earnings
+          </Button>
+
+          <Button
+            variant="primary"
+            size="md"
+            onClick={() => {
+              // The onboarding form needs a signed-in account. Against an API
+              // that does not know this demo user, the dev server opens it as
+              // a preview that cannot save (see ListYourBusinessPage).
+              setSession(DEMO_USER, 'buyer');
+              window.location.href = '/services/become-a-provider';
+            }}
+            className="w-full bg-orange-500 text-white font-black text-sm rounded-xl border-none"
+          >
+            Professional &rarr; Join as a professional
           </Button>
 
           <Button

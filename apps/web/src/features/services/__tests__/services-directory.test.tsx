@@ -65,6 +65,21 @@ describe('Services directory', () => {
     );
   });
 
+  test('a provider shows the other sub-services it also does, by their catalogue names', async () => {
+    const { searchProviders } = await import('../providers-search.api');
+    vi.mocked(searchProviders).mockResolvedValue({
+      items: [{ ...provider('3', 'Patil Home Repairs'), alsoCategories: ['handyman', 'lock'] }],
+      total: 1,
+    });
+    render(
+      <MemoryRouter initialEntries={['/services']}>
+        <ServicesPage />
+      </MemoryRouter>,
+    );
+    await screen.findByText('Patil Home Repairs');
+    expect(screen.getByText(/electricians • Handyman • Locksmith/)).toBeInTheDocument();
+  });
+
   test('6. Verification shows on the providers that are verified, not as invented totals', async () => {
     await renderDirectory();
 
