@@ -7,7 +7,7 @@ import {
   searchParam,
   webSearchUrl,
 } from './savedSearch.ts';
-import { EMPTY_FILTERS } from './searchFilters.ts';
+import { COMMERCIAL_TYPES, EMPTY_FILTERS } from './searchFilters.ts';
 
 const twoBhkInHubballi = {
   ...EMPTY_FILTERS,
@@ -84,4 +84,19 @@ test('a saved search survives being a route parameter', () => {
   assert.equal(searchFromParam(searchParam('/properties/search?city=ಹುಬ್ಬಳ್ಳಿ'))?.filters.city, 'ಹುಬ್ಬಳ್ಳಿ');
   assert.equal(searchFromParam(undefined), null);
   assert.equal(searchFromParam('not base64 !'), null);
+});
+
+test('a PG search keeps its tab both ways, and PG filters survive', () => {
+  // The bug this guards: a PG saved on the website opened in the app as a sale search.
+  const pg = { ...EMPTY_FILTERS, propertyTypes: ['pg' as const], pgFor: 'women' as const, hasMeals: true };
+  const url = webSearchUrl('rent', pg);
+  assert.match(url, /tab=pg/);
+  assert.deepEqual(searchFromWebUrl(url), { purpose: 'rent', filters: pg });
+});
+
+test('commercial for sale is the website Commercial tab; photos-only travels', () => {
+  const url = webSearchUrl('sale', { ...EMPTY_FILTERS, propertyTypes: COMMERCIAL_TYPES, hasPhotosOnly: true });
+  assert.match(url, /tab=commercial/);
+  assert.match(url, /photos=1/);
+  assert.equal(searchFromWebUrl(url)?.purpose, 'sale');
 });

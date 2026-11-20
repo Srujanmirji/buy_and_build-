@@ -14,11 +14,11 @@ const TILES: readonly { section: SectionId; title: string; detail: string; icon:
 
 /**
  * "One app for the whole build" (screen 1, IOS.md 0.4): the three sections.
- * Properties is where you are, so it is marked current and opens its search;
+ * Properties is where you are, so it is marked current and opens Discover;
  * the other two switch the tab bar. Three columns, or one when larger text
  * would not fit three across (DESIGN-AUDIT.md, Dynamic Type).
  */
-export function SectionTiles({ isStacked }: { isStacked: boolean }) {
+export function SectionTiles({ isStacked, citySlug }: { isStacked: boolean; citySlug: string | null }) {
   const c = useColors();
 
   return (
@@ -32,7 +32,11 @@ export function SectionTiles({ isStacked }: { isStacked: boolean }) {
           return (
             <Pressable
               key={tile.section}
-              onPress={() => (isCurrent ? router.push('/properties') : goToSection('properties', tile.section))}
+              onPress={() =>
+                isCurrent
+                  ? router.push({ pathname: '/discover', params: citySlug ? { city: citySlug } : {} })
+                  : goToSection('properties', tile.section)
+              }
               accessibilityRole="button"
               accessibilityLabel={`${tile.title}, ${tile.detail}`}
               accessibilityState={{ selected: isCurrent }}

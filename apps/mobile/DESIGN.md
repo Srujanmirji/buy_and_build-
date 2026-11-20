@@ -22,8 +22,8 @@ and dark (412×915). Tablet and desktop follow the phone screens.
 | #   | Screen                                  | Design              | Built |
 | --- | --------------------------------------- | ------------------- | ----- |
 | 1   | Home                                    | Approved 2026-11-19 | 2026-11-20 (iPhone, no API yet) |
-| 2   | Property discovery                      | Approved 2026-11-19 | —     |
-| 3   | Property search and filters             | Approved 2026-11-19 | —     |
+| 2   | Property discovery                      | Approved 2026-11-19 | 2026-11-20 (iPhone, no API yet) |
+| 3   | Property search and filters             | Approved 2026-11-19 | 2026-11-20 (iPhone, no API yet) |
 | 4   | Property listing cards                  | Approved 2026-11-19 | —     |
 | 5   | Property details                        | Approved 2026-11-19 | —     |
 | 6   | Image gallery                           | Approved 2026-11-19 | —     |
@@ -186,6 +186,29 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 ## Decision log
 
 Newest first.
+
+**2026-11-20 — Screens 2 and 3, Discover and Search, built (IOS.md 1.2).**
+Code-led decisions:
+
+- **Search state lives in the route** (`/properties?purpose=…&types=…&bhk=…`),
+  every filter lossless, so Back and a shared link restore it. A saved search
+  still arrives as its website URL and is read once into these parameters.
+- **Fixed: a PG saved search opened in the app as a sale search.** The app
+  now knows the website's PG and Commercial tabs, both ways.
+- **New filters the API already had:** PG who-it's-for and meals, and
+  photos-only. "Verified owners only" on the board is "Verified sellers only",
+  the existing filter (owners and agents the team checked); "Posted by owners"
+  stays as its own switch.
+- **Budgets are the website's bands**, not the board's sample ones, so a saved
+  search means the same range on both. Min and max pickers are not built.
+- **Discover's tiles use the product's types:** "Villa or independent house" is
+  one type, so one tile; PG tiles are who it's for and meals (co-living has no
+  field). Commercial land has no type; Hospitality takes its tile.
+- **No Projects chip on Search,** and **no map button** on either screen: there
+  is no project search screen yet, and a results map needs clustering.
+- **Result cards are the existing ones** until 1.3 rebuilds the card family.
+- **Segmented labels stay on one line** and shrink to fit, as the system
+  control does ("Commercial" broke mid-word).
 
 **2026-11-20 — Screen 1, Home, built (IOS.md 1.1).** Matches the board, with
 these code-led decisions:

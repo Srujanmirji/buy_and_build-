@@ -22,8 +22,26 @@ export interface SearchFilters {
   furnishing: Furnishing[];
   isOwnerOnly: boolean;
   isVerifiedOnly: boolean;
+  /** PGs only: who it is for. '' is anyone; a PG for anyone matches both. */
+  pgFor: PgFor;
+  /** PGs only: at least one meal included. */
+  hasMeals: boolean;
+  hasPhotosOnly: boolean;
   sort: SortOrder;
 }
+
+export type PgFor = '' | 'men' | 'women';
+
+/** The website's Commercial tab (property-filters.ts), so a saved search means the same on both. */
+export const COMMERCIAL_TYPES: PropertyType[] = [
+  'commercial_office',
+  'commercial_shop',
+  'warehouse',
+  'industrial',
+  'hospitality',
+  'other_commercial',
+];
+export const PLOT_TYPES: PropertyType[] = ['plot', 'agricultural'];
 
 export const EMPTY_FILTERS: SearchFilters = {
   city: '',
@@ -34,6 +52,9 @@ export const EMPTY_FILTERS: SearchFilters = {
   furnishing: [],
   isOwnerOnly: false,
   isVerifiedOnly: false,
+  pgFor: '',
+  hasMeals: false,
+  hasPhotosOnly: false,
   sort: 'recent',
 };
 
@@ -90,6 +111,9 @@ export function searchParams(purpose: Purpose, filters: SearchFilters): Record<s
     ['furnishing', filters.furnishing.join(',') || undefined],
     ['listedBy', filters.isOwnerOnly ? 'owner' : undefined],
     ['postedBy', filters.isVerifiedOnly ? VERIFIED_POSTERS.join(',') : undefined],
+    ['pgFor', filters.pgFor || undefined],
+    ['food', filters.hasMeals ? 'true' : undefined],
+    ['hasPhotos', filters.hasPhotosOnly ? 'true' : undefined],
   ];
 
   return Object.fromEntries(
@@ -124,6 +148,9 @@ export function activeFilterCount(filters: SearchFilters): number {
     filters.furnishing.length > 0,
     filters.isOwnerOnly,
     filters.isVerifiedOnly,
+    filters.pgFor !== '',
+    filters.hasMeals,
+    filters.hasPhotosOnly,
   ].filter(Boolean).length;
 }
 

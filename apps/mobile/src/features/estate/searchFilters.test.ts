@@ -16,6 +16,9 @@ test('every filter becomes the parameter the API reads', () => {
     furnishing: ['semi_furnished'],
     isOwnerOnly: true,
     isVerifiedOnly: true,
+    pgFor: '',
+    hasMeals: false,
+    hasPhotosOnly: false,
     sort: 'price_low_high',
   });
 
@@ -57,4 +60,18 @@ test('toggling adds or removes without touching the original', () => {
   assert.deepEqual(toggled(start, '2'), ['1', '2']);
   assert.deepEqual(toggled(start, '1'), []);
   assert.deepEqual(start, ['1']);
+});
+
+test('PG, meals and photos-only filters become the API parameters', () => {
+  const query = searchQuery('rent', {
+    ...EMPTY_FILTERS,
+    propertyTypes: ['pg'],
+    pgFor: 'women',
+    hasMeals: true,
+    hasPhotosOnly: true,
+  });
+  assert.match(query, /pgFor=women/);
+  assert.match(query, /food=true/);
+  assert.match(query, /hasPhotos=true/);
+  assert.equal(activeFilterCount({ ...EMPTY_FILTERS, pgFor: 'men', hasMeals: true, hasPhotosOnly: true }), 3);
 });

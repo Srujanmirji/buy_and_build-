@@ -1,7 +1,14 @@
-import { zListing, zListingSearchResult, zListPlacesResponse, zPublicListing } from '@buybuild/contracts/schemas';
+import {
+  zGetCityPlaceResponse,
+  zListing,
+  zListingSearchResult,
+  zListPlacesResponse,
+  zPublicListing,
+} from '@buybuild/contracts/schemas';
 import type {
   Listing,
   ListingSearchResult,
+  PlaceSummary,
   PlaceSummaryLink,
   PublicListing,
   SubmitListingRequest,
@@ -97,5 +104,13 @@ export function listPlaces(): Promise<PlaceSummaryLink[]> {
   return apiRequest('/v1/listings/places', parsedWith(zListPlacesResponse), {
     anonymous: true,
     fallbackError: 'Could not load cities.',
+  });
+}
+
+/** One city: its newest listings and its localities, busiest first (Discover's "Popular in"). */
+export function getCityPlace(citySlug: string): Promise<PlaceSummary> {
+  return apiRequest(`/v1/listings/places/${encodeURIComponent(citySlug)}`, parsedWith(zGetCityPlaceResponse), {
+    anonymous: true,
+    fallbackError: 'Could not load localities.',
   });
 }

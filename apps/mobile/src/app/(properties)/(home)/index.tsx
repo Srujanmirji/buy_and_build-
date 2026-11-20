@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { searchParam, webSearchUrl } from '@/features/estate/savedSearch';
+import { openSearch } from '@/features/estate/openSearch';
 import { usePlaces } from '@/features/estate/useListings';
 import { CityPicker } from '@/features/home/CityPicker';
 import { HomeHeader } from '@/features/home/HomeHeader';
 import { NewNearby } from '@/features/home/NewNearby';
 import { SectionTiles } from '@/features/home/SectionTiles';
-import { HOME_DEALS, chooseCity, dealSearch, parseDeal, type HomeDeal } from '@/features/home/homeDeals';
+import { dealSearch } from '@/features/estate/deals';
+import { HOME_DEALS, chooseCity, parseDeal, type HomeDeal } from '@/features/home/homeDeals';
 import { Chip } from '@/features/ui/Chip';
 import { useColors } from '@/lib/useColors';
 
@@ -30,10 +31,10 @@ export default function Home() {
   const cityName = city?.name ?? '';
   const [isPickingCity, setPickingCity] = useState(false);
 
-  const openSearch = (words: string) => {
+  const searchFor = (words: string) => {
     // Projects have no search screen yet; typed words search homes for sale.
     const { purpose, filters } = dealSearch(deal === 'projects' ? 'buy' : deal, cityName, words);
-    router.push({ pathname: '/properties', params: { search: searchParam(webSearchUrl(purpose, filters)) } });
+    openSearch(purpose, filters);
   };
 
   return (
@@ -45,7 +46,7 @@ export default function Home() {
     >
       {/* White status bar text over the photo, only while Home is on screen. */}
       {isFocused ? <StatusBar style="light" /> : null}
-      <HomeHeader cityName={city?.name ?? null} onPickCity={() => setPickingCity(true)} onSearch={openSearch} />
+      <HomeHeader cityName={city?.name ?? null} onPickCity={() => setPickingCity(true)} onSearch={searchFor} />
 
       <View style={styles.body}>
         <ScrollView
@@ -66,11 +67,11 @@ export default function Home() {
           ))}
         </ScrollView>
 
-        <SectionTiles isStacked={fontScale >= STACK_TILES_AT_FONT_SCALE} />
+        <SectionTiles isStacked={fontScale >= STACK_TILES_AT_FONT_SCALE} citySlug={city?.slug ?? null} />
 
         {/* Wait for the city, so the carousel asks once and for the right place. */}
         {places.isPending ? null : (
-          <NewNearby deal={deal} cityName={cityName} onSeeAll={() => openSearch('')} />
+          <NewNearby deal={deal} cityName={cityName} onSeeAll={() => searchFor('')} />
         )}
       </View>
 
