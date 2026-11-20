@@ -1,125 +1,96 @@
-import { router } from 'expo-router';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { HomeHero } from '@/features/home/HomeHero';
-import { MarketplaceCards } from '@/features/home/MarketplaceCards';
-import { Icon } from '@/features/ui/Icon';
-import { useSession } from '@/lib/sessionContext';
-import { colors, fonts, radius } from '@/lib/theme';
+import { useState } from 'react';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { searchParam, webSearchUrl } from '@/features/estate/savedSearch';
+import { usePlaces } from '@/features/estate/useListings';
+import { CityPicker } from '@/features/home/CityPicker';
+import { HomeHeader } from '@/features/home/HomeHeader';
+import { NewNearby } from '@/features/home/NewNearby';
+import { SectionTiles } from '@/features/home/SectionTiles';
+import { HOME_DEALS, chooseCity, dealSearch, parseDeal, type HomeDeal } from '@/features/home/homeDeals';
+import { Chip } from '@/features/ui/Chip';
+import { useColors } from '@/lib/useColors';
 
-const LOGO = require('../../../../assets/home/logo-mark.png');
+/** Above this text size three tiles no longer fit across (DESIGN-AUDIT.md, Dynamic Type). */
+const STACK_TILES_AT_FONT_SCALE = 1.35;
 
 /**
- * The front door, laid out as the website's home: the brand bar, the promise
- * and the search, then the three marketplaces. Signed in, the two things only
- * an account can do sit between them.
+ * Home (screen 1). The deal and the city live in the URL, not in state
+ * (project rule), so Back and a shared link restore them.
  */
 export default function Home() {
-  const { user, isRestoring } = useSession();
-  const insets = useSafeAreaInsets();
+  const c = useColors();
+  const isFocused = useIsFocused();
+  const { fontScale } = useWindowDimensions();
+  const params = useLocalSearchParams<{ deal?: string; city?: string }>();
+  const deal = parseDeal(params.deal);
+  const places = usePlaces();
+  const city = chooseCity(places.data ?? [], params.city);
+  const cityName = city?.name ?? '';
+  const [isPickingCity, setPickingCity] = useState(false);
+
+  const openSearch = (words: string) => {
+    // Projects have no search screen yet; typed words search homes for sale.
+    const { purpose, filters } = dealSearch(deal === 'projects' ? 'buy' : deal, cityName, words);
+    router.push({ pathname: '/properties', params: { search: searchParam(webSearchUrl(purpose, filters)) } });
+  };
 
   return (
-    // Content stops at the status bar instead of scrolling under the clock.
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={styles.page}>
-        <View style={styles.bar}>
-          <View style={styles.brand}>
-            {/* The mark is white; the website sets it on an orange tile. */}
-            <View style={styles.logoTile}>
-              <Image source={LOGO} style={styles.logo} accessibilityIgnoresInvertColors />
-            </View>
-            <Text style={styles.brandName}>Buy N Build</Text>
-          </View>
-          {isRestoring ? null : (
-            <Pressable
-              onPress={() => router.push(user ? '/account' : '/auth')}
-              style={({ pressed }) => [styles.account, pressed && styles.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel={user ? 'Your account' : 'Sign in'}
-            >
-              <Icon name="user" size={22} color={colors.ink} />
-              {user ? null : <Text style={styles.accountText}>Sign in</Text>}
-            </Pressable>
-          )}
-        </View>
-
-        <HomeHero />
-
-        {/* Orders and posting need an account, so they appear once there is one. */}
-        {user ? (
-          <View style={styles.yours}>
-            <QuickLink label="Your orders" to="/orders" />
-            <QuickLink label="List a property or service" to="/sell" />
-          </View>
-        ) : null}
-
-        <Text style={styles.section} accessibilityRole="header">
-          One place to buy, build and find help
-        </Text>
-        <MarketplaceCards />
-      </ScrollView>
-    </View>
-  );
-}
-
-function QuickLink({ label, to }: { label: string; to: '/orders' | '/sell' }) {
-  return (
-    <Pressable
-      onPress={() => router.push(to)}
-      style={({ pressed }) => [styles.quick, pressed && styles.quickPressed]}
-      accessibilityRole="link"
+    <ScrollView
+      style={{ backgroundColor: c.page }}
+      contentContainerStyle={styles.page}
+      keyboardShouldPersistTaps="handled"
+      contentInsetAdjustmentBehavior="automatic"
     >
-      <Text style={styles.quickText}>{label}</Text>
-      <Icon name="arrow" size={18} color={colors.actionText} />
-    </Pressable>
+      {/* White status bar text over the photo, only while Home is on screen. */}
+      {isFocused ? <StatusBar style="light" /> : null}
+      <HomeHeader cityName={city?.name ?? null} onPickCity={() => setPickingCity(true)} onSearch={openSearch} />
+
+      <View style={styles.body}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          accessibilityRole="tablist"
+          accessibilityLabel="Looking to"
+          contentContainerStyle={styles.chips}
+          style={styles.bleed}
+        >
+          {HOME_DEALS.map((option) => (
+            <Chip
+              key={option.id}
+              label={option.label}
+              isSelected={option.id === deal}
+              onPress={() => router.setParams({ deal: option.id satisfies HomeDeal })}
+            />
+          ))}
+        </ScrollView>
+
+        <SectionTiles isStacked={fontScale >= STACK_TILES_AT_FONT_SCALE} />
+
+        {/* Wait for the city, so the carousel asks once and for the right place. */}
+        {places.isPending ? null : (
+          <NewNearby deal={deal} cityName={cityName} onSeeAll={() => openSearch('')} />
+        )}
+      </View>
+
+      <CityPicker
+        isVisible={isPickingCity}
+        places={places.data ?? []}
+        chosenSlug={city?.slug ?? null}
+        onChoose={(slug) => {
+          setPickingCity(false);
+          router.setParams({ city: slug });
+        }}
+        onClose={() => setPickingCity(false)}
+      />
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.page },
-  page: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40, gap: 20 },
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  logoTile: {
-    width: 40,
-    height: 40,
-    borderRadius: 8,
-    backgroundColor: colors.orange,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logo: { width: 30, height: 30 },
-  brandName: { fontSize: 20, fontFamily: fonts.heading, color: colors.ink, letterSpacing: -0.4 },
-  account: {
-    minHeight: 44,
-    minWidth: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  pressed: { opacity: 0.6 },
-  accountText: { fontSize: 14, fontFamily: fonts.semibold, color: colors.ink },
-  yours: { gap: 10 },
-  quick: {
-    minHeight: 52,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    borderRadius: radius.control,
-    borderWidth: 1,
-    borderColor: colors.control,
-    backgroundColor: colors.surface,
-  },
-  quickPressed: { backgroundColor: colors.actionPale },
-  quickText: { fontSize: 15, fontFamily: fonts.semibold, color: colors.ink },
-  section: {
-    fontSize: 24,
-    lineHeight: 30,
-    fontFamily: fonts.heading,
-    color: colors.ink,
-    letterSpacing: -0.4,
-    marginTop: 8,
-  },
+  page: { paddingBottom: 24 },
+  body: { paddingHorizontal: 16, paddingTop: 16, gap: 22 },
+  chips: { gap: 8, paddingRight: 16 },
+  bleed: { marginRight: -16 },
 });

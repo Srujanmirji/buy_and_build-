@@ -21,7 +21,7 @@ and dark (412×915). Tablet and desktop follow the phone screens.
 
 | #   | Screen                                  | Design              | Built |
 | --- | --------------------------------------- | ------------------- | ----- |
-| 1   | Home                                    | Approved 2026-11-19 | —     |
+| 1   | Home                                    | Approved 2026-11-19 | 2026-11-20 (iPhone, no API yet) |
 | 2   | Property discovery                      | Approved 2026-11-19 | —     |
 | 3   | Property search and filters             | Approved 2026-11-19 | —     |
 | 4   | Property listing cards                  | Approved 2026-11-19 | —     |
@@ -186,6 +186,31 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 ## Decision log
 
 Newest first.
+
+**2026-11-20 — Screen 1, Home, built (IOS.md 1.1).** Matches the board, with
+these code-led decisions:
+
+- **City from the API, not written in.** The place line opens a city picker
+  fed by `/v1/listings/places` (busiest first), and Home defaults to the
+  busiest city, so "New in Dharwad" names whichever city leads. The choice and
+  the deal chip live in the URL (`/?city=…&deal=…`). Localities come with
+  Discover (1.2), so the line shows the city alone, not "Vidyanagar, Dharwad".
+  With no city listed yet it reads "near you" and covers every city.
+- **No bell yet.** The notifications inbox has no API (2.3); a bell that opens
+  nothing fails App Review 2.1. It returns with screen 20.
+- **Projects chip kept** (the user's choice): it shows the newest projects from
+  `/v1/projects/search`. Project cards aren't tappable and there is no See all
+  until project screens exist.
+- **Deals map to the website's searches:** Buy = sale, Rent = rent, PG = rent
+  + PG type, Commercial = sale + the commercial types. Typed search with
+  Projects selected searches homes for sale, since there is no project search
+  screen.
+- **Large text:** the headline grows to 1.7x at most, as iOS limits its own
+  Large Title (34 to 58 pt); everything else grows fully. The tiles stack to one
+  column from 1.35x. Checked at the largest accessibility size on iOS 26.5:
+  nothing clips. (Changing the size while the app is open leaves some text
+  unmeasured until the next launch; a React Native limit, not this screen.)
+- **Errors in plain words:** "Check your connection, then try again."
 
 **2026-11-19 — Foundations built (IOS.md 0.1–0.5).** Code-led decisions:
 

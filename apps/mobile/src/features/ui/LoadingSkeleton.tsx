@@ -6,8 +6,8 @@ import { radius } from '@/lib/theme';
 export interface LoadingSkeletonProps {
   /** What a screen reader hears: "Loading homes". */
   label: string;
-  /** The shape of the real cards it stands in for. */
-  variant: 'full' | 'row';
+  /** The shape of the real cards it stands in for; small is a carousel row. */
+  variant: 'full' | 'row' | 'small';
   count?: number;
 }
 
@@ -51,13 +51,19 @@ export function LoadingSkeleton({ label, variant, count = 3 }: LoadingSkeletonPr
 
   const block = { backgroundColor: c.surfaceDim };
   const isRow = variant === 'row';
+  const isSmall = variant === 'small';
 
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} style={styles.list}>
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      style={[styles.list, isSmall && styles.carousel]}
+    >
       {Array.from({ length: count }, (_, index) => (
         <Animated.View
           key={index}
-          style={[styles.card, { borderColor: c.border, opacity }, isRow && styles.row]}
+          style={[styles.card, { borderColor: c.border, opacity }, isRow && styles.row, isSmall && styles.small]}
         >
           <View style={[isRow ? styles.rowMedia : styles.topMedia, block]} />
           <View style={styles.lines}>
@@ -75,6 +81,8 @@ const styles = StyleSheet.create({
   list: { gap: 16 },
   card: { borderWidth: 1, borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
   row: { flexDirection: 'row' },
+  carousel: { flexDirection: 'row', overflow: 'hidden' },
+  small: { width: 248 },
   topMedia: { aspectRatio: 4 / 3 },
   rowMedia: { width: 112, height: 112 },
   lines: { flex: 1, padding: 12, gap: 8 },

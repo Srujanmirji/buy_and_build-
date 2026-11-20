@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { getPublicListing, listMyListings, searchListings, type ListingPurpose } from './estate.client';
+import { getPublicListing, listMyListings, listPlaces, searchListings, type ListingPurpose } from './estate.client';
 import type { SearchFilters } from './searchFilters';
 
-export function useListings(purpose: ListingPurpose, filters: SearchFilters) {
+export function useListings(purpose: ListingPurpose, filters: SearchFilters, isEnabled = true) {
   return useQuery({
     queryKey: ['listings', purpose, filters],
     queryFn: () => searchListings(purpose, filters),
+    enabled: isEnabled,
   });
 }
 
@@ -23,4 +24,11 @@ export function useMyListings(userId: string | null) {
     queryFn: listMyListings,
     enabled: userId !== null,
   });
+}
+
+/** Cities change slowly; an hour stale is fine and saves a request per Home visit. */
+const PLACES_STALE_MS = 60 * 60 * 1000;
+
+export function usePlaces() {
+  return useQuery({ queryKey: ['places'], queryFn: listPlaces, staleTime: PLACES_STALE_MS });
 }
