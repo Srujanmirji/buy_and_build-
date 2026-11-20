@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MAX_PHOTOS, photoProblem, withPicked } from './listingPhotos.ts';
+import { MAX_PHOTOS, asCover, photoProblem, withPicked } from './listingPhotos.ts';
 
 test('only the image types and sizes the API takes', () => {
   assert.equal(photoProblem({ mimeType: 'image/jpeg', fileSize: 2_000_000 }), null);
@@ -17,4 +17,11 @@ test('picking again adds new photos, skips repeats, and stops at the limit', () 
   );
   const many = Array.from({ length: 25 }, (_, i) => photo(String(i)));
   assert.equal(withPicked([], many).length, MAX_PHOTOS);
+});
+
+test('making a photo the cover moves it first and keeps the rest in order', () => {
+  const photo = (uri: string) => ({ uri, mimeType: 'image/jpeg', fileSize: 1 });
+  const photos = [photo('a'), photo('b'), photo('c')];
+  assert.deepEqual(asCover(photos, 'c').map((p) => p.uri), ['c', 'a', 'b']);
+  assert.deepEqual(asCover(photos, 'x').map((p) => p.uri), ['a', 'b', 'c']);
 });

@@ -28,7 +28,7 @@ and dark (412×915). Tablet and desktop follow the phone screens.
 | 5   | Property details                        | Approved 2026-11-19 | 2026-11-20 (not yet seen with data) |
 | 6   | Image gallery                           | Approved 2026-11-19 | 2026-11-20 (not yet seen with data) |
 | 7   | Contact owner and enquiry flow          | Approved 2026-11-19 | 2026-11-20 (not yet seen with data) |
-| 8   | Post property wizard                    | Approved 2026-11-19 | —     |
+| 8   | Post property wizard                    | Approved 2026-11-19 | 2026-11-20 (not yet run signed in) |
 | 9   | Seller dashboard                        | Approved 2026-11-19 | —     |
 | 10  | My listings                             | Approved 2026-11-19 | —     |
 | 11  | Leads and enquiries                     | Approved 2026-11-19 | —     |
@@ -186,6 +186,25 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 ## Decision log
 
 Newest first.
+
+**2026-11-20 — Screen 8, Post property wizard, built (IOS.md 1.6).** Five
+steps with the board's titles and leads, a progress bar, Back and Continue
+pinned at the bottom; "I am" has no default and Continue stays off until it is
+chosen. Tapping a photo opens Make cover photo / Remove (the system action
+sheet), no long-press. Ends on "Your property is live" with View listing and Go
+to my listings. Every field is one `POST /v1/listings` takes; the rules live
+in `postDraft.ts` with tests. Code-led decisions:
+
+- **State is asked for in step 2:** the API requires it; the board shows only
+  City, Locality and Pincode.
+- **No map pin yet:** latitude and longitude are optional; a draggable pin
+  needs its own map screen. Buyers see only the area either way.
+- **No "Floor, facing, parking, maintenance" extras step yet;** the API takes
+  them, so they can be added without a contract change.
+- **Kept from the old form:** furnished items for a furnished home, the
+  description, and the agent code (commission is paid on review).
+- **Not run signed in:** posting needs sign-in and the API. Try it before
+  marking it done.
 
 **2026-11-20 — Screen 7, Contact owner, built (IOS.md 1.5).** Under the price:
 Contact owner with what it costs ("4 of your 5 free reveals left"). The sheet
