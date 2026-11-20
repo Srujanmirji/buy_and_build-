@@ -86,6 +86,36 @@ export function listMyListings(): Promise<Listing[]> {
 }
 
 /**
+ * The owner's pause: it leaves search and its page answers 404 until resumed.
+ * Only live → paused and paused → live; anything else is a 409 whose detail
+ * says why, so a listing our team hid can't be brought back this way.
+ */
+export function setListingPaused(listingId: string, isPaused: boolean): Promise<Listing> {
+  return apiRequest(`/v1/listings/${encodeURIComponent(listingId)}/pause`, parsedWith(zListing), {
+    method: 'PATCH',
+    body: { isPaused },
+    fallbackError: isPaused ? 'Could not pause this listing.' : 'Could not resume this listing.',
+  });
+}
+
+/** Sold or rented (false), or back on the market (true). Its page stays up and says so. */
+export function setListingAvailability(listingId: string, isAvailable: boolean): Promise<Listing> {
+  return apiRequest(`/v1/listings/${encodeURIComponent(listingId)}/availability`, parsedWith(zListing), {
+    method: 'PATCH',
+    body: { isAvailable },
+    fallbackError: 'Could not change this listing.',
+  });
+}
+
+/** Permanent: photos, documents and saves go with it. The screen asks first. */
+export function deleteListing(listingId: string): Promise<void> {
+  return apiRequest(`/v1/listings/${encodeURIComponent(listingId)}`, noContent, {
+    method: 'DELETE',
+    fallbackError: 'Could not delete this listing.',
+  });
+}
+
+/**
  * One photo onto the account's own listing. The server strips location data
  * and makes the first photo the cover, as it does for the website.
  */

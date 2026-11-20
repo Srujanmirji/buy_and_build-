@@ -38,6 +38,7 @@ const PATHS = {
   chevronRight: 'm9 18 6-6-6-6',
   close: 'M6 6l12 12M18 6 6 18',
   share: 'M12 3v13M7 8l5-5 5 5M5 13v7h14v-7',
+  more: 'M6 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0M13 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0M20 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0',
 } as const;
 
 export type IconName = keyof typeof PATHS;
