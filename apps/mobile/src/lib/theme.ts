@@ -136,6 +136,8 @@ export const fonts = {
  * Text opts out, and none may. Sizes follow DESIGN.md's per-platform scale.
  */
 export const textStyles = {
+  /** The Home hero headline over the photo (screen 1). */
+  display: { fontFamily: fonts.heading, fontSize: 32, lineHeight: 35, letterSpacing: -0.6 },
   /** Large Title / headlineMedium: the screen title under a large-title bar. */
   largeTitle: { fontFamily: fonts.heading, fontSize: isAndroid ? 28 : 30, lineHeight: 36 },
   /** Title 2 / titleLarge. */

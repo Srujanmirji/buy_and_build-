@@ -138,7 +138,7 @@ because Apple changes them.
 All on endpoints that exist today. Search filters live in the route params.
 Every list has four states: loading, empty, error and filled.
 
-- [ ] **1.1 Home** (screen 1) — hero search, Buy/Rent chips, section tiles, "New in Dharwad".
+- [~] **1.1 Home** (screen 1) — hero search, Buy/Rent chips, section tiles, "New in Dharwad". Built 2026-11-20 (DESIGN.md log). Left: check the filled carousel and the city picker against a running API, the Android check, and VoiceOver on a device.
 - [ ] **1.2 Discover** (2) and **Search and filters** (3): `/v1/listings/search` and places; filters in a sheet.
 - [ ] **1.3 Listing cards** (4): full, row and small variants, with save.
 - [ ] **1.4 Property details** (5) and **Gallery** (6): `/listings/public/{code}` and `/similar`. "Ask a question" stays behind the `askEnabled` flag, **off at launch**.

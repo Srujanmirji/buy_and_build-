@@ -1,7 +1,8 @@
-import { zListing, zListingSearchResult, zPublicListing } from '@buybuild/contracts/schemas';
+import { zListing, zListingSearchResult, zListPlacesResponse, zPublicListing } from '@buybuild/contracts/schemas';
 import type {
   Listing,
   ListingSearchResult,
+  PlaceSummaryLink,
   PublicListing,
   SubmitListingRequest,
 } from '@buybuild/contracts/types';
@@ -86,4 +87,15 @@ export async function uploadListingPhoto(listingId: string, photo: { uri: string
     photo.mimeType,
     'A photo did not upload.',
   );
+}
+
+/**
+ * The cities with enough live listings to have a page, busiest first. Home
+ * picks its city from these, so no city name is written into the app.
+ */
+export function listPlaces(): Promise<PlaceSummaryLink[]> {
+  return apiRequest('/v1/listings/places', parsedWith(zListPlacesResponse), {
+    anonymous: true,
+    fallbackError: 'Could not load cities.',
+  });
 }
