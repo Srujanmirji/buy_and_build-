@@ -1,6 +1,7 @@
 import {
   zGetCityPlaceResponse,
   zGetShortlistResponse,
+  zGetSimilarListingsResponse,
   zListing,
   zListingSearchResult,
   zListPlacesResponse,
@@ -11,6 +12,7 @@ import type {
   ListingSearchResult,
   PlaceSummary,
   Shortlist,
+  SimilarListings,
   PlaceSummaryLink,
   PublicListing,
   SubmitListingRequest,
@@ -140,4 +142,13 @@ export function unsaveListing(listingCode: string): Promise<void> {
     method: 'DELETE',
     fallbackError: 'Could not remove this home.',
   });
+}
+
+/** Up to six listings like this one; empty when nothing is alike. */
+export function getSimilarListings(listingCode: string): Promise<SimilarListings> {
+  return apiRequest(
+    `/v1/listings/public/${encodeURIComponent(listingCode)}/similar`,
+    parsedWith(zGetSimilarListingsResponse),
+    { anonymous: true, fallbackError: 'Could not load similar homes.' },
+  );
 }

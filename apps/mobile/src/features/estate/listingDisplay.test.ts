@@ -5,6 +5,11 @@ import {
   FURNISHING_ITEM_MAX,
   cardHeadline,
   cardMeta,
+  dealLabel,
+  photoUrls,
+  detailFacts,
+  houseRules,
+  rentTerms,
   pricePerSqft,
   furnishedItems,
   furnishingLabel,
@@ -202,4 +207,34 @@ test('the quiet line says where, readiness and who posted when', () => {
     cardMeta(listing({ possessionStatus: 'ready', listedBy: 'owner' }), now),
     'Vidyanagar, Hubballi · Ready to move · Owner, 2 days ago',
   );
+});
+
+test('fact tiles show only what the poster filled in', () => {
+  const facts = detailFacts(listing({ purpose: 'rent', bedrooms: 2, propertyFloor: 2, totalFloors: 4, monthlyRentPaise: 2_800_000 }));
+  assert.deepEqual(facts.map((fact) => fact.label), ['Bedrooms', 'Floor']);
+  assert.equal(facts[1]?.value, '2 of 4');
+});
+
+test('a rental lists its deposit and maintenance; a sale lists neither', () => {
+  assert.equal(
+    rentTerms({ purpose: 'rent', securityDepositPaise: 5_600_000, maintenancePaise: 200_000 }),
+    'Deposit ₹56,000 · Maintenance ₹2,000/month',
+  );
+  assert.equal(rentTerms({ purpose: 'sale', securityDepositPaise: 5_600_000 }), null);
+});
+
+test('house rules say only what the owner said', () => {
+  assert.equal(houseRules({ preferredTenants: ['family'], petsAllowed: true }), 'Families · Pets allowed');
+  assert.equal(houseRules({}), null);
+  assert.equal(dealLabel({ purpose: 'rent', propertyType: 'pg' }), 'PG');
+});
+
+test('photos come cover first, and fall back to the cover alone', () => {
+  const photos = [
+    { id: 'a', url: '/p/a.jpg', isCover: false },
+    { id: 'b', url: '/p/b.jpg', isCover: true },
+  ];
+  assert.deepEqual(photoUrls({ photos }, 'https://api.example'), ['https://api.example/p/b.jpg', 'https://api.example/p/a.jpg']);
+  assert.deepEqual(photoUrls({ coverImageUrl: '/p/c.jpg' }, 'https://api.example'), ['https://api.example/p/c.jpg']);
+  assert.deepEqual(photoUrls({}, 'https://api.example'), []);
 });
