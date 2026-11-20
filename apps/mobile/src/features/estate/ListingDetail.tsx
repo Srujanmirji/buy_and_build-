@@ -90,7 +90,7 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
               This is your listing, as buyers see it. They reveal your number from here.
             </Text>
           ) : (
-            <ContactPanel subjectType="listing" subjectCode={listing.listingCode} who="the owner" />
+            <ContactPanel subjectType="listing" subjectCode={listing.listingCode} who="the owner" name={listing.sellerName} />
           )}
         </View>
 

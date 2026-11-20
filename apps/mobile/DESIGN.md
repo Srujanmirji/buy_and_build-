@@ -27,7 +27,7 @@ and dark (412×915). Tablet and desktop follow the phone screens.
 | 4   | Property listing cards                  | Approved 2026-11-19 | 2026-11-20 (not yet seen with data) |
 | 5   | Property details                        | Approved 2026-11-19 | 2026-11-20 (not yet seen with data) |
 | 6   | Image gallery                           | Approved 2026-11-19 | 2026-11-20 (not yet seen with data) |
-| 7   | Contact owner and enquiry flow          | Approved 2026-11-19 | —     |
+| 7   | Contact owner and enquiry flow          | Approved 2026-11-19 | 2026-11-20 (not yet seen with data) |
 | 8   | Post property wizard                    | Approved 2026-11-19 | —     |
 | 9   | Seller dashboard                        | Approved 2026-11-19 | —     |
 | 10  | My listings                             | Approved 2026-11-19 | —     |
@@ -186,6 +186,24 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 ## Decision log
 
 Newest first.
+
+**2026-11-20 — Screen 7, Contact owner, built (IOS.md 1.5).** Under the price:
+Contact owner with what it costs ("4 of your 5 free reveals left"). The sheet
+says in bold, before the tap, that the owner gets the buyer's name and number;
+then Show number or Not now. Revealed: "Number shown", the number (selectable),
+reveals left, Call. None left: the reset date. Signed out: sign-in first, and
+back. The number still exists only in the reveal response (project rule).
+Code-led decisions:
+
+- **No Copy number button:** the app has no clipboard module and adding
+  `expo-clipboard` is a new dependency. The number is selectable, so long-press
+  copies it. Ask before adding the module.
+- **No See Premium yet:** Premium on iPhone is Apple in-app purchase (3.2, not
+  built); a button with nothing behind it fails App Review 2.1. The none-left
+  sheet shows the reset date and Not now.
+- **"Ask a question instead"** stays off (`askEnabled`), as before.
+- **The sheet is the full page sheet,** as every Sheet in the app; the board
+  draws a shorter one. Detents come with Expo UI or a native sheet route.
 
 **2026-11-20 — Screens 5 and 6, Property details and Gallery, built (IOS.md
 1.4).** Details follows the board top to bottom; the photo opens All photos
