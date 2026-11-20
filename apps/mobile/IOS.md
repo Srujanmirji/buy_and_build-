@@ -185,7 +185,7 @@ Every list has four states: loading, empty, error and filled.
 - [~] **1.2 Discover** (2) and **Search and filters** (3): `/v1/listings/search` and places; filters in a sheet. Built 2026-11-20 (DESIGN.md log). Left: check results, counts and localities against a running API, the Android check, and VoiceOver and largest text on a device.
 - [~] **1.3 Listing cards** (4): full, row and small variants, with save. Built 2026-11-20 (DESIGN.md log). Left: see them with real data, the Android check, and VoiceOver on a device.
 - [~] **1.4 Property details** (5) and **Gallery** (6): `/listings/public/{code}` and `/similar`. "Ask a question" stays behind the `askEnabled` flag, **off at launch**. Built 2026-11-20 (DESIGN.md log). Left: see it with real data, the Android check, and VoiceOver and largest text on a device.
-- [ ] **1.5 Contact owner** (7): `/v1/contact-reveals`.
+- [~] **1.5 Contact owner** (7): `/v1/contact-reveals`. Built 2026-11-20 (DESIGN.md log). Left: try it signed in against a running API, Copy (needs `expo-clipboard`, ask first), See Premium with IAP (3.2), the Android check and VoiceOver.
   - The number is never in the app until the server returns it.
   - `ContactPanel` keeps its locked variant with no `phone` field.
 - [ ] **1.6 Post wizard** (8): `POST /v1/listings`, photo upload, the system photo picker via `expo-image-picker`. Tap a photo for its options; no long-press.
