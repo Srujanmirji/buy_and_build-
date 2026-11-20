@@ -8,7 +8,8 @@ import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { useColors } from '@/lib/useColors';
 import { minTouch, textStyles } from '@/lib/theme';
-import { dealSearch, type HomeDeal } from './homeDeals';
+import { dealSearch } from '@/features/estate/deals';
+import type { HomeDeal } from './homeDeals';
 
 /** A carousel, not a list: the rest is one tap away on See all. */
 const CAROUSEL_LIMIT = 10;
