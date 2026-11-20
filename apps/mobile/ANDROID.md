@@ -47,6 +47,31 @@ match it: layout, tokens, copy, states and section tabs.
 - **Every screen PR** includes a screenshot of the build next to the canvas
   board, in light and dark.
 
+## Motion and UX principles
+
+Shared screens follow the 20 motion and UX rules in
+[IOS.md › Motion and UX principles](IOS.md#motion-and-ux-principles). Both
+phones use the same table, so it's kept in one place; change it there. Load the
+`ux-motion` skill (`/ux-motion`) when building or reviewing anything animated.
+
+What's different on Android:
+
+- **Touch targets (Fitts's law):** 48×48 dp, not 44 pt, even when the icon is
+  smaller.
+- **Remove animations:** Android's version of Reduce Motion. React Native
+  reports it through the same `AccessibilityInfo.isReduceMotionEnabled`, so the
+  fallback is a quick fade or no animation, as on iPhone.
+- **Back (interruptible motion, fast closing):** predictive back must be able
+  to follow the finger and cancel mid-way. Sheets and the photo viewer close
+  with the back gesture, faster than they opened.
+- **Rubber banding:** Android lists stretch at the edge instead of bouncing.
+  Keep the system behaviour; don't copy the iOS bounce.
+- **Timing and easing:** use the system's Material transitions where Expo Router
+  provides them; custom animations use the same durations as the table.
+- **Tools:** the built-in `Animated` API with `useNativeDriver`.
+  `react-native-reanimated` and `expo-haptics` are **new dependencies, so ask
+  first**.
+
 ## Google Play rules that apply to this app
 
 Checked against Google's official pages on 2026-11-19, except where marked.
