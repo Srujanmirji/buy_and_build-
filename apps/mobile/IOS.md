@@ -131,7 +131,7 @@ because Apple changes them.
   - Use Expo Router native tabs (`expo-router/unstable-native-tabs`, SDK 54–57) so iOS draws real Liquid Glass. First prove it can switch between tab sets; if it can't, fall back to the JS tab bar and record that in DESIGN.md.
 - [~] **0.4 Section switch.** Built 2026-11-19 (`SectionSwitch`, `goToSection`). React Native until Expo UI (3.0). Left: the Android check (ANDROID.md 0.3), and VoiceOver and largest text on a device. The tiles on the Properties Home, plus the Properties | Materials | Services switch on the Materials and Services homes.
 - [~] **0.5 Navigation shell.** Built 2026-11-19. Not yet checked signed in, with no API running: large titles, checkout to order, posted to Sell. The photo viewer modal comes with the gallery (1.4). Left: the Android check (ANDROID.md 0.3), and VoiceOver and largest text on a device. Native stack headers, with large titles on Sell and Account. Checkout, sign-in and the photo viewer open as full-screen modals.
-- [ ] **0.6 Hand-off.** Tell the teammate the foundations are merged; they start their section from here.
+- [x] **0.6 Hand-off.** Tell the teammate the foundations are merged; they start their section from here. Done 2026-11-20: foundations merged in PR #101 and the teammate told.
 
 ## 1. Properties screens (yours)
 
