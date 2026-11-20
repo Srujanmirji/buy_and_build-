@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { formatMemberSince, formatShortDate } from './dates.ts';
+import { formatMemberSince, formatShortDate, postedAgo } from './dates.ts';
 
 test('a date reads the way a person writes it', () => {
   // Local noon: the same calendar day in any time zone the tests run in. Midday
@@ -18,4 +18,15 @@ test('member since is a month and year, or nothing', () => {
   assert.equal(formatMemberSince('2026-10-15T10:00:00.000Z'), 'Member since Oct 2026');
   assert.equal(formatMemberSince(null), null);
   assert.equal(formatMemberSince('nope'), null);
+});
+
+test('a card says how long ago, then falls back to the date', () => {
+  const now = new Date(2026, 10, 20, 12);
+  const daysBefore = (days: number) => new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString();
+  assert.equal(postedAgo(daysBefore(0), now), 'today');
+  assert.equal(postedAgo(daysBefore(1), now), 'yesterday');
+  assert.equal(postedAgo(daysBefore(6), now), '6 days ago');
+  assert.equal(postedAgo(daysBefore(21), now), '3 weeks ago');
+  assert.equal(postedAgo(daysBefore(90), now), formatShortDate(daysBefore(90)));
+  assert.equal(postedAgo(null, now), null);
 });

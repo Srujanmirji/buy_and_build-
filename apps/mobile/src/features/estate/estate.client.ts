@@ -1,5 +1,6 @@
 import {
   zGetCityPlaceResponse,
+  zGetShortlistResponse,
   zListing,
   zListingSearchResult,
   zListPlacesResponse,
@@ -9,6 +10,7 @@ import type {
   Listing,
   ListingSearchResult,
   PlaceSummary,
+  Shortlist,
   PlaceSummaryLink,
   PublicListing,
   SubmitListingRequest,
@@ -112,5 +114,30 @@ export function getCityPlace(citySlug: string): Promise<PlaceSummary> {
   return apiRequest(`/v1/listings/places/${encodeURIComponent(citySlug)}`, parsedWith(zGetCityPlaceResponse), {
     anonymous: true,
     fallbackError: 'Could not load localities.',
+  });
+}
+
+/** The signed-in buyer's saved homes, newest first. One sold or rented since stays, with isAvailable false. */
+export function getShortlist(): Promise<Shortlist> {
+  return apiRequest('/v1/listings/shortlist', parsedWith(zGetShortlistResponse), {
+    fallbackError: 'Could not load your saved homes.',
+  });
+}
+
+/** 204 with no body: there is nothing to parse. */
+const noContent = (): void => undefined;
+
+/** Saving twice is not an error, so a retry is safe. */
+export function saveListing(listingCode: string): Promise<void> {
+  return apiRequest(`/v1/listings/shortlist/${encodeURIComponent(listingCode)}`, noContent, {
+    method: 'PUT',
+    fallbackError: 'Could not save this home.',
+  });
+}
+
+export function unsaveListing(listingCode: string): Promise<void> {
+  return apiRequest(`/v1/listings/shortlist/${encodeURIComponent(listingCode)}`, noContent, {
+    method: 'DELETE',
+    fallbackError: 'Could not remove this home.',
   });
 }

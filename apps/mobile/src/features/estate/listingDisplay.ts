@@ -1,5 +1,6 @@
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea, formatPropertyPrice } from '@buybuild/utils/formatters';
+import { formatArea, formatINR, formatPropertyPrice } from '@buybuild/utils/formatters';
+import { postedAgo } from '../../lib/dates.ts';
 
 type PropertyType = PublicListing['propertyType'];
 
@@ -248,4 +249,61 @@ export function priceParts(
   const paise = listing.purpose === 'rent' ? listing.monthlyRentPaise : listing.salePricePaise;
   if (paise == null) return { amount: 'Price on request', per: null };
   return { amount: formatPropertyPrice(paise), per: listing.purpose === 'rent' ? '/ month' : null };
+}
+
+const PAISE_PER_RUPEE = 100;
+
+/** "₹4,026 / sq.ft" for a sale with an area, in whole rupees; null when either is missing. */
+export function pricePerSqft(listing: Pick<PublicListing, 'purpose' | 'salePricePaise' | 'builtUpAreaSqft'>): string | null {
+  const { salePricePaise: paise, builtUpAreaSqft: area } = listing;
+  if (listing.purpose !== 'sale' || paise == null || area == null || area <= 0) return null;
+  const rupees = Math.round(paise / area / PAISE_PER_RUPEE);
+  return `${formatINR(rupees * PAISE_PER_RUPEE)} / sq.ft`;
+}
+
+const PG_FOR: Record<NonNullable<PublicListing['pgFor']>, string> = {
+  men: 'PG for men',
+  women: 'PG for women',
+  anyone: 'PG for anyone',
+};
+
+/** A card's main line: "3 BHK apartment · 1,540 sq ft", or "PG for women". Only what was filled in. */
+export function cardHeadline(listing: PublicListing): string {
+  if (listing.propertyType === 'pg') return listing.pgFor ? PG_FOR[listing.pgFor] : 'PG';
+  const type = propertyTypeLabel(listing.propertyType).toLowerCase();
+  const what = listing.bedrooms != null && listing.bedrooms > 0 ? `${listing.bedrooms} BHK ${type}` : propertyTypeLabel(listing.propertyType);
+  const area = listing.builtUpAreaSqft != null && listing.builtUpAreaSqft > 0 ? formatArea(listing.builtUpAreaSqft) : null;
+  return [what, area].filter(Boolean).join(' · ');
+}
+
+const POSTER: Record<NonNullable<PublicListing['listedBy']>, string> = { owner: 'Owner', agent: 'Agent', builder: 'Builder' };
+const POSSESSION: Record<NonNullable<PublicListing['possessionStatus']>, string> = {
+  ready: 'Ready to move',
+  under_construction: 'Under construction',
+};
+
+/** A card's quiet line: "Saptapur, Dharwad · Ready to move · Owner, 2 days ago". */
+export function cardMeta(listing: PublicListing, now: Date): string {
+  const posted = postedAgo(listing.publishedAt, now);
+  const poster = listing.listedBy ? POSTER[listing.listedBy] : null;
+  return [
+    listingPlace(listing),
+    listing.possessionStatus ? POSSESSION[listing.possessionStatus] : null,
+    listing.propertyType === 'pg' && (listing.meals?.length ?? 0) > 0 ? 'Meals included' : null,
+    [poster, posted].filter(Boolean).join(', ') || null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** The short badge words over a photo (screen 4): only what the product verifies; null otherwise. */
+export function photoBadge(listing: Parameters<typeof sellerBadge>[0]): string | null {
+  const badge = sellerBadge(listing);
+  if (!badge?.isVerified) return null;
+  return badge.kind === 'owner_verified' ? 'Verified owner' : 'Verified agent';
+}
+
+/** What a home that left the market says on a saved card: never colour alone. */
+export function unavailableLabel(listing: Pick<PublicListing, 'purpose'>): string {
+  return listing.purpose === 'rent' ? 'Rented out' : 'Sold';
 }
