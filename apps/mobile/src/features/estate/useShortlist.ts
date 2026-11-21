@@ -33,8 +33,12 @@ export function useShortlist() {
 
   return {
     isSignedIn: userId !== null,
+    /** The list itself, for the Saved tab: newest saved first. */
+    query,
     isSaved: (listingCode: string) => savedCodes.has(listingCode),
     toggle: (listing: PublicListing) => toggle.mutate({ listing, save: !savedCodes.has(listing.listingCode) }),
+    /** Remove, or put back for Undo: saving again lands it at the top, as the server orders it. */
+    setSaved: (listing: PublicListing, save: boolean) => toggle.mutate({ listing, save }),
     error: toggle.error,
   };
 }

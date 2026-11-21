@@ -1,6 +1,7 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { MyListingRow } from '@/features/estate/MyListingRow';
+import { RefreshError } from '@/features/estate/RefreshError';
 import { askedByCode, asListingFilter, filterListings, LISTING_FILTERS, type ListingFilter } from '@/features/estate/myListings';
 import { useMyListings } from '@/features/estate/useListings';
 import { useReceivedRevealCounts } from '@/features/reveals/useReveals';
@@ -88,6 +89,9 @@ export default function MyListings() {
             onSelect={(next) => router.setParams({ filter: next })}
             accessibilityLabel="Show listings"
           />
+          {listings.error && listings.data ? (
+            <RefreshError message={listings.error.message} onRetry={() => void listings.refetch()} />
+          ) : null}
         </View>
       }
       ListEmptyComponent={empty}
