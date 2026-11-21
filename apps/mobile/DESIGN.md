@@ -202,6 +202,30 @@ docs/architecture/DECISIONS.md. First two controls:
   Delete still asks to confirm. Not yet seen: it needs sign-in and the API.
 - **Android is unchanged:** the `.ios.tsx` files are picked on iPhone only.
 
+**2026-11-21 — Screen 12, Saved, built (IOS.md 1.8).** Homes | Searches
+switch (in the URL: `/saved?show=searches`). Homes is the shortlist, newest
+saved first, with row cards; a sold or rented home stays greyed with Remove.
+Searches: tap to run, bin to stop saving. Each has loading, empty (Browse
+homes / Search homes), error and filled states; signed out asks to sign in.
+Code-led decisions:
+
+- **Undo names the home and stays until used.** "Removed 2 BHK apartment ·
+  Undo", in a bar under the switch that stays while the list scrolls. It goes
+  on Undo, the next removal or leaving the tab, never on a timer, so a
+  screen-reader user can reach it (it is also announced). Apple's Undo page
+  asks that people can predict what Undo does and see the result, so Undo
+  scrolls to the top, where the home returns.
+- **One Undo, not a history:** only the last removal can be undone. Apple
+  recommends not limiting undo; one level covers removing by mistake.
+- **The restored home returns at the top,** not where it was: Undo saves it
+  again, and the list is newest saved first on the server.
+- **The heart on Saved removes through the same path,** so it offers Undo too.
+- **Material's snackbar rules not checked:** m3.material.io pages don't load
+  outside a browser. The bar follows the Android board; check on Android.
+- **Account still has the old saved-search list** until Account is rebuilt
+  (1.9).
+- **Not seen with real data:** Saved needs sign-in and the API.
+
 **2026-11-20 — Screens 9, 10 and 11, Sell, My listings and Leads, built
 (IOS.md 1.7).** Sell is the hub from the board: Post a property (the one
 orange button), two numbers, Recent leads with Call and See all, Your listings

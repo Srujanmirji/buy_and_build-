@@ -14,7 +14,10 @@ const UNAVAILABLE_OPACITY = 0.55;
 
 export interface ListingRowCardProps {
   listing: PublicListing;
-  /** Saved (screen 12) offers Remove on a home that left the market, since it can't be opened. */
+  /**
+   * Saved (screen 12) removes through this, so it can offer Undo: Remove on a
+   * home that left the market (it can't be opened), the heart on the rest.
+   */
   onRemove?: () => void;
 }
 
@@ -88,7 +91,7 @@ export function ListingRowCard({ listing, onRemove }: ListingRowCardProps) {
         {photo}
         {words}
       </Pressable>
-      <SaveHeart listing={listing} isOnPhoto={false} />
+      <SaveHeart listing={listing} isOnPhoto={false} onUnsave={onRemove} />
     </View>
   );
 }
