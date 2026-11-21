@@ -254,6 +254,12 @@ export const listings = estateSchema.table(
     index('listings_coords_idx')
       .on(table.latitude, table.longitude)
       .where(sql`${table.status} = 'published'`),
+    // The search's place filter is `city ilike … or pincode = any (…)`: one
+    // index for each half, so Postgres combines them instead of scanning.
+    index('listings_city_trgm_idx')
+      .using('gin', table.city.op('gin_trgm_ops'))
+      .where(sql`${table.status} = 'published'`),
+    index('listings_pincode_idx').on(table.pincode).where(sql`${table.status} = 'published'`),
   ],
 );
 
