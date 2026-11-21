@@ -187,6 +187,21 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 
 Newest first.
 
+**2026-11-21 — SwiftUI controls on iPhone start (IOS.md 3.0).** The app stays
+React Native; on iPhone the system controls become SwiftUI through Expo UI
+(`@expo/ui` ~57.0.26, in Expo Go, so no custom build is needed yet). See
+docs/architecture/DECISIONS.md. First two controls:
+
+- **Segmented control** (`Segmented.ios.tsx`): the system `Picker` with the
+  segmented style at the large size, everywhere the app has one (Discover, My
+  listings, Saved, the post wizard, the section switch). iOS 26 draws it as a
+  glass capsule. Seen on the iOS 26.5 simulator on Discover; switching works.
+  Labels use the system font, as every system control does.
+- **⋯ menu on My listings** (`ActionMenu.ios.tsx`): a SwiftUI `Menu` that
+  opens from the button, the listing's title as its heading, Delete in red.
+  Delete still asks to confirm. Not yet seen: it needs sign-in and the API.
+- **Android is unchanged:** the `.ios.tsx` files are picked on iPhone only.
+
 **2026-11-21 — Screen 12, Saved, built (IOS.md 1.8).** Homes | Searches
 switch (in the URL: `/saved?show=searches`). Homes is the shortlist, newest
 saved first, with row cards; a sold or rented home stays greyed with Remove.

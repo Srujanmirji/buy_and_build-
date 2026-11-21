@@ -215,7 +215,7 @@ On iPhone, the controls Apple draws best are real **SwiftUI**, through
 describes it as components that "build UIs directly with Jetpack Compose and
 SwiftUI from React", placed inside a `Host` view.
 
-- [ ] **3.0 SwiftUI controls with Expo UI.**
+- [~] **3.0 SwiftUI controls with Expo UI.** Started 2026-11-21: `@expo/ui` ~57.0.26 added (in Expo Go on SDK 57); segmented controls and the My listings ⋯ menu are SwiftUI on iPhone (DESIGN.md log). Left: toggles, the sort and delivery-slot pickers, glass buttons over photos, the stepper, and the ⋯ menu seen signed in.
   - **Check first:** confirm `@expo/ui` is supported on our Expo SDK (57) and how stable it is, on Expo's docs. It's a **new dependency, so ask before adding it**.
   - **Use SwiftUI for:**
     - segmented controls (Discover, Post wizard, My listings, the section switch)
