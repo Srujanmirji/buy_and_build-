@@ -8,6 +8,7 @@ import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
 import { cardHeadline } from './listingDisplay';
 import { ListingRowCard } from './ListingRowCard';
+import { RefreshError } from './RefreshError';
 import { useShortlist } from './useShortlist';
 
 /**
@@ -77,6 +78,9 @@ export function SavedHomes({ header }: { header: ReactElement }) {
             <Text style={[textStyles.headline, { color: c.indicator }]}>Undo</Text>
           </Pressable>
         </View>
+      ) : null}
+      {query.error && query.data ? (
+        <RefreshError message={query.error.message} onRetry={() => void query.refetch()} />
       ) : null}
       {error ? (
         <Text style={[textStyles.footnote, styles.error, { color: c.error }]} accessibilityRole="alert">

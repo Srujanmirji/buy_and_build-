@@ -8,6 +8,7 @@ import { ScreenState } from '@/features/ui/ScreenState';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
+import { RefreshError } from './RefreshError';
 import { searchFromWebUrl, searchParam } from './savedSearch';
 import { useSavedSearchActions, useSavedSearches } from './useSavedSearches';
 
@@ -87,6 +88,9 @@ export function SavedSearches({ header }: { header: ReactElement }) {
         ListHeaderComponent={
           <View style={{ backgroundColor: c.page }}>
             {header}
+            {saved.error && saved.data ? (
+              <RefreshError message={saved.error.message} onRetry={() => void saved.refetch()} />
+            ) : null}
             {remove.error ? (
               <Text style={[textStyles.footnote, styles.error, { color: c.error }]} accessibilityRole="alert">
                 {remove.error.message}
