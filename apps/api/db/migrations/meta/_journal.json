@@ -379,6 +379,13 @@
       "when": 1794533800115,
       "tag": "0053_service_taxonomy_gaps",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1795234169902,
+      "tag": "0054_listing_search_place_indexes",
+      "breakpoints": true
     }
   ]
 }

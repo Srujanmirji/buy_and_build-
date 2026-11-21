@@ -293,3 +293,39 @@ test('a row written without furnishing gets none — there is no default to clai
 
   assert.equal(rows[0]?.furnishing, null);
 });
+
+test('a place matches the city the seller typed or the district of its pincode', async () => {
+  // "Hubballi" is a city inside Dharwad district: a buyer choosing Dharwad
+  // must find it through its pincode, and one typing Hubballi through its city.
+  const { pg, estate } = await setup();
+  const { rows: users } = await pg.query<{ id: string }>(`select id from identity.users limit 1`);
+  await pg.query(
+    `insert into geo.pincodes (pincode, district, state)
+     values ('580020', 'DHARWAD', 'KARNATAKA'), ('560001', 'BENGALURU URBAN', 'KARNATAKA')`,
+  );
+  const insert = (code: string, title: string, city: string, pincode: string | null) =>
+    pg.query(
+      `insert into estate.listings
+         (listing_code, posted_by_user_id, title, locality_public, city, state, pincode,
+          property_type, purpose, relationship, sale_price_paise, status, published_at)
+       values ($1, $2, $3, 'Somewhere', $4, 'Karnataka', $5,
+               'apartment', 'sale', 'owner', 100, 'published', now())`,
+      [code, users[0]!.id, title, city, pincode],
+    );
+  await insert('PROP-2026-000101', 'Typed Hubballi, Dharwad pincode', 'Hubballi', '580020');
+  await insert('PROP-2026-000102', 'Typed Dharwad, no pincode', 'Dharwad', null);
+  await insert('PROP-2026-000103', 'Bengaluru flat', 'Bengaluru', '560001');
+
+  const found = async (city: string) => {
+    const { items, total } = await estate.search({ city });
+    return { titles: items.map((item) => item.title).sort(), total };
+  };
+
+  assert.deepEqual(await found('Dharwad'), {
+    titles: ['Typed Dharwad, no pincode', 'Typed Hubballi, Dharwad pincode'],
+    total: 2,
+  });
+  assert.deepEqual(await found('hubballi'), { titles: ['Typed Hubballi, Dharwad pincode'], total: 1 });
+  assert.deepEqual(await found('bengaluru urban'), { titles: ['Bengaluru flat'], total: 1 });
+  assert.deepEqual(await found('Mysuru'), { titles: [], total: 0 });
+});

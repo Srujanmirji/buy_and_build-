@@ -49,6 +49,8 @@ export const pincodes = geoSchema.table(
     check('pincodes_longitude_check', sql`${table.longitude} between -180 and 180`),
     index('pincodes_state_district_idx').on(table.state, table.district),
     index('pincodes_coords_idx').on(table.latitude, table.longitude),
+    // Listing search matches a place against `district ilike …`.
+    index('pincodes_district_trgm_idx').using('gin', table.district.op('gin_trgm_ops')),
   ],
 );
 
