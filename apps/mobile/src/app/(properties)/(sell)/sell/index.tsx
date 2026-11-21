@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { router } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MyListingRow } from '@/features/estate/MyListingRow';
+import { RefreshError } from '@/features/estate/RefreshError';
 import { askedByCode, askedThisMonth } from '@/features/estate/myListings';
 import { useMyListings } from '@/features/estate/useListings';
 import { LeadRow } from '@/features/reveals/LeadRow';
@@ -85,13 +86,16 @@ export default function Sell() {
 
       <Section title="Recent leads" link={{ label: 'See all', onPress: () => router.push('/sell/leads') }}>
         {leads.isPending ? <LoadingSkeleton label="Loading leads" variant="row" count={2} /> : null}
-        {leads.error ? (
+        {leads.error && !leads.data ? (
           <ScreenState
             kind="error"
             title="Couldn’t load your leads"
             message={leads.error.message}
             action={{ label: 'Try again', onPress: () => void leads.refetch() }}
           />
+        ) : null}
+        {leads.error && leads.data ? (
+          <RefreshError message={leads.error.message} onRetry={() => void leads.refetch()} />
         ) : null}
         {leads.data?.items.length === 0 ? (
           <Text style={[textStyles.subheadline, { color: c.muted }]}>
@@ -103,13 +107,16 @@ export default function Sell() {
 
       <Section title="Your listings" link={{ label: 'Manage', onPress: () => router.push('/sell/listings') }}>
         {listings.isPending ? <LoadingSkeleton label="Loading your listings" variant="row" count={2} /> : null}
-        {listings.error ? (
+        {listings.error && !listings.data ? (
           <ScreenState
             kind="error"
             title="Couldn’t load your listings"
             message={listings.error.message}
             action={{ label: 'Try again', onPress: () => void listings.refetch() }}
           />
+        ) : null}
+        {listings.error && listings.data ? (
+          <RefreshError message={listings.error.message} onRetry={() => void listings.refetch()} />
         ) : null}
         {listings.data?.length === 0 ? (
           <Text style={[textStyles.subheadline, { color: c.muted }]}>

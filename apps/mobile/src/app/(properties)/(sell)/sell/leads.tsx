@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { asLeadStatus, LEAD_STATUSES } from '@/features/estate/myListings';
+import { RefreshError } from '@/features/estate/RefreshError';
 import { LeadRow } from '@/features/reveals/LeadRow';
 import { LeadSheet } from '@/features/reveals/LeadSheet';
 import { useReceivedReveals } from '@/features/reveals/useReveals';
@@ -91,6 +92,9 @@ export default function Leads() {
                 <Chip key={entry.id} label={entry.label} isSelected={status === entry.id} onPress={() => setStatus(entry.id)} />
               ))}
             </ScrollView>
+            {leads.error && leads.data ? (
+              <RefreshError message={leads.error.message} onRetry={() => void leads.refetch()} />
+            ) : null}
           </View>
         }
         ListEmptyComponent={empty}
