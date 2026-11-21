@@ -6,6 +6,30 @@ Write an entry when you make a choice someone (including the AI, including futur
 
 ---
 
+## 2026-11-21 — The app stays React Native; iPhone controls become SwiftUI
+
+**Decision:** No rewrite into Swift and Kotlin. The app stays one Expo / React
+Native codebase (the 2026-08-22 entry below still holds), and on iPhone the
+controls Apple draws best become real SwiftUI through Expo UI (`@expo/ui`,
+IOS.md 3.0): segmented controls, menus, toggles, pickers and glass buttons.
+Android keeps its React Native or Material versions.
+
+**Who decided:** the client, in session, after comparing three options: SwiftUI
+controls in the React Native app (chosen), a native shell around React Native
+screens, and a full native rewrite.
+
+**Why:** a full rewrite would throw away the foundations and screens 1–12,
+restart the teammate's Android work in Kotlin, and build every later feature
+twice. It would also lose the TypeScript types and money rules shared with the
+website (`@buybuild/contracts`, `@buybuild/utils`), so rules like contact gating
+would live in three codebases. The tab bar, navigation and sheets are already
+Apple's own; the gap was our hand-drawn controls, and SwiftUI closes it.
+
+**Revisit if:** a screen can't be made to feel right in React Native, or an
+Apple API we need can't be reached. Then a full native app is worth pricing.
+
+---
+
 ## 2026-11-19 — Mobile app redesign: design log lives in apps/mobile/DESIGN.md
 
 **Decision:** The mobile app is being redesigned screen by screen (22 screens, iPhone
