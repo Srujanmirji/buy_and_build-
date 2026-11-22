@@ -8,7 +8,8 @@
     "./types": "./generated/types.gen.ts",
     "./schemas": "./generated/zod.gen.ts",
     "./service-taxonomy": "./service-taxonomy.ts",
-    "./contact-details": "./contact-details.ts"
+    "./contact-details": "./contact-details.ts",
+    "./expert-roles": "./expert-roles.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

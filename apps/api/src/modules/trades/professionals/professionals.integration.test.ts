@@ -114,6 +114,38 @@ test('an expert whose role is outside the expert-type list saves it as a special
     await x.pg.close();
   }
 });
+test('free text in specializations is not a role: an expert needs a type or a catalogued role', async () => {
+  // A specialization is also whatever the expert types ("Residential"). It must not
+  // count as having chosen a role, or the profile reaches the expert search without one.
+  const x = await setup();
+  try {
+    for (const specializations of [
+      ['Residential'],
+      ['Residential', 'Vastu for new homes'],
+      ['astro'],
+      // Padded or re-spaced is not the role: the search matches the stored text, so it would never find it.
+      [' Tax Consultants'],
+      ['Tax  Consultants'],
+    ]) {
+      await assert.rejects(
+        x.experts.saveProfile(x.owner, x.provider, { ...profile, expertTypes: [], specializations }),
+        /Choose an expert type/,
+        JSON.stringify(specializations),
+      );
+    }
+    assert.equal((await x.experts.search({})).total, 0, 'nothing was saved');
+
+    // A catalogued role is a role however it is cased, and free text beside it is fine.
+    await x.experts.saveProfile(x.owner, x.provider, {
+      ...profile,
+      expertTypes: [],
+      specializations: ['Residential', 'tax consultants'],
+    });
+    assert.equal((await x.experts.search({ type: 'Tax Consultants' })).total, 1);
+  } finally {
+    await x.pg.close();
+  }
+});
 test('portfolio image upload keeps bytes in shared storage and checks ownership and current URL', async () => {
   const x = await setup();
   const root = await mkdtemp(path.join(tmpdir(), 'bnb-portfolio-'));

@@ -7,6 +7,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
+import { EXPERT_ROLE_SPECIALIZATIONS } from '@buybuild/contracts/expert-roles';
 import { describe, expect, it } from 'vitest';
 import { expertFilters } from '../directory-catalogue';
 import { expertRoleChoices, expertRoleFields, tradeNiches, tradeTerms } from '../onboarding-options';
@@ -40,6 +41,13 @@ describe('onboarding catalogue', () => {
     expect(again.rows[0]!.n).toBe(count);
     await db.close();
   }, 60_000);
+
+  it('the API accepts as a role every role the form saves as a specialization', () => {
+    // A role with no expert type is saved as a specialization, and the API only counts those
+    // it knows (packages/contracts/expert-roles.ts). A new Sheet1 role must be added there too.
+    const saved = expertRoleChoices.filter((choice) => !choice.expertType).map((choice) => choice.value);
+    expect([...saved].sort()).toEqual([...EXPERT_ROLE_SPECIALIZATIONS].sort());
+  });
 
   it('offers every Sheet1 niche, each with something to pick', () => {
     expect(tradeNiches.length).toBeGreaterThan(20);
