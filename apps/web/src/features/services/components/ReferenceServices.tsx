@@ -6,6 +6,7 @@ import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
 import { LOCKED_CONTACT, type ProviderContact } from '../../../shared/lib/provider-contact';
 import { findExampleProvider, providerPhoto, providerServiceNames } from '../directory-examples';
+import { tradeLabel } from '../onboarding-options';
 import { ExampleRevealCard } from './ExampleContact';
 import { InterestDialog } from './InterestDialog';
 import { ProviderProfileCard } from './ProviderProfileCard';
@@ -241,13 +242,18 @@ export function ReferenceProfessionalCard({
   const isExample = findExampleProvider(p.listingCode) !== undefined;
   const href = expert ? `/services/experts/${p.listingCode}` : `/services/${p.listingCode}`;
   const category = p.category.replace(/_/g, ' ');
-  const services = providerServiceNames(p.listingCode);
+  // The other sub-services the business also does, as named in the catalogue.
+  const alsoNames = (p.alsoCategories ?? []).map(
+    (term) => tradeLabel(term) ?? term.replaceAll('_', ' '),
+  );
+  const offered = providerServiceNames(p.listingCode);
+  const services = [...offered, ...alsoNames];
   // The trade line names each thing once: no service repeating the trade.
   const extraServices = services.filter((name) => name.toLowerCase() !== category.toLowerCase());
-  // What an interested customer can pick: the services offered, else the trade itself.
-  const interestServices = services.length
-    ? services
-    : [category.charAt(0).toUpperCase() + category.slice(1)];
+  const mainName = category.charAt(0).toUpperCase() + category.slice(1);
+  // What an interested customer can pick: the services offered, else the trade
+  // itself — and any sub-service it also does.
+  const interestServices = offered.length ? services : [mainName, ...alsoNames];
   const dialogs = (
     <>
       {connect ? (

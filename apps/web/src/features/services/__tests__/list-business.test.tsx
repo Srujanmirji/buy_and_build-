@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { ListYourBusinessPage } from '../routes/ListYourBusinessPage';
@@ -16,12 +16,15 @@ vi.mock('../services.api', () => ({
 vi.mock('../../../shared/api/businesses.api', () => ({ myBusinesses: vi.fn() }));
 vi.mock('../providers-search.api', () => ({ listProvider: vi.fn() }));
 vi.mock('../../../shared/stores/session.store', () => ({ useSession: vi.fn() }));
+vi.mock('../../../shared/api/geo.api', () => ({
+  listDistrictAreas: vi.fn(async () => ({ district: 'Dharwad', areas: ['Vidyanagar', 'Saptapur'] })),
+}));
 const provider = {
   id: '11111111-1111-4111-8111-111111111111',
   listingCode: 'SRV-NEW',
-  businessName: 'Deshpande Electricals',
-  category: 'earthing_installation',
-  city: 'Hubballi',
+  businessName: 'Deshpande Plumbing Works',
+  category: 'plumbers',
+  city: 'Dharwad',
   locality: 'Vidyanagar',
   pincode: '580021',
   about: '',
@@ -29,14 +32,10 @@ const provider = {
   projectsCompleted: 20,
   isVerified: false,
 };
+// What the live database has: Sheet1's plumbers and masons, not yet its general labour.
 const categories = [
   { slug: 'plumbers', name: 'Plumbing', group: 'Repairs', isActive: true },
-  {
-    slug: 'earthing_installation',
-    name: 'Earthing installation',
-    group: 'Electrical Services',
-    isActive: true,
-  },
+  { slug: 'masonry', name: 'Masonry', group: 'Construction', isActive: true },
   { slug: 'expert_advisory', name: 'Expert advisory', group: 'Experts', isActive: true },
 ];
 function mount(expert = false) {
@@ -58,28 +57,25 @@ async function business(user: ReturnType<typeof userEvent.setup>, expert = false
     provider.businessName,
   );
   if (!expert) {
-    await screen.findByRole('option', { name: 'Earthing installation' });
-    await user.selectOptions(screen.getByLabelText(/Primary trade/), 'earthing_installation');
+    await waitFor(() => expect(screen.getByLabelText(/Service category/)).toBeEnabled());
+    await user.selectOptions(screen.getByLabelText(/Service category/), 'construction_workers');
+    await user.click(screen.getByRole('radio', { name: 'Plumber' }));
+  } else {
+    await user.click(screen.getByRole('checkbox', { name: 'Civil Engineers' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Astrologers' }));
   }
   await proceed(user);
 }
 async function area(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByLabelText(/Area you work from/), 'Vidyanagar');
-  await user.clear(screen.getByLabelText(/^City/));
-  await user.type(screen.getByLabelText(/^City/), 'Hubballi');
+  await screen.findByRole('option', { name: 'Vidyanagar' });
+  await user.selectOptions(screen.getByLabelText(/Area you work from/), 'Vidyanagar');
   await user.clear(screen.getByLabelText('Pincode'));
   await user.type(screen.getByLabelText('Pincode'), '580021');
   await proceed(user);
 }
-async function details(user: ReturnType<typeof userEvent.setup>, expert = false) {
-  await user.type(
-    screen.getByLabelText(/Professional headline/),
-    'Residential electrical and earthing advice',
-  );
-  if (expert) {
-    await user.click(screen.getByRole('checkbox', { name: 'Civil Engineer' }));
-    await user.click(screen.getByRole('checkbox', { name: 'Electrical Engineer' }));
-  }
+async function details(user: ReturnType<typeof userEvent.setup>) {
+  await user.selectOptions(screen.getByLabelText('Years of experience'), '5');
+  await user.click(screen.getByRole('checkbox', { name: 'Kannada' }));
   await proceed(user);
 }
 async function review(user: ReturnType<typeof userEvent.setup>) {
@@ -129,14 +125,21 @@ describe('Professional onboarding', () => {
     ).toBeInTheDocument();
     expect(listProvider).toHaveBeenCalledWith(
       expect.objectContaining({
-        category: 'earthing_installation',
-        city: 'Hubballi',
+        category: 'plumbers',
+        city: 'Dharwad',
         locality: 'Vidyanagar',
+        experienceYears: 5,
       }),
     );
     expect(mutateService).toHaveBeenCalledWith(
       `/professionals/${provider.id}/profile`,
-      expect.objectContaining({ isExpert: false, expertTypes: [], consultationModes: [] }),
+      expect.objectContaining({
+        isExpert: false,
+        headline: 'Plumber in Vidyanagar',
+        expertTypes: [],
+        languages: ['English', 'Kannada'],
+        consultationModes: [],
+      }),
       'PUT',
     );
     expect(screen.getByRole('link', { name: 'Open my workspace' })).toHaveAttribute(
@@ -154,7 +157,7 @@ describe('Professional onboarding', () => {
     mount(true);
     await business(user, true);
     await area(user);
-    await details(user, true);
+    await details(user);
     await review(user);
     await user.click(screen.getByRole('button', { name: 'Publish expert profile' }));
     await screen.findByRole('heading', { name: 'Your expert profile is ready' });
@@ -162,7 +165,10 @@ describe('Professional onboarding', () => {
       `/professionals/${provider.id}/profile`,
       expect.objectContaining({
         isExpert: true,
-        expertTypes: ['Civil Engineer', 'Electrical Engineer'],
+        // A role in the API's list is an expert type; a Sheet1-only one, a specialization.
+        expertTypes: ['Civil Engineer'],
+        specializations: ['Astrologers'],
+        headline: 'Civil Engineers · Astrologers',
         consultationModes: ['video', 'chat'],
       }),
       'PUT',
@@ -178,7 +184,8 @@ describe('Professional onboarding', () => {
     expect(screen.getByRole('heading', { name: 'Your business' })).toBeInTheDocument();
     expect(screen.getAllByRole('alert').length).toBeGreaterThan(0);
     await business(user);
-    await user.type(screen.getByLabelText(/Area you work from/), 'Vidyanagar');
+    await screen.findByRole('option', { name: 'Vidyanagar' });
+    await user.selectOptions(screen.getByLabelText(/Area you work from/), 'Vidyanagar');
     await user.clear(screen.getByLabelText('Pincode'));
     await user.type(screen.getByLabelText('Pincode'), '123');
     await proceed(user);
@@ -225,14 +232,15 @@ describe('Professional onboarding', () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter
-        initialEntries={['/services/list-your-business?category=earthing_installation']}
+        initialEntries={['/services/list-your-business?category=plumbers']}
       >
         <ListYourBusinessPage />
       </MemoryRouter>,
     );
     await screen.findByRole('heading', { name: 'Professional details' });
     expect(screen.getByLabelText('Years of experience')).toBeDisabled();
-    await details(user);
+    await user.click(screen.getByRole('checkbox', { name: 'Kannada' }));
+    await proceed(user);
     await review(user);
     await user.click(screen.getByRole('button', { name: 'Save professional profile' }));
     await screen.findByRole('heading', { name: 'Your service provider profile is ready' });
@@ -247,10 +255,56 @@ describe('Professional onboarding', () => {
     const retry = await screen.findByRole('button', { name: 'Reload categories' });
     await waitFor(() => expect(retry).toBeEnabled());
     await user.click(retry);
-    expect(await screen.findByRole('option', { name: 'Earthing installation' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText(/Service category/)).toBeEnabled());
     expect(screen.queryByText('Catalogue unavailable')).not.toBeInTheDocument();
     await business(user);
     expect(screen.getByRole('heading', { name: 'Service area' })).toBeInTheDocument();
+  });
+  it('files the listing under one main service and the other sub-services it also does', async () => {
+    const user = userEvent.setup();
+    mount();
+    await user.type(await screen.findByLabelText(/Business name/), provider.businessName);
+    await waitFor(() => expect(screen.getByLabelText(/Service category/)).toBeEnabled());
+    await user.selectOptions(screen.getByLabelText(/Service category/), 'construction_workers');
+    expect(screen.queryByRole('group', { name: /Also do/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Plumber' }));
+    const also = screen.getByRole('group', { name: /Also do/ });
+    // The main service is not offered again; a trade the database lacks cannot be ticked.
+    expect(within(also).queryByRole('checkbox', { name: 'Plumber' })).not.toBeInTheDocument();
+    expect(within(also).getByRole('checkbox', { name: /General Labour/ })).toBeDisabled();
+    await user.click(within(also).getByRole('checkbox', { name: 'Mason' }));
+    await proceed(user);
+    await area(user);
+    await details(user);
+    expect(screen.getByText('Also: Mason')).toBeInTheDocument();
+    await review(user);
+    await user.click(screen.getByRole('button', { name: 'Publish service profile' }));
+    await screen.findByRole('heading', { name: 'Your service provider profile is ready' });
+    expect(listProvider).toHaveBeenCalledWith(
+      expect.objectContaining({ category: 'plumbers', alsoCategories: ['masonry'] }),
+    );
+  });
+  it('will not take a phone number in the business name', async () => {
+    const user = userEvent.setup();
+    mount();
+    await user.type(await screen.findByLabelText(/Business name/), 'Ravi Plumbing 98450 12345');
+    await waitFor(() => expect(screen.getByLabelText(/Service category/)).toBeEnabled());
+    await user.selectOptions(screen.getByLabelText(/Service category/), 'construction_workers');
+    await user.click(screen.getByRole('radio', { name: 'Plumber' }));
+    await proceed(user);
+    expect(screen.getByRole('heading', { name: 'Your business' })).toBeInTheDocument();
+    expect(screen.getByText(/Leave out phone numbers, emails and links/)).toBeInTheDocument();
+  });
+  it('offers the Sheet1 trades, holding back any the database cannot take yet', async () => {
+    const user = userEvent.setup();
+    mount();
+    await waitFor(() => expect(screen.getByLabelText(/Service category/)).toBeEnabled());
+    await user.selectOptions(screen.getByLabelText(/Service category/), 'construction_workers');
+    expect(screen.getByRole('radio', { name: 'Mason' })).toBeEnabled();
+    // General labour is in Sheet1 but not in this database until migration 0054 runs.
+    expect(screen.getByRole('radio', { name: /General Labour/ })).toBeDisabled();
+    // No free-text boxes beyond the name: the rest of the form is picked.
+    expect(screen.getAllByRole('textbox')).toHaveLength(1);
   });
   it('does not bypass a failed account check and offers a retry', async () => {
     vi.mocked(myBusinesses)

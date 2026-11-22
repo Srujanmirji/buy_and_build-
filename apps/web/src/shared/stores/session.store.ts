@@ -91,6 +91,9 @@ export async function signOut(): Promise<void> {
   }
 }
 
+/** The account /dev-login signs in as on the local dev server. */
+export const DEV_DEMO_USER_ID = 'dev-user';
+
 /**
  * Discards the stored session if the server does not recognise it.
  *
@@ -106,7 +109,11 @@ export async function signOut(): Promise<void> {
  * an unreachable server is not evidence that the session ended.
  */
 export async function verifyStoredSession(): Promise<void> {
-  if (!getSession()) return;
+  const session = getSession();
+  if (!session) return;
+  // The /dev-login demo user is never known to the server, so on the dev
+  // server it is kept. A production build has no /dev-login to create it.
+  if (import.meta.env.DEV && session.user.id === DEV_DEMO_USER_ID) return;
 
   try {
     const response = await fetch('/v1/auth/me', { credentials: 'include' });

@@ -90,6 +90,30 @@ test('expert ownership and public profile protect private data and consultation 
     await x.pg.close();
   }
 });
+test('an expert whose role is outside the expert-type list saves it as a specialization and is found by it', async () => {
+  // The client's catalogue has roles the API's expert-type list does not
+  // (astrologer, tax consultant). They arrive as specializations.
+  const x = await setup();
+  try {
+    await x.experts.saveProfile(x.owner, x.provider, {
+      ...profile,
+      expertTypes: [],
+      specializations: ['Astrologers'],
+    });
+    assert.equal((await x.experts.search({ type: 'ASTROLOGERS' })).total, 1);
+    assert.equal((await x.experts.search({ type: 'Civil Engineer' })).total, 0);
+    await assert.rejects(
+      x.experts.saveProfile(x.owner, x.provider, {
+        ...profile,
+        expertTypes: [],
+        specializations: [],
+      }),
+      /Choose an expert type/,
+    );
+  } finally {
+    await x.pg.close();
+  }
+});
 test('portfolio image upload keeps bytes in shared storage and checks ownership and current URL', async () => {
   const x = await setup();
   const root = await mkdtemp(path.join(tmpdir(), 'bnb-portfolio-'));

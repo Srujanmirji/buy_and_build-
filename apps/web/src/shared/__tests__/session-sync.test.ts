@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getSession, setSession, verifyStoredSession } from '../stores/session.store';
+import {
+  DEV_DEMO_USER_ID,
+  getSession,
+  setSession,
+  verifyStoredSession,
+} from '../stores/session.store';
 
 /**
  * The browser's session copy and the server's HttpOnly cookie can disagree —
@@ -38,6 +43,19 @@ describe('Session verification', () => {
     await verifyStoredSession();
 
     expect(getSession()?.user.id).toBe('real');
+  });
+
+  it('keeps the /dev-login demo user on the dev server, which the API never knows', async () => {
+    // Vitest runs with import.meta.env.DEV true, like the dev server. A
+    // production build has no /dev-login, so this account cannot exist there.
+    setSession({ id: DEV_DEMO_USER_ID, name: 'Demo User' } as never, 'buyer');
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 401 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await verifyStoredSession();
+
+    expect(getSession()?.user.id).toBe(DEV_DEMO_USER_ID);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('asks nothing when there is no session to check', async () => {

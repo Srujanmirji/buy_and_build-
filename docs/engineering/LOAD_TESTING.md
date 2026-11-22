@@ -155,13 +155,23 @@ Environments) when you are done, or at least unset `LOAD_TEST_KEY` and run
 
 ## Migrations: a hazard found along the way
 
-Production's database had two migrations applied that `main` does not contain
-(`0054_sheet1_service_categories` and `0055_provider_also_categories`, from
-`feat/professional-onboarding-picks` and `feat/services-demo-directory`). Someone ran
-`db:migrate` against production from a feature branch.
+Production's database had two migrations applied that `main` did not contain
+(`0054_sheet1_service_categories` and `0055_provider_also_categories`). Someone ran
+`db:migrate` against production from a feature branch, and the branch never reached
+`main`: PR #103 was stacked on #102's branch and merged **after** #102 had already merged
+into `main`, so GitHub showed it as merged while its commit sat on a finished branch.
+They were landed afterwards as `0055_sheet1_service_categories` and
+`0056_provider_also_categories`.
 
-- Drizzle runs only migrations **newer than the latest applied one**, by timestamp.
-  Merging those branches after `0054_listing_search_place_indexes` would number-clash with
-  it, and a database that already applied it (staging) would skip theirs.
-- Their migrations need renumbering and a fresh timestamp when they merge.
+What to remember about how Drizzle decides what to run:
+
+- It reads the **latest applied** migration once, then runs every migration in the journal
+  with a **newer timestamp**. A brand-new database has no latest, so it runs everything.
+  An *existing* database that already ran something newer silently skips an older one.
+- So a migration that production already has but `main` gains later needs a **fresh
+  timestamp** (so every database runs it) and SQL that is **safe to run twice** (so
+  production, which already has it, is left unchanged). `test/schema.test.mjs` runs those
+  two again and fails if anything changes.
 - Run production migrations only from `main`.
+- Turn on GitHub's "automatically delete head branches": a stacked PR is then retargeted
+  to `main` when its parent merges, instead of merging into a branch nobody ships.

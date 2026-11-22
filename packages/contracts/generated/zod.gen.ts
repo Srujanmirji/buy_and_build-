@@ -1281,7 +1281,10 @@ export const zListProviderRequest = z.object({
     city: z.string().min(2).max(80),
     pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
     experienceYears: z.int().gte(0).lte(80).optional(),
-    projectsCompleted: z.int().gte(0).lte(100000).optional()
+    projectsCompleted: z.int().gte(0).lte(100000).optional(),
+    alsoCategories: z.array(z.string().min(2).max(80)).max(10).register(z.globalRegistry, {
+        description: 'Other sub-services in the same niche the business also does. The listing is found under each of them as well as under its category. Each must be an active service category other than the main one.'
+    }).optional()
 }).register(z.globalRegistry, {
     description: 'Carries no rating, no verification flag and no listing code — those are the server\'s to decide. A business that could set its own rating would.'
 });
@@ -1294,6 +1297,9 @@ export const zPublicProvider = z.object({
     listingCode: z.string(),
     businessName: z.string(),
     category: z.string().min(2),
+    alsoCategories: z.array(z.string()).register(z.globalRegistry, {
+        description: 'Other sub-services the business also does, by category.'
+    }).optional(),
     about: z.string().optional(),
     locality: z.string(),
     city: z.string(),
