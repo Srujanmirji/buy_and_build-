@@ -11,6 +11,7 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
 
 const db = new PGlite({ extensions: { pg_trgm } });
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../db/migrations');
@@ -517,6 +518,30 @@ await mustReject('a ledger entry cannot be edited',
 
 await mustReject('a ledger entry cannot be deleted',
   `DELETE FROM payouts.ledger_entries WHERE seller_id = ${SELLER};`, 'append-only');
+
+// --- migrations that production has already had ------------------------------
+// Production got the Sheet1 categories and providers.also_categories from a branch before these
+// files reached main. The migrator still runs them once there (their timestamps are newer than
+// the last one applied), so running them again must leave the database exactly as it was.
+
+await check('the Sheet1 category and also_categories migrations change nothing when run again', async () => {
+  const shape = async () => JSON.stringify({
+    categories: (await db.query('SELECT count(*)::int AS n FROM trades.service_categories')).rows,
+    definitions: (await db.query('SELECT count(*)::int AS n FROM trades.service_definitions')).rows,
+    columns: (await db.query(`SELECT column_name FROM information_schema.columns
+      WHERE table_schema = 'trades' AND table_name = 'providers' AND column_name = 'also_categories'`)).rows,
+    indexes: (await db.query(`SELECT indexname FROM pg_indexes
+      WHERE schemaname = 'trades' AND tablename = 'providers' ORDER BY 1`)).rows,
+    constraints: (await db.query(`SELECT conname FROM pg_constraint
+      WHERE conname = 'providers_also_categories_check'`)).rows,
+  });
+  const before = await shape();
+  for (const tag of ['0055_sheet1_service_categories', '0056_provider_also_categories']) {
+    const sql = readFileSync(join(migrationsFolder, `${tag}.sql`), 'utf8');
+    for (const statement of sql.split('--> statement-breakpoint')) await db.exec(statement);
+  }
+  if ((await shape()) !== before) throw new Error('running the migrations again changed the database');
+});
 
 console.log(`\n${ok.length} passed`);
 ok.forEach((n) => console.log('  ✓ ' + n));

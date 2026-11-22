@@ -8,6 +8,7 @@ import type {
   ReviewProviderEnquiry,
   ServiceSession,
 } from '@buybuild/contracts/types';
+import { hasExpertRoleSpecialization } from '@buybuild/contracts/expert-roles';
 import { ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
 import type { StorageService } from '../../../platform/storage/storage.service.js';
 import { stripImageMetadata } from '../../../platform/storage/strip-metadata.js';
@@ -56,7 +57,16 @@ export class ProfessionalsService {
     const p = await this.own(userId, id);
     if (input.isExpert && p.category !== 'expert_advisory')
       refuse('List an expert advisory business before creating an expert profile.');
-    if (input.isExpert && !input.expertTypes.length) refuse('Choose an expert type.');
+    // A role is required. The client's catalogue has roles beyond the
+    // expert-type list (astrologer, tax consultant), which arrive as
+    // specializations — the expert search matches those as roles too. Only
+    // those roles count: a specialization is also free text, which is not a role.
+    if (
+      input.isExpert &&
+      !input.expertTypes.length &&
+      !hasExpertRoleSpecialization(input.specializations)
+    )
+      refuse('Choose an expert type.');
     return this.store.saveProfile(id, {
       providerId: id,
       ...input,
