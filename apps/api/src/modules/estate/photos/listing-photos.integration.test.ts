@@ -15,6 +15,7 @@ import { StorageService } from '../../../platform/storage/storage.service.js';
 import { EstateRepository } from '../listings/listings.repository.js';
 import { EstateService } from '../listings/listings.service.js';
 import { ListingPhotosService, MAX_PHOTOS } from './listing-photos.service.js';
+import { closeAfterEach } from '../../../platform/database/test-databases.js';
 
 /**
  * Listing photos against real migrations, a real Postgres and a real disk.
@@ -38,8 +39,10 @@ function phonePhoto(): Buffer {
   ]);
 }
 
+const track = closeAfterEach();
+
 async function setup() {
-  const pg = new PGlite({ extensions: { pg_trgm } });
+  const pg = track(new PGlite({ extensions: { pg_trgm } }));
   const db = drizzle(pg);
   await migrate(db, { migrationsFolder });
   const user = async (phone: string, admin = false) =>
