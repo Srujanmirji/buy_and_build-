@@ -1,6 +1,7 @@
 import { zListProviderRequest, zShowInterestRequest } from '@buybuild/contracts/schemas';
-import { Router } from 'express';
+import { type RequestHandler, Router } from 'express';
 
+import { noCache } from '../../platform/cache/response-cache.js';
 import { BadRequestError } from '../../platform/http/app-error.js';
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
@@ -43,7 +44,18 @@ function asRating(value: string | undefined): number | undefined {
 }
 
 /** Public: browsing the trade directory should not require an account. */
-export function createTradesRouter(trades: Trades, identity: Identity): Router {
+/**
+ * `cache` is the shared Redis response cache. It is attached, by name, to `/search` and
+ * `/:listingCode` only: both take no viewer and carry no phone number. `/:listingCode` matches
+ * any single segment, so it is declared after `/mine` and `/me/...`, which handle their own
+ * requests and never reach it. Never attach the cache by URL pattern, and never to a route that
+ * reads the session: it stores a response by URL and replays it to whoever asks next.
+ */
+export function createTradesRouter(
+  trades: Trades,
+  identity: Identity,
+  cache: RequestHandler = noCache,
+): Router {
   const router = Router();
 
   router.post('/', async (request, response) => {
@@ -96,7 +108,7 @@ export function createTradesRouter(trades: Trades, identity: Identity): Router {
       .json(await trades.showInterest(request.params.listingCode, parsed.data, user.id));
   });
 
-  router.get('/search', async (request, response) => {
+  router.get('/search', cache, async (request, response) => {
     const query = request.query as Record<string, string | undefined>;
     for (const key of ['area', 'city', 'category', 'q']) {
       const value = query[key];
@@ -139,7 +151,7 @@ export function createTradesRouter(trades: Trades, identity: Identity): Router {
   });
 
   // Declared after /search so a provider code can never shadow it.
-  router.get('/:listingCode', async (request, response) => {
+  router.get<{ listingCode: string }>('/:listingCode', cache, async (request, response) => {
     response.status(200).json(await trades.findPublic(request.params.listingCode));
   });
 
