@@ -13,6 +13,7 @@ import { orderAudience } from '../orders/orders.repository.js';
 import { NotificationsRepository } from './notifications.repository.js';
 import { NotificationsService } from './notifications.service.js';
 import { orderDelivered, orderDeliveredToSeller, orderDispatched } from './order-messages.js';
+import { closeAfterEach } from '../../platform/database/test-databases.js';
 
 /**
  * The real delivery repository, the real migrations, real Postgres.
@@ -23,8 +24,10 @@ import { orderDelivered, orderDeliveredToSeller, orderDispatched } from './order
  */
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../db/migrations');
 
+const track = closeAfterEach();
+
 async function setup() {
-  const pg = new PGlite({ extensions: { pg_trgm } });
+  const pg = track(new PGlite({ extensions: { pg_trgm } }));
   const db = drizzle(pg);
   await migrate(db, { migrationsFolder });
 

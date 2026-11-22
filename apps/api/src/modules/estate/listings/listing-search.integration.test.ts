@@ -11,6 +11,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 
 import { EstateRepository } from './listings.repository.js';
 import { EstateService } from './listings.service.js';
+import { closeAfterEach } from '../../../platform/database/test-databases.js';
 
 /**
  * Posting a listing with its details, and finding it again by them, against
@@ -29,8 +30,10 @@ const BASE: SubmitListingRequest = {
   salePricePaise: 50_00_000_00,
 };
 
+const track = closeAfterEach();
+
 async function setup() {
-  const pg = new PGlite({ extensions: { pg_trgm } });
+  const pg = track(new PGlite({ extensions: { pg_trgm } }));
   const db = drizzle(pg);
   await migrate(db, { migrationsFolder });
   const { rows } = await pg.query<{ id: string }>(

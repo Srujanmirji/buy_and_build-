@@ -14,6 +14,7 @@ import { EstateRepository } from '../listings/listings.repository.js';
 import { EstateService } from '../listings/listings.service.js';
 import { PlacesRepository } from './places.repository.js';
 import { PlacesService } from './places.service.js';
+import { closeAfterEach } from '../../../platform/database/test-databases.js';
 
 /**
  * City and locality pages, against real Postgres — the grouping, the medians
@@ -21,8 +22,10 @@ import { PlacesService } from './places.service.js';
  */
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../../db/migrations');
 
+const track = closeAfterEach();
+
 async function setup() {
-  const pg = new PGlite({ extensions: { pg_trgm } });
+  const pg = track(new PGlite({ extensions: { pg_trgm } }));
   const db = drizzle(pg);
   await migrate(db, { migrationsFolder });
 
