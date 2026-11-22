@@ -59,6 +59,9 @@ export async function tuneAsCache(redis: Pick<Redis, 'config'>, logger: Logger):
   }
 }
 
+/** For routers built without a cache (tests, local development): hands the request straight on. */
+export const noCache: RequestHandler = (_request, _response, next) => next();
+
 /**
  * Serves a stored copy of a 200 JSON response for `ttlSeconds`.
  *

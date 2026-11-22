@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import test from 'node:test';
+
+import pino from 'pino';
+
+import { createApp } from '../../app.js';
+import { type CacheStore, responseCache } from '../../platform/cache/response-cache.js';
+import { createTradesRouter } from './trades.routes.js';
+
+/**
+ * The Redis cache stores a response by URL and replays it to whoever asks next.
+ * `/:listingCode` matches any single segment, so the real hazard is `/mine`: it must
+ * keep answering each user from their own data, never from a stored copy.
+ */
+test('provider search and detail are cached; the signed-in routes never are', async () => {
+  const entries = new Map<string, string>();
+  const store: CacheStore = {
+    get: async (key) => entries.get(key) ?? null,
+    set: async (key, value) => entries.set(key, value),
+  };
+  const calls: string[] = [];
+  const trades = {
+    search: async () => {
+      calls.push('search');
+      return { items: [], total: 0 };
+    },
+    findPublic: async (code: string) => {
+      calls.push(`detail:${code}`);
+      return { listingCode: code };
+    },
+    listMine: async (userId: string) => {
+      calls.push(`mine:${userId}`);
+      return { items: [], owner: userId };
+    },
+    listMyInterests: async (userId: string) => {
+      calls.push(`interests:${userId}`);
+      return { items: [], owner: userId };
+    },
+  };
+  const identity = { requireUser: async (token: string | undefined) => ({ id: token ?? 'nobody' }) };
+  const logger = pino({ level: 'silent' });
+
+  const server = createApp(
+    logger,
+    undefined, // identity
+    undefined, // referral
+    undefined, // estate
+    undefined, // orders
+    undefined, // geo
+    createTradesRouter(trades as never, identity as never, responseCache(store, logger, 60)),
+  ).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  assert(address && typeof address === 'object');
+  const base = `http://127.0.0.1:${address.port}/v1/providers`;
+  const as = (user: string) => ({ headers: { authorization: `Bearer ${user}` } });
+  const cacheState = async (response: Response) => {
+    await response.arrayBuffer();
+    return response.headers.get('x-cache');
+  };
+
+  try {
+    for (const path of ['/search?city=pune', '/PRO-1']) {
+      assert.equal(await cacheState(await fetch(base + path)), 'MISS', path);
+      assert.equal(await cacheState(await fetch(base + path)), 'HIT', path);
+    }
+
+    // `/mine` must answer each user from their own data, twice over, never from the cache.
+    for (const path of ['/mine', '/me/interests']) {
+      const a1 = await fetch(base + path, as('user-a'));
+      assert.equal(a1.headers.get('x-cache'), null, path);
+      assert.deepEqual(await a1.json(), { items: [], owner: 'user-a' }, path);
+      assert.equal(await cacheState(await fetch(base + path, as('user-a'))), null, path);
+      const b = await fetch(base + path, as('user-b'));
+      assert.equal(b.headers.get('x-cache'), null, path);
+      assert.deepEqual(await b.json(), { items: [], owner: 'user-b' }, path);
+    }
+
+    assert.deepEqual(calls, [
+      'search',
+      'detail:PRO-1',
+      'mine:user-a',
+      'mine:user-a',
+      'mine:user-b',
+      'interests:user-a',
+      'interests:user-a',
+      'interests:user-b',
+    ]);
+    assert.deepEqual(
+      [...entries.keys()].sort(),
+      ['http:v2:/v1/providers/PRO-1', 'http:v2:/v1/providers/search?city=pune'],
+    );
+  } finally {
+    server.close();
+    await once(server, 'close');
+  }
+});

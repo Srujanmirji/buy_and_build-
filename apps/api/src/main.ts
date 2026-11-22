@@ -279,7 +279,7 @@ const geoRouter = createGeoRouter(new GeoService(geoRepository), rareReadCache);
 
 const servicesStore = new ServicesRepository(database);
 const tradesService = new TradesService(new TradesRepository(database));
-const tradesRouter = createTradesRouter(tradesService, identityService);
+const tradesRouter = createTradesRouter(tradesService, identityService, publicReadCache);
 
 const server = createApp(
   logger,
@@ -326,7 +326,7 @@ const server = createApp(
     auditRepository,
   ),
   createServicesRouter(new ServicesService(servicesStore, notificationsService, auditRepository), identityService, servicesStore, storage),
-  createProjectsRouter(projectsService, identityService),
+  createProjectsRouter(projectsService, identityService, publicReadCache),
 ).listen(
   port,
   () => {

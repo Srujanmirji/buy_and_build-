@@ -5,9 +5,10 @@ import {
   zSetProjectConfigurationsRequest,
   zSetVerifiedRequest,
 } from '@buybuild/contracts/schemas';
-import express, { Router } from 'express';
+import express, { type RequestHandler, Router } from 'express';
 import type { z } from 'zod';
 
+import { noCache } from '../../../platform/cache/response-cache.js';
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
 import type { IdentityService } from '../../identity/identity.service.js';
 import { readSessionToken } from '../../identity/session-cookie.js';
@@ -53,21 +54,32 @@ function searchFilters(query: Record<string, unknown>) {
   };
 }
 
-/** Mounted at /v1/projects. Fixed paths are declared before `/:projectId` so neither is read as an id. */
-export function createProjectsRouter(projects: Projects, identity: Identity): Router {
+/**
+ * Mounted at /v1/projects. Fixed paths are declared before `/:projectId` so neither is read as an id.
+ *
+ * `cache` is the shared Redis response cache. It is attached, by name, to the three public reads
+ * below, which take no viewer and carry no phone number. Never give it to a route that reads the
+ * session (the media route does, optionally): it stores a response by URL and replays it to
+ * whoever asks next.
+ */
+export function createProjectsRouter(
+  projects: Projects,
+  identity: Identity,
+  cache: RequestHandler = noCache,
+): Router {
   const router = Router();
 
   // --- public ---------------------------------------------------------------
 
-  router.get('/search', async (request, response) => {
+  router.get('/search', cache, async (request, response) => {
     response.status(200).json(await projects.search(searchFilters(request.query)));
   });
 
-  router.get('/public/:projectCode', async (request, response) => {
+  router.get<{ projectCode: string }>('/public/:projectCode', cache, async (request, response) => {
     response.status(200).json(await projects.publicProject(request.params.projectCode));
   });
 
-  router.get('/builders/:slug', async (request, response) => {
+  router.get<{ slug: string }>('/builders/:slug', cache, async (request, response) => {
     response.status(200).json(await projects.builderPage(request.params.slug));
   });
 

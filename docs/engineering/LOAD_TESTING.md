@@ -23,6 +23,25 @@ two connections (a count and a page) at once. It now takes about 6 ms.
 580 requests/s is a **floor**. To find the real ceiling, run k6 from inside Railway's
 network (a one-off service in the staging environment) instead of from a laptop.
 
+### What the cache does to a test
+
+Public reads that are the same for every viewer are cached in Redis, keyed by URL: for
+60 seconds for listing search, listing detail and similar listings, the materials
+catalogue, project search, project and builder pages, and the provider directory's search
+and detail; for 10 minutes for the rarely changing ones (geo, places, categories). Every
+response says which it was in its `x-cache` header (`HIT` or `MISS`).
+
+The k6 mix picks a random city, purpose, type, bedroom count, sort and page on purpose, so
+most search requests are misses and reach Postgres. The numbers above are therefore close
+to the **database worst case**. Real traffic repeats popular searches and will do better.
+To measure the cached path instead, point k6 at a short fixed list of URLs. The two
+numbers answer different questions: "what does the database survive?" and "what does a
+busy day cost?".
+
+Never put the cache on a route that reads the session: it stores a response by URL and
+replays it to whoever asks next. Each router's tests pin this (a signed-in route must
+answer two users from their own data).
+
 ## 1. Make a staging environment
 
 Duplicating production gives the API, Postgres and Redis services, but **Postgres comes
