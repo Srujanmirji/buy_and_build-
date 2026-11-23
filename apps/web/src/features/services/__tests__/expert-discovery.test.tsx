@@ -11,7 +11,7 @@ describe('expert and service-provider discovery', () => {
       vi.fn(async () => ({ ok: true, json: async () => ({ items: [], total: 0 }) })),
     );
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/services/experts?view=results']}>
         <ExpertsPage />
       </MemoryRouter>,
     );
@@ -30,7 +30,7 @@ describe('expert and service-provider discovery', () => {
       }),
     );
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/services/experts?view=results']}>
         <ExpertsPage />
       </MemoryRouter>,
     );
