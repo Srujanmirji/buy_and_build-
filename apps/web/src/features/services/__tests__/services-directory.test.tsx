@@ -28,7 +28,7 @@ async function renderDirectory() {
   const { searchProviders } = await import('../providers-search.api');
   vi.mocked(searchProviders).mockResolvedValue({ items: ORGANIC, total: ORGANIC.length });
   render(
-    <MemoryRouter initialEntries={['/services']}>
+    <MemoryRouter initialEntries={['/services?city=Dharwad']}>
       <ServicesPage />
     </MemoryRouter>,
   );
@@ -43,6 +43,17 @@ beforeEach(async () => {
 });
 
 describe('Services directory', () => {
+  test('Plain /services opens on the service sections, and results need a choice', async () => {
+    const { searchProviders } = await import('../providers-search.api');
+    render(
+      <MemoryRouter initialEntries={['/services']}>
+        <ServicesPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading', { name: 'Build and Repair' })).toBeInTheDocument();
+    expect(vi.mocked(searchProviders)).not.toHaveBeenCalled();
+  });
+
   test('3. No "Book Now" text or booking control exists anywhere in the Services interface', () => {
     render(
       <MemoryRouter initialEntries={['/services']}>
@@ -116,12 +127,17 @@ describe('Services directory', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText('No service providers listed in Dharwad yet.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('No service providers listed in Dharwad yet.'),
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'List your business' })).toHaveAttribute(
       'href',
       '/services/list-your-business',
     );
-    expect(screen.getByRole('link', { name: 'Ask for a service' })).toHaveAttribute('href', '/services/request');
+    expect(screen.getByRole('link', { name: 'Ask for a service' })).toHaveAttribute(
+      'href',
+      '/services/request',
+    );
     expect(screen.queryByText(/match these filters/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
   });

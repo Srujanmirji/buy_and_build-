@@ -1675,6 +1675,30 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/providers/category-counts:
+    get:
+      tags:
+        - Trades
+      operationId: countProvidersByCategory
+      summary: Published providers per category in one city
+      description: One grouped count for the directory's group pages.
+      parameters:
+        - name: city
+          in: query
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 80 }
+      responses:
+        '200':
+          description: Categories with at least one published provider.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProviderCategoryCount'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
   /v1/providers/search:
     get:
       tags:
@@ -7257,6 +7281,14 @@ components:
           maxItems: 20
           items:
             $ref: '#/components/schemas/ProviderInterest'
+
+    ProviderCategoryCount:
+      type: object
+      additionalProperties: false
+      required: [category, total]
+      properties:
+        category: { type: string }
+        total: { type: integer }
 
     ProviderSearchResult:
       type: object

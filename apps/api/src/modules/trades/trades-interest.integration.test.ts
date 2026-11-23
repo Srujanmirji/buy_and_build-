@@ -115,3 +115,28 @@ test('search results carry the 30-day interest count, and customers see their ow
   assert.equal(mine[0]?.businessName, 'Hubli Plumbing Works');
   assert.equal(mine[0]?.service, 'Leak repair');
 });
+
+test('category counts are per city, published only, and match how search finds a city', async () => {
+  const { pg, trades } = await setup();
+  const owner = (
+    await pg.query<{ id: string }>(
+      `insert into identity.users (phone) values ('+919800000199') returning id`,
+    )
+  ).rows[0]!.id;
+  await pg.query(
+    `insert into trades.providers
+       (listing_code, posted_by_user_id, status, business_name, category, locality, city, published_at)
+     values
+       ('SRV-2026-000002', $1, 'published', 'Dharwad Electricals', 'electricians', 'Saptapur', 'Dharwad', now()),
+       ('SRV-2026-000003', $1, 'draft', 'Draft Plumbing', 'plumbers', 'Saptapur', 'Dharwad', null),
+       ('SRV-2026-000004', $1, 'published', 'Hubli Painters', 'painting', 'Gokul Road', 'Hubballi', now())`,
+    [owner],
+  );
+
+  const counts = await trades.categoryCounts('dharwad');
+  const byCategory = Object.fromEntries(counts.map((row) => [row.category, row.total]));
+
+  assert.equal(byCategory.plumbers, 1, 'the published plumber counts, the draft does not');
+  assert.equal(byCategory.electricians, 1);
+  assert.equal(byCategory.painting, undefined, 'another city is not counted');
+});

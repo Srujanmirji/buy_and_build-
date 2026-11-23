@@ -27,6 +27,7 @@ type Repository = Pick<
   | 'countRecentInterest'
   | 'listInterestSince'
   | 'listInterestsForUser'
+  | 'countByCategory'
 >;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -143,6 +144,11 @@ export class TradesService {
         createdAt: row.createdAt.toISOString(),
       })),
     };
+  }
+
+  /** How many published providers each category has in a city. */
+  async categoryCounts(city: string) {
+    return this.repository.countByCategory(city);
   }
 
   async listMyInterests(userId: string): Promise<MyInterest[]> {

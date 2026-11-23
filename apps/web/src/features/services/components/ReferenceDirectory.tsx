@@ -16,6 +16,7 @@ import {
 } from '../provider-contact';
 import { DirectoryFilters, splitParam } from './DirectoryFilters';
 import { DirectoryHero } from './DirectoryHero';
+import { ResultsTrail } from './ResultsTrail';
 import { ReferenceProfessionalCard } from './ReferenceServices';
 import '../services-reference.css';
 
@@ -180,6 +181,7 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
             className="service-directory-results"
             aria-label={expert ? 'Expert results' : 'Service provider results'}
           >
+            <ResultsTrail />
             <div className="service-results-toolbar">
               <div>
                 <p role="status">
