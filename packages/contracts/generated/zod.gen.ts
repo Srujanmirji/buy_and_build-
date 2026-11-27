@@ -33,6 +33,20 @@ export const zBuilderInput = z.object({
     website: z.string().max(300).nullish()
 });
 
+export const zBuilderDirectoryEntry = zBuilder.and(z.object({
+    projectCount: z.int().gte(1).register(z.globalRegistry, {
+        description: 'Published projects only.'
+    }),
+    cities: z.array(z.string()).register(z.globalRegistry, {
+        description: 'Cities of the published projects, alphabetical.'
+    })
+}));
+
+export const zBuilderDirectoryResult = z.object({
+    items: z.array(zBuilderDirectoryEntry),
+    total: z.int()
+});
+
 export const zProjectConfiguration = z.object({
     propertyType: z.enum([
         'apartment',
@@ -4649,6 +4663,25 @@ export const zGetPublicProjectPath = z.object({
  * The project, its unit mix, media, builder and linked live listings.
  */
 export const zGetPublicProjectResponse = zPublicProject;
+
+export const zListPublicBuildersQuery = z.object({
+    q: z.string().register(z.globalRegistry, {
+        description: 'Matches the builder name.'
+    }).optional(),
+    city: z.string().register(z.globalRegistry, {
+        description: 'Builders with a published project in this city.'
+    }).optional(),
+    verified: z.string().register(z.globalRegistry, {
+        description: '"true" lists verified builders only.'
+    }).optional(),
+    limit: z.int().gte(1).lte(60).optional(),
+    offset: z.int().gte(0).optional()
+});
+
+/**
+ * One page of builders.
+ */
+export const zListPublicBuildersResponse = zBuilderDirectoryResult;
 
 export const zGetPublicBuilderPath = z.object({
     slug: z.string()

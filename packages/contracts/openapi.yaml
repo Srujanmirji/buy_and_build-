@@ -5048,6 +5048,28 @@ paths:
                 $ref: '#/components/schemas/PublicProject'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/projects/builders:
+    get:
+      operationId: listPublicBuilders
+      summary: Builders with at least one published project
+      description: >-
+        The builder directory. Verified builders first, then by live project
+        count. No contact fields: a builder is reached through a project's
+        reveal flow.
+      tags: [projects]
+      parameters:
+        - { name: q, in: query, description: Matches the builder name., schema: { type: string } }
+        - { name: city, in: query, description: Builders with a published project in this city., schema: { type: string } }
+        - { name: verified, in: query, description: '"true" lists verified builders only.', schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 60 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0 } }
+      responses:
+        '200':
+          description: One page of builders.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuilderDirectoryResult'
   /v1/projects/builders/{slug}:
     get:
       operationId: getPublicBuilder
@@ -5395,6 +5417,25 @@ components:
         description: { type: string, maxLength: 4000 }
         establishedYear: { type: integer, minimum: 1900, maximum: 2100, nullable: true }
         website: { type: string, maxLength: 300, nullable: true }
+    BuilderDirectoryEntry:
+      allOf:
+        - $ref: '#/components/schemas/Builder'
+        - type: object
+          required: [projectCount, cities]
+          properties:
+            projectCount: { type: integer, minimum: 1, description: Published projects only. }
+            cities:
+              type: array
+              description: Cities of the published projects, alphabetical.
+              items: { type: string }
+    BuilderDirectoryResult:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/BuilderDirectoryEntry' }
+        total: { type: integer }
     BuilderPage:
       type: object
       required: [builder, projects]

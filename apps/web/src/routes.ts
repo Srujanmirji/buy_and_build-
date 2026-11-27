@@ -30,6 +30,7 @@ export default [
     route('properties/tools', 'features/properties/routes/PropertyToolsPage.tsx'),
     route('properties/projects', 'features/properties/routes/ProjectsPage.tsx'),
     route('properties/projects/:projectCode', 'features/properties/routes/ProjectDetailPage.tsx'),
+    route('properties/builders', 'features/properties/routes/BuildersPage.tsx'),
     route('properties/builders/:slug', 'features/properties/routes/BuilderPage.tsx'),
     route('properties/:propertySlug', 'features/properties/routes/PropertyDetailPage.tsx'),
   ]),

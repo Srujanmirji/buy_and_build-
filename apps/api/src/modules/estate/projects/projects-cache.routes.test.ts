@@ -31,6 +31,10 @@ test('public project reads are cached; the signed-in routes and the media route 
       calls.push(`project:${code}`);
       return { projectCode: code };
     },
+    listBuilders: async (filters: unknown) => {
+      calls.push(`builders:${JSON.stringify(filters)}`);
+      return { items: [], total: 0 };
+    },
     builderPage: async (slug: string) => {
       calls.push(`builder:${slug}`);
       return { slug };
@@ -78,8 +82,8 @@ test('public project reads are cached; the signed-in routes and the media route 
   };
 
   try {
-    // The three public reads: a miss, then a hit that never reaches the service again.
-    for (const path of ['/search?city=pune', '/public/PRJ-1', '/builders/acme']) {
+    // The four public reads: a miss, then a hit that never reaches the service again.
+    for (const path of ['/search?city=pune', '/public/PRJ-1', '/builders?q=acme&verified=true&limit=500', '/builders/acme']) {
       assert.equal(await cacheState(await fetch(base + path)), 'MISS', path);
       assert.equal(await cacheState(await fetch(base + path)), 'HIT', path);
     }
@@ -102,6 +106,8 @@ test('public project reads are cached; the signed-in routes and the media route 
     assert.deepEqual(calls, [
       'search',
       'project:PRJ-1',
+      // Filters are cleaned before the service sees them: the limit is capped at 60.
+      `builders:${JSON.stringify({ q: 'acme', verifiedOnly: true, limit: 60, offset: 0 })}`,
       'builder:acme',
       'mine:user-a',
       'mine:user-a',
@@ -113,6 +119,7 @@ test('public project reads are cached; the signed-in routes and the media route 
       [...entries.keys()].sort(),
       [
         'http:v2:/v1/projects/builders/acme',
+        'http:v2:/v1/projects/builders?q=acme&verified=true&limit=500',
         'http:v2:/v1/projects/public/PRJ-1',
         'http:v2:/v1/projects/search?city=pune',
       ],
