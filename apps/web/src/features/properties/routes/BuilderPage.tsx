@@ -31,7 +31,8 @@ export function BuilderPage() {
   return (
     <div className="property-container project-page">
       <nav className="property-breadcrumbs" aria-label="Breadcrumb">
-        <Link to="/properties/projects">Projects</Link> / <span aria-current="page">{builder.name}</span>
+        <Link to="/properties/projects">Projects</Link> / <Link to="/properties/builders">Builders</Link> /{' '}
+        <span aria-current="page">{builder.name}</span>
       </nav>
       <header className="property-page-intro">
         <h1>{builder.name}</h1>

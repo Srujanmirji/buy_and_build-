@@ -2,6 +2,7 @@ import { apiUrl } from './api-origin';
 import { problemError } from './problem';
 import {
   zBuilder,
+  zBuilderDirectoryResult,
   zBuilderPage,
   zOwnProject,
   zProjectSearchResult,
@@ -9,6 +10,7 @@ import {
 } from '@buybuild/contracts/schemas';
 import type {
   Builder,
+  BuilderDirectoryResult,
   BuilderInput,
   BuilderPage,
   ModerateProjectRequest,
@@ -89,6 +91,23 @@ export function fetchPublicProject(projectCode: string): Promise<PublicProject> 
     zPublicProject,
     'Could not load this project.',
   );
+}
+
+export interface BuilderDirectoryFilters {
+  q?: string;
+  city?: string;
+  verified?: 'true';
+  limit?: number;
+  offset?: number;
+}
+
+export function listBuilders(filters: BuilderDirectoryFilters): Promise<BuilderDirectoryResult> {
+  const query = new URLSearchParams(
+    Object.entries(filters)
+      .filter(([, value]) => value !== undefined && value !== '')
+      .map(([key, value]) => [key, String(value)]),
+  );
+  return request(apiUrl(`/v1/projects/builders?${query}`), {}, zBuilderDirectoryResult, 'Could not load builders.');
 }
 
 export function fetchBuilderPage(slug: string): Promise<BuilderPage> {

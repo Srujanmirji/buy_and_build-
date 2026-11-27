@@ -24,6 +24,21 @@ export interface ProjectSearch {
   offset: number;
 }
 
+export interface BuilderDirectorySearch {
+  q?: string;
+  city?: string;
+  verifiedOnly?: boolean;
+  limit: number;
+  offset: number;
+}
+
+/** A builder and what it has live: counted in the same query as the page of builders. */
+export interface BuilderDirectoryRow {
+  builder: BuilderRow;
+  projectCount: number;
+  cities: string[];
+}
+
 /** One card's worth: the project, its builder, and the unit mix summed up in the same query. */
 export interface ProjectSummaryRow {
   project: ProjectRow;
@@ -328,6 +343,52 @@ export class ProjectsRepository {
         .select({ total: sql<number>`count(*)::int` })
         .from(projects)
         .innerJoin(builders, eq(builders.id, projects.builderId))
+        .where(where),
+    ]);
+    return { rows, total: counted?.total ?? 0 };
+  }
+
+  /**
+   * Builders with at least one published project: one grouped query for the page and one for
+   * the total. A builder with nothing live is not listed, so the directory never leads to an
+   * empty profile.
+   */
+  async listPublicBuilders(
+    filters: BuilderDirectorySearch,
+  ): Promise<{ rows: BuilderDirectoryRow[]; total: number }> {
+    const conditions: SQL[] = [eq(projects.status, 'published')];
+    if (filters.q) {
+      const like = `%${filters.q.replace(/[\\%_]/g, (match) => `\\${match}`)}%`;
+      conditions.push(sql`${builders.name} ilike ${like}`);
+    }
+    if (filters.verifiedOnly) conditions.push(eq(builders.isVerified, true));
+    // A builder matches a city when any live project is there; its card still lists every city.
+    if (filters.city) {
+      conditions.push(sql`exists (
+        select 1 from ${projects} p where p.builder_id = ${builders.id}
+        and p.status = 'published' and lower(p.city) = lower(${filters.city}))`);
+    }
+    const where = and(...conditions);
+    const projectCount = sql<number>`count(${projects.id})::int`;
+
+    const [rows, [counted]] = await Promise.all([
+      this.database
+        .select({
+          builder: builders,
+          projectCount,
+          cities: sql<string[]>`array_agg(distinct ${projects.city} order by ${projects.city})`,
+        })
+        .from(builders)
+        .innerJoin(projects, eq(projects.builderId, builders.id))
+        .where(where)
+        .groupBy(builders.id)
+        .orderBy(desc(builders.isVerified), desc(projectCount), asc(builders.name))
+        .limit(filters.limit)
+        .offset(filters.offset),
+      this.database
+        .select({ total: sql<number>`count(distinct ${builders.id})::int` })
+        .from(builders)
+        .innerJoin(projects, eq(projects.builderId, builders.id))
         .where(where),
     ]);
     return { rows, total: counted?.total ?? 0 };

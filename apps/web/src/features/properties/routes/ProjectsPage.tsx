@@ -75,7 +75,10 @@ export function ProjectsPage() {
     <div className="property-container project-page">
       <header className="property-page-intro">
         <h1>New projects and builders</h1>
-        <p>New launches and homes being built, with each project’s unit types, prices and RERA details.</p>
+        <p>
+          New launches and homes being built, with each project’s unit types, prices and RERA details.{' '}
+          <Link to="/properties/builders">Browse builders</Link>
+        </p>
       </header>
 
       <Form method="get" className="project-filters" aria-label="Filter projects">

@@ -154,3 +154,52 @@ test('no notice when the project was not in review', async () => {
   await assert.rejects(() => service.moderate('p1', { decision: 'approve' }), /No project in review/);
   assert.equal(calls.notices.length, 0);
 });
+
+test('the builder directory shows the public builder, its live count and cities, and nothing private', async () => {
+  const row = {
+    builder: {
+      id: 'b1',
+      slug: 'acme-homes',
+      name: 'Acme Homes',
+      description: 'Apartments in Hubballi.',
+      logoUrl: null,
+      establishedYear: 2004,
+      website: 'https://acme.example/',
+      managedByUserId: 'u-secret',
+      isVerified: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
+    projectCount: 3,
+    cities: ['Dharwad', 'Hubballi'],
+  };
+  const seen: unknown[] = [];
+  const repository = {
+    async listPublicBuilders(filters: unknown) {
+      seen.push(filters);
+      return { rows: [row], total: 1 };
+    },
+  };
+  const service = new ProjectsService(repository as never, {} as never, async () => true, {} as never);
+
+  const result = await service.listBuilders({ q: 'acme', limit: 24, offset: 0 });
+
+  assert.deepEqual(seen, [{ q: 'acme', limit: 24, offset: 0 }]);
+  assert.deepEqual(result, {
+    items: [
+      {
+        id: 'b1',
+        slug: 'acme-homes',
+        name: 'Acme Homes',
+        description: 'Apartments in Hubballi.',
+        logoUrl: null,
+        establishedYear: 2004,
+        website: 'https://acme.example/',
+        isVerified: true,
+        projectCount: 3,
+        cities: ['Dharwad', 'Hubballi'],
+      },
+    ],
+    total: 1,
+  });
+});

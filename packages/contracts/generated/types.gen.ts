@@ -30,6 +30,22 @@ export type BuilderInput = {
     website?: string | null;
 };
 
+export type BuilderDirectoryEntry = Builder & {
+    /**
+     * Published projects only.
+     */
+    projectCount: number;
+    /**
+     * Cities of the published projects, alphabetical.
+     */
+    cities: Array<string>;
+};
+
+export type BuilderDirectoryResult = {
+    items: Array<BuilderDirectoryEntry>;
+    total: number;
+};
+
 export type BuilderPage = {
     builder: Builder;
     projects: Array<ProjectCard>;
@@ -8069,6 +8085,37 @@ export type GetPublicProjectResponses = {
 };
 
 export type GetPublicProjectResponse = GetPublicProjectResponses[keyof GetPublicProjectResponses];
+
+export type ListPublicBuildersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Matches the builder name.
+         */
+        q?: string;
+        /**
+         * Builders with a published project in this city.
+         */
+        city?: string;
+        /**
+         * "true" lists verified builders only.
+         */
+        verified?: string;
+        limit?: number;
+        offset?: number;
+    };
+    url: '/v1/projects/builders';
+};
+
+export type ListPublicBuildersResponses = {
+    /**
+     * One page of builders.
+     */
+    200: BuilderDirectoryResult;
+};
+
+export type ListPublicBuildersResponse = ListPublicBuildersResponses[keyof ListPublicBuildersResponses];
 
 export type GetPublicBuilderData = {
     body?: never;

@@ -54,10 +54,27 @@ function searchFilters(query: Record<string, unknown>) {
   };
 }
 
+/** Directory filters. As above, an unknown value is dropped rather than refused. */
+function builderFilters(query: Record<string, unknown>) {
+  const text = (key: string) => (typeof query[key] === 'string' ? (query[key] as string).trim() : '');
+  const whole = (key: string, fallback: number, max: number) => {
+    const value = Number(text(key));
+    return Number.isInteger(value) && value >= 0 ? Math.min(value, max) : fallback;
+  };
+
+  return {
+    q: text('q').slice(0, 100) || undefined,
+    city: text('city').slice(0, 100) || undefined,
+    verifiedOnly: text('verified') === 'true',
+    limit: Math.max(1, whole('limit', 24, 60)),
+    offset: whole('offset', 0, 10_000),
+  };
+}
+
 /**
  * Mounted at /v1/projects. Fixed paths are declared before `/:projectId` so neither is read as an id.
  *
- * `cache` is the shared Redis response cache. It is attached, by name, to the three public reads
+ * `cache` is the shared Redis response cache. It is attached, by name, to the four public reads
  * below, which take no viewer and carry no phone number. Never give it to a route that reads the
  * session (the media route does, optionally): it stores a response by URL and replays it to
  * whoever asks next.
@@ -77,6 +94,10 @@ export function createProjectsRouter(
 
   router.get<{ projectCode: string }>('/public/:projectCode', cache, async (request, response) => {
     response.status(200).json(await projects.publicProject(request.params.projectCode));
+  });
+
+  router.get('/builders', cache, async (request, response) => {
+    response.status(200).json(await projects.listBuilders(builderFilters(request.query)));
   });
 
   router.get<{ slug: string }>('/builders/:slug', cache, async (request, response) => {
