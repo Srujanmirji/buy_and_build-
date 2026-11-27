@@ -72,3 +72,39 @@ export const contactReveals = revealsSchema.table(
     check('contact_reveals_phone_check', sql`${table.phone} ~ '^\\+[1-9][0-9]{7,14}$'`),
   ],
 );
+
+/**
+ * A buyer's written enquiry about a project, sent to the builder's team.
+ *
+ * The other half of a reveal: nothing of the builder's is disclosed, and the
+ * buyer's name and number go to the builder, who calls back. So it costs no
+ * reveal. The buyer's details are read from their account when the builder
+ * looks, never copied here.
+ *
+ * One per buyer per project: asking again is the same lead, and the builder
+ * already has their number.
+ */
+export const enquiries = revealsSchema.table(
+  'enquiries',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    subjectType: revealSubject('subject_type').notNull(),
+    subjectCode: text('subject_code').notNull(),
+    /** As it was named when asked, for the same reason as on a reveal. */
+    subjectName: text('subject_name').notNull().default(''),
+    message: text('message').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    ownerStatus: leadStatus('owner_status').notNull().default('new'),
+    ownerNote: text('owner_note'),
+  },
+  (table) => [
+    unique('enquiries_once_per_subject').on(table.userId, table.subjectType, table.subjectCode),
+    // The daily cap counts one buyer's recent enquiries.
+    index('enquiries_by_user_idx').on(table.userId, table.createdAt.desc()),
+    index('enquiries_by_subject_idx').on(table.subjectType, table.subjectCode, table.createdAt.desc()),
+    check('enquiries_message_check', sql`char_length(${table.message}) between 10 and 1000`),
+  ],
+);

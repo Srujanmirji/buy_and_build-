@@ -25,3 +25,25 @@ export function contactRevealed(reveal: {
     dedupeKey: `reveal:${reveal.subjectType}:${reveal.subjectCode}:${reveal.buyerUserId}`,
   };
 }
+
+/*
+ * What a builder is told when a buyer sends an enquiry. As above, not who
+ * asked or what they wrote: both are on the account page, behind sign-in.
+ */
+export function enquiryReceived(enquiry: {
+  ownerUserId: string;
+  buyerUserId: string;
+  subjectType: 'listing' | 'provider' | 'project';
+  subjectCode: string;
+  subjectName: string;
+}): NotificationInput {
+  return {
+    userId: enquiry.ownerUserId,
+    kind: 'enquiry_received',
+    title: 'New enquiry',
+    body: `A buyer sent an enquiry about ${enquiry.subjectName}. Their message, name and number are on your account page.`,
+    link: '/account/leads',
+    // One enquiry per buyer per subject, so one notice.
+    dedupeKey: `enquiry:${enquiry.subjectType}:${enquiry.subjectCode}:${enquiry.buyerUserId}`,
+  };
+}

@@ -38,6 +38,9 @@ function buildService(
       asked.receivedWith = owned;
       return [];
     },
+    async listReceivedEnquiries() {
+      return [];
+    },
     async findExisting() {
       return options.existing ? { phone: PHONE, revealedAt: new Date() } : null;
     },
