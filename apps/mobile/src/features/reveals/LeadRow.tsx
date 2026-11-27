@@ -6,7 +6,7 @@ import { StatusPill, type StatusTone } from '@/features/ui/StatusPill';
 import { postedAgo } from '@/lib/dates';
 import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
-import { formatPhone } from './contactState';
+import { formatPhone, leadSubjectLine } from './contactState';
 
 const STATUS_TONE: Record<ReceivedContactReveal['status'], StatusTone> = {
   new: 'progress',
@@ -22,16 +22,21 @@ export interface LeadRowProps {
 }
 
 /**
- * A buyer who revealed the owner's number (screens 9 and 11). They agreed,
- * before revealing, that the owner sees their name and number, so both are
- * shown and Call dials them.
+ * A buyer who revealed the owner's number or sent a written enquiry (screens 9
+ * and 11). Either way they agreed that the owner sees their name and number,
+ * so both are shown and Call dials them.
+ *
+ * An enquiry's message is previewed only where the row opens its sheet: the
+ * HIG asks not to truncate text in a scrolling list unless the rest can be read
+ * in another view.
  */
 export function LeadRow({ lead, onOpen }: LeadRowProps) {
   const c = useColors();
   const name = lead.buyerName ?? 'Name not given';
   const when = postedAgo(lead.revealedAt, new Date());
   const status = leadStatusLabel(lead.status);
-  const about = `Asked about ${lead.subjectName || lead.subjectCode}`;
+  const about = leadSubjectLine(lead);
+  const isEnquiry = lead.kind === 'enquiry';
 
   const words = (
     <View style={styles.words}>
@@ -42,8 +47,14 @@ export function LeadRow({ lead, onOpen }: LeadRowProps) {
       <Text style={[textStyles.footnote, { color: c.muted }]} numberOfLines={2}>
         {[about, when].filter(Boolean).join(' · ')}
       </Text>
+      {isEnquiry && lead.message && onOpen ? (
+        <Text style={[textStyles.subheadline, { color: c.ink }]} numberOfLines={2}>
+          “{lead.message}”
+        </Text>
+      ) : null}
       <View style={styles.pill}>
         <StatusPill label={status} tone={STATUS_TONE[lead.status]} />
+        {isEnquiry ? <StatusPill label="Enquiry" tone="neutral" /> : null}
       </View>
     </View>
   );
@@ -55,7 +66,7 @@ export function LeadRow({ lead, onOpen }: LeadRowProps) {
           onPress={onOpen}
           accessibilityRole="button"
           accessibilityLabel={`${name}, ${about}, ${status}`}
-          accessibilityHint="Opens status and note"
+          accessibilityHint={isEnquiry ? 'Opens their message, status and note' : 'Opens status and note'}
           style={styles.open}
         >
           {words}
@@ -88,7 +99,7 @@ const styles = StyleSheet.create({
   },
   open: { flex: 1 },
   words: { gap: 3 },
-  pill: { flexDirection: 'row', marginTop: 4 },
+  pill: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
   call: {
     minHeight: minTouch,
     minWidth: minTouch,

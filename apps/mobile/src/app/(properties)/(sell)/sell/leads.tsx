@@ -14,7 +14,7 @@ import { useColors } from '@/lib/useColors';
 
 /**
  * Leads (screen 11), pushed from See all on Sell: buyers who revealed the
- * owner's number, newest first (the latest 50). Status chips filter, and the
+ * owner's number or sent an enquiry, newest first (the latest 50). Status chips filter, and the
  * filter lives in the URL (`/sell/leads?status=new`). Tapping a lead opens
  * its sheet: Call, status and a private note.
  */
@@ -67,7 +67,7 @@ export default function Leads() {
       <ScreenState
         kind="empty"
         title="No one has asked yet"
-        message="When a buyer asks for your number, they appear here with theirs, so you can call back."
+        message="When a buyer asks for your number or sends an enquiry, they appear here with theirs, so you can call back."
       />
     );
   };

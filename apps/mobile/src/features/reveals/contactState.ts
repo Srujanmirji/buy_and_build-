@@ -1,4 +1,4 @@
-import type { ContactRevealSummary } from '@buybuild/contracts/types';
+import type { ContactRevealSummary, ReceivedContactReveal } from '@buybuild/contracts/types';
 
 export type SubjectType = 'listing' | 'provider';
 
@@ -66,4 +66,10 @@ export function allowanceResetsOn(now: Date): string {
 export function formatPhone(e164: string): string {
   const match = /^\+91(\d{5})(\d{5})$/.exec(e164);
   return match ? `+91 ${match[1]} ${match[2]}` : e164;
+}
+
+/** What a lead was about, in words: a revealed number or a written enquiry. */
+export function leadSubjectLine(lead: Pick<ReceivedContactReveal, 'kind' | 'subjectName' | 'subjectCode'>): string {
+  const subject = lead.subjectName || lead.subjectCode;
+  return lead.kind === 'enquiry' ? `Sent an enquiry about ${subject}` : `Asked about ${subject}`;
 }
