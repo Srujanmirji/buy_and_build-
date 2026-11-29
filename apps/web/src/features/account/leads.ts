@@ -22,16 +22,24 @@ function phoneCell(phone: string): string {
   return phone.startsWith('+91') ? phone.slice(3) : phone;
 }
 
+/** Where a lead's subject lives on the site. */
+export function leadSubjectPath(lead: Pick<ReceivedContactReveal, 'subjectType' | 'subjectCode'>): string {
+  if (lead.subjectType === 'project') return `/properties/projects/${lead.subjectCode}`;
+  return `/${lead.subjectType === 'listing' ? 'properties' : 'services'}/${lead.subjectCode}`;
+}
+
 /** The leads as CSV, one row each, in the order given. */
 export function leadsCsv(leads: ReceivedContactReveal[]): string {
   const rows = [
-    ['Asked on', 'Name', 'Phone', 'Asked about', 'Code', 'Status', 'Note'],
+    ['Asked on', 'Name', 'Phone', 'Asked about', 'Code', 'Type', 'Message', 'Status', 'Note'],
     ...leads.map((lead) => [
       lead.revealedAt.slice(0, 10),
       lead.buyerName ?? '',
       phoneCell(lead.buyerPhone),
       lead.subjectName,
       lead.subjectCode,
+      lead.kind === 'enquiry' ? 'Enquiry' : 'Number revealed',
+      lead.message ?? '',
       LEAD_STATUS_LABELS[lead.status],
       lead.note ?? '',
     ]),

@@ -1,12 +1,14 @@
 import { problemFrom } from './problem';
 import {
   zContactRevealSummary,
+  zEnquirySent,
   zReceivedRevealCounts,
   zReceivedContactReveals,
   zRevealedContact,
 } from '@buybuild/contracts/schemas';
 import type {
   ContactRevealSummary,
+  EnquirySent,
   ReceivedContactReveal,
   SetLeadStatusRequest,
   RevealedContact,
@@ -26,6 +28,22 @@ export async function revealContact(
   if (!response.ok) throw await problemFrom(response, 'Could not reveal this contact.');
 
   const parsed = zRevealedContact.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** A written enquiry to a project's builder. Free: the builder gets the buyer's name and number. */
+export async function sendEnquiry(subjectCode: string, message: string): Promise<EnquirySent> {
+  const response = await fetch('/v1/contact-reveals/enquiries', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ subjectType: 'project', subjectCode, message }),
+  });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not send your enquiry.');
+
+  const parsed = zEnquirySent.safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
 }

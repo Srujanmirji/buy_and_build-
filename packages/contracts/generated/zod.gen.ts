@@ -1651,6 +1651,20 @@ export const zReceivedRevealCounts = z.object({
     }))
 });
 
+export const zEnquiryRequest = z.object({
+    subjectType: z.enum(['project']),
+    subjectCode: z.string().min(1),
+    message: z.string().min(10).max(1000)
+});
+
+export const zEnquirySent = z.object({
+    subjectType: z.enum(['project']),
+    subjectCode: z.string(),
+    name: z.string().register(z.globalRegistry, {
+        description: 'The project the enquiry went to.'
+    })
+});
+
 /**
  * Where the owner says they are with this lead. The owner's own note; the buyer never sees it.
  */
@@ -1665,6 +1679,9 @@ export const zLeadStatus = z.enum([
 
 export const zReceivedContactReveal = z.object({
     id: z.uuid(),
+    kind: z.enum(['reveal', 'enquiry']).register(z.globalRegistry, {
+        description: 'A reveal of the owner\'s number, or a written enquiry sent to them.'
+    }),
     subjectType: z.enum([
         'listing',
         'provider',
@@ -1676,7 +1693,10 @@ export const zReceivedContactReveal = z.object({
     }),
     buyerName: z.string().nullable(),
     buyerPhone: z.string(),
-    revealedAt: z.iso.datetime(),
+    revealedAt: z.iso.datetime().register(z.globalRegistry, {
+        description: 'When the number was revealed or the enquiry sent.'
+    }),
+    message: z.string().nullable(),
     status: zLeadStatus,
     note: z.string().max(500).nullish()
 });
@@ -3495,6 +3515,13 @@ export const zRevealContactBody = z.object({
  * The contact number
  */
 export const zRevealContactResponse = zRevealedContact;
+
+export const zSendEnquiryBody = zEnquiryRequest;
+
+/**
+ * Sent.
+ */
+export const zSendEnquiryResponse = zEnquirySent;
 
 /**
  * The most recent 50

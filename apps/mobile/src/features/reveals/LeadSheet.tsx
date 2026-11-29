@@ -8,7 +8,7 @@ import { Sheet } from '@/features/ui/Sheet';
 import { TextField } from '@/features/ui/TextField';
 import { useColors } from '@/lib/useColors';
 import { textStyles } from '@/lib/theme';
-import { formatPhone } from './contactState';
+import { formatPhone, leadSubjectLine } from './contactState';
 import { useSetLeadStatus } from './useReveals';
 
 export interface LeadSheetProps {
@@ -17,7 +17,8 @@ export interface LeadSheetProps {
 }
 
 /**
- * One lead (screen 11): Call, where the owner is with it, and a private note.
+ * One lead (screen 11): Call, an enquiry's message in full, where the owner is
+ * with it, and a private note.
  * The buyer never sees either. Mounted per lead, so the draft starts from
  * what the server last said.
  *
@@ -45,10 +46,18 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
         <Text style={[textStyles.title, { color: c.ink }]} selectable>
           {formatPhone(lead.buyerPhone)}
         </Text>
-        <Text style={[textStyles.subheadline, { color: c.muted }]}>
-          Asked about {lead.subjectName || lead.subjectCode}
-        </Text>
+        <Text style={[textStyles.subheadline, { color: c.muted }]}>{leadSubjectLine(lead)}</Text>
       </View>
+      {lead.kind === 'enquiry' && lead.message ? (
+        <View style={styles.block}>
+          <Text style={[textStyles.headline, { color: c.ink }]} accessibilityRole="header">
+            Their message
+          </Text>
+          <Text style={[textStyles.body, { color: c.ink }]} selectable>
+            {lead.message}
+          </Text>
+        </View>
+      ) : null}
       <Button
         label={`Call ${lead.buyerName ?? 'this buyer'}`}
         variant="secondary"

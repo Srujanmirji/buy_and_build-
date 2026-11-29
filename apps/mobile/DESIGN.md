@@ -187,6 +187,18 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 
 Newest first.
 
+**2026-11-27 — Screen 11, Leads, shows enquiries.** Builders now receive
+written enquiries about a project (web PR #127), and `GET
+/v1/contact-reveals/received` returns them beside reveals with `kind` and
+`message`. Within the approved screen, no new pattern: an enquiry row reads
+"Sent an enquiry about …", carries a neutral "Enquiry" pill beside its status,
+and on Leads previews the message in two lines; the sheet shows it in full
+under "Their message". The Sell hub's Recent leads (screen 9) shows the pill
+but no preview, because its rows do not open a sheet and the HIG asks not to
+truncate text in a scrolling list unless the rest can be read in another view
+([Typography](https://developer.apple.com/design/human-interface-guidelines/typography)).
+Not yet seen with real data: needs a signed-in builder and the API.
+
 **2026-11-21 — SwiftUI controls on iPhone start (IOS.md 3.0).** The app stays
 React Native; on iPhone the system controls become SwiftUI through Expo UI
 (`@expo/ui` ~57.0.26, in Expo Go, so no custom build is needed yet). See

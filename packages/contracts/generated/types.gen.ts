@@ -1484,8 +1484,27 @@ export type ReceivedContactReveals = {
     items: Array<ReceivedContactReveal>;
 };
 
+export type EnquiryRequest = {
+    subjectType: 'project';
+    subjectCode: string;
+    message: string;
+};
+
+export type EnquirySent = {
+    subjectType: 'project';
+    subjectCode: string;
+    /**
+     * The project the enquiry went to.
+     */
+    name: string;
+};
+
 export type ReceivedContactReveal = {
     id: string;
+    /**
+     * A reveal of the owner's number, or a written enquiry sent to them.
+     */
+    kind: 'reveal' | 'enquiry';
     subjectType: 'listing' | 'provider' | 'project';
     subjectCode: string;
     /**
@@ -1497,7 +1516,14 @@ export type ReceivedContactReveal = {
      */
     buyerName: string | null;
     buyerPhone: string;
+    /**
+     * When the number was revealed or the enquiry sent.
+     */
     revealedAt: string;
+    /**
+     * The buyer's enquiry. Null for a reveal.
+     */
+    message: string | null;
     status: LeadStatus;
     /**
      * The owner's own note on this lead. The buyer never sees it.
@@ -4658,6 +4684,43 @@ export type RevealContactResponses = {
 };
 
 export type RevealContactResponse = RevealContactResponses[keyof RevealContactResponses];
+
+export type SendEnquiryData = {
+    body: EnquiryRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/contact-reveals/enquiries';
+};
+
+export type SendEnquiryErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * Already sent about this project (ENQUIRY_ALREADY_SENT), or the daily limit is reached (ENQUIRY_DAILY_LIMIT).
+     */
+    409: unknown;
+};
+
+export type SendEnquiryError = SendEnquiryErrors[keyof SendEnquiryErrors];
+
+export type SendEnquiryResponses = {
+    /**
+     * Sent.
+     */
+    201: EnquirySent;
+};
+
+export type SendEnquiryResponse = SendEnquiryResponses[keyof SendEnquiryResponses];
 
 export type GetReceivedContactRevealsData = {
     body?: never;

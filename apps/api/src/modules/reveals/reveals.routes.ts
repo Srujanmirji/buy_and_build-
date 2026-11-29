@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { zSetLeadStatusRequest } from '@buybuild/contracts/schemas';
+import { zEnquiryRequest, zSetLeadStatusRequest } from '@buybuild/contracts/schemas';
 
 import { BadRequestError } from '../../platform/http/app-error.js';
 
@@ -55,6 +55,20 @@ export function createRevealsRouter(service: RevealsService, identity: Identity)
     const user = await identity.requireUser(readSessionToken(request));
 
     response.status(200).json({ items: await service.receivedCounts(user.id) });
+  });
+
+  /** A written enquiry to a project's builder. Free; the builder gets the buyer's details instead. */
+  router.post('/enquiries', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    const parsed = zEnquiryRequest.safeParse(request.body);
+    if (!parsed.success) {
+      throw new BadRequestError(
+        'INVALID_REQUEST_BODY',
+        'Say which project, and write between 10 and 1000 characters.',
+      );
+    }
+
+    response.status(201).json(await service.enquire({ ...parsed.data, userId: user.id }));
   });
 
   router.post('/', async (request, response) => {
