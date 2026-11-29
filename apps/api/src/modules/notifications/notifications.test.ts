@@ -10,6 +10,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 
 import { NotificationsRepository } from './notifications.repository.js';
 import { NotificationsService, prepare } from './notifications.service.js';
+import { closeAfterEach } from '../../platform/database/test-databases.js';
 
 /**
  * Notifications against the real migrations, in real Postgres.
@@ -20,8 +21,10 @@ import { NotificationsService, prepare } from './notifications.service.js';
  */
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../db/migrations');
 
+const track = closeAfterEach();
+
 async function setup() {
-  const pg = new PGlite({ extensions: { pg_trgm } });
+  const pg = track(new PGlite({ extensions: { pg_trgm } }));
   const db = drizzle(pg);
   await migrate(db, { migrationsFolder });
   const [user] = (

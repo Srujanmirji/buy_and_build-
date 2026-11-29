@@ -14,6 +14,7 @@ import { SupportRepository } from '../support/support.repository.js';
 import { NotificationsRepository } from './notifications.repository.js';
 import { NotificationsService } from './notifications.service.js';
 import { listingReviewed, sellerApplicationReviewed, supportAnswered } from './review-messages.js';
+import { closeAfterEach } from '../../platform/database/test-databases.js';
 
 /**
  * Admin decisions and the notifications they send, against the real
@@ -22,8 +23,10 @@ import { listingReviewed, sellerApplicationReviewed, supportAnswered } from './r
  */
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../db/migrations');
 
+const track = closeAfterEach();
+
 async function setup() {
-  const pg = new PGlite({ extensions: { pg_trgm } });
+  const pg = track(new PGlite({ extensions: { pg_trgm } }));
   const db = drizzle(pg);
   await migrate(db, { migrationsFolder });
   const one = async (sql: string, params: unknown[] = []) =>

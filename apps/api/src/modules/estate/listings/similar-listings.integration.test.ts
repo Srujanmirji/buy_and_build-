@@ -11,6 +11,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import { NotFoundError } from '../../../platform/http/app-error.js';
 import { EstateRepository } from './listings.repository.js';
 import { EstateService } from './listings.service.js';
+import { closeAfterEach } from '../../../platform/database/test-databases.js';
 
 /**
  * "Similar properties" on a listing page: what a buyer looking at this one
@@ -29,8 +30,10 @@ type Overrides = Partial<{
   monthlyRentPaise: number;
 }>;
 
+const track = closeAfterEach();
+
 async function setup() {
-  const pg = new PGlite({ extensions: { pg_trgm } });
+  const pg = track(new PGlite({ extensions: { pg_trgm } }));
   const db = drizzle(pg);
   await migrate(db, { migrationsFolder });
 

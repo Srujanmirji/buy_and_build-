@@ -10,6 +10,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 
 import { AgentApplicationsRepository } from './agent-applications.repository.js';
 import { AgentApplicationsService } from './agent-applications.service.js';
+import { closeAfterEach } from '../../platform/database/test-databases.js';
 
 /**
  * Applying to be an agent, through to the agent row that gets paid.
@@ -24,8 +25,10 @@ const AADHAAR = '2345 6789 0123';
 const PAN = 'ABCDE1234F';
 const PDF = Buffer.from('%PDF-1.4');
 
+const track = closeAfterEach();
+
 async function setup() {
-  const pg = new PGlite({ extensions: { pg_trgm } });
+  const pg = track(new PGlite({ extensions: { pg_trgm } }));
   const db = drizzle(pg);
   await migrate(db, { migrationsFolder });
 

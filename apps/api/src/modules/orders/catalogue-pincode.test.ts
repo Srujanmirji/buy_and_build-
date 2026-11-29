@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { after } from 'node:test';
 
 import { PGlite } from '@electric-sql/pglite';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
@@ -18,6 +18,8 @@ import { OrdersRepository } from './orders.repository.js';
  * if somebody simplified it.
  */
 const client = new PGlite({ extensions: { pg_trgm } });
+// One database for every test in the file, so it is closed once, after the last of them.
+after(() => client.close());
 const database = drizzle(client);
 await migrate(database, { migrationsFolder: './db/migrations' });
 // `cement` is seeded by the migration itself, so the fixture only has to point

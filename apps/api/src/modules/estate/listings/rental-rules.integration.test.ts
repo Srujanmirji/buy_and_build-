@@ -10,12 +10,15 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 
 import { EstateRepository, type ListingDetails } from './listings.repository.js';
 import { EstateService } from './listings.service.js';
+import { closeAfterEach } from '../../../platform/database/test-databases.js';
 
 /** A rental's house rules: stored as the owner set them, and searchable. */
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../../db/migrations');
 
+const track = closeAfterEach();
+
 async function setup() {
-  const pg = new PGlite({ extensions: { pg_trgm } });
+  const pg = track(new PGlite({ extensions: { pg_trgm } }));
   const db = drizzle(pg);
   await migrate(db, { migrationsFolder });
   const { rows } = await pg.query<{ id: string }>(`insert into identity.users (phone) values ('+919800000400') returning id`);

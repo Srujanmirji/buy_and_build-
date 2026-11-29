@@ -57,7 +57,20 @@ jobs:
         run: node test/schema.test.mjs
       - name: Test
         working-directory: apps/api
-        run: pnpm exec tsx --test --test-shard=${{ matrix.shard }}/3 'src/**/*.test.ts'
+        shell: bash # -e and pipefail, so a failing test run fails the step even through `tee`
+        run: |
+          # On the runner, Node's V8 sometimes dies with "Check failed: jit_page.has_value()"
+          # (seen in several different test files, on Node 24.22.2 and 24.22.3). That is the
+          # engine failing, not a test result, so run the shard once more, but only when that
+          # message is why it failed: any other failure fails straight away.
+          run_shard() {
+            pnpm exec tsx --test --test-shard=${{ matrix.shard }}/3 'src/**/*.test.ts' 2>&1 | tee "$RUNNER_TEMP/backend-tests.log"
+          }
+          if ! run_shard; then
+            grep -q 'jit_page.has_value' "$RUNNER_TEMP/backend-tests.log" || exit 1
+            echo "::warning title=V8 crash on the runner::Node died with jit_page.has_value; running shard ${{ matrix.shard }} once more"
+            run_shard
+          fi
 
   # Branch protection requires a check with exactly this name. It passes only
   # when every job above passed, so the rule keeps meaning "all of CI is green".
