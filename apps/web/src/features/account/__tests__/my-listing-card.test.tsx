@@ -28,7 +28,13 @@ const LIVE = {
 function renderCard(listing: Listing = LIVE, askedCount: number | null = 3) {
   render(
     <MemoryRouter>
-      <MyListingCard listing={listing} askedCount={askedCount} onSaved={() => {}} onPhotosChanged={() => {}} onDeleted={() => {}} />
+      <MyListingCard
+        listing={listing}
+        askedCount={askedCount}
+        onSaved={() => {}}
+        onPhotosChanged={() => {}}
+        onDeleted={() => {}}
+      />
     </MemoryRouter>,
   );
 }
@@ -41,7 +47,10 @@ describe('an owner’s listing card', () => {
 
     expect(document.querySelector('img')).toHaveAttribute('src', '/v1/listings/photos/cover');
     expect(screen.getByText('Not verified')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'View' })).toHaveAttribute('href', '/properties/PROP-1');
+    expect(screen.getByRole('link', { name: 'View' })).toHaveAttribute(
+      'href',
+      '/properties/PROP-1',
+    );
     expect(screen.getByRole('link', { name: '3 people asked for your number' })).toHaveAttribute(
       'href',
       '/account/leads?listing=PROP-1',
@@ -122,7 +131,9 @@ describe('an owner’s listing card', () => {
     renderCard();
 
     await user.click(screen.getByRole('button', { name: 'Photos' }));
-    const photos = within(await screen.findByRole('region', { name: 'Photos of 2 BHK in Vidyanagar' }));
+    const photos = within(
+      await screen.findByRole('region', { name: 'Photos of 2 BHK in Vidyanagar' }),
+    );
     await user.click(await photos.findByRole('button', { name: 'Make photo 2 the cover' }));
 
     expect(setCover).toHaveBeenCalledWith(LIVE.id, 'p2');
@@ -148,8 +159,30 @@ describe('an owner’s listing card', () => {
 describe('leads opened from one listing', () => {
   test('show only that listing’s leads', async () => {
     vi.spyOn(revealsApi, 'fetchReceivedReveals').mockResolvedValue([
-      { id: 'a', subjectType: 'listing', subjectCode: 'PROP-1', subjectName: 'Flat one', buyerName: 'Ravi', buyerPhone: '+919845012345', revealedAt: '2026-10-31T00:00:00.000Z', status: 'new' },
-      { id: 'b', subjectType: 'listing', subjectCode: 'PROP-2', subjectName: 'Flat two', buyerName: 'Asha', buyerPhone: '+919900112233', revealedAt: '2026-10-30T00:00:00.000Z', status: 'new' },
+      {
+        id: 'a',
+        kind: 'reveal',
+        message: null,
+        subjectType: 'listing',
+        subjectCode: 'PROP-1',
+        subjectName: 'Flat one',
+        buyerName: 'Ravi',
+        buyerPhone: '+919845012345',
+        revealedAt: '2026-10-31T00:00:00.000Z',
+        status: 'new',
+      },
+      {
+        id: 'b',
+        kind: 'reveal',
+        message: null,
+        subjectType: 'listing',
+        subjectCode: 'PROP-2',
+        subjectName: 'Flat two',
+        buyerName: 'Asha',
+        buyerPhone: '+919900112233',
+        revealedAt: '2026-10-30T00:00:00.000Z',
+        status: 'new',
+      },
     ]);
     render(
       <MemoryRouter initialEntries={['/account/leads?listing=PROP-1']}>
@@ -159,24 +192,45 @@ describe('leads opened from one listing', () => {
 
     expect(await screen.findByText('Ravi')).toBeInTheDocument();
     expect(screen.queryByText('Asha')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Show all leads' })).toHaveAttribute('href', '/account/leads');
+    expect(screen.getByRole('link', { name: 'Show all leads' })).toHaveAttribute(
+      'href',
+      '/account/leads',
+    );
   });
 });
 
 describe('the strength bar on a card', () => {
-  const THIN = { photoCount: 0, descriptionLength: 0, hasArea: true, hasBedrooms: true, hasDeposit: true, hasAvailableFrom: true, hasPossession: false };
+  const THIN = {
+    photoCount: 0,
+    descriptionLength: 0,
+    hasArea: true,
+    hasBedrooms: true,
+    hasDeposit: true,
+    hasAvailableFrom: true,
+    hasPossession: false,
+  };
 
   test('shows how complete it is and the next steps, then opens the photos to fix the first', async () => {
     const user = userEvent.setup();
     vi.spyOn(listingsApi, 'fetchListingPhotos').mockResolvedValue([]);
-    renderCard({ ...LIVE, furnishing: 'semi_furnished', pincode: '580031', completeness: THIN } as Listing);
+    renderCard({
+      ...LIVE,
+      furnishing: 'semi_furnished',
+      pincode: '580031',
+      completeness: THIN,
+    } as Listing);
 
-    expect(screen.getByRole('progressbar', { name: 'Listing strength' })).toHaveAttribute('aria-valuenow', '55');
+    expect(screen.getByRole('progressbar', { name: 'Listing strength' })).toHaveAttribute(
+      'aria-valuenow',
+      '55',
+    );
     expect(screen.getByText(/Add a photo/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Add photos' }));
 
-    expect(await screen.findByRole('region', { name: 'Photos of 2 BHK in Vidyanagar' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('region', { name: 'Photos of 2 BHK in Vidyanagar' }),
+    ).toBeInTheDocument();
   });
 
   test('says it is complete, and offers only the badge, once everything is filled in', () => {
@@ -187,7 +241,10 @@ describe('the strength bar on a card', () => {
       completeness: { ...THIN, photoCount: 4, descriptionLength: 90 },
     } as Listing);
 
-    expect(screen.getByRole('progressbar', { name: 'Listing strength' })).toHaveAttribute('aria-valuenow', '100');
+    expect(screen.getByRole('progressbar', { name: 'Listing strength' })).toHaveAttribute(
+      'aria-valuenow',
+      '100',
+    );
     expect(screen.getByText(/upload proof for the Verified badge/)).toBeInTheDocument();
   });
 
