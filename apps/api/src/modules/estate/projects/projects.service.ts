@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import type {
   Builder,
+  BuilderDirectoryResult,
   BuilderInput,
   ModerateProjectRequest,
   OwnProject,
@@ -16,6 +17,7 @@ import { projectReviewed } from '../../notifications/review-messages.js';
 import type { StorageService } from '../../../platform/storage/storage.service.js';
 import { stripImageMetadata } from '../../../platform/storage/strip-metadata.js';
 import type {
+  BuilderDirectorySearch,
   BuilderRow,
   ConfigurationRow,
   MediaRow,
@@ -423,6 +425,15 @@ export class ProjectsService {
       this.repository.listLiveListingCodes(summary.project.id),
     ]);
     return toPublic(summary, configurations, media, listingCodes);
+  }
+
+  /** The builder directory: only builders with something live, and no contact field. */
+  async listBuilders(filters: BuilderDirectorySearch): Promise<BuilderDirectoryResult> {
+    const { rows, total } = await this.repository.listPublicBuilders(filters);
+    return {
+      items: rows.map((row) => ({ ...toBuilder(row.builder), projectCount: row.projectCount, cities: row.cities })),
+      total,
+    };
   }
 
   async builderPage(slug: string): Promise<{ builder: Builder; projects: ProjectCard[] }> {

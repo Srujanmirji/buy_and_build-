@@ -25,3 +25,9 @@ export function withPicked(current: readonly PickedPhoto[], picked: readonly Pic
   const seen = new Set(current.map((photo) => photo.uri));
   return [...current, ...picked.filter((photo) => !seen.has(photo.uri))].slice(0, MAX_PHOTOS);
 }
+
+/** The chosen photo moved to the front, which makes it the cover; the rest keep their order. */
+export function asCover(photos: readonly PickedPhoto[], uri: string): PickedPhoto[] {
+  const chosen = photos.find((photo) => photo.uri === uri);
+  return chosen ? [chosen, ...photos.filter((photo) => photo.uri !== uri)] : [...photos];
+}

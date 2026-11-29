@@ -1,5 +1,7 @@
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea, formatPropertyPrice } from '@buybuild/utils/formatters';
+import { formatArea, formatINR, formatPropertyPrice } from '@buybuild/utils/formatters';
+import { formatShortDate, postedAgo } from '../../lib/dates.ts';
+import { imageUri } from '../../lib/images.ts';
 
 type PropertyType = PublicListing['propertyType'];
 
@@ -248,4 +250,139 @@ export function priceParts(
   const paise = listing.purpose === 'rent' ? listing.monthlyRentPaise : listing.salePricePaise;
   if (paise == null) return { amount: 'Price on request', per: null };
   return { amount: formatPropertyPrice(paise), per: listing.purpose === 'rent' ? '/ month' : null };
+}
+
+const PAISE_PER_RUPEE = 100;
+
+/** "₹4,026 / sq.ft" for a sale with an area, in whole rupees; null when either is missing. */
+export function pricePerSqft(listing: Pick<PublicListing, 'purpose' | 'salePricePaise' | 'builtUpAreaSqft'>): string | null {
+  const { salePricePaise: paise, builtUpAreaSqft: area } = listing;
+  if (listing.purpose !== 'sale' || paise == null || area == null || area <= 0) return null;
+  const rupees = Math.round(paise / area / PAISE_PER_RUPEE);
+  return `${formatINR(rupees * PAISE_PER_RUPEE)} / sq.ft`;
+}
+
+const PG_FOR: Record<NonNullable<PublicListing['pgFor']>, string> = {
+  men: 'PG for men',
+  women: 'PG for women',
+  anyone: 'PG for anyone',
+};
+
+/** A card's main line: "3 BHK apartment · 1,540 sq ft", or "PG for women". Only what was filled in. */
+export function cardHeadline(listing: PublicListing): string {
+  if (listing.propertyType === 'pg') return listing.pgFor ? PG_FOR[listing.pgFor] : 'PG';
+  const type = propertyTypeLabel(listing.propertyType).toLowerCase();
+  const what = listing.bedrooms != null && listing.bedrooms > 0 ? `${listing.bedrooms} BHK ${type}` : propertyTypeLabel(listing.propertyType);
+  const area = listing.builtUpAreaSqft != null && listing.builtUpAreaSqft > 0 ? formatArea(listing.builtUpAreaSqft) : null;
+  return [what, area].filter(Boolean).join(' · ');
+}
+
+const POSTER: Record<NonNullable<PublicListing['listedBy']>, string> = { owner: 'Owner', agent: 'Agent', builder: 'Builder' };
+const POSSESSION: Record<NonNullable<PublicListing['possessionStatus']>, string> = {
+  ready: 'Ready to move',
+  under_construction: 'Under construction',
+};
+
+/** A card's quiet line: "Saptapur, Dharwad · Ready to move · Owner, 2 days ago". */
+export function cardMeta(listing: PublicListing, now: Date): string {
+  const posted = postedAgo(listing.publishedAt, now);
+  const poster = listing.listedBy ? POSTER[listing.listedBy] : null;
+  return [
+    listingPlace(listing),
+    listing.possessionStatus ? POSSESSION[listing.possessionStatus] : null,
+    listing.propertyType === 'pg' && (listing.meals?.length ?? 0) > 0 ? 'Meals included' : null,
+    [poster, posted].filter(Boolean).join(', ') || null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** The short badge words over a photo (screen 4): only what the product verifies; null otherwise. */
+export function photoBadge(listing: Parameters<typeof sellerBadge>[0]): string | null {
+  const badge = sellerBadge(listing);
+  if (!badge?.isVerified) return null;
+  return badge.kind === 'owner_verified' ? 'Verified owner' : 'Verified agent';
+}
+
+/** What a home that left the market says on a saved card: never colour alone. */
+export function unavailableLabel(listing: Pick<PublicListing, 'purpose'>): string {
+  return listing.purpose === 'rent' ? 'Rented out' : 'Sold';
+}
+
+/** The fact tiles on the details screen (screen 5): only what the poster filled in. */
+export function detailFacts(listing: PublicListing): { label: string; value: string }[] {
+  const facts: [string, string | null][] = [
+    ['Bedrooms', listing.bedrooms != null && listing.bedrooms > 0 ? String(listing.bedrooms) : null],
+    ['Bathrooms', listing.bathrooms != null && listing.bathrooms > 0 ? String(listing.bathrooms) : null],
+    ['Area', listing.builtUpAreaSqft != null && listing.builtUpAreaSqft > 0 ? formatArea(listing.builtUpAreaSqft) : null],
+    ['Furnishing', furnishingLabel(listing)],
+    [
+      'Floor',
+      listing.propertyFloor != null
+        ? listing.totalFloors != null
+          ? `${listing.propertyFloor} of ${listing.totalFloors}`
+          : String(listing.propertyFloor)
+        : null,
+    ],
+    ['Available', listing.purpose === 'rent' ? formatShortDate(listing.availableFrom) : null],
+  ];
+  return facts.filter((fact): fact is [string, string] => fact[1] !== null).map(([label, value]) => ({ label, value }));
+}
+
+/** "Deposit ₹56,000 · Maintenance ₹2,000/month": a rental's other money, when given. */
+export function rentTerms(listing: Pick<PublicListing, 'purpose' | 'securityDepositPaise' | 'maintenancePaise'>): string | null {
+  if (listing.purpose !== 'rent') return null;
+  const parts = [
+    listing.securityDepositPaise != null && listing.securityDepositPaise > 0
+      ? `Deposit ${formatINR(listing.securityDepositPaise)}`
+      : null,
+    listing.maintenancePaise != null && listing.maintenancePaise > 0
+      ? `Maintenance ${formatINR(listing.maintenancePaise)}/month`
+      : null,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(' · ') : null;
+}
+
+const TENANTS: Record<NonNullable<PublicListing['preferredTenants']>[number], string> = {
+  family: 'Families',
+  bachelor_men: 'Single men',
+  bachelor_women: 'Single women',
+  company: 'Company lease',
+};
+
+/** "Families · Pets allowed · Non-veg allowed": house rules, only what the owner said. */
+export function houseRules(listing: Pick<PublicListing, 'preferredTenants' | 'petsAllowed' | 'nonVegAllowed'>): string | null {
+  const rules = [
+    ...(listing.preferredTenants ?? []).map((tenant) => TENANTS[tenant]),
+    listing.petsAllowed === true ? 'Pets allowed' : listing.petsAllowed === false ? 'No pets' : null,
+    listing.nonVegAllowed === true ? 'Non-veg allowed' : listing.nonVegAllowed === false ? 'Vegetarian only' : null,
+  ].filter(Boolean);
+  return rules.length > 0 ? rules.join(' · ') : null;
+}
+
+/** "For rent", "For sale" or "PG": the deal badge beside the verified one. */
+export function dealLabel(listing: Pick<PublicListing, 'purpose' | 'propertyType'>): string {
+  if (listing.propertyType === 'pg') return 'PG';
+  return listing.purpose === 'rent' ? 'For rent' : 'For sale';
+}
+
+/** Every photo a phone can load, cover first; the cover alone when the full list didn't come back. */
+export function photoUrls(listing: Pick<PublicListing, 'photos' | 'coverImageUrl'>, baseUrl: string): string[] {
+  const photos = listing.photos ?? [];
+  const ordered = [...photos.filter((photo) => photo.isCover), ...photos.filter((photo) => !photo.isCover)];
+  const paths = ordered.length > 0 ? ordered.map((photo) => photo.url) : [listing.coverImageUrl];
+  return paths.map((path) => imageUri(path, baseUrl)).filter((uri): uri is string => uri !== null);
+}
+
+const POSTED_BY: Record<NonNullable<PublicListing['listedBy']>, string> = {
+  owner: 'Posted by the owner',
+  agent: 'Posted by an agent',
+  builder: 'Posted by the builder',
+};
+
+/** "Posted by the owner · 6 days ago" under the details title. */
+export function postedLine(listing: Pick<PublicListing, 'listedBy' | 'publishedAt'>, now: Date): string {
+  return [listing.listedBy ? POSTED_BY[listing.listedBy] : null, postedAgo(listing.publishedAt, now)]
+    .filter(Boolean)
+    .join(' · ');
 }

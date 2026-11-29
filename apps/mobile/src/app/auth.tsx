@@ -164,7 +164,7 @@ export default function AuthScreen() {
         accessibilityRole="button"
       >
         {isBusy ? (
-          <ActivityIndicator color={colors.white} />
+          <ActivityIndicator color={colors.onAction} />
         ) : (
           <Text style={styles.buttonText}>
             {step === 'phone' ? 'Send verification code' : 'Sign in'}
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   buttonBusy: { opacity: 0.7 },
-  buttonText: { color: colors.white, fontFamily: fonts.bold, fontSize: 14 },
+  buttonText: { color: colors.onAction, fontFamily: fonts.bold, fontSize: 14 },
   link: { color: colors.muted, fontFamily: fonts.bold, fontSize: 12, textAlign: 'center', paddingVertical: 8 },
   devLink: {
     color: colors.warning,

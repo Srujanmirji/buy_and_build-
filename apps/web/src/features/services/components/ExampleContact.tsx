@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { formatPhone } from '@buybuild/utils/formatters';
-import { revealExamplePhone } from '../provider-contact';
+import { revealExamplePhone } from '../directory-examples';
 
 /**
  * Contact for the dev server's example providers, without signing in.

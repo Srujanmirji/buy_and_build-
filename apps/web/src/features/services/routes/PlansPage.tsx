@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { formatINR } from '@buybuild/utils/formatters';
 import { usePremium } from '../../../shared/api/premium.api';
-import { TrustBadge } from '../components/TrustBadge';
-import '../services-reference.css';
+import { TrustBadge } from '../../../shared/components/TrustBadge';
+import '../../../styles/services-reference.css';
 
 export const meta = () => [{ title: 'Plans for businesses — Buy N Build' }];
 

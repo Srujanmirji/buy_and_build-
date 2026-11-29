@@ -10,12 +10,15 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 
 import { GeoRepository } from './geo.repository.js';
 import { GeoService } from './geo.service.js';
+import { closeAfterEach } from '../../platform/database/test-databases.js';
 
 /** A pincode lookup names the place and the areas in it, for locality suggestions. */
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../db/migrations');
 
+const track = closeAfterEach();
+
 async function setup() {
-  const pg = new PGlite({ extensions: { pg_trgm } });
+  const pg = track(new PGlite({ extensions: { pg_trgm } }));
   await migrate(drizzle(pg), { migrationsFolder });
   const geo = new GeoService(new GeoRepository(drizzle(pg) as never));
   return { pg, geo };

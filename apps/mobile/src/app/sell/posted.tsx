@@ -1,58 +1,45 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, radius } from '@/lib/theme';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Button } from '@/features/ui/Button';
+import { StatusPill } from '@/features/ui/StatusPill';
+import { useColors } from '@/lib/useColors';
+import { textStyles } from '@/lib/theme';
 
 /**
- * What happened, and the reference for it.
- *
- * Deliberately says "live now, checked after" rather than "submitted for
- * review": a queue that does not exist is a worse promise than the truth.
+ * "Your property is live" (end of screen 8). Says live now, checked after,
+ * rather than "submitted for review": a queue that does not exist is a worse
+ * promise than the truth.
  */
 export default function Posted() {
+  const c = useColors();
   const { code, missing } = useLocalSearchParams<{ code?: string; missing?: string }>();
   const missingCount = Number(missing) || 0;
 
   return (
-    <View style={styles.page}>
-      <Stack.Screen options={{ headerShown: true, title: 'Posted' }} />
-
-      <Text style={styles.title}>It is live</Text>
-      {code ? <Text style={styles.code}>{code}</Text> : null}
+    <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: c.page }} contentContainerStyle={styles.page}>
+      <Stack.Screen options={{ title: '' }} />
+      <StatusPill label="Live" tone="success" />
+      <Text style={[textStyles.largeTitle, { color: c.ink }]} accessibilityRole="header">
+        Your property is live
+      </Text>
+      <Text style={[textStyles.body, { color: c.ink }]}>
+        Buyers can see it now. We review every listing and tell you if anything needs changing.
+      </Text>
       {missingCount > 0 ? (
-        <Text style={styles.body}>
-          {missingCount === 1 ? 'One photo' : `${missingCount} photos`} did not upload. Add them from your listing on
-          the website.
+        <Text style={[textStyles.body, { color: c.warning }]}>
+          {missingCount === 1 ? 'One photo' : `${missingCount} photos`} didn&apos;t upload. Add them from your listing on the website.
         </Text>
       ) : null}
-
-      <Text style={styles.body}>
-        Your listing is on the marketplace now. It is checked afterwards rather than before, and
-        if it is taken down you will be told why.
-      </Text>
-
-      <Pressable style={styles.button} onPress={() => router.replace('/sell')} accessibilityRole="button">
-        <Text style={styles.buttonText}>List something else</Text>
-      </Pressable>
-
-      <Pressable onPress={() => router.replace('/')} accessibilityRole="button">
-        <Text style={styles.link}>Back to materials</Text>
-      </Pressable>
-    </View>
+      {code ? <Text style={[textStyles.footnote, { color: c.muted }]} selectable>Listing {code}</Text> : null}
+      <View style={styles.buttons}>
+        {code ? <Button label="View listing" onPress={() => router.dismissTo(`/properties/${code}`)} /> : null}
+        <Button label="Go to my listings" variant="secondary" onPress={() => router.dismissTo('/sell/listings')} />
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, padding: 24, paddingTop: 60, gap: 10, backgroundColor: colors.page },
-  title: { fontSize: 28, fontFamily: fonts.heading, color: colors.ink },
-  code: { fontSize: 14, fontFamily: fonts.bold, color: colors.muted },
-  body: { fontSize: 13, fontFamily: fonts.regular, color: colors.muted, lineHeight: 20, marginTop: 4 },
-  button: {
-    backgroundColor: colors.action,
-    borderRadius: radius.control,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: 20,
-  },
-  buttonText: { color: colors.white, fontFamily: fonts.bold, fontSize: 14 },
-  link: { color: colors.muted, fontFamily: fonts.bold, fontSize: 13, textAlign: 'center', paddingVertical: 14 },
+  page: { padding: 24, gap: 12 },
+  buttons: { gap: 10, marginTop: 12 },
 });

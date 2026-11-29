@@ -9,6 +9,7 @@ import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { ListingAreaMap } from '../components/ListingAreaMap';
 import { ListingGallery } from '../components/ListingGallery';
 import { PropertyIcon } from '../components/PropertyIcon';
+import { ProjectEnquiryForm } from '../components/ProjectEnquiryForm';
 import { propertyTypeLabel } from '../listing-facts';
 import { bhkSummary, constructionLabel, possessionLabel, priceRange } from '../project-display';
 
@@ -225,6 +226,10 @@ export function ProjectDetailPage() {
             heading={`Contact ${project.builder.name}`}
             signInPrompt="Sign in to see the builder’s number"
             sharesWith="builder"
+          />
+          <ProjectEnquiryForm
+            builderName={project.builder.name}
+            projects={[{ projectCode: project.projectCode, name: project.name }]}
           />
           <section className="project-builder-card" aria-labelledby="builder-heading">
             <h2 id="builder-heading">{project.builder.name}</h2>

@@ -279,9 +279,9 @@ const geoRouter = createGeoRouter(new GeoService(geoRepository), rareReadCache);
 
 const servicesStore = new ServicesRepository(database);
 const tradesService = new TradesService(new TradesRepository(database));
-const tradesRouter = createTradesRouter(tradesService, identityService);
+const tradesRouter = createTradesRouter(tradesService, identityService, publicReadCache);
 
-createApp(
+const server = createApp(
   logger,
   identityRouter,
   referralRouter,
@@ -326,7 +326,7 @@ createApp(
     auditRepository,
   ),
   createServicesRouter(new ServicesService(servicesStore, notificationsService, auditRepository), identityService, servicesStore, storage),
-  createProjectsRouter(projectsService, identityService),
+  createProjectsRouter(projectsService, identityService, publicReadCache),
 ).listen(
   port,
   () => {
@@ -335,6 +335,25 @@ createApp(
 );
 
 startRuntimeStats(logger, databasePool);
+
+/**
+ * A deploy sends SIGTERM, then SIGKILL once the 15 s drain in
+ * .railway/railway.ts is up. Stop taking connections, let the requests in
+ * flight finish, then close the pool and Redis. Kept under the drain so the
+ * process exits on its own rather than being killed mid-request.
+ */
+const SHUTDOWN_GRACE_MS = 10_000;
+
+process.once('SIGTERM', () => {
+  logger.info('SIGTERM: finishing requests in flight');
+  setTimeout(() => {
+    logger.warn('requests still open at the end of the grace period; exiting');
+    process.exit(1);
+  }, SHUTDOWN_GRACE_MS).unref();
+  server.close(() => {
+    void Promise.allSettled([databasePool.end(), cacheStore?.quit()]).then(() => process.exit(0));
+  });
+});
 
 /**
  * Saved-search alerts, hourly. Production only: a local API shares the

@@ -1,0 +1,9 @@
+# Doppler holds the real values for each app's .env. Run `doppler setup` once
+# from the repo root, then `pnpm env:pull`. See README "Getting started".
+setup:
+  - project: bnb-api
+    config: dev
+    path: apps/api/
+  - project: bnb-web
+    config: dev
+    path: apps/web/

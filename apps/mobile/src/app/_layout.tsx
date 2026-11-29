@@ -14,7 +14,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { CartProvider } from '@/features/cart/cartStore';
 import { LocationProvider } from '@/features/location/locationStore';
 import { redirectFor } from '@/lib/routeGuard';
-import { colors, fonts } from '@/lib/theme';
+import { ModalCloseButton } from '@/features/navigation/ModalCloseButton';
+import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptions';
 import { SessionProvider, useSession } from '@/lib/sessionContext';
 
 /**
@@ -71,7 +72,17 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+/** Properties is the root: a link straight into Materials still has it underneath, for Back. */
+export const unstable_settings = { anchor: '(properties)' };
+
+const modal = {
+  presentation: 'fullScreenModal',
+  headerShown: true,
+  headerLeft: () => <ModalCloseButton />,
+} as const;
+
 export default function RootLayout() {
+  const stackOptions = useStackScreenOptions();
   // The website's faces. Nothing draws until they load, so no screen flashes
   // in the system font first; if they fail, the app still opens in it.
   const [isFontsLoaded, fontError] = useFonts({
@@ -93,18 +104,20 @@ export default function RootLayout() {
             <SafeAreaProvider>
               <StatusBar style="dark" />
               <RouteGuard>
-                <Stack
-                  screenOptions={{
-                    headerShown: false,
-                    // The website's header: white bar, ink title in Manrope.
-                    headerStyle: { backgroundColor: colors.surface },
-                    headerTintColor: colors.ink,
-                    headerTitleStyle: { fontFamily: fonts.headingBold, color: colors.ink },
-                    // A chevron alone: the previous route's file name ("index") is not a title.
-                    headerBackButtonDisplayMode: 'minimal',
-                    contentStyle: { backgroundColor: colors.page },
-                  }}
-                />
+                <Stack screenOptions={{ ...stackOptions, headerShown: false }}>
+                  {/* Each section is its own tab bar; switching fades rather than slides. */}
+                  <Stack.Screen name="(properties)" />
+                  <Stack.Screen name="(materials)" options={{ animation: 'fade' }} />
+                  <Stack.Screen name="(services)" options={{ animation: 'fade' }} />
+                  {/* Full-screen modals cover the tab bar, the one place the HIG allows it. */}
+                  <Stack.Screen name="auth" options={{ ...modal, title: '' }} />
+                  <Stack.Screen name="checkout" options={modal} />
+                  <Stack.Screen name="sell/property" options={modal} />
+                  <Stack.Screen name="sell/service" options={modal} />
+                  <Stack.Screen name="sell/posted" options={{ ...modal, headerLeft: () => null }} />
+                  {/* The photo viewer draws its own black chrome, Close included. */}
+                  <Stack.Screen name="photos/[code]" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+                </Stack>
               </RouteGuard>
             </SafeAreaProvider>
           </CartProvider>

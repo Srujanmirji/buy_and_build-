@@ -33,6 +33,20 @@ export const zBuilderInput = z.object({
     website: z.string().max(300).nullish()
 });
 
+export const zBuilderDirectoryEntry = zBuilder.and(z.object({
+    projectCount: z.int().gte(1).register(z.globalRegistry, {
+        description: 'Published projects only.'
+    }),
+    cities: z.array(z.string()).register(z.globalRegistry, {
+        description: 'Cities of the published projects, alphabetical.'
+    })
+}));
+
+export const zBuilderDirectoryResult = z.object({
+    items: z.array(zBuilderDirectoryEntry),
+    total: z.int()
+});
+
 export const zProjectConfiguration = z.object({
     propertyType: z.enum([
         'apartment',
@@ -1281,7 +1295,10 @@ export const zListProviderRequest = z.object({
     city: z.string().min(2).max(80),
     pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
     experienceYears: z.int().gte(0).lte(80).optional(),
-    projectsCompleted: z.int().gte(0).lte(100000).optional()
+    projectsCompleted: z.int().gte(0).lte(100000).optional(),
+    alsoCategories: z.array(z.string().min(2).max(80)).max(10).register(z.globalRegistry, {
+        description: 'Other sub-services in the same niche the business also does. The listing is found under each of them as well as under its category. Each must be an active service category other than the main one.'
+    }).optional()
 }).register(z.globalRegistry, {
     description: 'Carries no rating, no verification flag and no listing code — those are the server\'s to decide. A business that could set its own rating would.'
 });
@@ -1294,6 +1311,9 @@ export const zPublicProvider = z.object({
     listingCode: z.string(),
     businessName: z.string(),
     category: z.string().min(2),
+    alsoCategories: z.array(z.string()).register(z.globalRegistry, {
+        description: 'Other sub-services the business also does, by category.'
+    }).optional(),
     about: z.string().optional(),
     locality: z.string(),
     city: z.string(),
@@ -1636,6 +1656,20 @@ export const zReceivedRevealCounts = z.object({
     }))
 });
 
+export const zEnquiryRequest = z.object({
+    subjectType: z.enum(['project']),
+    subjectCode: z.string().min(1),
+    message: z.string().min(10).max(1000)
+});
+
+export const zEnquirySent = z.object({
+    subjectType: z.enum(['project']),
+    subjectCode: z.string(),
+    name: z.string().register(z.globalRegistry, {
+        description: 'The project the enquiry went to.'
+    })
+});
+
 /**
  * Where the owner says they are with this lead. The owner's own note; the buyer never sees it.
  */
@@ -1650,6 +1684,9 @@ export const zLeadStatus = z.enum([
 
 export const zReceivedContactReveal = z.object({
     id: z.uuid(),
+    kind: z.enum(['reveal', 'enquiry']).register(z.globalRegistry, {
+        description: 'A reveal of the owner\'s number, or a written enquiry sent to them.'
+    }),
     subjectType: z.enum([
         'listing',
         'provider',
@@ -1661,7 +1698,10 @@ export const zReceivedContactReveal = z.object({
     }),
     buyerName: z.string().nullable(),
     buyerPhone: z.string(),
-    revealedAt: z.iso.datetime(),
+    revealedAt: z.iso.datetime().register(z.globalRegistry, {
+        description: 'When the number was revealed or the enquiry sent.'
+    }),
+    message: z.string().nullable(),
     status: zLeadStatus,
     note: z.string().max(500).nullish()
 });
@@ -3492,6 +3532,13 @@ export const zRevealContactBody = z.object({
  */
 export const zRevealContactResponse = zRevealedContact;
 
+export const zSendEnquiryBody = zEnquiryRequest;
+
+/**
+ * Sent.
+ */
+export const zSendEnquiryResponse = zEnquirySent;
+
 /**
  * The most recent 50
  */
@@ -4659,6 +4706,25 @@ export const zGetPublicProjectPath = z.object({
  * The project, its unit mix, media, builder and linked live listings.
  */
 export const zGetPublicProjectResponse = zPublicProject;
+
+export const zListPublicBuildersQuery = z.object({
+    q: z.string().register(z.globalRegistry, {
+        description: 'Matches the builder name.'
+    }).optional(),
+    city: z.string().register(z.globalRegistry, {
+        description: 'Builders with a published project in this city.'
+    }).optional(),
+    verified: z.string().register(z.globalRegistry, {
+        description: '"true" lists verified builders only.'
+    }).optional(),
+    limit: z.int().gte(1).lte(60).optional(),
+    offset: z.int().gte(0).optional()
+});
+
+/**
+ * One page of builders.
+ */
+export const zListPublicBuildersResponse = zBuilderDirectoryResult;
 
 export const zGetPublicBuilderPath = z.object({
     slug: z.string()

@@ -30,6 +30,22 @@ export type BuilderInput = {
     website?: string | null;
 };
 
+export type BuilderDirectoryEntry = Builder & {
+    /**
+     * Published projects only.
+     */
+    projectCount: number;
+    /**
+     * Cities of the published projects, alphabetical.
+     */
+    cities: Array<string>;
+};
+
+export type BuilderDirectoryResult = {
+    items: Array<BuilderDirectoryEntry>;
+    total: number;
+};
+
 export type BuilderPage = {
     builder: Builder;
     projects: Array<ProjectCard>;
@@ -1140,6 +1156,10 @@ export type ListProviderRequest = {
     pincode?: string;
     experienceYears?: number;
     projectsCompleted?: number;
+    /**
+     * Other sub-services in the same niche the business also does. The listing is found under each of them as well as under its category. Each must be an active service category other than the main one.
+     */
+    alsoCategories?: Array<string>;
 };
 
 /**
@@ -1150,6 +1170,10 @@ export type PublicProvider = {
     listingCode: string;
     businessName: string;
     category: string;
+    /**
+     * Other sub-services the business also does, by category.
+     */
+    alsoCategories?: Array<string>;
     about?: string;
     locality: string;
     city: string;
@@ -1465,8 +1489,27 @@ export type ReceivedContactReveals = {
     items: Array<ReceivedContactReveal>;
 };
 
+export type EnquiryRequest = {
+    subjectType: 'project';
+    subjectCode: string;
+    message: string;
+};
+
+export type EnquirySent = {
+    subjectType: 'project';
+    subjectCode: string;
+    /**
+     * The project the enquiry went to.
+     */
+    name: string;
+};
+
 export type ReceivedContactReveal = {
     id: string;
+    /**
+     * A reveal of the owner's number, or a written enquiry sent to them.
+     */
+    kind: 'reveal' | 'enquiry';
     subjectType: 'listing' | 'provider' | 'project';
     subjectCode: string;
     /**
@@ -1478,7 +1521,14 @@ export type ReceivedContactReveal = {
      */
     buyerName: string | null;
     buyerPhone: string;
+    /**
+     * When the number was revealed or the enquiry sent.
+     */
     revealedAt: string;
+    /**
+     * The buyer's enquiry. Null for a reveal.
+     */
+    message: string | null;
     status: LeadStatus;
     /**
      * The owner's own note on this lead. The buyer never sees it.
@@ -4666,6 +4716,43 @@ export type RevealContactResponses = {
 };
 
 export type RevealContactResponse = RevealContactResponses[keyof RevealContactResponses];
+
+export type SendEnquiryData = {
+    body: EnquiryRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/contact-reveals/enquiries';
+};
+
+export type SendEnquiryErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * Already sent about this project (ENQUIRY_ALREADY_SENT), or the daily limit is reached (ENQUIRY_DAILY_LIMIT).
+     */
+    409: unknown;
+};
+
+export type SendEnquiryError = SendEnquiryErrors[keyof SendEnquiryErrors];
+
+export type SendEnquiryResponses = {
+    /**
+     * Sent.
+     */
+    201: EnquirySent;
+};
+
+export type SendEnquiryResponse = SendEnquiryResponses[keyof SendEnquiryResponses];
 
 export type GetReceivedContactRevealsData = {
     body?: never;
@@ -8093,6 +8180,37 @@ export type GetPublicProjectResponses = {
 };
 
 export type GetPublicProjectResponse = GetPublicProjectResponses[keyof GetPublicProjectResponses];
+
+export type ListPublicBuildersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Matches the builder name.
+         */
+        q?: string;
+        /**
+         * Builders with a published project in this city.
+         */
+        city?: string;
+        /**
+         * "true" lists verified builders only.
+         */
+        verified?: string;
+        limit?: number;
+        offset?: number;
+    };
+    url: '/v1/projects/builders';
+};
+
+export type ListPublicBuildersResponses = {
+    /**
+     * One page of builders.
+     */
+    200: BuilderDirectoryResult;
+};
+
+export type ListPublicBuildersResponse = ListPublicBuildersResponses[keyof ListPublicBuildersResponses];
 
 export type GetPublicBuilderData = {
     body?: never;

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActionSheetIOS, Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, fonts, radius } from '@/lib/theme';
-import { MAX_PHOTOS, photoProblem, withPicked, type PickedPhoto } from './listingPhotos';
+import { MAX_PHOTOS, asCover, photoProblem, withPicked, type PickedPhoto } from './listingPhotos';
 
 /**
  * Photos for a new listing, chosen from the library and uploaded once the
@@ -43,27 +43,51 @@ export function PhotoPicker({
     onChange(withPicked(photos, usable));
   };
 
+  // One tap opens the photo's options (screen 8): no hidden long-press or drag-only control.
+  const optionsFor = (photo: PickedPhoto, index: number) => {
+    const makeCover = () => onChange(asCover(photos, photo.uri));
+    const remove = () => onChange(photos.filter((other) => other.uri !== photo.uri));
+    const actions = index === 0 ? ['Remove photo', 'Cancel'] : ['Make cover photo', 'Remove photo', 'Cancel'];
+    const run = (choice: number) => {
+      if (actions[choice] === 'Make cover photo') makeCover();
+      if (actions[choice] === 'Remove photo') remove();
+    };
+    if (process.env.EXPO_OS === 'ios') {
+      ActionSheetIOS.showActionSheetWithOptions(
+        { options: actions, destructiveButtonIndex: actions.indexOf('Remove photo'), cancelButtonIndex: actions.length - 1 },
+        run,
+      );
+    } else {
+      Alert.alert(`Photo ${index + 1}`, undefined, actions.map((label, choice) => ({
+        text: label,
+        style: label === 'Cancel' ? 'cancel' : label === 'Remove photo' ? 'destructive' : 'default',
+        onPress: () => run(choice),
+      })));
+    }
+  };
+
   return (
     <View style={styles.group}>
       <Text style={styles.label}>
-        Photos <Text style={styles.optional}>(up to {MAX_PHOTOS}; the first is the cover)</Text>
+        Photos{' '}
+        <Text style={styles.optional}>
+          {photos.length} of {MAX_PHOTOS}. The first is the cover; tap a photo to make it the cover or remove it.
+        </Text>
       </Text>
       {photos.length > 0 ? (
         <View style={styles.grid}>
           {photos.map((photo, index) => (
-            <View key={photo.uri} style={styles.tile}>
+            <Pressable
+              key={photo.uri}
+              style={styles.tile}
+              onPress={() => optionsFor(photo, index)}
+              disabled={disabled}
+              accessibilityRole="button"
+              accessibilityLabel={`Photo ${index + 1}${index === 0 ? ', cover photo' : ''}. Opens photo options`}
+            >
               <Image source={{ uri: photo.uri }} style={styles.thumb} accessibilityIgnoresInvertColors />
               {index === 0 ? <Text style={styles.cover}>Cover</Text> : null}
-              <Pressable
-                onPress={() => onChange(photos.filter((other) => other.uri !== photo.uri))}
-                disabled={disabled}
-                style={styles.remove}
-                accessibilityRole="button"
-                accessibilityLabel={`Remove photo ${index + 1}`}
-              >
-                <Text style={styles.removeText}>Remove</Text>
-              </Pressable>
-            </View>
+            </Pressable>
           ))}
         </View>
       ) : (
@@ -108,8 +132,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: fonts.bold,
   },
-  remove: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
-  removeText: { fontSize: 13, fontFamily: fonts.semibold, color: colors.error },
   hint: { fontSize: 13, fontFamily: fonts.regular, color: colors.body },
   add: {
     minHeight: 48,

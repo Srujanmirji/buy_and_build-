@@ -7,18 +7,24 @@ import { searchProviders } from '../providers-search.api';
 import { serviceCall } from '../services.api';
 import { directorySearchTerms } from '../directory-catalogue';
 import { placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
+import { LOCKED_CONTACT } from '../../../shared/lib/provider-contact';
 import {
-  LOCKED_CONTACT,
   exampleExperts,
   exampleProviders,
   findExampleProvider,
-  showExampleProviders,
-} from '../provider-contact';
+  showDirectoryExamples,
+} from '../directory-examples';
 import { DirectoryFilters, splitParam } from './DirectoryFilters';
 import { DirectoryHero } from './DirectoryHero';
 import { ResultsTrail } from './ResultsTrail';
 import { ReferenceProfessionalCard } from './ReferenceServices';
-import '../services-reference.css';
+import '../../../styles/services-reference.css';
+
+function withoutProfile(params: URLSearchParams) {
+  const query = new URLSearchParams(params);
+  query.delete('profile');
+  return query.toString();
+}
 
 export function ReferenceDirectory({ expert }: { expert: boolean }) {
   const [params, setParams] = useSearchParams();
@@ -28,7 +34,9 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
     [error, setError] = useState(''),
     [attempt, retry] = useState(0),
     [filtersOpen, setFiltersOpen] = useState(false);
-  const key = params.toString();
+  // What the search depends on. Not ?profile=: opening a profile over the list
+  // is not a new search, and re-fetching would unmount the card it opened from.
+  const key = withoutProfile(params);
   // The header's city, unless a shared link names one.
   const place = useSelectedPlace();
   const city = params.get('city') || placeLabel(place);
@@ -82,17 +90,26 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
       },
       { replace: true },
     );
-  // The local dev server has no providers, and its database may be missing
-  // the services tables, so it shows examples instead of an empty or failed
-  // page. A production build never does.
-  // Filtered by the same city, service types and areas as a real search.
+  // Where the live search comes back empty or fails, the dev server — and a
+  // demo build made with VITE_SHOW_EXAMPLE_PROVIDERS=true — shows examples
+  // instead, so every service can be tried before real providers list.
+  // Filtered by the same service types, areas, rating and search text as a
+  // real search; they take on whichever city is selected.
   const areas = splitParam(params.get('area')).map((area) => area.toLowerCase());
   const searchTerms = directorySearchTerms(params, expert);
   const types = searchTerms.map(canonicalServiceType);
+  const query = (params.get('q') ?? '').trim().toLowerCase();
+  const pageSize = expert ? 12 : size;
   const usingExamples =
-    showExampleProviders &&
+    showDirectoryExamples &&
     !loading &&
     (error !== '' || (expert ? experts.total : providers.total) === 0);
+  const inCity = <T extends { provider: { city: string } }>(entry: T): T => ({
+    ...entry,
+    provider: { ...entry.provider, city },
+  });
+  const matchesQuery = (...fields: (string | undefined)[]) =>
+    !query || fields.some((field) => field?.toLowerCase().includes(query));
   const expertTypes = searchTerms.map((term) => term.trim().toLowerCase());
   const specializations = splitParam(params.get('specialization'));
   const isFiltered =
@@ -103,16 +120,18 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
   // Subscribed experts lead too, as providers do.
   const expertEntries = (
     expert && usingExamples
-      ? exampleExperts.filter(
-          ({ provider, profile }) =>
-            provider.city.toLowerCase() === city.toLowerCase() &&
-            (!expertTypes.length ||
-              [...profile.expertTypes, ...profile.specializations].some((type) =>
-                expertTypes.includes(type.trim().toLowerCase()),
-              )) &&
-            (!specializations.length ||
-              specializations.some((value) => profile.specializations.includes(value))),
-        )
+      ? exampleExperts
+          .filter(
+            ({ provider, profile }) =>
+              (!expertTypes.length ||
+                [...profile.expertTypes, ...profile.specializations].some((type) =>
+                  expertTypes.includes(type.trim().toLowerCase()),
+                )) &&
+              (!specializations.length ||
+                specializations.some((value) => profile.specializations.includes(value))) &&
+              matchesQuery(provider.businessName, profile.headline, ...profile.expertTypes),
+          )
+          .map(inCity)
       : experts.items
   )
     .slice()
@@ -123,14 +142,17 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
     );
   const examples =
     usingExamples && !expert
-      ? exampleProviders.filter(
-          ({ provider }) =>
-            provider.city.toLowerCase() === city.toLowerCase() &&
-            (!types.length || types.includes(provider.category)) &&
-            (!params.has('rating') ||
-              (provider.averageRating ?? 0) >= Number(params.get('rating'))) &&
-            (!areas.length || areas.some((area) => area.includes(provider.locality.toLowerCase()))),
-        )
+      ? exampleProviders
+          .filter(
+            ({ provider }) =>
+              (!types.length || types.includes(provider.category)) &&
+              (!params.has('rating') ||
+                (provider.averageRating ?? 0) >= Number(params.get('rating'))) &&
+              (!areas.length ||
+                areas.some((area) => area.includes(provider.locality.toLowerCase()))) &&
+              matchesQuery(provider.businessName, provider.category.replace(/_/g, ' '), provider.about),
+          )
+          .map(inCity)
       : [];
   // Subscribed providers lead, keeping the chosen sort within each group.
   // ponytail: this orders one page; once the API knows who subscribed, the
@@ -149,7 +171,12 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
     : expert
       ? experts.total
       : providers.total;
-  const count = expert ? expertEntries.length : providerEntries.length;
+  // The API pages real results itself; the examples are all in hand, so page them here.
+  const page = <T,>(entries: T[]) =>
+    usingExamples ? entries.slice(offset, offset + pageSize) : entries;
+  const shownExperts = page(expertEntries);
+  const shownProviders = page(providerEntries);
+  const count = expert ? shownExperts.length : shownProviders.length;
   return (
     <div className="services-reference svc-page">
       <div className="svc-hero-band">
@@ -222,7 +249,8 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
             </div>
             {usingExamples ? (
               <p className="service-result-note" role="note">
-                {expert ? 'Example experts' : 'Example providers'} — local preview only.
+                {expert ? 'Example experts' : 'Example providers'} — sample listings to preview the
+                directory, not real businesses.
                 {error ? ` The live search failed (${error}).` : ''}
               </p>
             ) : null}
@@ -280,7 +308,7 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
             ) : (
               <div className="service-card-list">
                 {expert
-                  ? expertEntries.map((entry) => (
+                  ? shownExperts.map((entry) => (
                       <ReferenceProfessionalCard
                         key={entry.provider.id}
                         expert
@@ -291,7 +319,7 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
                         }
                       />
                     ))
-                  : providerEntries.map(({ provider, contact }) => (
+                  : shownProviders.map(({ provider, contact }) => (
                       <ReferenceProfessionalCard
                         key={provider.id}
                         provider={provider}

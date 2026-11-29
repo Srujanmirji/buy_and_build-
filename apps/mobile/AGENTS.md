@@ -1,7 +1,10 @@
 # AGENTS — Mobile App
 
 Stack, commands, and the rules that are not negotiable. Read
-[ARCHITECTURE.md](ARCHITECTURE.md) for where things go.
+[ARCHITECTURE.md](ARCHITECTURE.md) for where things go, and
+[DESIGN.md](DESIGN.md) before building or changing any screen: it holds the approved
+design, the platform rules and the design decision log. Log every design decision
+there the same day.
 
 ---
 

@@ -1,5 +1,5 @@
 import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
-import { contactRevealed } from '../notifications/lead-messages.js';
+import { contactRevealed, enquiryReceived } from '../notifications/lead-messages.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { LeadStatus, OwnedCodes, RevealsRepository, SubjectType } from './reveals.repository.js';
 
@@ -11,6 +11,9 @@ type Repository = Pick<
   | 'findPhone'
   | 'listForUser'
   | 'listReceived'
+  | 'listReceivedEnquiries'
+  | 'sendEnquiry'
+  | 'setEnquiryStatus'
   | 'setReceivedStatus'
   | 'spend'
 >;
@@ -37,6 +40,12 @@ export type Subjects = Record<SubjectType, SubjectDirectory>;
 export const FREE_MONTHLY_REVEALS = 5;
 
 const SUBJECT_TYPES = new Set<SubjectType>(['listing', 'provider', 'project']);
+
+/** Enquiries one buyer may send in 24 hours. Each one puts their number in front of a builder. */
+export const ENQUIRY_DAILY_CAP = 10;
+export const ENQUIRY_MESSAGE_MIN = 10;
+export const ENQUIRY_MESSAGE_MAX = 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface RevealedContact {
@@ -118,29 +127,130 @@ export class RevealsService {
   ): Promise<void> {
     // Blank is "no note", stored as null so a cleared note and a never-written one read the same.
     const note = change.note === undefined ? undefined : change.note.trim() || null;
+    // A lead is a reveal or an enquiry; the id says which, so try one and then the other.
+    const owned = UUID.test(revealId) ? await this.ownedBy(ownerUserId) : null;
     const saved =
-      UUID.test(revealId) &&
-      (await this.repository.setReceivedStatus(ownerUserId, await this.ownedBy(ownerUserId), revealId, {
-        status: change.status,
-        note,
-      }));
+      owned !== null &&
+      ((await this.repository.setReceivedStatus(ownerUserId, owned, revealId, { status: change.status, note })) ||
+        (await this.repository.setEnquiryStatus(ownerUserId, owned, revealId, { status: change.status, note })));
     if (!saved) throw new NotFoundError('LEAD_NOT_FOUND', 'That lead is not on your listings.');
   }
 
+  /** Reveals and enquiries on what this owner posts, newest first, as one list of leads. */
   async received(ownerUserId: string) {
-    const rows = await this.repository.listReceived(ownerUserId, await this.ownedBy(ownerUserId));
+    const owned = await this.ownedBy(ownerUserId);
+    const [reveals, sent] = await Promise.all([
+      this.repository.listReceived(ownerUserId, owned),
+      this.repository.listReceivedEnquiries(ownerUserId, owned),
+    ]);
 
-    return rows.map((row) => ({
-      id: row.id,
-      subjectType: row.subjectType,
-      subjectCode: row.subjectCode,
-      subjectName: row.subjectName,
-      buyerName: row.buyerName,
-      buyerPhone: row.buyerPhone,
-      revealedAt: row.revealedAt.toISOString(),
-      status: row.status,
-      note: row.note,
-    }));
+    const leads = [
+      ...reveals.map((row) => ({
+        id: row.id,
+        kind: 'reveal' as const,
+        subjectType: row.subjectType,
+        subjectCode: row.subjectCode,
+        subjectName: row.subjectName,
+        buyerName: row.buyerName,
+        buyerPhone: row.buyerPhone,
+        revealedAt: row.revealedAt.toISOString(),
+        message: null,
+        status: row.status,
+        note: row.note,
+      })),
+      ...sent.map((row) => ({
+        id: row.id,
+        kind: 'enquiry' as const,
+        subjectType: row.subjectType,
+        subjectCode: row.subjectCode,
+        subjectName: row.subjectName,
+        buyerName: row.buyerName,
+        buyerPhone: row.buyerPhone,
+        revealedAt: row.createdAt.toISOString(),
+        message: row.message,
+        status: row.status,
+        note: row.note,
+      })),
+    ];
+    // ISO timestamps in UTC sort as strings.
+    return leads.sort((a, b) => b.revealedAt.localeCompare(a.revealedAt));
+  }
+
+  /**
+   * Sends a buyer's written enquiry about a project to the builder's team.
+   *
+   * Free, because nothing of the builder's is disclosed: the buyer's name and
+   * number go to the builder instead, as the form says before it is sent.
+   */
+  async enquire(input: {
+    userId: string;
+    subjectType: string;
+    subjectCode: string;
+    message: string;
+    now?: Date;
+  }): Promise<{ subjectType: 'project'; subjectCode: string; name: string }> {
+    // Projects only, for now: listings and providers have their own contact flows.
+    if (input.subjectType !== 'project') {
+      throw new BadRequestError('INVALID_SUBJECT', 'Enquiries can be sent about a project.');
+    }
+    const subjectCode = input.subjectCode.trim();
+    if (subjectCode === '') throw new BadRequestError('INVALID_SUBJECT', 'Say which project.');
+
+    const message = input.message.trim();
+    if (message.length < ENQUIRY_MESSAGE_MIN || message.length > ENQUIRY_MESSAGE_MAX) {
+      throw new BadRequestError(
+        'INVALID_MESSAGE',
+        `Write between ${ENQUIRY_MESSAGE_MIN} and ${ENQUIRY_MESSAGE_MAX} characters.`,
+      );
+    }
+
+    const subject = await this.subjects.project.findContactSubject(subjectCode);
+    // As with a reveal: not published and not found are one answer.
+    if (subject === null) {
+      throw new NotFoundError('SUBJECT_NOT_FOUND', 'That project is no longer available.');
+    }
+    if (subject.ownerUserId === input.userId) {
+      throw new BadRequestError('OWN_SUBJECT', 'This is your own project.');
+    }
+
+    const now = input.now ?? new Date();
+    const notifications = this.notifications;
+    const outcome = await this.repository.sendEnquiry({
+      userId: input.userId,
+      subjectType: 'project',
+      subjectCode,
+      subjectName: subject.name,
+      message,
+      dailyCap: ENQUIRY_DAILY_CAP,
+      since: new Date(now.getTime() - DAY_MS),
+      onSent: notifications
+        ? (tx) =>
+            notifications.record(
+              tx,
+              enquiryReceived({
+                ownerUserId: subject.ownerUserId,
+                buyerUserId: input.userId,
+                subjectType: 'project',
+                subjectCode,
+                subjectName: subject.name,
+              }),
+            )
+        : undefined,
+    });
+
+    if (!outcome.ok) {
+      throw outcome.reason === 'already_sent'
+        ? new ConflictError(
+            'ENQUIRY_ALREADY_SENT',
+            'You have already sent an enquiry about this project. The builder has your number and will call you.',
+          )
+        : new ConflictError(
+            'ENQUIRY_DAILY_LIMIT',
+            `You can send ${ENQUIRY_DAILY_CAP} enquiries a day. Try again tomorrow.`,
+          );
+    }
+
+    return { subjectType: 'project', subjectCode, name: subject.name };
   }
 
   /**

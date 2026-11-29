@@ -1,24 +1,43 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import type { PublicProvider, ServiceCatalogue } from '@buybuild/contracts/types';
-import { zExpertType, zProfessionalSettings } from '@buybuild/contracts/schemas';
+import { zProfessionalSettings } from '@buybuild/contracts/schemas';
 import { Button } from '@buybuild/ui/Button';
 import { useSession } from '../../../shared/stores/session.store';
-import { useSelectedPlace } from '../../../shared/stores/location.store';
-import { catalogue, mutateService, myBusinesses, serviceCall } from '../services.api';
+import { showExampleProviders } from '../../../shared/lib/provider-contact';
+import { placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
+import { listDistrictAreas } from '../../../shared/api/geo.api';
+import { catalogue, mutateService, serviceCall } from '../services.api';
+import { myBusinesses } from '../../../shared/api/businesses.api';
 import { listProvider } from '../providers-search.api';
-import { expertSpecializations } from '../service-types';
 import {
   businessInput,
+  headlineFor,
   newProfessionalDraft,
   onboardingErrors,
   onboardingSteps,
   professionalInput,
   restoreProfessionalDraft,
+  roleLabels,
   splitValues,
+  toggleValue,
   type ProfessionalDraft,
 } from '../onboarding';
-import '../services-reference.css';
+import {
+  experienceChoices,
+  expertCredentialChoices,
+  expertRoleChoices,
+  expertSpecializationChoices,
+  languageChoices,
+  nicheForTerm,
+  projectChoices,
+  providerCredentialChoices,
+  providerSpecializationChoices,
+  rolesFromProfile,
+  tradeLabel,
+  tradeNiches,
+} from '../onboarding-options';
+import '../../../styles/services-reference.css';
 import '../services-onboarding.css';
 
 export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?: boolean }) {
@@ -45,9 +64,16 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
     [accountError, setAccountError] = useState('');
   const [businessesOwner, setBusinessesOwner] = useState('');
   const [checkingAccount, setCheckingAccount] = useState(false);
+  // Dev server only: the account could not be checked (the /dev-login demo
+  // user against an API that does not know it), so the form opens to look
+  // through but cannot save. Everywhere else a failed check blocks the form.
+  const [preview, setPreview] = useState(false);
   const [checkingProfile, setCheckingProfile] = useState(false);
   const checking = checkingAccount || checkingProfile;
   const [createdBusiness, setCreatedBusiness] = useState<PublicProvider | null>(null);
+  // Which Sheet1 niche's trades are showing; follows a restored or saved trade.
+  const [nicheId, setNicheId] = useState('');
+  const [areas, setAreas] = useState<string[] | null>(null);
   const [complete, setComplete] = useState<PublicProvider | null>(null),
     [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState(''),
@@ -111,6 +137,7 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
     let current = true;
     setCheckingAccount(true);
     setAccountError('');
+    setPreview(false);
     myBusinesses()
       .then((value) => {
         if (current) {
@@ -119,8 +146,14 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
         }
       })
       .catch(() => {
-        if (current)
+        if (!current) return;
+        if (showExampleProviders) {
+          setBusinesses([]);
+          setBusinessesOwner(userId);
+          setPreview(true);
+        } else {
           setAccountError('We could not check your existing listings. Retry before continuing.');
+        }
       })
       .finally(() => {
         if (current) setCheckingAccount(false);
@@ -148,6 +181,7 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
           ...value,
           businessName: existing.businessName,
           category: existing.category,
+          alsoCategories: existing.alsoCategories ?? [],
           locality: existing.locality,
           city: existing.city,
           pincode: existing.pincode ?? '',
@@ -155,14 +189,23 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
           experienceYears: String(existing.experienceYears),
           projectsCompleted: String(existing.projectsCompleted),
           ...(settings.profile
-            ? {
-                headline: settings.profile.headline,
-                expertTypes: settings.profile.expertTypes,
-                specializations: settings.profile.specializations.join(', '),
-                languages: settings.profile.languages.join(', '),
-                credentials: settings.profile.credentials,
-                modes: settings.profile.consultationModes,
-              }
+            ? (() => {
+                const roles = rolesFromProfile(
+                  settings.profile.expertTypes,
+                  settings.profile.specializations,
+                );
+                // A role saved as a specialization shows as a role, not twice.
+                const lowered = new Set(roles.map((role) => role.toLowerCase()));
+                return {
+                  expertRoles: roles,
+                  specializations: settings.profile.specializations
+                    .filter((value) => !lowered.has(value.toLowerCase()))
+                    .join(', '),
+                  languages: settings.profile.languages.join(', '),
+                  credentials: settings.profile.credentials,
+                  modes: settings.profile.consultationModes,
+                };
+              })()
             : {}),
         }));
         setStep(2);
@@ -183,6 +226,30 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
   useEffect(() => {
     heading.current?.focus();
   }, [step, complete]);
+  useEffect(() => {
+    if (!nicheId && draft.category) setNicheId(nicheForTerm(draft.category)?.id ?? '');
+  }, [draft.category, nicheId]);
+  // The city is the one picked with the location button at the top of the
+  // page; the areas to choose from are that district's.
+  useEffect(() => {
+    if (!ready || createdBusiness) return;
+    const city = placeLabel(place);
+    setDraft((current) =>
+      current.city === city
+        ? current
+        : { ...current, city, pincode: place.pincode || current.pincode, locality: '' },
+    );
+  }, [place, ready, createdBusiness]);
+  useEffect(() => {
+    let current = true;
+    setAreas(null);
+    listDistrictAreas(place)
+      .then((result) => current && setAreas(result.areas))
+      .catch(() => current && setAreas([]));
+    return () => {
+      current = false;
+    };
+  }, [place]);
   const changeStep = (value: number) => {
     setStep(value);
     setErrors({});
@@ -235,17 +302,16 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
     }
   };
   const categoryName =
+    tradeLabel(draft.category) ??
     data?.categories.find((category) => category.slug === draft.category)?.name ??
     draft.category.replaceAll('_', ' ');
-  const groups = [
-    ...new Set(
-      (data?.categories ?? [])
-        .filter((category) => category.slug !== 'expert_advisory')
-        .map((category) => category.group),
-    ),
-  ].sort();
+  // Only a category the database already has can be published under. Sheet1
+  // trades it lacks show as coming soon until migration 0054 has run.
+  const liveCategories = new Set((data?.categories ?? []).map((category) => category.slug));
+  const niche = tradeNiches.find((item) => item.id === nicheId);
+  const sections = [...new Set(tradeNiches.map((item) => item.section))];
   const field = (
-    key: Exclude<keyof ProfessionalDraft, 'role' | 'expertTypes' | 'modes'>,
+    key: 'businessName' | 'pincode',
     label: string,
     options: {
       max?: number;
@@ -409,6 +475,12 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
                   </p>
                 </div>
                 {checking ? <p role="status">Checking your saved listings…</p> : null}
+                {preview ? (
+                  <p className="service-result-note" role="note">
+                    Preview — local dev server only. Your account could not be checked, so you can
+                    go through every step but publishing will not save anything.
+                  </p>
+                ) : null}
                 {accountError ? (
                   <div className="professional-error" role="alert">
                     {accountError}
@@ -472,43 +544,119 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
                             placeholder: 'Your name, business or consulting practice',
                           },
                         )}
-                        {!expert ? (
-                          <Field
-                            label="Primary trade"
-                            id="category"
-                            error={errors.category}
-                            required
-                          >
-                            <select
-                              id="category"
-                              value={draft.category}
-                              disabled={!!createdBusiness || !data}
-                              onChange={(event) => update('category', event.target.value)}
-                            >
-                              <option value="">Choose your trade</option>
-                              {groups.map((group) => (
-                                <optgroup key={group} label={group}>
-                                  {data?.categories
-                                    .filter(
-                                      (category) =>
-                                        category.group === group &&
-                                        category.slug !== 'expert_advisory',
-                                    )
-                                    .sort((a, b) => a.name.localeCompare(b.name))
-                                    .map((category) => (
-                                      <option key={category.slug} value={category.slug}>
-                                        {category.name}
-                                      </option>
-                                    ))}
-                                </optgroup>
-                              ))}
-                            </select>
-                            <small>
-                              Add services and packages in your workspace after publishing.
-                            </small>
-                          </Field>
+                        {!expert && createdBusiness ? (
+                          <p>
+                            Listed under <strong>{categoryName}</strong>
+                            {draft.alsoCategories.length
+                              ? `, also ${draft.alsoCategories
+                                  .map((term) => tradeLabel(term) ?? term.replaceAll('_', ' '))
+                                  .join(', ')}`
+                              : ''}
+                            . A listing keeps its services; list another business to work in a
+                            different niche.
+                          </p>
+                        ) : !expert ? (
+                          <>
+                            <Field label="Service category" id="niche" required>
+                              <select
+                                id="niche"
+                                value={nicheId}
+                                disabled={!data}
+                                onChange={(event) => {
+                                  setNicheId(event.target.value);
+                                  update('category', '');
+                                  update('alsoCategories', []);
+                                }}
+                              >
+                                <option value="">Choose a category</option>
+                                {sections.map((section) => (
+                                  <optgroup key={section} label={section}>
+                                    {tradeNiches
+                                      .filter((item) => item.section === section)
+                                      .map((item) => (
+                                        <option key={item.id} value={item.id}>
+                                          {item.heading}
+                                        </option>
+                                      ))}
+                                  </optgroup>
+                                ))}
+                              </select>
+                              <small>The same categories customers filter by.</small>
+                            </Field>
+                            {niche ? (
+                              <>
+                                <Choices
+                                  legend="Main service"
+                                  type="radio"
+                                  name="category"
+                                  required
+                                  error={errors.category}
+                                  options={niche.choices.map((choice) => ({
+                                    value: choice.term,
+                                    label: choice.label,
+                                    soon: !!data && !liveCategories.has(choice.term),
+                                  }))}
+                                  selected={[draft.category]}
+                                  onToggle={(term) => {
+                                    update('category', term);
+                                    update(
+                                      'alsoCategories',
+                                      draft.alsoCategories.filter((item) => item !== term),
+                                    );
+                                  }}
+                                  note="What your listing is filed under."
+                                />
+                                {draft.category && niche.choices.length > 1 ? (
+                                  <Choices
+                                    legend="Also do (optional)"
+                                    name="alsoCategories"
+                                    options={niche.choices
+                                      .filter((choice) => choice.term !== draft.category)
+                                      .map((choice) => ({
+                                        value: choice.term,
+                                        label: choice.label,
+                                        soon: !!data && !liveCategories.has(choice.term),
+                                      }))}
+                                    selected={draft.alsoCategories}
+                                    onToggle={(term) =>
+                                      update(
+                                        'alsoCategories',
+                                        draft.alsoCategories.includes(term)
+                                          ? draft.alsoCategories.filter((item) => item !== term)
+                                          : [...draft.alsoCategories, term].slice(0, 10),
+                                      )
+                                    }
+                                    note="Customers filtering for these will find you too. Up to 10."
+                                  />
+                                ) : null}
+                              </>
+                            ) : errors.category ? (
+                              <p role="alert" className="professional-error">
+                                {errors.category}
+                              </p>
+                            ) : null}
+                          </>
                         ) : (
-                          <p>Your listing will appear under Expert advisors.</p>
+                          <Choices
+                            legend="Your roles"
+                            name="expertRoles"
+                            required
+                            error={errors.expertRoles}
+                            options={expertRoleChoices.map((choice) => ({
+                              value: choice.value,
+                              label: choice.label,
+                            }))}
+                            selected={draft.expertRoles}
+                            onToggle={(value) =>
+                              update(
+                                'expertRoles',
+                                draft.expertRoles.includes(value)
+                                  ? draft.expertRoles.filter((item) => item !== value)
+                                  : [...draft.expertRoles, value],
+                              )
+                            }
+                            note="Choose every role you advise in. Customers find you by these."
+                          />
                         )}
                         {catalogueError ? (
                           <div role="alert" className="professional-error">
@@ -527,115 +675,111 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
                     ) : null}
                     {step === 1 ? (
                       <>
-                        {field('locality', 'Area you work from', {
-                          max: 80,
-                          required: true,
-                          locked: true,
-                          placeholder: 'For example, Vidyanagar',
-                        })}
-                        <div className="professional-field-grid">
-                          {field('city', 'City', { max: 80, required: true, locked: true })}
-                          {field('pincode', 'Pincode', { max: 6, numeric: true, locked: true })}
-                        </div>
+                        <Field
+                          label="City"
+                          id="city"
+                          error={errors.city}
+                          required
+                        >
+                          <input id="city" value={draft.city} readOnly disabled />
+                          {createdBusiness ? null : (
+                            <small>
+                              Change the city with the location button at the top of the page.
+                            </small>
+                          )}
+                        </Field>
+                        <Field
+                          label="Area you work from"
+                          id="locality"
+                          error={errors.locality}
+                          required
+                        >
+                          <select
+                            id="locality"
+                            value={draft.locality}
+                            disabled={!!createdBusiness || areas === null}
+                            aria-invalid={!!errors.locality}
+                            onChange={(event) => update('locality', event.target.value)}
+                          >
+                            <option value="">
+                              {areas === null ? 'Loading areas…' : 'Choose your area'}
+                            </option>
+                            {[
+                              ...new Set([
+                                ...(draft.locality ? [draft.locality] : []),
+                                ...(areas ?? []),
+                                ...(areas?.length === 0 && draft.city ? [draft.city] : []),
+                              ]),
+                            ].map((name) => (
+                              <option key={name} value={name}>
+                                {name}
+                              </option>
+                            ))}
+                          </select>
+                        </Field>
+                        {field('pincode', 'Pincode', { max: 6, numeric: true, locked: true })}
                         <p>
-                          Customers see your locality and city. Set the pincodes you serve when
-                          adding packages in your workspace.
+                          Customers see your area and city. Set the pincodes you serve when adding
+                          packages in your workspace.
                         </p>
                       </>
                     ) : null}
                     {step === 2 ? (
                       <>
-                        {field('headline', 'Professional headline', {
-                          max: 160,
-                          required: true,
-                          placeholder: expert
-                            ? 'Residential structural design and advice'
-                            : 'Electrical installations and earthing solutions',
-                        })}
                         <div className="professional-field-grid">
-                          {field('experienceYears', 'Years of experience', {
-                            max: 2,
-                            numeric: true,
-                            locked: true,
-                          })}
-                          {field('projectsCompleted', 'Projects completed', {
-                            max: 6,
-                            numeric: true,
-                            locked: true,
-                          })}
+                          <PickOne
+                            id="experienceYears"
+                            label="Years of experience"
+                            value={draft.experienceYears}
+                            options={experienceChoices}
+                            locked={!!createdBusiness}
+                            error={errors.experienceYears}
+                            onChange={(value) => update('experienceYears', value)}
+                          />
+                          <PickOne
+                            id="projectsCompleted"
+                            label="Projects completed"
+                            value={draft.projectsCompleted}
+                            options={projectChoices}
+                            locked={!!createdBusiness}
+                            error={errors.projectsCompleted}
+                            onChange={(value) => update('projectsCompleted', value)}
+                          />
                         </div>
-                        {field('about', 'About your work', {
-                          max: 2000,
-                          multiline: true,
-                          locked: true,
-                          placeholder:
-                            'Describe the work you handle and what customers can expect.',
-                        })}
-                        {expert ? (
-                          <fieldset className="professional-checks">
-                            <legend>Professional roles *</legend>
-                            <small>Choose all roles that describe your expertise.</small>
-                            <div>
-                              {zExpertType.options.map((type) => (
-                                <label key={type}>
-                                  <input
-                                    type="checkbox"
-                                    checked={draft.expertTypes.includes(type)}
-                                    onChange={() =>
-                                      update(
-                                        'expertTypes',
-                                        draft.expertTypes.includes(type)
-                                          ? draft.expertTypes.filter((item) => item !== type)
-                                          : [...draft.expertTypes, type],
-                                      )
-                                    }
-                                  />
-                                  {type}
-                                </label>
-                              ))}
-                            </div>
-                            {errors.expertTypes ? <p role="alert">{errors.expertTypes}</p> : null}
-                          </fieldset>
-                        ) : null}
-                        {field('specializations', 'Specializations (comma separated)', {
-                          max: 2000,
-                          placeholder: 'For example, Residential, Renovation',
-                        })}
-                        {expert ? (
-                          <div
-                            className="professional-suggestions"
-                            aria-label="Suggested specializations"
-                          >
-                            {expertSpecializations.slice(0, 5).map((value) => (
-                              <button
-                                key={value}
-                                type="button"
-                                aria-pressed={splitValues(draft.specializations).includes(value)}
-                                onClick={() =>
-                                  update(
-                                    'specializations',
-                                    (splitValues(draft.specializations).includes(value)
-                                      ? splitValues(draft.specializations).filter(
-                                          (item) => item !== value,
-                                        )
-                                      : [...splitValues(draft.specializations), value]
-                                    ).join(', '),
-                                  )
-                                }
-                              >
-                                {value}
-                              </button>
-                            ))}
-                          </div>
-                        ) : null}
-                        {field('languages', 'Languages (comma separated)', {
-                          max: 500,
-                          placeholder: 'English, Kannada, Hindi',
-                        })}
-                        {field('credentials', 'Qualifications and experience', {
-                          max: 2000,
-                          multiline: true,
-                        })}
+                        <Choices
+                          legend="Work you take on"
+                          name="specializations"
+                          options={(expert
+                            ? expertSpecializationChoices
+                            : providerSpecializationChoices
+                          ).map((value) => ({ value, label: value }))}
+                          selected={splitValues(draft.specializations)}
+                          onToggle={(value) =>
+                            update('specializations', toggleValue(draft.specializations, value))
+                          }
+                        />
+                        <Choices
+                          legend="Languages you speak"
+                          name="languages"
+                          error={errors.languages}
+                          options={languageChoices.map((value) => ({ value, label: value }))}
+                          selected={splitValues(draft.languages)}
+                          onToggle={(value) =>
+                            update('languages', toggleValue(draft.languages, value))
+                          }
+                        />
+                        <Choices
+                          legend="Qualifications and experience"
+                          name="credentials"
+                          options={(expert
+                            ? expertCredentialChoices
+                            : providerCredentialChoices
+                          ).map((value) => ({ value, label: value }))}
+                          selected={splitValues(draft.credentials)}
+                          onToggle={(value) =>
+                            update('credentials', toggleValue(draft.credentials, value))
+                          }
+                        />
                         {expert ? (
                           <fieldset className="professional-checks">
                             <legend>Consultation modes *</legend>
@@ -672,8 +816,16 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
                         <article className="professional-preview">
                           <p>Public profile preview</p>
                           <h3>{draft.businessName}</h3>
-                          <strong>{draft.headline}</strong>
-                          <p>{expert ? draft.expertTypes.join(', ') : categoryName}</p>
+                          <strong>{headlineFor(draft)}</strong>
+                          <p>{expert ? roleLabels(draft.expertRoles).join(', ') : categoryName}</p>
+                          {!expert && draft.alsoCategories.length ? (
+                            <p>
+                              Also:{' '}
+                              {draft.alsoCategories
+                                .map((term) => tradeLabel(term) ?? term.replaceAll('_', ' '))
+                                .join(', ')}
+                            </p>
+                          ) : null}
                           <p>
                             {draft.locality}, {draft.city}
                             {draft.pincode ? ` — ${draft.pincode}` : ''}
@@ -682,7 +834,11 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
                           <dl>
                             <div>
                               <dt>Experience</dt>
-                              <dd>{draft.experienceYears || '0'} years</dd>
+                              <dd>
+                                {experienceChoices.find(
+                                  (choice) => choice.value === draft.experienceYears,
+                                )?.label ?? 'Not specified'}
+                              </dd>
                             </div>
                             <div>
                               <dt>Languages</dt>
@@ -832,6 +988,103 @@ function Field({
         </p>
       ) : null}
     </div>
+  );
+}
+
+/** A labelled dropdown of fixed options. */
+function PickOne({
+  id,
+  label,
+  value,
+  options,
+  locked,
+  error,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  options: readonly { value: string; label: string }[];
+  locked?: boolean;
+  error?: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Field label={label} id={id} error={error}>
+      <select
+        id={id}
+        value={value}
+        disabled={locked}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${id}-error` : undefined}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        <option value="">Choose</option>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
+/**
+ * A grid of options to tick — the form's way of asking without a box to type
+ * in. Radios pick one, checkboxes several. A trade the database cannot take
+ * yet is shown, marked, and cannot be picked.
+ */
+function Choices({
+  legend,
+  name,
+  options,
+  selected,
+  onToggle,
+  type = 'checkbox',
+  required,
+  error,
+  note,
+}: {
+  legend: string;
+  name: string;
+  options: readonly { value: string; label: string; soon?: boolean }[];
+  selected: readonly string[];
+  onToggle: (value: string) => void;
+  type?: 'checkbox' | 'radio';
+  required?: boolean;
+  error?: string;
+  note?: string;
+}) {
+  return (
+    <fieldset className="professional-checks" aria-describedby={error ? `${name}-error` : undefined}>
+      <legend>
+        {legend}
+        {required ? <span aria-hidden="true"> *</span> : null}
+      </legend>
+      {note ? <small>{note}</small> : null}
+      <div>
+        {options.map((option) => (
+          <label key={option.value} className={option.soon ? 'professional-soon' : undefined}>
+            <input
+              type={type}
+              name={name}
+              value={option.value}
+              checked={selected.includes(option.value)}
+              disabled={option.soon}
+              onChange={() => onToggle(option.value)}
+            />
+            {option.label}
+            {option.soon ? <small>Coming soon</small> : null}
+          </label>
+        ))}
+      </div>
+      {error ? (
+        <p id={`${name}-error`} role="alert">
+          {error}
+        </p>
+      ) : null}
+    </fieldset>
   );
 }
 export default ListYourBusinessPage;

@@ -2034,15 +2034,45 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/WithdrawalNotAllowed'
+  /v1/contact-reveals/enquiries:
+    post:
+      operationId: sendEnquiry
+      summary: Send a written enquiry about a project to its builder
+      description: >-
+        Free: the builder's number is not disclosed. The buyer's name, number
+        and message go to the builder's leads, which the form says before it
+        is sent. One per buyer per project, and at most 10 a day.
+      tags: [reveals]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnquiryRequest'
+      responses:
+        '201':
+          description: Sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnquirySent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Already sent about this project (ENQUIRY_ALREADY_SENT), or the daily limit is reached (ENQUIRY_DAILY_LIMIT).
   /v1/contact-reveals/received:
     get:
       operationId: getReceivedContactReveals
-      summary: Who asked for the signed-in owner's number, newest first
+      summary: Who asked for the signed-in owner's number or sent an enquiry, newest first
       description: >-
-        The other half of a reveal. Each buyer agreed, before revealing, that
-        the owner would see their name and number. Reveals made before buyers
-        were told are not listed, and neither is an owner opening their own
-        listing.
+        Reveals and enquiries, as one list of leads. Each buyer agreed, before
+        revealing or sending, that the owner would see their name and number.
+        Reveals made before buyers were told are not listed, and neither is an
+        owner asking about their own listing.
       tags: [reveals]
       responses:
         '200':
@@ -5072,6 +5102,28 @@ paths:
                 $ref: '#/components/schemas/PublicProject'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/projects/builders:
+    get:
+      operationId: listPublicBuilders
+      summary: Builders with at least one published project
+      description: >-
+        The builder directory. Verified builders first, then by live project
+        count. No contact fields: a builder is reached through a project's
+        reveal flow.
+      tags: [projects]
+      parameters:
+        - { name: q, in: query, description: Matches the builder name., schema: { type: string } }
+        - { name: city, in: query, description: Builders with a published project in this city., schema: { type: string } }
+        - { name: verified, in: query, description: '"true" lists verified builders only.', schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 60 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0 } }
+      responses:
+        '200':
+          description: One page of builders.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuilderDirectoryResult'
   /v1/projects/builders/{slug}:
     get:
       operationId: getPublicBuilder
@@ -5419,6 +5471,25 @@ components:
         description: { type: string, maxLength: 4000 }
         establishedYear: { type: integer, minimum: 1900, maximum: 2100, nullable: true }
         website: { type: string, maxLength: 300, nullable: true }
+    BuilderDirectoryEntry:
+      allOf:
+        - $ref: '#/components/schemas/Builder'
+        - type: object
+          required: [projectCount, cities]
+          properties:
+            projectCount: { type: integer, minimum: 1, description: Published projects only. }
+            cities:
+              type: array
+              description: Cities of the published projects, alphabetical.
+              items: { type: string }
+    BuilderDirectoryResult:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/BuilderDirectoryEntry' }
+        total: { type: integer }
     BuilderPage:
       type: object
       required: [builder, projects]
@@ -7143,6 +7214,15 @@ components:
         pincode: { type: string, pattern: '^[1-9][0-9]{5}$' }
         experienceYears: { type: integer, minimum: 0, maximum: 80 }
         projectsCompleted: { type: integer, minimum: 0, maximum: 100000 }
+        alsoCategories:
+          type: array
+          maxItems: 10
+          uniqueItems: true
+          description: >-
+            Other sub-services in the same niche the business also does. The
+            listing is found under each of them as well as under its category.
+            Each must be an active service category other than the main one.
+          items: { type: string, minLength: 2, maxLength: 80 }
 
     PublicProvider:
       type: object
@@ -7168,6 +7248,10 @@ components:
         category:
           type: string
           minLength: 2
+        alsoCategories:
+          type: array
+          description: Other sub-services the business also does, by category.
+          items: { type: string }
         about: { type: string }
         locality: { type: string }
         city: { type: string }
@@ -7845,17 +7929,37 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ReceivedContactReveal'
+    EnquiryRequest:
+      type: object
+      additionalProperties: false
+      required: [subjectType, subjectCode, message]
+      properties:
+        subjectType: { type: string, enum: [project] }
+        subjectCode: { type: string, minLength: 1 }
+        message: { type: string, minLength: 10, maxLength: 1000 }
+    EnquirySent:
+      type: object
+      required: [subjectType, subjectCode, name]
+      properties:
+        subjectType: { type: string, enum: [project] }
+        subjectCode: { type: string }
+        name: { type: string, description: The project the enquiry went to. }
     ReceivedContactReveal:
       type: object
-      required: [id, subjectType, subjectCode, subjectName, buyerName, buyerPhone, revealedAt, status]
+      required: [id, kind, subjectType, subjectCode, subjectName, buyerName, buyerPhone, revealedAt, message, status]
       properties:
         id: { type: string, format: uuid }
+        kind:
+          type: string
+          enum: [reveal, enquiry]
+          description: A reveal of the owner's number, or a written enquiry sent to them.
         subjectType: { type: string, enum: [listing, provider, project] }
         subjectCode: { type: string }
         subjectName: { type: string, description: The listing or business as it was named when revealed. }
         buyerName: { type: string, nullable: true, description: Null when the buyer has not given one. }
         buyerPhone: { type: string }
-        revealedAt: { type: string, format: date-time }
+        revealedAt: { type: string, format: date-time, description: When the number was revealed or the enquiry sent. }
+        message: { type: string, nullable: true, description: The buyer's enquiry. Null for a reveal. }
         status:
           $ref: '#/components/schemas/LeadStatus'
         note:

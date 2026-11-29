@@ -80,7 +80,8 @@ export function navigationContent(section: string, category: string, city: strin
         link('Ready-to-move projects', '/properties/projects?construction=ready'),
       ],
       popular: [
-        link('All projects and builders', '/properties/projects'),
+        link('All projects', '/properties/projects'),
+        link('Builders', '/properties/builders'),
         // Homes being built are also posted one by one, outside any project.
         search('Under-construction homes', { possession: 'under_construction' }),
       ],

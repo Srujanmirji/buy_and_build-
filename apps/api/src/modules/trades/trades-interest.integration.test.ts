@@ -10,12 +10,15 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 
 import { TradesRepository } from './trades.repository.js';
 import { TradesService } from './trades.service.js';
+import { closeAfterEach } from '../../platform/database/test-databases.js';
 
 /** "I'm interested", against real migrations: the counts are SQL. */
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../db/migrations');
 
+const track = closeAfterEach();
+
 async function setup() {
-  const pg = new PGlite({ extensions: { pg_trgm } });
+  const pg = track(new PGlite({ extensions: { pg_trgm } }));
   await migrate(drizzle(pg), { migrationsFolder });
 
   const user = async (phone: string) =>

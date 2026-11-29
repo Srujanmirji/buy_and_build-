@@ -12,10 +12,7 @@ vi.mock('../../../shared/stores/session.store', async (importOriginal) => ({
   useSession: () => session.current,
 }));
 
-vi.mock('../services.api', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../services.api')>()),
-  myBusinesses: vi.fn(),
-}));
+vi.mock('../../../shared/api/businesses.api', () => ({ myBusinesses: vi.fn() }));
 
 const json = (body: unknown, status = 200) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -93,7 +90,7 @@ describe('Business dashboard', () => {
   };
 
   it('shows how many are interested but nobody’s name on a free listing', async () => {
-    const { myBusinesses } = await import('../services.api');
+    const { myBusinesses } = await import('../../../shared/api/businesses.api');
     vi.mocked(myBusinesses).mockResolvedValue([business] as never);
     vi.stubGlobal(
       'fetch',
@@ -129,7 +126,7 @@ describe('Business dashboard', () => {
   });
 
   it('invites someone with no business to list one', async () => {
-    const { myBusinesses } = await import('../services.api');
+    const { myBusinesses } = await import('../../../shared/api/businesses.api');
     vi.mocked(myBusinesses).mockResolvedValue([]);
 
     render(

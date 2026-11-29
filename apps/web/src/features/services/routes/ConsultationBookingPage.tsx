@@ -5,7 +5,7 @@ import { zProfessionalDetail } from '@buybuild/contracts/schemas';
 import { formatINR } from '@buybuild/utils/formatters';
 import { serviceCall, mutateService } from '../services.api';
 import { ProfessionalAvatar } from '../components/ReferenceServices';
-import '../services-reference.css';
+import '../../../styles/services-reference.css';
 
 const dateKey = (timestamp: string) => {
   const date = new Date(timestamp);

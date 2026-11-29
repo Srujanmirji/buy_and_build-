@@ -16,6 +16,7 @@ import { TradesRepository } from '../trades/trades.repository.js';
 import { TradesService } from '../trades/trades.service.js';
 import { RevealsRepository } from './reveals.repository.js';
 import { FREE_MONTHLY_REVEALS, RevealsService } from './reveals.service.js';
+import { closeAfterEach } from '../../platform/database/test-databases.js';
 
 /**
  * The owner's half of a reveal — told, and shown who asked — against real
@@ -23,8 +24,10 @@ import { FREE_MONTHLY_REVEALS, RevealsService } from './reveals.service.js';
  */
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../db/migrations');
 
+const track = closeAfterEach();
+
 async function setup() {
-  const pg = new PGlite({ extensions: { pg_trgm } });
+  const pg = track(new PGlite({ extensions: { pg_trgm } }));
   const db = drizzle(pg);
   await migrate(db, { migrationsFolder });
 

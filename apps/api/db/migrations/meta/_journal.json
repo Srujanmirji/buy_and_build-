@@ -379,6 +379,41 @@
       "when": 1794533800115,
       "tag": "0053_service_taxonomy_gaps",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1795234169902,
+      "tag": "0054_listing_search_place_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1795327319176,
+      "tag": "0055_sheet1_service_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1795327319511,
+      "tag": "0056_provider_also_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1795784240803,
+      "tag": "0057_secret_eternity",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1795784285733,
+      "tag": "0058_sad_smiling_tiger",
+      "breakpoints": true
     }
   ]
 }

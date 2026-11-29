@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ContactRevealSummary } from '@buybuild/contracts/types';
-import { allowanceResetsOn, contactState, formatPhone } from './contactState.ts';
+import { allowanceResetsOn, contactState, formatPhone, leadSubjectLine } from './contactState.ts';
 
 const summary = (over: Partial<ContactRevealSummary> = {}): ContactRevealSummary => ({
   monthlyQuota: 5,
@@ -118,4 +118,16 @@ test('the allowance comes back on the first of next month, December included', (
 test('an Indian mobile number is spaced the way people read it out', () => {
   assert.equal(formatPhone('+919845012345'), '+91 98450 12345');
   assert.equal(formatPhone('+14155550123'), '+14155550123');
+});
+
+test('a lead says whether the buyer revealed the number or wrote an enquiry', () => {
+  assert.equal(
+    leadSubjectLine({ kind: 'reveal', subjectName: '2 BHK near Vidyanagar', subjectCode: 'PROP-1' }),
+    'Asked about 2 BHK near Vidyanagar',
+  );
+  assert.equal(
+    leadSubjectLine({ kind: 'enquiry', subjectName: 'Sky Gardens', subjectCode: 'PRJ-1' }),
+    'Sent an enquiry about Sky Gardens',
+  );
+  assert.equal(leadSubjectLine({ kind: 'enquiry', subjectName: '', subjectCode: 'PRJ-1' }), 'Sent an enquiry about PRJ-1');
 });

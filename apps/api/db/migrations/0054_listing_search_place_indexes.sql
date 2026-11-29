@@ -1,0 +1,3 @@
+CREATE INDEX "listings_city_trgm_idx" ON "estate"."listings" USING gin ("city" gin_trgm_ops) WHERE "estate"."listings"."status" = 'published';--> statement-breakpoint
+CREATE INDEX "listings_pincode_idx" ON "estate"."listings" USING btree ("pincode") WHERE "estate"."listings"."status" = 'published';--> statement-breakpoint
+CREATE INDEX "pincodes_district_trgm_idx" ON "geo"."pincodes" USING gin ("district" gin_trgm_ops);

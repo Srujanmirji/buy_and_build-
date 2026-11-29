@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "turbo dev",
     "db:migrate": "pnpm --filter @buybuild/backend db:migrate",
+    "env:pull": "doppler secrets download --no-file --format env --scope apps/api > apps/api/.env && doppler secrets download --no-file --format env --scope apps/web > apps/web/.env",
     "typecheck": "turbo typecheck",
     "test": "turbo test",
     "lint": "turbo lint",
@@ -20,6 +21,7 @@
   "devDependencies": {
     "@hey-api/openapi-ts": "0.99.0",
     "prettier": "^3.4.2",
+    "railway": "3.17.0",
     "turbo": "^2.4.0"
   }
 }

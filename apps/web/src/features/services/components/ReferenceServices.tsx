@@ -1,21 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, NavLink } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import type { ProfessionalDetail, PublicProvider } from '@buybuild/contracts/types';
 import { formatPhone } from '@buybuild/utils/formatters';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
-import {
-  LOCKED_CONTACT,
-  findExampleProvider,
-  providerPhoto,
-  providerServiceNames,
-  type ProviderContact,
-} from '../provider-contact';
+import { LOCKED_CONTACT, type ProviderContact } from '../../../shared/lib/provider-contact';
+import { findExampleProvider, providerPhoto, providerServiceNames } from '../directory-examples';
+import { tradeLabel } from '../onboarding-options';
 import { ExampleRevealCard } from './ExampleContact';
 import { InterestDialog } from './InterestDialog';
 import { ProviderProfileCard } from './ProviderProfileCard';
-import { TrustBadge } from './TrustBadge';
-import '../services-reference.css';
+import { TrustBadge } from '../../../shared/components/TrustBadge';
+import '../../../styles/services-reference.css';
 
 export function ServicesDialog({
   title,
@@ -64,13 +60,27 @@ export function ServicesDialog({
   );
 }
 
+/**
+ * Switches between the two directories. A profile counts as being in its
+ * directory: /services/EXAMPLE-1 highlights Service providers, and
+ * /services/experts/EXAMPLE-E1 Expert advisors.
+ */
 export function ReferenceServicesNav() {
+  const { pathname } = useLocation();
+  const experts = pathname === '/services/experts' || pathname.startsWith('/services/experts/');
+  const tab = (to: string, active: boolean, label: string) => (
+    <Link
+      to={to}
+      className={active ? 'active' : undefined}
+      aria-current={active ? (pathname === to ? 'page' : 'true') : undefined}
+    >
+      {label}
+    </Link>
+  );
   return (
     <nav className="service-directory-switch" aria-label="Services navigation">
-      <NavLink end to="/services">
-        Service providers
-      </NavLink>
-      <NavLink to="/services/experts">Expert advisors</NavLink>
+      {tab('/services', !experts, 'Service providers')}
+      {tab('/services/experts', experts, 'Expert advisors')}
     </nav>
   );
 }
@@ -182,6 +192,11 @@ export function ProfessionalAvatar({
   );
 }
 
+/** Whether this history entry was added by opening a profile from the list. */
+function openedHere(state: unknown) {
+  return typeof state === 'object' && state !== null && 'profileDialog' in state;
+}
+
 export function ReferenceProfessionalCard({
   provider: p,
   profile,
@@ -196,16 +211,49 @@ export function ReferenceProfessionalCard({
   const [expanded, setExpanded] = useState(false),
     [connect, setConnect] = useState(false),
     [enquire, setEnquire] = useState(false),
-    [profileOpen, setProfileOpen] = useState(false),
     [profileReveal, setProfileReveal] = useState(false);
+  // The open profile lives in the URL (?profile=CODE) as its own history
+  // entry, so the browser's back button closes it and returns to the same
+  // list, instead of leaving the directory for whatever page came before.
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const profileOpen = params.get('profile') === p.listingCode;
+  const withProfile = (code: string | null) => (current: URLSearchParams) => {
+    const next = new URLSearchParams(current);
+    if (code) next.set('profile', code);
+    else next.delete('profile');
+    return next;
+  };
+  const openProfile = () => {
+    setProfileReveal(false);
+    setParams(withProfile(p.listingCode), {
+      state: { profileDialog: true },
+      preventScrollReset: true,
+    });
+  };
+  const closeProfile = () => {
+    setProfileReveal(false);
+    // Opened from this list: step back through the entry it added. Arrived on
+    // a shared ?profile= link: just drop the parameter, staying on the page.
+    if (openedHere(location.state)) navigate(-1);
+    else setParams(withProfile(null), { replace: true, preventScrollReset: true });
+  };
   const isExample = findExampleProvider(p.listingCode) !== undefined;
   const href = expert ? `/services/experts/${p.listingCode}` : `/services/${p.listingCode}`;
   const category = p.category.replace(/_/g, ' ');
-  const services = providerServiceNames(p.listingCode);
-  // What an interested customer can pick: the services offered, else the trade itself.
-  const interestServices = services.length
-    ? services
-    : [category.charAt(0).toUpperCase() + category.slice(1)];
+  // The other sub-services the business also does, as named in the catalogue.
+  const alsoNames = (p.alsoCategories ?? []).map(
+    (term) => tradeLabel(term) ?? term.replaceAll('_', ' '),
+  );
+  const offered = providerServiceNames(p.listingCode);
+  const services = [...offered, ...alsoNames];
+  // The trade line names each thing once: no service repeating the trade.
+  const extraServices = services.filter((name) => name.toLowerCase() !== category.toLowerCase());
+  const mainName = category.charAt(0).toUpperCase() + category.slice(1);
+  // What an interested customer can pick: the services offered, else the trade
+  // itself — and any sub-service it also does.
+  const interestServices = offered.length ? services : [mainName, ...alsoNames];
   const dialogs = (
     <>
       {connect ? (
@@ -229,17 +277,14 @@ export function ReferenceProfessionalCard({
           title={p.businessName}
           wide
           hideTitle
-          onClose={() => {
-            setProfileOpen(false);
-            setProfileReveal(false);
-          }}
+          onClose={closeProfile}
         >
           <ProviderProfileCard
             provider={p}
             contact={contact}
             onReveal={() => setProfileReveal(true)}
             onEnquire={() => {
-              setProfileOpen(false);
+              closeProfile();
               setEnquire(true);
             }}
           />
@@ -292,7 +337,10 @@ export function ReferenceProfessionalCard({
         <p className="svc-row-trade">
           {(expert
             ? [profile?.headline || category, ...(profile?.expertTypes ?? [])]
-            : [category, ...(services.length ? services : p.locality ? [p.locality] : [])]
+            : [
+                category,
+                ...(extraServices.length ? extraServices : p.locality ? [p.locality] : []),
+              ]
           ).join(' • ')}
         </p>
         <div className="svc-row-meta">
@@ -349,7 +397,7 @@ export function ReferenceProfessionalCard({
           </button>
         )}
         <div className="svc-row-links">
-          <button type="button" onClick={() => setProfileOpen(true)}>
+          <button type="button" onClick={openProfile}>
             View profile <span aria-hidden="true">→</span>
           </button>
           <button type="button" onClick={() => setEnquire(true)}>

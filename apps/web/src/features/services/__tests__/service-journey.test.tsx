@@ -4,13 +4,8 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import ServiceRequestPage from '../routes/ServiceRequestPage';
 import ServiceWorkspacePage from '../routes/ServiceWorkspacePage';
-import {
-  catalogue,
-  serviceOfferings,
-  mutateService,
-  workspace,
-  myBusinesses,
-} from '../services.api';
+import { catalogue, serviceOfferings, mutateService, workspace } from '../services.api';
+import { myBusinesses } from '../../../shared/api/businesses.api';
 import { findProvider, searchProviders } from '../providers-search.api';
 vi.mock('../services.api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../services.api')>()),
@@ -18,8 +13,8 @@ vi.mock('../services.api', async (importOriginal) => ({
   serviceOfferings: vi.fn(),
   mutateService: vi.fn(),
   workspace: vi.fn(),
-  myBusinesses: vi.fn(),
 }));
+vi.mock('../../../shared/api/businesses.api', () => ({ myBusinesses: vi.fn() }));
 vi.mock('../providers-search.api', () => ({ searchProviders: vi.fn(), findProvider: vi.fn() }));
 const cat = {
   categories: [{ slug: 'plumbers', name: 'Plumbing', group: 'Repairs', isActive: true }],

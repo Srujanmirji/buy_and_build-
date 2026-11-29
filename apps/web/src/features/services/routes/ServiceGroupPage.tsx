@@ -13,7 +13,7 @@ import {
   type GroupOption,
 } from '../catalogue-navigation';
 import { ReferenceServicesNav } from '../components/ReferenceServices';
-import '../services-reference.css';
+import '../../../styles/services-reference.css';
 
 export const meta = () => [{ title: 'Services — Buy N Build' }];
 

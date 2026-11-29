@@ -4181,6 +4181,212 @@ details.property-filter-group {
 .project-verified {
   margin-left: 8px;
 }
+
+/* Builder directory: a compact row card, mark on the left, so a long list scans as names. */
+.project-filters .builder-filter-check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--property-text-sm);
+  color: var(--property-ink);
+  cursor: pointer;
+}
+.project-filters .builder-filter-check input {
+  width: 20px;
+  padding: 0;
+  min-height: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--property-action);
+}
+.builder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.builder-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  height: 100%;
+  padding: 20px;
+  background: var(--property-white);
+  border: 1px solid var(--property-border);
+  border-radius: 8px;
+  transition:
+    border-color 180ms,
+    box-shadow 180ms;
+}
+.builder-card:hover {
+  border-color: var(--property-control-border);
+  box-shadow: var(--property-shadow);
+}
+.builder-card:has(a:focus-visible) {
+  outline: 2px solid var(--property-action);
+  outline-offset: 3px;
+}
+.builder-card-skeleton {
+  min-height: 128px;
+  background: linear-gradient(90deg, var(--property-mist), var(--property-white), var(--property-mist));
+}
+.builder-card-mark {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--property-sage-pale);
+  color: var(--property-ink);
+  font-size: var(--property-text-lg);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.builder-card-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--property-white);
+}
+.builder-card-body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.builder-card-body h3 {
+  margin: 0;
+  font-size: var(--property-text-lg);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.builder-card-body h3 a {
+  color: var(--property-ink);
+  text-decoration: none;
+}
+/* The name link covers the card, so the whole card is one target with one accessible name. */
+.builder-card-body h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+}
+.builder-card-body h3 a:focus-visible {
+  outline: none;
+}
+.builder-card .project-verified {
+  margin-left: 0;
+}
+.builder-card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--property-muted);
+  font-size: var(--property-text-sm);
+}
+.builder-card-facts span:first-child {
+  color: var(--property-ink);
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: reduce) {
+  .builder-card {
+    transition: none;
+  }
+}
+
+/* Builder page: projects, and the enquiry form beside them from 960px. */
+.builder-page-layout {
+  display: grid;
+  gap: 24px;
+}
+@media (min-width: 960px) {
+  .builder-page-layout {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+  }
+  .builder-page-layout > aside {
+    position: sticky;
+    top: 96px;
+  }
+}
+
+/* Enquiry form: same panel as the builder card it sits beside, with the action colour on its one button. */
+.project-enquiry {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 16px;
+  background: var(--property-white);
+  border: 1px solid var(--property-border);
+  border-radius: 12px;
+}
+.builder-page-layout .project-enquiry {
+  margin-top: 0;
+}
+.project-enquiry h2 {
+  margin: 0;
+  font-size: var(--property-text-lg);
+  line-height: 1.25;
+}
+.project-enquiry form {
+  display: grid;
+  gap: 12px;
+}
+.project-enquiry-field {
+  display: grid;
+  gap: 4px;
+  font-size: var(--property-text-xs);
+  font-weight: 600;
+  color: var(--property-muted);
+}
+.project-enquiry-field select,
+.project-enquiry-field textarea {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--property-control-border);
+  border-radius: 6px;
+  background: var(--property-white);
+  color: var(--property-ink);
+  font: inherit;
+  font-size: var(--property-text-sm);
+  font-weight: 400;
+}
+.project-enquiry-field textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+.project-enquiry-field textarea[aria-invalid='true'] {
+  border-color: var(--property-action);
+}
+.project-enquiry-field small {
+  justify-self: end;
+  font-weight: 400;
+}
+.project-enquiry-consent,
+.project-enquiry p[role='status'] {
+  margin: 0;
+  color: var(--property-muted);
+  font-size: var(--property-text-sm);
+  line-height: 1.5;
+}
+.project-enquiry p[role='status'] {
+  color: var(--property-ink);
+}
+.project-enquiry-error {
+  margin: 0;
+  color: var(--property-action);
+  font-size: var(--property-text-sm);
+  font-weight: 600;
+}
+.project-enquiry .property-primary-button {
+  width: 100%;
+}
 .project-pager {
   display: flex;
   gap: 16px;

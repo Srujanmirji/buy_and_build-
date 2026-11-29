@@ -1,6 +1,15 @@
 import type { PublicListing } from '@buybuild/contracts/types';
 import { PROPERTY_TYPES } from './listingDisplay.ts';
-import { BUDGETS, EMPTY_FILTERS, type SearchFilters, type SortOrder } from './searchFilters.ts';
+import { dealOf } from './deals.ts';
+import {
+  BUDGETS,
+  COMMERCIAL_TYPES,
+  EMPTY_FILTERS,
+  PLOT_TYPES,
+  type PgFor,
+  type SearchFilters,
+  type SortOrder,
+} from './searchFilters.ts';
 
 type Purpose = PublicListing['purpose'];
 type PropertyType = PublicListing['propertyType'];
@@ -22,9 +31,21 @@ const BEDROOMS = ['0', '1', '2', '3', '4'];
 const FURNISHINGS: readonly Furnishing[] = ['unfurnished', 'semi_furnished', 'fully_furnished'];
 const VERIFIED_POSTED = ['verified_owner', 'bnb_agent', 'agent'];
 const TAB_TYPES: Record<string, PropertyType[]> = {
-  commercial: ['commercial_office', 'commercial_shop', 'warehouse', 'industrial', 'hospitality', 'other_commercial'],
-  plots: ['plot', 'agricultural'],
+  commercial: COMMERCIAL_TYPES,
+  plots: PLOT_TYPES,
+  pg: ['pg'],
 };
+/** The website's rent tabs; every other tab is a sale search. */
+const RENT_TABS = ['rent', 'pg'];
+const PG_FOR: readonly PgFor[] = ['men', 'women'];
+
+/** The website tab a search belongs on. Commercial for rent has no tab there, so it opens as Rent. */
+function webTab(purpose: Purpose, filters: SearchFilters): string {
+  const deal = dealOf(purpose, filters);
+  if (deal === 'pg') return 'pg';
+  if (deal === 'commercial' && purpose === 'sale') return 'commercial';
+  return purpose === 'rent' ? 'rent' : 'buy';
+}
 const WEB_SORT: Record<SortOrder, string | undefined> = {
   recent: undefined,
   price_low_high: 'PriceLowHigh',
@@ -37,7 +58,7 @@ export function webSearchUrl(purpose: Purpose, filters: SearchFilters): string {
   const isHomeType =
     filters.propertyTypes.length === 1 && (onlyType === 'apartment' || onlyType === 'villa');
   const params: [string, string | undefined][] = [
-    ['tab', purpose === 'rent' ? 'rent' : 'buy'],
+    ['tab', webTab(purpose, filters)],
     ['city', filters.city.trim() || undefined],
     ['q', filters.q.trim() || undefined],
     [
@@ -49,6 +70,9 @@ export function webSearchUrl(purpose: Purpose, filters: SearchFilters): string {
     ['furnishing', filters.furnishing.length === 1 ? filters.furnishing[0] : undefined],
     ['owner', filters.isOwnerOnly ? '1' : undefined],
     ['posted', filters.isVerifiedOnly ? VERIFIED_POSTED.join(',') : undefined],
+    ['pgfor', filters.pgFor || undefined],
+    ['food', filters.hasMeals ? '1' : undefined],
+    ['photos', filters.hasPhotosOnly ? '1' : undefined],
     ['sort', WEB_SORT[filters.sort]],
   ];
 
@@ -67,7 +91,7 @@ export function searchFromWebUrl(url: string): { purpose: Purpose; filters: Sear
   const list = (key: string) => (params[key] ?? '').split(',').filter(Boolean);
 
   const tab = params.tab;
-  const purpose: Purpose = tab === 'rent' ? 'rent' : 'sale';
+  const purpose: Purpose = RENT_TABS.includes(tab ?? '') ? 'rent' : 'sale';
   const type = params.type;
   const sort = (Object.keys(WEB_SORT) as SortOrder[]).find(
     (order) => WEB_SORT[order] === params.sort,
@@ -88,6 +112,9 @@ export function searchFromWebUrl(url: string): { purpose: Purpose; filters: Sear
       furnishing: FURNISHINGS.filter((option) => option === params.furnishing),
       isOwnerOnly: params.owner === '1',
       isVerifiedOnly: list('posted').some((posted) => VERIFIED_POSTED.includes(posted)),
+      pgFor: PG_FOR.find((option) => option === params.pgfor) ?? '',
+      hasMeals: params.food === '1',
+      hasPhotosOnly: params.photos === '1',
       sort: sort ?? 'recent',
     },
   };

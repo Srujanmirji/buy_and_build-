@@ -48,12 +48,21 @@ If you change how services or React components should look, change those files f
 
 ## Getting started
 
+Secrets live in Doppler, never in git or chat. Ask for an invite, then:
+
 ```bash
+brew install dopplerhq/cli/doppler
+doppler login
+doppler setup             # once, from the repo root; reads doppler.yaml
 pnpm install
-cp .env.example .env      # fill in
+pnpm env:pull             # writes apps/api/.env and apps/web/.env
 pnpm db:migrate
 pnpm dev
 ```
+
+Re-run `pnpm env:pull` whenever a secret changes. It overwrites both `.env`
+files. Add or change a variable in Doppler (projects `bnb-api`, `bnb-web`) and
+in the matching `.env.example`, so the template keeps listing every key.
 
 ## Keeping these useful
 

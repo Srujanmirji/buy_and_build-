@@ -1,0 +1,44 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { PublicListing, Shortlist } from '@buybuild/contracts/types';
+import { useSession } from '@/lib/sessionContext';
+import { getShortlist, saveListing, unsaveListing } from './estate.client';
+
+const keyFor = (userId: string | null) => ['shortlist', userId] as const;
+
+/**
+ * The saved homes (the heart on every card, and the Saved tab). Toggling shows
+ * at once and puts it back if the server says no, so the heart never lies for
+ * longer than a request.
+ */
+export function useShortlist() {
+  const { user } = useSession();
+  const userId = user?.id ?? null;
+  const queryClient = useQueryClient();
+  const query = useQuery({ queryKey: keyFor(userId), queryFn: getShortlist, enabled: userId !== null });
+  const savedCodes = new Set((query.data?.items ?? []).map((listing) => listing.listingCode));
+
+  const toggle = useMutation({
+    mutationFn: ({ listing, save }: { listing: PublicListing; save: boolean }) =>
+      save ? saveListing(listing.listingCode) : unsaveListing(listing.listingCode),
+    onMutate: async ({ listing, save }) => {
+      await queryClient.cancelQueries({ queryKey: keyFor(userId) });
+      const before = queryClient.getQueryData<Shortlist>(keyFor(userId));
+      const items = (before?.items ?? []).filter((item) => item.listingCode !== listing.listingCode);
+      queryClient.setQueryData<Shortlist>(keyFor(userId), { items: save ? [listing, ...items] : items });
+      return { before };
+    },
+    onError: (_error, _vars, context) => queryClient.setQueryData(keyFor(userId), context?.before),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: keyFor(userId) }),
+  });
+
+  return {
+    isSignedIn: userId !== null,
+    /** The list itself, for the Saved tab: newest saved first. */
+    query,
+    isSaved: (listingCode: string) => savedCodes.has(listingCode),
+    toggle: (listing: PublicListing) => toggle.mutate({ listing, save: !savedCodes.has(listing.listingCode) }),
+    /** Remove, or put back for Undo: saving again lands it at the top, as the server orders it. */
+    setSaved: (listing: PublicListing, save: boolean) => toggle.mutate({ listing, save }),
+    error: toggle.error,
+  };
+}

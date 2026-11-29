@@ -11,9 +11,11 @@ import path from 'node:path';
  * Vitest cannot run alongside it (it wants a route module graph, and a test
  * file is not one), so under VITEST the plain React plugin is used instead and
  * component tests carry on untouched.
+ *
+ * Env files are read from this folder, the Vite default: `pnpm env:pull`
+ * writes the web's settings from Doppler to apps/web/.env.
  */
 export default defineConfig({
-  envDir: '../..',
   plugins: process.env.VITEST ? [react()] : [reactRouter()],
   resolve: {
     alias: {

@@ -3,9 +3,9 @@ import { Link } from 'react-router';
 import type { MyInterest } from '@buybuild/contracts/types';
 import { Badge } from '@buybuild/ui/Badge';
 import { Card } from '@buybuild/ui/Card';
-import { myInterests, timeAgo } from '../../services/interests.api';
-import { EXAMPLE_NOTE, exampleInterests } from '../../services/example-business';
-import { showExampleProviders } from '../../services/provider-contact';
+import { myInterests, timeAgo } from '../../../shared/api/interests.api';
+import { EXAMPLE_NOTE, exampleInterests } from '../../../shared/lib/example-business';
+import { showExampleProviders } from '../../../shared/lib/provider-contact';
 
 export const meta = () => [{ title: 'My interests — Buy N Build' }];
 

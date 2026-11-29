@@ -7,6 +7,7 @@ import type {
   ShowInterestRequest,
   ShowInterestResult,
 } from '@buybuild/contracts/types';
+import { CONTACT_DETAILS_MESSAGE, hasContactDetails } from '@buybuild/contracts/contact-details';
 
 import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
 import type { ProviderSearch, TradesRepository } from './trades.repository.js';
@@ -49,6 +50,7 @@ export function toPublicProvider(row: ProviderRow): PublicProvider {
     listingCode: row.listingCode,
     businessName: row.businessName,
     category: row.category,
+    ...(row.alsoCategories?.length ? { alsoCategories: row.alsoCategories } : {}),
     about: row.about,
     locality: row.locality,
     city: row.city,
@@ -167,6 +169,11 @@ export class TradesService {
    * claiming a check nobody performed.
    */
   async list(input: ListProviderRequest, userId: string): Promise<PublicProvider> {
+    // A number in the name or the about line would reach every visitor and
+    // skip contact access, which is how a professional's number is revealed.
+    if (hasContactDetails(input.businessName) || hasContactDetails(input.about ?? '')) {
+      throw new BadRequestError('CONTACT_DETAILS_IN_LISTING', CONTACT_DETAILS_MESSAGE);
+    }
     const existing = await this.repository.findByOwnerAndCategory(userId, input.category);
     if (existing) {
       throw new ConflictError(
@@ -184,6 +191,10 @@ export class TradesService {
         postedByUserId: userId,
         businessName: input.businessName.trim(),
         category: input.category,
+        // Once each, and never the main category again.
+        alsoCategories: [...new Set(input.alsoCategories ?? [])].filter(
+          (slug) => slug !== input.category,
+        ),
         about: input.about?.trim(),
         locality: input.locality.trim(),
         city: input.city.trim(),

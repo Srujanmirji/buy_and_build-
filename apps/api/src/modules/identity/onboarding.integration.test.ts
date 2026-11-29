@@ -10,6 +10,7 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 
 import { IdentityRepository } from './identity.repository.js';
+import { closeAfterEach } from '../../platform/database/test-databases.js';
 
 /**
  * The basic details asked after the first sign-in — name, email, address —
@@ -17,8 +18,10 @@ import { IdentityRepository } from './identity.repository.js';
  */
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../db/migrations');
 
+const track = closeAfterEach();
+
 async function setup() {
-  const pg = new PGlite({ extensions: { pg_trgm } });
+  const pg = track(new PGlite({ extensions: { pg_trgm } }));
   const db = drizzle(pg);
   await migrate(db, { migrationsFolder });
   const { rows } = await pg.query<{ id: string }>(

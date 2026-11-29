@@ -1,12 +1,15 @@
 import {
   zContactRevealSummary,
   zReceivedContactReveals,
+  zReceivedRevealCounts,
   zRevealedContact,
 } from '@buybuild/contracts/schemas';
 import type {
   ContactRevealSummary,
   ReceivedContactReveals,
+  ReceivedRevealCounts,
   RevealedContact,
+  SetLeadStatusRequest,
 } from '@buybuild/contracts/types';
 import { apiRequest, parsedWith } from '@/lib/api';
 import type { SubjectType } from './contactState';
@@ -36,5 +39,21 @@ export function revealContact(subjectType: SubjectType, subjectCode: string): Pr
 export function fetchReceivedReveals(): Promise<ReceivedContactReveals> {
   return apiRequest('/v1/contact-reveals/received', parsedWith(zReceivedContactReveals), {
     fallbackError: 'Could not load who asked for your number.',
+  });
+}
+
+/** How many asked on each listing and business, all in one response (no request per row). */
+export function fetchReceivedRevealCounts(): Promise<ReceivedRevealCounts> {
+  return apiRequest('/v1/contact-reveals/received/counts', parsedWith(zReceivedRevealCounts), {
+    fallbackError: 'Could not load how many people asked.',
+  });
+}
+
+/** The owner's own status and note on a lead. The buyer never sees either. 204, no body. */
+export function setLeadStatus(revealId: string, request: SetLeadStatusRequest): Promise<void> {
+  return apiRequest(`/v1/contact-reveals/received/${encodeURIComponent(revealId)}`, () => undefined, {
+    method: 'PATCH',
+    body: request,
+    fallbackError: 'Could not save this lead.',
   });
 }

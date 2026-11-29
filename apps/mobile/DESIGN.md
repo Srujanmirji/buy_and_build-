@@ -1,0 +1,834 @@
+# DESIGN — Mobile App
+
+The app's design system and every design decision behind it, in one place. The
+designs themselves live on the design canvas:
+[Buy N Build App](https://claude.ai/artifact/LUkeMkarkxY8n6a3XAYDLk), page
+**Redesign v2** (private until shared from its Share menu).
+
+**How this file is kept.** Every approved screen and every design decision gets a
+dated line in the [Decision log](#decision-log) the same day, newest first,
+including what was rejected and why. A decision that reverses an earlier one says
+so and leaves the earlier entry in place. If the canvas and this file disagree,
+this file wins and the canvas gets fixed.
+
+---
+
+## Status
+
+Design first on the canvas, approved screen by screen, then built in this app.
+Each screen is drawn four times: iPhone light and dark (390×844), Android light
+and dark (412×915). Tablet and desktop follow the phone screens.
+
+| #   | Screen                                  | Design              | Built |
+| --- | --------------------------------------- | ------------------- | ----- |
+| 1   | Home                                    | Approved 2026-11-19 | 2026-11-20 (iPhone, no API yet) |
+| 2   | Property discovery                      | Approved 2026-11-19 | 2026-11-20 (iPhone, no API yet) |
+| 3   | Property search and filters             | Approved 2026-11-19 | 2026-11-20 (iPhone, no API yet) |
+| 4   | Property listing cards                  | Approved 2026-11-19 | 2026-11-20 (not yet seen with data) |
+| 5   | Property details                        | Approved 2026-11-19 | 2026-11-20 (not yet seen with data) |
+| 6   | Image gallery                           | Approved 2026-11-19 | 2026-11-20 (not yet seen with data) |
+| 7   | Contact owner and enquiry flow          | Approved 2026-11-19 | 2026-11-20 (not yet seen with data) |
+| 8   | Post property wizard                    | Approved 2026-11-19 | 2026-11-20 (not yet run signed in) |
+| 9   | Seller dashboard                        | Approved 2026-11-19 | —     |
+| 10  | My listings                             | Approved 2026-11-19 | —     |
+| 11  | Leads and enquiries                     | Approved 2026-11-19 | —     |
+| 12  | Saved properties                        | Approved 2026-11-19 | —     |
+| 13  | Profile and account settings            | Approved 2026-11-19 | —     |
+| 14  | Materials marketplace                   | Approved 2026-11-19 | —     |
+| 15  | Material product details                | Approved 2026-11-19 | —     |
+| 16  | Cart and checkout                       | Approved 2026-11-19 | —     |
+| 17  | Home services discovery                 | Approved 2026-11-19 | —     |
+| 18  | Service provider profiles               | Approved 2026-11-19 | —     |
+| 19  | Orders and delivery tracking            | Approved 2026-11-19 | —     |
+| 20  | Notifications                           | Approved 2026-11-19 | —     |
+| 21  | Sign-in with mobile OTP                 | Approved 2026-11-19 | —     |
+| 22  | Empty, loading and error states         | Approved 2026-11-19 | —     |
+| —   | Delivery Live Activity (Dynamic Island) | Approved 2026-11-19 | —     |
+| —   | Account deletion (store requirement)    | —                   | —     |
+
+---
+
+## Platform rules we design against
+
+Checked against the official pages on 2026-11-19. **Must** = a store review or
+policy rule; **should** = platform guidance. Re-check before a release; these
+pages change.
+
+| Rule                                                                                                                                                                                     | Kind   | Source                                                                                                                                           | What it means here                                                                                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Apps that let people create an account must let them delete it in the app                                                                                                                | Must   | [App Review 5.1.1](https://developer.apple.com/app-store/review/guidelines/#data-collection-and-storage)                                         | Account › Delete account. **Not built yet** (none found in the app or API). Google Play has a similar rule — its page did not load, **unverified**.                                                                                                                             |
+| Unlocking features or subscriptions must use in-app purchase                                                                                                                             | Must   | [App Review 3.1.1](https://developer.apple.com/app-store/review/guidelines/#payments)                                                            | On iOS, Premium (number reveals) and BnB Assured use Apple IAP. Materials are physical goods, so Razorpay stays ([3.1.3(e)](https://developer.apple.com/app-store/review/guidelines/#payments)). Google Play billing for digital goods: **unverified**, needs a business check. |
+| Don't copy another app's UI                                                                                                                                                              | Must   | [App Review 4.1](https://developer.apple.com/app-store/review/guidelines/#copycats)                                                              | References (Flipkart, 99acres, the client's mock) give patterns only, never their look.                                                                                                                                                                                         |
+| A tab bar is for navigation, not actions                                                                                                                                                 | Should | [HIG: Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars)                                                          | No "Post" tab — see Sell.                                                                                                                                                                                                                                                       |
+| Don't hide or swap tabs; it makes the app feel unstable                                                                                                                                  | Should | HIG: Tab bars; [Android: Navigation bar](https://developer.android.com/develop/ui/compose/components/navigation-bar) ("consistent destinations") | One tab bar on every screen.                                                                                                                                                                                                                                                    |
+| Liquid Glass is for the navigation and control layer only, used sparingly                                                                                                                | Should | [HIG: Materials](https://developer.apple.com/design/human-interface-guidelines/materials)                                                        | Only the iPhone tab bar is translucent. Cards and content stay solid.                                                                                                                                                                                                           |
+| Live Activities: defined start and end under 8 hours, no ads, compact is two pieces around the camera, minimal fits 28pt, logo without a container, nothing sensitive on the Lock Screen | Should | [HIG: Live Activities](https://developer.apple.com/design/human-interface-guidelines/live-activities)                                            | Delivery tracking only.                                                                                                                                                                                                                                                         |
+| Edge-to-edge, system bars respected                                                                                                                                                      | Should | [Android: Edge-to-edge](https://developer.android.com/develop/ui/views/layout/edge-to-edge)                                                      | Already on in `app.json` (`edgeToEdgeEnabled`).                                                                                                                                                                                                                                 |
+
+Pages that could not be read (JavaScript-only): Google Play's account-deletion
+help page, Play billing policy, m3.material.io. Material decisions below rely on
+developer.android.com instead.
+
+---
+
+## Navigation
+
+**Bottom bar changes with the section** (decided 2026-11-19, see the log):
+
+- Properties: Home · Search · Sell · Saved · Account
+- Materials: Home · Categories · Cart · Orders · Account
+- Services: Home · Search · Interests · Account
+
+Change section with the tiles on the Properties Home, or the Properties |
+Materials | Services switch at the top of the Materials and Services homes.
+
+- **Sell** is a seller hub: post a property, my listings, leads and views. It is a
+  place, so it belongs in the tab bar; "Post" would be an action.
+- **Search** is a tab, as the client's brief asks. (Apple also allows a search tab
+  at the trailing end; we keep the brief's order.)
+- Screens pushed from a tab keep that tab selected (Property discovery keeps Home).
+- Properties, Materials and Services are entered from the three tiles on Home.
+- Cart is a header icon with a count inside Materials, not a tab.
+- Filter and search state lives in the URL (project rule), so results can be
+  shared and Back restores them.
+
+|                     | iPhone                                                                               | Android                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Tab bar             | System tab bar: floating capsule, 62pt, 16pt from the edges and 24pt from the bottom | Material 3 navigation bar: full width, 80dp plus the gesture inset, on the warm-grey surface |
+| Selected tab        | 12% orange tint (18% in dark), ink label, orange icon                                | 64×32dp pill indicator `#FFDCC8` (dark `#4A2512`), ink label                                 |
+| Back                | Chevron with the previous screen's name                                              | Arrow in the top app bar; predictive back gesture                                            |
+| Sheets              | System sheet with a grabber, Reset · title · close                                   | Modal bottom sheet, 28dp top corners, drag handle, "Clear all" text button                   |
+| Choice of deal type | System segmented control                                                             | Material 3 segmented buttons with a tick                                                     |
+| Chips               | 40pt pills; selected = orange fill                                                   | 32dp filter chips (48dp touch) with 8dp corners; selected = tinted with a tick               |
+| Switches            | iOS switch, orange when on                                                           | Material 3 switch with a tick on the thumb                                                   |
+| Icons               | SF Symbols when built                                                                | Material Symbols when built                                                                  |
+
+---
+
+## Tokens
+
+### Light
+
+| Token                   | Hex                   | Use                                                               | Contrast                         |
+| ----------------------- | --------------------- | ----------------------------------------------------------------- | -------------------------------- |
+| Ground                  | `#FFFFFF`             | Page background                                                   | —                                |
+| Surface                 | `#F5F3F0`             | Tiles, search fields, Android nav bar                             | —                                |
+| Line                    | `#E8E4DF`             | Borders, dividers, outlined chips                                 | —                                |
+| Ink                     | `#0A2936`             | Text                                                              | 14.9:1 on white                  |
+| Muted                   | `#526575`             | Secondary text                                                    | 6.0:1 on white, 5.5:1 on surface |
+| Orange                  | `#FF5A00`             | Primary button and selected chip fill, always with `#001722` text | 5.9:1                            |
+| Orange text             | `#B83D00`             | Links, "See all", selected icons                                  | 5.7:1 on white, 5.1:1 on surface |
+| Verified                | `#DCFCE7` / `#166534` | Verified badge background / text                                  | 6.5:1                            |
+| Android chip outline    | `#83949C`             | Unselected filter chip border                                     | —                                |
+| Android control outline | `#83949C`             | Text fields, switch off                                           | 3.1:1 (non-text)                 |
+
+### Dark
+
+| Token         | Hex                                          | Use                                   | Contrast  |
+| ------------- | -------------------------------------------- | ------------------------------------- | --------- |
+| Ground        | `#0B1A24`                                    | Page background                       | —         |
+| Card          | `#12242F`                                    | Cards, tiles, sheets, Android nav bar | —         |
+| Input         | `#172C38`                                    | Search fields and inputs              | —         |
+| Line          | `#24394A`                                    | Borders                               | —         |
+| Text          | `#F2F5F7`                                    | Text                                  | 16.2:1    |
+| Muted         | `#9FB3BF`                                    | Secondary text                        | 6.6–8.2:1 |
+| Orange        | `#FF5A00`                                    | Unchanged, with `#001722` text        | 5.9:1     |
+| Orange text   | `#FF8A4C`                                    | Links                                 | 6.8–7.6:1 |
+| Selected tint | `#3A2116` / Android `#4A2512` with `#FFDCC8` | Selected tab and chip                 | —         |
+| Verified      | `#0F3B24` / `#86EFAC`                        | Verified badge                        | 9.0:1     |
+
+**Photos under text** (Home header): a top-to-bottom scrim, 62% → 40% → 74% of
+`#06121A`, keeps white text at 5.3:1 or better over any photo.
+
+**iPhone tab bar glass:** white at 88% (dark: `#12242F` at 88%) with a 24px blur.
+At 88% every label stays 4.5:1+ and every icon 3:1+ even over a dark photo; at
+78% the selected orange label failed, which is why selected labels are ink.
+
+### Type and shape
+
+- **Manrope** for headings and prices (800), **Inter** for everything else, as on
+  the website. iPhone: large title 30, section 18, body 15–16, caption 12–13.
+  Android: title 28, section 20, body 16, caption 12–14. All text must scale with
+  the system text size; rows that cannot fit at the largest sizes wrap or scroll.
+- **Corners:** iPhone cards 16, sheets 26, controls 12, chips full. Android cards
+  12, sheets 28, chips 8, buttons full.
+- **Touch targets:** 44pt on iPhone, 48dp on Android, minimum.
+- **Shadow** only on floating layers (tab bar, sheets). Cards sit flat.
+
+### In code
+
+`src/lib/theme.ts` holds these tokens (reconciled 2026-11-19, see the log):
+`palettes.light` and `palettes.dark`, `textStyles` (the Dynamic Type mapping in
+DESIGN-AUDIT.md), `radius` and `minTouch` per platform. Contrast for every text
+pair in both palettes is checked by `src/lib/theme.test.ts`.
+
+---
+
+## Content rules
+
+- **No star ratings on properties.** Properties have no reviews in the product.
+  Service providers do, so their ratings stay.
+- **No invented discounts or "was" prices.** Each seller sets one price.
+- **No "10 minute delivery".** The platform delivers with its own team; nothing
+  supports a time promise.
+- **Locked phone numbers are absent, not hidden.** The listing shows a lock and
+  "Reveal number" with the free allowance left (5 a month); the number arrives
+  only after `POST /leads/reveal` (project rule).
+- **Services use "I'm interested"**, not booking or prices. The business sees
+  counts, services and areas, never the person.
+- **Counts come from the API.** Where a mock shows "248 homes", that is sample
+  data. Locality rows show no counts until the API returns real ones.
+- **Sample content on the canvas** (listings, prices, names) is never shipped and
+  never used in store screenshots (App Review 2.3).
+
+---
+
+## Decision log
+
+Newest first.
+
+**2026-11-27 — Screen 11, Leads, shows enquiries.** Builders now receive
+written enquiries about a project (web PR #127), and `GET
+/v1/contact-reveals/received` returns them beside reveals with `kind` and
+`message`. Within the approved screen, no new pattern: an enquiry row reads
+"Sent an enquiry about …", carries a neutral "Enquiry" pill beside its status,
+and on Leads previews the message in two lines; the sheet shows it in full
+under "Their message". The Sell hub's Recent leads (screen 9) shows the pill
+but no preview, because its rows do not open a sheet and the HIG asks not to
+truncate text in a scrolling list unless the rest can be read in another view
+([Typography](https://developer.apple.com/design/human-interface-guidelines/typography)).
+Not yet seen with real data: needs a signed-in builder and the API.
+
+**2026-11-21 — SwiftUI controls on iPhone start (IOS.md 3.0).** The app stays
+React Native; on iPhone the system controls become SwiftUI through Expo UI
+(`@expo/ui` ~57.0.26, in Expo Go, so no custom build is needed yet). See
+docs/architecture/DECISIONS.md. First two controls:
+
+- **Segmented control** (`Segmented.ios.tsx`): the system `Picker` with the
+  segmented style at the large size, everywhere the app has one (Discover, My
+  listings, Saved, the post wizard, the section switch). iOS 26 draws it as a
+  glass capsule. Seen on the iOS 26.5 simulator on Discover; switching works.
+  Labels use the system font, as every system control does.
+- **⋯ menu on My listings** (`ActionMenu.ios.tsx`): a SwiftUI `Menu` that
+  opens from the button, the listing's title as its heading, Delete in red.
+  Delete still asks to confirm. Not yet seen: it needs sign-in and the API.
+- **Android is unchanged:** the `.ios.tsx` files are picked on iPhone only.
+
+**2026-11-21 — Screen 12, Saved, built (IOS.md 1.8).** Homes | Searches
+switch (in the URL: `/saved?show=searches`). Homes is the shortlist, newest
+saved first, with row cards; a sold or rented home stays greyed with Remove.
+Searches: tap to run, bin to stop saving. Each has loading, empty (Browse
+homes / Search homes), error and filled states; signed out asks to sign in.
+Code-led decisions:
+
+- **Undo names the home and stays until used.** "Removed 2 BHK apartment ·
+  Undo", in a bar under the switch that stays while the list scrolls. It goes
+  on Undo, the next removal or leaving the tab, never on a timer, so a
+  screen-reader user can reach it (it is also announced). Apple's Undo page
+  asks that people can predict what Undo does and see the result, so Undo
+  scrolls to the top, where the home returns.
+- **One Undo, not a history:** only the last removal can be undone. Apple
+  recommends not limiting undo; one level covers removing by mistake.
+- **The restored home returns at the top,** not where it was: Undo saves it
+  again, and the list is newest saved first on the server.
+- **The heart on Saved removes through the same path,** so it offers Undo too.
+- **Material's snackbar rules not checked:** m3.material.io pages don't load
+  outside a browser. The bar follows the Android board; check on Android.
+- **Account still has the old saved-search list** until Account is rebuilt
+  (1.9).
+- **Not seen with real data:** Saved needs sign-in and the API.
+
+**2026-11-20 — Screens 9, 10 and 11, Sell, My listings and Leads, built
+(IOS.md 1.7).** Sell is the hub from the board: Post a property (the one
+orange button), two numbers, Recent leads with Call and See all, Your listings
+with status, how many asked and a completeness nudge, and Manage. My listings
+has the All · Live · Paused · Rented filter and the ⋯ menu (the system action
+sheet on iPhone, an alert menu on Android); Delete is red, last and asks to
+confirm. Leads has status chips and a sheet with Call, the four statuses and a
+private note (500 max). Filters live in the URL
+(`/sell/listings?filter=paused`, `/sell/leads?status=new`). Three requests in
+parallel feed the hub (listings, leads, counts); none is made per row.
+Code-led decisions:
+
+- **"People asked this month" counts the received leads since the 1st.** The
+  counts endpoint is all-time, so the month comes from the leads list. That
+  list is the latest 50, so a month with 50 or more reads "50+".
+- **No Edit in the ⋯ menu yet.** `PATCH /v1/listings/{id}` exists, but editing
+  needs its own form (the wizard's fields, prefilled); a menu item that opens
+  nothing fails App Review 2.1. It can be added without a contract change.
+- **"Block this buyer" is not drawn** in the lead sheet: the block endpoint is
+  task 2.2. It comes with that task.
+- **"Rented" also holds sold homes:** the API has one state for both; the row
+  says Rented or Sold from the listing's purpose, and the menu says Mark
+  rented or Mark sold.
+- **Paused listings don't open:** their page answers 404, so the row says
+  "Hidden from buyers" instead. Live, sold and rented rows open the page buyers
+  see.
+- **Completeness uses the website's weights** (percent plus the first missing
+  thing), copied into `myListings.ts` so both clients show the same number.
+- **Your business stays on Sell,** under the listings: the old Sell screen was
+  the only way in to post or see a business, and the board has no place for
+  it. Each business shows Live or Not live yet; "List your business" opens the
+  existing form.
+- **The old "What you have listed" screen is gone;** My listings replaces it,
+  and "Go to my listings" after posting opens it.
+- **Not seen with real data:** these screens need sign-in and the API.
+
+**2026-11-20 — Screen 8, Post property wizard, built (IOS.md 1.6).** Five
+steps with the board's titles and leads, a progress bar, Back and Continue
+pinned at the bottom; "I am" has no default and Continue stays off until it is
+chosen. Tapping a photo opens Make cover photo / Remove (the system action
+sheet), no long-press. Ends on "Your property is live" with View listing and Go
+to my listings. Every field is one `POST /v1/listings` takes; the rules live
+in `postDraft.ts` with tests. Code-led decisions:
+
+- **State is asked for in step 2:** the API requires it; the board shows only
+  City, Locality and Pincode.
+- **No map pin yet:** latitude and longitude are optional; a draggable pin
+  needs its own map screen. Buyers see only the area either way.
+- **No "Floor, facing, parking, maintenance" extras step yet;** the API takes
+  them, so they can be added without a contract change.
+- **Kept from the old form:** furnished items for a furnished home, the
+  description, and the agent code (commission is paid on review).
+- **Not run signed in:** posting needs sign-in and the API. Try it before
+  marking it done.
+
+**2026-11-20 — Screen 7, Contact owner, built (IOS.md 1.5).** Under the price:
+Contact owner with what it costs ("4 of your 5 free reveals left"). The sheet
+says in bold, before the tap, that the owner gets the buyer's name and number;
+then Show number or Not now. Revealed: "Number shown", the number (selectable),
+reveals left, Call. None left: the reset date. Signed out: sign-in first, and
+back. The number still exists only in the reveal response (project rule).
+Code-led decisions:
+
+- **No Copy number button:** the app has no clipboard module and adding
+  `expo-clipboard` is a new dependency. The number is selectable, so long-press
+  copies it. Ask before adding the module.
+- **No See Premium yet:** Premium on iPhone is Apple in-app purchase (3.2, not
+  built); a button with nothing behind it fails App Review 2.1. The none-left
+  sheet shows the reset date and Not now.
+- **"Ask a question instead"** stays off (`askEnabled`), as before.
+- **The sheet is the full page sheet,** as every Sheet in the app; the board
+  draws a shorter one. Detents come with Expo UI or a native sheet route.
+
+**2026-11-20 — Screens 5 and 6, Property details and Gallery, built (IOS.md
+1.4).** Details follows the board top to bottom; the photo opens All photos
+(pushed, tab bar stays), and a photo opens the full-screen viewer (a modal,
+black in both themes, swipe, pinch to zoom, Previous and Next, thumbnails).
+Code-led decisions:
+
+- **Buttons over the photo** (back, share, save) are light discs drawn in React
+  Native; system glass buttons come with Expo UI (IOS.md 3.0).
+- **"Ask a question" is not rendered:** it is behind `askEnabled`, off at
+  launch, and no messaging API exists yet. No flag code until there is.
+- **One Contact owner, under the price.** The owner card at the bottom shows
+  who posted it without a second button, so there is one contact flow.
+- **No "Report or block" link yet:** report and block endpoints are task 2.2;
+  a link that does nothing fails App Review 2.1.
+- **Gallery is not grouped by room:** photos carry no room name in the API.
+  It shows one large photo then a pair, repeating. Add rooms when the upload
+  records them.
+- **Share** sends the website's link for the home when the site address is
+  set (`EXPO_PUBLIC_ASSET_BASE_URL`), else the title and listing code.
+- **Similar homes** use the row card and appear only when the API returns some.
+- **Not seen with real data:** the simulator has no API, so only the error
+  state was checked (it keeps Back and the tab bar).
+
+**2026-11-20 — Screen 4, Listing cards, built (IOS.md 1.3).** Full card (in
+Search now), row card (for Saved, 1.8, and Similar, 1.4) and the small card
+from Home, all on shared helpers (`cardHeadline`, `cardMeta`, `pricePerSqft`,
+`photoBadge`). Save is real: the heart uses `/v1/listings/shortlist`, shows at
+once and rolls back if the server refuses; signed out it opens sign-in and
+comes back. Code-led decisions:
+
+- **Small card stays 248 pt with a 150 pt photo,** as on the approved Home
+  board; the cards board draws it at 160 pt. The two boards disagree; Home is
+  the screen people see. Fix the cards board to match.
+- **Areas read "sq.ft"**, the shared `formatArea` used across the app and
+  website, not the board's "sq ft".
+- **No full card for new projects yet:** Search has no project results.
+- **A sold or rented saved home** is greyed with "Sold" or "Rented out" on the
+  photo and "No longer available" in words; it can't be opened, so it offers
+  Remove instead of the heart.
+- **Not seen with real data:** without a running API the simulator shows no
+  cards. Check with data before marking the screen built.
+
+**2026-11-20 — Screens 2 and 3, Discover and Search, built (IOS.md 1.2).**
+Code-led decisions:
+
+- **Search state lives in the route** (`/properties?purpose=…&types=…&bhk=…`),
+  every filter lossless, so Back and a shared link restore it. A saved search
+  still arrives as its website URL and is read once into these parameters.
+- **Fixed: a PG saved search opened in the app as a sale search.** The app
+  now knows the website's PG and Commercial tabs, both ways.
+- **New filters the API already had:** PG who-it's-for and meals, and
+  photos-only. "Verified owners only" on the board is "Verified sellers only",
+  the existing filter (owners and agents the team checked); "Posted by owners"
+  stays as its own switch.
+- **Budgets are the website's bands**, not the board's sample ones, so a saved
+  search means the same range on both. Min and max pickers are not built.
+- **Discover's tiles use the product's types:** "Villa or independent house" is
+  one type, so one tile; PG tiles are who it's for and meals (co-living has no
+  field). Commercial land has no type; Hospitality takes its tile.
+- **No Projects chip on Search,** and **no map button** on either screen: there
+  is no project search screen yet, and a results map needs clustering.
+- **Result cards are the existing ones** until 1.3 rebuilds the card family.
+- **Segmented labels stay on one line** and shrink to fit, as the system
+  control does ("Commercial" broke mid-word).
+
+**2026-11-20 — Screen 1, Home, built (IOS.md 1.1).** Matches the board, with
+these code-led decisions:
+
+- **City from the API, not written in.** The place line opens a city picker
+  fed by `/v1/listings/places` (busiest first), and Home defaults to the
+  busiest city, so "New in Dharwad" names whichever city leads. The choice and
+  the deal chip live in the URL (`/?city=…&deal=…`). Localities come with
+  Discover (1.2), so the line shows the city alone, not "Vidyanagar, Dharwad".
+  With no city listed yet it reads "near you" and covers every city.
+- **No bell yet.** The notifications inbox has no API (2.3); a bell that opens
+  nothing fails App Review 2.1. It returns with screen 20.
+- **Projects chip kept** (the user's choice): it shows the newest projects from
+  `/v1/projects/search`. Project cards aren't tappable and there is no See all
+  until project screens exist.
+- **Deals map to the website's searches:** Buy = sale, Rent = rent, PG = rent
+  + PG type, Commercial = sale + the commercial types. Typed search with
+  Projects selected searches homes for sale, since there is no project search
+  screen.
+- **Large text:** the headline grows to 1.7x at most, as iOS limits its own
+  Large Title (34 to 58 pt); everything else grows fully. The tiles stack to one
+  column from 1.35x. Checked at the largest accessibility size on iOS 26.5:
+  nothing clips. (Changing the size while the app is open leaves some text
+  unmeasured until the next launch; a React Native limit, not this screen.)
+- **Errors in plain words:** "Check your connection, then try again."
+
+**2026-11-19 — Foundations built (IOS.md 0.1–0.5).** Code-led decisions:
+
+- **Theme reconciled: the design wins.** `theme.ts` now uses `#FF5A00` with
+  `#001722` text on a white ground; `#BD4000` with white text and the cream
+  page are gone. Every white label on the orange fill became `onAction`, and
+  orange used as text became `actionText` (`#B83D00`, dark `#FF8A4C`), because
+  white on `#FF5A00` is 3.1:1. Two values the design did not give were chosen
+  and checked: pressed orange `#E65000` (4.8:1 with `#001722`) and the dark
+  error/warning/badge pairs. Android outlines `#83949C` / `#61798A`.
+- **Dark palette is in code, the app stays light for now.** Existing screens
+  read the light palette at import time and can't follow the system setting.
+  Shared components and navigation read `useColors()`. `app.json` switches to
+  `automatic` once every screen has moved over (sections 1 and 3), so the app
+  is never half dark.
+- **Native tabs can switch tab sets: no fallback needed.** Proved on an iPhone
+  17 Pro simulator (iOS 26.5, Expo Go, SDK 57): each section is its own
+  `NativeTabs` navigator in the root stack, and switching swaps the whole
+  system tab bar (Liquid Glass) — Properties ↔ Materials ↔ Services. Swapping
+  tabs inside one bar was rejected: hiding a native tab remounts the bar and
+  loses state. Properties is the root; Materials and Services open over it with
+  a fade, so Back returns to Properties and history never stacks sections.
+- **Every tab is its own stack**, so details keep their tab bar and tab
+  (screen 5). Details shared by several tabs (`/properties/[code]`,
+  `/material/[id]`, `/services/[code]`) and Account are Expo Router shared
+  routes; the copy in the tab you are in is used.
+- **Sell icon is `tag`.** `house.badge.plus` is not an SF Symbol. Android
+  keeps `add_home`.
+- **Selected tab:** ink label, icon in orange text `#B83D00` rather than the
+  fill orange, which is under 3:1 on the glass.
+- **Modals:** sign-in, checkout, the post wizard and the business form are
+  full-screen modals with Close top left. Sign-in reached by a redirect is the
+  only screen left, so Close goes Home there. The photo viewer gets the same
+  presentation when the gallery is built (1.4).
+- **The section switch is React Native for now.** The system segmented control
+  needs Expo UI (`@expo/ui`), a new dependency (IOS.md 3.0).
+- **Interim tab screens.** Categories, Services Search and Interests point to
+  the existing lists until ANDROID.md 3.1 and 3.5 build them; Saved shows saved
+  searches until 1.8 adds saved homes. None may ship as is (App Review 2.1).
+
+**2026-11-19 — Logos from `LoGo/` chosen.** In-app header (Home, all four
+boards): `buy-n-build-app-icon-1024.png`, the orange tile with the white bnb
+mark. It reads on the photo hero in light and dark. Also the iOS and Android
+launcher icon. Live Activity and any spot that needs a mark without a
+container: `buy-n-build-monogram.png` (closes that open item). Splash or
+onboarding on light: `buy-n-build-primary-signature.png`; on orange:
+`buy-n-build-reverse-logo.png`. Not for dark screens: compact lockup, header
+logo, monochrome logo and primary signature. Their "BUY N BUILD" text is dark
+and disappears on the navy ground, so they need a light-text variant before
+dark use. The favicon files are for the website.
+
+**2026-11-19 — Audit correction pass.** All 30 findings now have a status in
+[DESIGN-AUDIT.md](DESIGN-AUDIT.md). Design changes: tappable elements use
+minimum heights (Dynamic Type); "Ask a question" is behind a launch flag that
+is off by default; "Block this buyer" added to Leads, and "Report or block" on
+listings and businesses. Native specs added for Liquid Glass (system tab bar,
+navigation bar, glass buttons on photos only), text styles, icons and the
+screen-reader test plan. Store blockers are unchanged: account deletion API
+and iPhone IAP.
+
+**2026-11-19 — Pre-release design audit.** Full report in
+[DESIGN-AUDIT.md](DESIGN-AUDIT.md): 24 designs (96 boards), 30 issues. Fixed in
+the designs: every iPhone hit region is now at least 44 pt (HIG Buttons) and
+every Android touch target 48 dp; Android outlines changed to #83949C (light)
+and #61798A (dark) to pass 3:1 (WCAG 1.4.11); the post-wizard photo options
+open on tap instead of a hidden long-press. Still open: account deletion and
+iPhone IAP (store blockers), real Liquid Glass via system components, Dynamic
+Type in the build, blocking users (App Review 1.2), and legal review of brand
+names and photo rights in sample content.
+
+**2026-11-19 — Bottom tabs now change with the section (reverses the fixed
+bar).** The user asked again for section-based tabs and chose them knowing
+they go against Apple's and Google's advice to keep tab bar destinations the
+same everywhere (advice, not a store rule; it does not risk rejection).
+Properties: Home · Search · Sell · Saved · Account. Materials: Home ·
+Categories · Cart · Orders · Account (the cart count sits on the Cart tab, not
+in the header). Services: Home · Search · Interests · Account. Changing
+section: the three tiles on the Properties Home (Properties is marked current),
+and a Properties | Materials | Services switch at the top of the Materials and
+Services homes. Product details and Orders use the Materials tabs; the pro
+profile uses the Services tabs; checkout stays a modal with no bar. Tablet
+follows the same sets. Account is the same screen in every section.
+
+**2026-11-19 — Desktop skipped; tablet approved.** Desktop is the existing
+website (`apps/web`), which keeps its own design system
+(`docs/engineering/DESIGN_SYSTEM.md`). The user chose not to redesign it, so the
+app design work ends with phone and tablet. The tablet split view is approved.
+
+**2026-11-19 — Tablet: Search as a split view, drawn.** The tablet pattern,
+shown on Search: results on the left, the chosen home on the right, so nobody
+goes back and forth. iPad: the same five tabs float at the top (the iPadOS tab
+bar position) instead of the bottom. Android tablet: a Material navigation
+rail on the left with the same five destinations. The detail pane is the phone
+details screen laid out wider (photo, then facts beside the Contact owner
+card). Same tokens, type and rules as phone. Plan for the rest: Saved, Leads
+and Orders use the same list-and-detail split; other screens centre the phone
+layout at a readable width. Boards: iPad 1194×834, Android tablet 1280×800,
+light and dark.
+
+**2026-11-19 — Delivery Live Activity, approved.**
+
+**2026-11-19 — Delivery Live Activity redrawn on the v2 page.** Uses the API's
+statuses after payment (confirmed, on the way = dispatched, delivered).
+iPhone: compact view in two pieces either side of the camera (truck left,
+status right), minimal view in the small circle, expanded view on long-press,
+and a Lock Screen card with a three-step bar; a truck glyph, not the app icon
+in a container. Nothing sensitive: no address and no delivery code on the
+Lock Screen or in the island; the code stays in the app. Ends at delivery,
+well under Apple's 8-hour limit. Built in SwiftUI (WidgetKit) and needs push
+updates, which don't exist yet. Android: an ongoing notification with
+progress, a status-bar chip and Track order; Android 16 Live Updates styling
+is unverified. Awaiting approval.
+
+**2026-11-19 — Screen 22, Empty, loading and error states, approved.** All 22
+phone screens are approved.
+
+**2026-11-19 — Screen 22, Empty, loading and error states, drawn.** Shown on
+search results; the same patterns apply to every list (project rule: loading,
+empty, error, populated). Loading is a skeleton shaped like the real cards, no
+spinner; it pulses only when Reduce Motion is off, and screen readers hear
+"Loading homes". Empty says why (the filters) and what to do next (Save this
+search, Clear filters), never a blank page. Error uses plain words, keeps the
+filters and offers Try again. Offline says what still works (Saved, Orders).
+The tab bar stays in every state. Awaiting approval. This is the last phone
+screen in the brief; tablet and desktop come next.
+
+**2026-11-19 — Screen 21, Mobile OTP sign-in, approved.**
+
+**2026-11-19 — Screen 21, Mobile OTP sign-in, drawn.** Shown only when an
+action needs an account (contact an owner, check out, save); browsing never
+does, and Close keeps the user browsing (App Review 5.1.1(v)). One flow for new
+and returning users: mobile number (+91), a 6-digit code, no password, with
+Terms and Privacy linked before sending. The code fills itself in (iPhone
+one-time-code autofill, Android SMS autofill). Rate limits come from the API:
+codes left before a pause, and the wait time when locked ("Too many tries").
+After verifying, it returns the user to what they were doing. The session
+token goes in the Keychain/Keystore (project rule). Awaiting approval.
+
+**2026-11-19 — Screen 20, Notifications, approved.**
+
+**2026-11-19 — Screen 20, Notifications, drawn.** Opens from the bell on Home.
+Today and Earlier, unread dot and bold title, tap to mark read, Mark all read.
+Every row is a kind the backend already creates (`NotificationKind`: order
+dispatched and delivered, contact revealed, saved-search match, listing
+approved, support replied). Lock-screen safe: the backend strips phone numbers
+from every notification, and the delivery code is never in one. A card asks
+for push permission in context, with the reason first, then the system prompt
+(iOS; Android 13 and later needs the same runtime permission). **Gap:** the
+inbox is stored on the server but no endpoint serves it yet (no
+`GET /v1/notifications` or mark-read). Awaiting approval.
+
+**2026-11-19 — Screen 19, Orders and delivery tracking, approved.**
+
+**2026-11-19 — Screen 19, Orders and delivery tracking, drawn.** Opens from
+Track orders after paying, or Account › Orders (Account stays selected).
+Tracking shows the API's statuses (placed, confirmed, dispatched shown as "Out
+for delivery", delivered; cancelled in the list), the slot and seller, and the
+**6-digit delivery code**. It appears only once the goods are on the way and
+only on the buyer's own order. It is shown in the app, not by SMS, because DLT
+approval is pending. If nobody is home, the driver leaves the order as asked
+and takes a photo. Then items, the amount paid and Get help (support tickets).
+The order list shows one order per seller with status pills. On iPhone it
+mentions the delivery Live Activity; that design was on the Round 1 page,
+which was removed from the canvas, so it needs redrawing (see Open).
+Awaiting approval.
+
+**2026-11-19 — Screen 18, Service provider profile, approved.**
+
+**2026-11-19 — Screen 18, Service provider profile, drawn.** Photo, Verified,
+name, category and locality, rating (only once rated), stats (years, jobs
+done, people interested this month) and About. "What do you need?" picks a
+service and an area (the interest call needs both), then **I'm interested**:
+free and anonymous, because the API gives the business only counts, services
+and areas. The screen says the buyer's name and number are not shared. Talking
+to them is a separate choice: **Show number** uses a free reveal and shares the
+buyer's details (the screen 7 flow, for a provider). No prices, no booking.
+Report this business at the end. Awaiting approval.
+
+**2026-11-19 — Screen 17, Home services discovery, approved.**
+
+**2026-11-19 — Screen 17, Home services discovery, drawn.** Opens from the
+Services tile on Home (Home stays selected). Location, search, the product's
+service categories, then "Pros near you" with Verified only and 4 stars and up
+filters. Rows use only `PublicProvider` fields: name, category, locality,
+Verified, a rating only once rated, years of experience, jobs done, and people
+interested in the last 30 days (hidden at zero). No prices and no booking:
+the API's interest needs a chosen service, so "I'm interested" lives on the
+profile (screen 18). A pro with no photo gets initials. Awaiting approval.
+
+**2026-11-19 — Screen 16, Cart and checkout, approved.**
+
+**2026-11-19 — Screen 16, Cart and checkout, drawn.** A full-screen modal
+from the cart icon, so Pay can be pinned at the bottom without stacking on the
+tab bar. Items are grouped by seller: the API makes one order per seller
+because delivery is priced per seller, and the screen says so ("this becomes 2
+orders"). Deliver to, a delivery slot, Pay online through Razorpay (physical
+goods, allowed on iPhone under App Review 3.1.3(e)), and a summary of items,
+GST, delivery and total. The app sends only items and quantities; every amount
+comes from the server. Pay on delivery appears only while online payment is
+not set up (the payment endpoint returns 409). After paying it waits on
+"Confirming your payment" until the server has verified Razorpay, then shows
+the order codes with Track orders. Awaiting approval.
+
+**2026-11-19 — Screen 15, Material product details, approved.**
+
+**2026-11-19 — Screen 15, Material product details, drawn.** One product,
+several sellers (the API's product + offers): the chosen seller sets price,
+delivery time and minimum, and "Other sellers near you" lets the buyer switch.
+Price shows per unit **plus GST**, because GST is added on top (as the website's
+pricing does); the total line is an estimate and the server sets the final
+amount. Quantity starts at the seller's minimum and can't go below it. Add to
+cart sits under the price, so the tab bar is untouched. MRP only when set;
+rating only once rated. Specifications and a ratings summary follow.
+Awaiting approval.
+
+**2026-11-19 — Screen 14, Materials marketplace, approved.** The canvas is
+private again; the Round 1 page was removed on the canvas itself.
+
+**2026-11-19 — Screen 14, Materials marketplace, drawn.** Opens from the
+Materials tile on Home (Home stays selected; the cart is a header icon with a
+count). The delivery pincode is at the top because the API prices per pincode.
+Search, then the eight real catalogue categories, then a two-column product
+grid using only `Sku` fields: brand, name, price per unit, MRP only when the
+seller set one, a rating only once someone has rated it (never zero stars), QR
+verified, the seller's delivery time and minimum order. Add steps by the
+seller's minimum and updates the cart count. Two edge states: no photo yet,
+and "Price on request" when no seller near the pincode stocks it (enquiry-only
+products sort last, as the API does). No invented discounts, no 10-minute
+delivery. Awaiting approval.
+
+**2026-11-19 — Screen 13, Account, approved.**
+
+**2026-11-19 — Screen 13, Profile and settings (Account tab), drawn.** Profile
+(name, own number, Edit profile), a Premium card (on iPhone "Paid through the
+App Store", App Review 3.1.1), then grouped rows for things the product has:
+Orders, Revealed contacts (free reveals left), Service interests; Refer and
+earn, Become an agent, Sell building materials; Appearance, Notifications
+(opens the phone's settings: there is no in-app preferences API), Help and
+support; Terms and Privacy. Sign out, then **Delete account** in red: a sheet
+says what is deleted and that it can't be undone, then an OTP confirms it. The
+delete API does not exist yet, so this is still the store blocker (App Review
+5.1.1). iPhone grouped lists, Android flat list. Awaiting approval.
+
+**2026-11-19 — Screen 12, Saved, approved.** The canvas is now link-shared; the
+user said to keep publishing to it.
+
+**2026-11-19 — Screen 12, Saved, drawn.** The Saved tab, two parts. Homes:
+the shortlist (`/v1/listings/shortlist`, newest first, up to 200, the same on
+the website); a saved home that was sold or rented stays, greyed and marked No
+longer available, because the API keeps it so the buyer sees what happened.
+Removing one shows Undo; removing all shows the empty state (Browse homes).
+Searches: saved searches with in-app alerts, at most one a day each, up to 10;
+tap to run, bin to stop saving. iPhone segmented control, Android Material tabs.
+Awaiting approval.
+
+**2026-11-19 — Screen 11, Leads, approved.**
+
+**2026-11-19 — Screen 11, Leads, drawn.** Pushed from See all on Sell. Buyers
+who revealed the owner's number, newest first (`GET /v1/contact-reveals/received`,
+latest 50); each agreed to share their name and number, so the number and Call
+are shown. A buyer may have given no name ("Name not given"). Tapping a lead
+opens a sheet: Call, the status the API defines (New, Called, Visit planned,
+Closed) and a private note (max 500); the buyer never sees either
+(`PATCH /v1/contact-reveals/received/{id}`). Filter chips by status.
+Awaiting approval.
+
+**2026-11-19 — Screen 10, My listings, approved.**
+
+**2026-11-19 — Screen 10, My listings, drawn.** Pushed from Manage on Sell
+(Sell tab stays selected). Filter All · Live · Paused · Rented (iPhone
+segmented control, Android filter chips). Each row: status, price, how many
+asked, and how complete it is (from the API's `completeness`). The ⋯ button
+opens only actions the API has: Edit; Pause or Resume (the listing leaves
+search and its page answers 404); Mark rented/sold or Put back on the market
+(availability); Delete, which is permanent, so it is red, last, and asks to
+confirm. iPhone: action sheet with Cancel. Android: bottom-sheet menu.
+Awaiting approval.
+
+**2026-11-19 — Screen 9, Seller dashboard, approved.**
+
+**2026-11-19 — Screen 9, Seller dashboard (Sell tab), drawn.** A place, not an
+action: Post a property (opens screen 8) at the top, then two numbers the API
+really has (people who asked for your number this month, from reveal counts;
+listings live). No view counts: the product does not record views. Recent
+leads with Call (those buyers agreed to share their number when they revealed
+the owner's) and See all (screen 11). Your listings with status (Live; Paused =
+hidden from buyers), how many asked, and a completeness nudge from the API's
+`completeness` field; Manage opens screen 10. Taller frames show the whole
+scroll. Awaiting approval.
+
+**2026-11-19 — Screen 8, Post property wizard, approved.**
+
+**2026-11-19 — Screen 8, Post property wizard, drawn.** Opens from Sell as a
+full-screen modal (covers the tab bar; Close top left, one main button pinned
+at the bottom, a five-part progress bar). Same five steps, titles and leads as
+the website's post page: What are you listing · Where is it · Property profile
+· Photos and a title · Amenities and rules. Every field is one
+`POST /v1/listings` accepts (deposit, preferred tenants, non-veg and pets
+allowed included). "I am" is required with no default, because the API treats
+who may list a property as a legal question; Continue stays off until it is
+picked. The map pin is for the poster only. Up to 20 photos, first is the
+cover, tap a photo for its options (no long-press or drag-only control; changed by the audit). Finishes on "Your property is
+live": live on submit, reviewed afterwards, photos finish uploading in the
+background. Awaiting approval.
+
+**2026-11-19 — Screen 7, Contact owner, approved.**
+
+**2026-11-19 — "Ask a question" kept as a planned feature.** The user chose to
+keep it although listings have no messaging API yet. Screen 7 gains an Ask
+state (reached from "Ask a question instead"): free, uses no reveal, the
+buyer's number is not shared, quick questions plus a labelled text box, and the
+owner replies in the app. Marked PLANNED on the canvas; it needs a listing
+enquiry/messaging API before it can be built. Screen 7 awaiting approval.
+
+**2026-11-19 — Screen 7, Contact owner, drawn.** A sheet over the listing,
+the same flow as the website (`POST /v1/contact-reveals`): the number is not in
+the app until that call returns it. Before the tap it says, in bold, that the
+owner gets the buyer's name and number (the API's consent rule), and how many
+free reveals are left. Revealed: the number, Call and Copy, reveals left, and
+where to find it again (Account › Revealed contacts). None left: reset date and
+See Premium; on iPhone Premium is an in-app purchase (App Review 3.1.1).
+Signed out: OTP sign-in (screen 21) first. Found while drawing: **the product
+has no in-app enquiry or messaging for listings**, so screen 5's "Ask a
+question" has nothing behind it.
+
+**2026-11-19 — Screen 6, Image gallery, approved.**
+
+**2026-11-19 — Screen 6, Image gallery, drawn.** Opens from the details photo.
+Two parts: an All photos page grouped by room (jump chips, first photo large,
+then pairs), themed light and dark, with the tab bar still showing; and a
+full-screen viewer, black in both themes so photos read true. The viewer is a
+modal, so it covers the tab bar: Apple's HIG Tab bars names a modal as the one
+exception to keeping it visible
+(<https://developer.apple.com/design/human-interface-guidelines/tab-bars>).
+Viewer: count and room name, share, previous/next buttons (for VoiceOver,
+TalkBack and one hand; swipe and pinch-to-zoom in the build) and a thumbnail
+strip. iPhone: Close top left, count centred. Android: back arrow, top app bar.
+Room names come from the owner's upload. Awaiting approval.
+
+**2026-11-19 — Screen 5, Property details, approved.**
+
+**2026-11-19 — Screen 5, Property details, drawn.** Full-scroll page: photo
+(opens the gallery), Verified owner and deal badges, price, deposit and
+maintenance, title, who posted and when. **Contact owner** and **Ask a question**
+sit right under the price, with the free reveals left; the tab bar stays
+visible (Apple: don't hide it), so no action bar is stacked on top of it. Then
+key facts, about, amenities, house rules, an approximate-area map (the exact
+pin is only for the poster, existing rule), the owner card with a second
+Contact owner, similar homes (row cards) and Report this listing. The number
+is never on this screen; Contact owner opens screen 7. Awaiting approval.
+
+**2026-11-19 — Screen 4, Property listing cards, approved.** One card family: full
+card (search results), row card (Saved, Similar), small card (Home carousels).
+Variants follow real listing data: sale, rent, PG (who it is for, sharing,
+meals), new project (RERA, possession, price range), plot. Badges only for what
+the product verifies: Verified owner, Verified agent, RERA registered; no
+ratings, no paid "Premium" tag. States: saved (filled heart), no longer
+available (a saved home the owner marked rented or sold, greyed with a text
+label, never colour alone), no photos yet, loading skeleton. Paused listings are
+not shown to buyers, so no buyer card has a paused state.
+
+**2026-11-19 — Screen 3, Search and filters, approved.** Results under the Search tab:
+deal chips, quick filters, "Filters · 3", result count with sort, large photo
+cards (verified badge, save heart, photo count, no ratings). Filters open in a
+sheet: rent range, bedrooms, type, furnishing, verified-only and photos-only
+switches, "Show N homes".
+
+**2026-11-19 — Screen 2, Property discovery, approved.** Pushed from Home (Home
+tab stays selected). Deal switch Buy · Rent · PG · Commercial changes budgets and
+types below it; PG shows who it is for and meals, matching fields the product
+stores. Budget, type and locality open Search pre-filtered.
+
+**2026-11-19 — Screen 1, Home, approved.** From the client's reference: photo
+header with "Find your place. Build your future." and search inside it, deal
+chips, Properties/Materials/Services tiles, "New in Dharwad" cards.
+
+**2026-11-19 — Redesign v2 replaces round 1.** The client supplied a full brief
+(22 screens, iPhone, Android, tablet, desktop) and a reference mock. Ground is
+now white with warm-grey surfaces; the cream ground is dropped. Round-1 screens
+stay on the canvas page "Round 1" for reference.
+
+**2026-11-19 — Bottom bar: Home · Search · Sell · Saved · Account.** The brief
+asked for a Post tab; Apple says tabs are for places, not actions, so Sell is a
+seller hub instead. Chosen by the client.
+
+**2026-11-19 — Design first, then code.** Each screen is approved on the canvas
+before it is built. Chosen by the client.
+
+**2026-11-19 — Platform audit.** Screens checked against Apple's HIG and App
+Review Guidelines and Android's docs. Found two store blockers (no in-app account
+deletion; iOS digital purchases must use IAP) and that per-section tabs conflict
+with both platforms. Every later decision cites the rule it follows.
+
+**2026-11-19 — Reversed: one stable tab bar.** Per-section tabs (below) were
+replaced after the audit: Apple ("don't hide or disable tab bar buttons") and
+Android ("consistent destinations") both advise against them. The section switch
+stays inside the screens.
+
+**2026-11-19 — Rejected: a colour per section.** Blue for Properties, orange for
+Materials, green for Services was built and rejected by the client. One orange
+theme everywhere.
+
+**2026-11-19 — Tried: per-section bottom tabs** (Flipkart-style). Reversed the
+same day, see above.
+
+**2026-11-19 — Live Activity for delivery tracking only.** Compact = truck left of
+the camera, "On the way" right; minimal = truck in a circle; expanded and Lock
+Screen show order, items and four steps. No address on the Lock Screen. Ends on
+delivery. Its interface must be SwiftUI (WidgetKit); the rest of the app stays
+React Native. Needs push updates from the server, which do not exist yet.
+
+**2026-11-19 — No SwiftUI rewrite.** The app shares contracts, formatting and
+rules with the website and must ship on Android; React Native stays.
+
+**2026-11-19 — Dark theme.** Deep navy ground, orange unchanged; every text pair
+checked at 4.5:1 or better (palette above).
+
+**2026-11-19 — Services keep "I'm interested"; "10 minute delivery" dropped.**
+Chosen by the client after seeing mocks that showed booking and a time promise.
+
+**2026-11-19 — Listing "Call" becomes "Reveal number".** Contact gating rule.
+
+---
+
+## Open
+
+- Account deletion screen: design and build (store blocker).
+- iOS upgrade screens must use Apple IAP: design with the system purchase sheet.
+- Turn on dark mode (`app.json` `automatic`) once every screen reads `useColors()`.
+- Verify Google Play's account-deletion and billing rules.
+- Listing enquiries ("Ask a question", screen 7): needs a messaging API; planned, not built.
+- Notifications inbox API: the server stores notifications with read state but no endpoint serves them (screen 20).

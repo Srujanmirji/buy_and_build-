@@ -7,6 +7,7 @@ import { fetchReceivedReveals, updateLead } from '../../../shared/api/reveals.ap
 import {
   LEAD_SINCE_OPTIONS,
   LEAD_STATUS_LABELS as STATUS_LABELS,
+  leadSubjectPath,
   leadsCsv,
   leadsSince,
 } from '../leads';
@@ -128,7 +129,7 @@ export function ReceivedReveals() {
   return (
     <section aria-labelledby="leads-heading" className="space-y-3" id="leads">
       <h2 id="leads-heading" className="font-heading font-black text-lg text-on-surface">
-        Who asked for your number
+        Who contacted you
       </h2>
 
       {only && !isLoading && !error ? (
@@ -169,8 +170,8 @@ export function ReceivedReveals() {
       ) : shown.length === 0 ? (
         <Card>
           <p className="text-sm text-on-surface-variant py-6 text-center">
-            Nobody yet. When someone reveals your number on a property or business you have listed,
-            their name and number appear here so you can call them back.
+            Nobody yet. When someone reveals your number or sends an enquiry about something you have
+            listed, their name and number appear here so you can call them back.
           </p>
         </Card>
       ) : (
@@ -187,17 +188,27 @@ export function ReceivedReveals() {
                   <div className="min-w-0">
                     <p className="font-heading font-bold text-sm text-on-surface">
                       {lead.buyerName ?? 'A buyer'}
+                      {lead.kind === 'enquiry' ? (
+                        <span className="ml-2 rounded-full bg-surface-container-low px-2 py-0.5 text-xs font-bold text-on-surface-variant">
+                          Enquiry
+                        </span>
+                      ) : null}
                     </p>
                     <p className="text-xs text-on-surface-variant mt-0.5">
                       Asked about{' '}
                       <Link
-                        to={`/${lead.subjectType === 'listing' ? 'properties' : 'services'}/${lead.subjectCode}`}
+                        to={leadSubjectPath(lead)}
                         className="font-bold text-on-surface underline-offset-2 hover:underline"
                       >
                         {lead.subjectName === '' ? lead.subjectCode : lead.subjectName}
                       </Link>{' '}
                       on {new Date(lead.revealedAt).toLocaleDateString('en-IN')}
                     </p>
+                    {lead.message ? (
+                      <blockquote className="mt-2 whitespace-pre-line break-words border-l-2 border-outline-variant pl-3 text-sm text-on-surface">
+                        {lead.message}
+                      </blockquote>
+                    ) : null}
                   </div>
                   <div className="flex flex-wrap items-end gap-2">
                     <LeadStatusSelect

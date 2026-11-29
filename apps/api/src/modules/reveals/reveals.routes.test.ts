@@ -49,3 +49,61 @@ test('an empty body, an unknown status or a note over 500 characters is refused'
     assert.deepEqual(calls, []);
   }
 });
+
+/** What the enquiry route accepts from the wire, before anything reaches the service. */
+async function postEnquiry(body: unknown) {
+  const calls: unknown[] = [];
+  const service = {
+    enquire: async (input: unknown) => {
+      calls.push(input);
+      return { subjectType: 'project', subjectCode: 'PRJ-1', name: 'Sky Gardens' };
+    },
+  };
+  const identity = { requireUser: async () => ({ id: 'buyer' }) };
+  const routers = Array<undefined>(9).fill(undefined);
+  const server = createApp(
+    pino({ level: 'silent' }),
+    ...routers,
+    createRevealsRouter(service as never, identity as never),
+  ).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  assert(address && typeof address === 'object');
+
+  try {
+    const response = await fetch(`http://127.0.0.1:${address.port}/v1/contact-reveals/enquiries`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return { status: response.status, calls };
+  } finally {
+    server.close();
+    await once(server, 'close');
+  }
+}
+
+test('an enquiry about a project is passed on as the signed-in buyer', async () => {
+  const body = { subjectType: 'project', subjectCode: 'PRJ-1', message: 'Is the 3 BHK still available?' };
+  const { status, calls } = await postEnquiry(body);
+  assert.equal(status, 201);
+  assert.deepEqual(calls, [{ ...body, userId: 'buyer' }]);
+});
+
+test('a userId in the body is ignored: the enquiry is always the signed-in buyer’s', async () => {
+  const body = { subjectType: 'project', subjectCode: 'PRJ-1', message: 'Is the 3 BHK still available?' };
+  const { calls } = await postEnquiry({ ...body, userId: 'someone-else' });
+  assert.deepEqual(calls, [{ ...body, userId: 'buyer' }]);
+});
+
+test('an enquiry with no project, a short message or an unknown type is refused', async () => {
+  for (const body of [
+    { subjectType: 'project', message: 'Is the 3 BHK still available?' },
+    { subjectType: 'project', subjectCode: 'PRJ-1', message: 'hi' },
+    { subjectType: 'listing', subjectCode: 'PRJ-1', message: 'Is the 3 BHK still available?' },
+  ]) {
+    const { status, calls } = await postEnquiry(body);
+    assert.equal(status, 400, JSON.stringify(body));
+    assert.deepEqual(calls, []);
+  }
+});

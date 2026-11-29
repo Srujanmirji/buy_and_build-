@@ -1,5 +1,9 @@
 # Buy & Build — Design System & UI Primitives
 
+This file covers the **website**. The mobile app's design system, its iPhone and
+Android differences and its decision log are in
+[apps/mobile/DESIGN.md](../../apps/mobile/DESIGN.md).
+
 ## Design Tokens & Palette
 
 Defined in `apps/web/tailwind.config.js`, which is the source of truth. Four supplied

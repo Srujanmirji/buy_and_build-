@@ -1,7 +1,19 @@
-import { zListing, zListingSearchResult, zPublicListing } from '@buybuild/contracts/schemas';
+import {
+  zGetCityPlaceResponse,
+  zGetShortlistResponse,
+  zGetSimilarListingsResponse,
+  zListing,
+  zListingSearchResult,
+  zListPlacesResponse,
+  zPublicListing,
+} from '@buybuild/contracts/schemas';
 import type {
   Listing,
   ListingSearchResult,
+  PlaceSummary,
+  Shortlist,
+  SimilarListings,
+  PlaceSummaryLink,
   PublicListing,
   SubmitListingRequest,
 } from '@buybuild/contracts/types';
@@ -74,6 +86,36 @@ export function listMyListings(): Promise<Listing[]> {
 }
 
 /**
+ * The owner's pause: it leaves search and its page answers 404 until resumed.
+ * Only live → paused and paused → live; anything else is a 409 whose detail
+ * says why, so a listing our team hid can't be brought back this way.
+ */
+export function setListingPaused(listingId: string, isPaused: boolean): Promise<Listing> {
+  return apiRequest(`/v1/listings/${encodeURIComponent(listingId)}/pause`, parsedWith(zListing), {
+    method: 'PATCH',
+    body: { isPaused },
+    fallbackError: isPaused ? 'Could not pause this listing.' : 'Could not resume this listing.',
+  });
+}
+
+/** Sold or rented (false), or back on the market (true). Its page stays up and says so. */
+export function setListingAvailability(listingId: string, isAvailable: boolean): Promise<Listing> {
+  return apiRequest(`/v1/listings/${encodeURIComponent(listingId)}/availability`, parsedWith(zListing), {
+    method: 'PATCH',
+    body: { isAvailable },
+    fallbackError: 'Could not change this listing.',
+  });
+}
+
+/** Permanent: photos, documents and saves go with it. The screen asks first. */
+export function deleteListing(listingId: string): Promise<void> {
+  return apiRequest(`/v1/listings/${encodeURIComponent(listingId)}`, noContent, {
+    method: 'DELETE',
+    fallbackError: 'Could not delete this listing.',
+  });
+}
+
+/**
  * One photo onto the account's own listing. The server strips location data
  * and makes the first photo the cover, as it does for the website.
  */
@@ -85,5 +127,58 @@ export async function uploadListingPhoto(listingId: string, photo: { uri: string
     blob,
     photo.mimeType,
     'A photo did not upload.',
+  );
+}
+
+/**
+ * The cities with enough live listings to have a page, busiest first. Home
+ * picks its city from these, so no city name is written into the app.
+ */
+export function listPlaces(): Promise<PlaceSummaryLink[]> {
+  return apiRequest('/v1/listings/places', parsedWith(zListPlacesResponse), {
+    anonymous: true,
+    fallbackError: 'Could not load cities.',
+  });
+}
+
+/** One city: its newest listings and its localities, busiest first (Discover's "Popular in"). */
+export function getCityPlace(citySlug: string): Promise<PlaceSummary> {
+  return apiRequest(`/v1/listings/places/${encodeURIComponent(citySlug)}`, parsedWith(zGetCityPlaceResponse), {
+    anonymous: true,
+    fallbackError: 'Could not load localities.',
+  });
+}
+
+/** The signed-in buyer's saved homes, newest first. One sold or rented since stays, with isAvailable false. */
+export function getShortlist(): Promise<Shortlist> {
+  return apiRequest('/v1/listings/shortlist', parsedWith(zGetShortlistResponse), {
+    fallbackError: 'Could not load your saved homes.',
+  });
+}
+
+/** 204 with no body: there is nothing to parse. */
+const noContent = (): void => undefined;
+
+/** Saving twice is not an error, so a retry is safe. */
+export function saveListing(listingCode: string): Promise<void> {
+  return apiRequest(`/v1/listings/shortlist/${encodeURIComponent(listingCode)}`, noContent, {
+    method: 'PUT',
+    fallbackError: 'Could not save this home.',
+  });
+}
+
+export function unsaveListing(listingCode: string): Promise<void> {
+  return apiRequest(`/v1/listings/shortlist/${encodeURIComponent(listingCode)}`, noContent, {
+    method: 'DELETE',
+    fallbackError: 'Could not remove this home.',
+  });
+}
+
+/** Up to six listings like this one; empty when nothing is alike. */
+export function getSimilarListings(listingCode: string): Promise<SimilarListings> {
+  return apiRequest(
+    `/v1/listings/public/${encodeURIComponent(listingCode)}/similar`,
+    parsedWith(zGetSimilarListingsResponse),
+    { anonymous: true, fallbackError: 'Could not load similar homes.' },
   );
 }

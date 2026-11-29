@@ -6,6 +6,7 @@ import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundar
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { ProjectCard } from '../components/ProjectCard';
 import { PropertyIcon } from '../components/PropertyIcon';
+import { ProjectEnquiryForm } from '../components/ProjectEnquiryForm';
 
 export async function loader({ params }: LoaderFunctionArgs) {
   return loaded(fetchBuilderPage(params.slug ?? ''));
@@ -23,7 +24,7 @@ export const meta: MetaFunction<typeof loader> = ({ data }) =>
       ]
     : [{ title: 'Builder not found — Buy N Build' }];
 
-/** A builder and their live projects. Contact is on each project, through the reveal flow. */
+/** A builder and their live projects, with an enquiry form about any of them. Numbers stay on each project's reveal. */
 export function BuilderPage() {
   const { builder, projects } = useLoaderData<typeof loader>();
   const website = builder.website && /^https?:\/\//.test(builder.website) ? builder.website : null;
@@ -31,7 +32,8 @@ export function BuilderPage() {
   return (
     <div className="property-container project-page">
       <nav className="property-breadcrumbs" aria-label="Breadcrumb">
-        <Link to="/properties/projects">Projects</Link> / <span aria-current="page">{builder.name}</span>
+        <Link to="/properties/projects">Projects</Link> / <Link to="/properties/builders">Builders</Link> /{' '}
+        <span aria-current="page">{builder.name}</span>
       </nav>
       <header className="property-page-intro">
         <h1>{builder.name}</h1>
@@ -51,6 +53,8 @@ export function BuilderPage() {
               Website
             </a>
           ) : null}
+          {/* On a phone the form follows every project, so the header points to it. */}
+          {projects.length > 0 ? <a href="#enquiry">Send an enquiry</a> : null}
         </p>
       </header>
 
@@ -63,13 +67,18 @@ export function BuilderPage() {
           </Link>
         </div>
       ) : (
-        <ul className="project-grid">
-          {projects.map((project) => (
-            <li key={project.projectCode}>
-              <ProjectCard project={project} />
-            </li>
-          ))}
-        </ul>
+        <div className="builder-page-layout">
+          <ul className="project-grid">
+            {projects.map((project) => (
+              <li key={project.projectCode}>
+                <ProjectCard project={project} />
+              </li>
+            ))}
+          </ul>
+          <aside aria-label={`Contact ${builder.name}`}>
+            <ProjectEnquiryForm builderName={builder.name} projects={projects} />
+          </aside>
+        </div>
       )}
     </div>
   );

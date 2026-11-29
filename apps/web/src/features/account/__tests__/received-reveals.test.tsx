@@ -21,6 +21,32 @@ function renderLeads(url = '/account/leads') {
 describe('who asked for your number', () => {
   afterEach(() => vi.restoreAllMocks());
 
+  test('shows an enquiry with its message, marked as one, linked to the project', async () => {
+    vi.spyOn(reveals, 'fetchReceivedReveals').mockResolvedValue([
+      {
+        id: '3',
+        subjectType: 'project',
+        subjectCode: 'PRJ-2026-123456',
+        subjectName: 'Sky Gardens',
+        buyerName: 'Meera',
+        buyerPhone: '+919845011111',
+        revealedAt: '2026-11-25T10:00:00.000Z',
+        kind: 'enquiry',
+        message: 'Is a 3 BHK on a high floor still available?',
+        status: 'new',
+      },
+    ]);
+    renderLeads();
+
+    expect(await screen.findByText('Is a 3 BHK on a high floor still available?')).toBeInTheDocument();
+    expect(screen.getByText('Enquiry')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sky Gardens' })).toHaveAttribute(
+      'href',
+      '/properties/projects/PRJ-2026-123456',
+    );
+    expect(screen.getByRole('link', { name: '+91 98450 11111' })).toHaveAttribute('href', 'tel:+919845011111');
+  });
+
   test('lists each buyer with a number to call and the listing they asked about', async () => {
     vi.spyOn(reveals, 'fetchReceivedReveals').mockResolvedValue([
       {
@@ -31,6 +57,8 @@ describe('who asked for your number', () => {
         buyerName: 'Ravi',
         buyerPhone: '+919845012345',
         revealedAt: '2026-10-20T10:00:00.000Z',
+        kind: 'reveal' as const,
+        message: null,
         status: 'new',
       },
       {
@@ -41,6 +69,8 @@ describe('who asked for your number', () => {
         buyerName: null,
         buyerPhone: '+919845099999',
         revealedAt: '2026-10-19T10:00:00.000Z',
+        kind: 'reveal' as const,
+        message: null,
         status: 'called',
       },
     ]);
@@ -72,6 +102,8 @@ describe('who asked for your number', () => {
         buyerName: 'Ravi',
         buyerPhone: '+919845012345',
         revealedAt: '2026-10-20T10:00:00.000Z',
+        kind: 'reveal' as const,
+        message: null,
         status: 'new',
       },
     ]);
@@ -100,6 +132,8 @@ describe('who asked for your number', () => {
       buyerName,
       buyerPhone: '+919845012345',
       revealedAt: '2026-10-20T10:00:00.000Z',
+      kind: 'reveal' as const,
+      message: null,
       status,
     });
     vi.spyOn(reveals, 'fetchReceivedReveals').mockResolvedValue([
@@ -131,6 +165,8 @@ describe('who asked for your number', () => {
         buyerName: 'Ravi',
         buyerPhone: '+919845012345',
         revealedAt: '2026-10-20T10:00:00.000Z',
+        kind: 'reveal' as const,
+        message: null,
         status: 'new',
         note: null,
       },

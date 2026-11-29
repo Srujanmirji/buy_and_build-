@@ -34,6 +34,7 @@ const SELECT_PUBLIC = {
   listingCode: providers.listingCode,
   businessName: providers.businessName,
   category: providers.category,
+  alsoCategories: providers.alsoCategories,
   about: providers.about,
   locality: providers.locality,
   city: providers.city,
@@ -48,6 +49,8 @@ const SELECT_PUBLIC = {
 
 export interface NewProvider {
   about?: string;
+  /** Other active categories it also does; checked here, as the main one is. */
+  alsoCategories?: string[];
   businessName: string;
   category: string;
   city: string;
@@ -122,6 +125,14 @@ export class TradesRepository {
                 .split(',')
                 .flatMap((category) => serviceTypeAliases(category.trim())),
             ),
+            // A sub-service the business also does, beside its main one.
+            sql`${providers.alsoCategories} && ARRAY[${sql.join(
+              filters.category
+                .split(',')
+                .flatMap((category) => serviceTypeAliases(category.trim()))
+                .map((term) => sql`${term}`),
+              sql`, `,
+            )}]::text[]`,
             ...filters.category.split(',').map(
               (category) => sql`exists (
               select 1 from trades.service_offerings so
@@ -196,6 +207,18 @@ export class TradesRepository {
       .limit(1);
     if (!category.length)
       throw new BadRequestError('INVALID_CATEGORY', 'Choose an active service category.');
+    const also = input.alsoCategories ?? [];
+    if (also.length) {
+      const known = await this.database
+        .select({ slug: serviceCategories.slug })
+        .from(serviceCategories)
+        .where(and(inArray(serviceCategories.slug, also), eq(serviceCategories.isActive, true)));
+      if (known.length !== also.length)
+        throw new BadRequestError(
+          'INVALID_CATEGORY',
+          'Choose active service categories for the other services you do.',
+        );
+    }
     const [row] = await this.database
       .insert(providers)
       .values({
@@ -203,6 +226,7 @@ export class TradesRepository {
         postedByUserId: input.postedByUserId,
         businessName: input.businessName,
         category: input.category,
+        alsoCategories: also,
         about: input.about ?? '',
         locality: input.locality,
         city: input.city,
