@@ -304,7 +304,7 @@ function buildFilters(catalogue: readonly CatalogueSection[], expert: boolean) {
     niches: section.niches.map((niche) => {
       const id = slug(niche.heading);
       const choices = niche.choices ?? [niche.heading];
-      const options = choices.map((choice, index) => {
+      const numbered = choices.map((choice, index) => {
         const [label, value] = typeof choice === 'string' ? [choice, undefined] : choice;
         return {
           id: `${id}:${index + 1}`,
@@ -319,6 +319,10 @@ function buildFilters(catalogue: readonly CatalogueSection[], expert: boolean) {
               ],
         };
       });
+      // Sheet1 repeats a row (WELDER). Show it once; drop it after numbering so shared links keep their ids.
+      const options = numbered.filter(
+        (option, index) => numbered.findIndex(({ label }) => label === option.label) === index,
+      );
       const allTerms = options.filter((option) => !option.all).flatMap((option) => option.terms);
       return {
         ...niche,
