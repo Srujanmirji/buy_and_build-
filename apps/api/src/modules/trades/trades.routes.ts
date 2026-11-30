@@ -9,6 +9,7 @@ import type { TradesService } from './trades.service.js';
 
 type Trades = Pick<
   TradesService,
+  | 'categoryCounts'
   | 'findPublic'
   | 'interestSummary'
   | 'list'
@@ -106,6 +107,14 @@ export function createTradesRouter(
     response
       .status(201)
       .json(await trades.showInterest(request.params.listingCode, parsed.data, user.id));
+  });
+
+  router.get('/category-counts', async (request, response) => {
+    const city = request.query.city;
+    if (typeof city !== 'string' || city.trim().length < 2 || city.length > 80)
+      throw new BadRequestError('INVALID_FILTER', 'Choose a city to count providers in.');
+
+    response.status(200).json(await trades.categoryCounts(city.trim()));
   });
 
   router.get('/search', cache, async (request, response) => {

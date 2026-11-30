@@ -298,6 +298,32 @@ export class TradesRepository {
     return rows.map((row) => row.code);
   }
 
+  /**
+   * Published providers per category in one city, in a single grouped query —
+   * the group page's counts, never one request per tile. The city matches the
+   * way search matches it, so a count and the results it leads to agree.
+   */
+  async countByCategory(city: string) {
+    const rows = await this.database
+      .select({ category: providers.category, total: count() })
+      .from(providers)
+      .where(
+        and(
+          eq(providers.status, 'published'),
+          or(
+            ilike(providers.city, city),
+            sql`exists (
+              select 1 from geo.pincodes gp
+              where gp.pincode = ${providers.pincode} and gp.district ilike ${city}
+            )`,
+          ),
+        ),
+      )
+      .groupBy(providers.category);
+
+    return rows.map((row) => ({ category: row.category, total: Number(row.total) }));
+  }
+
   /** Distinct categories that actually have someone in them. */
   async listCategoriesInUse() {
     return this.database

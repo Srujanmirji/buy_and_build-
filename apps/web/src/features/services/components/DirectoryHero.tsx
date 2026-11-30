@@ -33,10 +33,13 @@ const expertCategories: { label: string; value: string; icon: MarketplaceIconNam
 export function DirectoryHero({
   expert,
   onViewAll,
+  showCategories = true,
 }: {
   expert: boolean;
   /** Opens the full filter list, for every category the chips do not show. */
   onViewAll: () => void;
+  /** The Services home lists every category as tiles, so it hides the chips. */
+  showCategories?: boolean;
 }) {
   const city = placeLabel(useSelectedPlace());
   const [params, setParams] = useSearchParams();
@@ -135,25 +138,27 @@ export function DirectoryHero({
         </section>
       </div>
 
-      <div className="svc-hero-categories">
-        <h2>{expert ? 'Popular expert categories' : 'Popular service categories'}</h2>
-        <div className="svc-hero-chips">
-          {categories.map((category) => (
-            <button
-              key={category.value}
-              type="button"
-              aria-pressed={chosen.includes(category.value)}
-              onClick={() => toggle(category.value)}
-            >
-              <MarketplaceIcon name={category.icon} className="svc-hero-chip-icon" />
-              {category.label}
+      {showCategories ? (
+        <div className="svc-hero-categories">
+          <h2>{expert ? 'Popular expert categories' : 'Popular service categories'}</h2>
+          <div className="svc-hero-chips">
+            {categories.map((category) => (
+              <button
+                key={category.value}
+                type="button"
+                aria-pressed={chosen.includes(category.value)}
+                onClick={() => toggle(category.value)}
+              >
+                <MarketplaceIcon name={category.icon} className="svc-hero-chip-icon" />
+                {category.label}
+              </button>
+            ))}
+            <button type="button" className="svc-hero-view-all" onClick={onViewAll}>
+              View all <MarketplaceIcon name="arrow" className="svc-btn-arrow" />
             </button>
-          ))}
-          <button type="button" className="svc-hero-view-all" onClick={onViewAll}>
-            View all <MarketplaceIcon name="arrow" className="svc-btn-arrow" />
-          </button>
+          </div>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }

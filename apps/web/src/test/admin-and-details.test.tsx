@@ -353,7 +353,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     vi.mocked(searchProviders).mockResolvedValue({ items: [LIVE_PROVIDER], total: 1 });
 
     const memoryRouter = createMemoryRouter(appRoutes, {
-      initialEntries: ['/services'],
+      initialEntries: ['/services?city=Dharwad'],
     });
     render(<RouterProvider router={memoryRouter} />);
 

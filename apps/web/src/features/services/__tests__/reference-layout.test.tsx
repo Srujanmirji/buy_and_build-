@@ -18,7 +18,7 @@ it('uses Sheet1 expert options and sends their search terms to the expert direct
   vi.stubGlobal('fetch', fetcher);
   const user = userEvent.setup();
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={['/services/experts?view=results']}>
       <ExpertsPage />
       <Location />
     </MemoryRouter>,
@@ -85,7 +85,7 @@ it('has no fee filter for experts, since the platform only connects people', asy
     vi.fn(async () => ({ ok: true, json: async () => ({ items: [], total: 0 }) })),
   );
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={['/services/experts?view=results']}>
       <ExpertsPage />
     </MemoryRouter>,
   );

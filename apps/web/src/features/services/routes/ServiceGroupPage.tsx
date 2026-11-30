@@ -1,0 +1,154 @@
+import { useEffect, useState } from 'react';
+import { Link, Navigate, useParams } from 'react-router';
+import { zProviderCategoryCount } from '@buybuild/contracts/schemas';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
+import {
+  directorySections,
+  findGroup,
+  groupHref,
+  resultsHref,
+  specificOptions,
+  type DirectoryGroup,
+  type GroupOption,
+} from '../catalogue-navigation';
+import { ReferenceServicesNav } from '../components/ReferenceServices';
+import '../../../styles/services-reference.css';
+
+export const meta = () => [{ title: 'Services — Buy N Build' }];
+
+/** Providers per category in the city, fetched once for the whole page. */
+function useCategoryCounts(city: string, enabled: boolean) {
+  const [counts, setCounts] = useState<Map<string, number> | null>(null);
+  useEffect(() => {
+    if (!enabled || city.length < 2) return;
+    let current = true;
+    fetch(`/v1/providers/category-counts?city=${encodeURIComponent(city)}`, {
+      credentials: 'include',
+    })
+      .then((response) => (response.ok ? response.json() : Promise.reject(response)))
+      .then((json: unknown) => {
+        const rows = zProviderCategoryCount.array().parse(json);
+        if (current) setCounts(new Map(rows.map((row) => [row.category, row.total])));
+      })
+      // Counts only add detail; without them the page still works.
+      .catch(() => current && setCounts(null));
+    return () => {
+      current = false;
+    };
+  }, [city, enabled]);
+  return counts;
+}
+
+const countFor = (option: GroupOption, counts: Map<string, number> | null) =>
+  counts ? option.terms.reduce((sum, term) => sum + (counts.get(term) ?? 0), 0) : 0;
+
+function OptionTile({
+  group,
+  option,
+  count,
+}: {
+  group: DirectoryGroup;
+  option: GroupOption;
+  count: number;
+}) {
+  return (
+    <li>
+      <Link
+        to={resultsHref(group, option)}
+        className={`svc-group-option${option.all ? ' svc-group-option-all' : ''}`}
+      >
+        <span className="svc-home-icon" aria-hidden="true">
+          <MarketplaceIcon name={option.all ? 'star' : group.icon} />
+        </span>
+        <span className="svc-group-option-name">{option.label}</span>
+        {count > 0 ? (
+          <span className="svc-group-option-count">
+            {count} {count === 1 ? 'provider' : 'providers'}
+          </span>
+        ) : null}
+      </Link>
+    </li>
+  );
+}
+
+/** One group of the catalogue, e.g. Construction Workers: pick the exact service. */
+export function ServiceGroupPage() {
+  const { section, group: groupSlug } = useParams();
+  const group = findGroup(section, groupSlug);
+  const city = placeLabel(useSelectedPlace());
+  const counts = useCategoryCounts(city, Boolean(group && !group.expert));
+
+  if (!group)
+    return (
+      <div className="services-reference svc-page">
+        <div className="svc-group">
+          <h1>This service list was not found</h1>
+          <p className="svc-group-lead">
+            <Link to="/services">See all services →</Link>
+          </p>
+        </div>
+      </div>
+    );
+
+  // Nothing to choose between: open the results directly.
+  if (specificOptions(group).length <= 1) return <Navigate to={groupHref(group)} replace />;
+
+  const allOption = group.options.find((option) => option.all);
+  const others = specificOptions(group);
+  const siblings = findSiblings(group);
+
+  return (
+    <div className="services-reference svc-page">
+      <div className="svc-group">
+        <ReferenceServicesNav />
+        <nav className="svc-trail" aria-label="Breadcrumb">
+          <Link to="/services">Services</Link>
+          <span aria-hidden="true">›</span>
+          <Link to={`/services#sec-${group.sectionSlug}`}>{group.section}</Link>
+          <span aria-hidden="true">›</span>
+          <span aria-current="page">{group.heading}</span>
+        </nav>
+        <h1>
+          {group.heading} in {city}
+        </h1>
+        <p className="svc-group-lead">
+          Choose the kind of {group.expert ? 'expert' : 'service'} you need.
+        </p>
+        <ul className="svc-group-options">
+          {allOption ? (
+            <OptionTile group={group} option={allOption} count={countFor(allOption, counts)} />
+          ) : null}
+          {others.map((option) => (
+            <OptionTile
+              key={option.id}
+              group={group}
+              option={option}
+              count={countFor(option, counts)}
+            />
+          ))}
+        </ul>
+        {siblings.length ? (
+          <p className="svc-group-more">
+            Other groups in {group.section}:{' '}
+            {siblings.map((sibling, index) => (
+              <span key={sibling.slug}>
+                {index ? ' · ' : ''}
+                <Link to={groupHref(sibling)}>{sibling.heading}</Link>
+              </span>
+            ))}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function findSiblings(group: DirectoryGroup) {
+  const groups =
+    directorySections.find((section) => section.slug === group.sectionSlug)?.groups ?? [];
+  return groups.filter((other) => other !== group);
+}
+
+// Route module: the framework renders the default export for this path.
+export default ServiceGroupPage;

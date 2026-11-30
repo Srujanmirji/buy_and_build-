@@ -41,7 +41,7 @@ async function directory() {
       { path: '/', element: <p>Home page</p> },
       { path: '/services', element: <ServicesPage /> },
     ],
-    { initialEntries: ['/', '/services'], initialIndex: 1 },
+    { initialEntries: ['/', '/services?city=Dharwad'], initialIndex: 1 },
   );
   render(<RouterProvider router={router} />);
   await screen.findByRole('heading', { name: 'Keshwapur Electricals' });
@@ -57,7 +57,7 @@ describe('profile dialog and the back button', () => {
 
     await user.click(screen.getByRole('button', { name: 'View profile' }));
     expect(profileDialog()).toBeInTheDocument();
-    expect(router.state.location.search).toBe('?profile=srv-1');
+    expect(router.state.location.search).toBe('?city=Dharwad&profile=srv-1');
 
     await act(() => router.navigate(-1));
     expect(profileDialog()).not.toBeInTheDocument();
@@ -82,7 +82,7 @@ describe('profile dialog and the back button', () => {
     await user.click(screen.getByRole('button', { name: 'View profile' }));
     await user.click(screen.getByRole('button', { name: 'Close dialog' }));
     expect(profileDialog()).not.toBeInTheDocument();
-    expect(router.state.location.search).toBe('');
+    expect(router.state.location.search).toBe('?city=Dharwad');
 
     await act(() => router.navigate(-1));
     expect(router.state.location.pathname).toBe('/');

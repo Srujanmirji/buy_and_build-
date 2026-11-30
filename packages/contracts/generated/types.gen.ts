@@ -1251,6 +1251,11 @@ export type ProviderInterestSummary = {
     recent: Array<ProviderInterest>;
 };
 
+export type ProviderCategoryCount = {
+    category: string;
+    total: number;
+};
+
 export type ProviderSearchResult = {
     items: Array<PublicProvider>;
     total: number;
@@ -4321,6 +4326,33 @@ export type ResolveListingReportsResponses = {
 };
 
 export type ResolveListingReportsResponse = ResolveListingReportsResponses[keyof ResolveListingReportsResponses];
+
+export type CountProvidersByCategoryData = {
+    body?: never;
+    path?: never;
+    query: {
+        city: string;
+    };
+    url: '/v1/providers/category-counts';
+};
+
+export type CountProvidersByCategoryErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+};
+
+export type CountProvidersByCategoryError = CountProvidersByCategoryErrors[keyof CountProvidersByCategoryErrors];
+
+export type CountProvidersByCategoryResponses = {
+    /**
+     * Categories with at least one published provider.
+     */
+    200: Array<ProviderCategoryCount>;
+};
+
+export type CountProvidersByCategoryResponse = CountProvidersByCategoryResponses[keyof CountProvidersByCategoryResponses];
 
 export type SearchProvidersData = {
     body?: never;

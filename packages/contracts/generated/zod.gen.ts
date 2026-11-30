@@ -1387,6 +1387,11 @@ export const zProviderInterestSummary = z.object({
     recent: z.array(zProviderInterest).max(20)
 });
 
+export const zProviderCategoryCount = z.object({
+    category: z.string(),
+    total: z.int()
+});
+
 export const zProviderSearchResult = z.object({
     items: z.array(zPublicProvider),
     total: z.int()
@@ -3388,6 +3393,17 @@ export const zResolveListingReportsPath = z.object({
  * The reports are closed.
  */
 export const zResolveListingReportsResponse = zResolveListingReportsResult;
+
+export const zCountProvidersByCategoryQuery = z.object({
+    city: z.string().min(2).max(80)
+});
+
+/**
+ * Categories with at least one published provider.
+ */
+export const zCountProvidersByCategoryResponse = z.array(zProviderCategoryCount).register(z.globalRegistry, {
+    description: 'Categories with at least one published provider.'
+});
 
 export const zSearchProvidersQuery = z.object({
     city: z.string().max(2000).register(z.globalRegistry, {

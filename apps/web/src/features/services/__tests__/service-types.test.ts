@@ -10,12 +10,10 @@ describe('service type filter', () => {
     expect(canonicalServiceType('constructor')).toBe('constructor');
     expect(canonicalServiceType('__proto__')).toBe('__proto__');
   });
-  it('gives repeated worksheet labels independent checkboxes', () => {
-    const home = providerFilters[0]?.niches[1];
-    const welders = home?.options.filter(({ label }) => label === 'WELDER') ?? [];
-    expect(welders).toHaveLength(2);
-    expect(welders[0]?.id).not.toBe(welders[1]?.id);
-    expect(welders[0]?.terms).toEqual(welders[1]?.terms);
+  it('shows a repeated worksheet label once without renumbering later links', () => {
+    const options = providerFilters[0]?.niches[1]?.options ?? [];
+    expect(options.filter(({ label }) => label === 'WELDER')).toHaveLength(1);
+    expect(options.find(({ label }) => label === 'SOLAR TECHNITIAN')?.id).toBe('home_repairs:16');
   });
 
   it('keeps the Sheet1 sections and selectable rows without sub-services', () => {
