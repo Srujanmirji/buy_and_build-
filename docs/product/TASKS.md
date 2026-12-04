@@ -107,6 +107,14 @@ What is needed from the client before any of it shows a buyer anything:
       enquiry option meant to reach a call centre. The number in the footer of
       every page is invented, so the feature has nowhere to land.
 
+- [x] **Account deletion (App Store 5.1.1(v), Google Play).** _Done 2026-12-04._
+      In the app (Account › Delete account), on the website (Account ›
+      Profile) and a public `/delete-account` page for Play's web link. A
+      fresh OTP confirms it; personal details are erased, listings and
+      businesses archived, orders and ledgers kept anonymised for GST.
+      Blocked while an order is undelivered or money is owed. Each module
+      erases its own part (`*/account-erasure.ts`) in identity's transaction.
+
 ## Waiting on the client, not on code
 
 These have long lead times and block work that cannot start without them. They
