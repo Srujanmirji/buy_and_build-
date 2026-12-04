@@ -1,5 +1,6 @@
 import {
   zCompleteOnboardingRequest,
+  zDeleteAccountRequest,
   zRequestOtpRequest,
   zUpdateProfileRequest,
   zVerifyMsg91AccessTokenRequest,
@@ -8,6 +9,7 @@ import { Router, type CookieOptions } from 'express';
 
 import { BadRequestError } from '../../platform/http/app-error.js';
 import { clientIp } from '../../platform/http/client-ip.js';
+import type { AccountDeletionService } from './account-deletion.service.js';
 import type { IdentityService } from './identity.service.js';
 import { SESSION_COOKIE, SESSION_COOKIE_OPTIONS, readSessionToken } from './session-cookie.js';
 
@@ -23,7 +25,10 @@ type Service = Pick<
   | 'verifyMsg91AndCreateSession'
 >;
 
-export function createIdentityRouter(service: Service): Router {
+export function createIdentityRouter(
+  service: Service,
+  deletion?: Pick<AccountDeletionService, 'check' | 'deleteAccount'>,
+): Router {
   const router = Router();
 
   router.post('/msg91/verify', async (request, response) => {
@@ -148,6 +153,25 @@ export function createIdentityRouter(service: Service): Router {
         await service.updateProfile(readSessionToken(request), parsed.data),
       );
   });
+
+  if (deletion) {
+    router.get('/me/deletion', async (request, response) => {
+      response.status(200).json(await deletion.check(readSessionToken(request)));
+    });
+
+    router.post('/me/delete', async (request, response) => {
+      const parsed = zDeleteAccountRequest.safeParse(request.body);
+      if (!parsed.success) {
+        throw new BadRequestError('INVALID_REQUEST_BODY', 'Send the code we texted to your number');
+      }
+
+      await deletion.deleteAccount(readSessionToken(request), parsed.data);
+
+      // Every session is already revoked; this just stops the browser sending
+      // a dead cookie. Same attributes as it was set with, as on logout.
+      response.clearCookie(SESSION_COOKIE, SESSION_COOKIE_OPTIONS).status(204).end();
+    });
+  }
 
   router.post('/onboarding', async (request, response) => {
     const parsed = zCompleteOnboardingRequest.safeParse(request.body);

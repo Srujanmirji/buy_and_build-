@@ -1,7 +1,19 @@
-import { and, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
-import { identityVerifications, otpAttempts, sessions, users } from './identity.schema.js';
+import type { Executor } from '../notifications/notifications.repository.js';
+import {
+  agentApplicationDocuments,
+  agentApplications,
+  identityVerifications,
+  otpAttempts,
+  otpChallenges,
+  sellerApplicationDocuments,
+  sellerApplications,
+  sellers,
+  sessions,
+  users,
+} from './identity.schema.js';
 
 export interface IdentityUser {
   buyerRole: 'home_builder' | 'contractor_pro' | 'property_investor' | 'service_seeker' | null;
@@ -314,4 +326,125 @@ export class IdentityRepository {
       userId: input.userId,
     });
   }
+
+  /** The seller this account runs, if any: orders and payouts are keyed by it. */
+  async findSellerId(userId: string): Promise<string | null> {
+    const [row] = await this.database
+      .select({ id: sellers.id })
+      .from(sellers)
+      .where(eq(sellers.userId, userId))
+      .limit(1);
+    return row?.id ?? null;
+  }
+
+  /**
+   * Erases an account in one transaction: the other modules' parts first, through
+   * `alsoInTransaction`, then identity's own. All or nothing, so a failure part
+   * way leaves the account exactly as it was.
+   *
+   * The row is locked first, so two deletions racing each other run one after
+   * the other, and the second finds the account already disabled and does
+   * nothing. Returns the storage keys of identity documents whose rows were
+   * deleted, for the caller to remove once the transaction has committed, or
+   * null when there was nothing left to erase.
+   */
+  async eraseAccount(
+    userId: string,
+    alsoInTransaction: (tx: Executor, account: { id: string; phone: string }) => Promise<void>,
+  ): Promise<{ storageKeys: string[] } | null> {
+    return this.database.transaction(async (tx) => {
+      const [user] = await tx
+        .select({ phone: users.phone, disabledAt: users.disabledAt })
+        .from(users)
+        .where(eq(users.id, userId))
+        .for('update')
+        .limit(1);
+      if (!user || user.disabledAt !== null) return null;
+
+      await alsoInTransaction(tx, { id: userId, phone: user.phone });
+
+      const now = new Date();
+      await tx
+        .update(sessions)
+        .set({ revokedAt: now })
+        .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)));
+      await tx.delete(identityVerifications).where(eq(identityVerifications.userId, userId));
+      await tx.delete(otpChallenges).where(eq(otpChallenges.phone, user.phone));
+
+      const sellerApps = tx
+        .select({ id: sellerApplications.id })
+        .from(sellerApplications)
+        .where(eq(sellerApplications.userId, userId));
+      const agentApps = tx
+        .select({ id: agentApplications.id })
+        .from(agentApplications)
+        .where(eq(agentApplications.userId, userId));
+      const sellerDocs = await tx
+        .delete(sellerApplicationDocuments)
+        .where(inArray(sellerApplicationDocuments.applicationId, sellerApps))
+        .returning({ key: sellerApplicationDocuments.storageKey });
+      const agentDocs = await tx
+        .delete(agentApplicationDocuments)
+        .where(inArray(agentApplicationDocuments.applicationId, agentApps))
+        .returning({ key: agentApplicationDocuments.storageKey });
+
+      // The applications stay as the record of what was reviewed; what
+      // identifies the person on them goes. A seller's business name and GSTIN
+      // stay, as they are printed on invoices that must be kept.
+      await tx
+        .update(sellerApplications)
+        .set({
+          aadhaarLast4: null,
+          panNumber: null,
+          bankAccountLast4: null,
+          ifscCode: null,
+          accountHolderName: null,
+          wizardData: {},
+        })
+        .where(eq(sellerApplications.userId, userId));
+      await tx
+        .update(agentApplications)
+        .set({ aadhaarLast4: null, panNumber: null, wizardData: {} })
+        .where(eq(agentApplications.userId, userId));
+      await tx.update(sellers).set({ status: 'suspended' }).where(eq(sellers.userId, userId));
+
+      await tx
+        .update(users)
+        .set({
+          phone: erasedPhone(userId),
+          phoneVerifiedAt: null,
+          email: null,
+          emailVerifiedAt: null,
+          passwordHash: null,
+          fullName: null,
+          buyerRole: null,
+          city: null,
+          pincode: null,
+          addressLine: null,
+          interestedCategories: [],
+          gstin: null,
+          whatsappNotifications: false,
+          disabledAt: now,
+          updatedAt: now,
+        })
+        .where(eq(users.id, userId));
+
+      return { storageKeys: [...sellerDocs, ...agentDocs].map((doc) => doc.key) };
+    });
+  }
+}
+
+/**
+ * What a deleted account's phone becomes: a number nobody can own, unique per
+ * account, so the real number is free to sign up again as a new person.
+ *
+ * +999 is a country code the ITU has never assigned, and the column's E.164
+ * check still holds. Twelve digits from the account id keep it unique.
+ * ponytail: 10^12 values, so two deleted accounts colliding is a birthday
+ * problem at roughly a million deletions; widen to 14 digits (the E.164 maximum)
+ * or make phone nullable if that ever comes near.
+ */
+export function erasedPhone(userId: string): string {
+  const digits = (BigInt(`0x${userId.replace(/-/g, '')}`) % 10n ** 12n).toString().padStart(12, '0');
+  return `+999${digits}`;
 }
