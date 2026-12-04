@@ -44,7 +44,7 @@ and dark (412×915). Tablet and desktop follow the phone screens.
 | 21  | Sign-in with mobile OTP                 | Approved 2026-11-19 | —     |
 | 22  | Empty, loading and error states         | Approved 2026-11-19 | —     |
 | —   | Delivery Live Activity (Dynamic Island) | Approved 2026-11-19 | —     |
-| —   | Account deletion (store requirement)    | —                   | —     |
+| —   | Account deletion (store requirement)    | In screen 13        | 2026-12-04 |
 
 ---
 
@@ -56,7 +56,7 @@ pages change.
 
 | Rule                                                                                                                                                                                     | Kind   | Source                                                                                                                                           | What it means here                                                                                                                                                                                                                                                              |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Apps that let people create an account must let them delete it in the app                                                                                                                | Must   | [App Review 5.1.1](https://developer.apple.com/app-store/review/guidelines/#data-collection-and-storage)                                         | Account › Delete account. **Not built yet** (none found in the app or API). Google Play has a similar rule — its page did not load, **unverified**.                                                                                                                             |
+| Apps that let people create an account must let them delete it in the app                                                                                                                | Must   | [App Review 5.1.1](https://developer.apple.com/app-store/review/guidelines/#data-collection-and-storage)                                         | Account › Delete account. Built 2026-12-04 (app, website and API). Google Play also wants a web link: `/delete-account` on the website.                                                                                                                             |
 | Unlocking features or subscriptions must use in-app purchase                                                                                                                             | Must   | [App Review 3.1.1](https://developer.apple.com/app-store/review/guidelines/#payments)                                                            | On iOS, Premium (number reveals) and BnB Assured use Apple IAP. Materials are physical goods, so Razorpay stays ([3.1.3(e)](https://developer.apple.com/app-store/review/guidelines/#payments)). Google Play billing for digital goods: **unverified**, needs a business check. |
 | Don't copy another app's UI                                                                                                                                                              | Must   | [App Review 4.1](https://developer.apple.com/app-store/review/guidelines/#copycats)                                                              | References (Flipkart, 99acres, the client's mock) give patterns only, never their look.                                                                                                                                                                                         |
 | A tab bar is for navigation, not actions                                                                                                                                                 | Should | [HIG: Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars)                                                          | No "Post" tab — see Sell.                                                                                                                                                                                                                                                       |
@@ -187,6 +187,31 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 
 Newest first.
 
+**2026-12-04 — Blocking and Report or block (task 2.2, App Review 1.2).**
+Leads' sheet ends with "Block this buyer"; property details has a quiet
+"Report or block" link under the owner card that opens one sheet with both
+actions; Account lists Blocked people with Unblock. Tap, never long-press.
+Confirmations are the system alert with two buttons (Cancel and Block), so
+Android's three-button limit never bites, and after a block the same alert
+offers Undo. Blocking is one way and silent: the buyer is not told, and the
+reveal and enquiry they try next get the same "isn't available" they would
+get for any unavailable contact. Blocked people are named by what the owner
+already saw (the buyer's name on the lead, or "Someone"), never by a number.
+The app has no project or builder screens, so reporting those is website
+only for now.
+
+**2026-12-04 — Account deletion built (screen 13).** Within the approved
+screen: Delete account is a red-labelled row under Sign out, never a red fill
+(iOS and Material mark a destructive action by its text colour). It opens the
+system sheet, which first asks the server what blocks deletion: an undelivered
+order or money owed shows why and offers no code, so nobody spends an SMS on a
+refusal. Otherwise it lists what is erased, taken down and kept, then texts a
+code to the account's own number, never one typed in. The wording is the
+website's word for word (`accountDeletionCopy.ts` mirrors
+`account-deletion-copy.ts`). New: a `destructive` Button variant, outlined
+with a red label. Decided with the user: immediate, no grace period; orders
+and ledgers kept anonymised for GST.
+
 **2026-11-27 — Screen 11, Leads, shows enquiries.** Builders now receive
 written enquiries about a project (web PR #127), and `GET
 /v1/contact-reveals/received` returns them beside reveals with `kind` and
@@ -256,8 +281,8 @@ Code-led decisions:
 - **No Edit in the ⋯ menu yet.** `PATCH /v1/listings/{id}` exists, but editing
   needs its own form (the wizard's fields, prefilled); a menu item that opens
   nothing fails App Review 2.1. It can be added without a contract change.
-- **"Block this buyer" is not drawn** in the lead sheet: the block endpoint is
-  task 2.2. It comes with that task.
+- **"Block this buyer"** sits at the foot of the lead sheet, below Save's
+  error, so it is never the first thing a thumb lands on (2026-12-04).
 - **"Rented" also holds sold homes:** the API has one state for both; the row
   says Rented or Sold from the listing's purpose, and the menu says Mark
   rented or Mark sold.
@@ -323,8 +348,8 @@ Code-led decisions:
   launch, and no messaging API exists yet. No flag code until there is.
 - **One Contact owner, under the price.** The owner card at the bottom shows
   who posted it without a second button, so there is one contact flow.
-- **No "Report or block" link yet:** report and block endpoints are task 2.2;
-  a link that does nothing fails App Review 2.1.
+- **"Report or block"** is a quiet link under the owner card, hidden on your
+  own listing (2026-12-04).
 - **Gallery is not grouped by room:** photos carry no room name in the API.
   It shows one large photo then a pair, repeating. Add rooms when the upload
   records them.
@@ -826,7 +851,6 @@ Chosen by the client after seeing mocks that showed booking and a time promise.
 
 ## Open
 
-- Account deletion screen: design and build (store blocker).
 - iOS upgrade screens must use Apple IAP: design with the system purchase sheet.
 - Turn on dark mode (`app.json` `automatic`) once every screen reads `useColors()`.
 - Verify Google Play's account-deletion and billing rules.

@@ -443,6 +443,12 @@ export class ProjectsService {
     return { builder: toBuilder(builder), projects: rows.map(toCard) };
   }
 
+  /** The representative behind a builder's page and its name, for a block; never a phone. */
+  async builderOwner(slug: string): Promise<{ userId: string; label: string } | null> {
+    const builder = await this.repository.findBuilderBySlug(slug);
+    return builder === null ? null : { userId: builder.managedByUserId, label: builder.name };
+  }
+
   // --- staff ----------------------------------------------------------------
 
   async reviewQueue(): Promise<OwnProject[]> {

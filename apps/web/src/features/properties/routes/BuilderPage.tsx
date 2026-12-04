@@ -7,6 +7,7 @@ import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { ProjectCard } from '../components/ProjectCard';
 import { PropertyIcon } from '../components/PropertyIcon';
 import { ProjectEnquiryForm } from '../components/ProjectEnquiryForm';
+import { ReportBuilder } from '../components/ReportPage';
 
 export async function loader({ params }: LoaderFunctionArgs) {
   return loaded(fetchBuilderPage(params.slug ?? ''));
@@ -56,6 +57,7 @@ export function BuilderPage() {
           {/* On a phone the form follows every project, so the header points to it. */}
           {projects.length > 0 ? <a href="#enquiry">Send an enquiry</a> : null}
         </p>
+        <ReportBuilder slug={builder.slug} />
       </header>
 
       {projects.length === 0 ? (

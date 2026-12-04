@@ -12,12 +12,14 @@ import {
   type KeyboardTypeOptions,
 } from 'react-native';
 import type { UserProfile } from '@buybuild/contracts/types';
+import { DeleteAccountSheet } from '@/features/account/DeleteAccountSheet';
 import { draftFrom, profilePatch, validateProfile, type ProfileDraft } from '@/features/account/profileForm';
 import { useProfile, useUpdateProfile } from '@/features/account/useProfile';
 import { formatPhone } from '@/features/reveals/contactState';
 import { useContactReveals, useReceivedReveals } from '@/features/reveals/useReveals';
 import { useSession } from '@/lib/sessionContext';
 import { SavedSearchList } from '@/features/estate/SavedSearchList';
+import { BlockedPeople } from '@/features/reveals/BlockedPeople';
 import { colors, fonts, radius } from '@/lib/theme';
 
 /**
@@ -33,6 +35,7 @@ import { colors, fonts, radius } from '@/lib/theme';
 export default function Account() {
   const { user, signOut } = useSession();
   const profile = useProfile(user?.id ?? null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
@@ -58,6 +61,7 @@ export default function Account() {
       <RevealedNumbers />
 
       <SavedSearchList />
+      <BlockedPeople />
 
       <Pressable
         style={styles.signOut}
@@ -69,6 +73,26 @@ export default function Account() {
       >
         <Text style={styles.signOutText}>Sign out</Text>
       </Pressable>
+
+      {/* Last and red: permanent, and it asks first (DESIGN.md, screen 13). */}
+      <Pressable style={styles.signOut} onPress={() => setIsDeleting(true)} accessibilityRole="button">
+        <Text style={styles.signOutText}>Delete account</Text>
+      </Pressable>
+
+      {user && isDeleting ? (
+        <DeleteAccountSheet
+          isVisible
+          phone={user.phone}
+          onClose={() => setIsDeleting(false)}
+          onDeleted={() => {
+            setIsDeleting(false);
+            // Every session is already revoked on the server; this forgets the
+            // token and everything cached on the phone.
+            void signOut();
+            router.replace('/');
+          }}
+        />
+      ) : null}
     </ScrollView>
   );
 }

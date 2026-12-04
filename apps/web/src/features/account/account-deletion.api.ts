@@ -1,0 +1,30 @@
+import { zAccountDeletionCheck } from '@buybuild/contracts/schemas';
+import type { AccountDeletionCheck, DeleteAccountRequest } from '@buybuild/contracts/types';
+
+import { problemError } from '../../shared/api/problem';
+
+/** Whether this account can be deleted now, asked before any code is texted. */
+export async function fetchDeletionCheck(): Promise<AccountDeletionCheck> {
+  const response = await fetch('/v1/auth/me/deletion', { credentials: 'include' });
+  const json: unknown = await response.json().catch(() => null);
+  if (!response.ok) throw problemError(response, json, 'Could not check your account.');
+
+  const parsed = zAccountDeletionCheck.safeParse(json);
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** Deletes the signed-in account, confirmed by the access token of a fresh OTP. */
+export async function deleteAccount(accessToken: string): Promise<void> {
+  const body: DeleteAccountRequest = { accessToken };
+  const response = await fetch('/v1/auth/me/delete', {
+    body: JSON.stringify(body),
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    method: 'POST',
+  });
+  if (!response.ok) {
+    const json: unknown = await response.json().catch(() => null);
+    throw problemError(response, json, 'Could not delete your account. Please try again.');
+  }
+}

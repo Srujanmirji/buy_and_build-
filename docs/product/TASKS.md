@@ -39,8 +39,13 @@ part — a list without one just becomes a pile.
 
 5. **[~] Abuse queue and Ads manager.** Abuse is real for property listings:
    buyers report a listing (`POST /:listingCode/reports`) and the admin's Abuse
-   Queue resolves them. There is still no way to report a user, a seller, a
-   material or a service provider. The Ads manager tab is gone from the admin
+   Queue resolves them. Since 2026-12-04 projects and builders can be reported
+   too (`POST /v1/projects/public/{code}/reports`,
+   `/v1/projects/builders/{slug}/reports`), and the Abuse Queue lists, resolves
+   and links to them; a project can be taken down from there. Anyone can block
+   the person behind a lead, listing, provider, project or builder
+   (`/v1/blocks`), which is between two people and never reaches the queue.
+   There is still no way to report a material or a service provider. The Ads manager tab is gone from the admin
    console; the ad placements themselves are still fixture data with no
    backend (see Known gaps).
 
@@ -106,6 +111,14 @@ What is needed from the client before any of it shows a buyer anything:
 - [ ] **A real support phone number.** Goods outside a seller's area show an
       enquiry option meant to reach a call centre. The number in the footer of
       every page is invented, so the feature has nowhere to land.
+
+- [x] **Account deletion (App Store 5.1.1(v), Google Play).** _Done 2026-12-04._
+      In the app (Account › Delete account), on the website (Account ›
+      Profile) and a public `/delete-account` page for Play's web link. A
+      fresh OTP confirms it; personal details are erased, listings and
+      businesses archived, orders and ledgers kept anonymised for GST.
+      Blocked while an order is undelivered or money is owed. Each module
+      erases its own part (`*/account-erasure.ts`) in identity's transaction.
 
 ## Waiting on the client, not on code
 

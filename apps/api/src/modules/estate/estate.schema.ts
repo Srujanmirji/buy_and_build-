@@ -587,3 +587,53 @@ export const projectMedia = estateSchema.table(
       .where(sql`${table.isCover}`),
   ],
 );
+
+export const PAGE_REPORT_REASONS = ['wrong_info', 'not_genuine', 'abusive'] as const;
+export type PageReportReason = (typeof PAGE_REPORT_REASONS)[number];
+
+/**
+ * A signed-in person reporting a project or a builder (App Review 1.2): wrong
+ * details, not genuine (a fake project or someone else's RERA number), or
+ * abusive. Exactly one of the two is set.
+ *
+ * Kept apart from listing_reports because those hide a listing at three
+ * reports and resolve by rejecting it; a builder has no status to hide, and a
+ * project is taken down through its own moderation. The rules otherwise match:
+ * one open report per person per page, the reporter is never shown, and staff
+ * close every open report on a page with one decision.
+ */
+export const pageReports = estateSchema.table(
+  'page_reports',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id').references(() => projects.id, { onDelete: 'cascade' }),
+    builderId: uuid('builder_id').references(() => builders.id, { onDelete: 'cascade' }),
+    reporterUserId: uuid('reporter_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    reason: text('reason').notNull(),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    resolvedBy: uuid('resolved_by').references(() => users.id),
+    resolution: text('resolution'),
+  },
+  (table) => [
+    check('page_reports_one_subject', sql`num_nonnulls(${table.projectId}, ${table.builderId}) = 1`),
+    check(
+      'page_reports_reason_check',
+      sql.raw(`reason in (${PAGE_REPORT_REASONS.map((reason) => `'${reason}'`).join(', ')})`),
+    ),
+    check('page_reports_note_check', sql`length(${table.note}) <= 500`),
+    check('page_reports_resolution_check', sql`${table.resolution} in ('dismissed', 'actioned')`),
+    check('page_reports_resolved_together', sql`(${table.resolvedAt} is null) = (${table.resolution} is null)`),
+    uniqueIndex('page_reports_one_open_per_person_project_idx')
+      .on(table.projectId, table.reporterUserId)
+      .where(sql`${table.resolvedAt} is null and ${table.projectId} is not null`),
+    uniqueIndex('page_reports_one_open_per_person_builder_idx')
+      .on(table.builderId, table.reporterUserId)
+      .where(sql`${table.resolvedAt} is null and ${table.builderId} is not null`),
+    // The queue reads only open reports.
+    index('page_reports_open_idx').on(table.createdAt).where(sql`${table.resolvedAt} is null`),
+  ],
+);

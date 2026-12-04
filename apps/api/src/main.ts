@@ -12,6 +12,16 @@ import { NotificationsService } from './modules/notifications/notifications.serv
 import { IdentityRepository } from './modules/identity/identity.repository.js';
 import { createIdentityRouter } from './modules/identity/identity.routes.js';
 import { IdentityService } from './modules/identity/identity.service.js';
+import { AccountDeletionService } from './modules/identity/account-deletion.service.js';
+import { eraseEstateAccount } from './modules/estate/account-erasure.js';
+import { eraseBlocksAccount } from './modules/blocks/account-erasure.js';
+import { eraseNotificationsAccount } from './modules/notifications/account-erasure.js';
+import { countOpenOrders } from './modules/orders/account-erasure.js';
+import { unpaidSellerBalancePaise } from './modules/payouts/account-erasure.js';
+import { unpaidAgentRupees } from './modules/referral/account-erasure.js';
+import { eraseRevealsAccount } from './modules/reveals/account-erasure.js';
+import { eraseSupportAccount } from './modules/support/account-erasure.js';
+import { eraseTradesAccount } from './modules/trades/account-erasure.js';
 import { verifyDevAccessToken } from './modules/identity/dev-verifier.js';
 import {
   sendMsg91Otp,
@@ -64,6 +74,12 @@ import { SupportService } from './modules/support/support.service.js';
 import { createSellerRouter } from './modules/seller/seller.routes.js';
 import { SellerService } from './modules/seller/seller.service.js';
 import { createRevealsRouter } from './modules/reveals/reveals.routes.js';
+import { BlocksRepository } from './modules/blocks/blocks.repository.js';
+import { createBlocksRouter } from './modules/blocks/blocks.routes.js';
+import { BlocksService } from './modules/blocks/blocks.service.js';
+import { PageReportsRepository } from './modules/estate/reports/page-reports.repository.js';
+import { createPageReportsRouter } from './modules/estate/reports/page-reports.routes.js';
+import { PageReportsService } from './modules/estate/reports/page-reports.service.js';
 import { RevealsService } from './modules/reveals/reveals.service.js';
 import { createPremiumRouter } from './modules/premium/premium.routes.js';
 import { PremiumService } from './modules/premium/premium.service.js';
@@ -170,7 +186,24 @@ if (!msg91AuthKey && !useDevAuthBypass) {
 if (useDevAuthBypass) {
   logger.warn('AUTH_DEV_BYPASS=1 — OTP verification is DISABLED. Never run this in production.');
 }
-const identityRouter = createIdentityRouter(identityService);
+// Each module erases its own part, in identity's one transaction.
+const accountDeletion = new AccountDeletionService(identityService, identityRepository, {
+  countOpenOrders: (userId, sellerId) => countOpenOrders(database, userId, sellerId),
+  unpaidSellerBalancePaise: (sellerId) => unpaidSellerBalancePaise(database, sellerId),
+  unpaidAgentRupees: (userId) => unpaidAgentRupees(database, userId),
+  erasers: [
+    (tx, account) => eraseRevealsAccount(tx, account.id, account.phone),
+    (tx, account) => eraseEstateAccount(tx, account.id),
+    (tx, account) => eraseTradesAccount(tx, account.id),
+    (tx, account) => eraseNotificationsAccount(tx, account.id),
+    (tx, account) => eraseBlocksAccount(tx, account.id),
+    (tx, account) => eraseSupportAccount(tx, account.id),
+  ],
+  removeFile: (key) => storage.remove(key),
+  onFileRemovalFailed: (key, error) =>
+    logger.error({ err: error, storageKey: key }, 'account deletion: identity document left in storage'),
+});
+const identityRouter = createIdentityRouter(identityService, accountDeletion);
 
 // One recorder, shared: every admin action lands in the same log.
 const auditRepository = new AuditRepository(database);
@@ -281,6 +314,30 @@ const servicesStore = new ServicesRepository(database);
 const tradesService = new TradesService(new TradesRepository(database));
 const tradesRouter = createTradesRouter(tradesService, identityService, publicReadCache);
 
+// Reveals checks blocks; blocks asks reveals and projects who is behind what
+// the blocker saw. The closures run per request, after both exist.
+const blocksService: BlocksService = new BlocksService(new BlocksRepository(database), {
+  lead: (ref, blockerUserId) => revealsService.leadBuyer(blockerUserId, ref),
+  listing: (ref) => revealsService.ownerOf('listing', ref),
+  provider: (ref) => revealsService.ownerOf('provider', ref),
+  project: (ref) => revealsService.ownerOf('project', ref),
+  builder: (ref) => projectsService.builderOwner(ref),
+});
+const revealsService: RevealsService = new RevealsService(
+  new RevealsRepository(database),
+  { listing: estateService, provider: tradesService, project: projectsService },
+  notificationsService,
+  blocksService,
+);
+
+const projectsRouter = createProjectsRouter(projectsService, identityService, publicReadCache);
+projectsRouter.use(
+  createPageReportsRouter(
+    new PageReportsService(new PageReportsRepository(database), auditRepository),
+    identityService,
+  ),
+);
+
 const server = createApp(
   logger,
   identityRouter,
@@ -302,14 +359,7 @@ const server = createApp(
     new PayoutsService(payoutsRepository),
   ),
   createPremiumRouter(premiumService, identityService),
-  createRevealsRouter(
-    new RevealsService(
-      new RevealsRepository(database),
-      { listing: estateService, provider: tradesService, project: projectsService },
-      notificationsService,
-    ),
-    identityService,
-  ),
+  createRevealsRouter(revealsService, identityService),
   createSellerRouter(sellerService, identityService),
   createSupportRouter(supportService, identityService),
   createDeliveryRouter(
@@ -326,7 +376,8 @@ const server = createApp(
     auditRepository,
   ),
   createServicesRouter(new ServicesService(servicesStore, notificationsService, auditRepository), identityService, servicesStore, storage),
-  createProjectsRouter(projectsService, identityService, publicReadCache),
+  projectsRouter,
+  createBlocksRouter(blocksService, identityService),
 ).listen(
   port,
   () => {

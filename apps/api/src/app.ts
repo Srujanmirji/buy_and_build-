@@ -104,6 +104,7 @@ export function createApp(
   agentApplicationsRouter?: Router,
   servicesRouter?: Router,
   projectsRouter?: Router,
+  blocksRouter?: Router,
 ): Express {
   const app = express();
 
@@ -175,7 +176,7 @@ export function createApp(
   );
   // Only the calls that send a code or exchange one: /me is read on every page.
   app.use(
-    ['/v1/auth/otp', '/v1/auth/msg91'],
+    ['/v1/auth/otp', '/v1/auth/msg91', '/v1/auth/me/delete'],
     ipLimit(15 * MINUTE_MS, shareOf(SIGN_INS_PER_15_MINUTES), 'SIGN_IN_RATE_LIMITED'),
   );
 
@@ -242,6 +243,8 @@ export function createApp(
   if (projectsRouter) {
     app.use('/v1/projects', projectsRouter);
   }
+
+  if (blocksRouter) app.use('/v1/blocks', blocksRouter);
 
   app.use((request, _response, next) => {
     next(

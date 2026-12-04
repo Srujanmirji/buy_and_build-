@@ -58,6 +58,9 @@ export function Footer() {
             <Link to="/terms" className={LEGAL_LINK}>
               Terms
             </Link>
+            <Link to="/delete-account" className={LEGAL_LINK}>
+              Delete account
+            </Link>
             <button
               type="button"
               onClick={openCookieSettings}
