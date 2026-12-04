@@ -10,7 +10,8 @@ Do not publish that branch to the shared production domain using `vercel --prod`
 for client review: the next main deployment replaces it with main's code.
 Vercel deploys complete revisions; it does not combine features from two branches.
 
-Use the services branch's stable Vercel branch URL for review. Every services push
+Use the [services review deployment](https://buy-and-build-w-git-5336ef-buy-n-build-internet-private-limited.vercel.app/services)
+for review. Every services push
 updates that branch deployment independently of main deployments. Keep deployment
 protection enabled; reviewers must have authorized preview access.
 
@@ -47,6 +48,8 @@ prove Railway received it. Verify the deployed API's settings separately.
 - A real temporary R2 object was uploaded, downloaded byte-for-byte, and deleted
   successfully using the current credentials. This verifies bucket access, not
   credential rotation or an authenticated upload through the deployed API.
+- The deployed API health and service catalogue both returned HTTP 200, with all
+  11 categories and all 11 definitions from migration 0053 present.
 - R2 credential rotation remains pending Cloudflare administration and Railway
   deployment access. Keep the current key working until its replacement has been
   deployed and verified, then revoke the old token and verify it is rejected.

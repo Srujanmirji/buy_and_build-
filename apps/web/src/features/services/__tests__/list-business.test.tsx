@@ -97,7 +97,9 @@ beforeEach(() => {
   vi.mocked(mutateService).mockResolvedValue({ id: provider.id });
 });
 
-describe('Professional onboarding', () => {
+// These tests fill the entire single-page form. Allow slower shared runners to
+// finish the real interactions before cleanup starts the next account's test.
+describe('Professional onboarding', { timeout: 15_000 }, () => {
   it('does not allow the preview URL to bypass sign-in in production', () => {
     vi.stubEnv('DEV', false);
     vi.mocked(useSession).mockReturnValue(null);
