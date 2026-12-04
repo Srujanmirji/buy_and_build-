@@ -5,8 +5,12 @@ import { minTouch, radius, textStyles } from '@/lib/theme';
 export interface ButtonProps {
   label: string;
   onPress: () => void;
-  /** Primary: the orange fill, one per screen. Secondary: outlined. */
-  variant?: 'primary' | 'secondary';
+  /**
+   * Primary: the orange fill, one per screen. Secondary: outlined. Destructive:
+   * outlined with a red label, for what cannot be undone (iOS and Material both
+   * mark it by colour of the text, not a red fill).
+   */
+  variant?: 'primary' | 'secondary' | 'destructive';
   isLoading?: boolean;
   disabled?: boolean;
   /** Read after the label, only when the result of the tap is not obvious. */
@@ -31,7 +35,7 @@ export function Button({
   const c = useColors();
   const isPrimary = variant === 'primary';
   const isInert = disabled || isLoading;
-  const ink = isPrimary ? c.onAction : c.ink;
+  const ink = isPrimary ? c.onAction : variant === 'destructive' ? c.error : c.ink;
 
   return (
     <Pressable
