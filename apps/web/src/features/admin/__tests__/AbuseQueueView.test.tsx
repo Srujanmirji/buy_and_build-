@@ -1,9 +1,11 @@
 import { render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../shared/api/listings.api');
+vi.mock('../../../shared/api/projects.api');
 
 import { fetchReportedListings } from '../../../shared/api/listings.api';
+import { fetchReportedPages } from '../../../shared/api/projects.api';
 import { AbuseQueueView } from '../components/AbuseQueueView';
 
 const report = {
@@ -18,6 +20,9 @@ const report = {
 };
 
 describe('AbuseQueueView', () => {
+  // Reported projects and builders render beside listings; keep that queue empty here.
+  beforeEach(() => vi.mocked(fetchReportedPages).mockResolvedValue([]));
+
   it('lists the reports buyers actually filed', async () => {
     vi.mocked(fetchReportedListings).mockResolvedValue([report]);
     render(<AbuseQueueView />);
@@ -32,7 +37,7 @@ describe('AbuseQueueView', () => {
     vi.mocked(fetchReportedListings).mockResolvedValue([]);
     render(<AbuseQueueView />);
 
-    expect(await screen.findByText('Nothing reported.')).toBeInTheDocument();
+    expect((await screen.findAllByText('Nothing reported.')).length).toBeGreaterThan(0);
     expect(screen.queryByText(/REP-88902|High Priority/)).not.toBeInTheDocument();
   });
 
