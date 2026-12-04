@@ -63,7 +63,7 @@ async function setup(overrides: Partial<AccountDeletionModules> = {}) {
     },
     new NotificationsService(new NotificationsRepository()),
     // Blocking is not under test here.
-    { isBlocked: async () => false, blockedBy: async () => [] },
+    { isBlocked: async () => false, blockedBy: async () => [], blockersOf: async () => [] },
   );
 
   const removed: string[] = [];

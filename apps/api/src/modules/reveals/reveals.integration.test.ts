@@ -333,9 +333,13 @@ test('a blocked buyer cannot reveal again, and their lead leaves the owner’s L
     FREE_MONTHLY_REVEALS - 1,
     'a refused reveal spends nothing',
   );
+  // The number already revealed leaves the buyer's own history too; the other buyer keeps theirs.
+  assert.deepEqual(await reveals.history(buyer), []);
+  assert.equal((await reveals.history(other)).length, 1);
 
   await blocks.unblock(owner, block.id);
   assert.equal((await reveals.received(owner)).length, 2, 'unblocking brings the lead back');
+  assert.equal((await reveals.history(buyer)).length, 1, 'and the number comes back to the buyer');
   const again = await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: second.listingCode });
   assert.equal(again.wasAlreadyRevealed, false);
 });

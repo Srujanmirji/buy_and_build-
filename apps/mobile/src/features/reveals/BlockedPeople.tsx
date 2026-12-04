@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
@@ -20,7 +21,7 @@ export function BlockedPeople() {
         Blocked people
       </Text>
 
-      {people.isPending ? <ActivityIndicator accessibilityLabel="Loading blocked people" /> : null}
+      {people.isPending ? <LoadingSkeleton label="Loading blocked people" variant="row" count={2} /> : null}
       {people.error ? (
         <>
           <Text style={[textStyles.subheadline, { color: c.error }]} accessibilityRole="alert">

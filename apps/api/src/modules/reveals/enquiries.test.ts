@@ -7,7 +7,7 @@ const PROJECT = { code: 'PRJ-2026-123456', name: 'Sky Gardens', ownerUserId: 'bu
 const MESSAGE = 'Is a 3 BHK on a high floor still available?';
 const NOW = new Date('2026-11-27T10:00:00Z');
 
-const NO_BLOCKS = { isBlocked: async () => false, blockedBy: async () => [] };
+const NO_BLOCKS = { isBlocked: async () => false, blockedBy: async () => [], blockersOf: async () => [] };
 
 function buildService(
   options: { project?: typeof PROJECT | null; outcome?: 'already_sent' | 'daily_limit'; blockedPairs?: string[] } = {},

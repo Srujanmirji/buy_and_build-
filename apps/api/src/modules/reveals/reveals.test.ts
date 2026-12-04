@@ -7,7 +7,7 @@ import { startOfMonth } from '../../platform/time/month.js';
 const LISTING = { code: 'prp-900', name: '3 BHK near Gokul Road', ownerUserId: 'owner-1' };
 const PHONE = '+919845012345';
 
-const NO_BLOCKS = { isBlocked: async () => false, blockedBy: async () => [] };
+const NO_BLOCKS = { isBlocked: async () => false, blockedBy: async () => [], blockersOf: async () => [] };
 
 function buildService(
   options: {

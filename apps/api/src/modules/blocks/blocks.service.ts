@@ -3,7 +3,7 @@ import type { BlockRequest, BlockedPerson } from '@buybuild/contracts/types';
 import { BadRequestError, NotFoundError } from '../../platform/http/app-error.js';
 import type { BlocksRepository, BlockRow } from './blocks.repository.js';
 
-type Repository = Pick<BlocksRepository, 'block' | 'blockedBy' | 'isBlocked' | 'list' | 'unblock'>;
+type Repository = Pick<BlocksRepository, 'block' | 'blockedBy' | 'blockersOf' | 'isBlocked' | 'list' | 'unblock'>;
 
 /** The person behind what the blocker saw, and what to call the block, or null when there is none. */
 export type BlockTarget = (ref: string, blockerUserId: string) => Promise<{ userId: string; label: string } | null>;
@@ -42,6 +42,10 @@ export class BlocksService {
   /** Has `blockerUserId` blocked `otherUserId`? One way: the other direction is not asked. */
   async isBlocked(blockerUserId: string, otherUserId: string): Promise<boolean> {
     return this.repository.isBlocked(blockerUserId, otherUserId);
+  }
+
+  async blockersOf(blockedUserId: string): Promise<string[]> {
+    return this.repository.blockersOf(blockedUserId);
   }
 
   async blockedBy(blockerUserId: string): Promise<string[]> {

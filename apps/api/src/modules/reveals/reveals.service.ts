@@ -20,7 +20,7 @@ type Repository = Pick<
   | 'spend'
 >;
 type Notifications = Pick<NotificationsService, 'record'>;
-type Blocks = Pick<BlocksService, 'blockedBy' | 'isBlocked'>;
+type Blocks = Pick<BlocksService, 'blockedBy' | 'blockersOf' | 'isBlocked'>;
 
 /**
  * What estate (listings) and trades (providers) answer for reveals. Their
@@ -109,10 +109,18 @@ export class RevealsService {
     };
   }
 
+  /**
+   * The numbers this person was given. A number from someone who has since
+   * blocked them is left out, so the block can't be read around here: the
+   * reveal itself stays, and nothing is refunded.
+   */
   async history(userId: string) {
-    const rows = await this.repository.listForUser(userId);
+    const [rows, blockers] = await Promise.all([this.repository.listForUser(userId), this.blocks.blockersOf(userId)]);
+    // ponytail: one ownedBy per blocker; blocks are rare, so this is usually none.
+    const withheld = await Promise.all(blockers.map((blocker) => this.ownedBy(blocker)));
+    const isWithheld = (type: SubjectType, code: string) => withheld.some((owned) => owned[type].includes(code));
 
-    return rows.map((row) => ({
+    return rows.filter((row) => !isWithheld(row.subjectType, row.subjectCode)).map((row) => ({
       id: row.id,
       subjectType: row.subjectType,
       subjectCode: row.subjectCode,

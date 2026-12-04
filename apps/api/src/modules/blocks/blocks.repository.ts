@@ -58,6 +58,15 @@ export class BlocksRepository {
   }
 
   /** Everyone this person has blocked: one query, for filtering a whole list. */
+  /** Everyone who has blocked this person. Served by user_blocks_blocked_idx. */
+  async blockersOf(blockedUserId: string): Promise<string[]> {
+    const rows = await this.database
+      .select({ id: userBlocks.blockerUserId })
+      .from(userBlocks)
+      .where(eq(userBlocks.blockedUserId, blockedUserId));
+    return rows.map((row) => row.id);
+  }
+
   async blockedBy(blockerUserId: string): Promise<string[]> {
     const rows = await this.database
       .select({ id: userBlocks.blockedUserId })

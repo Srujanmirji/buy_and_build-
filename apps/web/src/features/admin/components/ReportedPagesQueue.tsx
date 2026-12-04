@@ -73,8 +73,13 @@ export function ReportedPagesQueue() {
 
   if (isLoading) {
     return (
-      <div role="status" className="py-8 text-center text-sm font-bold text-slate-500">
-        Loading reported projects and builders…
+      <div role="status" aria-busy="true" aria-label="Loading reported projects and builders" className="space-y-3">
+        {[0, 1].map((row) => (
+          <div key={row} className="rounded-2xl border border-slate-200 p-5 space-y-3">
+            <div className="h-4 w-1/2 rounded bg-slate-100" />
+            <div className="h-3 w-1/3 rounded bg-slate-100" />
+          </div>
+        ))}
       </div>
     );
   }
