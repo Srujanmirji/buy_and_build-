@@ -9,6 +9,7 @@ import { ExampleRevealCard } from '../components/ExampleContact';
 import { InterestDialog } from '../components/InterestDialog';
 import { ProfessionalAvatar, ReferenceServicesNav } from '../components/ReferenceServices';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
+import { ReportOrBlock } from '../../../shared/components/ReportOrBlock';
 import { LOCKED_CONTACT } from '../../../shared/lib/provider-contact';
 import {
   exampleProfessionalDetail,
@@ -151,6 +152,13 @@ export function ProviderDetailPage() {
                   heading="Connect with this professional"
                   signInPrompt="Sign in to view contact details"
                   sharesWith="business"
+                />
+              )}
+              {example ? null : (
+                <ReportOrBlock
+                  noun="business"
+                  returnPath={`/services/${p.listingCode}`}
+                  block={{ from: 'provider', ref: p.listingCode, whom: 'this business' }}
                 />
               )}
             </div>

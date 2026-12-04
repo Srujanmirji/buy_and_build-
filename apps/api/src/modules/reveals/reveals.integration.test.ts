@@ -17,6 +17,8 @@ import { TradesService } from '../trades/trades.service.js';
 import { RevealsRepository } from './reveals.repository.js';
 import { FREE_MONTHLY_REVEALS, RevealsService } from './reveals.service.js';
 import { closeAfterEach } from '../../platform/database/test-databases.js';
+import { BlocksRepository } from '../blocks/blocks.repository.js';
+import { BlocksService } from '../blocks/blocks.service.js';
 
 /**
  * The owner's half of a reveal — told, and shown who asked — against real
@@ -55,7 +57,14 @@ async function setup() {
       owner,
     );
   const trades = new TradesService(new TradesRepository(db as never));
-  const reveals = new RevealsService(
+  const blocks: BlocksService = new BlocksService(new BlocksRepository(db as never), {
+    lead: (ref, blockerUserId) => reveals.leadBuyer(blockerUserId, ref),
+    listing: (ref) => reveals.ownerOf('listing', ref),
+    provider: (ref) => reveals.ownerOf('provider', ref),
+    project: (ref) => reveals.ownerOf('project', ref),
+    builder: async () => null,
+  });
+  const reveals: RevealsService = new RevealsService(
     new RevealsRepository(db as never),
     // No projects in this suite: a project directory that finds nothing.
     {
@@ -64,13 +73,14 @@ async function setup() {
       project: { findContactSubject: async () => null, listCodesPostedBy: async () => [] },
     },
     new NotificationsService(new NotificationsRepository()),
+    blocks,
   );
   const inbox = async () =>
     (await pg.query<{ user_id: string; kind: string; title: string; body: string }>(
       'select user_id, kind, title, body from notifications.notifications order by created_at',
     )).rows;
 
-  return { pg, user, owner, post, trades, reveals, inbox };
+  return { pg, user, owner, post, trades, reveals, blocks, inbox };
 }
 
 test('a provider’s owner sees the lead too, alongside a listing’s', async () => {
@@ -286,4 +296,73 @@ test('the owner can note something on a lead, change it, and clear it', async ()
     (await reveals.received(owner)).map(({ note, status }) => ({ note, status })),
     [{ note: null, status: 'called' }],
   );
+});
+
+// --- blocking (App Review 1.2) ---------------------------------------------
+
+test('a blocked buyer cannot reveal again, and their lead leaves the owner’s Leads until unblocked', async () => {
+  const { user, owner, post, reveals, blocks } = await setup();
+  const buyer = await user('Pushy Buyer');
+  const other = await user('Polite Buyer');
+  const first = await post('Flat');
+  const second = await post('Another flat');
+  await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: first.listingCode });
+  await reveals.reveal({ userId: other, subjectType: 'listing', subjectCode: first.listingCode });
+
+  const lead = (await reveals.received(owner)).find((row) => row.buyerName === 'Pushy Buyer');
+  assert.ok(lead);
+  const block = await blocks.block(owner, { from: 'lead', ref: lead.id });
+  assert.equal(block.label, 'Pushy Buyer', 'the label is the name the owner was already shown');
+
+  // Leads, counts and status changes no longer see the buyer; the other buyer stays.
+  assert.deepEqual((await reveals.received(owner)).map((row) => row.buyerName), ['Polite Buyer']);
+  assert.deepEqual((await reveals.receivedCounts(owner)).map((row) => row.count), [1]);
+  await assert.rejects(reveals.setLeadStatus(owner, lead.id, { status: 'called' }), { code: 'LEAD_NOT_FOUND' });
+
+  // Neither a new number nor the one already revealed is handed out, and the refusal names no block.
+  for (const listing of [first, second]) {
+    const refusal = await reveals
+      .reveal({ userId: buyer, subjectType: 'listing', subjectCode: listing.listingCode })
+      .then(() => null, (error: unknown) => error);
+    assert.ok(refusal instanceof Error);
+    assert.equal((refusal as Error & { code?: string }).code, 'CONTACT_UNAVAILABLE');
+    assert.doesNotMatch(JSON.stringify(refusal), /\+91|block/i, 'no number and no mention of the block');
+  }
+  assert.equal(
+    (await reveals.allowance(buyer)).revealsRemaining,
+    FREE_MONTHLY_REVEALS - 1,
+    'a refused reveal spends nothing',
+  );
+
+  await blocks.unblock(owner, block.id);
+  assert.equal((await reveals.received(owner)).length, 2, 'unblocking brings the lead back');
+  const again = await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: second.listingCode });
+  assert.equal(again.wasAlreadyRevealed, false);
+});
+
+test('blocking is refused for yourself, idempotent, and only from the owner’s own leads', async () => {
+  const { user, owner, post, reveals, blocks } = await setup();
+  const buyer = await user('Buyer');
+  const stranger = await user('Stranger');
+  const listing = await post('Flat');
+  await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listing.listingCode });
+  const [lead] = await reveals.received(owner);
+  assert.ok(lead);
+
+  await assert.rejects(blocks.block(owner, { from: 'listing', ref: listing.listingCode }), { code: 'CANNOT_BLOCK_SELF' });
+  await assert.rejects(blocks.block(stranger, { from: 'lead', ref: lead.id }), { code: 'BLOCK_TARGET_NOT_FOUND' });
+
+  const first = await blocks.block(owner, { from: 'lead', ref: lead.id });
+  const second = await blocks.block(owner, { from: 'lead', ref: lead.id });
+  assert.equal(second.id, first.id, 'blocking twice is one block');
+  assert.deepEqual((await blocks.list(owner)).map((row) => row.id), [first.id]);
+
+  // Someone else's block id removes nothing.
+  await blocks.unblock(stranger, first.id);
+  assert.equal((await blocks.list(owner)).length, 1);
+
+  // A buyer blocks the listing's owner from the listing page: one way, so the owner's leads are untouched.
+  await blocks.block(buyer, { from: 'listing', ref: listing.listingCode });
+  assert.deepEqual((await blocks.list(buyer)).map((row) => row.label), ['Flat']);
+  assert.ok(JSON.stringify(await blocks.list(buyer)).match(/\+91/) === null, 'the list carries no number');
 });

@@ -39,8 +39,13 @@ part — a list without one just becomes a pile.
 
 5. **[~] Abuse queue and Ads manager.** Abuse is real for property listings:
    buyers report a listing (`POST /:listingCode/reports`) and the admin's Abuse
-   Queue resolves them. There is still no way to report a user, a seller, a
-   material or a service provider. The Ads manager tab is gone from the admin
+   Queue resolves them. Since 2026-12-04 projects and builders can be reported
+   too (`POST /v1/projects/public/{code}/reports`,
+   `/v1/projects/builders/{slug}/reports`), and the Abuse Queue lists, resolves
+   and links to them; a project can be taken down from there. Anyone can block
+   the person behind a lead, listing, provider, project or builder
+   (`/v1/blocks`), which is between two people and never reaches the queue.
+   There is still no way to report a material or a service provider. The Ads manager tab is gone from the admin
    console; the ad placements themselves are still fixture data with no
    backend (see Known gaps).
 

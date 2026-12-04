@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { ContactPanel } from '@/features/reveals/ContactPanel';
+import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { API_BASE_URL } from '@/lib/config';
 import { formatMemberSince } from '@/lib/dates';
 import { imageUri } from '@/lib/images';
@@ -138,6 +139,7 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
         </Section>
 
         {listing.sellerName ? <Poster listing={listing} /> : null}
+        {isOwn ? null : <ReportOrBlock listingCode={listing.listingCode} />}
 
         <Similar listingCode={listing.listingCode} />
       </View>

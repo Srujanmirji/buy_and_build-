@@ -1699,6 +1699,73 @@ export const zEnquirySent = z.object({
     })
 });
 
+export const zBlockRequest = z.object({
+    from: z.enum([
+        'lead',
+        'listing',
+        'provider',
+        'project',
+        'builder'
+    ]).register(z.globalRegistry, {
+        description: 'Where the user is blocking from.'
+    }),
+    ref: z.string().min(1).max(200).register(z.globalRegistry, {
+        description: 'The lead id, the listing, provider or project code, or the builder slug.'
+    })
+});
+
+export const zBlockedPerson = z.object({
+    id: z.uuid().register(z.globalRegistry, {
+        description: 'The block\'s id'
+    }),
+    label: z.string().register(z.globalRegistry, {
+        description: 'What the user blocked from, as it was then: the buyer\'s name on a lead, or the listing, business, project or builder\'s name. Never a number, and never a name the user had not already been shown.'
+    }),
+    blockedAt: z.iso.datetime()
+});
+
+export const zBlockedPeople = z.object({
+    items: z.array(zBlockedPerson)
+});
+
+export const zReportPageRequest = z.object({
+    reason: z.enum([
+        'wrong_info',
+        'not_genuine',
+        'abusive'
+    ]),
+    note: z.string().max(500).register(z.globalRegistry, {
+        description: 'Optional. Read by our team only.'
+    }).optional()
+});
+
+export const zReportedPageSummary = z.object({
+    subjectType: z.enum(['project', 'builder']),
+    subjectId: z.uuid(),
+    code: z.string().register(z.globalRegistry, {
+        description: 'The project code or builder slug'
+    }),
+    name: z.string(),
+    openReports: z.int(),
+    reasons: z.object({
+        wrong_info: z.int(),
+        not_genuine: z.int(),
+        abusive: z.int()
+    }),
+    notes: z.array(z.string()),
+    firstReportedAt: z.iso.datetime()
+});
+
+export const zResolvePageReportsRequest = z.object({
+    subjectType: z.enum(['project', 'builder']),
+    subjectId: z.uuid(),
+    decision: z.enum(['dismiss', 'actioned'])
+});
+
+export const zResolvePageReportsResult = z.object({
+    reportsClosed: z.int()
+});
+
 /**
  * Where the owner says they are with this lead. The owner's own note; the buyer never sees it.
  */
@@ -3606,6 +3673,29 @@ export const zSetLeadStatusResponse = z.void().register(z.globalRegistry, {
 export const zGetReceivedContactRevealCountsResponse = zReceivedRevealCounts;
 
 /**
+ * The blocked people.
+ */
+export const zListBlocksResponse = zBlockedPeople;
+
+export const zBlockUserBody = zBlockRequest;
+
+/**
+ * The block, new or already in place.
+ */
+export const zBlockUserResponse = zBlockedPerson;
+
+export const zUnblockUserPath = z.object({
+    blockId: z.uuid()
+});
+
+/**
+ * Unblocked.
+ */
+export const zUnblockUserResponse = z.void().register(z.globalRegistry, {
+    description: 'Unblocked.'
+});
+
+/**
  * What this visitor may see about membership
  */
 export const zGetPremiumResponse = zPremium;
@@ -4888,6 +4978,42 @@ export const zGetProjectMediaFileResponse = z.string().register(z.globalRegistry
 export const zProjectReviewQueueResponse = z.array(zOwnProject).register(z.globalRegistry, {
     description: 'The queue.'
 });
+
+export const zReportProjectBody = zReportPageRequest;
+
+export const zReportProjectPath = z.object({
+    projectCode: z.string()
+});
+
+/**
+ * The report, received or already on file.
+ */
+export const zReportProjectResponse = zListingReportReceipt;
+
+export const zReportBuilderBody = zReportPageRequest;
+
+export const zReportBuilderPath = z.object({
+    slug: z.string()
+});
+
+/**
+ * The report, received or already on file.
+ */
+export const zReportBuilderResponse = zListingReportReceipt;
+
+/**
+ * The reported projects and builders.
+ */
+export const zListReportedPagesResponse = z.array(zReportedPageSummary).register(z.globalRegistry, {
+    description: 'The reported projects and builders.'
+});
+
+export const zResolvePageReportsBody = zResolvePageReportsRequest;
+
+/**
+ * The reports are closed.
+ */
+export const zResolvePageReportsResponse = zResolvePageReportsResult;
 
 export const zModerateProjectBody = zModerateProjectRequest;
 

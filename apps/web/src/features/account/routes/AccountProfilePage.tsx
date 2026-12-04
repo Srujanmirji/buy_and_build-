@@ -1,3 +1,4 @@
+import { BlockedPeople } from '../components/BlockedPeople';
 import { DeleteAccount } from '../components/DeleteAccount';
 import { ProfileForm } from '../components/ProfileForm';
 
@@ -7,6 +8,7 @@ export function AccountProfilePage() {
   return (
     <div className="space-y-6">
       <ProfileForm />
+      <BlockedPeople />
       <DeleteAccount />
     </div>
   );

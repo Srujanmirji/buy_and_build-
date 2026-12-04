@@ -104,6 +104,7 @@ export function createApp(
   agentApplicationsRouter?: Router,
   servicesRouter?: Router,
   projectsRouter?: Router,
+  blocksRouter?: Router,
 ): Express {
   const app = express();
 
@@ -242,6 +243,8 @@ export function createApp(
   if (projectsRouter) {
     app.use('/v1/projects', projectsRouter);
   }
+
+  if (blocksRouter) app.use('/v1/blocks', blocksRouter);
 
   app.use((request, _response, next) => {
     next(

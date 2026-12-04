@@ -9,6 +9,7 @@ import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 
+import { eraseBlocksAccount } from '../blocks/account-erasure.js';
 import { eraseEstateAccount } from '../estate/account-erasure.js';
 import { EstateRepository } from '../estate/listings/listings.repository.js';
 import { EstateService } from '../estate/listings/listings.service.js';
@@ -61,6 +62,8 @@ async function setup(overrides: Partial<AccountDeletionModules> = {}) {
       project: { findContactSubject: async () => null, listCodesPostedBy: async () => [] },
     },
     new NotificationsService(new NotificationsRepository()),
+    // Blocking is not under test here.
+    { isBlocked: async () => false, blockedBy: async () => [] },
   );
 
   const removed: string[] = [];
@@ -73,6 +76,7 @@ async function setup(overrides: Partial<AccountDeletionModules> = {}) {
       (tx, account) => eraseEstateAccount(tx, account.id),
       (tx, account) => eraseTradesAccount(tx, account.id),
       (tx, account) => eraseNotificationsAccount(tx, account.id),
+      (tx, account) => eraseBlocksAccount(tx, account.id),
       (tx, account) => eraseSupportAccount(tx, account.id),
     ],
     removeFile: async (key) => {
@@ -137,6 +141,23 @@ test('a deleted buyer’s name and number leave the owner’s leads', async () =
   const leads = await reveals.received(owner.id);
   assert.equal(leads.length, 0);
   assert.doesNotMatch(JSON.stringify(leads), /Ravi|9800000102/);
+});
+
+test('a deleted buyer leaves no block behind, so their name leaves the owner’s Blocked people', async () => {
+  const { pg, signIn, deletion } = await setup();
+  const owner = await signIn(OWNER);
+  const buyer = await signIn(BUYER);
+  await pg.query('insert into blocks.user_blocks (blocker_user_id, blocked_user_id, label) values ($1, $2, $3), ($2, $1, $4)', [
+    owner.id,
+    buyer.id,
+    'Ravi',
+    'Someone',
+  ]);
+
+  await deletion.deleteAccount(buyer.token, { accessToken: BUYER });
+
+  const left = await pg.query('select 1 from blocks.user_blocks');
+  assert.equal(left.rows.length, 0);
 });
 
 test('old tokens stop working, and the number can sign up again as a new person', async () => {

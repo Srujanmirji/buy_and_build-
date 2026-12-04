@@ -4,21 +4,29 @@ import {
   zBuilder,
   zBuilderDirectoryResult,
   zBuilderPage,
+  zListingReportReceipt,
   zOwnProject,
   zProjectSearchResult,
   zPublicProject,
+  zReportedPageSummary,
+  zResolvePageReportsResult,
 } from '@buybuild/contracts/schemas';
 import type {
   Builder,
   BuilderDirectoryResult,
   BuilderInput,
   BuilderPage,
+  ListingReportReceipt,
   ModerateProjectRequest,
   OwnProject,
   ProjectConfiguration,
   ProjectInput,
   ProjectSearchResult,
   PublicProject,
+  ReportPageRequest,
+  ReportedPageSummary,
+  ResolvePageReportsRequest,
+  ResolvePageReportsResult,
 } from '@buybuild/contracts/types';
 
 /**
@@ -218,5 +226,43 @@ export function verifyBuilder(builderId: string, isVerified: boolean): Promise<B
     json('POST', { isVerified }),
     zBuilder,
     'Could not update builder verification.',
+  );
+}
+
+// --- reports ----------------------------------------------------------------
+
+export function reportProject(projectCode: string, report: ReportPageRequest): Promise<ListingReportReceipt> {
+  return request(
+    `/v1/projects/public/${encodeURIComponent(projectCode)}/reports`,
+    json('POST', report),
+    zListingReportReceipt,
+    'Could not send your report.',
+  );
+}
+
+export function reportBuilder(slug: string, report: ReportPageRequest): Promise<ListingReportReceipt> {
+  return request(
+    `/v1/projects/builders/${encodeURIComponent(slug)}/reports`,
+    json('POST', report),
+    zListingReportReceipt,
+    'Could not send your report.',
+  );
+}
+
+export function fetchReportedPages(): Promise<ReportedPageSummary[]> {
+  return request(
+    '/v1/projects/admin/reports',
+    {},
+    arrayOf(zReportedPageSummary),
+    'Could not load reported projects and builders.',
+  );
+}
+
+export function resolvePageReports(body: ResolvePageReportsRequest): Promise<ResolvePageReportsResult> {
+  return request(
+    '/v1/projects/admin/reports/resolve',
+    json('POST', body),
+    zResolvePageReportsResult,
+    'Could not resolve these reports.',
   );
 }

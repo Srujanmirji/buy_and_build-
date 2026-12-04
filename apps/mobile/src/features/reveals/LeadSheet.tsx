@@ -8,7 +8,9 @@ import { Sheet } from '@/features/ui/Sheet';
 import { TextField } from '@/features/ui/TextField';
 import { useColors } from '@/lib/useColors';
 import { textStyles } from '@/lib/theme';
+import { announceBlocked, confirmBlock } from './confirmBlock';
 import { formatPhone, leadSubjectLine } from './contactState';
+import { useBlock, useUnblock } from './useBlocks';
 import { useSetLeadStatus } from './useReveals';
 
 export interface LeadSheetProps {
@@ -22,15 +24,30 @@ export interface LeadSheetProps {
  * The buyer never sees either. Mounted per lead, so the draft starts from
  * what the server last said.
  *
- * "Block this buyer" is not drawn: the block endpoint is task 2.2, and a
- * button with nothing behind it fails App Review 2.1.
+ * "Block this buyer" (App Review 1.2) asks first in a system alert, then
+ * closes the sheet, since the lead leaves Leads, and offers Undo.
  */
 export function LeadSheet({ lead, onClose }: LeadSheetProps) {
   const c = useColors();
   const save = useSetLeadStatus();
+  const block = useBlock();
+  const unblock = useUnblock();
   const [status, setStatus] = useState<LeadStatus>(lead.status);
   const [note, setNote] = useState(lead.note ?? '');
   const name = lead.buyerName ?? 'Name not given';
+
+  const blockBuyer = () =>
+    confirmBlock(lead.buyerName ?? 'this buyer', () =>
+      block.mutate(
+        { from: 'lead', ref: lead.id },
+        {
+          onSuccess: (person) => {
+            onClose();
+            announceBlocked(person, () => unblock.mutate(person.id));
+          },
+        },
+      ),
+    );
 
   const submit = () =>
     save.mutate({ revealId: lead.id, request: { status, note: note.trim() } }, { onSuccess: onClose });
@@ -87,6 +104,13 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
       {save.error ? (
         <Text style={[textStyles.subheadline, { color: c.error }]} accessibilityRole="alert">
           {save.error.message}
+        </Text>
+      ) : null}
+
+      <Button label="Block this buyer" variant="secondary" onPress={blockBuyer} isLoading={block.isPending} />
+      {block.error ? (
+        <Text style={[textStyles.subheadline, { color: c.error }]} accessibilityRole="alert">
+          {block.error.message}
         </Text>
       ) : null}
     </Sheet>

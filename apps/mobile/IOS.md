@@ -189,7 +189,7 @@ Every list has four states: loading, empty, error and filled.
   - The number is never in the app until the server returns it.
   - `ContactPanel` keeps its locked variant with no `phone` field.
 - [~] **1.6 Post wizard** (8): `POST /v1/listings`, photo upload, the system photo picker via `expo-image-picker`. Tap a photo for its options; no long-press. Built 2026-11-20 (DESIGN.md log). Left: post one signed in against a running API (photos too), the map pin and optional extras, the Android check and VoiceOver.
-- [~] **1.7 Sell dashboard** (9), **My listings** (10) and **Leads** (11): received reveals, counts, lead status, pause, availability and delete. Built 2026-11-20 (DESIGN.md log). Left: try them signed in against a running API, Edit in the ⋯ menu (needs an edit form), "Block this buyer" (needs 2.2), the Android check and VoiceOver.
+- [~] **1.7 Sell dashboard** (9), **My listings** (10) and **Leads** (11): received reveals, counts, lead status, pause, availability and delete. Built 2026-11-20 (DESIGN.md log). Left: try them signed in against a running API, Edit in the ⋯ menu (needs an edit form), the Android check and VoiceOver.
 - [~] **1.8 Saved** (12): `/listings/shortlist` and `/saved-searches`, with Undo. Built 2026-11-21 (DESIGN.md log). Left: try it signed in against a running API, the Android check (snackbar rules unverified) and VoiceOver.
 - [ ] **1.9 Account** (13) and **Sign-in** (21): `/auth/me`, OTP. The token is kept only in `expo-secure-store`. Close keeps the person browsing.
 
@@ -202,7 +202,7 @@ Each change starts in `packages/contracts/openapi.yaml`, then
   - The endpoint: `GET /v1/auth/me/deletion` (what blocks it) and `POST /v1/auth/me/delete`, confirmed by a fresh OTP for the account's own number. One transaction: personal details erased, listings, projects and businesses archived, orders and ledgers kept with the person anonymised, every session revoked. Refused while an order is on its way or money is owed to them.
   - The screen: Account › Delete account (red, under Sign out) opens a sheet that explains, then confirms with a texted code. The website has the same flow on Account › Profile, and a public page at `/delete-account` for Google Play's web link.
   - No database migration. Left for you: enter `https://<site>/delete-account` in App Store Connect review notes if asked and in Play Console's Data safety form.
-- [ ] **2.2 Blocking users.** Block and unblock endpoints. "Block this buyer" on Leads, and "Report or block" on listings and businesses.
+- [x] **2.2 Blocking users.** Done 2026-12-04 (DESIGN.md log); try it signed in against a running API. Block and unblock endpoints. "Block this buyer" on Leads, and "Report or block" on listings and businesses.
 - [ ] **2.3 Notifications inbox.** `GET /v1/notifications` (paged) and mark as read. Then screen 20.
 - [ ] **2.4 Push.** A device-token table and endpoint, with sending through the existing notification outbox.
   - Needs `expo-notifications`, a **new dependency, so ask first**.
