@@ -18,6 +18,7 @@ import { formatPhone } from '@/features/reveals/contactState';
 import { useContactReveals, useReceivedReveals } from '@/features/reveals/useReveals';
 import { useSession } from '@/lib/sessionContext';
 import { SavedSearchList } from '@/features/estate/SavedSearchList';
+import { BlockedPeople } from '@/features/reveals/BlockedPeople';
 import { colors, fonts, radius } from '@/lib/theme';
 
 /**
@@ -58,6 +59,7 @@ export default function Account() {
       <RevealedNumbers />
 
       <SavedSearchList />
+      <BlockedPeople />
 
       <Pressable
         style={styles.signOut}
