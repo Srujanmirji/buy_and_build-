@@ -1,0 +1,213 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import test from 'node:test';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { PGlite } from '@electric-sql/pglite';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
+import { drizzle } from 'drizzle-orm/pglite';
+import { migrate } from 'drizzle-orm/pglite/migrator';
+
+import { eraseEstateAccount } from '../estate/account-erasure.js';
+import { EstateRepository } from '../estate/listings/listings.repository.js';
+import { EstateService } from '../estate/listings/listings.service.js';
+import { eraseNotificationsAccount } from '../notifications/account-erasure.js';
+import { NotificationsRepository } from '../notifications/notifications.repository.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { countOpenOrders } from '../orders/account-erasure.js';
+import { unpaidSellerBalancePaise } from '../payouts/account-erasure.js';
+import { unpaidAgentRupees } from '../referral/account-erasure.js';
+import { eraseRevealsAccount } from '../reveals/account-erasure.js';
+import { RevealsRepository } from '../reveals/reveals.repository.js';
+import { RevealsService } from '../reveals/reveals.service.js';
+import { eraseSupportAccount } from '../support/account-erasure.js';
+import { eraseTradesAccount } from '../trades/account-erasure.js';
+import { TradesRepository } from '../trades/trades.repository.js';
+import { TradesService } from '../trades/trades.service.js';
+import { closeAfterEach } from '../../platform/database/test-databases.js';
+import { AccountDeletionService, type AccountDeletionModules } from './account-deletion.service.js';
+import { IdentityRepository } from './identity.repository.js';
+import { IdentityService } from './identity.service.js';
+
+/**
+ * Deleting an account against real migrations, because "all or nothing" and
+ * "the other modules' rows change too" are only true of a real transaction.
+ */
+const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../db/migrations');
+
+const track = closeAfterEach();
+
+async function setup(overrides: Partial<AccountDeletionModules> = {}) {
+  const pg = track(new PGlite({ extensions: { pg_trgm } }));
+  const db = drizzle(pg);
+  await migrate(db, { migrationsFolder });
+
+  // The "access token" is the number it proves, so a test can sign in as anyone.
+  const identityRepository = new IdentityRepository(db as never);
+  const identity = new IdentityService(identityRepository, async (token) => token);
+  const signIn = async (phone: string) => {
+    const session = await identity.verifyMsg91AndCreateSession({ accessToken: phone, rememberMe: true });
+    return { id: session.response.user.id, token: session.sessionToken };
+  };
+
+  const estate = new EstateService(new EstateRepository(db as never));
+  const trades = new TradesService(new TradesRepository(db as never));
+  const reveals = new RevealsService(
+    new RevealsRepository(db as never),
+    {
+      listing: estate,
+      provider: trades,
+      project: { findContactSubject: async () => null, listCodesPostedBy: async () => [] },
+    },
+    new NotificationsService(new NotificationsRepository()),
+  );
+
+  const removed: string[] = [];
+  const deletion = new AccountDeletionService(identity, identityRepository, {
+    countOpenOrders: (userId, sellerId) => countOpenOrders(db as never, userId, sellerId),
+    unpaidSellerBalancePaise: (sellerId) => unpaidSellerBalancePaise(db as never, sellerId),
+    unpaidAgentRupees: (userId) => unpaidAgentRupees(db as never, userId),
+    erasers: [
+      (tx, account) => eraseRevealsAccount(tx, account.id, account.phone),
+      (tx, account) => eraseEstateAccount(tx, account.id),
+      (tx, account) => eraseTradesAccount(tx, account.id),
+      (tx, account) => eraseNotificationsAccount(tx, account.id),
+      (tx, account) => eraseSupportAccount(tx, account.id),
+    ],
+    removeFile: async (key) => {
+      removed.push(key);
+    },
+    onFileRemovalFailed: () => {},
+    ...overrides,
+  });
+
+  const post = async (ownerId: string) => {
+    const listing = await estate.submit(
+      {
+        title: '2 BHK near Vidyanagar',
+        purpose: 'rent',
+        propertyType: 'apartment',
+        localityPublic: 'Vidyanagar',
+        city: 'Hubballi',
+        state: 'Karnataka',
+        relationship: 'owner',
+        monthlyRentPaise: 15_000_00,
+      },
+      ownerId,
+    );
+    await pg.query(`update estate.listings set status = 'published', published_at = now()`);
+    return listing;
+  };
+
+  return { db, pg, identity, identityRepository, signIn, reveals, deletion, post, removed };
+}
+
+const OWNER = '+919800000101';
+const BUYER = '+919800000102';
+
+test('a deleted owner’s number leaves the reveals other people hold, and the listing comes down', async () => {
+  const { pg, signIn, reveals, deletion, post } = await setup();
+  const owner = await signIn(OWNER);
+  const buyer = await signIn(BUYER);
+  const listing = await post(owner.id);
+  await reveals.reveal({ userId: buyer.id, subjectType: 'listing', subjectCode: listing.listingCode });
+  assert.equal((await reveals.history(buyer.id))[0]?.phone, OWNER);
+
+  await deletion.deleteAccount(owner.token, { accessToken: OWNER });
+
+  assert.deepEqual(await reveals.history(buyer.id), []);
+  const { rows } = await pg.query<{ status: string }>('select status from estate.listings');
+  assert.equal(rows[0]?.status, 'archived');
+  const all = await pg.query<{ phone: string }>('select phone from reveals.contact_reveals');
+  assert.ok(all.rows.every((row) => row.phone !== OWNER));
+});
+
+test('a deleted buyer’s name and number leave the owner’s leads', async () => {
+  const { signIn, reveals, deletion, post, identity } = await setup();
+  const owner = await signIn(OWNER);
+  const buyer = await signIn(BUYER);
+  await identity.updateProfile(buyer.token, { fullName: 'Ravi' });
+  const listing = await post(owner.id);
+  await reveals.reveal({ userId: buyer.id, subjectType: 'listing', subjectCode: listing.listingCode });
+  assert.equal((await reveals.received(owner.id))[0]?.buyerPhone, BUYER);
+
+  await deletion.deleteAccount(buyer.token, { accessToken: BUYER });
+
+  const leads = await reveals.received(owner.id);
+  assert.equal(leads.length, 0);
+  assert.doesNotMatch(JSON.stringify(leads), /Ravi|9800000102/);
+});
+
+test('old tokens stop working, and the number can sign up again as a new person', async () => {
+  const { pg, signIn, identity, deletion } = await setup();
+  const first = await signIn(BUYER);
+  const second = await signIn(BUYER);
+
+  await deletion.deleteAccount(first.token, { accessToken: BUYER });
+
+  for (const token of [first.token, second.token]) {
+    await assert.rejects(identity.requireUser(token), /expired|disabled/i);
+  }
+  const { rows } = await pg.query<{ phone: string; full_name: string | null; disabled_at: Date | null }>(
+    'select phone, full_name, disabled_at from identity.users where id = $1',
+    [first.id],
+  );
+  assert.match(rows[0]!.phone, /^\+999\d{12}$/);
+  assert.equal(rows[0]!.full_name, null);
+  assert.ok(rows[0]!.disabled_at);
+
+  const again = await signIn(BUYER);
+  assert.notEqual(again.id, first.id);
+});
+
+test('a second call is harmless', async () => {
+  const { pg, signIn, identityRepository, deletion } = await setup();
+  const buyer = await signIn(BUYER);
+  await deletion.deleteAccount(buyer.token, { accessToken: BUYER });
+  const before = await pg.query('select * from identity.users');
+
+  // Retried with the same token: refused as signed out, nothing changed.
+  await assert.rejects(deletion.deleteAccount(buyer.token, { accessToken: BUYER }), /expired|sign in/i);
+  // Run again underneath, as a racing request would: nothing left to erase.
+  assert.equal(await identityRepository.eraseAccount(buyer.id, async () => {}), null);
+
+  assert.deepEqual((await pg.query('select * from identity.users')).rows, before.rows);
+});
+
+test('a code for another number deletes nothing', async () => {
+  const { pg, signIn, deletion } = await setup();
+  const buyer = await signIn(BUYER);
+
+  await assert.rejects(deletion.deleteAccount(buyer.token, { accessToken: OWNER }), /different number/);
+  const { rows } = await pg.query<{ phone: string }>('select phone from identity.users where id = $1', [buyer.id]);
+  assert.equal(rows[0]?.phone, BUYER);
+});
+
+test('an undelivered order blocks deletion, before any code is spent', async () => {
+  let codesChecked = 0;
+  const { signIn, deletion, identity } = await setup({ countOpenOrders: async () => 1 });
+  const buyer = await signIn(BUYER);
+  const spy = identity.verifyFreshOtp.bind(identity);
+  identity.verifyFreshOtp = async (input) => {
+    codesChecked += 1;
+    return spy(input);
+  };
+
+  const check = await deletion.check(buyer.token);
+  assert.equal(check.canDelete, false);
+  assert.equal(check.blockers[0]?.kind, 'open_order');
+  await assert.rejects(deletion.deleteAccount(buyer.token, { accessToken: BUYER }), /not delivered yet/);
+  assert.equal(codesChecked, 0);
+});
+
+test('with nothing owed and nothing on its way, deletion is allowed', async () => {
+  const { db, signIn, deletion } = await setup();
+  const buyer = await signIn(BUYER);
+  assert.deepEqual(await deletion.check(buyer.token), { canDelete: true, blockers: [] });
+
+  // The seller side of each query, which a buyer-only account never reaches.
+  const sellerId = randomUUID();
+  assert.equal(await countOpenOrders(db as never, buyer.id, sellerId), 0);
+  assert.equal(await unpaidSellerBalancePaise(db as never, sellerId), 0);
+});

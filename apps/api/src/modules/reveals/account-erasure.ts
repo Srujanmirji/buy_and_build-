@@ -1,0 +1,32 @@
+import { and, eq, ne } from 'drizzle-orm';
+
+import type { Executor } from '../notifications/notifications.repository.js';
+import { contactReveals, enquiries } from './reveals.schema.js';
+
+/**
+ * Reveals' part of deleting an account, run inside identity's transaction.
+ *
+ * Both directions:
+ * - As a buyer: their reveals stop being shared, so their name and number
+ *   leave every owner's lead list (the rows stay, so the owner's counts and
+ *   notes do not change). Their written enquiries are deleted outright: the
+ *   message is theirs and there is no way to show it without them.
+ * - As an owner: every number other people were given for their listings and
+ *   businesses is deleted. That number was their phone, and a history entry
+ *   for a listing that is gone, with no number, is of no use to anyone.
+ *
+ * `phone` is the account's real number, read before identity anonymises it.
+ * Safe to run twice.
+ */
+export async function eraseRevealsAccount(tx: Executor, userId: string, phone: string): Promise<void> {
+  await tx
+    .update(contactReveals)
+    .set({ sharedWithOwner: false })
+    .where(and(eq(contactReveals.userId, userId), eq(contactReveals.sharedWithOwner, true)));
+
+  await tx.delete(enquiries).where(eq(enquiries.userId, userId));
+
+  await tx
+    .delete(contactReveals)
+    .where(and(eq(contactReveals.phone, phone), ne(contactReveals.userId, userId)));
+}

@@ -186,7 +186,12 @@ export async function retryPhoneOtp(): Promise<void> {
   await invokeMsg91((success, failure) => retryOtp('11', success, failure));
 }
 
-export async function verifyPhoneOtp(otp: string, rememberMe: boolean): Promise<SessionResponse> {
+/**
+ * Checks the code with MSG91 and returns the access token that proves it,
+ * without signing in. For confirming something while already signed in, such
+ * as deleting the account; the server checks the token itself.
+ */
+export async function verifyPhoneOtpToken(otp: string): Promise<string> {
   await initializeMsg91();
   const verifyOtp = window.verifyOtp;
   if (!verifyOtp) throw new Error('OTP service is unavailable. Please refresh and try again.');
@@ -194,7 +199,11 @@ export async function verifyPhoneOtp(otp: string, rememberMe: boolean): Promise<
   const result = await invokeMsg91((success, failure) => verifyOtp(otp, success, failure));
   const accessToken = readAccessToken(result);
   if (!accessToken) throw new Error('OTP verification did not return a valid access token.');
-  return exchangeAccessToken(accessToken, rememberMe);
+  return accessToken;
+}
+
+export async function verifyPhoneOtp(otp: string, rememberMe: boolean): Promise<SessionResponse> {
+  return exchangeAccessToken(await verifyPhoneOtpToken(otp), rememberMe);
 }
 
 

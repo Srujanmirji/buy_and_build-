@@ -328,6 +328,28 @@ export class IdentityService {
     await this.repository.revokeSession(hashSessionToken(sessionToken));
   }
 
+  /**
+   * Checks a fresh OTP and returns the number it proves, normalised.
+   *
+   * For confirming something serious while already signed in, such as deleting
+   * the account. The same two paths as signing in, and the same lock: a locked
+   * number gets no further here than it would at sign-in.
+   */
+  async verifyFreshOtp(input: { accessToken?: string; phone?: string; code?: string }): Promise<string> {
+    const phone =
+      input.code !== undefined && input.phone !== undefined
+        ? await this.verifyCodeOrRefuse(input.phone, input.code)
+        : await this.verifyAccessToken(input.accessToken ?? '');
+    const normalised = normalisePhone(phone);
+
+    const lockedUntil = await this.repository.findOtpLock(normalised);
+    if (lockedUntil && lockedUntil.getTime() > Date.now()) {
+      throw new TooManyRequestsError('OTP_LOCKED', 'Too many attempts. Try again later.');
+    }
+
+    return normalised;
+  }
+
   private async verifyCodeOrRefuse(phone: string, code: string): Promise<string> {
     if (!this.otpSender) {
       throw new UpstreamServiceError(

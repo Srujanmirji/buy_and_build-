@@ -1,7 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { SessionResponse } from '@buybuild/contracts/types';
 import type { UserProfile } from '../types/auth';
-import { checkOtpAllowance, retryPhoneOtp, sendPhoneOtp, verifyPhoneOtp } from '../api/otp-auth.api';
+import {
+  checkOtpAllowance,
+  retryPhoneOtp,
+  sendPhoneOtp,
+  verifyPhoneOtp,
+  verifyPhoneOtpToken,
+} from '../api/otp-auth.api';
 
 const RESEND_COOLDOWN_SECONDS = 30;
 
@@ -51,7 +57,11 @@ export function usePhoneOtp() {
     return () => window.clearInterval(id);
   }, [cooldown]);
 
-  const setPhone = (raw: string) => setPhoneDigits(raw.replace(/\D/g, '').slice(0, 10));
+  // Stable, so a caller can prefill the number from an effect.
+  const setPhone = useCallback(
+    (raw: string) => setPhoneDigits(raw.replace(/\D/g, '').slice(0, 10)),
+    [],
+  );
 
   const sendCode = async () => {
     if (!isMobileNumber(phone)) {
@@ -73,8 +83,8 @@ export function usePhoneOtp() {
     }
   };
 
-  /** The session, or null when the code was wrong. Stays submitting on success. */
-  const verify = async (code: string, rememberMe: boolean): Promise<SessionResponse | null> => {
+  /** The result, or null when the code or the step after it failed. Stays submitting on success. */
+  const submit = async <T,>(code: string, step: () => Promise<T>): Promise<T | null> => {
     if (!/^\d{6}$/.test(code)) {
       setError('Please enter the 6-digit OTP sent to your phone');
       return null;
@@ -82,7 +92,7 @@ export function usePhoneOtp() {
     setError('');
     setIsSubmitting(true);
     try {
-      return await verifyPhoneOtp(code, rememberMe);
+      return await step();
     } catch (cause) {
       setError(getErrorMessage(cause));
       setOtpCode('');
@@ -90,6 +100,17 @@ export function usePhoneOtp() {
       return null;
     }
   };
+
+  /** Signs in: the session, or null when the code was wrong. */
+  const verify = (code: string, rememberMe: boolean): Promise<SessionResponse | null> =>
+    submit(code, () => verifyPhoneOtp(code, rememberMe));
+
+  /**
+   * Confirms something while already signed in: the code's access token is
+   * handed to `use`, never exchanged for a new session.
+   */
+  const confirm = <T,>(code: string, use: (accessToken: string) => Promise<T>): Promise<T | null> =>
+    submit(code, async () => use(await verifyPhoneOtpToken(code)));
 
   const resend = async () => {
     if (cooldown > 0) return;
@@ -124,6 +145,7 @@ export function usePhoneOtp() {
     cooldown,
     sendCode,
     verify,
+    confirm,
     resend,
     changeNumber,
   };

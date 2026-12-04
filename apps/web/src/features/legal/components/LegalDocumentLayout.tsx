@@ -1,8 +1,11 @@
+import type { ReactNode } from 'react';
 import { Card } from '@buybuild/ui/Card';
 import type { LegalDocument } from '../legal-content';
 
 interface LegalDocumentLayoutProps {
   document: LegalDocument;
+  /** Shown under the intro, before the sections: a page's call to action. */
+  children?: ReactNode;
 }
 
 /**
@@ -12,7 +15,7 @@ interface LegalDocumentLayoutProps {
  * can jump to a clause directly. Section ids double as URL fragments, which
  * makes individual clauses linkable from support articles and consent copy.
  */
-export function LegalDocumentLayout({ document }: LegalDocumentLayoutProps) {
+export function LegalDocumentLayout({ document, children }: LegalDocumentLayoutProps) {
   return (
     <div className="bg-surface min-h-screen">
       <header className="bg-gradient-to-br from-brand-ink via-teal-900 to-slate-950 text-white px-4 sm:px-6 lg:px-8 py-12">
@@ -54,6 +57,8 @@ export function LegalDocumentLayout({ document }: LegalDocumentLayoutProps) {
             <p className="text-on-surface-variant text-sm leading-relaxed border-l-4 border-primary-container pl-4">
               {document.intro}
             </p>
+
+            {children}
 
             <div className="mt-8 space-y-8">
               {document.sections.map((section) => (
