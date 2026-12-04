@@ -1,0 +1,28 @@
+/**
+ * What deleting an account does, in the words shown on the account page and on
+ * the public /delete-account page that Google Play links to.
+ *
+ * The app says the same thing (apps/mobile, Account › Delete account); change
+ * both together. It must match what the API actually does:
+ * apps/api/src/modules/identity/account-deletion.service.ts.
+ */
+export const DELETION_ERASED = [
+  'Your name, phone number, email, address and GSTIN',
+  'Saved homes, saved searches and your notifications',
+  'Identity documents you uploaded for seller or agent checks',
+  'Your name and number in other people’s leads, and any number of yours that buyers were given',
+] as const;
+
+export const DELETION_TAKEN_DOWN = [
+  'Your property listings, projects and business pages come down and stop appearing anywhere',
+] as const;
+
+export const DELETION_KEPT = [
+  'Orders, invoices and payment records, without your name attached. Indian tax and GST law requires us to keep them.',
+] as const;
+
+export const DELETION_FINAL =
+  'Deletion happens straight away and cannot be undone. You can sign up again with the same number, as a new account.';
+
+export const DELETION_BLOCKED_NOTE =
+  'You can’t delete your account while an order is on its way or money is still owed to you. Settle those first.';
