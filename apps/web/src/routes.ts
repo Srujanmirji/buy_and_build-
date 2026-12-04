@@ -57,6 +57,8 @@ export default [
     route('support', 'features/support/routes/SupportPage.tsx'),
     route('help', 'features/support/routes/SupportPage.tsx', { id: 'help' }),
     route('privacy', 'features/legal/routes/PrivacyPolicyPage.tsx'),
+    // Public on purpose: Google Play requires a web link to request deletion.
+    route('delete-account', 'features/legal/routes/DeleteAccountPage.tsx'),
     route('terms', 'features/legal/routes/TermsPage.tsx'),
     route('about', 'features/legal/routes/AboutPage.tsx'),
     route('contact', 'features/legal/routes/ContactPage.tsx'),

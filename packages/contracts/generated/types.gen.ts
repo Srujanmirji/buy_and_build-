@@ -170,6 +170,31 @@ export type HealthResponse = {
     status: 'ok';
 };
 
+export type AccountDeletionCheck = {
+    canDelete: boolean;
+    blockers: Array<AccountDeletionBlocker>;
+};
+
+export type AccountDeletionBlocker = {
+    kind: 'open_order' | 'seller_balance' | 'agent_balance';
+    /**
+     * Says what to settle first, in words the person can act on.
+     */
+    message: string;
+};
+
+/**
+ * A fresh OTP for the account's own number. One pair or the other: the website's widget `accessToken`, or the app's `phone` and texted `code`.
+ */
+export type DeleteAccountRequest = {
+    accessToken?: string;
+    /**
+     * E.164, with `code`.
+     */
+    phone?: string;
+    code?: string;
+};
+
 /**
  * Two ways in. The website sends `accessToken`, obtained by MSG91's browser widget. The mobile app cannot run that widget, so it sends `phone` and the `code` that was texted to it and the server checks it with MSG91. Send one pair or the other.
  */
@@ -2818,6 +2843,68 @@ export type UpdateProfileResponses = {
 };
 
 export type UpdateProfileResponse = UpdateProfileResponses[keyof UpdateProfileResponses];
+
+export type GetAccountDeletionCheckData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/me/deletion';
+};
+
+export type GetAccountDeletionCheckErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type GetAccountDeletionCheckError = GetAccountDeletionCheckErrors[keyof GetAccountDeletionCheckErrors];
+
+export type GetAccountDeletionCheckResponses = {
+    /**
+     * Whether deletion is possible, and what stands in the way.
+     */
+    200: AccountDeletionCheck;
+};
+
+export type GetAccountDeletionCheckResponse = GetAccountDeletionCheckResponses[keyof GetAccountDeletionCheckResponses];
+
+export type DeleteAccountData = {
+    body: DeleteAccountRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/me/delete';
+};
+
+export type DeleteAccountErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The code was for a different number than this account's.
+     */
+    403: Problem;
+    /**
+     * Deletion is blocked by an undelivered order or money still owed.
+     */
+    409: Problem;
+};
+
+export type DeleteAccountError = DeleteAccountErrors[keyof DeleteAccountErrors];
+
+export type DeleteAccountResponses = {
+    /**
+     * The account was deleted and every session revoked.
+     */
+    204: void;
+};
+
+export type DeleteAccountResponse = DeleteAccountResponses[keyof DeleteAccountResponses];
 
 export type CompleteOnboardingData = {
     body: CompleteOnboardingRequest;

@@ -193,6 +193,77 @@ paths:
         '409':
           $ref: '#/components/responses/EmailTaken'
 
+  /v1/auth/me/deletion:
+    get:
+      tags:
+        - Authentication
+      operationId: getAccountDeletionCheck
+      summary: Whether the signed-in user can delete their account now
+      description: >-
+        Asked before a code is texted, so nobody spends an OTP on a deletion
+        that would be refused. An undelivered order or money still owed to the
+        user blocks deletion until it is settled.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Whether deletion is possible, and what stands in the way.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDeletionCheck'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/auth/me/delete:
+    post:
+      tags:
+        - Authentication
+      operationId: deleteAccount
+      summary: Delete the signed-in user's account, confirmed by a fresh OTP
+      description: >-
+        Confirmed by a code sent to the account's own number: the website sends
+        the MSG91 widget's `accessToken`, the app sends `phone` and `code`.
+        Immediate and permanent. Personal details, saved items, saved searches,
+        notifications, devices and identity documents are erased; listings,
+        projects and businesses are taken down; orders, invoices and ledger rows
+        are kept, as Indian tax law requires, with the person anonymised. Every
+        session is revoked. Contact numbers other people were given for this
+        person's listings are erased, and their name and number leave other
+        owners' lead lists.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteAccountRequest'
+      responses:
+        '204':
+          description: The account was deleted and every session revoked.
+          headers:
+            Set-Cookie:
+              description: Clears the session cookie in the browser.
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: The code was for a different number than this account's.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Deletion is blocked by an undelivered order or money still owed.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
   /v1/auth/onboarding:
     post:
       tags:
@@ -5801,6 +5872,46 @@ components:
           enum:
             - ok
 
+    AccountDeletionCheck:
+      type: object
+      additionalProperties: false
+      required: [canDelete, blockers]
+      properties:
+        canDelete:
+          type: boolean
+        blockers:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountDeletionBlocker'
+    AccountDeletionBlocker:
+      type: object
+      additionalProperties: false
+      required: [kind, message]
+      properties:
+        kind:
+          type: string
+          enum: [open_order, seller_balance, agent_balance]
+        message:
+          type: string
+          description: Says what to settle first, in words the person can act on.
+    DeleteAccountRequest:
+      type: object
+      additionalProperties: false
+      description: >-
+        A fresh OTP for the account's own number. One pair or the other: the
+        website's widget `accessToken`, or the app's `phone` and texted `code`.
+      properties:
+        accessToken:
+          type: string
+          minLength: 1
+          maxLength: 8192
+        phone:
+          type: string
+          description: E.164, with `code`.
+        code:
+          type: string
+          minLength: 4
+          maxLength: 8
     VerifyMsg91AccessTokenRequest:
       type: object
       additionalProperties: false

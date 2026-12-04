@@ -198,9 +198,10 @@ Every list has four states: loading, empty, error and filled.
 Each change starts in `packages/contracts/openapi.yaml`, then
 `pnpm gen:contracts`. Never write an API type by hand.
 
-- [ ] **2.1 Account deletion — App Store blocker.**
-  - The endpoint: delete or anonymise the user, take listings down, revoke sessions, and keep only what the law requires.
-  - Then the screen on Account, with OTP confirmation.
+- [x] **2.1 Account deletion — App Store blocker.** Done 2026-12-04.
+  - The endpoint: `GET /v1/auth/me/deletion` (what blocks it) and `POST /v1/auth/me/delete`, confirmed by a fresh OTP for the account's own number. One transaction: personal details erased, listings, projects and businesses archived, orders and ledgers kept with the person anonymised, every session revoked. Refused while an order is on its way or money is owed to them.
+  - The screen: Account › Delete account (red, under Sign out) opens a sheet that explains, then confirms with a texted code. The website has the same flow on Account › Profile, and a public page at `/delete-account` for Google Play's web link.
+  - No database migration. Left for you: enter `https://<site>/delete-account` in App Store Connect review notes if asked and in Play Console's Data safety form.
 - [x] **2.2 Blocking users.** Done 2026-12-04 (DESIGN.md log); try it signed in against a running API. Block and unblock endpoints. "Block this buyer" on Leads, and "Report or block" on listings and businesses.
 - [ ] **2.3 Notifications inbox.** `GET /v1/notifications` (paged) and mark as read. Then screen 20.
 - [ ] **2.4 Push.** A device-token table and endpoint, with sending through the existing notification outbox.

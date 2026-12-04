@@ -187,6 +187,35 @@ export const zHealthResponse = z.object({
     status: z.enum(['ok'])
 });
 
+export const zAccountDeletionBlocker = z.object({
+    kind: z.enum([
+        'open_order',
+        'seller_balance',
+        'agent_balance'
+    ]),
+    message: z.string().register(z.globalRegistry, {
+        description: 'Says what to settle first, in words the person can act on.'
+    })
+});
+
+export const zAccountDeletionCheck = z.object({
+    canDelete: z.boolean(),
+    blockers: z.array(zAccountDeletionBlocker)
+});
+
+/**
+ * A fresh OTP for the account's own number. One pair or the other: the website's widget `accessToken`, or the app's `phone` and texted `code`.
+ */
+export const zDeleteAccountRequest = z.object({
+    accessToken: z.string().min(1).max(8192).optional(),
+    phone: z.string().register(z.globalRegistry, {
+        description: 'E.164, with `code`.'
+    }).optional(),
+    code: z.string().min(4).max(8).optional()
+}).register(z.globalRegistry, {
+    description: 'A fresh OTP for the account\'s own number. One pair or the other: the website\'s widget `accessToken`, or the app\'s `phone` and texted `code`.'
+});
+
 /**
  * Two ways in. The website sends `accessToken`, obtained by MSG91's browser widget. The mobile app cannot run that widget, so it sends `phone` and the `code` that was texted to it and the server checks it with MSG91. Send one pair or the other.
  */
@@ -2868,6 +2897,20 @@ export const zUpdateProfileBody = zUpdateProfileRequest;
  * The updated profile.
  */
 export const zUpdateProfileResponse = zUserProfile;
+
+/**
+ * Whether deletion is possible, and what stands in the way.
+ */
+export const zGetAccountDeletionCheckResponse = zAccountDeletionCheck;
+
+export const zDeleteAccountBody = zDeleteAccountRequest;
+
+/**
+ * The account was deleted and every session revoked.
+ */
+export const zDeleteAccountResponse = z.void().register(z.globalRegistry, {
+    description: 'The account was deleted and every session revoked.'
+});
 
 export const zCompleteOnboardingBody = zCompleteOnboardingRequest;
 

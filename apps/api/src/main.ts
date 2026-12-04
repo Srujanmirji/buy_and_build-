@@ -12,6 +12,16 @@ import { NotificationsService } from './modules/notifications/notifications.serv
 import { IdentityRepository } from './modules/identity/identity.repository.js';
 import { createIdentityRouter } from './modules/identity/identity.routes.js';
 import { IdentityService } from './modules/identity/identity.service.js';
+import { AccountDeletionService } from './modules/identity/account-deletion.service.js';
+import { eraseEstateAccount } from './modules/estate/account-erasure.js';
+import { eraseBlocksAccount } from './modules/blocks/account-erasure.js';
+import { eraseNotificationsAccount } from './modules/notifications/account-erasure.js';
+import { countOpenOrders } from './modules/orders/account-erasure.js';
+import { unpaidSellerBalancePaise } from './modules/payouts/account-erasure.js';
+import { unpaidAgentRupees } from './modules/referral/account-erasure.js';
+import { eraseRevealsAccount } from './modules/reveals/account-erasure.js';
+import { eraseSupportAccount } from './modules/support/account-erasure.js';
+import { eraseTradesAccount } from './modules/trades/account-erasure.js';
 import { verifyDevAccessToken } from './modules/identity/dev-verifier.js';
 import {
   sendMsg91Otp,
@@ -176,7 +186,24 @@ if (!msg91AuthKey && !useDevAuthBypass) {
 if (useDevAuthBypass) {
   logger.warn('AUTH_DEV_BYPASS=1 — OTP verification is DISABLED. Never run this in production.');
 }
-const identityRouter = createIdentityRouter(identityService);
+// Each module erases its own part, in identity's one transaction.
+const accountDeletion = new AccountDeletionService(identityService, identityRepository, {
+  countOpenOrders: (userId, sellerId) => countOpenOrders(database, userId, sellerId),
+  unpaidSellerBalancePaise: (sellerId) => unpaidSellerBalancePaise(database, sellerId),
+  unpaidAgentRupees: (userId) => unpaidAgentRupees(database, userId),
+  erasers: [
+    (tx, account) => eraseRevealsAccount(tx, account.id, account.phone),
+    (tx, account) => eraseEstateAccount(tx, account.id),
+    (tx, account) => eraseTradesAccount(tx, account.id),
+    (tx, account) => eraseNotificationsAccount(tx, account.id),
+    (tx, account) => eraseBlocksAccount(tx, account.id),
+    (tx, account) => eraseSupportAccount(tx, account.id),
+  ],
+  removeFile: (key) => storage.remove(key),
+  onFileRemovalFailed: (key, error) =>
+    logger.error({ err: error, storageKey: key }, 'account deletion: identity document left in storage'),
+});
+const identityRouter = createIdentityRouter(identityService, accountDeletion);
 
 // One recorder, shared: every admin action lands in the same log.
 const auditRepository = new AuditRepository(database);

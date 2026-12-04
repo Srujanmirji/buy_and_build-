@@ -19,6 +19,7 @@ const STATIC_PATHS = [
   '/contact',
   '/support',
   '/privacy',
+  '/delete-account',
   '/terms',
 ];
 
