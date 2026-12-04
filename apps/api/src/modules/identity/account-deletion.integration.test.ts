@@ -17,7 +17,7 @@ import { NotificationsRepository } from '../notifications/notifications.reposito
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { countOpenOrders } from '../orders/account-erasure.js';
 import { unpaidSellerBalancePaise } from '../payouts/account-erasure.js';
-import { unpaidAgentRupees } from '../referral/account-erasure.js';
+import { eraseReferralAccount, unpaidAgentRupees } from '../referral/account-erasure.js';
 import { eraseRevealsAccount } from '../reveals/account-erasure.js';
 import { RevealsRepository } from '../reveals/reveals.repository.js';
 import { RevealsService } from '../reveals/reveals.service.js';
@@ -74,6 +74,7 @@ async function setup(overrides: Partial<AccountDeletionModules> = {}) {
       (tx, account) => eraseTradesAccount(tx, account.id),
       (tx, account) => eraseNotificationsAccount(tx, account.id),
       (tx, account) => eraseSupportAccount(tx, account.id),
+      (tx, account) => eraseReferralAccount(tx, account.id),
     ],
     removeFile: async (key) => {
       removed.push(key);
@@ -210,4 +211,38 @@ test('with nothing owed and nothing on its way, deletion is allowed', async () =
   const sellerId = randomUUID();
   assert.equal(await countOpenOrders(db as never, buyer.id, sellerId), 0);
   assert.equal(await unpaidSellerBalancePaise(db as never, sellerId), 0);
+});
+
+test('a referral agent is removed and unnamed, and a project awaiting changes does not stop deletion', async () => {
+  const { pg, signIn, deletion } = await setup();
+  const owner = await signIn(OWNER);
+  await pg.query(
+    `insert into referral.agents (code, user_id, agent_name, is_approved, payout_account_name, payout_account_number, payout_ifsc)
+     values ('RAVI01', $1, 'Ravi Kumar', true, 'Ravi Kumar', '1234567890', 'HDFC0001234')`,
+    [owner.id],
+  );
+  // Under construction with no RERA details: allowed only while not public.
+  await pg.query(
+    `with b as (insert into estate.builders (slug, name, managed_by_user_id) values ('ravi', 'Ravi Homes', $1) returning id)
+     insert into estate.projects (project_code, builder_id, posted_by_user_id, status, construction_status, name, locality_public, city, state)
+     select 'PRJ1', b.id, $1, 'changes_required', 'under_construction', 'Ravi Towers', 'Vidyanagar', 'Hubballi', 'Karnataka' from b`,
+    [owner.id],
+  );
+
+  await deletion.deleteAccount(owner.token, { accessToken: OWNER });
+
+  const { rows } = await pg.query<Record<string, unknown>>(
+    'select agent_name, is_removed, payout_account_name, payout_account_number, payout_ifsc from referral.agents',
+  );
+  assert.deepEqual(rows, [
+    {
+      agent_name: 'Deleted account',
+      is_removed: true,
+      payout_account_name: null,
+      payout_account_number: null,
+      payout_ifsc: null,
+    },
+  ]);
+  const project = await pg.query<{ status: string }>('select status from estate.projects');
+  assert.equal(project.rows[0]?.status, 'changes_required');
 });

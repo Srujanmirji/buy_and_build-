@@ -17,7 +17,7 @@ import { eraseEstateAccount } from './modules/estate/account-erasure.js';
 import { eraseNotificationsAccount } from './modules/notifications/account-erasure.js';
 import { countOpenOrders } from './modules/orders/account-erasure.js';
 import { unpaidSellerBalancePaise } from './modules/payouts/account-erasure.js';
-import { unpaidAgentRupees } from './modules/referral/account-erasure.js';
+import { eraseReferralAccount, unpaidAgentRupees } from './modules/referral/account-erasure.js';
 import { eraseRevealsAccount } from './modules/reveals/account-erasure.js';
 import { eraseSupportAccount } from './modules/support/account-erasure.js';
 import { eraseTradesAccount } from './modules/trades/account-erasure.js';
@@ -190,6 +190,7 @@ const accountDeletion = new AccountDeletionService(identityService, identityRepo
     (tx, account) => eraseTradesAccount(tx, account.id),
     (tx, account) => eraseNotificationsAccount(tx, account.id),
     (tx, account) => eraseSupportAccount(tx, account.id),
+    (tx, account) => eraseReferralAccount(tx, account.id),
   ],
   removeFile: (key) => storage.remove(key),
   onFileRemovalFailed: (key, error) =>

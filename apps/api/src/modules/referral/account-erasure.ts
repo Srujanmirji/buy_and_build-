@@ -30,3 +30,23 @@ export async function unpaidAgentRupees(db: Executor, userId: string): Promise<n
 
   return Number(balance?.points ?? 0) + Number(pending?.points ?? 0);
 }
+
+/**
+ * Referral's part of deleting an account, run inside identity's transaction.
+ * The agent is removed, so its code stops resolving and stops earning, and its
+ * name and payout bank details go. The code, balance and ledger stay for tax.
+ * Safe to run twice.
+ */
+export async function eraseReferralAccount(tx: Executor, userId: string): Promise<void> {
+  await tx
+    .update(agents)
+    .set({
+      agentName: 'Deleted account',
+      isRemoved: true,
+      payoutAccountName: null,
+      payoutAccountNumber: null,
+      payoutIfsc: null,
+      updatedAt: new Date(),
+    })
+    .where(eq(agents.userId, userId));
+}
