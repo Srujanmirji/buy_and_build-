@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, inArray, ne, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, ne, notInArray, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { users } from '../identity/identity.schema.js';
@@ -145,7 +145,7 @@ export class RevealsRepository {
    * How many other people asked for the number on each of an owner's
    * subjects. Every reveal counts, shared or not: a number names nobody.
    */
-  async countReceived(ownerUserId: string, owned: OwnedCodes) {
+  async countReceived(ownerUserId: string, owned: OwnedCodes, hiddenBuyers: string[]) {
     const ownsSubject = aboutOwned(owned);
     if (ownsSubject === undefined) return [];
 
@@ -156,11 +156,11 @@ export class RevealsRepository {
         count: count(),
       })
       .from(contactReveals)
-      .where(and(ne(contactReveals.userId, ownerUserId), ownsSubject))
+      .where(and(ne(contactReveals.userId, ownerUserId), ownsSubject, notFrom(contactReveals, hiddenBuyers)))
       .groupBy(contactReveals.subjectType, contactReveals.subjectCode);
   }
 
-  async listReceived(ownerUserId: string, owned: OwnedCodes, limit = 50) {
+  async listReceived(ownerUserId: string, owned: OwnedCodes, hiddenBuyers: string[], limit = 50) {
     const ownsSubject = aboutOwned(owned);
     if (ownsSubject === undefined) return [];
 
@@ -183,6 +183,7 @@ export class RevealsRepository {
           eq(contactReveals.sharedWithOwner, true),
           ne(contactReveals.userId, ownerUserId),
           ownsSubject,
+          notFrom(contactReveals, hiddenBuyers),
         ),
       )
       .orderBy(desc(contactReveals.revealedAt))
@@ -198,6 +199,7 @@ export class RevealsRepository {
   async setReceivedStatus(
     ownerUserId: string,
     owned: OwnedCodes,
+    hiddenBuyers: string[],
     revealId: string,
     change: { status?: LeadStatus; note?: string | null },
   ): Promise<boolean> {
@@ -216,6 +218,7 @@ export class RevealsRepository {
           eq(contactReveals.sharedWithOwner, true),
           ne(contactReveals.userId, ownerUserId),
           ownsSubject,
+          notFrom(contactReveals, hiddenBuyers),
         ),
       )
       .returning({ id: contactReveals.id });
@@ -278,7 +281,7 @@ export class RevealsRepository {
   }
 
   /** Enquiries about what this owner posts now, newest first, with the buyer's name and number. */
-  async listReceivedEnquiries(ownerUserId: string, owned: OwnedCodes, limit = 50) {
+  async listReceivedEnquiries(ownerUserId: string, owned: OwnedCodes, hiddenBuyers: string[], limit = 50) {
     const ownsSubject = aboutOwned(owned, enquiries);
     if (ownsSubject === undefined) return [];
 
@@ -297,7 +300,7 @@ export class RevealsRepository {
       })
       .from(enquiries)
       .innerJoin(users, eq(users.id, enquiries.userId))
-      .where(and(ne(enquiries.userId, ownerUserId), ownsSubject))
+      .where(and(ne(enquiries.userId, ownerUserId), ownsSubject, notFrom(enquiries, hiddenBuyers)))
       .orderBy(desc(enquiries.createdAt))
       .limit(limit);
   }
@@ -306,6 +309,7 @@ export class RevealsRepository {
   async setEnquiryStatus(
     ownerUserId: string,
     owned: OwnedCodes,
+    hiddenBuyers: string[],
     enquiryId: string,
     change: { status?: LeadStatus; note?: string | null },
   ): Promise<boolean> {
@@ -318,11 +322,57 @@ export class RevealsRepository {
         ...(change.status === undefined ? {} : { ownerStatus: change.status }),
         ...(change.note === undefined ? {} : { ownerNote: change.note }),
       })
-      .where(and(eq(enquiries.id, enquiryId), ne(enquiries.userId, ownerUserId), ownsSubject))
+      .where(
+        and(
+          eq(enquiries.id, enquiryId),
+          ne(enquiries.userId, ownerUserId),
+          ownsSubject,
+          notFrom(enquiries, hiddenBuyers),
+        ),
+      )
       .returning({ id: enquiries.id });
 
     return updated.length > 0;
   }
+
+  /**
+   * The buyer behind one of this owner's leads, with the name the owner was
+   * shown, or null when it is not their lead. Blocked buyers are included:
+   * blocking them again is the same block.
+   */
+  async findLeadBuyer(ownerUserId: string, owned: OwnedCodes, leadId: string) {
+    const ownsReveal = aboutOwned(owned);
+    const ownsEnquiry = aboutOwned(owned, enquiries);
+    if (ownsReveal === undefined || ownsEnquiry === undefined) return null;
+
+    const [reveal] = await this.database
+      .select({ userId: contactReveals.userId, name: users.fullName })
+      .from(contactReveals)
+      .innerJoin(users, eq(users.id, contactReveals.userId))
+      .where(
+        and(
+          eq(contactReveals.id, leadId),
+          eq(contactReveals.sharedWithOwner, true),
+          ne(contactReveals.userId, ownerUserId),
+          ownsReveal,
+        ),
+      )
+      .limit(1);
+    if (reveal) return reveal;
+
+    const [enquiry] = await this.database
+      .select({ userId: enquiries.userId, name: users.fullName })
+      .from(enquiries)
+      .innerJoin(users, eq(users.id, enquiries.userId))
+      .where(and(eq(enquiries.id, leadId), ne(enquiries.userId, ownerUserId), ownsEnquiry))
+      .limit(1);
+    return enquiry ?? null;
+  }
+}
+
+/** Leads from anyone but the buyers this owner has blocked. Undefined (no filter) when there are none. */
+function notFrom(table: typeof contactReveals | typeof enquiries, hiddenBuyers: string[]) {
+  return hiddenBuyers.length === 0 ? undefined : notInArray(table.userId, hiddenBuyers);
 }
 
 /**

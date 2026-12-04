@@ -1536,6 +1536,69 @@ export type ReceivedContactReveal = {
     note?: string | null;
 };
 
+export type BlockRequest = {
+    /**
+     * Where the user is blocking from.
+     */
+    from: 'lead' | 'listing' | 'provider' | 'project' | 'builder';
+    /**
+     * The lead id, the listing, provider or project code, or the builder slug.
+     */
+    ref: string;
+};
+
+export type BlockedPerson = {
+    /**
+     * The block's id
+     */
+    id: string;
+    /**
+     * What the user blocked from, as it was then: the buyer's name on a lead, or the listing, business, project or builder's name. Never a number, and never a name the user had not already been shown.
+     */
+    label: string;
+    blockedAt: string;
+};
+
+export type BlockedPeople = {
+    items: Array<BlockedPerson>;
+};
+
+export type ReportPageRequest = {
+    reason: 'wrong_info' | 'not_genuine' | 'abusive';
+    /**
+     * Optional. Read by our team only.
+     */
+    note?: string;
+};
+
+export type ReportedPageSummary = {
+    subjectType: 'project' | 'builder';
+    subjectId: string;
+    /**
+     * The project code or builder slug
+     */
+    code: string;
+    name: string;
+    openReports: number;
+    reasons: {
+        wrong_info: number;
+        not_genuine: number;
+        abusive: number;
+    };
+    notes: Array<string>;
+    firstReportedAt: string;
+};
+
+export type ResolvePageReportsRequest = {
+    subjectType: 'project' | 'builder';
+    subjectId: string;
+    decision: 'dismiss' | 'actioned';
+};
+
+export type ResolvePageReportsResult = {
+    reportsClosed: number;
+};
+
 /**
  * Where the owner says they are with this lead. The owner's own note; the buyer never sees it.
  */
@@ -4838,6 +4901,91 @@ export type GetReceivedContactRevealCountsResponses = {
 };
 
 export type GetReceivedContactRevealCountsResponse = GetReceivedContactRevealCountsResponses[keyof GetReceivedContactRevealCountsResponses];
+
+export type ListBlocksData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/blocks';
+};
+
+export type ListBlocksErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ListBlocksError = ListBlocksErrors[keyof ListBlocksErrors];
+
+export type ListBlocksResponses = {
+    /**
+     * The blocked people.
+     */
+    200: BlockedPeople;
+};
+
+export type ListBlocksResponse = ListBlocksResponses[keyof ListBlocksResponses];
+
+export type BlockUserData = {
+    body: BlockRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/blocks';
+};
+
+export type BlockUserErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type BlockUserError = BlockUserErrors[keyof BlockUserErrors];
+
+export type BlockUserResponses = {
+    /**
+     * The block, new or already in place.
+     */
+    201: BlockedPerson;
+};
+
+export type BlockUserResponse = BlockUserResponses[keyof BlockUserResponses];
+
+export type UnblockUserData = {
+    body?: never;
+    path: {
+        blockId: string;
+    };
+    query?: never;
+    url: '/v1/blocks/{blockId}';
+};
+
+export type UnblockUserErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type UnblockUserError = UnblockUserErrors[keyof UnblockUserErrors];
+
+export type UnblockUserResponses = {
+    /**
+     * Unblocked.
+     */
+    204: void;
+};
+
+export type UnblockUserResponse = UnblockUserResponses[keyof UnblockUserResponses];
 
 export type GetPremiumData = {
     body?: never;
@@ -8562,6 +8710,142 @@ export type ProjectReviewQueueResponses = {
 };
 
 export type ProjectReviewQueueResponse = ProjectReviewQueueResponses[keyof ProjectReviewQueueResponses];
+
+export type ReportProjectData = {
+    body: ReportPageRequest;
+    path: {
+        projectCode: string;
+    };
+    query?: never;
+    url: '/v1/projects/public/{projectCode}/reports';
+};
+
+export type ReportProjectErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ReportProjectError = ReportProjectErrors[keyof ReportProjectErrors];
+
+export type ReportProjectResponses = {
+    /**
+     * The report, received or already on file.
+     */
+    201: ListingReportReceipt;
+};
+
+export type ReportProjectResponse = ReportProjectResponses[keyof ReportProjectResponses];
+
+export type ReportBuilderData = {
+    body: ReportPageRequest;
+    path: {
+        slug: string;
+    };
+    query?: never;
+    url: '/v1/projects/builders/{slug}/reports';
+};
+
+export type ReportBuilderErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ReportBuilderError = ReportBuilderErrors[keyof ReportBuilderErrors];
+
+export type ReportBuilderResponses = {
+    /**
+     * The report, received or already on file.
+     */
+    201: ListingReportReceipt;
+};
+
+export type ReportBuilderResponse = ReportBuilderResponses[keyof ReportBuilderResponses];
+
+export type ListReportedPagesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/projects/admin/reports';
+};
+
+export type ListReportedPagesErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListReportedPagesError = ListReportedPagesErrors[keyof ListReportedPagesErrors];
+
+export type ListReportedPagesResponses = {
+    /**
+     * The reported projects and builders.
+     */
+    200: Array<ReportedPageSummary>;
+};
+
+export type ListReportedPagesResponse = ListReportedPagesResponses[keyof ListReportedPagesResponses];
+
+export type ResolvePageReportsData = {
+    body: ResolvePageReportsRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/projects/admin/reports/resolve';
+};
+
+export type ResolvePageReportsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ResolvePageReportsError = ResolvePageReportsErrors[keyof ResolvePageReportsErrors];
+
+export type ResolvePageReportsResponses = {
+    /**
+     * The reports are closed.
+     */
+    200: ResolvePageReportsResult;
+};
+
+export type ResolvePageReportsResponse = ResolvePageReportsResponses[keyof ResolvePageReportsResponses];
 
 export type ModerateProjectData = {
     body: ModerateProjectRequest;

@@ -2130,6 +2130,63 @@ paths:
                 $ref: '#/components/schemas/ReceivedRevealCounts'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+  /v1/blocks:
+    get:
+      operationId: listBlocks
+      summary: The people the signed-in user has blocked, newest first
+      tags: [blocks]
+      responses:
+        '200':
+          description: The blocked people.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlockedPeople'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    post:
+      operationId: blockUser
+      summary: Block the person behind a lead, listing, business, project or builder
+      description: >-
+        One way: the blocked person can no longer reveal this user's number or
+        send them an enquiry, and their leads leave this user's Leads. Nothing
+        is deleted and they are not told. Blocking someone already blocked
+        returns the same block. The target is named by what the user saw (a
+        lead id, or a listing, provider or project code, or a builder slug),
+        never by a user id.
+      tags: [blocks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BlockRequest'
+      responses:
+        '201':
+          description: The block, new or already in place.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlockedPerson'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/blocks/{blockId}:
+    delete:
+      operationId: unblockUser
+      summary: Remove one of the signed-in user's blocks
+      description: Idempotent. A block that is not theirs, or is already gone, is also a 204.
+      tags: [blocks]
+      parameters:
+        - { name: blockId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204':
+          description: Unblocked.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/premium:
     get:
       operationId: getPremium
@@ -5373,6 +5430,110 @@ paths:
                   $ref: '#/components/schemas/OwnProject'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/projects/public/{projectCode}/reports:
+    post:
+      operationId: reportProject
+      summary: Report a project as wrong, not genuine or abusive
+      description: >-
+        Signed in. One open report per person per project; reporting again
+        changes nothing. The builder is never told who reported it.
+      tags: [projects]
+      parameters:
+        - { name: projectCode, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportPageRequest'
+      responses:
+        '201':
+          description: The report, received or already on file.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingReportReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/projects/builders/{slug}/reports:
+    post:
+      operationId: reportBuilder
+      summary: Report a builder as wrong, not genuine or abusive
+      description: As reporting a project, for the builder's page.
+      tags: [projects]
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportPageRequest'
+      responses:
+        '201':
+          description: The report, received or already on file.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingReportReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/projects/admin/reports:
+    get:
+      operationId: listReportedPages
+      summary: Projects and builders with open reports, most-reported first (staff)
+      tags: [projects]
+      responses:
+        '200':
+          description: The reported projects and builders.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReportedPageSummary'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/projects/admin/reports/resolve:
+    post:
+      operationId: resolvePageReports
+      summary: Close every open report on one project or builder (staff)
+      description: >-
+        `dismiss` when the reports were wrong; `actioned` when staff acted, for
+        example by sending the project back for changes. Neither changes the
+        page by itself.
+      tags: [projects]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolvePageReportsRequest'
+      responses:
+        '200':
+          description: The reports are closed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolvePageReportsResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/projects/admin/{projectId}/moderate:
     patch:
       operationId: moderateProject
@@ -7967,6 +8128,90 @@ components:
           nullable: true
           maxLength: 500
           description: The owner's own note on this lead. The buyer never sees it.
+    BlockRequest:
+      type: object
+      additionalProperties: false
+      required: [from, ref]
+      properties:
+        from:
+          type: string
+          enum: [lead, listing, provider, project, builder]
+          description: Where the user is blocking from.
+        ref:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: The lead id, the listing, provider or project code, or the builder slug.
+    BlockedPerson:
+      type: object
+      additionalProperties: false
+      required: [id, label, blockedAt]
+      properties:
+        id: { type: string, format: uuid, description: The block's id, for unblocking. }
+        label:
+          type: string
+          description: >-
+            What the user blocked from, as it was then: the buyer's name on a
+            lead, or the listing, business, project or builder's name. Never a
+            number, and never a name the user had not already been shown.
+        blockedAt: { type: string, format: date-time }
+    BlockedPeople:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BlockedPerson'
+    ReportPageRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          enum: [wrong_info, not_genuine, abusive]
+        note:
+          type: string
+          maxLength: 500
+          description: Optional. Read by our team only.
+    ReportedPageSummary:
+      type: object
+      additionalProperties: false
+      required: [subjectType, subjectId, code, name, openReports, reasons, notes, firstReportedAt]
+      properties:
+        subjectType: { type: string, enum: [project, builder] }
+        subjectId: { type: string, format: uuid }
+        code: { type: string, description: The project code or builder slug, for its public page. }
+        name: { type: string }
+        openReports: { type: integer }
+        reasons:
+          type: object
+          additionalProperties: false
+          required: [wrong_info, not_genuine, abusive]
+          properties:
+            wrong_info: { type: integer }
+            not_genuine: { type: integer }
+            abusive: { type: integer }
+        notes:
+          type: array
+          items: { type: string }
+        firstReportedAt: { type: string, format: date-time }
+    ResolvePageReportsRequest:
+      type: object
+      additionalProperties: false
+      required: [subjectType, subjectId, decision]
+      properties:
+        subjectType: { type: string, enum: [project, builder] }
+        subjectId: { type: string, format: uuid }
+        decision: { type: string, enum: [dismiss, actioned] }
+    ResolvePageReportsResult:
+      type: object
+      additionalProperties: false
+      required: [reportsClosed]
+      properties:
+        reportsClosed: { type: integer }
     LeadStatus:
       type: string
       enum: [new, called, visit_planned, closed]

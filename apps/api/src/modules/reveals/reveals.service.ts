@@ -1,6 +1,7 @@
 import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
 import { contactRevealed, enquiryReceived } from '../notifications/lead-messages.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
+import type { BlocksService } from '../blocks/blocks.service.js';
 import type { LeadStatus, OwnedCodes, RevealsRepository, SubjectType } from './reveals.repository.js';
 
 type Repository = Pick<
@@ -8,6 +9,7 @@ type Repository = Pick<
   | 'countThisMonth'
   | 'countReceived'
   | 'findExisting'
+  | 'findLeadBuyer'
   | 'findPhone'
   | 'listForUser'
   | 'listReceived'
@@ -18,6 +20,7 @@ type Repository = Pick<
   | 'spend'
 >;
 type Notifications = Pick<NotificationsService, 'record'>;
+type Blocks = Pick<BlocksService, 'blockedBy' | 'isBlocked'>;
 
 /**
  * What estate (listings) and trades (providers) answer for reveals. Their
@@ -61,8 +64,32 @@ export class RevealsService {
   constructor(
     private readonly repository: Repository,
     private readonly subjects: Subjects,
-    private readonly notifications?: Notifications,
+    private readonly notifications: Notifications | undefined,
+    private readonly blocks: Blocks,
   ) {}
+
+  /**
+   * Refuses a buyer the owner has blocked. Worded like any unavailable
+   * contact, so the buyer is not told they were blocked.
+   */
+  private async refuseIfBlocked(ownerUserId: string, buyerUserId: string): Promise<void> {
+    if (await this.blocks.isBlocked(ownerUserId, buyerUserId)) {
+      throw new NotFoundError('CONTACT_UNAVAILABLE', "This contact isn't available right now.");
+    }
+  }
+
+  /** The owner of a published listing, business or project, and its name, for a block. */
+  async ownerOf(subjectType: SubjectType, subjectCode: string): Promise<{ userId: string; label: string } | null> {
+    const subject = await this.subjects[subjectType].findContactSubject(subjectCode);
+    return subject === null ? null : { userId: subject.ownerUserId, label: subject.name };
+  }
+
+  /** The buyer behind one of this owner's leads, for "Block this buyer". Null when it is not theirs. */
+  async leadBuyer(ownerUserId: string, leadId: string): Promise<{ userId: string; label: string } | null> {
+    if (!UUID.test(leadId)) return null;
+    const buyer = await this.repository.findLeadBuyer(ownerUserId, await this.ownedBy(ownerUserId), leadId);
+    return buyer === null ? null : { userId: buyer.userId, label: buyer.name ?? 'A buyer' };
+  }
 
   /** The published subject behind a code with its poster's phone, or null. */
   private async findSubject(subjectType: SubjectType, subjectCode: string) {
@@ -101,7 +128,8 @@ export class RevealsService {
    */
   /** How many people asked on each of the owner's listings and businesses. */
   async receivedCounts(ownerUserId: string) {
-    return this.repository.countReceived(ownerUserId, await this.ownedBy(ownerUserId));
+    const [owned, hidden] = await Promise.all([this.ownedBy(ownerUserId), this.blocks.blockedBy(ownerUserId)]);
+    return this.repository.countReceived(ownerUserId, owned, hidden);
   }
 
   /** Everything this person posts now, by type: whose leads they may see. */
@@ -129,19 +157,23 @@ export class RevealsService {
     const note = change.note === undefined ? undefined : change.note.trim() || null;
     // A lead is a reveal or an enquiry; the id says which, so try one and then the other.
     const owned = UUID.test(revealId) ? await this.ownedBy(ownerUserId) : null;
+    // A blocked buyer's lead is hidden, so it reads as not there.
+    const hidden = owned === null ? [] : await this.blocks.blockedBy(ownerUserId);
+    const update = { status: change.status, note };
     const saved =
       owned !== null &&
-      ((await this.repository.setReceivedStatus(ownerUserId, owned, revealId, { status: change.status, note })) ||
-        (await this.repository.setEnquiryStatus(ownerUserId, owned, revealId, { status: change.status, note })));
+      ((await this.repository.setReceivedStatus(ownerUserId, owned, hidden, revealId, update)) ||
+        (await this.repository.setEnquiryStatus(ownerUserId, owned, hidden, revealId, update)));
     if (!saved) throw new NotFoundError('LEAD_NOT_FOUND', 'That lead is not on your listings.');
   }
 
   /** Reveals and enquiries on what this owner posts, newest first, as one list of leads. */
   async received(ownerUserId: string) {
-    const owned = await this.ownedBy(ownerUserId);
+    // One read of the owner's blocks for the whole list, never one per lead.
+    const [owned, hidden] = await Promise.all([this.ownedBy(ownerUserId), this.blocks.blockedBy(ownerUserId)]);
     const [reveals, sent] = await Promise.all([
-      this.repository.listReceived(ownerUserId, owned),
-      this.repository.listReceivedEnquiries(ownerUserId, owned),
+      this.repository.listReceived(ownerUserId, owned, hidden),
+      this.repository.listReceivedEnquiries(ownerUserId, owned, hidden),
     ]);
 
     const leads = [
@@ -212,6 +244,7 @@ export class RevealsService {
     if (subject.ownerUserId === input.userId) {
       throw new BadRequestError('OWN_SUBJECT', 'This is your own project.');
     }
+    await this.refuseIfBlocked(subject.ownerUserId, input.userId);
 
     const now = input.now ?? new Date();
     const notifications = this.notifications;
@@ -292,6 +325,9 @@ export class RevealsService {
         subjectType === 'listing' ? 'This is your own listing.' : 'This is your own business.',
       );
     }
+
+    // Before the "already revealed" answer too: a block also stops a number being handed out again.
+    await this.refuseIfBlocked(subject.ownerUserId, input.userId);
 
     const already = await this.repository.findExisting(input.userId, subjectType, subjectCode);
     if (already !== null) {

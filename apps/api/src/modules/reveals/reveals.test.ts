@@ -7,6 +7,8 @@ import { startOfMonth } from '../../platform/time/month.js';
 const LISTING = { code: 'prp-900', name: '3 BHK near Gokul Road', ownerUserId: 'owner-1' };
 const PHONE = '+919845012345';
 
+const NO_BLOCKS = { isBlocked: async () => false, blockedBy: async () => [] };
+
 function buildService(
   options: {
     used?: number;
@@ -61,7 +63,7 @@ function buildService(
   const subjects = { listing: directory('listing'), provider: directory('provider'), project: directory('project') };
 
   return {
-    service: new RevealsService(repository as never, subjects),
+    service: new RevealsService(repository as never, subjects, undefined, NO_BLOCKS),
     spent: () => spent,
     asked,
   };
