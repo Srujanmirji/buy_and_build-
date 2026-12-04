@@ -7,6 +7,7 @@ import { ListingMedia } from './ListingGallery';
 import { CompareButton } from './CompareButton';
 import { RECENTLY_VIEWED, readList, withFirst, writeList } from '../../../shared/lib/browser-lists';
 import { propertyUrl } from '../property-search';
+import { AdSlot } from './AdSlot';
 import { ListingPriceCard, ListingQuickActions, ListingSellerCard, memberSince, postedOn } from './ListingPriceCard';
 import { PropertyCard } from './PropertyCard';
 import { ListingAreaMap } from './ListingAreaMap';
@@ -337,6 +338,7 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
 
         <aside className="property-detail-aside" aria-label="Contact">
           <ListingSellerCard listing={listing} isMine={isMine} />
+          <AdSlot placement="property_detail_sidebar" city={listing.city} variant="card" />
         </aside>
 
         <aside className="property-post-band" aria-label="List your property">

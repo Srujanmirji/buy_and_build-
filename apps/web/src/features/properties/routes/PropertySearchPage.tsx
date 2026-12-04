@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { useUrlFilter } from '../../../shared/hooks/use-url-filter';
@@ -30,6 +30,7 @@ import {
   type ListingSearchLoaderData,
 } from '../use-listing-search';
 import { HOME_TYPES } from '../property-search';
+import { AdSlot } from '../components/AdSlot';
 import { PropertyCard } from '../components/PropertyCard';
 import { PropertyListCard } from '../components/PropertyListCard';
 import { PropertyIcon } from '../components/PropertyIcon';
@@ -38,6 +39,8 @@ import { SearchFilters } from '../components/SearchFilters';
 import { SearchPagination } from '../components/SearchPagination';
 
 export const PAGE_SIZE = 24;
+/** The inline ad follows this many results, or the last one on a shorter page. */
+const INLINE_AD_AFTER = 6;
 
 const TAB_NOUN = {
   buy: 'Properties for sale',
@@ -193,6 +196,7 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
       <div className="property-container property-search-layout">
         <aside className="property-search-sidebar" aria-label="Filters">
           <SearchFilters />
+          <AdSlot placement="property_search_sidebar" city={city} variant="card" />
         </aside>
 
         <section className="property-search-results" aria-labelledby="property-search-title">
@@ -333,13 +337,18 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
           {!isLoading && !loadError && results.items.length > 0 && (
             <>
               <div className="property-card-grid" data-view={view}>
-                {results.items.map((listing) =>
-                  view === 'list' ? (
-                    <PropertyListCard key={listing.id} listing={listing} />
-                  ) : (
-                    <PropertyCard key={listing.id} listing={listing} />
-                  ),
-                )}
+                {results.items.map((listing, index) => (
+                  <Fragment key={listing.id}>
+                    {view === 'list' ? (
+                      <PropertyListCard listing={listing} />
+                    ) : (
+                      <PropertyCard listing={listing} />
+                    )}
+                    {index === Math.min(INLINE_AD_AFTER, results.items.length) - 1 && (
+                      <AdSlot placement="property_search_inline" city={city} variant="banner" />
+                    )}
+                  </Fragment>
+                ))}
               </div>
               <SearchPagination page={page} total={results.total} pageSize={PAGE_SIZE} />
             </>
