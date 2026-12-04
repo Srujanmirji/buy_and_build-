@@ -187,6 +187,19 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 
 Newest first.
 
+**2026-12-04 — Blocking and Report or block (task 2.2, App Review 1.2).**
+Leads' sheet ends with "Block this buyer"; property details has a quiet
+"Report or block" link under the owner card that opens one sheet with both
+actions; Account lists Blocked people with Unblock. Tap, never long-press.
+Confirmations are the system alert with two buttons (Cancel and Block), so
+Android's three-button limit never bites, and after a block the same alert
+offers Undo. Blocking is one way and silent: the buyer is not told, and the
+reveal and enquiry they try next get the same "isn't available" they would
+get for any unavailable contact. Blocked people are named by what the owner
+already saw (the buyer's name on the lead, or "Someone"), never by a number.
+The app has no project or builder screens, so reporting those is website
+only for now.
+
 **2026-11-27 — Screen 11, Leads, shows enquiries.** Builders now receive
 written enquiries about a project (web PR #127), and `GET
 /v1/contact-reveals/received` returns them beside reveals with `kind` and
@@ -256,8 +269,8 @@ Code-led decisions:
 - **No Edit in the ⋯ menu yet.** `PATCH /v1/listings/{id}` exists, but editing
   needs its own form (the wizard's fields, prefilled); a menu item that opens
   nothing fails App Review 2.1. It can be added without a contract change.
-- **"Block this buyer" is not drawn** in the lead sheet: the block endpoint is
-  task 2.2. It comes with that task.
+- **"Block this buyer"** sits at the foot of the lead sheet, below Save's
+  error, so it is never the first thing a thumb lands on (2026-12-04).
 - **"Rented" also holds sold homes:** the API has one state for both; the row
   says Rented or Sold from the listing's purpose, and the menu says Mark
   rented or Mark sold.
@@ -323,8 +336,8 @@ Code-led decisions:
   launch, and no messaging API exists yet. No flag code until there is.
 - **One Contact owner, under the price.** The owner card at the bottom shows
   who posted it without a second button, so there is one contact flow.
-- **No "Report or block" link yet:** report and block endpoints are task 2.2;
-  a link that does nothing fails App Review 2.1.
+- **"Report or block"** is a quiet link under the owner card, hidden on your
+  own listing (2026-12-04).
 - **Gallery is not grouped by room:** photos carry no room name in the API.
   It shows one large photo then a pair, repeating. Add rooms when the upload
   records them.
