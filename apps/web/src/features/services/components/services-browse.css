@@ -227,6 +227,32 @@
   display: block;
   margin: 12px auto 0;
 }
+.svc-browse-collapse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--svc-border);
+  border-radius: 8px;
+  background: var(--svc-surface);
+  color: var(--svc-blue);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.svc-browse-collapse svg {
+  width: 16px;
+  height: 16px;
+  transform: rotate(180deg);
+}
+.svc-browse-collapse:hover {
+  border-color: var(--svc-blue);
+  background: var(--svc-secondary-tint);
+}
 @media (max-width: 1000px) {
   .svc-section-grid,
   .svc-browse-categories {

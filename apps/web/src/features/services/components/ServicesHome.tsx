@@ -94,11 +94,17 @@ function ServiceSection({ section }: { section: DirectorySection }) {
               ) : null}
               <button
                 type="button"
-                className="svc-browse-more"
-                onClick={() => setSelectedSlug(undefined)}
+                className="svc-browse-collapse"
+                onClick={() => {
+                  setSelectedSlug(undefined);
+                  document.getElementById(`category-${selected.slug}`)?.focus();
+                }}
                 aria-label="Collapse services"
+                aria-expanded={true}
+                aria-controls={panelId}
               >
-                Collapse <span aria-hidden="true">⌃</span>
+                <span>Collapse</span>
+                <MarketplaceIcon name="chevron" />
               </button>
             </div>
           </div>

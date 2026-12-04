@@ -47,6 +47,7 @@ it('stacks every section and opens independent category panels on demand', async
   expect(hygiene.getByRole('link', { name: 'Bathroom / Toilet Cleaning' })).toBeVisible();
   expect(screen.getByRole('link', { name: 'Site Cleaner' })).toBeVisible();
   await user.click(hygiene.getByRole('button', { name: 'Collapse services' }));
+  expect(hygiene.getByRole('button', { name: 'House Keeping / Cleaning' })).toHaveFocus();
   expect(
     hygiene.queryByRole('link', { name: 'Bathroom / Toilet Cleaning' }),
   ).not.toBeInTheDocument();
