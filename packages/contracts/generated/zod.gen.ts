@@ -2,6 +2,99 @@
 
 import * as z from 'zod';
 
+/**
+ * Where on the site an ad shows. One ad per placement at a time.
+ */
+export const zAdPlacement = z.enum([
+    'property_detail_sidebar',
+    'property_search_inline',
+    'property_search_sidebar',
+    'properties_landing'
+]).register(z.globalRegistry, {
+    description: 'Where on the site an ad shows. One ad per placement at a time.'
+});
+
+/**
+ * An ad as a visitor sees it. The destination is behind clickUrl, never sent as is.
+ */
+export const zPlacementAd = z.object({
+    id: z.uuid(),
+    placement: zAdPlacement,
+    advertiserName: z.string(),
+    headline: z.string(),
+    ctaLabel: z.string(),
+    imageUrl: z.string(),
+    clickUrl: z.string()
+}).register(z.globalRegistry, {
+    description: 'An ad as a visitor sees it. The destination is behind clickUrl, never sent as is.'
+});
+
+export const zPlacementAdResponse = z.object({
+    ad: zPlacementAd.nullable()
+});
+
+export const zAdInput = z.object({
+    placement: zAdPlacement,
+    advertiserName: z.string().min(1).max(80),
+    headline: z.string().min(1).max(90),
+    ctaLabel: z.string().min(1).max(24),
+    targetUrl: z.string().max(2048).regex(/^https:\/\//).register(z.globalRegistry, {
+        description: 'Where a click goes. https only; checked again on the server.'
+    }),
+    city: z.string().max(80).nullish(),
+    startsAt: z.iso.datetime(),
+    endsAt: z.iso.datetime()
+});
+
+/**
+ * Any of the fields of AdInput, and isActive to pause or resume.
+ */
+export const zAdPatch = z.object({
+    placement: zAdPlacement.optional(),
+    advertiserName: z.string().min(1).max(80).optional(),
+    headline: z.string().min(1).max(90).optional(),
+    ctaLabel: z.string().min(1).max(24).optional(),
+    targetUrl: z.string().max(2048).regex(/^https:\/\//).optional(),
+    city: z.string().max(80).nullish(),
+    startsAt: z.iso.datetime().optional(),
+    endsAt: z.iso.datetime().optional(),
+    isActive: z.boolean().optional()
+}).register(z.globalRegistry, {
+    description: 'Any of the fields of AdInput, and isActive to pause or resume.'
+});
+
+/**
+ * needs_image: saved but cannot show yet. paused: switched off by staff. scheduled, live, ended: by the date window.
+ */
+export const zAdStatus = z.enum([
+    'needs_image',
+    'paused',
+    'scheduled',
+    'live',
+    'ended'
+]).register(z.globalRegistry, {
+    description: 'needs_image: saved but cannot show yet. paused: switched off by staff. scheduled, live, ended: by the date window.'
+});
+
+export const zAdminAd = z.object({
+    id: z.uuid(),
+    placement: zAdPlacement,
+    advertiserName: z.string(),
+    headline: z.string(),
+    ctaLabel: z.string(),
+    targetUrl: z.string(),
+    city: z.string().nullable(),
+    startsAt: z.iso.datetime(),
+    endsAt: z.iso.datetime(),
+    isActive: z.boolean(),
+    imageUrl: z.string().nullable(),
+    status: zAdStatus,
+    impressions: z.int().gte(0),
+    clicks: z.int().gte(0),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime()
+});
+
 export const zConstructionStatus = z.enum([
     'upcoming',
     'under_construction',
@@ -3694,6 +3787,89 @@ export const zUnblockUserPath = z.object({
 export const zUnblockUserResponse = z.void().register(z.globalRegistry, {
     description: 'Unblocked.'
 });
+
+export const zGetPlacementAdQuery = z.object({
+    placement: zAdPlacement,
+    city: z.string().max(80).optional()
+});
+
+/**
+ * The ad, or null.
+ */
+export const zGetPlacementAdResponse = zPlacementAdResponse;
+
+export const zRecordAdImpressionPath = z.object({
+    adId: z.uuid()
+});
+
+/**
+ * Counted.
+ */
+export const zRecordAdImpressionResponse = z.void().register(z.globalRegistry, {
+    description: 'Counted.'
+});
+
+export const zFollowAdPath = z.object({
+    adId: z.uuid()
+});
+
+export const zGetAdImagePath = z.object({
+    adId: z.uuid()
+});
+
+/**
+ * The image.
+ */
+export const zGetAdImageResponse = z.string().register(z.globalRegistry, {
+    description: 'The image.'
+});
+
+/**
+ * The ads.
+ */
+export const zListAdminAdsResponse = z.array(zAdminAd).register(z.globalRegistry, {
+    description: 'The ads.'
+});
+
+export const zCreateAdBody = zAdInput;
+
+/**
+ * The ad.
+ */
+export const zCreateAdResponse = zAdminAd;
+
+export const zDeleteAdPath = z.object({
+    adId: z.uuid()
+});
+
+/**
+ * Deleted.
+ */
+export const zDeleteAdResponse = z.void().register(z.globalRegistry, {
+    description: 'Deleted.'
+});
+
+export const zUpdateAdBody = zAdPatch;
+
+export const zUpdateAdPath = z.object({
+    adId: z.uuid()
+});
+
+/**
+ * The ad.
+ */
+export const zUpdateAdResponse = zAdminAd;
+
+export const zSetAdImageBody = z.string();
+
+export const zSetAdImagePath = z.object({
+    adId: z.uuid()
+});
+
+/**
+ * The ad.
+ */
+export const zSetAdImageResponse = zAdminAd;
 
 /**
  * What this visitor may see about membership

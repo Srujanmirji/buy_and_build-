@@ -421,6 +421,13 @@
       "when": 1796391441591,
       "tag": "0059_outgoing_lord_hawal",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796444415434,
+      "tag": "0060_wealthy_stature",
+      "breakpoints": true
     }
   ]
 }

@@ -75,6 +75,9 @@ import { createSellerRouter } from './modules/seller/seller.routes.js';
 import { SellerService } from './modules/seller/seller.service.js';
 import { createRevealsRouter } from './modules/reveals/reveals.routes.js';
 import { BlocksRepository } from './modules/blocks/blocks.repository.js';
+import { AdsRepository } from './modules/ads/ads.repository.js';
+import { createAdsRouter } from './modules/ads/ads.routes.js';
+import { AdsService } from './modules/ads/ads.service.js';
 import { createBlocksRouter } from './modules/blocks/blocks.routes.js';
 import { BlocksService } from './modules/blocks/blocks.service.js';
 import { PageReportsRepository } from './modules/estate/reports/page-reports.repository.js';
@@ -378,6 +381,11 @@ const server = createApp(
   createServicesRouter(new ServicesService(servicesStore, notificationsService, auditRepository), identityService, servicesStore, storage),
   projectsRouter,
   createBlocksRouter(blocksService, identityService),
+  createAdsRouter(
+    new AdsService(new AdsRepository(database), storage, auditRepository),
+    identityService,
+    publicReadCache,
+  ),
 ).listen(
   port,
   () => {
