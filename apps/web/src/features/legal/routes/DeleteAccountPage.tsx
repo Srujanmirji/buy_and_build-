@@ -6,7 +6,7 @@ import {
   DELETION_FINAL,
   DELETION_KEPT,
   DELETION_TAKEN_DOWN,
-} from '../../account/account-deletion-copy';
+} from '../../../shared/lib/account-deletion-copy';
 import { SUPPORT_EMAIL } from '../../../shared/lib/contact-details';
 import { useSession } from '../../../shared/stores/session.store';
 import { LegalDocumentLayout } from '../components/LegalDocumentLayout';

@@ -1,6 +1,6 @@
 /**
  * What deleting an account does. Word for word the website's
- * (apps/web/src/features/account/account-deletion-copy.ts, also on the public
+ * (apps/web/src/shared/lib/account-deletion-copy.ts, also on the public
  * /delete-account page): change both together, and keep both true to
  * apps/api/src/modules/identity/account-deletion.service.ts.
  */

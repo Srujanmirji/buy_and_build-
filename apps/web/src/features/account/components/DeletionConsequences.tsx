@@ -3,7 +3,7 @@ import {
   DELETION_FINAL,
   DELETION_KEPT,
   DELETION_TAKEN_DOWN,
-} from '../account-deletion-copy';
+} from '../../../shared/lib/account-deletion-copy';
 
 const GROUPS = [
   { heading: 'Erased', items: DELETION_ERASED },
