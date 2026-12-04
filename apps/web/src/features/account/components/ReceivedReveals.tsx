@@ -1,9 +1,10 @@
 import { useEffect, useId, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import type { LeadStatus, ReceivedContactReveal } from '@buybuild/contracts/types';
+import type { BlockedPerson, LeadStatus, ReceivedContactReveal } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
 import { formatPhone } from '@buybuild/utils/formatters';
 import { fetchReceivedReveals, updateLead } from '../../../shared/api/reveals.api';
+import { blockUser, unblockUser } from '../../../shared/api/blocks.api';
 import {
   LEAD_SINCE_OPTIONS,
   LEAD_STATUS_LABELS as STATUS_LABELS,
@@ -39,6 +40,42 @@ export function ReceivedReveals() {
   const onlyStatus = params.get('status');
   const shown = onlyStatus ? forListing.filter((lead) => lead.status === onlyStatus) : forListing;
   const [saveErrors, setSaveErrors] = useState<Record<string, string>>({});
+  const [confirmingBlock, setConfirmingBlock] = useState<string | null>(null);
+  const [isBlocking, setIsBlocking] = useState(false);
+  const [blocked, setBlocked] = useState<BlockedPerson | null>(null);
+  const [blockNotice, setBlockNotice] = useState('');
+  // Bumped to read the leads again: a block or an unblock changes which are shown.
+  const [reloads, setReloads] = useState(0);
+
+  const blockBuyer = async (lead: ReceivedContactReveal) => {
+    setIsBlocking(true);
+    try {
+      const block = await blockUser({ from: 'lead', ref: lead.id });
+      setBlocked(block);
+      setBlockNotice('');
+      setConfirmingBlock(null);
+      setReloads((count) => count + 1);
+    } catch (cause) {
+      setSaveErrors((current) => ({
+        ...current,
+        [lead.id]: cause instanceof Error ? cause.message : 'Could not block this buyer.',
+      }));
+    } finally {
+      setIsBlocking(false);
+    }
+  };
+
+  const undoBlock = async () => {
+    if (!blocked) return;
+    try {
+      await unblockUser(blocked.id);
+      setBlockNotice(`Unblocked ${blocked.label}.`);
+      setBlocked(null);
+      setReloads((count) => count + 1);
+    } catch (cause) {
+      setBlockNotice(cause instanceof Error ? cause.message : 'Could not unblock them.');
+    }
+  };
 
   // Shown at once; put back, with a reason, if the server says no.
   const changeStatus = (lead: ReceivedContactReveal, status: LeadStatus) => {
@@ -86,7 +123,7 @@ export function ReceivedReveals() {
     return () => {
       isCurrent = false;
     };
-  }, []);
+  }, [reloads]);
 
   /** Date range and download: what is shown is what is downloaded. */
   const toolbar = (
@@ -131,6 +168,26 @@ export function ReceivedReveals() {
       <h2 id="leads-heading" className="font-heading font-black text-lg text-on-surface">
         Who contacted you
       </h2>
+
+      {blocked || blockNotice ? (
+        <p role="status" className="text-sm font-bold text-on-surface">
+          {blocked
+            ? `Blocked ${blocked.label}. Their leads are hidden and they can’t reveal your number. They are not told. `
+            : blockNotice}
+          {blocked ? (
+            <button
+              type="button"
+              onClick={() => void undoBlock()}
+              className="min-h-[44px] px-1 font-bold text-primary underline underline-offset-2 bg-transparent border-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container rounded"
+            >
+              Undo
+            </button>
+          ) : null}{' '}
+          <Link to="/account/profile#blocked" className="font-bold text-primary">
+            Blocked people
+          </Link>
+        </p>
+      ) : null}
 
       {only && !isLoading && !error ? (
         <p className="text-sm text-on-surface-variant">
@@ -223,6 +280,43 @@ export function ReceivedReveals() {
                     </a>
                   </div>
                   <LeadNote note={lead.note ?? null} onSave={(note) => saveNote(lead, note)} />
+                  {confirmingBlock === lead.id ? (
+                    <div className="basis-full rounded-xl border border-outline-variant p-4">
+                      <p className="text-sm font-bold text-on-surface">
+                        Block {lead.buyerName ?? 'this buyer'}?
+                      </p>
+                      <p className="mt-1 text-xs text-on-surface-variant">
+                        Their leads leave this list, and they can’t reveal your number or send you
+                        enquiries. They are not told, and nothing is deleted. You can unblock them in
+                        your profile.
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={isBlocking}
+                          onClick={() => void blockBuyer(lead)}
+                          className="min-h-[44px] rounded-xl bg-brand-ink px-4 text-sm font-black text-white border-none cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+                        >
+                          {isBlocking ? 'Blocking…' : 'Block'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmingBlock(null)}
+                          className="min-h-[44px] rounded-xl px-3 text-sm font-bold text-on-surface-variant bg-transparent border-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingBlock(lead.id)}
+                      className="min-h-[44px] text-xs font-bold text-on-surface-variant underline underline-offset-2 bg-transparent border-none cursor-pointer px-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container rounded"
+                    >
+                      Block this buyer
+                    </button>
+                  )}
                   {saveErrors[lead.id] ? (
                     <p role="alert" className="basis-full text-xs font-bold text-error">
                       {saveErrors[lead.id]}

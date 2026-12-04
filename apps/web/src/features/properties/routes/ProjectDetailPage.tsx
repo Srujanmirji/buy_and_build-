@@ -10,6 +10,7 @@ import { ListingAreaMap } from '../components/ListingAreaMap';
 import { ListingGallery } from '../components/ListingGallery';
 import { PropertyIcon } from '../components/PropertyIcon';
 import { ProjectEnquiryForm } from '../components/ProjectEnquiryForm';
+import { ReportProject } from '../components/ReportPage';
 import { propertyTypeLabel } from '../listing-facts';
 import { bhkSummary, constructionLabel, possessionLabel, priceRange } from '../project-display';
 
@@ -240,6 +241,7 @@ export function ProjectDetailPage() {
               <PropertyIcon name="arrow" />
             </Link>
           </section>
+          <ReportProject projectCode={project.projectCode} />
         </aside>
       </div>
     </div>

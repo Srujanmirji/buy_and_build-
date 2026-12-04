@@ -20,6 +20,11 @@ vi.mock('../shared/api/listings.api', () => ({
 
 const client = () => import('../shared/api/listings.api');
 
+async function openReport(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Report or block' }));
+  await user.click(screen.getByRole('button', { name: 'Report this listing' }));
+}
+
 function renderReport() {
   render(
     <MemoryRouter>
@@ -37,7 +42,7 @@ describe('reporting a listing', () => {
   test('signed out, it offers sign-in and comes back to the report', () => {
     renderReport();
 
-    const link = screen.getByRole('link', { name: 'Sign in to report it' });
+    const link = screen.getByRole('link', { name: 'Sign in to report or block' });
     expect(link).toHaveAttribute(
       'href',
       `/auth?redirect=${encodeURIComponent('/properties/PROP-2026-000001#report')}`,
@@ -49,7 +54,7 @@ describe('reporting a listing', () => {
     const user = userEvent.setup();
     renderReport();
 
-    await user.click(screen.getByRole('button', { name: 'Report this listing' }));
+    await openReport(user);
     await user.click(screen.getByRole('button', { name: 'Send report' }));
 
     expect(screen.getByRole('alert')).toHaveTextContent('Choose what is wrong');
@@ -63,7 +68,7 @@ describe('reporting a listing', () => {
     const user = userEvent.setup();
     renderReport();
 
-    await user.click(screen.getByRole('button', { name: 'Report this listing' }));
+    await openReport(user);
     await user.click(screen.getByRole('radio', { name: /Listed by a broker/ }));
     await user.type(screen.getByLabelText(/Anything our team should know/), '  Asked for brokerage  ');
     await user.click(screen.getByRole('button', { name: 'Send report' }));
@@ -82,7 +87,7 @@ describe('reporting a listing', () => {
     const user = userEvent.setup();
     renderReport();
 
-    await user.click(screen.getByRole('button', { name: 'Report this listing' }));
+    await openReport(user);
     await user.click(screen.getByRole('radio', { name: /Already sold or rented/ }));
     await user.click(screen.getByRole('button', { name: 'Send report' }));
 
@@ -96,7 +101,7 @@ describe('reporting a listing', () => {
     const user = userEvent.setup();
     renderReport();
 
-    await user.click(screen.getByRole('button', { name: 'Report this listing' }));
+    await openReport(user);
     await user.click(screen.getByRole('radio', { name: /Wrong details/ }));
     await user.click(screen.getByRole('button', { name: 'Send report' }));
 
@@ -110,7 +115,7 @@ describe('reporting a listing', () => {
     const user = userEvent.setup();
     renderReport();
 
-    await user.click(screen.getByRole('button', { name: 'Report this listing' }));
+    await openReport(user);
     await user.click(screen.getByRole('radio', { name: /Wrong details/ }));
     await user.click(screen.getByRole('button', { name: 'Send report' }));
 
