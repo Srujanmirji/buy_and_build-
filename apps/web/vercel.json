@@ -2,9 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "react-router",
   "buildCommand": "pnpm build",
-  "regions": [
-    "sin1"
-  ],
+  "build": {
+    "env": {
+      "VITE_SHOW_EXAMPLE_PROVIDERS": "true"
+    }
+  },
+  "regions": ["sin1"],
   "rewrites": [
     {
       "source": "/v1/:path*",

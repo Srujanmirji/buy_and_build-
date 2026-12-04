@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { directorySections, resultsHref, specificOptions } from '../catalogue-navigation';
-import { serviceCover } from '../service-covers';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { serviceIcon } from '../service-icons';
 
 /** Expert types are a single Sheet1 group, not invented service subcategories. */
 export function ExpertCatalogue() {
@@ -25,15 +26,8 @@ export function ExpertCatalogue() {
         {options.slice(0, 3).map((option) => (
           <li key={option.id}>
             <Link to={resultsHref(group, option)} className="svc-browse-category">
-              <span className="svc-browse-visual" aria-hidden="true">
-                <img
-                  src={serviceCover(group.slug, option.label)}
-                  alt=""
-                  width="480"
-                  height="270"
-                  loading="lazy"
-                  decoding="async"
-                />
+              <span className="svc-browse-icon" aria-hidden="true">
+                <MarketplaceIcon name={serviceIcon(option.label, 'ruler')} />
               </span>
               <span className="svc-browse-name">{option.label}</span>
             </Link>
@@ -48,15 +42,9 @@ export function ExpertCatalogue() {
           {(expanded ? remaining : remaining.slice(0, 6)).map((option) => (
             <li key={option.id}>
               <Link to={resultsHref(group, option)} className="svc-browse-service">
-                <img
-                  className="svc-browse-service-cover"
-                  src={serviceCover(group.slug, option.label)}
-                  alt=""
-                  width="320"
-                  height="200"
-                  loading="lazy"
-                  decoding="async"
-                />
+                <span className="svc-browse-icon" aria-hidden="true">
+                  <MarketplaceIcon name={serviceIcon(option.label, 'ruler')} />
+                </span>
                 <span className="svc-browse-service-name">{option.label}</span>
               </Link>
             </li>
