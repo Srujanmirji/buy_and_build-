@@ -1,0 +1,146 @@
+import { useState } from 'react';
+import {
+  MarketplaceIcon,
+  type MarketplaceIconName,
+} from '../../../shared/components/MarketplaceIcon';
+import { directorySections, displayLabel } from '../catalogue-navigation';
+import { tradeNiches } from '../onboarding-options';
+import { serviceIcon } from '../service-icons';
+import './services-browse.css';
+
+const sectionIcons: MarketplaceIconName[] = ['home', 'brush', 'zap', 'calendar', 'key', 'grid'];
+
+/** The browsing hierarchy as local form controls; selections never navigate away. */
+export function ProviderServicePicker({
+  nicheId,
+  category,
+  available,
+  loading,
+  error,
+  onNicheChange,
+  onServiceChange,
+}: {
+  nicheId: string;
+  category: string;
+  available: ReadonlySet<string>;
+  loading: boolean;
+  error?: string;
+  onNicheChange: (id: string) => void;
+  onServiceChange: (term: string) => void;
+}) {
+  const niche = tradeNiches.find((item) => item.id === nicheId);
+  const [browsedSection, setBrowsedSection] = useState('');
+  const sectionLabel = niche?.section ?? browsedSection ?? '';
+  const section =
+    directorySections.find(
+      (item) =>
+        item.heading === displayLabel(sectionLabel.toUpperCase()) ||
+        (item.heading === 'More' && sectionLabel === 'More Services'),
+    ) ?? directorySections[0];
+  const groups = tradeNiches.filter(
+    (item) =>
+      displayLabel(item.section.toUpperCase()) === section.heading ||
+      (section.heading === 'More' && item.section === 'More Services'),
+  );
+  const label = (value: string) => displayLabel(value.toUpperCase());
+  return (
+    <fieldset
+      className="registration-service-picker"
+      aria-describedby={error ? 'registration-service-error' : undefined}
+    >
+      <legend>Service category *</legend>
+      <p className="registration-picker-help">
+        Choose your section, category and main service below.
+      </p>
+      <div role="group" aria-label="Main service sections" className="registration-section-grid">
+        {directorySections.map((item, index) => (
+          <button
+            type="button"
+            key={item.slug}
+            className="svc-browse-category"
+            aria-pressed={section.slug === item.slug}
+            aria-controls="registration-categories"
+            onClick={() => {
+              setBrowsedSection(item.heading === 'More' ? 'More Services' : item.heading);
+              onNicheChange('');
+            }}
+          >
+            <span className="svc-browse-icon" aria-hidden="true">
+              <MarketplaceIcon name={sectionIcons[index] ?? 'grid'} />
+            </span>
+            <span className="svc-browse-name">
+              {item.heading === 'More' ? 'Other' : item.heading}
+            </span>
+          </button>
+        ))}
+      </div>
+      <div
+        className="registration-categories"
+        id="registration-categories"
+        role="group"
+        aria-label="Service categories"
+      >
+        {groups.map((item) => {
+          const icon =
+            section.groups.find((group) => label(item.heading) === group.heading)?.icon ?? 'grid';
+          return (
+            <button
+              type="button"
+              key={item.id}
+              className="svc-browse-category"
+              aria-pressed={nicheId === item.id}
+              aria-expanded={nicheId === item.id}
+              aria-controls="registration-services"
+              onClick={() => onNicheChange(item.id)}
+            >
+              <span className="svc-browse-icon" aria-hidden="true">
+                <MarketplaceIcon name={icon} />
+              </span>
+              <span className="svc-browse-name">{label(item.heading)}</span>
+              <MarketplaceIcon name="chevron" />
+            </button>
+          );
+        })}
+      </div>
+      {niche ? (
+        <fieldset className="registration-service-options" id="registration-services">
+          <legend>{label(niche.heading)} — main service</legend>
+          <div className="registration-trade-grid">
+            {niche.choices.map((choice) => {
+              const disabled = loading || !available.has(choice.term);
+              return (
+                <label key={choice.term} className="registration-trade-choice">
+                  <input
+                    type="radio"
+                    name="registration-main-service"
+                    value={choice.term}
+                    checked={category === choice.term}
+                    disabled={disabled}
+                    onChange={() => onServiceChange(choice.term)}
+                  />
+                  <span className="svc-browse-icon" aria-hidden="true">
+                    <MarketplaceIcon name={serviceIcon(choice.label, 'tool')} />
+                  </span>
+                  <span>
+                    {label(choice.label)}
+                    {!loading && disabled ? <small>Coming soon</small> : null}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      ) : null}
+      {error ? (
+        <p
+          className="professional-error"
+          role="alert"
+          id="registration-service-error"
+          tabIndex={-1}
+        >
+          {error}
+        </p>
+      ) : null}
+    </fieldset>
+  );
+}

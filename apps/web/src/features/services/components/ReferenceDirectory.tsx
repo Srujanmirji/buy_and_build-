@@ -191,11 +191,6 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
         />
       </div>
       <div className="service-directory-content">
-        <div className="service-onboarding-entry">
-          <Link to={expert ? '/services/become-an-expert' : '/services/become-a-provider'}>
-            {expert ? 'Join as an expert advisor' : 'Become a service provider'}
-          </Link>
-        </div>
         <div className="service-directory-columns">
           <DirectoryFilters
             expert={expert}

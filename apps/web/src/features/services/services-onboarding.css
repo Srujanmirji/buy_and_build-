@@ -1,6 +1,160 @@
 .professional-onboarding {
   min-height: 70vh;
 }
+.professional-single-page .professional-onboarding-shell {
+  max-width: 1040px;
+}
+.professional-single-page .professional-onboarding-layout {
+  display: block;
+}
+.professional-single-section {
+  padding: 24px 0;
+  border-top: 1px solid var(--svc-border);
+  display: grid;
+  gap: 18px;
+  scroll-margin-top: 90px;
+}
+.professional-single-section > h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.professional-single-page .professional-form-actions {
+  justify-content: flex-end;
+}
+.professional-service-picker {
+  padding: 14px 16px;
+  border: 1px solid var(--svc-border);
+  border-radius: 10px;
+  background: var(--svc-background);
+}
+.professional-service-picker > summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 30px;
+}
+.professional-service-picker > p {
+  margin: 14px 0;
+  color: var(--svc-muted);
+  font-size: 13px;
+}
+.professional-single-page .professional-fields {
+  gap: 0;
+}
+.registration-service-picker {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.registration-service-picker > legend {
+  font-size: 14px;
+  font-weight: 700;
+}
+.registration-picker-help {
+  margin: 6px 0 14px;
+  color: var(--svc-muted);
+  font-size: 13px;
+}
+.registration-section-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.registration-categories {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 16px;
+  margin-top: 16px;
+  border-top: 1px solid var(--svc-border);
+}
+.registration-service-picker .svc-browse-category {
+  min-height: 94px;
+  padding: 12px 8px;
+  font-size: 13px;
+}
+.registration-service-picker .svc-browse-name {
+  font-size: 12px;
+}
+.registration-categories .svc-browse-category > svg {
+  width: 14px;
+  height: 14px;
+}
+.registration-service-options {
+  min-width: 0;
+  margin: 20px 0 0;
+  padding: 16px;
+  border: 1px solid var(--svc-action);
+  border-radius: 12px;
+  background: var(--svc-tint);
+}
+.registration-service-options > legend {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 6px;
+}
+.registration-trade-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.registration-trade-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  min-height: 64px;
+  border: 1px solid var(--svc-border);
+  border-radius: 9px;
+  background: var(--svc-surface);
+  font-size: 13px;
+  cursor: pointer;
+}
+.registration-trade-choice:has(input:checked) {
+  border-color: var(--svc-action);
+  background: var(--svc-tint);
+}
+.registration-trade-choice:has(input:disabled) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.registration-trade-choice small {
+  display: block;
+  color: var(--svc-muted);
+  font-size: 11px;
+}
+@media (max-width: 850px) {
+  .registration-section-grid,
+  .registration-categories {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .registration-trade-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .registration-section-grid,
+  .registration-categories,
+  .registration-trade-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .registration-service-options {
+    padding: 10px;
+  }
+  .registration-trade-choice .svc-browse-icon {
+    display: none;
+  }
+}
+@media (min-width: 760px) {
+  .professional-single-section[aria-labelledby='registration-section-1'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .professional-single-section > h3,
+  .professional-single-section > p {
+    grid-column: 1 / -1;
+  }
+}
 .professional-onboarding-shell {
   max-width: 1120px;
   margin: auto;

@@ -119,7 +119,10 @@ export function expertRoleFields(values: readonly string[]) {
 }
 
 /** The roles a saved profile already has, read back from its two fields. */
-export function rolesFromProfile(expertTypes: readonly string[], specializations: readonly string[]) {
+export function rolesFromProfile(
+  expertTypes: readonly string[],
+  specializations: readonly string[],
+) {
   const saved = new Set([...expertTypes, ...specializations].map((value) => value.toLowerCase()));
   return expertRoleChoices
     .filter((choice) => saved.has(choice.value.toLowerCase()))
@@ -169,6 +172,7 @@ export const providerSpecializationChoices = [
 export const expertSpecializationChoices = expertSpecializations;
 
 export const providerCredentialChoices = [
+  'No formal qualification',
   'ITI certified',
   'Government licensed',
   'Diploma holder',
@@ -180,6 +184,7 @@ export const providerCredentialChoices = [
 ];
 
 export const expertCredentialChoices = [
+  'No formal qualification',
   'B.E. / B.Tech (Civil)',
   'M.E. / M.Tech',
   'B.Arch',

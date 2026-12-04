@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import {
   directorySections,
   groupHref,
@@ -9,65 +11,36 @@ import {
 } from '../catalogue-navigation';
 import { DirectoryHero } from './DirectoryHero';
 import { ExpertCatalogue } from './ExpertCatalogue';
-import { serviceCover } from '../service-covers';
+import { serviceIcon } from '../service-icons';
 import './services-browse.css';
 
 function ServiceSection({ section }: { section: DirectorySection }) {
-  const [expanded, setExpanded] = useState(false);
-  const [selectedSlug, setSelectedSlug] = useState(
-    section.groups.find((group) => specificOptions(group).length > 1)?.slug,
-  );
-  const [servicesExpanded, setServicesExpanded] = useState(false);
+  const [selectedSlug, setSelectedSlug] = useState<string | undefined>();
   const selected = section.groups.find((group) => group.slug === selectedSlug);
   const options = selected ? specificOptions(selected) : [];
   const all = selected?.options.find((option) => option.all);
-  const groups = expanded ? section.groups : section.groups.slice(0, 3);
   const panelId = `choices-${section.slug}`;
-
+  const selectedIndex = section.groups.findIndex((group) => group.slug === selectedSlug);
+  const pointer = {
+    '--pointer-desktop': `${((selectedIndex % 5) + 0.5) * 20}%`,
+    '--pointer-tablet': `${(((selectedIndex % 3) + 0.5) * 100) / 3}%`,
+    '--pointer-mobile': `${((selectedIndex % 2) + 0.5) * 50}%`,
+  } as CSSProperties;
   return (
     <section
       className="svc-home-section svc-browse-section"
       aria-labelledby={`sec-${section.slug}`}
     >
       <div className="svc-browse-heading">
-        <h2 id={`sec-${section.slug}`}>{section.heading}</h2>
-        {section.groups.length > 3 ? (
-          <button
-            type="button"
-            className="svc-browse-more"
-            aria-expanded={expanded}
-            aria-controls={`categories-${section.slug}`}
-            onClick={() => {
-              if (
-                expanded &&
-                !section.groups.slice(0, 3).some((group) => group.slug === selectedSlug)
-              ) {
-                setSelectedSlug(
-                  section.groups.slice(0, 3).find((group) => specificOptions(group).length > 1)
-                    ?.slug,
-                );
-                setServicesExpanded(false);
-              }
-              setExpanded(!expanded);
-            }}
-          >
-            {expanded ? 'Show fewer categories' : `View all ${section.groups.length} categories`}
-            <span aria-hidden="true">{expanded ? ' −' : ' +'}</span>
-          </button>
-        ) : null}
+        <h2 id={`sec-${section.slug}`}>{section.heading === 'More' ? 'Other' : section.heading}</h2>
+        <span className="svc-browse-count">{section.groups.length} categories</span>
       </div>
-      <ul className="svc-browse-categories" id={`categories-${section.slug}`}>
-        {groups.map((group) => {
+      <ul className="svc-browse-categories">
+        {section.groups.map((group) => {
           const content = (
             <>
-              <span className="svc-browse-visual" aria-hidden="true">
-                <img
-                  src={serviceCover(group.slug)}
-                  alt=""
-                  loading="lazy"
-                  width="480"
-                  height="270"
-                />
+              <span className="svc-browse-icon" aria-hidden="true">
+                <MarketplaceIcon name={group.icon} />
               </span>
               <span className="svc-browse-name">{group.heading}</span>
             </>
@@ -76,16 +49,20 @@ function ServiceSection({ section }: { section: DirectorySection }) {
             <li key={group.slug}>
               {specificOptions(group).length > 1 ? (
                 <button
+                  id={`category-${group.slug}`}
                   type="button"
                   className="svc-browse-category"
                   aria-pressed={selectedSlug === group.slug}
+                  aria-expanded={selectedSlug === group.slug}
                   aria-controls={panelId}
                   onClick={() => {
-                    setSelectedSlug(group.slug);
-                    setServicesExpanded(false);
+                    setSelectedSlug(selectedSlug === group.slug ? undefined : group.slug);
                   }}
                 >
                   {content}
+                  <span className="svc-browse-chevron" aria-hidden="true">
+                    <MarketplaceIcon name="chevron" />
+                  </span>
                 </button>
               ) : (
                 <Link to={groupHref(group)} className="svc-browse-category">
@@ -97,52 +74,58 @@ function ServiceSection({ section }: { section: DirectorySection }) {
         })}
       </ul>
       {selected ? (
-        <div className="svc-browse-details" id={panelId}>
+        <div
+          role="region"
+          aria-labelledby={`category-${selected.slug}`}
+          className="svc-browse-details svc-browse-connected"
+          id={panelId}
+          style={pointer}
+        >
           <div className="svc-browse-heading">
-            <h3>Explore {selected.heading}</h3>
-            {all ? (
-              <Link className="svc-browse-all" to={resultsHref(selected, all)}>
-                All {selected.heading.toLowerCase()}
-              </Link>
-            ) : null}
+            <div>
+              <h3>{selected.heading}</h3>
+              <p className="svc-browse-hint">Choose the kind of service you need.</p>
+            </div>
+            <div className="svc-browse-actions">
+              {all ? (
+                <Link className="svc-browse-all" to={resultsHref(selected, all)}>
+                  All {selected.heading.toLowerCase()}
+                </Link>
+              ) : null}
+              <button
+                type="button"
+                className="svc-browse-collapse"
+                onClick={() => {
+                  setSelectedSlug(undefined);
+                  document.getElementById(`category-${selected.slug}`)?.focus();
+                }}
+                aria-label="Collapse services"
+                aria-expanded={true}
+                aria-controls={panelId}
+              >
+                <span>Collapse</span>
+                <MarketplaceIcon name="chevron" />
+              </button>
+            </div>
           </div>
           <ul className="svc-browse-services" id={`services-${section.slug}`}>
-            {(servicesExpanded ? options : options.slice(0, 6)).map((option) => (
+            {options.map((option) => (
               <li key={option.id}>
                 <Link to={resultsHref(selected, option)} className="svc-browse-service">
-                  <img
-                    className="svc-browse-service-cover"
-                    src={serviceCover(selected.slug, option.label)}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    width="320"
-                    height="200"
-                  />
+                  <span className="svc-browse-icon" aria-hidden="true">
+                    <MarketplaceIcon name={serviceIcon(option.label, selected.icon)} />
+                  </span>
                   <span className="svc-browse-service-name">{option.label}</span>
                 </Link>
               </li>
             ))}
           </ul>
-          {options.length > 6 ? (
-            <button
-              type="button"
-              className="svc-browse-more svc-browse-services-more"
-              aria-expanded={servicesExpanded}
-              aria-controls={`services-${section.slug}`}
-              onClick={() => setServicesExpanded(!servicesExpanded)}
-            >
-              {servicesExpanded ? 'Show fewer services' : `View all ${options.length} services`}
-              <span aria-hidden="true">{servicesExpanded ? ' −' : ' +'}</span>
-            </button>
-          ) : null}
         </div>
       ) : null}
     </section>
   );
 }
 
-/** Catalogue choices expand vertically; service links retain their filter IDs. */
 export function ServicesHome({ expert = false }: { expert?: boolean }) {
   return (
     <div className="services-reference svc-page">
@@ -157,7 +140,7 @@ export function ServicesHome({ expert = false }: { expert?: boolean }) {
           }
         />
       </div>
-      <div className="svc-home" id="service-sections">
+      <div className="svc-home svc-icon-home" id="service-sections">
         {expert ? (
           <ExpertCatalogue />
         ) : (

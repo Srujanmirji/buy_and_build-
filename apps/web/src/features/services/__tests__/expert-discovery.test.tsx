@@ -17,10 +17,7 @@ describe('expert and service-provider discovery', () => {
     );
     expect(await screen.findByText(/No expert advisors listed in .+ yet\./)).toBeInTheDocument();
     expect(screen.getByText('EXPERT CONSULTANTS', { selector: 'summary' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Join as an expert advisor' })).toHaveAttribute(
-      'href',
-      '/services/become-an-expert',
-    );
+    expect(document.querySelector('.service-onboarding-entry')).toBeNull();
   });
   it('shows retryable discovery errors', async () => {
     vi.stubGlobal(
