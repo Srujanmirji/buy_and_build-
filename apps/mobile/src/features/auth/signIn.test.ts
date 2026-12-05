@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  OFFLINE_MESSAGE,
+  RESEND_COOLDOWN_SECONDS,
+  isNetworkFailure,
+  isPlausiblePhone,
+  lockedMessage,
+  resendSecondsLeft,
+  sentNotice,
+  signInErrorMessage,
+} from './signIn.ts';
+
+/** The shape `ApiError` has: an Error with the HTTP status. */
+function serverError(status: number, message: string): Error {
+  return Object.assign(new Error(message), { status });
+}
+
+test('only a ten-digit Indian mobile number is sent', () => {
+  assert.equal(isPlausiblePhone('9845012345'), true);
+  assert.equal(isPlausiblePhone('5845012345'), false);
+  assert.equal(isPlausiblePhone('984501234'), false);
+  assert.equal(isPlausiblePhone('98450123456'), false);
+});
+
+test('resend stays off for the cooldown, then comes back', () => {
+  const sentAt = 1_000_000;
+  assert.equal(resendSecondsLeft(sentAt, sentAt), RESEND_COOLDOWN_SECONDS);
+  assert.equal(resendSecondsLeft(sentAt, sentAt + 10_400), RESEND_COOLDOWN_SECONDS - 10);
+  assert.equal(resendSecondsLeft(sentAt, sentAt + RESEND_COOLDOWN_SECONDS * 1000), 0);
+  assert.equal(resendSecondsLeft(sentAt, sentAt + 999_999), 0);
+});
+
+test('a locked number is told the wait in whole minutes, rounded up', () => {
+  assert.equal(lockedMessage(61), 'Too many tries. Try again in 2 minutes.');
+  assert.equal(lockedMessage(30), 'Too many tries. Try again in 1 minute.');
+  assert.equal(lockedMessage(0), 'Too many tries. Try again later.');
+});
+
+test('the notice says how many codes are left before a pause', () => {
+  assert.equal(sentNotice('+919845012345', 2), 'Code sent to +919845012345. 2 codes left before a pause.');
+  assert.equal(sentNotice('+919845012345', 1), 'Code sent to +919845012345. 1 code left before a pause.');
+  assert.equal(sentNotice('+919845012345', 0), 'Code sent to +919845012345.');
+});
+
+test('no connection reads as offline, not as fetch internals', () => {
+  const noSignal = new TypeError('Network request failed');
+  assert.equal(isNetworkFailure(noSignal), true);
+  assert.equal(signInErrorMessage(noSignal), OFFLINE_MESSAGE);
+  assert.equal(signInErrorMessage('thrown string'), OFFLINE_MESSAGE);
+});
+
+test('the server\'s own words are shown for a wrong, expired or rate-limited code', () => {
+  const wrong = serverError(401, 'That code is wrong or has expired.');
+  assert.equal(isNetworkFailure(wrong), false);
+  assert.equal(signInErrorMessage(wrong), 'That code is wrong or has expired.');
+  assert.equal(signInErrorMessage(serverError(429, 'Too many sign-in attempts.')), 'Too many sign-in attempts.');
+  assert.equal(signInErrorMessage(serverError(500, '')), 'Something went wrong. Try again.');
+});

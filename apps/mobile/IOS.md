@@ -181,6 +181,8 @@ because Apple changes them.
 All on endpoints that exist today. Search filters live in the route params.
 Every list has four states: loading, empty, error and filled.
 
+**Signed in is now possible (1.9, 2026-12-05).** Every "try it signed in against a running API" below can be done: start the API, sign in from Account (in development, "Developer sign-in (no SMS)" skips the text when the API allows it).
+
 - [~] **1.1 Home** (screen 1) — hero search, Buy/Rent chips, section tiles, "New in Dharwad". Built 2026-11-20 (DESIGN.md log). Left: check the filled carousel and the city picker against a running API, the Android check, and VoiceOver on a device.
 - [~] **1.2 Discover** (2) and **Search and filters** (3): `/v1/listings/search` and places; filters in a sheet. Built 2026-11-20 (DESIGN.md log). Left: check results, counts and localities against a running API, the Android check, and VoiceOver and largest text on a device.
 - [~] **1.3 Listing cards** (4): full, row and small variants, with save. Built 2026-11-20 (DESIGN.md log). Left: see them with real data, the Android check, and VoiceOver on a device.
@@ -191,7 +193,7 @@ Every list has four states: loading, empty, error and filled.
 - [~] **1.6 Post wizard** (8): `POST /v1/listings`, photo upload, the system photo picker via `expo-image-picker`. Tap a photo for its options; no long-press. Built 2026-11-20 (DESIGN.md log). Left: post one signed in against a running API (photos too), the map pin and optional extras, the Android check and VoiceOver.
 - [~] **1.7 Sell dashboard** (9), **My listings** (10) and **Leads** (11): received reveals, counts, lead status, pause, availability and delete. Built 2026-11-20 (DESIGN.md log). Left: try them signed in against a running API, Edit in the ⋯ menu (needs an edit form), the Android check and VoiceOver.
 - [~] **1.8 Saved** (12): `/listings/shortlist` and `/saved-searches`, with Undo. Built 2026-11-21 (DESIGN.md log). Left: try it signed in against a running API, the Android check (snackbar rules unverified) and VoiceOver.
-- [ ] **1.9 Account** (13) and **Sign-in** (21): `/auth/me`, OTP. The token is kept only in `expo-secure-store`. Close keeps the person browsing.
+- [~] **1.9 Account** (13) and **Sign-in** (21): `/auth/me`, OTP. The token is kept only in `expo-secure-store`. Close keeps the person browsing. Built 2026-12-05 (DESIGN.md log). Seen on the iOS 26.5 simulator with no API: signed-out Account (Sign in, Legal), the sign-in modal, the offline message and Close back to Account. Left: the signed-in Account (profile, rows, Sign out, Delete) and a real SMS code against a running API, OTP autofill on a device, VoiceOver and largest text on a device, and the Android check. Actions that need an account return you to the screen that asked, not to the action itself: tap it again.
 
 ## 2. Backend — yours
 

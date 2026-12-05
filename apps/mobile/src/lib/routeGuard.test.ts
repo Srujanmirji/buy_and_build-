@@ -20,9 +20,15 @@ test('browsing signed out is allowed', () => {
 });
 
 test('the screens that need an account send you to sign in', () => {
-  for (const route of ['onboarding', 'checkout', 'order', 'orders', 'account', 'sell']) {
+  for (const route of ['onboarding', 'checkout', 'order', 'orders', 'sell']) {
     assert.equal(redirectFor(state({ route })), '/auth', route);
   }
+});
+
+test('the Account tab stays put signed out and offers sign-in itself', () => {
+  // A tab that turned into a sign-in modal would trap someone who only wanted
+  // the privacy policy, and Close would have nowhere to go back to.
+  assert.equal(redirectFor(state({ route: 'account' })), null);
 });
 
 test('the cart is this phone\'s own until it is ordered', () => {

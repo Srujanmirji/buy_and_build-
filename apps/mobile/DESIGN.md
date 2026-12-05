@@ -33,7 +33,7 @@ and dark (412×915). Tablet and desktop follow the phone screens.
 | 10  | My listings                             | Approved 2026-11-19 | —     |
 | 11  | Leads and enquiries                     | Approved 2026-11-19 | —     |
 | 12  | Saved properties                        | Approved 2026-11-19 | —     |
-| 13  | Profile and account settings            | Approved 2026-11-19 | —     |
+| 13  | Profile and account settings            | Approved 2026-11-19 | 2026-12-05 (signed out seen; signed in needs the API) |
 | 14  | Materials marketplace                   | Approved 2026-11-19 | —     |
 | 15  | Material product details                | Approved 2026-11-19 | —     |
 | 16  | Cart and checkout                       | Approved 2026-11-19 | —     |
@@ -41,7 +41,7 @@ and dark (412×915). Tablet and desktop follow the phone screens.
 | 18  | Service provider profiles               | Approved 2026-11-19 | —     |
 | 19  | Orders and delivery tracking            | Approved 2026-11-19 | —     |
 | 20  | Notifications                           | Approved 2026-11-19 | —     |
-| 21  | Sign-in with mobile OTP                 | Approved 2026-11-19 | —     |
+| 21  | Sign-in with mobile OTP                 | Approved 2026-11-19 | 2026-12-05 (seen without an API) |
 | 22  | Empty, loading and error states         | Approved 2026-11-19 | —     |
 | —   | Delivery Live Activity (Dynamic Island) | Approved 2026-11-19 | —     |
 | —   | Account deletion (store requirement)    | In screen 13        | 2026-12-04 |
@@ -187,6 +187,40 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 
 Newest first.
 
+**2026-12-05 — Screens 13 and 21, Account and Sign-in, built (IOS.md 1.9).**
+Code-led decisions within the approved screens:
+
+- **Account never redirects.** Signed out it is still a tab: "Sign in to your
+  account", a Sign in button and Legal. The route guard used to swap the tab
+  for the sign-in modal, which left Close nowhere to go and hid the privacy
+  policy behind an account (App Review 5.1.1(i) and (v)). Sign out leaves you
+  on the tab, signed out, still browsing.
+- **Rows link, they don't repeat.** My listings, Leads, Saved, Orders and
+  Service interests open the screens that already hold them. The old Account
+  copies of "Who asked for your number" (now Leads) and the saved-search list
+  (now Saved) are gone. Revealed numbers and Blocked people stay: no other
+  screen has them.
+- **Profile is a header, Edit opens the form** in place. Loading is the
+  skeleton; offline and error are screen 22's states with Try again; the rows
+  below still work.
+- **Not drawn yet, left out:** the Premium card (IAP, IOS.md 3.2), Refer and
+  earn, Become an agent, Sell building materials and Appearance (the app is
+  light only for now). Notifications opens the phone's Settings; Help and
+  support, Privacy and Terms open the website in Safari
+  (`EXPO_PUBLIC_ASSET_BASE_URL`, which a release build must set).
+- **Sign-in:** "Send code", then the code field with iPhone one-time-code
+  autofill; six digits sign in without another tap. Resend waits 30 s (the
+  server allows three codes before it locks the number). The server's own
+  words are shown for a wrong or expired code and a lock; no connection says
+  "You seem to be offline". Errors are announced to VoiceOver, and a wrong
+  code shakes the message three times in 300 ms, not with Reduce Motion on.
+  Terms and Privacy are linked under the button, before anything is sent.
+- **After signing in** you return to the screen that asked (`?next=`), not to
+  the action: tapping Save or Contact owner again is one tap, and replaying an
+  action across a modal would need state the routes don't carry.
+- **A wrong code no longer signs the app out.** A 401 on an anonymous request
+  (sign-in itself) used to run the "session ended" path and empty the cache.
+
 **2026-12-04 — Blocking and Report or block (task 2.2, App Review 1.2).**
 Leads' sheet ends with "Block this buyer"; property details has a quiet
 "Report or block" link under the owner card that opens one sheet with both
@@ -260,7 +294,7 @@ Code-led decisions:
 - **Material's snackbar rules not checked:** m3.material.io pages don't load
   outside a browser. The bar follows the Android board; check on Android.
 - **Account still has the old saved-search list** until Account is rebuilt
-  (1.9).
+  (1.9). Removed 2026-12-05.
 - **Not seen with real data:** Saved needs sign-in and the API.
 
 **2026-11-20 — Screens 9, 10 and 11, Sell, My listings and Leads, built

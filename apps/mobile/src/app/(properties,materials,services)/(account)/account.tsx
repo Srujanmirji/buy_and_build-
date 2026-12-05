@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Stack, router } from 'expo-router';
+import { useState, type ReactNode } from 'react';
+import { router, type Href } from 'expo-router';
 import {
   ActivityIndicator,
   Linking,
@@ -13,73 +13,93 @@ import {
 } from 'react-native';
 import type { UserProfile } from '@buybuild/contracts/types';
 import { DeleteAccountSheet } from '@/features/account/DeleteAccountSheet';
+import { LEGAL_PAGES, openSitePage } from '@/features/account/legalLinks';
+import { isNetworkFailure } from '@/features/auth/signIn';
 import { draftFrom, profilePatch, validateProfile, type ProfileDraft } from '@/features/account/profileForm';
 import { useProfile, useUpdateProfile } from '@/features/account/useProfile';
 import { formatPhone } from '@/features/reveals/contactState';
-import { useContactReveals, useReceivedReveals } from '@/features/reveals/useReveals';
+import { useContactReveals } from '@/features/reveals/useReveals';
+import { Button } from '@/features/ui/Button';
+import { Icon } from '@/features/ui/Icon';
+import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { ScreenState } from '@/features/ui/ScreenState';
 import { useSession } from '@/lib/sessionContext';
-import { SavedSearchList } from '@/features/estate/SavedSearchList';
 import { BlockedPeople } from '@/features/reveals/BlockedPeople';
-import { colors, fonts, radius } from '@/lib/theme';
+import { colors, fonts, minTouch, radius, textStyles } from '@/lib/theme';
 
 /**
- * The account: who you are, the numbers you have revealed, and signing out.
+ * Account (screen 13), the same screen in every section's Account tab.
  *
- * No WhatsApp toggle, on purpose. The website offers "Send me order updates
- * on WhatsApp", ticked for everyone, and nothing sends WhatsApp — so the app
- * does not repeat a promise the product does not keep. It comes back when
- * WhatsApp updates are real.
+ * Signed out it stays a tab: a Sign in button and the legal links, never a
+ * redirect, so Close on sign-in has somewhere to come back to and the privacy
+ * policy is one tap away for anyone (App Review 5.1.1(i) and (v)).
  *
- * Signed out never reaches here; the route guard sends you to sign in.
+ * Signed in: who you are (from `/v1/auth/me`), then rows to the screens that
+ * hold your things — they already exist, so Account links rather than repeats
+ * them — your reveals, blocked people, settings, legal, Sign out, and Delete
+ * account last.
+ *
+ * No WhatsApp toggle, on purpose: nothing sends WhatsApp yet, so the app does
+ * not repeat a promise the product does not keep.
  */
 export default function Account() {
-  const { user, signOut } = useSession();
-  const profile = useProfile(user?.id ?? null);
+  const { user, isRestoring, signOut } = useSession();
   const [isDeleting, setIsDeleting] = useState(false);
+
+  if (isRestoring) {
+    return (
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+        <LoadingSkeleton label="Loading your account" variant="row" count={2} />
+      </ScrollView>
+    );
+  }
+
+  if (!user) {
+    return (
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+        <ScreenState
+          kind="empty"
+          title="Sign in to your account"
+          message="Browse homes, materials and services without one. Sign in to contact owners, save homes, post a property or order."
+          action={{ label: 'Sign in', onPress: () => router.push('/auth?next=%2Faccount') }}
+        />
+        <Legal />
+      </ScrollView>
+    );
+  }
+
+  // Sign out leaves the person on this tab, now signed out: browsing goes on.
+  const leave = () => void signOut();
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ headerShown: true, title: 'Account' }} />
+      <Profile userId={user.id} />
 
-      {profile.isPending ? <ActivityIndicator style={styles.state} /> : null}
-
-      {profile.error ? (
-        <View style={styles.state}>
-          <Text style={styles.errorText}>{profile.error.message}</Text>
-          <Pressable onPress={() => void profile.refetch()} style={styles.buttonQuiet} accessibilityRole="button">
-            <Text style={styles.buttonQuietText}>Try again</Text>
-          </Pressable>
-        </View>
-      ) : null}
-
-      {/* Keyed by account, so the form starts from the saved values once and
-          is never overwritten mid-typing by a background refetch. */}
-      {profile.data ? <ProfileForm key={profile.data.id} profile={profile.data} /> : null}
-
-      <WhoAsked />
+      <Group title="Your activity">
+        <Row label="My listings" href="/sell/listings" />
+        <Row label="Leads" detail="People who asked for your number" href="/sell/leads" />
+        <Row label="Saved" detail="Homes and searches" href="/saved" />
+        <Row label="Orders" detail="Building materials" href="/orders" />
+        <Row label="Service interests" href="/interests" />
+      </Group>
 
       <RevealedNumbers />
-
-      <SavedSearchList />
       <BlockedPeople />
 
-      <Pressable
-        style={styles.signOut}
-        onPress={() => {
-          void signOut();
-          router.replace('/');
-        }}
-        accessibilityRole="button"
-      >
-        <Text style={styles.signOutText}>Sign out</Text>
-      </Pressable>
+      <Group title="Settings">
+        {/* No in-app preferences API: the phone's own settings hold them. */}
+        <Row label="Notifications" detail="Opens Settings" onPress={() => void Linking.openSettings()} />
+        <Row label="Help and support" detail="Opens in Safari" onPress={() => openSitePage('/support')} />
+      </Group>
+
+      <Legal />
+
+      <Button label="Sign out" variant="secondary" onPress={leave} />
 
       {/* Last and red: permanent, and it asks first (DESIGN.md, screen 13). */}
-      <Pressable style={styles.signOut} onPress={() => setIsDeleting(true)} accessibilityRole="button">
-        <Text style={styles.signOutText}>Delete account</Text>
-      </Pressable>
+      <Button label="Delete account" variant="destructive" onPress={() => setIsDeleting(true)} />
 
-      {user && isDeleting ? (
+      {isDeleting ? (
         <DeleteAccountSheet
           isVisible
           phone={user.phone}
@@ -88,12 +108,102 @@ export default function Account() {
             setIsDeleting(false);
             // Every session is already revoked on the server; this forgets the
             // token and everything cached on the phone.
-            void signOut();
-            router.replace('/');
+            leave();
           }}
         />
       ) : null}
     </ScrollView>
+  );
+}
+
+/** Name and number from `/v1/auth/me`, with its loading, offline and error states; Edit opens the form. */
+function Profile({ userId }: { userId: string }) {
+  const profile = useProfile(userId);
+  const [isEditing, setIsEditing] = useState(false);
+
+  if (profile.isPending) return <LoadingSkeleton label="Loading your profile" variant="row" count={1} />;
+
+  if (profile.error) {
+    const isOffline = isNetworkFailure(profile.error);
+    return (
+      <ScreenState
+        kind={isOffline ? 'offline' : 'error'}
+        title={isOffline ? 'You’re offline' : 'Couldn’t load your profile'}
+        message={
+          isOffline
+            ? 'Your details need a connection. The rows below still open what this phone has already loaded.'
+            : profile.error.message
+        }
+        action={{ label: 'Try again', onPress: () => void profile.refetch() }}
+      />
+    );
+  }
+
+  const { data } = profile;
+  return (
+    <>
+      <View style={styles.card}>
+        <View style={styles.headerRow}>
+          <View style={styles.avatar}>
+            <Icon name="user" size={24} color={colors.muted} />
+          </View>
+          <View style={styles.headerText}>
+            <Text style={[textStyles.title, { color: colors.ink }]} accessibilityRole="header">
+              {data.fullName || 'Add your name'}
+            </Text>
+            <Text style={[textStyles.subheadline, { color: colors.muted }]}>{formatPhone(data.phone)}</Text>
+          </View>
+        </View>
+        <Button
+          label={isEditing ? 'Done' : 'Edit profile'}
+          variant="secondary"
+          onPress={() => setIsEditing((current) => !current)}
+        />
+      </View>
+      {/* Keyed by account, so the form starts from the saved values once and
+          is never overwritten mid-typing by a background refetch. */}
+      {isEditing ? <ProfileForm key={data.id} profile={data} /> : null}
+    </>
+  );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle} accessibilityRole="header">
+        {title}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+/** One tappable row: a screen in the app (`href`) or something outside it (`onPress`). */
+function Row({ label, detail, href, onPress }: { label: string; detail?: string; href?: Href; onPress?: () => void }) {
+  const open = () => (href ? router.push(href) : onPress?.());
+  return (
+    <Pressable
+      onPress={open}
+      accessibilityRole={href ? 'button' : 'link'}
+      accessibilityLabel={detail ? `${label}, ${detail}` : label}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceDim }]}
+    >
+      <View style={styles.headerText}>
+        <Text style={[textStyles.body, { color: colors.ink }]}>{label}</Text>
+        {detail ? <Text style={[textStyles.footnote, { color: colors.muted }]}>{detail}</Text> : null}
+      </View>
+      <Icon name="chevronRight" size={18} color={colors.muted} />
+    </Pressable>
+  );
+}
+
+function Legal() {
+  return (
+    <Group title="Legal">
+      {LEGAL_PAGES.map((page) => (
+        <Row key={page.path} label={page.label} detail="Opens in Safari" onPress={() => openSitePage(page.path)} />
+      ))}
+    </Group>
   );
 }
 
@@ -234,61 +344,6 @@ function Field({
  * were given — so showing them again here is not a disclosure, and calling one
  * costs nothing.
  */
-/**
- * Who asked for your number — where the "someone asked" notification lands.
- * Each of them agreed, before revealing, that you would see this.
- */
-function WhoAsked() {
-  const { user } = useSession();
-  const leads = useReceivedReveals(user?.id ?? null);
-
-  return (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>Who asked for your number</Text>
-
-      {leads.isPending ? <ActivityIndicator /> : null}
-      {leads.error ? (
-        <>
-          <Text style={styles.errorText}>{leads.error.message}</Text>
-          <Pressable onPress={() => void leads.refetch()} style={styles.buttonQuiet} accessibilityRole="button">
-            <Text style={styles.buttonQuietText}>Try again</Text>
-          </Pressable>
-        </>
-      ) : null}
-
-      {leads.data?.items.length === 0 ? (
-        <Text style={styles.body}>
-          Nobody yet. When someone reveals your number on a property or business you have listed,
-          their name and number appear here.
-        </Text>
-      ) : null}
-
-      {leads.data?.items.map((lead) => {
-        const name = lead.buyerName ?? 'A buyer';
-        return (
-          <View key={lead.id} style={styles.revealRow}>
-            <View style={styles.revealText}>
-              <Text style={styles.revealName}>{name}</Text>
-              <Text style={styles.revealPhone} selectable>
-                {formatPhone(lead.buyerPhone)}
-              </Text>
-              <Text style={styles.hint}>Asked about {lead.subjectName || lead.subjectCode}</Text>
-            </View>
-            <Pressable
-              style={styles.callButton}
-              onPress={() => void Linking.openURL(`tel:${lead.buyerPhone}`)}
-              accessibilityRole="button"
-              accessibilityLabel={`Call ${name}`}
-            >
-              <Text style={styles.callText}>Call</Text>
-            </Pressable>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
 function RevealedNumbers() {
   const { user } = useSession();
   const reveals = useContactReveals(user?.id ?? null);
@@ -410,13 +465,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   callText: { color: colors.onAction, fontFamily: fonts.bold, fontSize: 13 },
-  signOut: {
-    minHeight: 48,
-    borderRadius: radius.control,
-    borderColor: colors.control,
-    borderWidth: 1,
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  headerText: { flexShrink: 1, flexGrow: 1, gap: 2 },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.surfaceDim,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  signOutText: { color: colors.error, fontFamily: fonts.bold, fontSize: 14 },
+  row: {
+    minHeight: minTouch,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 6,
+    borderTopColor: colors.surfaceDim,
+    borderTopWidth: 1,
+  },
 });

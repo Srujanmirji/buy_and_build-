@@ -1,4 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
+import { createTokenStore } from './tokenStore';
 
 /**
  * The session token, and the only place it is kept.
@@ -12,15 +13,10 @@ import * as SecureStore from 'expo-secure-store';
  * AsyncStorage, which is plain files on disk and readable on a rooted or
  * jailbroken device. Not a persisted state store, for the same reason.
  */
-const SESSION_KEY = 'buybuild.session.token';
+const store = createTokenStore(SecureStore, 'buybuild.session.token');
 
-export async function readSessionToken(): Promise<string | null> {
-  return SecureStore.getItemAsync(SESSION_KEY);
-}
-
-export async function saveSessionToken(token: string): Promise<void> {
-  await SecureStore.setItemAsync(SESSION_KEY, token);
-}
+export const readSessionToken = store.read;
+export const saveSessionToken = store.save;
 
 /**
  * Told when the token is thrown away.
@@ -29,17 +25,6 @@ export async function saveSessionToken(token: string): Promise<void> {
  * answers 401, which happens far from React. Without a way back, the Keychain
  * empties while the app still shows a signed-in user — every screen looks
  * fine and every request fails, which is the confusing half of the bug.
- *
- * One listener, because there is one: the session provider. A Set if that
- * ever stops being true.
  */
-let notifyCleared: (() => void) | null = null;
-
-export function onSessionCleared(listener: (() => void) | null): void {
-  notifyCleared = listener;
-}
-
-export async function clearSessionToken(): Promise<void> {
-  await SecureStore.deleteItemAsync(SESSION_KEY);
-  notifyCleared?.();
-}
+export const onSessionCleared = store.onCleared;
+export const clearSessionToken = store.clear;

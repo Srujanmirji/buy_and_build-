@@ -46,8 +46,11 @@ function withNext(base: '/auth' | '/onboarding', next: string | null): Redirect 
  * without one, and the cart is this phone's own until it is ordered. These
  * all speak to endpoints that answer 401, so sending someone to sign in
  * is kinder than letting the screen fail.
+ *
+ * Not Account: it is a tab, and signed out it shows its own Sign in button and
+ * the legal links (screen 13, App Review 5.1.1(i) and (v)).
  */
-const ACCOUNT_ROUTES = ['onboarding', 'checkout', 'order', 'orders', 'account', 'sell'];
+const ACCOUNT_ROUTES = ['onboarding', 'checkout', 'order', 'orders', 'sell'];
 
 export function redirectFor({
   isRestoring,
