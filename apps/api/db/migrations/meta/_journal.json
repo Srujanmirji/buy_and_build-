@@ -428,6 +428,13 @@
       "when": 1796444415434,
       "tag": "0060_wealthy_stature",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1796446215519,
+      "tag": "0061_funny_meltdown",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { zPublicProvider } from '@buybuild/contracts/schemas';
+import { zOwnProvider } from '@buybuild/contracts/schemas';
 import { problemError } from './problem';
 
 /**
@@ -10,5 +10,5 @@ export async function myBusinesses() {
   const response = await fetch('/v1/providers/mine', { credentials: 'include' });
   const json: unknown = await response.json();
   if (!response.ok) throw problemError(response, json, 'Could not load your businesses.');
-  return zPublicProvider.array().parse(json);
+  return zOwnProvider.array().parse(json);
 }

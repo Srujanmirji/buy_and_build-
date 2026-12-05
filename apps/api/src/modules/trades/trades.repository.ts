@@ -245,7 +245,7 @@ export class TradesRepository {
   /** Everything this user has listed, whatever its status. */
   async listForUser(userId: string, limit = 50) {
     return this.database
-      .select(SELECT_PUBLIC)
+      .select({ ...SELECT_PUBLIC, status: providers.status, reviewerFeedback: providers.reviewerFeedback })
       .from(providers)
       .where(eq(providers.postedByUserId, userId))
       .orderBy(desc(providers.createdAt))

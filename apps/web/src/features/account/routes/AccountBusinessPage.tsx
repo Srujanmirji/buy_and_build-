@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import type { ProviderInterestSummary, PublicProvider } from '@buybuild/contracts/types';
+import type { OwnProvider, ProviderInterestSummary, PublicProvider } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
 import { TrustBadge } from '../../../shared/components/TrustBadge';
 import { interestSummary, timeAgo } from '../../../shared/api/interests.api';
@@ -180,7 +180,10 @@ function InterestPanel({ provider }: { provider: PublicProvider }) {
 
 /** The business owner's dashboard: interest, plan and the quick things to do. */
 export function AccountBusinessPage() {
-  const [businesses, setBusinesses] = useState<PublicProvider[] | null>(null);
+  // The example business is public-only: it has no status or feedback of its own.
+  const [businesses, setBusinesses] = useState<
+    (PublicProvider & Partial<Pick<OwnProvider, 'status' | 'reviewerFeedback'>>)[] | null
+  >(null);
   const [isExample, setIsExample] = useState(false);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -286,6 +289,15 @@ export function AccountBusinessPage() {
           </a>
         </div>
       </div>
+
+      {current.status === 'paused' ? (
+        <p role="alert" className="service-result-note">
+          {current.reviewerFeedback
+            ? `Paused by our team, so people cannot find it: ${current.reviewerFeedback}`
+            : 'Paused by our team, so people cannot find it.'}{' '}
+          <Link to="/support">Contact support</Link>
+        </p>
+      ) : null}
 
       {businesses.length > 1 ? (
         <label className="biz-switch">

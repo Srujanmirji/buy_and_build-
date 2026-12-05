@@ -45,7 +45,14 @@ part — a list without one just becomes a pile.
    and links to them; a project can be taken down from there. Anyone can block
    the person behind a lead, listing, provider, project or builder
    (`/v1/blocks`), which is between two people and never reaches the queue.
-   There is still no way to report a material or a service provider. Ads are real (2026-12-05): staff run them
+   Since 2026-12-05 a material (`POST /v1/catalogue/skus/{skuCode}/reports`,
+   on the product page; a seller is named in the note) and a service business
+   (`POST /v1/providers/{listingCode}/reports`) can be reported too, signed in,
+   one open report per person, with the same three reasons. Their reports live
+   in `catalogue.product_reports` and `trades.provider_reports`, and the Abuse
+   Queue lists, resolves and links to them; taking one down takes the material
+   out of the catalogue or pauses the business with the reason as its feedback.
+   Ads are real (2026-12-05): staff run them
    from the admin console's Ads tab (create, edit, pause, delete, image through
    storage), and four property placements read them from `GET /v1/ads` — the
    listing page sidebar, the search sidebar, inline after the sixth result and

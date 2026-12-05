@@ -1453,6 +1453,25 @@ export const zPublicProvider = z.object({
     description: 'A trade provider as shown to the public. Carries no owner identity and no contact details.'
 });
 
+/**
+ * A business as its owner sees it: the public fields, plus where it stands and, when our team paused it, why.
+ */
+export const zOwnProvider = zPublicProvider.and(z.object({
+    status: z.enum([
+        'draft',
+        'pending_review',
+        'under_review',
+        'published',
+        'changes_required',
+        'paused',
+        'unavailable',
+        'rejected',
+        'expired',
+        'archived'
+    ]),
+    reviewerFeedback: z.string().nullable()
+}));
+
 export const zShowInterestRequest = z.object({
     service: z.string().min(2).max(80),
     area: z.string().min(2).max(80).optional()
@@ -1833,10 +1852,15 @@ export const zReportPageRequest = z.object({
 });
 
 export const zReportedPageSummary = z.object({
-    subjectType: z.enum(['project', 'builder']),
+    subjectType: z.enum([
+        'project',
+        'builder',
+        'material',
+        'provider'
+    ]),
     subjectId: z.uuid(),
     code: z.string().register(z.globalRegistry, {
-        description: 'The project code or builder slug'
+        description: 'For its public page: the project code, builder slug, product (SKU) code or business listing code.'
     }),
     name: z.string(),
     openReports: z.int(),
@@ -1853,6 +1877,20 @@ export const zResolvePageReportsRequest = z.object({
     subjectType: z.enum(['project', 'builder']),
     subjectId: z.uuid(),
     decision: z.enum(['dismiss', 'actioned'])
+});
+
+export const zResolveSubjectReportsRequest = z.object({
+    subjectId: z.uuid(),
+    decision: z.enum([
+        'dismiss',
+        'actioned',
+        'take_down'
+    ]).register(z.globalRegistry, {
+        description: '`take_down` closes the reports as actioned and takes the page down in the same step: a material leaves the catalogue, a business is paused with `reason` as the feedback its owner sees.'
+    }),
+    reason: z.string().min(10).max(2000).register(z.globalRegistry, {
+        description: 'Required with `take_down`.'
+    }).optional()
 });
 
 export const zResolvePageReportsResult = z.object({
@@ -3655,7 +3693,7 @@ export const zListProviderResponse = zPublicProvider;
 /**
  * The user's own listings.
  */
-export const zListMyProvidersResponse = z.array(zPublicProvider).register(z.globalRegistry, {
+export const zListMyProvidersResponse = z.array(zOwnProvider).register(z.globalRegistry, {
     description: 'The user\'s own listings.'
 });
 
@@ -3685,6 +3723,31 @@ export const zShowInterestPath = z.object({
  * Interest recorded. Showing it again updates it.
  */
 export const zShowInterestResponse = zShowInterestResult;
+
+export const zReportProviderBody = zReportPageRequest;
+
+export const zReportProviderPath = z.object({
+    listingCode: z.string()
+});
+
+/**
+ * The report, received or already on file.
+ */
+export const zReportProviderResponse = zListingReportReceipt;
+
+/**
+ * The reported businesss.
+ */
+export const zListReportedProvidersResponse = z.array(zReportedPageSummary).register(z.globalRegistry, {
+    description: 'The reported businesss.'
+});
+
+export const zResolveProviderReportsBody = zResolveSubjectReportsRequest;
+
+/**
+ * The reports are closed.
+ */
+export const zResolveProviderReportsResponse = zResolvePageReportsResult;
 
 export const zGetPublicProviderPath = z.object({
     listingCode: z.string()
@@ -4553,6 +4616,31 @@ export const zLookupPincodePath = z.object({
  * The place that pincode belongs to, and the areas it covers.
  */
 export const zLookupPincodeResponse = zPincodePlace;
+
+export const zReportMaterialBody = zReportPageRequest;
+
+export const zReportMaterialPath = z.object({
+    skuCode: z.string()
+});
+
+/**
+ * The report, received or already on file.
+ */
+export const zReportMaterialResponse = zListingReportReceipt;
+
+/**
+ * The reported materials.
+ */
+export const zListReportedMaterialsResponse = z.array(zReportedPageSummary).register(z.globalRegistry, {
+    description: 'The reported materials.'
+});
+
+export const zResolveMaterialReportsBody = zResolveSubjectReportsRequest;
+
+/**
+ * The reports are closed.
+ */
+export const zResolveMaterialReportsResponse = zResolvePageReportsResult;
 
 export const zListSkusQuery = z.object({
     pincode: z.string().regex(/^[1-9][0-9]{5}$/).register(z.globalRegistry, {

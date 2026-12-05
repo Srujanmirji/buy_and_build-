@@ -22,6 +22,10 @@ import { unpaidAgentRupees } from './modules/referral/account-erasure.js';
 import { eraseRevealsAccount } from './modules/reveals/account-erasure.js';
 import { eraseSupportAccount } from './modules/support/account-erasure.js';
 import { eraseTradesAccount } from './modules/trades/account-erasure.js';
+import { eraseCatalogueAccount } from './modules/catalogue/account-erasure.js';
+import { ProductReportsRepository } from './modules/catalogue/product-reports.repository.js';
+import { ProviderReportsRepository } from './modules/trades/provider-reports.repository.js';
+import { SubjectReportsService, createSubjectReportsRouter } from './modules/reports/subject-reports.js';
 import { verifyDevAccessToken } from './modules/identity/dev-verifier.js';
 import {
   sendMsg91Otp,
@@ -198,6 +202,7 @@ const accountDeletion = new AccountDeletionService(identityService, identityRepo
     (tx, account) => eraseRevealsAccount(tx, account.id, account.phone),
     (tx, account) => eraseEstateAccount(tx, account.id),
     (tx, account) => eraseTradesAccount(tx, account.id),
+    (tx, account) => eraseCatalogueAccount(tx, account.id),
     (tx, account) => eraseNotificationsAccount(tx, account.id),
     (tx, account) => eraseBlocksAccount(tx, account.id),
     (tx, account) => eraseSupportAccount(tx, account.id),
@@ -310,12 +315,27 @@ const ordersRouter = createOrdersRouter(
   publicReadCache,
   rareReadCache,
 );
+ordersRouter.use(
+  '/catalogue',
+  createSubjectReportsRouter(
+    '/skus/:code/reports',
+    new SubjectReportsService('material', new ProductReportsRepository(database), auditRepository),
+    identityService,
+  ),
+);
 
 const geoRouter = createGeoRouter(new GeoService(geoRepository), rareReadCache);
 
 const servicesStore = new ServicesRepository(database);
 const tradesService = new TradesService(new TradesRepository(database));
 const tradesRouter = createTradesRouter(tradesService, identityService, publicReadCache);
+tradesRouter.use(
+  createSubjectReportsRouter(
+    '/:code/reports',
+    new SubjectReportsService('provider', new ProviderReportsRepository(database), auditRepository),
+    identityService,
+  ),
+);
 
 // Reveals checks blocks; blocks asks reveals and projects who is behind what
 // the blocker saw. The closures run per request, after both exist.

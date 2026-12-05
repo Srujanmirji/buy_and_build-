@@ -3,9 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../shared/api/listings.api');
 vi.mock('../../../shared/api/projects.api');
+vi.mock('../../../shared/api/reports.api');
 
 import { fetchReportedListings } from '../../../shared/api/listings.api';
 import { fetchReportedPages } from '../../../shared/api/projects.api';
+import { fetchReportedSubjects } from '../../../shared/api/reports.api';
 import { AbuseQueueView } from '../components/AbuseQueueView';
 
 const report = {
@@ -20,8 +22,11 @@ const report = {
 };
 
 describe('AbuseQueueView', () => {
-  // Reported projects and builders render beside listings; keep that queue empty here.
-  beforeEach(() => vi.mocked(fetchReportedPages).mockResolvedValue([]));
+  // Reported projects, builders, materials and businesses render beside listings; keep that queue empty here.
+  beforeEach(() => {
+    vi.mocked(fetchReportedPages).mockResolvedValue([]);
+    vi.mocked(fetchReportedSubjects).mockResolvedValue([]);
+  });
 
   it('lists the reports buyers actually filed', async () => {
     vi.mocked(fetchReportedListings).mockResolvedValue([report]);

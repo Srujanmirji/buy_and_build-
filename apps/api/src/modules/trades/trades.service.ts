@@ -1,6 +1,7 @@
 import type {
   ListProviderRequest,
   MyInterest,
+  OwnProvider,
   ProviderInterestSummary,
   ProviderSearchResult,
   PublicProvider,
@@ -205,8 +206,13 @@ export class TradesService {
     );
   }
 
-  async listMine(userId: string): Promise<PublicProvider[]> {
-    return (await this.repository.listForUser(userId)).map(toPublicProvider);
+  /** The owner's own businesses, with where each stands and why our team paused it, if it did. */
+  async listMine(userId: string): Promise<OwnProvider[]> {
+    return (await this.repository.listForUser(userId)).map((row) => ({
+      ...toPublicProvider(row),
+      status: row.status,
+      reviewerFeedback: row.reviewerFeedback,
+    }));
   }
 
   async findPublic(listingCode: string): Promise<PublicProvider> {

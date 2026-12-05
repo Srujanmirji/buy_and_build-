@@ -10,10 +10,13 @@ import { ReportOrBlock } from '../shared/components/ReportOrBlock';
 import * as reveals from '../shared/api/reveals.api';
 import * as blocks from '../shared/api/blocks.api';
 import * as projects from '../shared/api/projects.api';
+import * as reports from '../shared/api/reports.api';
+import { ReportMaterial } from '../features/materials/components/ReportMaterial';
+import { ReportProvider } from '../features/services/components/ReportProvider';
 import { clearSession } from '../shared/stores/session.store';
 import { signInAsBuyer } from './sessionTestUtils';
 
-/** Blocking (App Review 1.2) from Leads, from a page, and the way back; and project and builder reports. */
+/** Blocking (App Review 1.2) from Leads, from a page, and the way back; and reports on projects, builders, materials and businesses. */
 const LEAD: ReceivedContactReveal = {
   id: '9b2f1c4e-0000-4000-8000-000000000001',
   kind: 'reveal',
@@ -126,9 +129,58 @@ describe('Report or block, on a page', () => {
     expect(send).toHaveBeenCalledWith({ reason: 'not_genuine' });
     expect(await screen.findByRole('status')).toHaveTextContent('our team will check this project');
   });
+
+  test('a material is report-only, and its report goes to the catalogue', async () => {
+    signInAsBuyer();
+    const send = vi.spyOn(reports, 'reportMaterial').mockResolvedValue({ status: 'received' });
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <ReportMaterial skuCode="mat-101" />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Report' }));
+    expect(screen.queryByRole('button', { name: /Block/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: /Wrong details/ }));
+    await user.click(screen.getByRole('button', { name: 'Send report' }));
+    expect(send).toHaveBeenCalledWith('mat-101', { reason: 'wrong_info' });
+    expect(await screen.findByRole('status')).toHaveTextContent('our team will check this material');
+    expect(screen.queryByRole('button', { name: /Report|Block/ })).not.toBeInTheDocument();
+  });
+
+  test('a business can be reported, and a second report says so', async () => {
+    signInAsBuyer();
+    const send = vi.spyOn(reports, 'reportProvider').mockResolvedValue({ status: 'already_reported' });
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <ReportProvider listingCode="SRV-1" />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Report or block' }));
+    await user.click(screen.getByRole('button', { name: 'Report this business' }));
+    await user.click(screen.getByRole('radio', { name: /Abusive or spam/ }));
+    await user.click(screen.getByRole('button', { name: 'Send report' }));
+    expect(send).toHaveBeenCalledWith('SRV-1', { reason: 'abusive' });
+    expect(await screen.findByRole('status')).toHaveTextContent('You have already reported this business');
+  });
+
+  test('signed out, a material asks to sign in to report', () => {
+    render(
+      <MemoryRouter>
+        <ReportMaterial skuCode="mat-101" />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'Sign in to report' })).toHaveAttribute(
+      'href',
+      `/auth?redirect=${encodeURIComponent('/materials/mat-101#report')}`,
+    );
+  });
 });
 
-describe('reported projects and builders, for staff', () => {
+describe('reported pages, for staff', () => {
   const REPORTED = {
     subjectType: 'builder' as const,
     subjectId: '9b2f1c4e-0000-4000-8000-0000000000c1',
@@ -142,6 +194,7 @@ describe('reported projects and builders, for staff', () => {
 
   test('shows why, links to the page, and dismissing closes it', async () => {
     vi.spyOn(projects, 'fetchReportedPages').mockResolvedValue([REPORTED]);
+    vi.spyOn(reports, 'fetchReportedSubjects').mockResolvedValue([]);
     const resolve = vi.spyOn(projects, 'resolvePageReports').mockResolvedValue({ reportsClosed: 2 });
     const user = userEvent.setup();
     render(<ReportedPagesQueue />);
@@ -154,5 +207,69 @@ describe('reported projects and builders, for staff', () => {
     await user.click(within(row).getByRole('button', { name: 'Dismiss' }));
     expect(resolve).toHaveBeenCalledWith({ subjectType: 'builder', subjectId: REPORTED.subjectId, decision: 'dismiss' });
     expect(await screen.findByRole('status')).toHaveTextContent('Reports on Sky Homes dismissed.');
+  });
+
+  const MATERIAL = {
+    ...REPORTED,
+    subjectType: 'material' as const,
+    subjectId: '9b2f1c4e-0000-4000-8000-0000000000d1',
+    code: 'mat-101',
+    name: 'UltraTech Cement',
+    openReports: 3,
+    notes: [],
+  };
+  const BUSINESS = {
+    ...REPORTED,
+    subjectType: 'provider' as const,
+    subjectId: '9b2f1c4e-0000-4000-8000-0000000000e1',
+    code: 'SRV-2026-000001',
+    name: 'Hubli Plumbing Works',
+    openReports: 1,
+    notes: [],
+  };
+
+  test('materials and businesses sit in the same queue, most-reported first, linked to their pages', async () => {
+    vi.spyOn(projects, 'fetchReportedPages').mockResolvedValue([REPORTED]);
+    vi.spyOn(reports, 'fetchReportedSubjects').mockImplementation(async (kind) => (kind === 'material' ? [MATERIAL] : [BUSINESS]));
+    const resolve = vi.spyOn(reports, 'resolveSubjectReports').mockResolvedValue({ reportsClosed: 3 });
+    const user = userEvent.setup();
+    render(<ReportedPagesQueue />);
+
+    const links = await screen.findAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual(['UltraTech Cement', 'Sky Homes', 'Hubli Plumbing Works']);
+    expect(links[0]).toHaveAttribute('href', '/materials/mat-101');
+    expect(links[2]).toHaveAttribute('href', '/services/SRV-2026-000001');
+
+    const material = links[0]!.closest('li') as HTMLElement;
+    expect(within(material).getByText('Material')).toBeInTheDocument();
+    await user.click(within(material).getByRole('button', { name: 'Dismiss' }));
+    expect(resolve).toHaveBeenCalledWith('material', { subjectId: MATERIAL.subjectId, decision: 'dismiss' });
+    expect(await screen.findByRole('status')).toHaveTextContent('Reports on UltraTech Cement dismissed.');
+    expect(screen.queryByRole('link', { name: 'UltraTech Cement' })).not.toBeInTheDocument();
+  });
+
+  test('a business can be taken down with a reason its owner sees', async () => {
+    vi.spyOn(projects, 'fetchReportedPages').mockResolvedValue([]);
+    vi.spyOn(reports, 'fetchReportedSubjects').mockImplementation(async (kind) => (kind === 'provider' ? [BUSINESS] : []));
+    const resolve = vi.spyOn(reports, 'resolveSubjectReports').mockResolvedValue({ reportsClosed: 1 });
+    vi.spyOn(window, 'prompt').mockReturnValue('Threatening customers on calls');
+    const user = userEvent.setup();
+    render(<ReportedPagesQueue />);
+
+    const row = (await screen.findByRole('link', { name: 'Hubli Plumbing Works' })).closest('li') as HTMLElement;
+    await user.click(within(row).getByRole('button', { name: 'Take down' }));
+    expect(resolve).toHaveBeenCalledWith('provider', {
+      subjectId: BUSINESS.subjectId,
+      decision: 'take_down',
+      reason: 'Threatening customers on calls',
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent('Hubli Plumbing Works taken down. It is paused');
+  });
+
+  test('a failed load is shown, not an empty queue', async () => {
+    vi.spyOn(projects, 'fetchReportedPages').mockResolvedValue([]);
+    vi.spyOn(reports, 'fetchReportedSubjects').mockRejectedValue(new Error('Could not load reported materials.'));
+    render(<ReportedPagesQueue />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load reported materials.');
   });
 });
