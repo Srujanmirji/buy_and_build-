@@ -85,7 +85,10 @@ function useSeenOnce(adId: string) {
     if (element === null || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
+        // The first entry arrives for any overlap at all, so check the ratio too.
+        if (
+          entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= SEEN_THRESHOLD)
+        ) {
           observer.disconnect();
           recordAdImpression(adId);
         }

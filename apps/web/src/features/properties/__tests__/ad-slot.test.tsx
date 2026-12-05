@@ -32,8 +32,11 @@ function observeViewport() {
     disconnect() {}
   }
   vi.stubGlobal('IntersectionObserver', Observer);
-  return (isIntersecting: boolean) =>
-    callback([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver);
+  return (intersectionRatio: number) =>
+    callback(
+      [{ isIntersecting: intersectionRatio > 0, intersectionRatio } as IntersectionObserverEntry],
+      {} as IntersectionObserver,
+    );
 }
 
 afterEach(() => {
@@ -50,7 +53,9 @@ describe('AdSlot', () => {
     expect(link).toHaveAttribute('rel', expect.stringContaining('sponsored'));
     expect(screen.getByText('Sponsored · Acme Homes')).toBeInTheDocument();
     expect(screen.getByText('See homes')).toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: 'Sponsored by Acme Homes' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('complementary', { name: 'Sponsored by Acme Homes' }),
+    ).toBeInTheDocument();
     expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
       '/v1/ads?placement=property_detail_sidebar&city=Hubballi',
     );
@@ -84,10 +89,13 @@ describe('AdSlot', () => {
 
     const impressions = () =>
       fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/impressions'));
-    scrollIntoView(false);
+    scrollIntoView(0);
+    expect(impressions()).toHaveLength(0);
+    // A sliver on screen is not a view.
+    scrollIntoView(0.1);
     expect(impressions()).toHaveLength(0);
 
-    scrollIntoView(true);
+    scrollIntoView(0.6);
     expect(impressions()).toHaveLength(1);
     expect(impressions()[0]?.[1]).toMatchObject({ method: 'POST', keepalive: true });
   });
