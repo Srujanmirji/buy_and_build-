@@ -1,0 +1,133 @@
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { AdminAd } from '@buybuild/contracts/types';
+import { AdsManagerView } from '../components/AdsManagerView';
+import * as client from '../ads-admin.api';
+
+const ad = (over: Partial<AdminAd> = {}): AdminAd => ({
+  id: '11111111-1111-4111-8111-111111111111',
+  placement: 'property_detail_sidebar',
+  advertiserName: 'Acme Homes',
+  headline: 'Homes near Vidyanagar',
+  ctaLabel: 'See homes',
+  targetUrl: 'https://acme.example',
+  city: null,
+  startsAt: '2026-12-01T00:00:00.000Z',
+  endsAt: '2026-12-31T00:00:00.000Z',
+  isActive: true,
+  imageUrl: '/v1/ads/1/image?v=a',
+  status: 'live',
+  impressions: 200,
+  clicks: 5,
+  createdAt: '2026-12-01T00:00:00.000Z',
+  updatedAt: '2026-12-01T00:00:00.000Z',
+  ...over,
+});
+
+describe('Ads manager', () => {
+  beforeEach(() => vi.restoreAllMocks());
+
+  test('shows a loading list, then each ad with its status and results', async () => {
+    let resolve: (ads: AdminAd[]) => void = () => undefined;
+    vi.spyOn(client, 'fetchAdminAds').mockReturnValue(new Promise((done) => (resolve = done)));
+    render(<AdsManagerView />);
+
+    expect(screen.getByRole('list', { name: 'Loading ads' })).toHaveAttribute('aria-busy', 'true');
+    resolve([ad(), ad({ id: '2', headline: 'Paused one', status: 'paused', isActive: false, city: 'Pune' })]);
+
+    const rows = within(await screen.findByRole('list', { name: 'Ads' })).getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]!).getByText('Live')).toBeInTheDocument();
+    expect(within(rows[0]!).getByText(/200 views · 5 clicks · 2\.5% click rate/)).toBeInTheDocument();
+    expect(within(rows[1]!).getByText(/Pune/)).toBeInTheDocument();
+    expect(within(rows[1]!).getByRole('button', { name: 'Resume Paused one' })).toBeInTheDocument();
+  });
+
+  test('says so when there are no ads', async () => {
+    vi.spyOn(client, 'fetchAdminAds').mockResolvedValue([]);
+    render(<AdsManagerView />);
+    expect(await screen.findByText(/No ads yet/)).toBeInTheDocument();
+  });
+
+  test('a failed load can be retried', async () => {
+    const fetchAds = vi
+      .spyOn(client, 'fetchAdminAds')
+      .mockRejectedValueOnce(new Error('Could not load ads.'))
+      .mockResolvedValueOnce([ad()]);
+    const user = userEvent.setup();
+    render(<AdsManagerView />);
+
+    expect(await screen.findByText('Could not load ads.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Homes near Vidyanagar')).toBeInTheDocument();
+    expect(fetchAds).toHaveBeenCalledTimes(2);
+  });
+
+  test('pausing sends isActive false', async () => {
+    vi.spyOn(client, 'fetchAdminAds').mockResolvedValue([ad()]);
+    const update = vi.spyOn(client, 'updateAd').mockResolvedValue(ad({ isActive: false, status: 'paused' }));
+    const user = userEvent.setup();
+    render(<AdsManagerView />);
+
+    await user.click(await screen.findByRole('button', { name: 'Pause Homes near Vidyanagar' }));
+    expect(update).toHaveBeenCalledWith(ad().id, { isActive: false });
+    expect(await screen.findByText('Paused.')).toBeInTheDocument();
+  });
+
+  test('creating needs an https link and an image, then saves both', async () => {
+    vi.spyOn(client, 'fetchAdminAds').mockResolvedValue([]);
+    const create = vi.spyOn(client, 'createAd').mockResolvedValue(ad({ id: 'new' }));
+    const upload = vi.spyOn(client, 'setAdImage').mockResolvedValue(ad({ id: 'new' }));
+    const user = userEvent.setup();
+    render(<AdsManagerView />);
+
+    await user.click(await screen.findByRole('button', { name: 'New ad' }));
+    await user.selectOptions(screen.getByLabelText('Placement'), 'property_search_inline');
+    await user.type(screen.getByLabelText('Advertiser'), 'Acme Homes');
+    await user.type(screen.getByLabelText('Headline'), 'Homes near you');
+    await user.type(screen.getByLabelText('Button text'), 'See homes');
+    const link = screen.getByLabelText('Link (https only)');
+    await user.clear(link);
+    await user.type(link, 'javascript:alert(1)');
+    await user.click(screen.getByRole('button', { name: 'Create ad' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The link must start with https://.');
+    expect(create).not.toHaveBeenCalled();
+
+    await user.clear(link);
+    await user.type(link, 'https://acme.example');
+    await user.click(screen.getByRole('button', { name: 'Create ad' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Choose an image/);
+
+    const file = new File(['x'], 'ad.png', { type: 'image/png' });
+    await user.upload(screen.getByLabelText(/^Image/), file);
+    await user.type(screen.getByLabelText(/City/), 'Hubballi');
+    await user.click(screen.getByRole('button', { name: 'Create ad' }));
+
+    await waitFor(() => expect(upload).toHaveBeenCalledWith('new', file));
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        placement: 'property_search_inline',
+        advertiserName: 'Acme Homes',
+        targetUrl: 'https://acme.example',
+        city: 'Hubballi',
+      }),
+    );
+    expect(await screen.findByText('Ad created.')).toBeInTheDocument();
+  });
+
+  test('deleting asks first and does nothing when declined', async () => {
+    vi.spyOn(client, 'fetchAdminAds').mockResolvedValue([ad()]);
+    const remove = vi.spyOn(client, 'deleteAd').mockResolvedValue();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const user = userEvent.setup();
+    render(<AdsManagerView />);
+
+    const button = await screen.findByRole('button', { name: 'Delete Homes near Vidyanagar' });
+    await user.click(button);
+    expect(remove).not.toHaveBeenCalled();
+    await user.click(button);
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(remove).toHaveBeenCalledWith(ad().id);
+  });
+});

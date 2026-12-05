@@ -20,6 +20,7 @@ import { BrandsView } from '../components/BrandsView';
 import { LedgerView } from '../components/LedgerView';
 import { ReferralAdminView } from '../components/ReferralAdminView';
 import { AbuseQueueView } from '../components/AbuseQueueView';
+import { AdsManagerView } from '../components/AdsManagerView';
 import { type MarketplaceIconName, MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 type AdminTab =
@@ -32,6 +33,7 @@ type AdminTab =
   | 'ledger'
   | 'payouts'
   | 'brands'
+  | 'ads'
   | 'abuse'
   | 'management'
   | 'audit'
@@ -99,6 +101,7 @@ export function AdminPage() {
     { id: 'moderation', label: 'Listings', icon: 'file', badge: badge(overview?.awaitingReview) },
     { id: 'products', label: 'Products', icon: 'box' },
     { id: 'brands', label: 'Brands', icon: 'tag' },
+    { id: 'ads', label: 'Ads', icon: 'monitor' },
     { id: 'sellers', label: 'Sellers', icon: 'building' },
     { id: 'users', label: 'Users', icon: 'users' },
     { id: 'ledger', label: 'Ledger', icon: 'card' },
@@ -212,6 +215,7 @@ export function AdminPage() {
           {currentTab === 'ledger' && <LedgerView />}
           {currentTab === 'payouts' && <PayoutsView />}
           {currentTab === 'brands' && <BrandsView />}
+          {currentTab === 'ads' && <AdsManagerView />}
 
           {currentTab === 'referrals' && <ReferralAdminView />}
 
