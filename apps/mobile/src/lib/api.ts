@@ -73,8 +73,10 @@ export async function apiRequest<T>(
   if (!response.ok) {
     // A dead session is the one failure worth acting on here rather than
     // leaving to every caller. An unreachable server is not evidence that a
-    // session ended, so only a 401 clears it.
-    if (response.status === 401) await clearSessionToken();
+    // session ended, so only a 401 clears it. An anonymous request sent no
+    // session: a wrong sign-in code answers 401 too, and must not sign out
+    // the app or empty its cache.
+    if (response.status === 401 && !anonymous) await clearSessionToken();
 
     throw problemFrom(json, response.status, fallbackError);
   }
