@@ -13,7 +13,8 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-import { sellers } from '../identity/identity.schema.js';
+import { sellers, users } from '../identity/identity.schema.js';
+import { reportReasonCheck } from '../reports/report-reasons.js';
 
 export const catalogueSchema = pgSchema('catalogue');
 
@@ -224,5 +225,41 @@ export const offers = catalogueSchema.table(
       .where(sql`${table.sellerId} is null`),
     check('offers_stock_qty_check', sql`${table.stockQty} is null or ${table.stockQty} >= 0`),
     index('offers_browse_idx').on(table.sellerId, table.isActive),
+  ],
+);
+
+/**
+ * A buyer reporting a material as wrong, not genuine or abusive. The report is
+ * about the product page; a note can name the seller. Staff resolve it in the
+ * Abuse Queue, where taking it down sets the product inactive.
+ */
+export const productReports = catalogueSchema.table(
+  'product_reports',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    skuId: uuid('sku_id')
+      .notNull()
+      .references(() => skus.id, { onDelete: 'cascade' }),
+    reporterUserId: uuid('reporter_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    reason: text('reason').notNull(),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    resolvedBy: uuid('resolved_by').references(() => users.id),
+    resolution: text('resolution'),
+  },
+  (table) => [
+    check('product_reports_reason_check', reportReasonCheck),
+    check('product_reports_note_check', sql`length(${table.note}) <= 500`),
+    check('product_reports_resolution_check', sql`${table.resolution} in ('dismissed', 'actioned')`),
+    check('product_reports_resolved_together', sql`(${table.resolvedAt} is null) = (${table.resolution} is null)`),
+    // One open report per person per sku: reporting again changes nothing.
+    uniqueIndex('product_reports_one_open_per_person_idx')
+      .on(table.skuId, table.reporterUserId)
+      .where(sql`${table.resolvedAt} is null`),
+    // The Abuse Queue reads only open reports.
+    index('product_reports_open_idx').on(table.createdAt).where(sql`${table.resolvedAt} is null`),
   ],
 );

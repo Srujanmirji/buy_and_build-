@@ -15,6 +15,7 @@ import {
 
 import { pincodes } from '../geo/geo.schema.js';
 import { users } from '../identity/identity.schema.js';
+import { reportReasonCheck } from '../reports/report-reasons.js';
 
 export const tradesSchema = pgSchema('trades');
 
@@ -121,5 +122,41 @@ export const providerInterests = tradesSchema.table(
       'provider_interests_area_check',
       sql`${table.area} is null or char_length(${table.area}) between 2 and 80`,
     ),
+  ],
+);
+
+/**
+ * Someone reporting a service business as wrong, not genuine or abusive. The
+ * business is never told who. Staff resolve it in the Abuse Queue, where taking
+ * it down pauses the listing with the reason as its feedback.
+ */
+export const providerReports = tradesSchema.table(
+  'provider_reports',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    providerId: uuid('provider_id')
+      .notNull()
+      .references(() => providers.id, { onDelete: 'cascade' }),
+    reporterUserId: uuid('reporter_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    reason: text('reason').notNull(),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    resolvedBy: uuid('resolved_by').references(() => users.id),
+    resolution: text('resolution'),
+  },
+  (table) => [
+    check('provider_reports_reason_check', reportReasonCheck),
+    check('provider_reports_note_check', sql`length(${table.note}) <= 500`),
+    check('provider_reports_resolution_check', sql`${table.resolution} in ('dismissed', 'actioned')`),
+    check('provider_reports_resolved_together', sql`(${table.resolvedAt} is null) = (${table.resolution} is null)`),
+    // One open report per person per provider: reporting again changes nothing.
+    uniqueIndex('provider_reports_one_open_per_person_idx')
+      .on(table.providerId, table.reporterUserId)
+      .where(sql`${table.resolvedAt} is null`),
+    // The Abuse Queue reads only open reports.
+    index('provider_reports_open_idx').on(table.createdAt).where(sql`${table.resolvedAt} is null`),
   ],
 );

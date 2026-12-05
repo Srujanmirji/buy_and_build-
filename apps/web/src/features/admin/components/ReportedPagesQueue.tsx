@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ReportedPageSummary } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { fetchReportedPages, moderateProject, resolvePageReports } from '../../../shared/api/projects.api';
+import { fetchReportedSubjects, resolveSubjectReports } from '../../../shared/api/reports.api';
 
 const REASON_LABELS: Record<keyof ReportedPageSummary['reasons'], string> = {
   wrong_info: 'Wrong details',
@@ -9,15 +10,60 @@ const REASON_LABELS: Record<keyof ReportedPageSummary['reasons'], string> = {
   abusive: 'Abusive or spam',
 };
 
-const pagePath = (item: ReportedPageSummary) =>
-  item.subjectType === 'project'
-    ? `/properties/projects/${encodeURIComponent(item.code)}`
-    : `/properties/builders/${encodeURIComponent(item.code)}`;
+type Kind = ReportedPageSummary['subjectType'];
+
+const KINDS: Record<Kind, { label: string; path: string; takeDown?: string; takenDown?: string }> = {
+  project: {
+    label: 'Project',
+    path: '/properties/projects/',
+    takeDown: 'Why is this project being taken down? The builder will see this.',
+    takenDown: 'The builder has been told why.',
+  },
+  builder: { label: 'Builder', path: '/properties/builders/' },
+  material: {
+    label: 'Material',
+    path: '/materials/',
+    takeDown: 'Why is this material being taken out of the catalogue? (At least 10 characters.)',
+    takenDown: 'It is out of the catalogue.',
+  },
+  provider: {
+    label: 'Business',
+    path: '/services/',
+    takeDown: 'Why is this business being paused? The owner will see this. (At least 10 characters.)',
+    takenDown: 'It is paused and the owner has been told why.',
+  },
+};
+
+const keyOf = (item: ReportedPageSummary) => `${item.subjectType}:${item.subjectId}`;
+
+async function fetchAllReported(): Promise<ReportedPageSummary[]> {
+  const lists = await Promise.all([
+    fetchReportedPages(),
+    fetchReportedSubjects('material'),
+    fetchReportedSubjects('provider'),
+  ]);
+  return lists.flat().sort((a, b) => b.openReports - a.openReports);
+}
+
+/** Closes the reports, taking the page down first or in the same call where asked. */
+async function resolveReports(item: ReportedPageSummary, decision: 'dismiss' | 'actioned', takeDownReason?: string) {
+  const { subjectType, subjectId } = item;
+  if (subjectType === 'material' || subjectType === 'provider') {
+    await resolveSubjectReports(
+      subjectType,
+      takeDownReason ? { subjectId, decision: 'take_down', reason: takeDownReason } : { subjectId, decision },
+    );
+    return;
+  }
+  if (takeDownReason) await moderateProject(subjectId, { decision: 'reject', reviewerFeedback: takeDownReason });
+  await resolvePageReports({ subjectType, subjectId, decision });
+}
 
 /**
- * Projects and builders people have reported. Nothing is hidden on its own:
- * staff read the page, then dismiss the reports or act. A project can be taken
- * down from here; a builder is acted on outside this queue, then marked actioned.
+ * Pages people have reported: projects, builders, materials and service
+ * businesses. Nothing is hidden on its own: staff read the page, then dismiss
+ * the reports or act. A project, material or business can be taken down from
+ * here; a builder is acted on outside this queue, then marked actioned.
  */
 export function ReportedPagesQueue() {
   const [items, setItems] = useState<ReportedPageSummary[]>([]);
@@ -29,10 +75,10 @@ export function ReportedPagesQueue() {
   const load = useCallback(async () => {
     setIsLoading(true);
     try {
-      setItems(await fetchReportedPages());
+      setItems(await fetchAllReported());
       setLoadError('');
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : 'Could not load reported projects and builders.');
+      setLoadError(error instanceof Error ? error.message : 'Could not load reported pages.');
     } finally {
       setIsLoading(false);
     }
@@ -43,21 +89,18 @@ export function ReportedPagesQueue() {
   }, [load]);
 
   const close = async (item: ReportedPageSummary, decision: 'dismiss' | 'actioned', takeDownReason?: string) => {
-    setBusyId(item.subjectId);
+    setBusyId(keyOf(item));
     setNotice(null);
     try {
-      if (takeDownReason) {
-        await moderateProject(item.subjectId, { decision: 'reject', reviewerFeedback: takeDownReason });
-      }
-      await resolvePageReports({ subjectType: item.subjectType, subjectId: item.subjectId, decision });
+      await resolveReports(item, decision, takeDownReason);
       setNotice(
         takeDownReason
-          ? `${item.name} taken down. The builder has been told why.`
+          ? `${item.name} taken down. ${KINDS[item.subjectType].takenDown ?? ''}`
           : decision === 'dismiss'
             ? `Reports on ${item.name} dismissed.`
             : `Reports on ${item.name} marked actioned.`,
       );
-      setItems((prev) => prev.filter((entry) => entry.subjectId !== item.subjectId));
+      setItems((prev) => prev.filter((entry) => keyOf(entry) !== keyOf(item)));
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Could not resolve these reports.');
     } finally {
@@ -66,7 +109,7 @@ export function ReportedPagesQueue() {
   };
 
   const handleTakeDown = (item: ReportedPageSummary) => {
-    const reason = window.prompt('Why is this project being taken down? The builder will see this.');
+    const reason = window.prompt(KINDS[item.subjectType].takeDown ?? '');
     if (!reason?.trim()) return;
     void close(item, 'actioned', reason.trim());
   };
@@ -74,7 +117,7 @@ export function ReportedPagesQueue() {
   if (isLoading) {
     return (
       <div role="status" className="py-8 text-center text-sm font-bold text-slate-500">
-        Loading reported projects and builders…
+        Loading reported pages…
       </div>
     );
   }
@@ -91,7 +134,7 @@ export function ReportedPagesQueue() {
     <section className="space-y-4" data-testid="reported-pages" aria-labelledby="reported-pages-heading">
       <div>
         <h2 id="reported-pages-heading" className="font-heading font-black text-lg text-slate-900">
-          Reported projects and builders
+          Reported projects, builders, materials and businesses
         </h2>
         <p className="text-xs text-slate-500 font-semibold mt-0.5">
           {items.length === 0 ? 'Nothing reported.' : `${items.length} with open reports`}
@@ -108,13 +151,13 @@ export function ReportedPagesQueue() {
         <ul className="space-y-3">
           {items.map((item) => (
             <li
-              key={item.subjectId}
+              key={keyOf(item)}
               className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-wrap items-start justify-between gap-4"
             >
               <div className="min-w-0 grow">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                    {item.subjectType === 'project' ? 'Project' : 'Builder'}
+                    {KINDS[item.subjectType].label}
                   </span>
                   <span className="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
                     {item.openReports} {item.openReports === 1 ? 'report' : 'reports'}
@@ -122,7 +165,7 @@ export function ReportedPagesQueue() {
                 </div>
 
                 <p className="font-heading font-black text-base text-slate-900 mt-2">
-                  <a href={pagePath(item)} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
+                  <a href={`${KINDS[item.subjectType].path}${encodeURIComponent(item.code)}`} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
                     {item.name}
                   </a>
                 </p>
@@ -153,11 +196,11 @@ export function ReportedPagesQueue() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
-                {item.subjectType === 'project' ? (
+                {KINDS[item.subjectType].takeDown ? (
                   <Button
                     variant="outline"
                     size="sm"
-                    disabled={busyId === item.subjectId}
+                    disabled={busyId === keyOf(item)}
                     onClick={() => handleTakeDown(item)}
                     className="text-xs font-black"
                   >
@@ -167,7 +210,7 @@ export function ReportedPagesQueue() {
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={busyId === item.subjectId}
+                  disabled={busyId === keyOf(item)}
                   onClick={() => void close(item, 'actioned')}
                   className="text-xs font-black"
                 >
@@ -176,7 +219,7 @@ export function ReportedPagesQueue() {
                 <Button
                   variant="primary"
                   size="sm"
-                  isLoading={busyId === item.subjectId}
+                  isLoading={busyId === keyOf(item)}
                   onClick={() => void close(item, 'dismiss')}
                   className="text-xs font-black"
                 >

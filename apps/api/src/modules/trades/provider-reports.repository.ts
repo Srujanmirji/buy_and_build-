@@ -1,0 +1,69 @@
+import { and, asc, eq, isNull } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+
+import type { OpenReportRow, ReportOutcome, SubjectReportsStore } from '../reports/subject-reports.js';
+import { providerReports, providers } from './trades.schema.js';
+
+/** Reports on service businesses, and closing them. Only published businesses can be reported. */
+export class ProviderReportsRepository implements SubjectReportsStore {
+  constructor(private readonly database: NodePgDatabase) {}
+
+  async report(input: Parameters<SubjectReportsStore['report']>[0]): Promise<ReportOutcome> {
+    const [provider] = await this.database
+      .select({ id: providers.id, ownerUserId: providers.postedByUserId })
+      .from(providers)
+      .where(and(eq(providers.listingCode, input.code), eq(providers.status, 'published')))
+      .limit(1);
+    if (!provider) return 'not_found';
+    if (provider.ownerUserId === input.reporterUserId) return 'own_page';
+
+    const inserted = await this.database
+      .insert(providerReports)
+      .values({ providerId: provider.id, reporterUserId: input.reporterUserId, reason: input.reason, note: input.note })
+      // The partial unique index: one open report per person per business.
+      .onConflictDoNothing()
+      .returning({ id: providerReports.id });
+    return inserted.length === 0 ? 'already_reported' : 'received';
+  }
+
+  async listOpen(): Promise<OpenReportRow[]> {
+    return this.database
+      .select({
+        subjectId: providers.id,
+        code: providers.listingCode,
+        name: providers.businessName,
+        reason: providerReports.reason,
+        note: providerReports.note,
+        createdAt: providerReports.createdAt,
+      })
+      .from(providerReports)
+      .innerJoin(providers, eq(providers.id, providerReports.providerId))
+      .where(isNull(providerReports.resolvedAt))
+      .orderBy(asc(providerReports.createdAt));
+  }
+
+  /** A take-down pauses the business, the same as pausing it in the provider review, and keeps its verified mark. */
+  async resolve(input: Parameters<SubjectReportsStore['resolve']>[0]): Promise<number> {
+    return this.database.transaction(async (tx) => {
+      const now = new Date();
+      const closed = await tx
+        .update(providerReports)
+        .set({ resolvedAt: now, resolvedBy: input.resolvedBy, resolution: input.resolution })
+        .where(and(eq(providerReports.providerId, input.subjectId), isNull(providerReports.resolvedAt)))
+        .returning({ id: providerReports.id });
+      if (closed.length > 0 && input.takeDownReason !== null) {
+        await tx
+          .update(providers)
+          .set({
+            status: 'paused',
+            reviewerFeedback: input.takeDownReason,
+            reviewedBy: input.resolvedBy,
+            reviewedAt: now,
+            updatedAt: now,
+          })
+          .where(eq(providers.id, input.subjectId));
+      }
+      return closed.length;
+    });
+  }
+}

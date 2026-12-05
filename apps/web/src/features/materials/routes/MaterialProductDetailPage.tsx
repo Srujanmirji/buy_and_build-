@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { ReportMaterial } from '../components/ReportMaterial';
 import { formatINR } from '@buybuild/utils/formatters';
 import { fetchCataloguePage } from '../../../shared/api/orders.api';
 import { groupByProduct } from '../grouping';
@@ -427,6 +428,8 @@ export function MaterialProductDetailPage() {
                   </ul>
                 </section>
               )}
+
+              {sellersOfThis ? <ReportMaterial skuCode={sellersOfThis.id} /> : null}
             </div>
           </div>
         </section>

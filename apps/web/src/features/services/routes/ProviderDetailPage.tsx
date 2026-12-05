@@ -9,7 +9,7 @@ import { ExampleRevealCard } from '../components/ExampleContact';
 import { InterestDialog } from '../components/InterestDialog';
 import { ProfessionalAvatar, ReferenceServicesNav } from '../components/ReferenceServices';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
-import { ReportOrBlock } from '../../../shared/components/ReportOrBlock';
+import { ReportProvider } from '../components/ReportProvider';
 import { LOCKED_CONTACT } from '../../../shared/lib/provider-contact';
 import {
   exampleProfessionalDetail,
@@ -155,11 +155,7 @@ export function ProviderDetailPage() {
                 />
               )}
               {example ? null : (
-                <ReportOrBlock
-                  noun="business"
-                  returnPath={`/services/${p.listingCode}`}
-                  block={{ from: 'provider', ref: p.listingCode, whom: 'this business' }}
-                />
+                <ReportProvider listingCode={p.listingCode} />
               )}
             </div>
             {enquire ? (

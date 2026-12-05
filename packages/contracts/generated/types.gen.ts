@@ -1675,10 +1675,10 @@ export type ReportPageRequest = {
 };
 
 export type ReportedPageSummary = {
-    subjectType: 'project' | 'builder';
+    subjectType: 'project' | 'builder' | 'material' | 'provider';
     subjectId: string;
     /**
-     * The project code or builder slug
+     * For its public page: the project code, builder slug, product (SKU) code or business listing code.
      */
     code: string;
     name: string;
@@ -1696,6 +1696,18 @@ export type ResolvePageReportsRequest = {
     subjectType: 'project' | 'builder';
     subjectId: string;
     decision: 'dismiss' | 'actioned';
+};
+
+export type ResolveSubjectReportsRequest = {
+    subjectId: string;
+    /**
+     * `take_down` closes the reports as actioned and takes the page down in the same step: a material leaves the catalogue, a business is paused with `reason` as the feedback its owner sees.
+     */
+    decision: 'dismiss' | 'actioned' | 'take_down';
+    /**
+     * Required with `take_down`.
+     */
+    reason?: string;
 };
 
 export type ResolvePageReportsResult = {
@@ -4779,6 +4791,107 @@ export type ShowInterestResponses = {
 
 export type ShowInterestResponse = ShowInterestResponses[keyof ShowInterestResponses];
 
+export type ReportProviderData = {
+    body: ReportPageRequest;
+    path: {
+        listingCode: string;
+    };
+    query?: never;
+    url: '/v1/providers/{listingCode}/reports';
+};
+
+export type ReportProviderErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ReportProviderError = ReportProviderErrors[keyof ReportProviderErrors];
+
+export type ReportProviderResponses = {
+    /**
+     * The report, received or already on file.
+     */
+    201: ListingReportReceipt;
+};
+
+export type ReportProviderResponse = ReportProviderResponses[keyof ReportProviderResponses];
+
+export type ListReportedProvidersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/providers/admin/reports';
+};
+
+export type ListReportedProvidersErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListReportedProvidersError = ListReportedProvidersErrors[keyof ListReportedProvidersErrors];
+
+export type ListReportedProvidersResponses = {
+    /**
+     * The reported businesss.
+     */
+    200: Array<ReportedPageSummary>;
+};
+
+export type ListReportedProvidersResponse = ListReportedProvidersResponses[keyof ListReportedProvidersResponses];
+
+export type ResolveProviderReportsData = {
+    body: ResolveSubjectReportsRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/providers/admin/reports/resolve';
+};
+
+export type ResolveProviderReportsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ResolveProviderReportsError = ResolveProviderReportsErrors[keyof ResolveProviderReportsErrors];
+
+export type ResolveProviderReportsResponses = {
+    /**
+     * The reports are closed.
+     */
+    200: ResolvePageReportsResult;
+};
+
+export type ResolveProviderReportsResponse = ResolveProviderReportsResponses[keyof ResolveProviderReportsResponses];
+
 export type GetPublicProviderData = {
     body?: never;
     path: {
@@ -7362,6 +7475,107 @@ export type LookupPincodeResponses = {
 };
 
 export type LookupPincodeResponse = LookupPincodeResponses[keyof LookupPincodeResponses];
+
+export type ReportMaterialData = {
+    body: ReportPageRequest;
+    path: {
+        skuCode: string;
+    };
+    query?: never;
+    url: '/v1/catalogue/skus/{skuCode}/reports';
+};
+
+export type ReportMaterialErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ReportMaterialError = ReportMaterialErrors[keyof ReportMaterialErrors];
+
+export type ReportMaterialResponses = {
+    /**
+     * The report, received or already on file.
+     */
+    201: ListingReportReceipt;
+};
+
+export type ReportMaterialResponse = ReportMaterialResponses[keyof ReportMaterialResponses];
+
+export type ListReportedMaterialsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/catalogue/admin/reports';
+};
+
+export type ListReportedMaterialsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListReportedMaterialsError = ListReportedMaterialsErrors[keyof ListReportedMaterialsErrors];
+
+export type ListReportedMaterialsResponses = {
+    /**
+     * The reported materials.
+     */
+    200: Array<ReportedPageSummary>;
+};
+
+export type ListReportedMaterialsResponse = ListReportedMaterialsResponses[keyof ListReportedMaterialsResponses];
+
+export type ResolveMaterialReportsData = {
+    body: ResolveSubjectReportsRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/catalogue/admin/reports/resolve';
+};
+
+export type ResolveMaterialReportsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ResolveMaterialReportsError = ResolveMaterialReportsErrors[keyof ResolveMaterialReportsErrors];
+
+export type ResolveMaterialReportsResponses = {
+    /**
+     * The reports are closed.
+     */
+    200: ResolvePageReportsResult;
+};
+
+export type ResolveMaterialReportsResponse = ResolveMaterialReportsResponses[keyof ResolveMaterialReportsResponses];
 
 export type ListSkusData = {
     body?: never;

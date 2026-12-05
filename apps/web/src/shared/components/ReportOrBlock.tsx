@@ -20,7 +20,8 @@ interface ReportOrBlockProps<R extends string> {
     reasons: ReportReason<R>[];
     send: (body: { reason: R; note?: string }) => Promise<ListingReportReceipt>;
   };
-  block: { from: BlockRequest['from']; ref: string; whom: string };
+  /** Leave out where there is nobody to block, as on a catalogue product: the link offers reporting only. */
+  block?: { from: BlockRequest['from']; ref: string; whom: string };
 }
 
 const NOTE_LIMIT = 500;
@@ -47,7 +48,7 @@ export function ReportOrBlock<R extends string>({ noun, returnPath, report, bloc
   const [reported, setReported] = useState<ListingReportReceipt['status'] | null>(null);
   const [blocked, setBlocked] = useState<BlockedPerson | null>(null);
   const [notice, setNotice] = useState('');
-  const title = report ? 'Report or block' : 'Block';
+  const title = report && block ? 'Report or block' : report ? 'Report' : 'Block';
 
   if (!session) {
     return (
@@ -57,7 +58,7 @@ export function ReportOrBlock<R extends string>({ noun, returnPath, report, bloc
           to={`/auth?redirect=${encodeURIComponent(`${returnPath}#report`)}`}
           className="font-bold text-on-surface underline underline-offset-2"
         >
-          Sign in to {report ? 'report or block' : 'block'}
+          Sign in to {title.toLowerCase()}
         </Link>
       </p>
     );
@@ -66,12 +67,12 @@ export function ReportOrBlock<R extends string>({ noun, returnPath, report, bloc
   const status = [
     reported === 'received' ? `Thanks — our team will check this ${noun}.` : null,
     reported === 'already_reported' ? `You have already reported this ${noun}. Our team will check it.` : null,
-    blocked ? `You blocked ${block.whom}. They are not told.` : null,
+    blocked && block ? `You blocked ${block.whom}. They are not told.` : null,
     notice || null,
   ].filter(Boolean);
 
   const undo = async () => {
-    if (!blocked) return;
+    if (!blocked || !block) return;
     try {
       await unblockUser(blocked.id);
       setBlocked(null);
@@ -94,21 +95,21 @@ export function ReportOrBlock<R extends string>({ noun, returnPath, report, bloc
         </p>
       ) : null}
 
-      {mode === 'closed' && !(reported && blocked) ? (
+      {mode === 'closed' && !(reported && (blocked || !block)) ? (
         <button
           type="button"
           onClick={() => {
             setNotice('');
             // With one of the two done, go straight to the other.
-            setMode(reported || !report ? 'block' : blocked ? 'report' : 'menu');
+            setMode(reported || !report ? 'block' : blocked || !block ? 'report' : 'menu');
           }}
           className={LINK}
         >
-          {reported ? 'Block' : blocked && report ? 'Report' : title}
+          {reported ? 'Block' : (blocked || !block) && report ? 'Report' : title}
         </button>
       ) : null}
 
-      {mode === 'menu' && report ? (
+      {mode === 'menu' && report && block ? (
         <div role="group" aria-label={title} className="mt-2 flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setMode('report')} className={PRIMARY}>
             Report this {noun}
@@ -135,7 +136,7 @@ export function ReportOrBlock<R extends string>({ noun, returnPath, report, bloc
         />
       ) : null}
 
-      {mode === 'block' ? (
+      {mode === 'block' && block ? (
         <BlockConfirm
           whom={block.whom}
           request={{ from: block.from, ref: block.ref }}

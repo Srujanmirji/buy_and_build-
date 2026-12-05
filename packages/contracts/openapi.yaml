@@ -1966,6 +1966,81 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/providers/{listingCode}/reports:
+    post:
+      tags: [Trades]
+      operationId: reportProvider
+      summary: Report a business as wrong, not genuine or abusive
+      description: >-
+        Signed in. One open report per person per business; reporting again
+        changes nothing. A business cannot be reported by whoever listed it, and is never told who reported it.
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: listingCode, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportPageRequest'
+      responses:
+        '201':
+          description: The report, received or already on file.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingReportReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/providers/admin/reports:
+    get:
+      tags: [Trades]
+      operationId: listReportedProviders
+      summary: Businesss with open reports, most-reported first (staff)
+      responses:
+        '200':
+          description: The reported businesss.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReportedPageSummary'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/providers/admin/reports/resolve:
+    post:
+      tags: [Trades]
+      operationId: resolveProviderReports
+      summary: Close every open report on one business, optionally taking it down (staff)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveSubjectReportsRequest'
+      responses:
+        '200':
+          description: The reports are closed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolvePageReportsResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/providers/{listingCode}:
     get:
       tags:
@@ -4205,6 +4280,81 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/catalogue/skus/{skuCode}/reports:
+    post:
+      tags: [Orders]
+      operationId: reportMaterial
+      summary: Report a material as wrong, not genuine or abusive
+      description: >-
+        Signed in. One open report per person per material; reporting again
+        changes nothing. A product taken out of the catalogue cannot be reported.
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: skuCode, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportPageRequest'
+      responses:
+        '201':
+          description: The report, received or already on file.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingReportReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/catalogue/admin/reports:
+    get:
+      tags: [Orders]
+      operationId: listReportedMaterials
+      summary: Materials with open reports, most-reported first (staff)
+      responses:
+        '200':
+          description: The reported materials.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReportedPageSummary'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/catalogue/admin/reports/resolve:
+    post:
+      tags: [Orders]
+      operationId: resolveMaterialReports
+      summary: Close every open report on one material, optionally taking it down (staff)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveSubjectReportsRequest'
+      responses:
+        '200':
+          description: The reports are closed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolvePageReportsResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/catalogue/skus:
     get:
       tags:
@@ -8567,9 +8717,13 @@ components:
       additionalProperties: false
       required: [subjectType, subjectId, code, name, openReports, reasons, notes, firstReportedAt]
       properties:
-        subjectType: { type: string, enum: [project, builder] }
+        subjectType: { type: string, enum: [project, builder, material, provider] }
         subjectId: { type: string, format: uuid }
-        code: { type: string, description: The project code or builder slug, for its public page. }
+        code:
+          type: string
+          description: >-
+            For its public page: the project code, builder slug, product (SKU)
+            code or business listing code.
         name: { type: string }
         openReports: { type: integer }
         reasons:
@@ -8592,6 +8746,24 @@ components:
         subjectType: { type: string, enum: [project, builder] }
         subjectId: { type: string, format: uuid }
         decision: { type: string, enum: [dismiss, actioned] }
+    ResolveSubjectReportsRequest:
+      type: object
+      additionalProperties: false
+      required: [subjectId, decision]
+      properties:
+        subjectId: { type: string, format: uuid }
+        decision:
+          type: string
+          enum: [dismiss, actioned, take_down]
+          description: >-
+            `take_down` closes the reports as actioned and takes the page down
+            in the same step: a material leaves the catalogue, a business is
+            paused with `reason` as the feedback its owner sees.
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 2000
+          description: Required with `take_down`.
     ResolvePageReportsResult:
       type: object
       additionalProperties: false
