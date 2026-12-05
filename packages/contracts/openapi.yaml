@@ -1881,7 +1881,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/PublicProvider'
+                  $ref: '#/components/schemas/OwnProvider'
         '401':
           $ref: '#/components/responses/Unauthenticated'
 
@@ -7921,6 +7921,22 @@ components:
             Each must be an active service category other than the main one.
           items: { type: string, minLength: 2, maxLength: 80 }
 
+    OwnProvider:
+      description: >-
+        A business as its owner sees it: the public fields, plus where it stands
+        and, when our team paused it, why.
+      allOf:
+        - $ref: '#/components/schemas/PublicProvider'
+        - type: object
+          required: [status, reviewerFeedback]
+          properties:
+            status:
+              type: string
+              enum: [draft, pending_review, under_review, published, changes_required, paused, unavailable, rejected, expired, archived]
+            reviewerFeedback:
+              type: string
+              nullable: true
+              description: What our team told the owner at its last review or take-down.
     PublicProvider:
       type: object
       additionalProperties: false

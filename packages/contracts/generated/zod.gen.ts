@@ -1453,6 +1453,25 @@ export const zPublicProvider = z.object({
     description: 'A trade provider as shown to the public. Carries no owner identity and no contact details.'
 });
 
+/**
+ * A business as its owner sees it: the public fields, plus where it stands and, when our team paused it, why.
+ */
+export const zOwnProvider = zPublicProvider.and(z.object({
+    status: z.enum([
+        'draft',
+        'pending_review',
+        'under_review',
+        'published',
+        'changes_required',
+        'paused',
+        'unavailable',
+        'rejected',
+        'expired',
+        'archived'
+    ]),
+    reviewerFeedback: z.string().nullable()
+}));
+
 export const zShowInterestRequest = z.object({
     service: z.string().min(2).max(80),
     area: z.string().min(2).max(80).optional()
@@ -3674,7 +3693,7 @@ export const zListProviderResponse = zPublicProvider;
 /**
  * The user's own listings.
  */
-export const zListMyProvidersResponse = z.array(zPublicProvider).register(z.globalRegistry, {
+export const zListMyProvidersResponse = z.array(zOwnProvider).register(z.globalRegistry, {
     description: 'The user\'s own listings.'
 });
 

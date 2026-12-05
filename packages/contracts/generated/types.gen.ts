@@ -1266,6 +1266,17 @@ export type ListProviderRequest = {
 };
 
 /**
+ * A business as its owner sees it: the public fields, plus where it stands and, when our team paused it, why.
+ */
+export type OwnProvider = PublicProvider & {
+    status: 'draft' | 'pending_review' | 'under_review' | 'published' | 'changes_required' | 'paused' | 'unavailable' | 'rejected' | 'expired' | 'archived';
+    /**
+     * What our team told the owner at its last review or take-down.
+     */
+    reviewerFeedback: string | null;
+};
+
+/**
  * A trade provider as shown to the public. Carries no owner identity and no contact details.
  */
 export type PublicProvider = {
@@ -4695,7 +4706,7 @@ export type ListMyProvidersResponses = {
     /**
      * The user's own listings.
      */
-    200: Array<PublicProvider>;
+    200: Array<OwnProvider>;
 };
 
 export type ListMyProvidersResponse = ListMyProvidersResponses[keyof ListMyProvidersResponses];
