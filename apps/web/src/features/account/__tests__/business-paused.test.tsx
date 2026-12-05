@@ -5,7 +5,16 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 vi.mock('../../../shared/api/businesses.api');
 vi.mock('../../../shared/api/interests.api', async (original) => ({
   ...(await original<typeof import('../../../shared/api/interests.api')>()),
-  interestSummary: vi.fn().mockResolvedValue({ total: 0, recent: [] }),
+  interestSummary: vi.fn().mockResolvedValue({
+    thisMonth: 0,
+    lastMonth: 0,
+    thisWeek: 0,
+    today: 0,
+    topService: null,
+    topArea: null,
+    areas: [],
+    recent: [],
+  }),
 }));
 
 import type { OwnProvider } from '@buybuild/contracts/types';
@@ -52,7 +61,7 @@ describe('the owner’s business dashboard', () => {
   test('a live business shows no notice', async () => {
     vi.mocked(myBusinesses).mockResolvedValue([BUSINESS]);
     renderPage();
-    await screen.findByRole('link', { name: 'View my listing' });
+    expect(await screen.findByRole('heading', { name: 'Hubli Plumbing Works' })).toBeInTheDocument();
     expect(screen.queryByText(/Paused by our team/)).not.toBeInTheDocument();
   });
 });
