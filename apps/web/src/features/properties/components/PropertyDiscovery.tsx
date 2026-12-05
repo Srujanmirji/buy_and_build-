@@ -5,6 +5,7 @@ import cityImages from '../city-images.json';
 import { SALE_BUDGETS } from '../budget-bands';
 import { fetchPlace, placeSlug } from '../places.api';
 import { propertyUrl } from '../property-search';
+import { AdSlot } from './AdSlot';
 import { PropertyIcon } from './PropertyIcon';
 
 const LOCALITY_IMAGES = [
@@ -312,6 +313,7 @@ export function PropertyDiscovery({ city }: { city: string }) {
             ))}
           </div>
         </section>
+        <AdSlot placement="properties_landing" city={city} variant="banner" className="property-section" />
       </div>
       <section className="property-section" id="insights">
         <div className="property-section-heading">

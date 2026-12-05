@@ -45,9 +45,12 @@ part — a list without one just becomes a pile.
    and links to them; a project can be taken down from there. Anyone can block
    the person behind a lead, listing, provider, project or builder
    (`/v1/blocks`), which is between two people and never reaches the queue.
-   There is still no way to report a material or a service provider. The Ads manager tab is gone from the admin
-   console; the ad placements themselves are still fixture data with no
-   backend (see Known gaps).
+   There is still no way to report a material or a service provider. Ads are real (2026-12-05): staff run them
+   from the admin console's Ads tab (create, edit, pause, delete, image through
+   storage), and four property placements read them from `GET /v1/ads` — the
+   listing page sidebar, the search sidebar, inline after the sixth result and
+   the properties home. With no live ad a slot shows nothing. Self-serve,
+   paid ads wait on Cashfree.
 
 6. **[~] Agent workspace.** _Unparked 2026-10-20 — the client wants agents,
    who are paid, kept apart from customers, who are not._ Done: a separate agent /
@@ -498,7 +501,10 @@ Not scheduled, but real, and easier to fix now than after launch.
       log, which is enough to know it happened. It is not enough to group,
       alert on, or see a release trend — `reportClientError` is the seam Sentry
       would plug into when the client wants one.
-- [ ] **Five types model one ad** across the four ad subsystems, with different
-      field names for the same concept.
-- [ ] **Two sidebar ad components are byte-identical** apart from a border
-      radius and a CTA label.
+- [x] **Five types model one ad** across the four ad subsystems, with different
+      field names for the same concept. _Fixed 2026-12-05:_ the fixture types
+      went in October; ads are now one `ads.ads` row and one `AdminAd` /
+      `PlacementAd` contract.
+- [x] **Two sidebar ad components are byte-identical** apart from a border
+      radius and a CTA label. _Fixed 2026-12-05:_ every placement renders
+      through one `AdSlot` component.

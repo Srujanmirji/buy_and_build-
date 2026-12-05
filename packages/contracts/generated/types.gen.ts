@@ -4,6 +4,84 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+/**
+ * Where on the site an ad shows. One ad per placement at a time.
+ */
+export type AdPlacement = 'property_detail_sidebar' | 'property_search_inline' | 'property_search_sidebar' | 'properties_landing';
+
+/**
+ * An ad as a visitor sees it. The destination is behind clickUrl, never sent as is.
+ */
+export type PlacementAd = {
+    id: string;
+    placement: AdPlacement;
+    advertiserName: string;
+    headline: string;
+    ctaLabel: string;
+    imageUrl: string;
+    clickUrl: string;
+};
+
+export type PlacementAdResponse = {
+    ad: PlacementAd | null;
+};
+
+export type AdInput = {
+    placement: AdPlacement;
+    advertiserName: string;
+    headline: string;
+    ctaLabel: string;
+    /**
+     * Where a click goes. https only; checked again on the server.
+     */
+    targetUrl: string;
+    /**
+     * Show only to visitors searching this city. Null shows it everywhere.
+     */
+    city?: string | null;
+    startsAt: string;
+    endsAt: string;
+};
+
+/**
+ * Any of the fields of AdInput, and isActive to pause or resume.
+ */
+export type AdPatch = {
+    placement?: AdPlacement;
+    advertiserName?: string;
+    headline?: string;
+    ctaLabel?: string;
+    targetUrl?: string;
+    city?: string | null;
+    startsAt?: string;
+    endsAt?: string;
+    isActive?: boolean;
+};
+
+/**
+ * needs_image: saved but cannot show yet. paused: switched off by staff. scheduled, live, ended: by the date window.
+ */
+export type AdStatus = 'needs_image' | 'paused' | 'scheduled' | 'live' | 'ended';
+
+export type AdminAd = {
+    id: string;
+    placement: AdPlacement;
+    advertiserName: string;
+    headline: string;
+    ctaLabel: string;
+    targetUrl: string;
+    city: string | null;
+    startsAt: string;
+    endsAt: string;
+    isActive: boolean;
+    imageUrl: string | null;
+    status: AdStatus;
+    impressions: number;
+    clicks: number;
+    createdAt: string;
+    updatedAt: string;
+};
+
 export type ConstructionStatus = 'upcoming' | 'under_construction' | 'ready';
 
 /**
@@ -5073,6 +5151,256 @@ export type UnblockUserResponses = {
 };
 
 export type UnblockUserResponse = UnblockUserResponses[keyof UnblockUserResponses];
+
+export type GetPlacementAdData = {
+    body?: never;
+    path?: never;
+    query: {
+        placement: AdPlacement;
+        city?: string;
+    };
+    url: '/v1/ads';
+};
+
+export type GetPlacementAdErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+};
+
+export type GetPlacementAdError = GetPlacementAdErrors[keyof GetPlacementAdErrors];
+
+export type GetPlacementAdResponses = {
+    /**
+     * The ad, or null.
+     */
+    200: PlacementAdResponse;
+};
+
+export type GetPlacementAdResponse = GetPlacementAdResponses[keyof GetPlacementAdResponses];
+
+export type RecordAdImpressionData = {
+    body?: never;
+    path: {
+        adId: string;
+    };
+    query?: never;
+    url: '/v1/ads/{adId}/impressions';
+};
+
+export type RecordAdImpressionResponses = {
+    /**
+     * Counted.
+     */
+    204: void;
+};
+
+export type RecordAdImpressionResponse = RecordAdImpressionResponses[keyof RecordAdImpressionResponses];
+
+export type FollowAdData = {
+    body?: never;
+    path: {
+        adId: string;
+    };
+    query?: never;
+    url: '/v1/ads/{adId}/click';
+};
+
+export type FollowAdErrors = {
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type FollowAdError = FollowAdErrors[keyof FollowAdErrors];
+
+export type GetAdImageData = {
+    body?: never;
+    path: {
+        adId: string;
+    };
+    query?: never;
+    url: '/v1/ads/{adId}/image';
+};
+
+export type GetAdImageErrors = {
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type GetAdImageError = GetAdImageErrors[keyof GetAdImageErrors];
+
+export type GetAdImageResponses = {
+    /**
+     * The image.
+     */
+    200: Blob | File;
+};
+
+export type GetAdImageResponse = GetAdImageResponses[keyof GetAdImageResponses];
+
+export type ListAdminAdsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/ads/admin';
+};
+
+export type ListAdminAdsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListAdminAdsError = ListAdminAdsErrors[keyof ListAdminAdsErrors];
+
+export type ListAdminAdsResponses = {
+    /**
+     * The ads.
+     */
+    200: Array<AdminAd>;
+};
+
+export type ListAdminAdsResponse = ListAdminAdsResponses[keyof ListAdminAdsResponses];
+
+export type CreateAdData = {
+    body: AdInput;
+    path?: never;
+    query?: never;
+    url: '/v1/ads/admin';
+};
+
+export type CreateAdErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type CreateAdError = CreateAdErrors[keyof CreateAdErrors];
+
+export type CreateAdResponses = {
+    /**
+     * The ad.
+     */
+    201: AdminAd;
+};
+
+export type CreateAdResponse = CreateAdResponses[keyof CreateAdResponses];
+
+export type DeleteAdData = {
+    body?: never;
+    path: {
+        adId: string;
+    };
+    query?: never;
+    url: '/v1/ads/admin/{adId}';
+};
+
+export type DeleteAdErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type DeleteAdError = DeleteAdErrors[keyof DeleteAdErrors];
+
+export type DeleteAdResponses = {
+    /**
+     * Deleted.
+     */
+    204: void;
+};
+
+export type DeleteAdResponse = DeleteAdResponses[keyof DeleteAdResponses];
+
+export type UpdateAdData = {
+    body: AdPatch;
+    path: {
+        adId: string;
+    };
+    query?: never;
+    url: '/v1/ads/admin/{adId}';
+};
+
+export type UpdateAdErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type UpdateAdError = UpdateAdErrors[keyof UpdateAdErrors];
+
+export type UpdateAdResponses = {
+    /**
+     * The ad.
+     */
+    200: AdminAd;
+};
+
+export type UpdateAdResponse = UpdateAdResponses[keyof UpdateAdResponses];
+
+export type SetAdImageData = {
+    body: Blob | File;
+    path: {
+        adId: string;
+    };
+    query?: never;
+    url: '/v1/ads/admin/{adId}/image';
+};
+
+export type SetAdImageErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type SetAdImageError = SetAdImageErrors[keyof SetAdImageErrors];
+
+export type SetAdImageResponses = {
+    /**
+     * The ad.
+     */
+    200: AdminAd;
+};
+
+export type SetAdImageResponse = SetAdImageResponses[keyof SetAdImageResponses];
 
 export type GetPremiumData = {
     body?: never;

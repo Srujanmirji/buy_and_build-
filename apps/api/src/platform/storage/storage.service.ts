@@ -69,6 +69,7 @@ const FOLDERS = [
   'service_requests',
   'professional_portfolio',
   'projects',
+  'ads',
   'uploads',
 ] as const;
 export type StorageFolder = (typeof FOLDERS)[number];

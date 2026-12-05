@@ -2258,6 +2258,182 @@ paths:
           description: Unblocked.
         '401':
           $ref: '#/components/responses/Unauthenticated'
+  /v1/ads:
+    get:
+      operationId: getPlacementAd
+      summary: The ad to show in one placement right now, if any
+      description: >-
+        At most one ad: active, with an image, inside its date window, and either
+        targeted at the given city or at every city. A city-targeted ad wins over
+        an untargeted one. `ad` is null when nothing is live; the slot then shows
+        nothing. Cached for a minute, the same for every viewer.
+      tags: [ads]
+      parameters:
+        - name: placement
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/AdPlacement'
+        - name: city
+          in: query
+          required: false
+          schema: { type: string, maxLength: 80 }
+      responses:
+        '200':
+          description: The ad, or null.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlacementAdResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/ads/{adId}/impressions:
+    post:
+      operationId: recordAdImpression
+      summary: Count one showing of an ad
+      description: Sent by the page when the ad is shown. Unknown ids are ignored.
+      tags: [ads]
+      parameters:
+        - { name: adId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Counted. }
+  /v1/ads/{adId}/click:
+    get:
+      operationId: followAd
+      summary: Count a click and redirect to the ad's https address
+      description: >-
+        The destination is the one stored with the ad, checked to be https when it
+        was saved. Nothing in the request can change where this redirects, so it
+        cannot be used as an open redirect.
+      tags: [ads]
+      parameters:
+        - { name: adId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '302': { description: Redirect to the advertiser's page. }
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/ads/{adId}/image:
+    get:
+      operationId: getAdImage
+      summary: An ad's image
+      tags: [ads]
+      parameters:
+        - { name: adId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The image.
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/ads/admin:
+    get:
+      operationId: listAdminAds
+      summary: Every ad, newest first (staff)
+      tags: [ads]
+      responses:
+        '200':
+          description: The ads.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminAd'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createAd
+      summary: Create an ad (staff). It shows once it has an image.
+      tags: [ads]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdInput'
+      responses:
+        '201':
+          description: The ad.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAd'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/ads/admin/{adId}:
+    patch:
+      operationId: updateAd
+      summary: Edit, pause or resume an ad (staff)
+      tags: [ads]
+      parameters:
+        - { name: adId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdPatch'
+      responses:
+        '200':
+          description: The ad.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAd'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deleteAd
+      summary: Delete an ad and its image (staff)
+      tags: [ads]
+      parameters:
+        - { name: adId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Deleted. }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/ads/admin/{adId}/image:
+    put:
+      operationId: setAdImage
+      summary: Set or replace an ad's image (staff)
+      description: The image is the raw request body; metadata is stripped before storing.
+      tags: [ads]
+      parameters:
+        - { name: adId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema: { type: string, format: binary }
+          image/png:
+            schema: { type: string, format: binary }
+          image/webp:
+            schema: { type: string, format: binary }
+      responses:
+        '200':
+          description: The ad.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAd'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/premium:
     get:
       operationId: getPremium
@@ -5677,6 +5853,105 @@ components:
       name: __Host-bnb_session
 
   schemas:
+    AdPlacement:
+      type: string
+      description: Where on the site an ad shows. One ad per placement at a time.
+      enum: [property_detail_sidebar, property_search_inline, property_search_sidebar, properties_landing]
+    PlacementAd:
+      type: object
+      description: An ad as a visitor sees it. The destination is behind clickUrl, never sent as is.
+      required: [id, placement, advertiserName, headline, ctaLabel, imageUrl, clickUrl]
+      properties:
+        id: { type: string, format: uuid }
+        placement: { $ref: '#/components/schemas/AdPlacement' }
+        advertiserName: { type: string }
+        headline: { type: string }
+        ctaLabel: { type: string }
+        imageUrl: { type: string }
+        clickUrl: { type: string }
+    PlacementAdResponse:
+      type: object
+      required: [ad]
+      properties:
+        ad:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/PlacementAd'
+    AdInput:
+      type: object
+      required: [placement, advertiserName, headline, ctaLabel, targetUrl, startsAt, endsAt]
+      properties:
+        placement: { $ref: '#/components/schemas/AdPlacement' }
+        advertiserName: { type: string, minLength: 1, maxLength: 80 }
+        headline: { type: string, minLength: 1, maxLength: 90 }
+        ctaLabel: { type: string, minLength: 1, maxLength: 24 }
+        targetUrl:
+          type: string
+          maxLength: 2048
+          pattern: '^https://'
+          description: Where a click goes. https only; checked again on the server.
+        city:
+          type: string
+          maxLength: 80
+          nullable: true
+          description: Show only to visitors searching this city. Null shows it everywhere.
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+    AdPatch:
+      type: object
+      description: Any of the fields of AdInput, and isActive to pause or resume.
+      properties:
+        placement: { $ref: '#/components/schemas/AdPlacement' }
+        advertiserName: { type: string, minLength: 1, maxLength: 80 }
+        headline: { type: string, minLength: 1, maxLength: 90 }
+        ctaLabel: { type: string, minLength: 1, maxLength: 24 }
+        targetUrl: { type: string, maxLength: 2048, pattern: '^https://' }
+        city: { type: string, maxLength: 80, nullable: true }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        isActive: { type: boolean }
+    AdStatus:
+      type: string
+      description: >-
+        needs_image: saved but cannot show yet. paused: switched off by staff.
+        scheduled, live, ended: by the date window.
+      enum: [needs_image, paused, scheduled, live, ended]
+    AdminAd:
+      type: object
+      required:
+        - id
+        - placement
+        - advertiserName
+        - headline
+        - ctaLabel
+        - targetUrl
+        - city
+        - startsAt
+        - endsAt
+        - isActive
+        - imageUrl
+        - status
+        - impressions
+        - clicks
+        - createdAt
+        - updatedAt
+      properties:
+        id: { type: string, format: uuid }
+        placement: { $ref: '#/components/schemas/AdPlacement' }
+        advertiserName: { type: string }
+        headline: { type: string }
+        ctaLabel: { type: string }
+        targetUrl: { type: string }
+        city: { type: string, nullable: true }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        isActive: { type: boolean }
+        imageUrl: { type: string, nullable: true }
+        status: { $ref: '#/components/schemas/AdStatus' }
+        impressions: { type: integer, minimum: 0 }
+        clicks: { type: integer, minimum: 0 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
     ConstructionStatus:
       type: string
       enum: [upcoming, under_construction, ready]
