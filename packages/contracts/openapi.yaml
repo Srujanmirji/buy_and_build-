@@ -2333,6 +2333,57 @@ paths:
           description: Unblocked.
         '401':
           $ref: '#/components/responses/Unauthenticated'
+  /v1/notifications:
+    get:
+      operationId: listNotifications
+      summary: The signed-in user's notifications, newest first
+      description: >-
+        One page of the inbox, and how many are unread in all (the bell's
+        badge). Only the caller's own. Titles and bodies are lock-screen safe:
+        never a phone number or a delivery code; `link` is an in-app path.
+      tags: [notifications]
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+          description: Out-of-range values are clamped, not refused.
+      responses:
+        '200':
+          description: One page of notifications.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      summary: Mark every one of the signed-in user's notifications read
+      tags: [notifications]
+      responses:
+        '204':
+          description: All read.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /v1/notifications/{notificationId}/read:
+    post:
+      operationId: markNotificationRead
+      summary: Mark one of the signed-in user's notifications read
+      description: >-
+        Idempotent. A notification that is not theirs, or is already read, is
+        also a 204, so the answer says nothing about other people's inboxes.
+      tags: [notifications]
+      parameters:
+        - { name: notificationId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204':
+          description: Read.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /v1/ads:
     get:
       operationId: getPlacementAd
@@ -8716,6 +8767,40 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BlockedPerson'
+    Notification:
+      type: object
+      additionalProperties: false
+      required: [id, kind, title, body, link, createdAt, readAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind:
+          type: string
+          description: >-
+            What happened, e.g. `order_delivered` or `enquiry_received`. A plain
+            string so an older app shows a newer kind instead of failing.
+        title: { type: string, maxLength: 80 }
+        body: { type: string, maxLength: 240 }
+        link:
+          type: string
+          nullable: true
+          description: An in-app path such as `/order/BNB-2026-000123`, never a URL.
+        createdAt: { type: string, format: date-time }
+        readAt: { type: string, format: date-time, nullable: true }
+    NotificationPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, limit, hasMore, unreadCount]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        page: { type: integer }
+        limit: { type: integer }
+        hasMore: { type: boolean }
+        unreadCount:
+          type: integer
+          description: Unread across the whole inbox, not this page.
     ReportPageRequest:
       type: object
       additionalProperties: false

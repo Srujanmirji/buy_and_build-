@@ -1840,6 +1840,28 @@ export const zBlockedPeople = z.object({
     items: z.array(zBlockedPerson)
 });
 
+export const zNotification = z.object({
+    id: z.uuid(),
+    kind: z.string().register(z.globalRegistry, {
+        description: 'What happened, e.g. `order_delivered` or `enquiry_received`. A plain string so an older app shows a newer kind instead of failing.'
+    }),
+    title: z.string().max(80),
+    body: z.string().max(240),
+    link: z.string().nullable(),
+    createdAt: z.iso.datetime(),
+    readAt: z.iso.datetime().nullable()
+});
+
+export const zNotificationPage = z.object({
+    items: z.array(zNotification),
+    page: z.int(),
+    limit: z.int(),
+    hasMore: z.boolean(),
+    unreadCount: z.int().register(z.globalRegistry, {
+        description: 'Unread across the whole inbox, not this page.'
+    })
+});
+
 export const zReportPageRequest = z.object({
     reason: z.enum([
         'wrong_info',
@@ -3849,6 +3871,36 @@ export const zUnblockUserPath = z.object({
  */
 export const zUnblockUserResponse = z.void().register(z.globalRegistry, {
     description: 'Unblocked.'
+});
+
+export const zListNotificationsQuery = z.object({
+    page: z.int().gte(1).optional().default(1),
+    limit: z.int().gte(1).lte(50).register(z.globalRegistry, {
+        description: 'Out-of-range values are clamped, not refused.'
+    }).optional().default(20)
+});
+
+/**
+ * One page of notifications.
+ */
+export const zListNotificationsResponse = zNotificationPage;
+
+/**
+ * All read.
+ */
+export const zMarkAllNotificationsReadResponse = z.void().register(z.globalRegistry, {
+    description: 'All read.'
+});
+
+export const zMarkNotificationReadPath = z.object({
+    notificationId: z.uuid()
+});
+
+/**
+ * Read.
+ */
+export const zMarkNotificationReadResponse = z.void().register(z.globalRegistry, {
+    description: 'Read.'
 });
 
 export const zGetPlacementAdQuery = z.object({

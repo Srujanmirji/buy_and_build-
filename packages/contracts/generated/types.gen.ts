@@ -1677,6 +1677,33 @@ export type BlockedPeople = {
     items: Array<BlockedPerson>;
 };
 
+export type Notification = {
+    id: string;
+    /**
+     * What happened, e.g. `order_delivered` or `enquiry_received`. A plain string so an older app shows a newer kind instead of failing.
+     */
+    kind: string;
+    title: string;
+    body: string;
+    /**
+     * An in-app path such as `/order/BNB-2026-000123`, never a URL.
+     */
+    link: string | null;
+    createdAt: string;
+    readAt: string | null;
+};
+
+export type NotificationPage = {
+    items: Array<Notification>;
+    page: number;
+    limit: number;
+    hasMore: boolean;
+    /**
+     * Unread across the whole inbox, not this page.
+     */
+    unreadCount: number;
+};
+
 export type ReportPageRequest = {
     reason: 'wrong_info' | 'not_genuine' | 'abusive';
     /**
@@ -5275,6 +5302,89 @@ export type UnblockUserResponses = {
 };
 
 export type UnblockUserResponse = UnblockUserResponses[keyof UnblockUserResponses];
+
+export type ListNotificationsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        /**
+         * Out-of-range values are clamped, not refused.
+         */
+        limit?: number;
+    };
+    url: '/v1/notifications';
+};
+
+export type ListNotificationsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ListNotificationsError = ListNotificationsErrors[keyof ListNotificationsErrors];
+
+export type ListNotificationsResponses = {
+    /**
+     * One page of notifications.
+     */
+    200: NotificationPage;
+};
+
+export type ListNotificationsResponse = ListNotificationsResponses[keyof ListNotificationsResponses];
+
+export type MarkAllNotificationsReadData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/notifications/read-all';
+};
+
+export type MarkAllNotificationsReadErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type MarkAllNotificationsReadError = MarkAllNotificationsReadErrors[keyof MarkAllNotificationsReadErrors];
+
+export type MarkAllNotificationsReadResponses = {
+    /**
+     * All read.
+     */
+    204: void;
+};
+
+export type MarkAllNotificationsReadResponse = MarkAllNotificationsReadResponses[keyof MarkAllNotificationsReadResponses];
+
+export type MarkNotificationReadData = {
+    body?: never;
+    path: {
+        notificationId: string;
+    };
+    query?: never;
+    url: '/v1/notifications/{notificationId}/read';
+};
+
+export type MarkNotificationReadErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type MarkNotificationReadError = MarkNotificationReadErrors[keyof MarkNotificationReadErrors];
+
+export type MarkNotificationReadResponses = {
+    /**
+     * Read.
+     */
+    204: void;
+};
+
+export type MarkNotificationReadResponse = MarkNotificationReadResponses[keyof MarkNotificationReadResponses];
 
 export type GetPlacementAdData = {
     body?: never;
