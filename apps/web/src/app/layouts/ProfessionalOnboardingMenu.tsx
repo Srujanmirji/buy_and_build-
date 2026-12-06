@@ -28,7 +28,7 @@ export function ProfessionalOnboardingMenu({ onOpen }: { onOpen?: () => void }) 
       </summary>
       <nav aria-label="List my business or service" className="marketplace-onboarding-menu">
         <NavLink to="/services/become-a-provider">List a business or service</NavLink>
-        <NavLink to="/seller">Become a silver seller</NavLink>
+        <NavLink to="/seller">Become a Seller</NavLink>
         <NavLink to="/agent/login">Agent login</NavLink>
       </nav>
     </details>

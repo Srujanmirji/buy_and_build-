@@ -49,9 +49,13 @@ test('expert ownership and public profile protect private data and consultation 
   const x = await setup();
   try {
     await assert.rejects(x.experts.saveProfile(x.stranger, x.provider, profile));
+    await x.experts.saveProfile(x.owner, x.provider, { ...profile, gender: 'non_binary' });
     await x.experts.saveProfile(x.owner, x.provider, profile);
+    assert.equal((await x.experts.settings(x.owner, x.provider)).gender, 'non_binary');
+    await assert.rejects(x.experts.settings(x.stranger, x.provider));
     const result = await x.experts.search({ type: 'Civil Engineer' });
     assert.equal(result.total, 1);
+    assert.equal('gender' in result.items[0]!.profile, false);
     assert.equal((await x.experts.search({ type: 'TAX CONSULTANTS' })).total, 1);
     assert.equal(result.items[0]!.consultationFeePaise, null);
     assert.equal((await x.experts.search({ type: 'Architect' })).total, 0);
@@ -128,7 +132,11 @@ test('free text in specializations is not a role: an expert needs a type or a ca
       ['Tax  Consultants'],
     ]) {
       await assert.rejects(
-        x.experts.saveProfile(x.owner, x.provider, { ...profile, expertTypes: [], specializations }),
+        x.experts.saveProfile(x.owner, x.provider, {
+          ...profile,
+          expertTypes: [],
+          specializations,
+        }),
         /Choose an expert type/,
         JSON.stringify(specializations),
       );

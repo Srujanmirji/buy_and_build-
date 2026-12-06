@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   MarketplaceIcon,
   type MarketplaceIconName,
@@ -36,6 +36,9 @@ export function ProviderServicePicker({
 }) {
   const niche = tradeNiches.find((item) => item.id === nicheId);
   const [browsedSection, setBrowsedSection] = useState('');
+  const [expanded, setExpanded] = useState(false);
+  const categoryTrigger = useRef<HTMLButtonElement | null>(null);
+  const tradesOpen = !!niche && (!category || expanded);
   const expertSelected = nicheId === expertConsultantsNiche;
   const sectionLabel = expertSelected ? 'Build and Repair' : (niche?.section ?? browsedSection);
   const section =
@@ -49,6 +52,8 @@ export function ProviderServicePicker({
       displayLabel(item.section.toUpperCase()) === section.heading ||
       (section.heading === 'More' && item.section === 'More Services'),
   );
+  const directCategories = tradeNiches.filter((item) => item.section === 'More Services');
+  const moreSection = directorySections.find((item) => item.heading === 'More');
   const expertGroup = section.groups.find((group) => group.expert);
   if (expertGroup && expertOptions) {
     groups.push({
@@ -59,6 +64,12 @@ export function ProviderServicePicker({
     });
   }
   const label = (value: string) => displayLabel(value.toUpperCase());
+  const selectNiche = (id: string, trigger: HTMLButtonElement) => {
+    categoryTrigger.current = trigger;
+    setExpanded(nicheId === id && category ? !expanded : true);
+    if (nicheId !== id) onNicheChange(id);
+  };
+  const showingDirectCategory = section.heading === 'More';
   return (
     <fieldset
       className="registration-service-picker"
@@ -69,59 +80,93 @@ export function ProviderServicePicker({
         Choose your section, category and main service below.
       </p>
       <div role="group" aria-label="Main service sections" className="registration-section-grid">
-        {directorySections.map((item, index) => (
+        {directorySections
+          .filter((item) => item.heading !== 'More')
+          .map((item, index) => (
+            <button
+              type="button"
+              key={item.slug}
+              className="svc-browse-category"
+              disabled={locked}
+              aria-pressed={section.slug === item.slug}
+              aria-controls="registration-categories"
+              onClick={() => {
+                if (item.slug === section.slug) return;
+                setExpanded(false);
+                setBrowsedSection(item.heading);
+                onNicheChange('');
+              }}
+            >
+              <span className="svc-browse-icon" aria-hidden="true">
+                <MarketplaceIcon name={sectionIcons[index] ?? 'grid'} />
+              </span>
+              <span className="svc-browse-name">{item.heading}</span>
+            </button>
+          ))}
+        {directCategories.map((item) => (
           <button
+            key={item.id}
             type="button"
-            key={item.slug}
             className="svc-browse-category"
-            aria-pressed={section.slug === item.slug}
-            aria-controls="registration-categories"
-            onClick={() => {
-              setBrowsedSection(item.heading === 'More' ? 'More Services' : item.heading);
-              onNicheChange('');
-            }}
+            disabled={locked}
+            aria-pressed={nicheId === item.id}
+            aria-expanded={nicheId === item.id && tradesOpen}
+            aria-controls="registration-services"
+            onClick={(event) => selectNiche(item.id, event.currentTarget)}
           >
             <span className="svc-browse-icon" aria-hidden="true">
-              <MarketplaceIcon name={sectionIcons[index] ?? 'grid'} />
+              <MarketplaceIcon
+                name={
+                  moreSection?.groups.find((group) => group.heading === label(item.heading))
+                    ?.icon ?? 'grid'
+                }
+              />
             </span>
-            <span className="svc-browse-name">
-              {item.heading === 'More' ? 'Other' : item.heading}
-            </span>
+            <span className="svc-browse-name">{label(item.heading)}</span>
           </button>
         ))}
       </div>
-      <div
-        className="registration-categories"
-        id="registration-categories"
-        role="group"
-        aria-label="Service categories"
-      >
-        {groups.map((item) => {
-          const icon =
-            section.groups.find((group) => label(item.heading) === group.heading)?.icon ?? 'grid';
-          return (
-            <button
-              type="button"
-              key={item.id}
-              className="svc-browse-category"
-              disabled={locked}
-              aria-pressed={nicheId === item.id}
-              aria-expanded={nicheId === item.id}
-              aria-controls="registration-services"
-              onClick={() => onNicheChange(item.id)}
-            >
-              <span className="svc-browse-icon" aria-hidden="true">
-                <MarketplaceIcon name={icon} />
-              </span>
-              <span className="svc-browse-name">{label(item.heading)}</span>
-              <MarketplaceIcon name="chevron" />
-            </button>
-          );
-        })}
-      </div>
+      {!showingDirectCategory ? (
+        <>
+          <p className="registration-category-heading">
+            {section.heading}
+            <span>Choose a category</span>
+          </p>
+          <div
+            className="registration-categories"
+            id="registration-categories"
+            role="group"
+            aria-label="Service categories"
+          >
+            {groups.map((item) => {
+              const icon =
+                section.groups.find((group) => label(item.heading) === group.heading)?.icon ??
+                'grid';
+              return (
+                <button
+                  type="button"
+                  key={item.id}
+                  className="svc-browse-category"
+                  disabled={locked}
+                  aria-pressed={nicheId === item.id}
+                  aria-expanded={nicheId === item.id && (expertSelected || tradesOpen)}
+                  aria-controls="registration-services"
+                  onClick={(event) => selectNiche(item.id, event.currentTarget)}
+                >
+                  <span className="svc-browse-icon" aria-hidden="true">
+                    <MarketplaceIcon name={icon} />
+                  </span>
+                  <span className="svc-browse-name">{label(item.heading)}</span>
+                  <MarketplaceIcon name="chevron" />
+                </button>
+              );
+            })}
+          </div>
+        </>
+      ) : null}
       {expertSelected && expertOptions ? (
         <div id="registration-services">{expertOptions}</div>
-      ) : niche ? (
+      ) : niche && tradesOpen ? (
         <fieldset className="registration-service-options" id="registration-services">
           <legend>{label(niche.heading)} — main service</legend>
           <div className="registration-trade-grid">
@@ -135,7 +180,11 @@ export function ProviderServicePicker({
                     value={choice.term}
                     checked={category === choice.term}
                     disabled={disabled}
-                    onChange={() => onServiceChange(choice.term)}
+                    onChange={() => {
+                      onServiceChange(choice.term);
+                      setExpanded(false);
+                      categoryTrigger.current?.focus();
+                    }}
                   />
                   <span className="svc-browse-icon" aria-hidden="true">
                     <MarketplaceIcon name={serviceIcon(choice.label, 'tool')} />
@@ -149,6 +198,14 @@ export function ProviderServicePicker({
             })}
           </div>
         </fieldset>
+      ) : null}
+      {niche && category && !tradesOpen ? (
+        <p className="registration-selected-service">
+          Main service{' '}
+          <strong>
+            {label(niche.choices.find((choice) => choice.term === category)?.label ?? category)}
+          </strong>
+        </p>
       ) : null}
       {error ? (
         <p

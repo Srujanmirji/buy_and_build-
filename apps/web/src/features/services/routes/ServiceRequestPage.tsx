@@ -235,7 +235,8 @@ export default function ServiceRequestPage() {
                           )
                         }
                       />{' '}
-                      <span className="font-bold">{p.businessName}</span> · {p.locality}, {p.city}{' '}
+                      <span className="font-bold">{p.businessName}</span> ·{' '}
+                      {[p.locality, p.city].filter(Boolean).join(', ')}{' '}
                       <Link to={`/services/${p.listingCode}#contact`} className="text-primary ml-3">
                         Profile &amp; contact
                       </Link>

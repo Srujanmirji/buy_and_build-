@@ -27,12 +27,21 @@ it('shows all section icons, reveals category services, and clears the old selec
   render(<Picker />);
   expect(
     within(screen.getByRole('group', { name: 'Main service sections' })).getAllByRole('button'),
-  ).toHaveLength(6);
+  ).toHaveLength(7);
+  const sections = within(screen.getByRole('group', { name: 'Main service sections' }));
+  expect(sections.getByRole('button', { name: 'Automobile/Vehicle Services' })).toBeVisible();
+  expect(sections.queryByRole('button', { name: /^Other$/ })).not.toBeInTheDocument();
+  await user.click(sections.getByRole('button', { name: 'Book Tickets' }));
+  expect(screen.getByRole('group', { name: /Book Tickets — main service/ })).toBeVisible();
+  await user.click(sections.getByRole('button', { name: 'Build and Repair' }));
   expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Construction Workers' }));
-  await user.click(screen.getByRole('radio', { name: 'Plumber' }));
-  expect(screen.getByRole('radio', { name: 'Plumber' })).toBeChecked();
   expect(screen.getByRole('radio', { name: /General Labour/ })).toBeDisabled();
+  await user.click(screen.getByRole('radio', { name: 'Plumber' }));
+  expect(screen.queryByRole('radio', { name: 'Plumber' })).not.toBeInTheDocument();
+  expect(screen.getByText('Plumber', { selector: 'strong' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Construction Workers' }));
+  expect(screen.getByRole('radio', { name: 'Plumber' })).toBeChecked();
   await user.click(screen.getByRole('button', { name: 'Home Hygiene' }));
   expect(screen.queryByRole('radio', { name: 'Plumber' })).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'House Keeping / Cleaning' }));

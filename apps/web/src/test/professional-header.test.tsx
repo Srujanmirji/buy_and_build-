@@ -30,11 +30,11 @@ it('opens the unified listing menu immediately after Services in the desktop hea
     'href',
     '/services/become-a-provider',
   );
-  expect(within(details).getByRole('link', { name: 'Become a silver seller' })).toHaveAttribute(
+  expect(within(details).getByRole('link', { name: 'Become a Seller' })).toHaveAttribute(
     'href',
     '/seller',
   );
-  await user.click(within(details).getByRole('link', { name: 'Become a silver seller' }));
+  await user.click(within(details).getByRole('link', { name: 'Become a Seller' }));
   expect(details).not.toHaveAttribute('open');
 });
 

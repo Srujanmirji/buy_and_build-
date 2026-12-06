@@ -66,7 +66,7 @@ export function createTradesRouter(
     if (!parsed.success) {
       throw new BadRequestError(
         'INVALID_REQUEST_BODY',
-        'A listing needs a business name, a trade, a locality and a city',
+        'A listing needs a business name, a trade and a city',
       );
     }
 

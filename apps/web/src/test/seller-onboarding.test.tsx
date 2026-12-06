@@ -12,7 +12,7 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
     sessionStorage.clear();
   });
 
-  test('1. The silver seller menu link opens /seller', () => {
+  test('1. The seller menu link opens /seller', () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <Header />
@@ -20,7 +20,7 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
     );
 
     fireEvent.click(screen.getByText('List my business or service'));
-    const sellerLink = screen.getByRole('link', { name: 'Become a silver seller' });
+    const sellerLink = screen.getByRole('link', { name: 'Become a Seller' });
     expect(sellerLink).toHaveAttribute('href', '/seller');
   });
 

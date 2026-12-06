@@ -172,7 +172,11 @@ export class TradesService {
   async list(input: ListProviderRequest, userId: string): Promise<PublicProvider> {
     // A number in the name or the about line would reach every visitor and
     // skip contact access, which is how a professional's number is revealed.
-    if (hasContactDetails(input.businessName) || hasContactDetails(input.about ?? '')) {
+    if (
+      [input.businessName, input.about ?? '', input.city, input.locality ?? ''].some(
+        hasContactDetails,
+      )
+    ) {
       throw new BadRequestError('CONTACT_DETAILS_IN_LISTING', CONTACT_DETAILS_MESSAGE);
     }
     const existing = await this.repository.findByOwnerAndCategory(userId, input.category);
@@ -197,7 +201,7 @@ export class TradesService {
           (slug) => slug !== input.category,
         ),
         about: input.about?.trim(),
-        locality: input.locality.trim(),
+        locality: input.locality?.trim() ?? '',
         city: input.city.trim(),
         pincode: input.pincode,
         experienceYears: input.experienceYears,

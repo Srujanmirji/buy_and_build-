@@ -1,8 +1,13 @@
-import type { ListProviderRequest, SaveProfessionalProfile } from '@buybuild/contracts/types';
+import type {
+  ListProviderRequest,
+  ProfessionalGender,
+  SaveProfessionalProfile,
+} from '@buybuild/contracts/types';
 import { zListProviderRequest, zSaveProfessionalProfile } from '@buybuild/contracts/schemas';
 import { CONTACT_DETAILS_MESSAGE, hasContactDetails } from '@buybuild/contracts/contact-details';
 import {
   expertRoleChoices,
+  genderChoices,
   expertRoleFields,
   rolesFromProfile,
   tradeLabel,
@@ -10,13 +15,12 @@ import {
 } from './onboarding-options';
 
 /**
- * The onboarding form's state. Apart from the business name and pincode,
- * every value is picked from a list: the fewer boxes to type in, the fewer
- * places to slip a phone number past contact access.
+ * State for a professional registration, including location overrides.
  */
 export interface ProfessionalDraft {
   role: 'provider' | 'expert';
   businessName: string;
+  gender: ProfessionalGender | '';
   category: string;
   /** Other sub-services in the same niche it also does; found under those too. */
   alsoCategories: string[];
@@ -42,6 +46,7 @@ export const newProfessionalDraft = (
 ): ProfessionalDraft => ({
   role: expert ? 'expert' : 'provider',
   businessName: '',
+  gender: '',
   category: expert ? 'expert_advisory' : '',
   alsoCategories: [],
   locality: '',
@@ -95,7 +100,7 @@ export function businessInput(draft: ProfessionalDraft): ListProviderRequest {
             .slice(0, 10),
         }
       : {}),
-    locality: draft.locality.trim(),
+    ...(draft.locality.trim() ? { locality: draft.locality.trim() } : {}),
     city: draft.city.trim(),
     about: draft.about.trim(),
     ...(draft.pincode.trim() ? { pincode: draft.pincode.trim() } : {}),
@@ -116,6 +121,7 @@ export function professionalInput(draft: ProfessionalDraft): SaveProfessionalPro
     languages: splitValues(draft.languages),
     consultationModes: expert ? draft.modes : [],
     credentials: draft.credentials.trim(),
+    ...(draft.gender ? { gender: draft.gender } : {}),
     isActive: true,
   };
 }
@@ -135,6 +141,9 @@ export function onboardingErrors(draft: ProfessionalDraft, step: number): Record
       const key = String(issue.path[0]);
       if (!relevant || relevant.includes(key)) errors[key] = issue.message;
     }
+  if (step === 1 || step >= 3)
+    for (const key of ['city', 'locality'] as const)
+      if (!errors[key] && hasContactDetails(draft[key])) errors[key] = CONTACT_DETAILS_MESSAGE;
   if ((step === 0 || step >= 3) && !errors.businessName && hasContactDetails(draft.businessName))
     errors.businessName = CONTACT_DETAILS_MESSAGE;
   if ((step === 0 || step >= 3) && draft.role === 'expert' && !draft.expertRoles.length)
@@ -172,6 +181,7 @@ export function restoreProfessionalDraft(
       'credentials',
     ] as const)
       if (typeof source[key] === 'string') result[key] = source[key].slice(0, 4000);
+    result.gender = genderChoices.find(({ value }) => value === source.gender)?.value ?? '';
     if (source.role === 'expert' || source.role === 'provider') result.role = source.role;
     const strings = (value: unknown) =>
       Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
