@@ -101,6 +101,9 @@ describe('Services directory', () => {
   test('10. The directory has no provider and expert switch or onboarding row', async () => {
     await renderDirectory();
     expect(
+      screen.queryByRole('heading', { name: 'Popular service categories' }),
+    ).not.toBeInTheDocument();
+    expect(
       screen.queryByRole('navigation', { name: 'Services navigation' }),
     ).not.toBeInTheDocument();
     expect(

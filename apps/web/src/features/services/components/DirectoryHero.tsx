@@ -1,52 +1,12 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import {
-  MarketplaceIcon,
-  type MarketplaceIconName,
-} from '../../../shared/components/MarketplaceIcon';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
-import { splitParam } from './DirectoryFilters';
 
-/**
- * Shortcuts into the service type filter. Each value is one the filter
- * already offers, so a chip and its checkbox are the same choice.
- */
-const providerCategories: { label: string; value: string; icon: MarketplaceIconName }[] = [
-  { label: 'Construction', value: 'contractors', icon: 'crane' },
-  { label: 'Plumbing', value: 'plumbers', icon: 'droplet' },
-  { label: 'Electrical', value: 'electricians', icon: 'zap' },
-  { label: 'Architecture', value: 'architects', icon: 'ruler' },
-  { label: 'Interior Design', value: 'interiors', icon: 'home' },
-  { label: 'Painting', value: 'painting', icon: 'brush' },
-];
-
-const expertCategories: { label: string; value: string; icon: MarketplaceIconName }[] = [
-  { label: 'Residential', value: 'Residential', icon: 'home' },
-  { label: 'Commercial', value: 'Commercial', icon: 'building' },
-  { label: 'Turnkey projects', value: 'Turnkey Construction Projects', icon: 'crane' },
-  { label: 'Interior design', value: 'Residential Interior Design', icon: 'ruler' },
-  { label: 'Vastu', value: 'Vastu', icon: 'sun' },
-  { label: 'Sustainable', value: 'Sustainable', icon: 'zap' },
-];
-
-export function DirectoryHero({
-  expert,
-  onViewAll,
-  showCategories = true,
-}: {
-  expert: boolean;
-  /** Opens the full filter list, for every category the chips do not show. */
-  onViewAll: () => void;
-  /** The Services home lists every category as tiles, so it hides the chips. */
-  showCategories?: boolean;
-}) {
+export function DirectoryHero({ expert }: { expert: boolean }) {
   const city = placeLabel(useSelectedPlace());
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState(params.get('q') ?? '');
-  const typeKey = expert ? 'type' : 'category';
-  const chosen = splitParam(params.get(typeKey));
-  const categories = expert ? expertCategories : providerCategories;
-
   const setParam = (name: string, value: string) =>
     setParams(
       (current) => {
@@ -58,12 +18,6 @@ export function DirectoryHero({
       },
       { replace: true },
     );
-  const toggle = (value: string) =>
-    setParam(
-      typeKey,
-      (chosen.includes(value) ? chosen.filter((v) => v !== value) : [...chosen, value]).join(','),
-    );
-
   const goToResults = () =>
     document.getElementById('service-results')?.scrollIntoView({ behavior: 'smooth' });
 
@@ -135,28 +89,6 @@ export function DirectoryHero({
           </div>
         </section>
       </div>
-
-      {showCategories ? (
-        <div className="svc-hero-categories">
-          <h2>{expert ? 'Popular expert categories' : 'Popular service categories'}</h2>
-          <div className="svc-hero-chips">
-            {categories.map((category) => (
-              <button
-                key={category.value}
-                type="button"
-                aria-pressed={chosen.includes(category.value)}
-                onClick={() => toggle(category.value)}
-              >
-                <MarketplaceIcon name={category.icon} className="svc-hero-chip-icon" />
-                {category.label}
-              </button>
-            ))}
-            <button type="button" className="svc-hero-view-all" onClick={onViewAll}>
-              View all <MarketplaceIcon name="arrow" className="svc-btn-arrow" />
-            </button>
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }

@@ -130,15 +130,7 @@ export function ServicesHome({ expert = false }: { expert?: boolean }) {
   return (
     <div className="services-reference svc-page">
       <div className="svc-hero-band">
-        <DirectoryHero
-          expert={expert}
-          showCategories={false}
-          onViewAll={() =>
-            document
-              .getElementById('service-sections')
-              ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-          }
-        />
+        <DirectoryHero expert={expert} />
       </div>
       <div className="svc-home svc-icon-home" id="service-sections">
         {expert ? (
