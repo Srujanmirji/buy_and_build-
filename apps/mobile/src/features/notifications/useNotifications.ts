@@ -1,3 +1,5 @@
+import { useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import type { NotificationPage } from '@buybuild/contracts/types';
 import { fetchNotifications, markAllNotificationsRead, markNotificationRead } from './notifications.client';
@@ -15,9 +17,19 @@ export function useNotifications(userId: string | null) {
   });
 }
 
-/** The bell's badge: the unread count from the first page. */
+/**
+ * The bell's badge: the unread count from the first page. Home stays mounted
+ * behind other tabs and pushed screens, so it asks again each time Home is
+ * back in front; otherwise new notifications would never reach the badge.
+ */
 export function useUnreadCount(userId: string | null): number {
   const inbox = useNotifications(userId);
+  const { refetch } = inbox;
+  useFocusEffect(
+    useCallback(() => {
+      if (userId !== null) void refetch();
+    }, [userId, refetch]),
+  );
   return inbox.data?.pages[0]?.unreadCount ?? 0;
 }
 

@@ -128,9 +128,14 @@ export function NotificationsInbox() {
       ListFooterComponent={
         inbox.isFetchingNextPage ? (
           <ActivityIndicator style={styles.pad} accessibilityLabel="Loading older notifications" />
-        ) : inbox.error ? (
+        ) : inbox.isFetchNextPageError ? (
           <Pressable onPress={() => void inbox.fetchNextPage()} accessibilityRole="button" style={styles.footerButton}>
             <Text style={[textStyles.subheadline, { color: c.error }]}>Couldn’t load older ones. Try again</Text>
+          </Pressable>
+        ) : inbox.isRefetchError ? (
+          // A failed refresh keeps the rows already shown; retrying asks for them again, not for older ones.
+          <Pressable onPress={() => void inbox.refetch()} accessibilityRole="button" style={styles.footerButton}>
+            <Text style={[textStyles.subheadline, { color: c.error }]}>Couldn’t refresh. Try again</Text>
           </Pressable>
         ) : null
       }
