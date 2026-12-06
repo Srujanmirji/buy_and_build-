@@ -15,5 +15,8 @@ import { vercelPreset } from '@vercel/react-router/vite';
 export default {
   appDirectory: 'src',
   ssr: true,
-  presets: [vercelPreset()],
+  // The preset reshapes the server build into Vercel's bundle layout, which
+  // `react-router-serve` cannot start. Vercel sets VERCEL during its builds;
+  // anywhere else (Railway) the build is the plain `build/server/index.js`.
+  presets: process.env.VERCEL ? [vercelPreset()] : [],
 } satisfies Config;
