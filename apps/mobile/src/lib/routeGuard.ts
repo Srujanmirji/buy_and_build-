@@ -50,7 +50,7 @@ function withNext(base: '/auth' | '/onboarding', next: string | null): Redirect 
  * Not Account: it is a tab, and signed out it shows its own Sign in button and
  * the legal links (screen 13, App Review 5.1.1(i) and (v)).
  */
-const ACCOUNT_ROUTES = ['onboarding', 'checkout', 'order', 'orders', 'sell'];
+const ACCOUNT_ROUTES = ['onboarding', 'checkout', 'order', 'orders', 'sell', 'notifications'];
 
 export function redirectFor({
   isRestoring,

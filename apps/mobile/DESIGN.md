@@ -40,7 +40,7 @@ and dark (412×915). Tablet and desktop follow the phone screens.
 | 17  | Home services discovery                 | Approved 2026-11-19 | —     |
 | 18  | Service provider profiles               | Approved 2026-11-19 | —     |
 | 19  | Orders and delivery tracking            | Approved 2026-11-19 | —     |
-| 20  | Notifications                           | Approved 2026-11-19 | —     |
+| 20  | Notifications                           | Approved 2026-11-19 | 2026-12-06 |
 | 21  | Sign-in with mobile OTP                 | Approved 2026-11-19 | 2026-12-05 (seen without an API) |
 | 22  | Empty, loading and error states         | Approved 2026-11-19 | —     |
 | —   | Delivery Live Activity (Dynamic Island) | Approved 2026-11-19 | —     |
@@ -186,6 +186,31 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 ## Decision log
 
 Newest first.
+
+**2026-12-06 — Screen 20, Notifications, built (IOS.md 2.3).**
+Code-led decisions within the approved screen:
+
+- **Bell on Home.** It sits at the end of the brand row and carries an orange
+  badge with the unread count ("99+" past 99). VoiceOver reads it as
+  "Notifications, 3 unread".
+- **Signed out, the bell goes to sign-in, then back to Home.** It does not
+  return to Notifications through `?next=`: a guard redirect from inside the
+  Home stack left Notifications as that stack's root, with no Back and no way
+  home. Once signed in, the badge shows what is waiting.
+- **Today and Earlier** use the phone's own calendar day. Times read "9:55 am"
+  for today and "5 Dec 2026" before that.
+- **Tap marks read, then opens.** Website paths map to app screens where one
+  exists (`/sell/listed` goes to My listings, `/account/leads` to Leads,
+  `/account/searches` to Saved). Support, seller and agent links open the
+  website, so no row goes nowhere. Links that aren't in-app paths are ignored.
+- **Mark all read sits in the navigation bar**, shown only while something is
+  unread. It updates the list and the badge at once and rolls back if the
+  request fails.
+- **New notifications don't interrupt.** They join on pull-to-refresh or the
+  next visit, never as a banner while the app is open (HIG: Notifications, app
+  in the foreground).
+- **The push-permission card waits for 2.4.** It needs `expo-notifications`,
+  a new dependency.
 
 **2026-12-05 — Screens 13 and 21, Account and Sign-in, built (IOS.md 1.9).**
 Code-led decisions within the approved screens:
@@ -445,7 +470,7 @@ these code-led decisions:
   Discover (1.2), so the line shows the city alone, not "Vidyanagar, Dharwad".
   With no city listed yet it reads "near you" and covers every city.
 - **No bell yet.** The notifications inbox has no API (2.3); a bell that opens
-  nothing fails App Review 2.1. It returns with screen 20.
+  nothing fails App Review 2.1. It returns with screen 20. *(Done 2026-12-06.)*
 - **Projects chip kept** (the user's choice): it shows the newest projects from
   `/v1/projects/search`. Project cards aren't tappable and there is no See all
   until project screens exist.
@@ -889,4 +914,3 @@ Chosen by the client after seeing mocks that showed booking and a time promise.
 - Turn on dark mode (`app.json` `automatic`) once every screen reads `useColors()`.
 - Verify Google Play's account-deletion and billing rules.
 - Listing enquiries ("Ask a question", screen 7): needs a messaging API; planned, not built.
-- Notifications inbox API: the server stores notifications with read state but no endpoint serves them (screen 20).

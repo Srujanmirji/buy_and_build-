@@ -106,6 +106,7 @@ export function createApp(
   projectsRouter?: Router,
   blocksRouter?: Router,
   adsRouter?: Router,
+  notificationsRouter?: Router,
 ): Express {
   const app = express();
 
@@ -247,6 +248,7 @@ export function createApp(
 
   if (blocksRouter) app.use('/v1/blocks', blocksRouter);
   if (adsRouter) app.use('/v1/ads', adsRouter);
+  if (notificationsRouter) app.use('/v1/notifications', notificationsRouter);
 
   app.use((request, _response, next) => {
     next(

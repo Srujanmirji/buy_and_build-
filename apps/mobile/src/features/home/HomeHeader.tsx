@@ -3,7 +3,7 @@ import { Image, ImageBackground, Pressable, StyleSheet, Text, TextInput, View } 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/features/ui/Icon';
 import { useColors } from '@/lib/useColors';
-import { minTouch, radius, textStyles } from '@/lib/theme';
+import { fonts, minTouch, radius, textStyles } from '@/lib/theme';
 
 const HERO = require('../../../assets/home/hero.jpg');
 const LOGO = require('../../../assets/home/logo-mark.png');
@@ -24,16 +24,23 @@ export interface HomeHeaderProps {
   cityName: string | null;
   onPickCity: () => void;
   onSearch: (words: string) => void;
+  /** Unread notifications; the bell shows a count when there are any. */
+  unreadCount: number;
+  onOpenNotifications: () => void;
 }
+
+/** More than this reads as "99+": the badge stays one small shape. */
+const BADGE_MAX = 99;
+const BELL_SIZE = 22;
 
 /**
  * Home's photo header (screen 1): brand and place, the promise, and search.
  *
- * No notifications bell yet: the inbox has no API (IOS.md 2.3), and a bell
- * that opens nothing fails App Review 2.1. Logged in DESIGN.md, 2026-11-20.
+ * The bell opens Notifications (screen 20); its count is the server's unread
+ * total. VoiceOver reads the count in the label, not the badge.
  * Minimum height, not a fixed one, so larger text pushes it taller.
  */
-export function HomeHeader({ cityName, onPickCity, onSearch }: HomeHeaderProps) {
+export function HomeHeader({ cityName, onPickCity, onSearch, unreadCount, onOpenNotifications }: HomeHeaderProps) {
   const c = useColors();
   const white = { color: c.white };
   const insets = useSafeAreaInsets();
@@ -64,6 +71,21 @@ export function HomeHeader({ cityName, onPickCity, onSearch }: HomeHeaderProps) 
               </Pressable>
             ) : null}
           </View>
+          <Pressable
+            onPress={onOpenNotifications}
+            accessibilityRole="button"
+            accessibilityLabel={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+            style={styles.bell}
+          >
+            <Icon name="bell" size={BELL_SIZE} color={c.white} />
+            {unreadCount > 0 ? (
+              <View style={[styles.badge, { backgroundColor: c.orange }]}>
+                <Text style={[textStyles.caption, styles.badgeText, { color: c.onAction }]} maxFontSizeMultiplier={1.3}>
+                  {unreadCount > BADGE_MAX ? `${BADGE_MAX}+` : unreadCount}
+                </Text>
+              </View>
+            ) : null}
+          </Pressable>
         </View>
 
         <View style={styles.promise}>
@@ -111,7 +133,20 @@ const styles = StyleSheet.create({
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   logoTile: { width: 34, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   logo: { width: 26, height: 26 },
-  brandWords: { flexShrink: 1 },
+  brandWords: { flexShrink: 1, flexGrow: 1 },
+  bell: { minWidth: minTouch, minHeight: minTouch, alignItems: 'center', justifyContent: 'center' },
+  badge: {
+    position: 'absolute',
+    top: 4,
+    right: 2,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { fontFamily: fonts.bold, lineHeight: 14 },
   brand: { fontFamily: textStyles.section.fontFamily },
   place: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: minTouch, alignSelf: 'flex-start' },
   promise: { marginTop: 'auto', gap: 8 },
