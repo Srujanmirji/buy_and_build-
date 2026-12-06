@@ -205,7 +205,10 @@ Each change starts in `packages/contracts/openapi.yaml`, then
   - The screen: Account › Delete account (red, under Sign out) opens a sheet that explains, then confirms with a texted code. The website has the same flow on Account › Profile, and a public page at `/delete-account` for Google Play's web link.
   - No database migration. Left for you: enter `https://<site>/delete-account` in App Store Connect review notes if asked and in Play Console's Data safety form.
 - [x] **2.2 Blocking users.** Done 2026-12-04 (DESIGN.md log); try it signed in against a running API. Block and unblock endpoints. "Block this buyer" on Leads, and "Report or block" on listings and businesses.
-- [ ] **2.3 Notifications inbox.** `GET /v1/notifications` (paged) and mark as read. Then screen 20.
+- [~] **2.3 Notifications inbox.** Built 2026-12-06 (DESIGN.md log).
+  - The endpoints: `GET /v1/notifications` (paged, newest first, with the unread count), `POST /v1/notifications/{id}/read` and `POST /v1/notifications/read-all`. They read the existing notifications table, which is also the push outbox. No database migration.
+  - The screen: a bell with an unread badge on Home opens screen 20. Tapping a row marks it read and opens its screen in the app, or the website for support, seller and agent pages.
+  - Left: the push-permission card moves to 2.4, plus the Android check, and VoiceOver and largest text on a device.
 - [ ] **2.4 Push.** A device-token table and endpoint, with sending through the existing notification outbox.
   - Needs `expo-notifications`, a **new dependency, so ask first**.
   - Ask permission in context (screen 20), never at launch.

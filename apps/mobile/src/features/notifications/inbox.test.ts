@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { destinationFor, sectionsByDay, whenLabel } from './inbox.ts';
+
+test('links with a screen in the app open that screen', () => {
+  assert.deepEqual(destinationFor('/properties/PROP-2026-000001'), { app: '/properties/PROP-2026-000001' });
+  assert.deepEqual(destinationFor('/order/BNB-2026-000123'), { app: '/order/BNB-2026-000123' });
+  assert.deepEqual(destinationFor('/sell'), { app: '/sell' });
+  assert.deepEqual(destinationFor('/account'), { app: '/account' });
+});
+
+test('website paths are translated to where the app keeps the same thing', () => {
+  assert.deepEqual(destinationFor('/sell/listed'), { app: '/sell/listings' });
+  assert.deepEqual(destinationFor('/account/leads'), { app: '/sell/leads' });
+  assert.deepEqual(destinationFor('/account/searches'), { app: '/saved' });
+});
+
+test('a link the app has no screen for opens the website instead', () => {
+  for (const link of ['/support', '/seller', '/services/workspace', '/agent/dashboard', '/properties/projects/PRJ-1']) {
+    assert.deepEqual(destinationFor(link), { site: link }, link);
+  }
+});
+
+test('no link, or one that is not an in-app path, goes nowhere', () => {
+  assert.equal(destinationFor(null), null);
+  assert.equal(destinationFor('https://evil.example/phish'), null);
+  assert.equal(destinationFor('//evil.example'), null);
+  assert.equal(destinationFor('/order/../../x'), null);
+});
+
+test('notifications split into Today and Earlier by the phone own calendar day', () => {
+  const now = new Date(2026, 11, 6, 15, 0);
+  const at = (day: number, hour: number) => ({ id: `${day}-${hour}`, createdAt: new Date(2026, 11, day, hour).toISOString() });
+
+  const sections = sectionsByDay([at(6, 14), at(6, 0), at(5, 23), at(1, 9)], now);
+
+  assert.deepEqual(
+    sections.map((section) => [section.title, section.data.map((item) => item.id)]),
+    [
+      ['Today', ['6-14', '6-0']],
+      ['Earlier', ['5-23', '1-9']],
+    ],
+  );
+});
+
+test('an empty section is left out', () => {
+  const now = new Date(2026, 11, 6, 15, 0);
+  assert.deepEqual(
+    sectionsByDay([{ id: 'a', createdAt: new Date(2026, 10, 1).toISOString() }], now).map((section) => section.title),
+    ['Earlier'],
+  );
+  assert.deepEqual(sectionsByDay([], now), []);
+});
+
+test('a time today reads as a clock time; anything older as its date', () => {
+  const now = new Date(2026, 11, 6, 15, 0);
+  assert.equal(whenLabel(new Date(2026, 11, 6, 15, 5).toISOString(), now), '3:05 pm');
+  assert.equal(whenLabel(new Date(2026, 11, 6, 0, 30).toISOString(), now), '12:30 am');
+  assert.equal(whenLabel(new Date(2026, 11, 6, 12, 0).toISOString(), now), '12:00 pm');
+  assert.equal(whenLabel(new Date(2026, 11, 5, 23, 0).toISOString(), now), '5 Dec 2026');
+  assert.equal(whenLabel('nope', now), '');
+});

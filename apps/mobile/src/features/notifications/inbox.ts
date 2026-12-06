@@ -1,0 +1,65 @@
+import { formatShortDate } from '../../lib/dates.ts';
+
+/**
+ * Where a notification leads, and how the inbox groups them. Plain functions,
+ * so they are tested without a renderer.
+ */
+
+/** A screen in this app, or a page of the website for what the app does not have yet. */
+export type Destination = { app: string } | { site: string };
+
+/** The same in-app path rule the server stores links under. */
+const LINK = /^\/[A-Za-z0-9/_-]*$/;
+
+/** Website paths whose screen lives somewhere else in the app. */
+const MOVED: Record<string, string> = {
+  '/sell/listed': '/sell/listings',
+  '/account/leads': '/sell/leads',
+  '/account/searches': '/saved',
+};
+
+/** Screens the app has, by the website path that names them. */
+const APP_SCREENS = [/^\/properties\/[A-Za-z0-9-]+$/, /^\/order\/[A-Za-z0-9-]+$/, /^\/sell$/, /^\/account$/];
+
+/**
+ * Notifications are written once for both clients, with the website's paths.
+ * Most map to a screen here; the rest (support, seller and agent tools) open
+ * the website rather than go nowhere. Anything that is not an in-app path is
+ * ignored: the server drops those, and the app does not trust that it did.
+ */
+export function destinationFor(link: string | null): Destination | null {
+  if (link === null || !LINK.test(link) || link.startsWith('//')) return null;
+  const moved = MOVED[link];
+  if (moved !== undefined) return { app: moved };
+  return APP_SCREENS.some((screen) => screen.test(link)) ? { app: link } : { site: link };
+}
+
+export interface DaySection<T> {
+  title: 'Today' | 'Earlier';
+  data: T[];
+}
+
+/** Today and Earlier (screen 20), by the phone's own calendar day. Keeps the order given. */
+export function sectionsByDay<T extends { createdAt: string }>(items: T[], now: Date): DaySection<T>[] {
+  const startOfToday = startOfDay(now);
+  const today = items.filter((item) => new Date(item.createdAt).getTime() >= startOfToday);
+  const earlier = items.filter((item) => new Date(item.createdAt).getTime() < startOfToday);
+  const sections: DaySection<T>[] = [
+    { title: 'Today', data: today },
+    { title: 'Earlier', data: earlier },
+  ];
+  return sections.filter((section) => section.data.length > 0);
+}
+
+function startOfDay(now: Date): number {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+}
+
+/** "3:05 pm" for today, "5 Dec 2026" before. By hand, like `formatShortDate`. */
+export function whenLabel(iso: string, now: Date): string {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return '';
+  if (at.getTime() < startOfDay(now)) return formatShortDate(iso) ?? '';
+  const hour = at.getHours() % 12 || 12;
+  return `${hour}:${String(at.getMinutes()).padStart(2, '0')} ${at.getHours() < 12 ? 'am' : 'pm'}`;
+}

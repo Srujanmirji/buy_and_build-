@@ -11,6 +11,8 @@ import { SectionTiles } from '@/features/home/SectionTiles';
 import { dealSearch } from '@/features/estate/deals';
 import { HOME_DEALS, chooseCity, parseDeal, type HomeDeal } from '@/features/home/homeDeals';
 import { Chip } from '@/features/ui/Chip';
+import { useUnreadCount } from '@/features/notifications/useNotifications';
+import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
 
 /** Above this text size three tiles no longer fit across (DESIGN-AUDIT.md, Dynamic Type). */
@@ -30,6 +32,8 @@ export default function Home() {
   const city = chooseCity(places.data ?? [], params.city);
   const cityName = city?.name ?? '';
   const [isPickingCity, setPickingCity] = useState(false);
+  const { user } = useSession();
+  const unreadCount = useUnreadCount(user?.id ?? null);
 
   const searchFor = (words: string) => {
     // Projects have no search screen yet; typed words search homes for sale.
@@ -46,7 +50,16 @@ export default function Home() {
     >
       {/* White status bar text over the photo, only while Home is on screen. */}
       {isFocused ? <StatusBar style="light" /> : null}
-      <HomeHeader cityName={city?.name ?? null} onPickCity={() => setPickingCity(true)} onSearch={searchFor} />
+      <HomeHeader
+        cityName={city?.name ?? null}
+        onPickCity={() => setPickingCity(true)}
+        onSearch={searchFor}
+        unreadCount={unreadCount}
+        // Signed out: sign in, then back to Home with the badge. Returning to a
+        // pushed screen via `?next=` leaves it as the root of the Home stack with
+        // no way back (DESIGN.md log, 2026-12-06), so the bell does not ask for that.
+        onOpenNotifications={() => router.push(user ? '/notifications' : '/auth')}
+      />
 
       <View style={styles.body}>
         <ScrollView
