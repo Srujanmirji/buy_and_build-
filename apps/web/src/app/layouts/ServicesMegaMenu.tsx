@@ -8,7 +8,7 @@ interface ServicesMegaMenuProps {
   triggerRef?: RefObject<HTMLButtonElement | null>;
 }
 
-type TabType = 'hire' | 'experts' | 'business' | 'help';
+type TabType = 'hire' | 'business' | 'help';
 
 interface MenuColumn {
   heading: string;
@@ -17,7 +17,6 @@ interface MenuColumn {
 
 /** Every link is a filter the directory already understands, so it lands on real results. */
 const hire = (category: string) => `/services?category=${category}`;
-const expert = (type: string) => `/services/experts?type=${encodeURIComponent(type)}`;
 
 function columnsFor(tab: TabType, city: string): MenuColumn[] {
   switch (tab) {
@@ -66,32 +65,10 @@ function columnsFor(tab: TabType, city: string): MenuColumn[] {
           heading: 'Explore',
           links: [
             { label: `All services in ${city}`, to: '/services' },
+            { label: 'Expert Consultants', to: '/services/experts' },
             { label: 'Rated 4★ & above', to: '/services?rating=4' },
             { label: 'Highest rated first', to: '/services?sort=rating' },
           ],
-        },
-      ];
-    case 'experts':
-      return [
-        {
-          heading: 'Project Type',
-          links: [
-            { label: 'Residential', to: expert('Residential') },
-            { label: 'Commercial', to: expert('Commercial') },
-            { label: 'Turnkey projects', to: expert('Turnkey Construction Projects') },
-          ],
-        },
-        {
-          heading: 'Specialists',
-          links: [
-            { label: 'Interior design', to: expert('Residential Interior Design') },
-            { label: 'Vastu', to: expert('Vastu') },
-            { label: 'Sustainable building', to: expert('Sustainable') },
-          ],
-        },
-        {
-          heading: 'Explore',
-          links: [{ label: `All experts in ${city}`, to: '/services/experts' }],
         },
       ];
     case 'business':
@@ -100,10 +77,6 @@ function columnsFor(tab: TabType, city: string): MenuColumn[] {
           heading: 'Get Listed',
           links: [
             { label: 'List your business free', to: '/services/list-your-business', strong: true },
-            {
-              label: 'Join as an expert',
-              to: '/services/list-your-business?category=expert_advisory',
-            },
           ],
         },
         {
@@ -133,7 +106,6 @@ function columnsFor(tab: TabType, city: string): MenuColumn[] {
 
 const tabs: { key: TabType; label: string }[] = [
   { key: 'hire', label: 'Hire' },
-  { key: 'experts', label: 'Experts' },
   { key: 'business', label: 'For Business' },
   { key: 'help', label: 'Help' },
 ];

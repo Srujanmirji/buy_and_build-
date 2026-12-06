@@ -10,7 +10,7 @@ import { listDistrictAreas } from '../../../shared/api/geo.api';
 import { catalogue, mutateService, serviceCall } from '../services.api';
 import { myBusinesses } from '../../../shared/api/businesses.api';
 import { listProvider } from '../providers-search.api';
-import { ProviderServicePicker } from '../components/ProviderServicePicker';
+import { expertConsultantsNiche, ProviderServicePicker } from '../components/ProviderServicePicker';
 import {
   businessInput,
   headlineFor,
@@ -40,13 +40,13 @@ import {
 import '../../../styles/services-reference.css';
 import '../services-onboarding.css';
 
-export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?: boolean }) {
+export function ListYourBusinessPage() {
   const session = useSession(),
     place = useSelectedPlace(),
     location = useLocation();
   const [params] = useSearchParams();
   const localPreview = import.meta.env.DEV && params.get('preview') === '1';
-  const startsExpert = initialExpert || params.get('category') === 'expert_advisory';
+  const startsExpert = params.get('category') === 'expert_advisory';
   const userId = localPreview ? 'local-form-preview' : session?.user.id;
   const draftKey = userId
     ? `buybuild-professional-draft:${userId}:${startsExpert ? 'expert' : 'provider'}`
@@ -88,7 +88,7 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
     setConfirmed(false);
   };
   useEffect(() => {
-    document.title = 'Join as a professional — BuyNBuild';
+    document.title = 'List my business or service — BuyNBuild';
   }, []);
   useEffect(() => {
     if (!draftKey) return;
@@ -101,7 +101,11 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
       /* Storage is optional. */
     }
     setDraft({ ...restored, alsoCategories: [] });
-    setNicheId(nicheForTerm(restored.category)?.id ?? '');
+    setNicheId(
+      restored.role === 'expert'
+        ? expertConsultantsNiche
+        : (nicheForTerm(restored.category)?.id ?? ''),
+    );
     setHydratedKey(draftKey);
     setCreatedBusiness(null);
     setComplete(null);
@@ -250,9 +254,6 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
   useEffect(() => {
     heading.current?.focus();
   }, [complete]);
-  useEffect(() => {
-    if (!nicheId && draft.category) setNicheId(nicheForTerm(draft.category)?.id ?? '');
-  }, [draft.category, nicheId]);
   // The city is the one picked with the location button at the top of the
   // page; the areas to choose from are that district's.
   useEffect(() => {
@@ -404,17 +405,13 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
   return (
     <div className="services-reference professional-onboarding professional-single-page">
       <div className="professional-onboarding-shell">
-        <Link to={expert ? '/services/experts' : '/services'} className="professional-back">
+        <Link to="/services" className="professional-back">
           ← Back to services
         </Link>
         <header className="professional-intro">
           <p>Grow your business with BuyNBuild</p>
-          <h1>{expert ? 'Become an expert advisor' : 'Become a service provider'}</h1>
-          <p>
-            {expert
-              ? 'Bring your expertise to people planning, building and improving their spaces.'
-              : 'Help customers near you find your trade, experience and services.'}
-          </p>
+          <h1>List my business or service</h1>
+          <p>Help customers near you find your services and expertise.</p>
         </header>
         <div className="professional-onboarding-layout">
           <section className="professional-form-panel" aria-label="Professional onboarding">
@@ -518,30 +515,6 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
                       aria-labelledby="registration-section-0"
                     >
                       <h3 id="registration-section-0">Your business</h3>
-                      <fieldset className="professional-role-picker" disabled={!!createdBusiness}>
-                        <legend>I am joining as</legend>
-                        {(['provider', 'expert'] as const).map((role) => (
-                          <label key={role}>
-                            <input
-                              type="radio"
-                              name="professional-role"
-                              checked={draft.role === role}
-                              onChange={() => {
-                                update('role', role);
-                                update('category', role === 'expert' ? 'expert_advisory' : '');
-                              }}
-                            />
-                            <strong>
-                              {role === 'provider' ? 'Service provider' : 'Expert advisor'}
-                            </strong>
-                            <small>
-                              {role === 'provider'
-                                ? 'Repairs, installations and project work'
-                                : 'Professional advice and consultations'}
-                            </small>
-                          </label>
-                        ))}
-                      </fieldset>
                       {!expert && createdBusiness ? (
                         <p>
                           Listed under <strong>{categoryName}</strong>
@@ -553,60 +526,56 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
                           . A listing keeps its services; list another business to work in a
                           different niche.
                         </p>
-                      ) : !expert ? (
-                        <>
-                          <ProviderServicePicker
-                            nicheId={nicheId}
-                            category={draft.category}
-                            available={liveCategories}
-                            loading={!data}
-                            error={errors.category}
-                            onNicheChange={(id) => {
-                              setNicheId(id);
-                              update('category', '');
-                              update('alsoCategories', []);
-                            }}
-                            onServiceChange={(term) => {
-                              update('category', term);
-                              update(
-                                'alsoCategories',
-                                draft.alsoCategories.filter((item) => item !== term),
-                              );
-                            }}
-                          />
-                        </>
                       ) : (
-                        <details
-                          className="professional-service-picker"
-                          open={!!errors.expertRoles}
-                        >
-                          <summary>
-                            {draft.expertRoles.length
-                              ? roleLabels(draft.expertRoles).join(', ')
-                              : 'Choose your expert roles'}
-                          </summary>
-                          <p>Build and Repair / Expert Consultants</p>
-                          <Choices
-                            legend="Your roles"
-                            name="expertRoles"
-                            required
-                            error={errors.expertRoles}
-                            options={expertRoleChoices.map((choice) => ({
-                              value: choice.value,
-                              label: choice.label,
-                            }))}
-                            selected={draft.expertRoles}
-                            onToggle={(value) =>
-                              update(
-                                'expertRoles',
-                                draft.expertRoles.includes(value)
-                                  ? draft.expertRoles.filter((item) => item !== value)
-                                  : [...draft.expertRoles, value],
-                              )
-                            }
-                            note="Choose every role you advise in. Customers find you by these."
-                          />
-                        </details>
+                        <ProviderServicePicker
+                          nicheId={nicheId}
+                          category={draft.category}
+                          available={liveCategories}
+                          loading={!data}
+                          error={errors.category}
+                          onNicheChange={(id) => {
+                            if (createdBusiness || id === nicheId) return;
+                            const nextExpert = id === expertConsultantsNiche;
+                            setNicheId(id);
+                            setDraft((current) => ({
+                              ...current,
+                              role: nextExpert ? 'expert' : 'provider',
+                              category: nextExpert ? 'expert_advisory' : '',
+                              alsoCategories: [],
+                              ...(nextExpert !== expert
+                                ? {
+                                    expertRoles: [],
+                                    modes: newProfessionalDraft(nextExpert).modes,
+                                    credentials: '',
+                                    specializations: '',
+                                  }
+                                : {}),
+                            }));
+                            setErrors({});
+                            setConfirmed(false);
+                          }}
+                          onServiceChange={(term) => update('category', term)}
+                          expertOptions={
+                            <Choices
+                              legend="Expert Consultants — your roles"
+                              name="expertRoles"
+                              required
+                              error={errors.expertRoles}
+                              options={expertRoleChoices}
+                              selected={draft.expertRoles}
+                              onToggle={(value) =>
+                                update(
+                                  'expertRoles',
+                                  draft.expertRoles.includes(value)
+                                    ? draft.expertRoles.filter((item) => item !== value)
+                                    : [...draft.expertRoles, value],
+                                )
+                              }
+                              note="Choose every role you advise in. Customers find you by these."
+                            />
+                          }
+                          locked={!!createdBusiness}
+                        />
                       )}
                       {field(
                         'businessName',

@@ -962,8 +962,13 @@
 .marketplace-onboarding-menu a:hover {
   background: var(--color-surface);
 }
-/* With the "Join as a professional" menu the nav is one item longer: tighten
-   the spacing on narrower desktops so Sign in never runs off the edge. */
+.marketplace-mobile-menu .marketplace-onboarding-menu {
+  position: static;
+  min-width: 0;
+  box-shadow: none;
+}
+
+/* Keep desktop navigation on one line at narrower widths. */
 @media (min-width: 1024px) and (max-width: 1535px) {
   .marketplace-main-nav {
     gap: 1.1rem;

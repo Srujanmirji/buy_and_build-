@@ -7,7 +7,7 @@ import { ProfessionalProfileTabs } from '../components/ProfessionalProfileTabs';
 import { TrustBadge } from '../../../shared/components/TrustBadge';
 import { ExampleRevealCard } from '../components/ExampleContact';
 import { InterestDialog } from '../components/InterestDialog';
-import { ProfessionalAvatar, ReferenceServicesNav } from '../components/ReferenceServices';
+import { ProfessionalAvatar } from '../components/ReferenceServices';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
 import { ReportProvider } from '../components/ReportProvider';
 import { LOCKED_CONTACT } from '../../../shared/lib/provider-contact';
@@ -55,7 +55,6 @@ export function ProviderDetailPage() {
     <div className="services-reference" data-testid="provider-detail-page">
       <div className="service-profile-page">
         {/* Inside the page container, so it lines up with the profile below it. */}
-        <ReferenceServicesNav />
         <Link className="service-profile-back" to={expert ? '/services/experts' : '/services'}>
           ← {expert ? 'Expert advisors' : 'Service providers'}
         </Link>
@@ -154,9 +153,7 @@ export function ProviderDetailPage() {
                   sharesWith="business"
                 />
               )}
-              {example ? null : (
-                <ReportProvider listingCode={p.listingCode} />
-              )}
+              {example ? null : <ReportProvider listingCode={p.listingCode} />}
             </div>
             {enquire ? (
               <InterestDialog

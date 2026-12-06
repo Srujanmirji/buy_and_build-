@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   MarketplaceIcon,
   type MarketplaceIconName,
@@ -7,6 +7,8 @@ import { directorySections, displayLabel } from '../catalogue-navigation';
 import { tradeNiches } from '../onboarding-options';
 import { serviceIcon } from '../service-icons';
 import './services-browse.css';
+
+export const expertConsultantsNiche = 'expert-consultants';
 
 const sectionIcons: MarketplaceIconName[] = ['home', 'brush', 'zap', 'calendar', 'key', 'grid'];
 
@@ -17,6 +19,8 @@ export function ProviderServicePicker({
   available,
   loading,
   error,
+  expertOptions,
+  locked = false,
   onNicheChange,
   onServiceChange,
 }: {
@@ -25,12 +29,15 @@ export function ProviderServicePicker({
   available: ReadonlySet<string>;
   loading: boolean;
   error?: string;
+  expertOptions?: ReactNode;
+  locked?: boolean;
   onNicheChange: (id: string) => void;
   onServiceChange: (term: string) => void;
 }) {
   const niche = tradeNiches.find((item) => item.id === nicheId);
   const [browsedSection, setBrowsedSection] = useState('');
-  const sectionLabel = niche?.section ?? browsedSection ?? '';
+  const expertSelected = nicheId === expertConsultantsNiche;
+  const sectionLabel = expertSelected ? 'Build and Repair' : (niche?.section ?? browsedSection);
   const section =
     directorySections.find(
       (item) =>
@@ -42,6 +49,15 @@ export function ProviderServicePicker({
       displayLabel(item.section.toUpperCase()) === section.heading ||
       (section.heading === 'More' && item.section === 'More Services'),
   );
+  const expertGroup = section.groups.find((group) => group.expert);
+  if (expertGroup && expertOptions) {
+    groups.push({
+      id: expertConsultantsNiche,
+      heading: expertGroup.heading,
+      section: section.heading,
+      choices: [],
+    });
+  }
   const label = (value: string) => displayLabel(value.toUpperCase());
   return (
     <fieldset
@@ -88,6 +104,7 @@ export function ProviderServicePicker({
               type="button"
               key={item.id}
               className="svc-browse-category"
+              disabled={locked}
               aria-pressed={nicheId === item.id}
               aria-expanded={nicheId === item.id}
               aria-controls="registration-services"
@@ -102,12 +119,14 @@ export function ProviderServicePicker({
           );
         })}
       </div>
-      {niche ? (
+      {expertSelected && expertOptions ? (
+        <div id="registration-services">{expertOptions}</div>
+      ) : niche ? (
         <fieldset className="registration-service-options" id="registration-services">
           <legend>{label(niche.heading)} — main service</legend>
           <div className="registration-trade-grid">
             {niche.choices.map((choice) => {
-              const disabled = loading || !available.has(choice.term);
+              const disabled = locked || loading || !available.has(choice.term);
               return (
                 <label key={choice.term} className="registration-trade-choice">
                   <input

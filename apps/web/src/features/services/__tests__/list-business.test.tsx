@@ -44,13 +44,18 @@ const categories = [
 function mount(expert = false) {
   return render(
     <MemoryRouter
-      initialEntries={[expert ? '/services/become-an-expert' : '/services/become-a-provider']}
+      initialEntries={[
+        expert
+          ? '/services/become-a-provider?category=expert_advisory'
+          : '/services/become-a-provider',
+      ]}
     >
-      <ListYourBusinessPage initialExpert={expert} />
+      <ListYourBusinessPage />
     </MemoryRouter>,
   );
 }
 async function business(user: ReturnType<typeof userEvent.setup>, expert = false) {
+  if (expert) await user.click(await screen.findByRole('button', { name: 'Expert Consultants' }));
   await user.type(
     await screen.findByLabelText(expert ? /Professional or business name/ : /Business name/),
     provider.businessName,
@@ -60,7 +65,6 @@ async function business(user: ReturnType<typeof userEvent.setup>, expert = false
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Plumber' })).toBeEnabled());
     await user.click(screen.getByRole('radio', { name: 'Plumber' }));
   } else {
-    await user.click(screen.getByText('Choose your expert roles'));
     await user.click(screen.getByRole('checkbox', { name: 'Civil Engineers' }));
     await user.click(screen.getByRole('checkbox', { name: 'Astrologers' }));
   }
@@ -133,10 +137,18 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
     mount(true);
     expect(screen.getByRole('link', { name: 'Sign in to continue' })).toHaveAttribute(
       'href',
-      '/auth?redirect=%2Fservices%2Fbecome-an-expert',
+      '/auth?redirect=%2Fservices%2Fbecome-a-provider%3Fcategory%3Dexpert_advisory',
     );
     expect(screen.queryByTestId('list-business-form')).not.toBeInTheDocument();
     expect(myBusinesses).not.toHaveBeenCalled();
+  });
+  it('opens Expert Consultants in the unified form from an old expert registration link', async () => {
+    mount(true);
+    expect(await screen.findByRole('checkbox', { name: 'Civil Engineers' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Expert Consultants' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
   it('publishes a provider profile only after review and explicit confirmation', async () => {
     const user = userEvent.setup();
@@ -186,7 +198,7 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
       ...provider,
       category: 'expert_advisory',
     } as never);
-    mount(true);
+    mount();
     await business(user, true);
     await area(user);
     await details(user);

@@ -6,7 +6,6 @@ import {
 } from '../../../shared/components/MarketplaceIcon';
 import { placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
 import { splitParam } from './DirectoryFilters';
-import { ReferenceServicesNav } from './ReferenceServices';
 
 /**
  * Shortcuts into the service type filter. Each value is one the filter
@@ -70,7 +69,6 @@ export function DirectoryHero({
 
   return (
     <div className="svc-band-inner">
-      <ReferenceServicesNav />
       <div className="svc-promo-hero">
         <section className={`svc-hero-panel${expert ? ' svc-hero-panel-expert' : ''}`}>
           <img

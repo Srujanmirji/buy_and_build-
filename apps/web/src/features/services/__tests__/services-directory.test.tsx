@@ -98,16 +98,11 @@ describe('Services directory', () => {
     expect(screen.queryByText(/1,240\+|890\+|450\+|50,000\+/)).not.toBeInTheDocument();
   });
 
-  test('10. The directory uses a compact switch without the removed onboarding row', async () => {
+  test('10. The directory has no provider and expert switch or onboarding row', async () => {
     await renderDirectory();
-    expect(screen.getByRole('link', { name: 'Service providers' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
-    expect(screen.getByRole('link', { name: 'Expert advisors' })).toHaveAttribute(
-      'href',
-      '/services/experts',
-    );
+    expect(
+      screen.queryByRole('navigation', { name: 'Services navigation' }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Become a service provider' }),
     ).not.toBeInTheDocument();

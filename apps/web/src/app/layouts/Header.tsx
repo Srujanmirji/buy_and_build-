@@ -80,10 +80,6 @@ export function Header() {
             </button>
           </div>
           <ProfessionalOnboardingMenu onOpen={closeMenus} />
-          <NavLink to="/seller" onMouseEnter={closeMenus}>
-            Become a Seller
-          </NavLink>
-          <NavLink to="/agent/login">Agent Login</NavLink>
         </nav>
         <div className="marketplace-header-actions">
           <button
