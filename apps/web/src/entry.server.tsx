@@ -39,6 +39,18 @@ function contentSecurityPolicy(nonce: string): string {
   ].join('; ');
 }
 
+/**
+ * What vercel.json used to add to every response. The documents are the
+ * responses a browser frames and sniffs; the rest are not worth a second hop.
+ */
+const SECURITY_HEADERS: Record<string, string> = {
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), payment=(), interest-cohort=()',
+};
+
 export default function handleRequest(
   request: Request,
   responseStatusCode: number,
@@ -75,6 +87,9 @@ export default function handleRequest(
           responseHeaders.set('Content-Type', 'text/html');
           if (import.meta.env.PROD) {
             responseHeaders.set('Content-Security-Policy', contentSecurityPolicy(nonce));
+            for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+              responseHeaders.set(name, value);
+            }
           }
 
           resolve(

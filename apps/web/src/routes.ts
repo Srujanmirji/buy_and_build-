@@ -12,6 +12,9 @@ export default [
   // Resource routes: a file each, outside the shell, no page around them.
   route('robots.txt', 'seo/robots.ts'),
   route('sitemap.xml', 'seo/sitemap.ts'),
+  // The browser's own calls to the API, forwarded server-side so the session
+  // cookie stays first-party. Vercel did this with a rewrite.
+  route('v1/*', 'app/proxy/api-proxy.ts'),
 
   // The properties section has its own header and footer.
   layout('features/properties/routes/PropertyLayout.tsx', [

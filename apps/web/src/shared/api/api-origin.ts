@@ -1,7 +1,7 @@
 /**
  * Where `/v1` is, from wherever the code happens to be running.
  *
- * In the browser it is this origin: Vercel rewrites `/v1/*` to the API, which
+ * In the browser it is this origin: the web server forwards `/v1/*` to the API (app/proxy/api-proxy.ts), which
  * keeps the session cookie first-party and `connect-src 'self'` intact. On the
  * server there is no origin to be relative to, so a loader needs the API's own
  * address.
