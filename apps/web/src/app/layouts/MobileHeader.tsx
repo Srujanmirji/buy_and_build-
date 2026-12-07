@@ -6,6 +6,7 @@ import { BrandLogo } from '../../shared/components/BrandLogo';
 import { useSession } from '../../shared/stores/session.store';
 import { usePremium } from '../../shared/api/premium.api';
 import { MarketplaceIcon } from '../../shared/components/MarketplaceIcon';
+import { ProfessionalOnboardingMenu } from './ProfessionalOnboardingMenu';
 
 export function MobileHeader() {
   const selectedCity = placeLabel(useSelectedPlace());
@@ -84,10 +85,7 @@ export function MobileHeader() {
           <Link to="/properties">Properties</Link>
           <Link to="/materials">Materials</Link>
           <Link to="/services">Services</Link>
-          <Link to="/services/become-a-provider">Become a service provider</Link>
-          <Link to="/services/become-an-expert">Become an expert advisor</Link>
-          <Link to="/seller">Become a Seller</Link>
-          <Link to="/agent/login">Agent / promoter login</Link>
+          <ProfessionalOnboardingMenu />
           {premium?.isEnabled && <Link to="/account">Get Premium</Link>}
           <Link to="/support">Help &amp; support</Link>
         </nav>

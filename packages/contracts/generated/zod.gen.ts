@@ -1413,7 +1413,7 @@ export const zListProviderRequest = z.object({
     businessName: z.string().min(2).max(120),
     category: z.string().min(2),
     about: z.string().max(2000).optional(),
-    locality: z.string().min(2).max(80),
+    locality: z.string().min(2).max(80).optional(),
     city: z.string().min(2).max(80),
     pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
     experienceYears: z.int().gte(0).lte(80).optional(),
@@ -2559,6 +2559,15 @@ export const zExpertType = z.enum([
     'Vastu Shastra Consultant'
 ]);
 
+export const zProfessionalGender = z.enum([
+    'woman',
+    'man',
+    'non_binary',
+    'transgender',
+    'self_described',
+    'prefer_not_to_say'
+]);
+
 export const zSaveProfessionalProfile = z.object({
     isExpert: z.boolean(),
     headline: z.string().min(3).max(160),
@@ -2571,6 +2580,7 @@ export const zSaveProfessionalProfile = z.object({
         'site_visit'
     ])).max(3),
     credentials: z.string().min(0).max(2000),
+    gender: zProfessionalGender.optional(),
     isActive: z.boolean()
 });
 
@@ -2612,6 +2622,7 @@ export const zPortfolioItem = z.object({
 
 export const zProfessionalSettings = z.object({
     profile: zProfessionalProfile.nullable(),
+    gender: zProfessionalGender.optional(),
     portfolio: z.array(zPortfolioItem).max(50)
 });
 

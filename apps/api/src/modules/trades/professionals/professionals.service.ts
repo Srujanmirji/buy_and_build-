@@ -42,6 +42,12 @@ function portfolioImageKey(url: string, id: string): string | null {
   const file = url.slice(prefix.length);
   return /^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(file) ? `professional_portfolio/${file}` : null;
 }
+function publicProfile({
+  gender: _gender,
+  ...profile
+}: NonNullable<Awaited<ReturnType<ServicesRepository['profile']>>>) {
+  return profile;
+}
 export class ProfessionalsService {
   constructor(
     private readonly store: ServicesRepository,
@@ -78,8 +84,10 @@ export class ProfessionalsService {
   }
   async settings(userId: string, id: string) {
     await this.own(userId, id);
+    const profile = await this.store.profile(id);
     return {
-      profile: (await this.store.profile(id)) ?? null,
+      profile: profile ? publicProfile(profile) : null,
+      ...(profile?.gender ? { gender: profile.gender } : {}),
       portfolio: await this.store.portfolio(id),
     };
   }
@@ -97,7 +105,7 @@ export class ProfessionalsService {
     return {
       items: result.rows.map((row) => ({
         provider: toPublicProvider(row.provider),
-        profile: row.profile,
+        profile: publicProfile(row.profile),
         consultationFeePaise: row.consultationFeePaise,
       })),
       total: result.total,
@@ -115,7 +123,7 @@ export class ProfessionalsService {
     ]);
     return {
       provider: toPublicProvider(provider),
-      profile: profile?.isActive ? profile : null,
+      profile: profile?.isActive ? publicProfile(profile) : null,
       portfolio,
       offerings,
       reviews,

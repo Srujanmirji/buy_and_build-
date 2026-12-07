@@ -139,23 +139,50 @@ export const experienceChoices = [
   label: years === 0 ? 'Less than a year' : years === 1 ? '1 year' : `${years} years`,
 }));
 
-export const projectChoices = [0, 5, 10, 25, 50, 100, 250, 500, 1000, 5000].map((count) => ({
+export const projectChoices = [0, 5].map((count) => ({
   value: String(count),
   label: count === 0 ? 'Just starting' : `${count.toLocaleString('en-IN')}+`,
 }));
 
 export const languageChoices = [
+  'Assamese',
+  'Bengali',
+  'Bodo',
+  'Dogri',
   'English',
-  'Kannada',
-  'Hindi',
-  'Marathi',
-  'Telugu',
-  'Tamil',
-  'Urdu',
-  'Konkani',
-  'Malayalam',
   'Gujarati',
+  'Hindi',
+  'Kannada',
+  'Kashmiri',
+  'Konkani',
+  'Maithili',
+  'Malayalam',
+  'Manipuri (Meitei)',
+  'Marathi',
+  'Nepali',
+  'Odia',
+  'Punjabi',
+  'Sanskrit',
+  'Santali',
+  'Sindhi',
+  'Tamil',
+  'Telugu',
+  'Urdu',
+  'Bhili',
+  'Garo',
+  'Khasi',
+  'Mizo',
+  'Tulu',
 ];
+
+export const genderChoices = [
+  { value: 'woman', label: 'Female' },
+  { value: 'man', label: 'Male' },
+  { value: 'non_binary', label: 'Non-binary' },
+  { value: 'transgender', label: 'Transgender' },
+  { value: 'self_described', label: 'Another gender' },
+  { value: 'prefer_not_to_say', label: 'Prefer not to say' },
+] as const;
 
 /** What a service provider can say about the kind of work they take. */
 export const providerSpecializationChoices = [
@@ -177,6 +204,9 @@ export const providerCredentialChoices = [
   'Government licensed',
   'Diploma holder',
   'Trade apprenticeship',
+];
+
+export const providerWorkCredentialChoices = [
   'Own tools and equipment',
   'Own team of workers',
   'Written warranty on work',

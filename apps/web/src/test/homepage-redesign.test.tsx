@@ -264,10 +264,10 @@ describe('Redesigned homepage behavior', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Open menu' }));
     const nav = screen.getByRole('navigation', { name: 'Mobile main navigation' });
-    expect(within(nav).getByRole('link', { name: 'Become a Seller' })).toHaveAttribute(
-      'href',
-      '/seller',
-    );
+    await user.click(within(nav).getByText('List my business or service'));
+    const sellerLink = within(nav).getByRole('link', { name: 'Become a Seller' });
+    expect(sellerLink).toHaveAttribute('href', '/seller');
+    sellerLink.focus();
     await user.keyboard('{Escape}');
     expect(
       screen.queryByRole('navigation', { name: 'Mobile main navigation' }),

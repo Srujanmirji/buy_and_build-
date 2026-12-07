@@ -1254,7 +1254,7 @@ export type ListProviderRequest = {
     businessName: string;
     category: string;
     about?: string;
-    locality: string;
+    locality?: string;
     city: string;
     pincode?: string;
     experienceYears?: number;
@@ -2417,10 +2417,13 @@ export type Order = {
 
 export type ProfessionalSettings = {
     profile: ProfessionalProfile | null;
+    gender?: ProfessionalGender;
     portfolio: Array<PortfolioItem>;
 };
 
 export type ExpertType = 'Civil Engineer' | 'Structural Engineer' | 'Architect' | 'Interior Designer' | 'Project Manager' | 'Construction Consultant' | 'Quantity Surveyor' | 'Site Engineer' | 'Quality Control (QC) Engineer' | 'Safety Officer (HSE Engineer)' | 'Building Inspector' | 'Electrical Engineer' | 'Plumbing Engineer' | 'Construction Auditor' | 'Building Consultant' | 'Valuation Engineer' | 'Contracts Manager' | 'Planning Engineer' | 'Fire Safety Consultant' | 'Building Services Consultant' | 'Vastu Shastra Consultant';
+
+export type ProfessionalGender = 'woman' | 'man' | 'non_binary' | 'transgender' | 'self_described' | 'prefer_not_to_say';
 
 export type SaveProfessionalProfile = {
     isExpert: boolean;
@@ -2430,6 +2433,7 @@ export type SaveProfessionalProfile = {
     languages: Array<string>;
     consultationModes: Array<'video' | 'chat' | 'site_visit'>;
     credentials: string;
+    gender?: ProfessionalGender;
     isActive: boolean;
 };
 

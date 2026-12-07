@@ -7946,7 +7946,6 @@ components:
       required:
         - businessName
         - category
-        - locality
         - city
       description: >-
         Carries no rating, no verification flag and no listing code — those are
@@ -9890,6 +9889,8 @@ components:
           allOf:
             - $ref: '#/components/schemas/ProfessionalProfile'
           nullable: true
+        gender:
+          $ref: '#/components/schemas/ProfessionalGender'
         portfolio:
           type: array
           maxItems: 50
@@ -9922,6 +9923,15 @@ components:
         - Fire Safety Consultant
         - Building Services Consultant
         - Vastu Shastra Consultant
+    ProfessionalGender:
+      type: string
+      enum:
+        - woman
+        - man
+        - non_binary
+        - transgender
+        - self_described
+        - prefer_not_to_say
     SaveProfessionalProfile:
       type: object
       additionalProperties: false
@@ -9964,6 +9974,8 @@ components:
           type: string
           minLength: 0
           maxLength: 2000
+        gender:
+          $ref: '#/components/schemas/ProfessionalGender'
         isActive:
           type: boolean
       required:

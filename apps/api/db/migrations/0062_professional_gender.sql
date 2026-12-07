@@ -1,0 +1,1 @@
+ALTER TABLE "trades"."professional_profiles" ADD COLUMN "gender" text;

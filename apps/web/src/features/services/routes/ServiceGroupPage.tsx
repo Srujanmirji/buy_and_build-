@@ -12,7 +12,6 @@ import {
   type DirectoryGroup,
   type GroupOption,
 } from '../catalogue-navigation';
-import { ReferenceServicesNav } from '../components/ReferenceServices';
 import '../../../styles/services-reference.css';
 
 export const meta = () => [{ title: 'Services — Buy N Build' }];
@@ -101,7 +100,6 @@ export function ServiceGroupPage() {
   return (
     <div className="services-reference svc-page">
       <div className="svc-group">
-        <ReferenceServicesNav />
         <nav className="svc-trail" aria-label="Breadcrumb">
           <Link to="/services">Services</Link>
           <span aria-hidden="true">›</span>

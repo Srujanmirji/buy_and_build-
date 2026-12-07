@@ -60,31 +60,6 @@ export function ServicesDialog({
   );
 }
 
-/**
- * Switches between the two directories. A profile counts as being in its
- * directory: /services/EXAMPLE-1 highlights Service providers, and
- * /services/experts/EXAMPLE-E1 Expert advisors.
- */
-export function ReferenceServicesNav() {
-  const { pathname } = useLocation();
-  const experts = pathname === '/services/experts' || pathname.startsWith('/services/experts/');
-  const tab = (to: string, active: boolean, label: string) => (
-    <Link
-      to={to}
-      className={active ? 'active' : undefined}
-      aria-current={active ? (pathname === to ? 'page' : 'true') : undefined}
-    >
-      {label}
-    </Link>
-  );
-  return (
-    <nav className="service-directory-switch" aria-label="Services navigation">
-      {tab('/services', !experts, 'Service providers')}
-      {tab('/services/experts', experts, 'Expert advisors')}
-    </nav>
-  );
-}
-
 export function ServicesBanner({ expert }: { expert: boolean }) {
   return (
     <section
@@ -273,12 +248,7 @@ export function ReferenceProfessionalCard({
         </ServicesDialog>
       ) : null}
       {profileOpen ? (
-        <ServicesDialog
-          title={p.businessName}
-          wide
-          hideTitle
-          onClose={closeProfile}
-        >
+        <ServicesDialog title={p.businessName} wide hideTitle onClose={closeProfile}>
           <ProviderProfileCard
             provider={p}
             contact={contact}
@@ -337,10 +307,7 @@ export function ReferenceProfessionalCard({
         <p className="svc-row-trade">
           {(expert
             ? [profile?.headline || category, ...(profile?.expertTypes ?? [])]
-            : [
-                category,
-                ...(extraServices.length ? extraServices : p.locality ? [p.locality] : []),
-              ]
+            : [category, ...(extraServices.length ? extraServices : p.locality ? [p.locality] : [])]
           ).join(' • ')}
         </p>
         <div className="svc-row-meta">

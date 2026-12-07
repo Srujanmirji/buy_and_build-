@@ -180,15 +180,7 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
   return (
     <div className="services-reference svc-page">
       <div className="svc-hero-band">
-        <DirectoryHero
-          expert={expert}
-          onViewAll={() => {
-            setFiltersOpen(true);
-            document
-              .querySelector('.service-directory-filters')
-              ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }}
-        />
+        <DirectoryHero expert={expert} />
       </div>
       <div className="service-directory-content">
         <div className="service-directory-columns">

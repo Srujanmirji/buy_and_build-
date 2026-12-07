@@ -58,16 +58,76 @@
 }
 .registration-section-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
 }
 .registration-categories {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
-  padding-top: 16px;
-  margin-top: 16px;
-  border-top: 1px solid var(--svc-border);
+  margin-top: 8px;
+}
+.registration-category-heading,
+.registration-selected-service {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin: 14px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.registration-category-heading span {
+  color: var(--svc-muted);
+  font-weight: 400;
+}
+.registration-selected-service {
+  padding: 10px 12px;
+  border: 1px solid var(--svc-border);
+  border-radius: 8px;
+  background: var(--svc-tint);
+  font-weight: 400;
+}
+.registration-area-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  grid-column: 1 / -1;
+}
+.registration-area-heading button {
+  min-height: 36px;
+  color: var(--svc-action);
+  text-align: left;
+}
+.registration-private-note {
+  color: var(--svc-muted);
+  font-size: 12px;
+  margin-top: -12px;
+}
+.registration-language-ribbon {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+.registration-language-ribbon li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 10px;
+  border: 1px solid var(--svc-border);
+  border-radius: 20px;
+  background: var(--svc-tint);
+  font-size: 13px;
+}
+.registration-language-ribbon button {
+  width: 32px;
+  min-height: 32px;
+  font-size: 18px;
 }
 .registration-service-picker .svc-browse-category {
   min-height: 94px;
@@ -148,7 +208,7 @@
 }
 @media (min-width: 760px) {
   .professional-single-section[aria-labelledby='registration-section-1'] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) minmax(112px, 0.55fr) minmax(0, 1.25fr);
   }
   .professional-single-section > h3,
   .professional-single-section > p {

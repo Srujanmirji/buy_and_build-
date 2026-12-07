@@ -88,7 +88,7 @@ test('a business cannot list itself as verified or pre-rated', async () => {
   );
 
   const input = seen.input ?? {};
-  assert.equal('isVerified' in input, false, 'verification is not the applicant\'s to claim');
+  assert.equal('isVerified' in input, false, "verification is not the applicant's to claim");
   assert.equal('ratingSum' in input, false);
   assert.equal('listingCode' in input, false, 'the code is generated, never supplied');
   assert.equal(input.postedByUserId, 'user-1', 'owner comes from the session');
@@ -109,6 +109,16 @@ test('the owner comes from the session even when the body names someone else', a
   );
 
   assert.equal(seen.input?.postedByUserId, 'user-1');
+});
+
+test('a city is enough to list a service when no area is selected', async () => {
+  const { service, seen } = buildService();
+  await service.list(
+    { businessName: 'Plumbing Works', category: 'plumbers', city: 'Hubballi' },
+    'user-1',
+  );
+  assert.equal(seen.input?.locality, '');
+  assert.equal(seen.input?.projectsCompleted, undefined);
 });
 
 test('one business per person per trade', async () => {

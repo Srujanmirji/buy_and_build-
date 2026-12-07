@@ -61,7 +61,7 @@ export function ProviderCard({ provider }: ProviderCardProps) {
 
           <p className="text-xs text-slate-500 font-medium mt-2">
             <MarketplaceIcon name="pin" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
-            {provider.locality}, {provider.city}
+            {[provider.locality, provider.city].filter(Boolean).join(', ')}
           </p>
 
           <div className="flex flex-wrap gap-1.5 mt-3">

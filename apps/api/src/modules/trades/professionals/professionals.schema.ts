@@ -11,7 +11,7 @@ import {
 import { tradesSchema, providers } from '../trades.schema.js';
 import { serviceJobs } from '../work/services.schema.js';
 import { users } from '../../identity/identity.schema.js';
-import type { ExpertType } from '@buybuild/contracts/types';
+import type { ExpertType, ProfessionalGender } from '@buybuild/contracts/types';
 export const professionalProfiles = tradesSchema.table('professional_profiles', {
   providerId: uuid('provider_id')
     .primaryKey()
@@ -25,6 +25,7 @@ export const professionalProfiles = tradesSchema.table('professional_profiles', 
     .$type<('video' | 'chat' | 'site_visit')[]>()
     .notNull()
     .default([]),
+  gender: text('gender').$type<ProfessionalGender>(),
   credentials: text('credentials').notNull().default(''),
   isActive: boolean('is_active').notNull().default(true),
 });

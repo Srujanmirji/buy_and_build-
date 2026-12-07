@@ -11,7 +11,7 @@ vi.mock('../shared/components/LocationPickerModal', () => ({ LocationPickerModal
 vi.mock('../app/layouts/PropertiesMegaMenu', () => ({ PropertiesMegaMenu: () => null }));
 vi.mock('../app/layouts/ServicesMegaMenu', () => ({ ServicesMegaMenu: () => null }));
 
-it('opens both onboarding routes immediately after Services in the desktop header', async () => {
+it('opens the unified listing menu immediately after Services in the desktop header', async () => {
   const user = userEvent.setup();
   render(
     <MemoryRouter>
@@ -24,21 +24,21 @@ it('opens both onboarding routes immediately after Services in the desktop heade
     within(nav).getByRole('link', { name: 'Services' }).closest('.marketplace-properties-nav')
       ?.nextElementSibling,
   ).toBe(details);
-  await user.click(within(nav).getByText('Join as a professional'));
+  await user.click(within(nav).getByText('List my business or service'));
   expect(details).toHaveAttribute('open');
-  expect(within(details).getByRole('link', { name: 'Become a service provider' })).toHaveAttribute(
+  expect(within(details).getByRole('link', { name: 'List a business or service' })).toHaveAttribute(
     'href',
     '/services/become-a-provider',
   );
-  expect(within(details).getByRole('link', { name: 'Become an expert advisor' })).toHaveAttribute(
+  expect(within(details).getByRole('link', { name: 'Become a Seller' })).toHaveAttribute(
     'href',
-    '/services/become-an-expert',
+    '/seller',
   );
-  await user.click(within(details).getByRole('link', { name: 'Become an expert advisor' }));
+  await user.click(within(details).getByRole('link', { name: 'Become a Seller' }));
   expect(details).not.toHaveAttribute('open');
 });
 
-it('places both onboarding links after Services in the mobile menu', async () => {
+it('groups listing, seller and agent links in the mobile menu', async () => {
   const user = userEvent.setup();
   render(
     <MemoryRouter>
@@ -47,8 +47,11 @@ it('places both onboarding links after Services in the mobile menu', async () =>
   );
   await user.click(screen.getByRole('button', { name: 'Open menu' }));
   const nav = screen.getByRole('navigation', { name: 'Mobile main navigation' });
-  const links = within(nav).getAllByRole('link');
-  const index = links.findIndex((link) => link.textContent === 'Services');
-  expect(links[index + 1]).toHaveAttribute('href', '/services/become-a-provider');
-  expect(links[index + 2]).toHaveAttribute('href', '/services/become-an-expert');
+  await user.click(within(nav).getByText('List my business or service'));
+  const listing = within(nav).getByRole('navigation', { name: 'List my business or service' });
+  expect(
+    within(listing)
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href')),
+  ).toEqual(['/services/become-a-provider', '/seller', '/agent/login']);
 });

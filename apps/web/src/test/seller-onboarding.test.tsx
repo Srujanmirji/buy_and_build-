@@ -12,14 +12,15 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
     sessionStorage.clear();
   });
 
-  test('1. Every "Become a Seller" action opens /seller', () => {
+  test('1. The seller menu link opens /seller', () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <Header />
       </MemoryRouter>,
     );
 
-    const sellerLink = screen.getByRole('link', { name: /Become a Seller/i });
+    fireEvent.click(screen.getByText('List my business or service'));
+    const sellerLink = screen.getByRole('link', { name: 'Become a Seller' });
     expect(sellerLink).toHaveAttribute('href', '/seller');
   });
 
@@ -59,7 +60,10 @@ describe('Seller Onboarding UI/UX & Compliance System', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('link', { name: 'Post a property' })).toHaveAttribute('href', '/properties/post');
+    expect(screen.getByRole('link', { name: 'Post a property' })).toHaveAttribute(
+      'href',
+      '/properties/post',
+    );
     expect(screen.queryByLabelText(/Select List Properties/i)).not.toBeInTheDocument();
   });
 
@@ -231,9 +235,7 @@ describe('Checking for an existing application', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent(/could not check/i),
-    );
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/could not check/i));
   });
 
   test('says nothing when the check succeeds', async () => {

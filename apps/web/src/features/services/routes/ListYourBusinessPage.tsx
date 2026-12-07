@@ -3,6 +3,9 @@ import { Link, useLocation, useSearchParams } from 'react-router';
 import type { PublicProvider, ServiceCatalogue } from '@buybuild/contracts/types';
 import { zProfessionalSettings } from '@buybuild/contracts/schemas';
 import { Button } from '@buybuild/ui/Button';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { serviceIcon } from '../service-icons';
+import { registrationCityAreas } from '../registration-city-areas';
 import { useSession } from '../../../shared/stores/session.store';
 import { showExampleProviders } from '../../../shared/lib/provider-contact';
 import { placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
@@ -10,7 +13,7 @@ import { listDistrictAreas } from '../../../shared/api/geo.api';
 import { catalogue, mutateService, serviceCall } from '../services.api';
 import { myBusinesses } from '../../../shared/api/businesses.api';
 import { listProvider } from '../providers-search.api';
-import { ProviderServicePicker } from '../components/ProviderServicePicker';
+import { expertConsultantsNiche, ProviderServicePicker } from '../components/ProviderServicePicker';
 import {
   businessInput,
   headlineFor,
@@ -25,6 +28,7 @@ import {
 } from '../onboarding';
 import {
   experienceChoices,
+  genderChoices,
   expertCredentialChoices,
   expertRoleChoices,
   expertSpecializationChoices,
@@ -33,6 +37,7 @@ import {
   projectChoices,
   providerCredentialChoices,
   providerSpecializationChoices,
+  providerWorkCredentialChoices,
   rolesFromProfile,
   tradeLabel,
   tradeNiches,
@@ -40,13 +45,13 @@ import {
 import '../../../styles/services-reference.css';
 import '../services-onboarding.css';
 
-export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?: boolean }) {
+export function ListYourBusinessPage() {
   const session = useSession(),
     place = useSelectedPlace(),
     location = useLocation();
   const [params] = useSearchParams();
   const localPreview = import.meta.env.DEV && params.get('preview') === '1';
-  const startsExpert = initialExpert || params.get('category') === 'expert_advisory';
+  const startsExpert = params.get('category') === 'expert_advisory';
   const userId = localPreview ? 'local-form-preview' : session?.user.id;
   const draftKey = userId
     ? `buybuild-professional-draft:${userId}:${startsExpert ? 'expert' : 'provider'}`
@@ -74,7 +79,7 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
   const [createdBusiness, setCreatedBusiness] = useState<PublicProvider | null>(null);
   // Which Sheet1 niche's trades are showing; follows a restored or saved trade.
   const [nicheId, setNicheId] = useState('');
-  const [areas, setAreas] = useState<string[] | null>(null);
+  const [areas, setAreas] = useState<readonly string[] | null>(null);
   const [complete, setComplete] = useState<PublicProvider | null>(null),
     [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState(''),
@@ -88,7 +93,7 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
     setConfirmed(false);
   };
   useEffect(() => {
-    document.title = 'Join as a professional — BuyNBuild';
+    document.title = 'List my business or service — BuyNBuild';
   }, []);
   useEffect(() => {
     if (!draftKey) return;
@@ -100,8 +105,17 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
     } catch {
       /* Storage is optional. */
     }
-    setDraft({ ...restored, alsoCategories: [] });
-    setNicheId(nicheForTerm(restored.category)?.id ?? '');
+    const cityAreas = registrationCityAreas(restored.city);
+    const locality = cityAreas
+      ? (cityAreas.find((area) => area.toLowerCase() === restored.locality.trim().toLowerCase()) ??
+        '')
+      : restored.locality;
+    setDraft({ ...restored, locality, alsoCategories: [] });
+    setNicheId(
+      restored.role === 'expert'
+        ? expertConsultantsNiche
+        : (nicheForTerm(restored.category)?.id ?? ''),
+    );
     setHydratedKey(draftKey);
     setCreatedBusiness(null);
     setComplete(null);
@@ -205,6 +219,7 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
         setDraft((value) => ({
           ...value,
           businessName: existing.businessName,
+          gender: settings.gender ?? value.gender,
           category: existing.category,
           alsoCategories: existing.alsoCategories ?? [],
           locality: existing.locality,
@@ -251,44 +266,38 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
     heading.current?.focus();
   }, [complete]);
   useEffect(() => {
-    if (!nicheId && draft.category) setNicheId(nicheForTerm(draft.category)?.id ?? '');
-  }, [draft.category, nicheId]);
-  // The city is the one picked with the location button at the top of the
-  // page; the areas to choose from are that district's.
-  useEffect(() => {
-    if (!ready || createdBusiness) return;
-    const city = placeLabel(place);
-    setDraft((current) =>
-      current.city === city
-        ? current
-        : { ...current, city, pincode: place.pincode || current.pincode, locality: '' },
-    );
-  }, [place, ready, createdBusiness]);
-  useEffect(() => {
-    if (localPreview) {
-      setAreas([placeLabel(place)]);
+    const city = draft.city.trim();
+    if (city.length < 2) {
+      setAreas([]);
+      return;
+    }
+    const cityAreas = registrationCityAreas(city);
+    if (cityAreas) {
+      setAreas(cityAreas);
       return;
     }
     let current = true;
     setAreas(null);
-    listDistrictAreas(place)
-      .then((result) => current && setAreas(result.areas))
-      .catch(() => current && setAreas([]));
+    const timer = setTimeout(() => {
+      const areaPlace =
+        city === placeLabel(place)
+          ? place
+          : { ...place, district: city, latitude: null, longitude: null };
+      listDistrictAreas(areaPlace)
+        .then((result) => current && setAreas(result.areas))
+        .catch(() => current && setAreas([]));
+    }, 250);
     return () => {
       current = false;
+      clearTimeout(timer);
     };
-  }, [place, localPreview]);
+  }, [place, draft.city]);
   const publish = async () => {
     const found = onboardingErrors(draft, 3);
     if (!/^[1-9][0-9]{5}$/.test(draft.pincode.trim()))
       found.pincode = 'Enter a valid six-digit pincode.';
     if (draft.experienceYears === '') found.experienceYears = 'Choose your experience.';
-    if (draft.projectsCompleted === '') found.projectsCompleted = 'Choose your completed projects.';
-    if (!splitValues(draft.specializations).length)
-      found.specializations = 'Choose the work you take on.';
     if (!splitValues(draft.languages).length) found.languages = 'Choose at least one language.';
-    if (!draft.credentials.trim())
-      found.credentials = 'Choose a qualification or experience option.';
     if (
       !createdBusiness &&
       !data?.categories.some((category) => category.slug === draft.category)
@@ -356,7 +365,7 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
   // trades it lacks show as coming soon until migration 0054 has run.
   const liveCategories = new Set((data?.categories ?? []).map((category) => category.slug));
   const field = (
-    key: 'businessName' | 'pincode',
+    key: 'businessName' | 'city' | 'pincode',
     label: string,
     options: {
       max?: number;
@@ -365,6 +374,7 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
       multiline?: boolean;
       placeholder?: string;
       locked?: boolean;
+      onChange?: (value: string) => void;
     } = {},
   ) => (
     <Field key={key} id={key} label={label} error={errors[key]} required={options.required}>
@@ -391,12 +401,13 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
           aria-invalid={!!errors[key]}
           aria-describedby={errors[key] ? `${key}-error` : undefined}
           placeholder={options.placeholder}
-          onChange={(event) =>
-            update(
-              key,
-              options.numeric ? event.target.value.replace(/\D/g, '') : event.target.value,
-            )
-          }
+          onChange={(event) => {
+            const value = options.numeric
+              ? event.target.value.replace(/\D/g, '')
+              : event.target.value;
+            if (options.onChange) options.onChange(value);
+            else update(key, value);
+          }}
         />
       )}
     </Field>
@@ -404,17 +415,13 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
   return (
     <div className="services-reference professional-onboarding professional-single-page">
       <div className="professional-onboarding-shell">
-        <Link to={expert ? '/services/experts' : '/services'} className="professional-back">
+        <Link to="/services" className="professional-back">
           ← Back to services
         </Link>
         <header className="professional-intro">
           <p>Grow your business with BuyNBuild</p>
-          <h1>{expert ? 'Become an expert advisor' : 'Become a service provider'}</h1>
-          <p>
-            {expert
-              ? 'Bring your expertise to people planning, building and improving their spaces.'
-              : 'Help customers near you find your trade, experience and services.'}
-          </p>
+          <h1>List my business or service</h1>
+          <p>Help customers near you find your services and expertise.</p>
         </header>
         <div className="professional-onboarding-layout">
           <section className="professional-form-panel" aria-label="Professional onboarding">
@@ -518,30 +525,6 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
                       aria-labelledby="registration-section-0"
                     >
                       <h3 id="registration-section-0">Your business</h3>
-                      <fieldset className="professional-role-picker" disabled={!!createdBusiness}>
-                        <legend>I am joining as</legend>
-                        {(['provider', 'expert'] as const).map((role) => (
-                          <label key={role}>
-                            <input
-                              type="radio"
-                              name="professional-role"
-                              checked={draft.role === role}
-                              onChange={() => {
-                                update('role', role);
-                                update('category', role === 'expert' ? 'expert_advisory' : '');
-                              }}
-                            />
-                            <strong>
-                              {role === 'provider' ? 'Service provider' : 'Expert advisor'}
-                            </strong>
-                            <small>
-                              {role === 'provider'
-                                ? 'Repairs, installations and project work'
-                                : 'Professional advice and consultations'}
-                            </small>
-                          </label>
-                        ))}
-                      </fieldset>
                       {!expert && createdBusiness ? (
                         <p>
                           Listed under <strong>{categoryName}</strong>
@@ -553,71 +536,83 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
                           . A listing keeps its services; list another business to work in a
                           different niche.
                         </p>
-                      ) : !expert ? (
-                        <>
-                          <ProviderServicePicker
-                            nicheId={nicheId}
-                            category={draft.category}
-                            available={liveCategories}
-                            loading={!data}
-                            error={errors.category}
-                            onNicheChange={(id) => {
-                              setNicheId(id);
-                              update('category', '');
-                              update('alsoCategories', []);
-                            }}
-                            onServiceChange={(term) => {
-                              update('category', term);
-                              update(
-                                'alsoCategories',
-                                draft.alsoCategories.filter((item) => item !== term),
-                              );
-                            }}
-                          />
-                        </>
                       ) : (
-                        <details
-                          className="professional-service-picker"
-                          open={!!errors.expertRoles}
-                        >
-                          <summary>
-                            {draft.expertRoles.length
-                              ? roleLabels(draft.expertRoles).join(', ')
-                              : 'Choose your expert roles'}
-                          </summary>
-                          <p>Build and Repair / Expert Consultants</p>
-                          <Choices
-                            legend="Your roles"
-                            name="expertRoles"
-                            required
-                            error={errors.expertRoles}
-                            options={expertRoleChoices.map((choice) => ({
-                              value: choice.value,
-                              label: choice.label,
-                            }))}
-                            selected={draft.expertRoles}
-                            onToggle={(value) =>
-                              update(
-                                'expertRoles',
-                                draft.expertRoles.includes(value)
-                                  ? draft.expertRoles.filter((item) => item !== value)
-                                  : [...draft.expertRoles, value],
-                              )
-                            }
-                            note="Choose every role you advise in. Customers find you by these."
-                          />
-                        </details>
+                        <ProviderServicePicker
+                          nicheId={nicheId}
+                          category={draft.category}
+                          available={liveCategories}
+                          loading={!data}
+                          error={errors.category}
+                          onNicheChange={(id) => {
+                            if (createdBusiness || id === nicheId) return;
+                            const nextExpert = id === expertConsultantsNiche;
+                            setNicheId(id);
+                            setDraft((current) => ({
+                              ...current,
+                              role: nextExpert ? 'expert' : 'provider',
+                              category: nextExpert ? 'expert_advisory' : '',
+                              alsoCategories: [],
+                              ...(nextExpert !== expert
+                                ? {
+                                    expertRoles: [],
+                                    modes: newProfessionalDraft(nextExpert).modes,
+                                    credentials: '',
+                                    specializations: '',
+                                  }
+                                : {}),
+                            }));
+                            setErrors({});
+                            setConfirmed(false);
+                          }}
+                          onServiceChange={(term) => update('category', term)}
+                          expertOptions={
+                            <fieldset
+                              className="registration-service-options"
+                              aria-describedby={
+                                errors.expertRoles ? 'registration-expert-role-error' : undefined
+                              }
+                            >
+                              <legend>Expert Consultants — your roles *</legend>
+                              <div className="registration-trade-grid">
+                                {expertRoleChoices.map(({ value, label }) => (
+                                  <label className="registration-trade-choice" key={value}>
+                                    <input
+                                      type="checkbox"
+                                      name="expertRoles"
+                                      value={value}
+                                      checked={draft.expertRoles.includes(value)}
+                                      onChange={() =>
+                                        update(
+                                          'expertRoles',
+                                          draft.expertRoles.includes(value)
+                                            ? draft.expertRoles.filter((item) => item !== value)
+                                            : [...draft.expertRoles, value],
+                                        )
+                                      }
+                                    />
+                                    <span className="svc-browse-icon" aria-hidden="true">
+                                      <MarketplaceIcon name={serviceIcon(label, 'ruler')} />
+                                    </span>
+                                    <span>{label}</span>
+                                  </label>
+                                ))}
+                              </div>
+                              {errors.expertRoles ? (
+                                <p
+                                  id="registration-expert-role-error"
+                                  role="alert"
+                                  tabIndex={-1}
+                                  className="professional-error"
+                                >
+                                  {errors.expertRoles}
+                                </p>
+                              ) : null}
+                            </fieldset>
+                          }
+                          locked={!!createdBusiness}
+                        />
                       )}
-                      {field(
-                        'businessName',
-                        expert ? 'Professional or business name' : 'Business name',
-                        {
-                          max: 120,
-                          required: true,
-                          locked: true,
-                          placeholder: 'Your name, business or consulting practice',
-                        },
-                      )}
+                      {field('businessName', 'Name', { max: 120, required: true, locked: true })}
                       {catalogueError ? (
                         <div role="alert" className="professional-error">
                           {catalogueError}
@@ -637,53 +632,74 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
                       aria-labelledby="registration-section-1"
                     >
                       <h3 id="registration-section-1">Service area</h3>
-                      <Field label="City" id="city" error={errors.city} required>
-                        <input id="city" value={draft.city} readOnly disabled />
+                      <div className="registration-area-heading">
+                        <p>
+                          Starts with the location selected on Buy N Build. You can edit it here.
+                        </p>
                         {createdBusiness ? null : (
-                          <small>
-                            Change the city with the location button at the top of the page.
-                          </small>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              update('city', placeLabel(place));
+                              update('pincode', place.pincode);
+                              if (draft.city !== placeLabel(place)) update('locality', '');
+                            }}
+                          >
+                            Use website location
+                          </button>
                         )}
-                      </Field>
-                      <Field
-                        label="Area you work from"
-                        id="locality"
-                        error={errors.locality}
-                        required
-                      >
-                        <select
-                          id="locality"
-                          value={draft.locality}
-                          disabled={!!createdBusiness || areas === null}
-                          aria-invalid={!!errors.locality}
-                          onChange={(event) => update('locality', event.target.value)}
-                        >
-                          <option value="">
-                            {areas === null ? 'Loading areas…' : 'Choose your area'}
-                          </option>
-                          {[
-                            ...new Set([
-                              ...(draft.locality ? [draft.locality] : []),
-                              ...(areas ?? []),
-                              ...(areas?.length === 0 && draft.city ? [draft.city] : []),
-                            ]),
-                          ].map((name) => (
-                            <option key={name} value={name}>
-                              {name}
-                            </option>
-                          ))}
-                        </select>
-                      </Field>
+                      </div>
+                      {field('city', 'City', {
+                        max: 80,
+                        required: true,
+                        locked: true,
+                        onChange: (city) => {
+                          if (city.trim().toLowerCase() !== draft.city.trim().toLowerCase()) {
+                            setAreas(null);
+                            update('locality', '');
+                          }
+                          update('city', city);
+                        },
+                      })}
                       {field('pincode', 'Pincode', {
                         max: 6,
                         numeric: true,
                         required: true,
                         locked: true,
                       })}
-                      <p>
-                        Customers see your area and city. Set the pincodes you serve when adding
-                        packages in your workspace.
-                      </p>
+                      <Field
+                        label="Area you work from (optional)"
+                        id="locality"
+                        error={errors.locality}
+                      >
+                        <select
+                          id="locality"
+                          aria-label="Area you work from"
+                          disabled={!!createdBusiness || !draft.city.trim()}
+                          value={draft.locality}
+                          aria-invalid={!!errors.locality}
+                          aria-describedby={errors.locality ? 'locality-error' : undefined}
+                          onChange={(event) => update('locality', event.target.value)}
+                        >
+                          <option value="">
+                            {areas === null
+                              ? 'Loading areas…'
+                              : areas.length || draft.locality
+                                ? 'Choose your area (optional)'
+                                : 'No areas listed for this city'}
+                          </option>
+                          {[
+                            ...new Set([
+                              ...(draft.locality ? [draft.locality] : []),
+                              ...(areas ?? []),
+                            ]),
+                          ].map((area) => (
+                            <option key={area} value={area}>
+                              {area}
+                            </option>
+                          ))}
+                        </select>
+                      </Field>
                     </section>
                     <section
                       className="professional-single-section"
@@ -704,9 +720,19 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
                         <PickOne
                           id="projectsCompleted"
                           label="Projects completed"
-                          required
                           value={draft.projectsCompleted}
-                          options={projectChoices}
+                          options={
+                            createdBusiness &&
+                            !projectChoices.some(({ value }) => value === draft.projectsCompleted)
+                              ? [
+                                  ...projectChoices,
+                                  {
+                                    value: draft.projectsCompleted,
+                                    label: draft.projectsCompleted,
+                                  },
+                                ]
+                              : projectChoices
+                          }
                           locked={!!createdBusiness}
                           error={errors.projectsCompleted}
                           onChange={(value) => update('projectsCompleted', value)}
@@ -714,7 +740,6 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
                       </div>
                       <Choices
                         legend="Work you take on"
-                        required
                         error={errors.specializations}
                         name="specializations"
                         options={(expert
@@ -726,20 +751,29 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
                           update('specializations', toggleValue(draft.specializations, value))
                         }
                       />
-                      <Choices
-                        legend="Languages you speak"
-                        required
-                        name="languages"
-                        error={errors.languages}
-                        options={languageChoices.map((value) => ({ value, label: value }))}
+                      <LanguagePicker
                         selected={splitValues(draft.languages)}
-                        onToggle={(value) =>
-                          update('languages', toggleValue(draft.languages, value))
+                        error={errors.languages}
+                        onChange={(languages) => update('languages', languages.join(', '))}
+                      />
+                      <PickOne
+                        id="gender"
+                        label="Gender"
+                        value={draft.gender}
+                        options={genderChoices.map((choice) => choice)}
+                        error={errors.gender}
+                        onChange={(value) =>
+                          update(
+                            'gender',
+                            genderChoices.find((choice) => choice.value === value)?.value ?? '',
+                          )
                         }
                       />
+                      <p className="registration-private-note">
+                        Gender is optional and only visible in your registration settings.
+                      </p>
                       <Choices
-                        legend="Qualifications and experience"
-                        required
+                        legend="Qualifications (optional)"
                         error={errors.credentials}
                         name="credentials"
                         options={(expert ? expertCredentialChoices : providerCredentialChoices).map(
@@ -750,6 +784,20 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
                           update('credentials', toggleValue(draft.credentials, value))
                         }
                       />
+                      {!expert ? (
+                        <Choices
+                          legend="Practical credentials"
+                          name="workCredentials"
+                          options={providerWorkCredentialChoices.map((value) => ({
+                            value,
+                            label: value,
+                          }))}
+                          selected={splitValues(draft.credentials)}
+                          onToggle={(value) =>
+                            update('credentials', toggleValue(draft.credentials, value))
+                          }
+                        />
+                      ) : null}
                       {expert ? (
                         <fieldset className="professional-checks">
                           <legend>Consultation modes *</legend>
@@ -799,7 +847,7 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
                           </p>
                         ) : null}
                         <p>
-                          {draft.locality}, {draft.city}
+                          {[draft.locality, draft.city].filter(Boolean).join(', ')}
                           {draft.pincode ? ` — ${draft.pincode}` : ''}
                         </p>
                         {draft.about ? <p>{draft.about}</p> : null}
@@ -818,11 +866,11 @@ export function ListYourBusinessPage({ initialExpert = false }: { initialExpert?
                           </div>
                           <div>
                             <dt>Projects completed</dt>
-                            <dd>{draft.projectsCompleted || '0'}</dd>
+                            <dd>{draft.projectsCompleted || 'Not specified'}</dd>
                           </div>
                           {draft.credentials ? (
                             <div>
-                              <dt>Qualifications and experience</dt>
+                              <dt>Qualifications</dt>
                               <dd>{draft.credentials}</dd>
                             </div>
                           ) : null}
@@ -990,6 +1038,61 @@ function PickOne({
  * in. Radios pick one, checkboxes several. A trade the database cannot take
  * yet is shown, marked, and cannot be picked.
  */
+function LanguagePicker({
+  selected,
+  error,
+  onChange,
+}: {
+  selected: string[];
+  error?: string;
+  onChange: (languages: string[]) => void;
+}) {
+  return (
+    <Field label="Languages you speak" id="registration-language" required error={error}>
+      <select
+        id="registration-language"
+        aria-label="Languages you speak"
+        aria-invalid={!!error}
+        aria-describedby={error ? 'registration-language-error' : undefined}
+        disabled={selected.length >= 10}
+        value=""
+        onChange={(event) => {
+          const language = event.target.value;
+          if (language && !selected.includes(language) && selected.length < 10)
+            onChange([...selected, language]);
+        }}
+      >
+        <option value="">
+          {selected.length >= 10 ? '10 languages selected' : 'Add a language'}
+        </option>
+        {languageChoices
+          .filter((language) => !selected.includes(language))
+          .map((language) => (
+            <option key={language} value={language}>
+              {language}
+            </option>
+          ))}
+      </select>
+      {selected.length ? (
+        <ul className="registration-language-ribbon" aria-label="Selected languages">
+          {selected.map((language) => (
+            <li key={language}>
+              <span>{language}</span>
+              <button
+                type="button"
+                aria-label={`Remove ${language}`}
+                onClick={() => onChange(selected.filter((item) => item !== language))}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </Field>
+  );
+}
+
 function Choices({
   legend,
   name,
