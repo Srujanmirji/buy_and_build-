@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { MaterialProductDetailPage } from '../routes/MaterialProductDetailPage';
 
@@ -58,6 +59,21 @@ describe('Product detail page', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent(/Loading product/i);
     expect(screen.queryByText('the materials list')).not.toBeInTheDocument();
+  });
+
+  it('says the product failed to load and tries again, instead of bouncing to the list', async () => {
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue)
+      .mockRejectedValueOnce(new Error('Could not load the materials catalogue.'))
+      .mockResolvedValue([sku('mat-101', 'UltraTech Cement', 38000)] as never);
+    const user = userEvent.setup();
+
+    renderAt('mat-101');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('We could not load this product');
+    expect(screen.queryByText('the materials list')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { name: 'UltraTech Cement' })).toBeInTheDocument();
   });
 
   it('sends an unknown product back to the list', async () => {
