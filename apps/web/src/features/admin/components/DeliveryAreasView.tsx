@@ -132,7 +132,7 @@ export function DeliveryAreasView() {
             onChange={(event) => setPincode(event.target.value)}
             placeholder="580030"
             inputMode="numeric"
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800"
           />
         </div>
 
@@ -149,7 +149,7 @@ export function DeliveryAreasView() {
             onChange={(event) => setFee(event.target.value)}
             placeholder="250"
             inputMode="decimal"
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800"
           />
         </div>
 
@@ -166,7 +166,7 @@ export function DeliveryAreasView() {
             onChange={(event) => setFreeAbove(event.target.value)}
             placeholder="1999"
             inputMode="decimal"
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800"
           />
         </div>
 

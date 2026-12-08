@@ -149,7 +149,7 @@ export function PremiumSettingsView() {
                 onChange={(event) => setPriceRupees(event.target.value)}
                 inputMode="decimal"
                 placeholder="499"
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800"
               />
             </div>
 
@@ -166,7 +166,7 @@ export function PremiumSettingsView() {
                 onChange={(event) => setFreeTrialMonths(event.target.value)}
                 inputMode="numeric"
                 placeholder="3"
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800"
               />
             </div>
           </div>
