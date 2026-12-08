@@ -26,6 +26,8 @@ it('uses Sheet1 expert options and sends their search terms to the expert direct
   expect(await screen.findByText(/No expert advisors listed in .+ yet\./)).toBeInTheDocument();
   expect(screen.queryByText('Plan with the right expertise.')).not.toBeInTheDocument();
   expect(screen.queryByRole('combobox', { name: 'Expert type' })).not.toBeInTheDocument();
+  // jsdom's 1024px window is tablet width, where the filters sit behind this button.
+  await user.click(screen.getByRole('button', { name: 'Filters' }));
   await user.click(screen.getByText('BUILD AND REPAIR', { selector: 'summary' }));
   await user.click(screen.getByText('EXPERT CONSULTANTS', { selector: 'summary' }));
   await user.click(screen.getByRole('checkbox', { name: 'CIVIL ENGINEERS' }));
@@ -61,6 +63,7 @@ it('keeps provider niches independent and restores selected Sheet1 filters from 
     </MemoryRouter>,
   );
   await screen.findByText('No providers match these filters.');
+  await user.click(screen.getByRole('button', { name: 'Filters' }));
   const workers = screen.getByText('CONSTRUCTION WORKERS', { selector: 'summary' }).parentElement!;
   expect(within(workers).getByRole('checkbox', { name: 'PLUMBER' })).toBeChecked();
   await user.click(screen.getByText('HOME REPAIRS', { selector: 'summary' }));
