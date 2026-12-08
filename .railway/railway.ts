@@ -14,7 +14,18 @@ export default defineRailway(() => {
     healthcheckTimeout: 60,
     replicas: { "asia-southeast1-eqsg3a": 2 },
     // Carried over from railway.json; the migrate command drops it.
-    deploy: { drainingSeconds: 15, overlapSeconds: 0, restartPolicyType: "ON_FAILURE", restartPolicyMaxRetries: 5 },
+    // preDeployCommand applies pending migrations once per deploy, before the
+    // new code takes traffic; if it fails, the deploy stops and the old version
+    // keeps serving. The old code still runs against the new schema while the
+    // deploy rolls out, so every migration must be expand-contract (see
+    // docs/engineering/migrations.md).
+    deploy: {
+      preDeployCommand: "sh -c 'cd apps/api && exec node ../../node_modules/drizzle-kit/bin.cjs migrate --config=db/drizzle.config.ts'",
+      drainingSeconds: 15,
+      overlapSeconds: 0,
+      restartPolicyType: "ON_FAILURE",
+      restartPolicyMaxRetries: 5,
+    },
     networking: { privateNetworkEndpoint: "buyandbuild" },
   });
 

@@ -19,6 +19,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the migration check diffs against the base branch
+      - name: Destructive migrations need a backup
+        if: github.event_name == 'pull_request'
+        run: scripts/check-destructive-migrations.sh "origin/${{ github.base_ref }}"
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
