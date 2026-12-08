@@ -197,13 +197,13 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
           </div>
         </aside>
 
-        <main className="lg:col-span-9 space-y-6">
+        <div className="lg:col-span-9 space-y-6">
           <div className="flex items-center justify-between border-b border-slate-200 pb-4">
             <h1 className="font-heading font-black text-2xl text-slate-900">{title}</h1>
           </div>
 
           {children}
-        </main>
+        </div>
       </div>
 
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-slate-900 border-t border-slate-800 text-white z-40 px-2 py-2">

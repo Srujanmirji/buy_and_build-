@@ -163,11 +163,11 @@ export function AgentOnboardingLayout({
           </div>
         </aside>
 
-        <main className="lg:col-span-9">
+        <div className="lg:col-span-9">
           <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
             {children}
           </div>
-        </main>
+        </div>
       </div>
     </div>
   );

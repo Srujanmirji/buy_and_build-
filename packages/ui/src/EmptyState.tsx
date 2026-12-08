@@ -19,7 +19,7 @@ export function EmptyState({ title, description, icon, action }: EmptyStateProps
           ?
         </div>
       )}
-      <h3 className="text-xl font-bold text-on-surface mb-2">{title}</h3>
+      <h2 className="text-xl font-bold text-on-surface mb-2">{title}</h2>
       <p className="text-sm text-on-surface-variant max-w-sm mb-6 leading-relaxed">{description}</p>
       {action && <div>{action}</div>}
     </div>

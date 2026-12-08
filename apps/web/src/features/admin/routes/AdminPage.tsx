@@ -187,7 +187,7 @@ export function AdminPage() {
           
         </header>
 
-        <main className="p-6 md:p-8 flex-1">
+        <div className="p-6 md:p-8 flex-1">
           {currentTab === 'overview' && (
             <AdminOverview
               onNavigateTab={(tab) => handleTabChange(tab as AdminTab)}
@@ -226,7 +226,7 @@ export function AdminPage() {
           {currentTab === 'support' && <SupportQueueView />}
           {currentTab === 'premium' && <PremiumSettingsView />}
           {currentTab === 'audit' && <AuditLogView />}
-        </main>
+        </div>
       </div>
     </div>
   );

@@ -124,9 +124,9 @@ export function SellerWizardLayout({
             </div>
           </aside>
 
-          <main className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+          <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
             {children}
-          </main>
+          </div>
         </div>
       </div>
     </div>

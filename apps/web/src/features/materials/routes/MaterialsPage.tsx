@@ -463,7 +463,7 @@ export function MaterialsPage() {
           </div>
         </aside>
 
-        <main className="lg:col-span-9 space-y-6">
+        <div className="lg:col-span-9 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-3xl border border-slate-200 shadow-sm">
             <div>
               <h3 className="font-heading font-black text-base text-slate-900">
@@ -475,8 +475,9 @@ export function MaterialsPage() {
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs font-extrabold text-slate-500">Sort by:</span>
+              <label htmlFor="materials-sort" className="text-xs font-extrabold text-slate-500">Sort by:</label>
               <select
+                id="materials-sort"
                 value={sortBy}
                 onChange={(e) => updateFilter('sort', SORT_PARAM[e.target.value] === 'relevance' ? null : (SORT_PARAM[e.target.value] ?? null))}
                 className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 focus:outline-none cursor-pointer"
@@ -701,7 +702,7 @@ export function MaterialsPage() {
             )}
             </>
           )}
-        </main>
+        </div>
       </div>
 
       {cartItemCount > 0 && (
