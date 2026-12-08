@@ -32,3 +32,14 @@ nodeLinker: hoisted
 overrides:
   react: 19.2.3
   react-dom: 19.2.3
+
+# High-severity advisories CI accepts, because a fix needs a major bump inside
+# Expo's own build tooling (@expo/cli, metro). Each one only runs on a
+# developer's or EAS's machine, never in the app or a server. Remove an entry
+# when the Expo SDK upgrade carries the fix; `pnpm audit` then reports nothing.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-5p2g-fcmc-qvqq # image-size 1.x, via metro
+    - GHSA-w3rx-r6r6-pgpr # image-size 1.x, via metro
+    - GHSA-mrhx-c7xc-m3w5 # zod 3, via @expo/cli
+    - GHSA-qr28-fpjm-wq7f # decode-uri-component 0.2, via expo
