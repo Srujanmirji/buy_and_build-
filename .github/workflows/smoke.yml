@@ -1,0 +1,48 @@
+name: Post-deploy smoke
+
+# Railway reports each deploy to GitHub as a deployment. When one succeeds,
+# check from outside that the public URLs answer: /health now also proves the
+# API reaches Postgres. Set the SMOKE_API_URL and SMOKE_WEB_URL repository
+# variables (Settings → Variables) to the production origins.
+on:
+  deployment_status:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write # to open an issue when production fails the smoke test
+
+jobs:
+  smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      API_URL: ${{ vars.SMOKE_API_URL }}
+      WEB_URL: ${{ vars.SMOKE_WEB_URL }}
+    steps:
+      - name: Check configuration
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$WEB_URL" ]; then
+            echo "::error::Set the SMOKE_API_URL and SMOKE_WEB_URL repository variables."
+            exit 1
+          fi
+
+      - name: API health (includes the database)
+        run: curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 10 --max-time 15 "$API_URL/health"
+
+      - name: Website home page
+        run: curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 10 --max-time 30 --output /dev/null "$WEB_URL/"
+
+      - name: Website reaches the API
+        run: curl --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 10 --max-time 30 --output /dev/null "$WEB_URL/v1/geo/areas?district=Bengaluru"
+
+      - name: Open an issue when production fails
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "Post-deploy smoke failed $(date -u +%Y-%m-%dT%H:%MZ)" \
+            --body "Production did not answer after a deploy: $RUN_URL. Roll back with docs/engineering/runbooks/rollback.md if it is not already recovering."

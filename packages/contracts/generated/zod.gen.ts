@@ -3020,7 +3020,7 @@ export const zServiceOfferingActive = z.object({
 });
 
 /**
- * The API process is healthy.
+ * The API process is healthy and the database answers.
  */
 export const zGetHealthResponse = zHealthResponse;
 

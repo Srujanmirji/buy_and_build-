@@ -28,3 +28,29 @@ test('GET /health returns the service status and request ID', async () => {
     await once(server, 'close');
   }
 });
+
+test('GET /health returns 503 when the database does not answer', async () => {
+  // checkDatabase is createApp's last argument, after the logger and 19 routers.
+  const args: Parameters<typeof createApp> = [pino({ level: 'silent' })];
+  args[20] = async () => {
+    throw new Error('connect ECONNREFUSED');
+  };
+  const server = createApp(...args).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+
+  try {
+    const address = server.address();
+    assert(address && typeof address === 'object');
+
+    const response = await fetch(`http://127.0.0.1:${address.port}/health`);
+
+    assert.equal(response.status, 503);
+    assert.match(response.headers.get('content-type') ?? '', /application\/problem\+json/);
+    const body = (await response.json()) as { code?: string };
+    assert.equal(body.code, 'DATABASE_UNAVAILABLE');
+    assert.doesNotMatch(JSON.stringify(body), /ECONNREFUSED/);
+  } finally {
+    server.close();
+    await once(server, 'close');
+  }
+});

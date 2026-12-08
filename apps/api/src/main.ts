@@ -105,7 +105,7 @@ import { ReferralRepository } from './modules/referral/referral.repository.js';
 import { createReferralRouter } from './modules/referral/referral.routes.js';
 import { ReferralService } from './modules/referral/referral.service.js';
 import { createApp } from './app.js';
-import { database, databasePool } from './platform/database/database.js';
+import { database, databasePool, pingDatabase } from './platform/database/database.js';
 import { startRuntimeStats } from './platform/observability/runtime-stats.js';
 import { UpstreamServiceError } from './platform/http/app-error.js';
 
@@ -413,6 +413,7 @@ const server = createApp(
     publicReadCache,
   ),
   createInboxRouter(new InboxRepository(database), identityService),
+  pingDatabase,
 ).listen(
   port,
   () => {
