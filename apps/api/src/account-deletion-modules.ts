@@ -1,0 +1,38 @@
+import type { AccountDeletionModules } from './modules/identity/account-deletion.service.js';
+import { eraseBlocksAccount } from './modules/blocks/account-erasure.js';
+import { eraseCatalogueAccount } from './modules/catalogue/account-erasure.js';
+import { eraseEstateAccount } from './modules/estate/account-erasure.js';
+import { eraseNotificationsAccount } from './modules/notifications/account-erasure.js';
+import type { Executor } from './modules/notifications/notifications.repository.js';
+import { countOpenOrders } from './modules/orders/account-erasure.js';
+import { unpaidSellerBalancePaise } from './modules/payouts/account-erasure.js';
+import { unpaidAgentRupees } from './modules/referral/account-erasure.js';
+import { eraseRevealsAccount } from './modules/reveals/account-erasure.js';
+import { eraseSupportAccount } from './modules/support/account-erasure.js';
+import { eraseTradesAccount } from './modules/trades/account-erasure.js';
+
+/**
+ * What each module contributes to deleting an account, in one place so the API
+ * and the post-restore script (scripts/re-erase-accounts.ts) erase the same
+ * things. Each eraser touches only its own module's schema.
+ */
+export function accountDeletionModules(
+  database: Executor,
+  files: Pick<AccountDeletionModules, 'removeFile' | 'onFileRemovalFailed'>,
+): AccountDeletionModules {
+  return {
+    countOpenOrders: (userId, sellerId) => countOpenOrders(database, userId, sellerId),
+    unpaidSellerBalancePaise: (sellerId) => unpaidSellerBalancePaise(database, sellerId),
+    unpaidAgentRupees: (userId) => unpaidAgentRupees(database, userId),
+    erasers: [
+      (tx, account) => eraseRevealsAccount(tx, account.id, account.phone),
+      (tx, account) => eraseEstateAccount(tx, account.id),
+      (tx, account) => eraseTradesAccount(tx, account.id),
+      (tx, account) => eraseCatalogueAccount(tx, account.id),
+      (tx, account) => eraseNotificationsAccount(tx, account.id),
+      (tx, account) => eraseBlocksAccount(tx, account.id),
+      (tx, account) => eraseSupportAccount(tx, account.id),
+    ],
+    ...files,
+  };
+}

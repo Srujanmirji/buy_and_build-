@@ -177,6 +177,9 @@ test('old tokens stop working, and the number can sign up again as a new person'
   assert.match(rows[0]!.phone, /^\+999\d{12}$/);
   assert.equal(rows[0]!.full_name, null);
   assert.ok(rows[0]!.disabled_at);
+  // Not just revoked: the rows held the IP addresses they were used from.
+  const sessionRows = await pg.query('select 1 from identity.sessions where user_id = $1', [first.id]);
+  assert.equal(sessionRows.rows.length, 0);
 
   const again = await signIn(BUYER);
   assert.notEqual(again.id, first.id);
@@ -231,4 +234,22 @@ test('with nothing owed and nothing on its way, deletion is allowed', async () =
   const sellerId = randomUUID();
   assert.equal(await countOpenOrders(db as never, buyer.id, sellerId), 0);
   assert.equal(await unpaidSellerBalancePaise(db as never, sellerId), 0);
+});
+
+test('after a restore, re-erasing needs no code and erases the same things', async () => {
+  // A restore brings back an account its owner already deleted. They proved
+  // their number then; the script cannot ask them again.
+  const { pg, signIn, deletion } = await setup();
+  const buyer = await signIn(BUYER);
+
+  assert.equal(await deletion.eraseRestored(buyer.id), true);
+
+  const { rows } = await pg.query<{ phone: string; full_name: string | null }>(
+    'select phone, full_name from identity.users where id = $1',
+    [buyer.id],
+  );
+  assert.match(rows[0]!.phone, /^\+999\d{12}$/);
+  const sessionRows = await pg.query('select 1 from identity.sessions where user_id = $1', [buyer.id]);
+  assert.equal(sessionRows.rows.length, 0);
+  assert.equal(await deletion.eraseRestored(buyer.id), false);
 });

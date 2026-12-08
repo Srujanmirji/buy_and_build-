@@ -84,7 +84,21 @@ export class AccountDeletionService {
       throw new ForbiddenError('OTP_WRONG_NUMBER', 'That code was for a different number from this account’s.');
     }
 
-    const erased = await this.repository.eraseAccount(user.id, async (tx, account) => {
+    await this.erase(user.id);
+  }
+
+  /**
+   * Erases an account again after a database restore brought it back. The
+   * person already proved their number and passed the checks when they asked;
+   * the restore undid that, so neither is asked again. No route reaches this:
+   * only scripts/re-erase-accounts.ts, run from the restore runbook.
+   */
+  async eraseRestored(userId: string): Promise<boolean> {
+    return this.erase(userId);
+  }
+
+  private async erase(userId: string): Promise<boolean> {
+    const erased = await this.repository.eraseAccount(userId, async (tx, account) => {
       for (const erase of this.modules.erasers) await erase(tx, account);
     });
 
@@ -98,6 +112,7 @@ export class AccountDeletionService {
         this.modules.onFileRemovalFailed(key, error);
       }
     }
+    return erased !== null;
   }
 
   private async blockers(userId: string): Promise<AccountDeletionBlocker[]> {

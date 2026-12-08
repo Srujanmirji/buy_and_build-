@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import type { Executor } from '../notifications/notifications.repository.js';
@@ -389,6 +389,42 @@ export class IdentityRepository {
   }
 
   /**
+   * Deletes what sign-in leaves behind once it is no use: sessions a day after
+   * they expired or were revoked (they hold IP addresses), sign-in codes a day
+   * after they expired, and per-phone attempt counters untouched for 30 days —
+   * longer than any lock or daily cap they enforce. Run daily; safe to run on
+   * several instances at once.
+   */
+  async purgeExpiredSignIns(now = new Date()) {
+    const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const [deletedSessions, deletedCodes, deletedCounters] = await Promise.all([
+      this.database
+        .delete(sessions)
+        .where(or(lt(sessions.expiresAt, dayAgo), lt(sessions.revokedAt, dayAgo)))
+        .returning({ id: sessions.id }),
+      this.database
+        .delete(otpChallenges)
+        .where(lt(otpChallenges.expiresAt, dayAgo))
+        .returning({ id: otpChallenges.id }),
+      this.database
+        .delete(otpAttempts)
+        .where(
+          and(
+            lt(otpAttempts.lastRequestedAt, monthAgo),
+            or(isNull(otpAttempts.lockedUntil), lt(otpAttempts.lockedUntil, now)),
+          ),
+        )
+        .returning({ phone: otpAttempts.phone }),
+    ]);
+    return {
+      sessions: deletedSessions.length,
+      codes: deletedCodes.length,
+      counters: deletedCounters.length,
+    };
+  }
+
+  /**
    * Erases an account in one transaction: the other modules' parts first, through
    * `alsoInTransaction`, then identity's own. All or nothing, so a failure part
    * way leaves the account exactly as it was.
@@ -415,12 +451,12 @@ export class IdentityRepository {
       await alsoInTransaction(tx, { id: userId, phone: user.phone });
 
       const now = new Date();
-      await tx
-        .update(sessions)
-        .set({ revokedAt: now })
-        .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)));
+      // Deleted, not revoked: a session row holds the IP address and device it
+      // was used from, which is the person's data like the rest.
+      await tx.delete(sessions).where(eq(sessions.userId, userId));
       await tx.delete(identityVerifications).where(eq(identityVerifications.userId, userId));
       await tx.delete(otpChallenges).where(eq(otpChallenges.phone, user.phone));
+      await tx.delete(otpAttempts).where(eq(otpAttempts.phone, user.phone));
 
       const sellerApps = tx
         .select({ id: sellerApplications.id })
