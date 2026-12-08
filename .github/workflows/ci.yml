@@ -27,10 +27,14 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc # the version Railway builds with
           cache: pnpm
       - name: Install
         run: pnpm install --frozen-lockfile
+      - name: Generated API types match openapi.yaml
+        # Hand-edited generated files, or a contract change without
+        # `pnpm gen:contracts`, would let the clients and the API disagree.
+        run: pnpm gen:contracts && git diff --exit-code -- packages/contracts/generated
       - name: Dependency audit
         # Fails on any new high or critical advisory in a shipped dependency.
         # Accepted exceptions are listed, with reasons, in pnpm-workspace.yaml.
@@ -56,7 +60,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc # the version Railway builds with
           cache: pnpm
       - name: Install
         run: pnpm install --frozen-lockfile
