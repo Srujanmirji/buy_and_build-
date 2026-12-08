@@ -87,9 +87,9 @@ export function AgentIntroPage() {
             <div className="w-12 h-12 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center font-bold">
               <MarketplaceIcon name="building" className="h-7 w-7" />
             </div>
-            <h3 className="font-heading font-bold text-lg text-slate-900">
+            <h2 className="font-heading font-bold text-lg text-slate-900">
               Direct Contact-Gated Leads
-            </h3>
+            </h2>
             <p className="text-xs text-slate-600 leading-relaxed">
               No booking tokens or fake appointments. Buyers unlock verified contact details to
               reach you directly via Phone, Email, or WhatsApp.
@@ -100,9 +100,9 @@ export function AgentIntroPage() {
             <div className="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
               <MarketplaceIcon name="shield" className="h-7 w-7" />
             </div>
-            <h3 className="font-heading font-bold text-lg text-slate-900">
+            <h2 className="font-heading font-bold text-lg text-slate-900">
               Verified Agent Profiles
-            </h3>
+            </h2>
             <p className="text-xs text-slate-600 leading-relaxed">
               Build buyer trust with reviewed identity, business, and authorization details on your
               property listings and public profile.
@@ -113,9 +113,9 @@ export function AgentIntroPage() {
             <div className="w-12 h-12 rounded-xl bg-sky-100 text-sky-800 flex items-center justify-center font-bold">
               <MarketplaceIcon name="briefcase" className="h-7 w-7" />
             </div>
-            <h3 className="font-heading font-bold text-lg text-slate-900">
+            <h2 className="font-heading font-bold text-lg text-slate-900">
               Unified Account Access
-            </h3>
+            </h2>
             <p className="text-xs text-slate-600 leading-relaxed">
               Use your single Buy N Build account for buying, material ordering, and managing your
               professional agent listings.
@@ -186,9 +186,9 @@ export function AgentIntroPage() {
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Card className="p-5 bg-white border border-slate-200 space-y-2">
-              <h4 className="font-bold text-slate-900 text-sm">
+              <h3 className="font-bold text-slate-900 text-sm">
                 Can I use my existing buyer account?
-              </h4>
+              </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
                 Yes! You do not need to create a separate login. Your existing Buy N Build buyer
                 profile can be upgraded to an Agent profile.
@@ -196,9 +196,9 @@ export function AgentIntroPage() {
             </Card>
 
             <Card className="p-5 bg-white border border-slate-200 space-y-2">
-              <h4 className="font-bold text-slate-900 text-sm">
+              <h3 className="font-bold text-slate-900 text-sm">
                 When does my Agent access become active?
-              </h4>
+              </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
                 Agent access remains inactive until your application status is reviewed and approved
                 by our verification desk.
