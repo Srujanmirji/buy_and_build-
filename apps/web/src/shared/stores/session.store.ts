@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { UserProfile } from '../types/auth';
+import { clearCart } from './cart.store';
 
 /**
  * Single source of truth for "who is signed in".
@@ -41,10 +42,30 @@ function isRole(value: unknown): value is SessionRole {
   return typeof value === 'string' && (ROLES as readonly string[]).includes(value);
 }
 
+/**
+ * The part of the profile kept in the browser: what the header, the sign-in
+ * code and account deletion need. Email, GSTIN, address and the rest stay on
+ * the server — localStorage outlives the session on a shared device and any
+ * script on the page can read it.
+ */
+export type SessionUser = Pick<UserProfile, 'id' | 'name' | 'phone' | 'isOnboarded'>;
+
 export interface Session {
-  user: UserProfile;
+  user: SessionUser;
   role: SessionRole;
 }
+
+/**
+ * Everything kept per person besides the session itself. Sign-out removes all
+ * of it, so the next person on a shared device starts with nothing of theirs.
+ * The chosen city and the cookie choice are about the device, not the person.
+ */
+const USER_DATA_KEYS = [
+  'buybuild_agent_drafts_v1',
+  'buybuild_agent_listings_v1',
+  'buybuild_owner_listing_draft_v1',
+  'buybuild_saved_properties_v1',
+] as const;
 
 export function getSession(): Session | null {
   try {
@@ -56,15 +77,22 @@ export function getSession(): Session | null {
     if (!parsed?.user?.id || !isRole(parsed.role)) {
       return null;
     }
-    return parsed;
+    // Older builds stored the whole profile. Read back only what is kept now;
+    // the next setSession or sign-out replaces the old copy.
+    const { id, name, phone, isOnboarded } = parsed.user;
+    return { user: { id, name, phone, isOnboarded }, role: parsed.role };
   } catch {
     return null;
   }
 }
 
-export function setSession(user: UserProfile, role: SessionRole = 'buyer'): void {
+export function setSession(user: SessionUser, role: SessionRole = 'buyer'): void {
+  const stored: Session = {
+    user: { id: user.id, name: user.name, phone: user.phone, isOnboarded: user.isOnboarded },
+    role,
+  };
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ user, role }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
   } catch {
     // Storage unavailable (private mode, quota); the session stays in-memory
     // for this page only, which is the safe direction to fail.
@@ -111,6 +139,13 @@ export const DEV_DEMO_USER_ID = 'dev-user';
 export async function verifyStoredSession(): Promise<void> {
   const session = getSession();
   if (!session) return;
+  // Drops the fields older builds kept (email, GSTIN, address). Same session,
+  // so no event: nothing on screen changes.
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+  } catch {
+    // Storage unavailable; getSession already reads only the kept fields.
+  }
   // The /dev-login demo user is never known to the server, so on the dev
   // server it is kept. A production build has no /dev-login to create it.
   if (import.meta.env.DEV && session.user.id === DEV_DEMO_USER_ID) return;
@@ -127,9 +162,11 @@ export async function verifyStoredSession(): Promise<void> {
 export function clearSession(): void {
   try {
     localStorage.removeItem(STORAGE_KEY);
+    USER_DATA_KEYS.forEach((key) => localStorage.removeItem(key));
   } catch {
     // Ignore storage errors — the event below still updates the UI.
   }
+  clearCart();
   window.dispatchEvent(new Event(SESSION_CHANGED_EVENT));
 }
 
