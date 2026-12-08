@@ -2797,9 +2797,18 @@ export type GetHealthData = {
     url: '/health';
 };
 
+export type GetHealthErrors = {
+    /**
+     * The database did not answer in time.
+     */
+    503: Problem;
+};
+
+export type GetHealthError = GetHealthErrors[keyof GetHealthErrors];
+
 export type GetHealthResponses = {
     /**
-     * The API process is healthy.
+     * The API process is healthy and the database answers.
      */
     200: HealthResponse;
 };

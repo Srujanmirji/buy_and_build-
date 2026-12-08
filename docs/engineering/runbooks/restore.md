@@ -1,0 +1,52 @@
+# Restore the database
+
+Backups: the **Database backup** workflow (`.github/workflows/db-backup.yml`)
+writes a full `pg_dump` to the private R2 bucket every night at 03:00 IST and
+keeps 30 days. If a run fails it opens a GitHub issue. Worst case, a restore
+from it loses up to a day (RPO 24 h) unless point-in-time recovery is enabled
+(see [platform-settings.md](platform-settings.md)).
+
+## Restore into a new database, never over the live one
+
+1. **Stop writes.** Scale the API service to 0 replicas in Railway, or redeploy
+   it with maintenance on, so nothing writes while you switch.
+2. **Note who was erased since the backup.** If the live database still
+   answers, list accounts deleted after the backup was taken. A restore would
+   bring their personal data back:
+   ```sql
+   SELECT id FROM identity.users
+   WHERE phone LIKE '+999%' AND disabled_at > '<backup time, UTC>';
+   ```
+   Save the ids somewhere private (not in the repo or an issue).
+3. **Make a new Postgres** in the Railway project (PostgreSQL 18, with PostGIS).
+4. **Load the dump** with PostgreSQL 18 tools:
+   ```bash
+   aws s3 cp "s3://$BUCKET/postgres/<file>.sql.gz" . --endpoint-url "$R2_ENDPOINT"
+   gunzip -c <file>.sql.gz | psql "$NEW_DATABASE_URL" -v ON_ERROR_STOP=1
+   ```
+5. **Check it.** Table count and a few row counts against what you expect
+   (`SELECT count(*) FROM identity.users;`, orders, listings), and that the
+   newest `created_at` matches the backup time.
+6. **Re-erase** the accounts from step 2, by running account deletion for each
+   id before anyone can read them. There is no script for this yet; until there
+   is, an engineer runs `AccountDeletionService`'s erase path for each id from a
+   one-off script with the production environment. Do not skip it.
+7. **Point the API at it.** Set the API service's `DATABASE_URL` to the new
+   database (reference variable), redeploy, scale back up. The pre-deploy step
+   applies any migration newer than the dump.
+8. **Reconcile payments.** Orders placed after the backup are gone from the
+   database but their payments exist at Razorpay, and the reconcile job only
+   checks orders it still has. In the Razorpay dashboard, list captured
+   payments between the backup time and the incident, and refund or re-create
+   each order by hand.
+9. Keep the old database, renamed, for a week in case something was missed.
+
+## Drill (once before launch, then every quarter)
+
+Do steps 3 to 5 into a throwaway database and time them. The plan's target is
+a restore under 1 hour (RTO). Record it:
+
+| Date       | Who                         | Backup file | Tables / users rows        | Minutes |
+| ---------- | --------------------------- | ----------- | -------------------------- | ------- |
+| 2026-11-09 | (recorded in db-backup.yml) |             | 44 / — (21,131 rows total) |         |
+|            |                             |             |                            |         |

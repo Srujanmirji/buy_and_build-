@@ -20,14 +20,20 @@ paths:
       tags:
         - Infrastructure
       operationId: getHealth
-      summary: Check whether the API process is healthy
+      summary: Check whether the API process and its database are healthy
       responses:
         '200':
-          description: The API process is healthy.
+          description: The API process is healthy and the database answers.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HealthResponse'
+        '503':
+          description: The database did not answer in time.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /v1/auth/msg91/verify:
     post:

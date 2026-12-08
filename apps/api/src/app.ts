@@ -5,7 +5,7 @@ import type { HealthResponse } from '@buybuild/contracts/types';
 import express, { type Express, type Request, type Router } from 'express';
 import type { Logger } from 'pino';
 
-import { NotFoundError } from './platform/http/app-error.js';
+import { NotFoundError, ServiceUnavailableError } from './platform/http/app-error.js';
 import { ipLimit } from './platform/http/ip-limit.js';
 import { shareOf } from './platform/runtime/workers.js';
 import { RAZORPAY_WEBHOOK_PATH } from './modules/orders/orders.routes.js';
@@ -77,6 +77,7 @@ export function createApp(
   blocksRouter?: Router,
   adsRouter?: Router,
   notificationsRouter?: Router,
+  checkDatabase?: () => Promise<void>,
 ): Express {
   const app = express();
 
@@ -114,7 +115,17 @@ export function createApp(
     next();
   });
 
-  app.get('/health', (_request, response) => {
+  // Railway routes traffic only to a deploy whose /health answers 200, so a
+  // process that cannot reach Postgres must not claim to be healthy.
+  app.get('/health', async (_request, response) => {
+    if (checkDatabase) {
+      try {
+        await checkDatabase();
+      } catch (error) {
+        throw new ServiceUnavailableError('DATABASE_UNAVAILABLE', undefined, { cause: error });
+      }
+    }
+
     const body: HealthResponse = { status: 'ok' };
 
     response.status(200).json(body);

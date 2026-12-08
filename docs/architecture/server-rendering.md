@@ -11,15 +11,15 @@ away from).
 
 ## How it is put together
 
-| Piece | File |
-| --- | --- |
-| Framework config — `ssr: true`, `appDirectory: 'src'`, the Vercel preset | `apps/web/react-router.config.ts` |
-| The document (what `index.html` used to be) | `apps/web/src/root.tsx` |
-| The server render, and the per-request CSP nonce | `apps/web/src/entry.server.tsx` |
-| Hydration | `apps/web/src/entry.client.tsx` |
-| The route table (what `routes/router.tsx` used to be) | `apps/web/src/routes.ts` |
-| Where `/v1` is, per side | `apps/web/src/shared/api/api-origin.ts` |
-| How long the edge may hold a public page | `apps/web/src/shared/lib/public-page-cache.ts` |
+| Piece                                                                    | File                                           |
+| ------------------------------------------------------------------------ | ---------------------------------------------- |
+| Framework config — `ssr: true`, `appDirectory: 'src'`, the Vercel preset | `apps/web/react-router.config.ts`              |
+| The document (what `index.html` used to be)                              | `apps/web/src/root.tsx`                        |
+| The server render, and the per-request CSP nonce                         | `apps/web/src/entry.server.tsx`                |
+| Hydration                                                                | `apps/web/src/entry.client.tsx`                |
+| The route table (what `routes/router.tsx` used to be)                    | `apps/web/src/routes.ts`                       |
+| Where `/v1` is, per side                                                 | `apps/web/src/shared/api/api-origin.ts`        |
+| How long the edge may hold a public page                                 | `apps/web/src/shared/lib/public-page-cache.ts` |
 
 Route components are the default export of the page file. Three layouts —
 `RequireAuthLayout`, `RequireAdminLayout`, `AgentWorkspaceLayout` — replace the
@@ -33,30 +33,19 @@ to `/auth` during the server render.
 own data in the browser, which is what those screens need: they are private, or
 they are not pages a stranger arrives on from a search engine.
 
-`apps/web/vercel.json` names the framework — `"framework": "react-router"`.
-Without it Vercel falls back to the project's own setting, which is still the
-static Vite one: the build succeeds, and then the deploy fails looking for a
-`dist/` directory that framework mode never produces.
-
 ## Deployment needs two things
 
-Neither is in the repo, because neither can be guessed:
+The site runs as the Railway service `web` (`.railway/railway.ts`) under
+`react-router-serve`. Both settings below live on that service.
 
 1. **`/v1` must reach the API from the site's own origin.** The browser calls
    `/v1/...` on a relative path so the session cookie stays first-party and the
-   CSP can keep `connect-src 'self'`. Add the rewrite to
-   `apps/web/vercel.json` with the API's real address:
+   CSP can keep `connect-src 'self'`. `apps/web/src/app/proxy/api-proxy.ts`
+   forwards those requests to `API_ORIGIN`.
 
-   ```json
-   "rewrites": [{ "source": "/v1/:path*", "destination": "https://<the-api-host>/v1/:path*" }]
-   ```
-
-   The old catch-all rewrite to `index.html` is gone — the server answers every
-   route now, and that rewrite would have swallowed `/v1` anyway.
-
-2. **`API_ORIGIN` must be set on Vercel**, to the same API address. A loader runs
-   on the server, where a relative path means nothing. Locally it defaults to
-   `http://localhost:4000`; in production it is required and the render fails
+2. **`API_ORIGIN` must be set**, to the API's private-network address. A loader
+   runs on the server, where a relative path means nothing. Locally it defaults
+   to `http://localhost:4000`; in production it is required and the render fails
    loudly without it rather than silently rendering an empty page.
 
 ## Checking it works
@@ -104,9 +93,8 @@ mid-render. They are `*.api.ts` instead. Do not name a module `*.client.ts`
 unless you mean "never runs on the server".
 
 **The policy moved.** `Content-Security-Policy` is set per request in
-`entry.server.tsx`, with a nonce for the hydration script, and is no longer in
-`vercel.json` — two policies would be intersected by the browser, and the one in
-the file had no way to allow a nonce.
+`entry.server.tsx`, with a nonce for the hydration script, beside the other
+security headers that `vercel.json` used to add before the site left Vercel.
 
 ## Not done here
 
