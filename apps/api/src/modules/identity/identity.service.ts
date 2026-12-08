@@ -2,7 +2,9 @@ import { createHash, randomBytes } from 'node:crypto';
 
 import type { OtpRequestResult, SessionResponse } from '@buybuild/contracts/types';
 
-import { UpstreamServiceError,
+import {
+  BadRequestError,
+  UpstreamServiceError,
   ConflictError,
   ForbiddenError,
   TooManyRequestsError,
@@ -23,6 +25,7 @@ type Repository = Pick<
   | 'findOtpLock'
   | 'findProfile'
   | 'recordOtpRequest'
+  | 'recordWrongCode'
   | 'revokeSession'
   | 'findUserBySessionToken'
   | 'updateProfile'
@@ -95,6 +98,34 @@ export function normalisePhone(raw: string): string {
 export const OTP_MAX_REQUESTS = 3;
 export const OTP_WINDOW_MINUTES = 60;
 export const OTP_LOCK_MINUTES = 60;
+/** Sends per number per day: the hourly limit alone still allows dozens a day. */
+export const OTP_MAX_REQUESTS_PER_DAY = 10;
+/** Wrong codes per number before a lock. A six-digit code cannot be guessed in five. */
+export const OTP_MAX_WRONG_CODES = 5;
+
+const INDIAN_MOBILE = /^\+91[6-9][0-9]{9}$/;
+
+/**
+ * Normalises a number and refuses anything that is not an Indian mobile.
+ *
+ * The service is India-only, and every code we text is paid for: a foreign
+ * number is an SMS bill nobody here asked for.
+ */
+export function indianMobileOrRefuse(raw: string): string {
+  const phone = normalisePhone(raw);
+  if (!INDIAN_MOBILE.test(phone)) {
+    throw new BadRequestError('PHONE_NOT_SUPPORTED', 'Enter a 10-digit Indian mobile number.');
+  }
+  return phone;
+}
+
+function lockedError(lockedUntil: Date): TooManyRequestsError {
+  const minutes = Math.ceil((lockedUntil.getTime() - Date.now()) / 60_000);
+  return new TooManyRequestsError(
+    'OTP_LOCKED',
+    `Too many sign-in attempts. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`,
+  );
+}
 
 export class IdentityService {
   constructor(
@@ -132,7 +163,7 @@ export class IdentityService {
     const allowance = await this.requestOtp(phone);
     if (!allowance.allowed) return allowance;
 
-    await this.otpSender.send(normalisePhone(phone));
+    await this.otpSender.send(indianMobileOrRefuse(phone));
     return allowance;
   }
 
@@ -159,13 +190,7 @@ export class IdentityService {
      * place a bypass has to get through.
      */
     const lockedUntil = await this.repository.findOtpLock(normalisePhone(phone));
-    if (lockedUntil && lockedUntil.getTime() > Date.now()) {
-      const minutes = Math.ceil((lockedUntil.getTime() - Date.now()) / 60_000);
-      throw new TooManyRequestsError(
-        'OTP_LOCKED',
-        `Too many sign-in attempts. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`,
-      );
-    }
+    if (lockedUntil && lockedUntil.getTime() > Date.now()) throw lockedError(lockedUntil);
 
     const user = await this.repository.findOrCreateVerifiedUser(phone);
 
@@ -358,7 +383,26 @@ export class IdentityService {
       );
     }
 
-    return this.otpSender.verify(normalisePhone(phone), code);
+    const normalised = indianMobileOrRefuse(phone);
+
+    // Checked before MSG91 is asked, so a locked number cannot keep guessing.
+    const lockedUntil = await this.repository.findOtpLock(normalised);
+    if (lockedUntil && lockedUntil.getTime() > Date.now()) throw lockedError(lockedUntil);
+
+    try {
+      return await this.otpSender.verify(normalised, code);
+    } catch (error) {
+      // Only a wrong code is a guess. MSG91 being down is not the caller's fault.
+      if (error instanceof UnauthorizedError) {
+        const lock = await this.repository.recordWrongCode(
+          normalised,
+          OTP_MAX_WRONG_CODES,
+          OTP_LOCK_MINUTES,
+        );
+        if (lock) throw lockedError(lock);
+      }
+      throw error;
+    }
   }
 
   /**
@@ -371,13 +415,14 @@ export class IdentityService {
    * bypass would actually have to get through.
    */
   async requestOtp(phone: string): Promise<OtpRequestResult> {
-    const normalised = normalisePhone(phone);
+    const normalised = indianMobileOrRefuse(phone);
 
     const { lockedUntil, requestCount } = await this.repository.recordOtpRequest(
       normalised,
       OTP_MAX_REQUESTS,
       OTP_WINDOW_MINUTES,
       OTP_LOCK_MINUTES,
+      OTP_MAX_REQUESTS_PER_DAY,
     );
 
     if (lockedUntil && lockedUntil.getTime() > Date.now()) {

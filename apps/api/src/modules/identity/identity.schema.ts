@@ -187,6 +187,11 @@ export const otpAttempts = identitySchema.table(
     windowStartedAt: timestamp('window_started_at', { withTimezone: true }).notNull().defaultNow(),
     lockedUntil: timestamp('locked_until', { withTimezone: true }),
     lastRequestedAt: timestamp('last_requested_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Sends inside the current day, so the hourly limit cannot be repeated all day. */
+    dayRequestCount: smallint('day_request_count').notNull().default(0),
+    dayStartedAt: timestamp('day_started_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Wrong codes since the last lock or sign-in. Each one is a guess at the code. */
+    failedCodeCount: smallint('failed_code_count').notNull().default(0),
   },
   (table) => [
     check('otp_attempts_phone_check', sql`${table.phone} ~ '^\\+[1-9][0-9]{7,14}$'`),
