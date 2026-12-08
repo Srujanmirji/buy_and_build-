@@ -2,18 +2,16 @@
 
 ## Keep review separate from production
 
-The Vercel project `buy-and-build-web`, in team
-`buy-n-build-internet-private-limited`, deploys production from `main`.
+The website is the Railway service `web` (`.railway/railway.ts`), which deploys
+production from `main`. The Vercel project `buy-and-build-web` is retired:
+`apps/web/vercel.json` is gone, and its security headers and `/v1` proxy now
+live in `apps/web/src/entry.server.tsx` and `apps/web/src/app/proxy/api-proxy.ts`.
 The services work remains on `feat/services-marketplace` until client approval.
 
-Do not publish that branch to the shared production domain using `vercel --prod`
-for client review: the next main deployment replaces it with main's code.
-Vercel deploys complete revisions; it does not combine features from two branches.
-
-Use the [services review deployment](https://buy-and-build-w-git-5336ef-buy-n-build-internet-private-limited.vercel.app/services)
-for review. Every services push
-updates that branch deployment independently of main deployments. Keep deployment
-protection enabled; reviewers must have authorized preview access.
+Do not deploy that branch to production for client review: the next `main`
+deployment replaces it, because a deploy is a whole revision, not a merge of
+two branches. Review it in a Railway PR environment for the branch, with its own
+database, never one pointed at production data.
 
 Before a services release:
 
@@ -21,7 +19,7 @@ Before a services release:
    main unchanged until client approval.
 2. Run repository lint, web tests, web build, and migration/schema checks when
    backend changes are included.
-3. Push to `feat/services-marketplace` and verify Vercel's deployment commit.
+3. Push to `feat/services-marketplace` and verify the review environment's deployed commit.
 4. Check the stacked icon sections, category expansion/collapse, example cards,
    and both registration sign-in gates on the branch deployment.
 5. After client approval, merge services into main through a reviewed PR. The

@@ -2,7 +2,7 @@
 
 A marketplace for people building or renovating in Indian cities — properties, verified tradespeople, and construction materials in one place.
 
-**Stack:** Node.js + Express · PostgreSQL + PostGIS · Redis · React (Vite) · React Native · Railway + Vercel
+**Stack:** Node.js + Express · PostgreSQL + PostGIS · Redis · React (Vite) · React Native · Railway
 
 ---
 
