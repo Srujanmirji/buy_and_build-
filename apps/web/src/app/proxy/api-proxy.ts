@@ -1,5 +1,6 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router';
 import { apiUrl } from '@/shared/api/api-origin';
+import { logServerError, requestIdOf } from '@/shared/lib/server-log';
 
 /** Describe a connection between two hops, not the message; never forwarded. */
 const HOP_BY_HOP = ['connection', 'keep-alive', 'transfer-encoding', 'upgrade'];
@@ -23,6 +24,10 @@ async function forward({ request }: LoaderFunctionArgs | ActionFunctionArgs): Pr
   for (const name of [...HOP_BY_HOP, 'host', 'content-length']) headers.delete(name);
   // Let the API answer uncompressed; this server compresses for the browser.
   headers.delete('accept-encoding');
+  // The API logs under this id and echoes it back, so a failure here and the
+  // API's line for the same call can be found together.
+  const requestId = requestIdOf(request);
+  headers.set('x-request-id', requestId);
 
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
 
@@ -41,16 +46,22 @@ async function forward({ request }: LoaderFunctionArgs | ActionFunctionArgs): Pr
   } catch (error) {
     if (request.signal.aborted) throw error;
     if (error instanceof DOMException && error.name === 'TimeoutError') {
+      logServerError('API proxy timed out', request, error, 504);
       return Response.json(
         { type: 'about:blank', title: 'Gateway Timeout', status: 504 },
-        { status: 504, headers: { 'Content-Type': 'application/problem+json' } },
+        {
+          status: 504,
+          headers: { 'Content-Type': 'application/problem+json', 'x-request-id': requestId },
+        },
       );
     }
-    // eslint-disable-next-line no-console
-    console.error('API proxy failed', error);
+    logServerError('API proxy failed', request, error, 502);
     return Response.json(
       { type: 'about:blank', title: 'Bad Gateway', status: 502 },
-      { status: 502, headers: { 'Content-Type': 'application/problem+json' } },
+      {
+        status: 502,
+        headers: { 'Content-Type': 'application/problem+json', 'x-request-id': requestId },
+      },
     );
   }
 

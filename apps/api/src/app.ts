@@ -13,6 +13,26 @@ import { createErrorHandler } from './platform/http/error.middleware.js';
 
 const MAX_REQUEST_ID_LENGTH = 128;
 
+/**
+ * The pattern that answered (`/v1/orders/:orderCode`), so error rate and
+ * latency can be grouped per route, not per order code. None for a 404.
+ *
+ * Built from the path rather than `request.baseUrl`: Express resets that when
+ * an error leaves the router, and the error responses are the ones that
+ * matter. The pattern's own segments are the tail of the path, so the rest of
+ * the path is the router's prefix. No route here uses wildcards or optional
+ * segments, which would break that.
+ */
+export function matchedRoute(request: Request): string | undefined {
+  const pattern: unknown = request.route?.path;
+  if (typeof pattern !== 'string') return undefined;
+
+  const pathSegments = request.originalUrl.split('?')[0]!.split('/').filter(Boolean);
+  const patternSegments = pattern.split('/').filter(Boolean);
+  const prefix = pathSegments.slice(0, pathSegments.length - patternSegments.length);
+  return `/${[...prefix, ...patternSegments].join('/')}`;
+}
+
 const MINUTE_MS = 60_000;
 
 /** Per address per replica. Reads are cached and cheap; one address can be a whole carrier's customers. */
@@ -105,6 +125,7 @@ export function createApp(
           durationMs: Number((performance.now() - startedAt).toFixed(2)),
           method: request.method,
           path: request.path,
+          route: matchedRoute(request),
           requestId,
           statusCode: response.statusCode,
         },
