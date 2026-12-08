@@ -78,22 +78,25 @@ test('a wrong code is refused, not shrugged off', async () => {
   assert.equal(delivered(), undefined);
 });
 
-test('an absent customer is recorded as photograph-only, not as an OTP', async () => {
-  // The two are not equally strong: a damage claim against this one rests
-  // entirely on a picture taken by our own driver, so it must be possible to
-  // tell them apart afterwards.
+test('an absent customer cannot be marked delivered without proof', async () => {
+  // There is no photo upload yet, so "customer absent" would be a delivery
+  // proven by nothing, starting the seller's payout clock on the driver's word.
   const { service, delivered } = buildService();
 
-  await service.deliver(DRIVER, 'BNB-1', { customerAbsent: true });
-
-  assert.equal(delivered()?.confirmation, 'photo');
+  await assert.rejects(
+    () => service.deliver(DRIVER, 'BNB-1', { customerAbsent: true }),
+    { statusCode: 400, code: 'PHOTO_PROOF_UNAVAILABLE' },
+  );
+  assert.equal(delivered(), undefined);
 });
 
-test('a driver cannot silently skip the code without saying the customer was absent', async () => {
-  // Otherwise every delivery quietly becomes the weaker kind of proof.
+test("a delivery needs the customer's code", async () => {
+  // Without it, a delivery would be proven by nothing but the driver's word.
   const { service, delivered } = buildService();
 
-  await assert.rejects(() => service.deliver(DRIVER, 'BNB-1', {}), /or say they were not there/);
+  await assert.rejects(() => service.deliver(DRIVER, 'BNB-1', {}), {
+    code: 'DELIVERY_CODE_REQUIRED',
+  });
   assert.equal(delivered(), undefined);
 });
 
@@ -124,7 +127,7 @@ test('goods cannot be delivered before they are collected', async () => {
   });
 
   await assert.rejects(
-    () => service.deliver(DRIVER, 'BNB-1', { customerAbsent: true }),
+    () => service.deliver(DRIVER, 'BNB-1', { deliveryCode: '123456' }),
     /Collect the goods from the seller first/,
   );
 });
@@ -194,9 +197,9 @@ test('an admin can act as a driver, for the times nobody else can', async () => 
     deliveryCode: '123456',
   });
 
-  await service.deliver({ id: 'admin-1', role: 'admin' }, 'BNB-1', { customerAbsent: true });
+  await service.deliver({ id: 'admin-1', role: 'admin' }, 'BNB-1', { deliveryCode: '123456' });
 
-  assert.equal(delivered()?.confirmation, 'photo');
+  assert.equal(delivered()?.confirmation, 'otp');
 });
 
 
