@@ -148,6 +148,13 @@ export const orders = ordersSchema.table(
     payoutReleaseAt: timestamp('payout_release_at', { withTimezone: true }),
     deliveryConfirmation: deliveryConfirmation('delivery_confirmation'),
 
+    /**
+     * The checkout attempt this order came from, sent by the client. A retry
+     * after a dropped connection carries the same key and gets this order back
+     * instead of a second one. Null for clients that do not send one.
+     */
+    idempotencyKey: text('idempotency_key'),
+
     placedAt: timestamp('placed_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -167,6 +174,9 @@ export const orders = ordersSchema.table(
     ),
     check('orders_delivery_phone_check', sql`${table.deliveryPhone} ~ '^[6-9][0-9]{9}$'`),
     index('orders_by_user_idx').on(table.userId, table.placedAt.desc()),
+    uniqueIndex('orders_one_order_per_attempt_idx')
+      .on(table.userId, table.idempotencyKey)
+      .where(sql`${table.idempotencyKey} is not null`),
     // One Razorpay payment settles one order. Without this a replayed callback
     // could mark a second order paid with the same payment.
     uniqueIndex('orders_one_order_per_payment_idx')

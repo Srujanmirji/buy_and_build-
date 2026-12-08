@@ -16,6 +16,7 @@ import {
 } from '../../platform/http/app-error.js';
 import {
   createRazorpayOrder,
+  findCapturedPayment,
   isTestKey,
   isValidPaymentSignature,
   readRazorpayConfig,
@@ -23,17 +24,26 @@ import {
 import type { DeliveryRateRow, GeoRepository } from '../geo/geo.repository.js';
 import type { NewOrderLine, OrdersRepository, SkuPage, SkuQuery, SkuSort } from './orders.repository.js';
 
+/** Left this long, a payment's webhook should have arrived; ask Razorpay instead. */
+const RECONCILE_AFTER_MS = 15 * 60 * 1000;
+/** Older than this, a pending payment was abandoned, not lost. */
+const RECONCILE_WITHIN_MS = 3 * 24 * 60 * 60 * 1000;
+const RECONCILE_BATCH = 50;
+
 type DeliveryRate = DeliveryRateRow;
 
 type Repository = Pick<
   OrdersRepository,
   | 'attachRazorpayOrder'
   | 'create'
+  | 'findByIdempotencyKey'
+  | 'findByRazorpayOrderForUser'
   | 'findForUser'
   | 'findOffersForPricing'
   | 'findSellerTerms'
   | 'countActiveSkus'
   | 'listActiveSkus'
+  | 'listAwaitingPayment'
   | 'listForUser'
   | 'markPaid'
 >;
@@ -325,7 +335,15 @@ export class OrdersService {
    * and a server that picked between them would bill one seller's price for
    * another's goods.
    */
-  async place(input: PlaceOrderRequest, userId: string): Promise<Order> {
+  async place(input: PlaceOrderRequest, userId: string, idempotencyKey?: string): Promise<Order> {
+    // A retry of a checkout that already went through gets that order back.
+    // ponytail: two retries racing within milliseconds — the unique index
+    // refuses the second (a 500), and the client's next retry lands here.
+    if (idempotencyKey) {
+      const existing = await this.repository.findByIdempotencyKey(userId, idempotencyKey);
+      if (existing) return toOrder(existing);
+    }
+
     // Two lines naming the same offer would each price correctly and together
     // slip past a per-line minimum-quantity check, so fold them first.
     const wanted = new Map<string, number>();
@@ -479,6 +497,7 @@ export class OrdersService {
       sellerName: seller?.businessName ?? null,
       ...(await this.repository.create({
         userId,
+        idempotencyKey: idempotencyKey ?? null,
         sellerId,
         items,
         deliveryName: input.deliveryName.trim(),
@@ -517,19 +536,26 @@ export class OrdersService {
       throw new ConflictError('ALREADY_PAID', 'This order has already been paid for');
     }
 
-    const razorpayOrder = await createRazorpayOrder(config, {
-      amountPaise: Number(order.totalPaise),
-      receipt: order.orderCode,
-    });
-
-    await this.repository.attachRazorpayOrder(order.id, userId, razorpayOrder.id);
+    // A second "Pay" reuses the Razorpay order already opened. Replacing it
+    // would orphan a payment made in the first window: it would no longer
+    // match this order, and the customer would be refused after paying.
+    // The amount cannot have changed — an order's total is fixed when placed.
+    let razorpayOrderId = order.paymentStatus === 'pending' ? order.razorpayOrderId : null;
+    if (!razorpayOrderId) {
+      const razorpayOrder = await createRazorpayOrder(config, {
+        amountPaise: Number(order.totalPaise),
+        receipt: order.orderCode,
+      });
+      await this.repository.attachRazorpayOrder(order.id, userId, razorpayOrder.id);
+      razorpayOrderId = razorpayOrder.id;
+    }
 
     return {
       amountPaise: Number(order.totalPaise),
       isTestMode: isTestKey(config),
       orderCode: order.orderCode,
       razorpayKeyId: config.keyId,
-      razorpayOrderId: razorpayOrder.id,
+      razorpayOrderId,
     };
   }
 
@@ -559,14 +585,73 @@ export class OrdersService {
       );
     }
 
-    // The buyer and the seller are told inside the payment's own transaction:
-    // if recording the payment fails, nobody hears about an order that was
-    // not confirmed. The repository runs this after its duplicate guard, so a
-    // second callback for the same payment notifies nobody twice.
+    const paid = await this.recordPayment(input.razorpayOrderId, input.razorpayPaymentId);
+
+    // Nothing moved from pending to paid. Usually the webhook recorded this
+    // payment first — then the buyer's confirmation is simply true, and
+    // answering it with an error would tell someone who paid that they did not.
+    if (!paid) {
+      const existing = await this.repository.findByRazorpayOrderForUser(input.razorpayOrderId, userId);
+      if (existing?.paymentStatus === 'paid' && existing.razorpayPaymentId === input.razorpayPaymentId) {
+        return toOrder(existing);
+      }
+      throw new ConflictError(
+        'PAYMENT_NOT_APPLIED',
+        'That payment does not match an order awaiting payment',
+      );
+    }
+
+    const withItems = await this.repository.findForUser(paid.orderCode, userId);
+    return toOrder(withItems ?? { sellerName: null, ...paid, items: [] });
+  }
+
+  /**
+   * A payment Razorpay told us about directly, signature already checked.
+   *
+   * This, not the browser, is the record that money moved: a buyer whose
+   * connection drops after paying still has a paid order. True when this call
+   * marked it paid; false when it was already recorded or matches no order.
+   */
+  async recordWebhookPayment(razorpayOrderId: string, razorpayPaymentId: string): Promise<boolean> {
+    return (await this.recordPayment(razorpayOrderId, razorpayPaymentId)) !== null;
+  }
+
+  /**
+   * Asks Razorpay about payments we started but never heard back about.
+   *
+   * The last safety net under the browser and the webhook: an order left
+   * pending for a while is looked up, and a captured payment is recorded.
+   * Recording is idempotent, so running beside the webhook is harmless.
+   */
+  async reconcilePendingPayments(now = new Date()): Promise<{ checked: number; recorded: number }> {
+    const config = readRazorpayConfig();
+    if (!config) return { checked: 0, recorded: 0 };
+
+    const pending = await this.repository.listAwaitingPayment(
+      new Date(now.getTime() - RECONCILE_AFTER_MS),
+      new Date(now.getTime() - RECONCILE_WITHIN_MS),
+      RECONCILE_BATCH,
+    );
+
+    let recorded = 0;
+    for (const razorpayOrderId of pending) {
+      const paymentId = await findCapturedPayment(config, razorpayOrderId);
+      if (paymentId && (await this.recordPayment(razorpayOrderId, paymentId))) recorded += 1;
+    }
+    return { checked: pending.length, recorded };
+  }
+
+  /**
+   * Marks the order paid, telling the buyer and the seller inside the payment's
+   * own transaction: if recording fails, nobody hears about an order that was
+   * not confirmed. The repository runs the notifications after its duplicate
+   * guard, so a second report of the same payment notifies nobody twice.
+   */
+  private recordPayment(razorpayOrderId: string, razorpayPaymentId: string) {
     const notifications = this.notifications;
-    const paid = await this.repository.markPaid(
-      input.razorpayOrderId,
-      input.razorpayPaymentId,
+    return this.repository.markPaid(
+      razorpayOrderId,
+      razorpayPaymentId,
       notifications &&
         (async (tx, audience) => {
           await notifications.record(tx, orderConfirmed(audience));
@@ -574,22 +659,6 @@ export class OrdersService {
           if (seller) await notifications.record(tx, seller);
         }),
     );
-
-    // Nothing moved from pending to paid: either this callback already landed,
-    // or the Razorpay order belongs to somebody else's order. Reading it back
-    // tells the two apart without inventing a state.
-    if (!paid) {
-      const existing = await this.repository.findForUser(input.razorpayOrderId, userId);
-      throw new ConflictError(
-        'PAYMENT_NOT_APPLIED',
-        existing?.paymentStatus === 'paid'
-          ? 'This payment has already been recorded'
-          : 'That payment does not match an order awaiting payment',
-      );
-    }
-
-    const withItems = await this.repository.findForUser(paid.orderCode, userId);
-    return toOrder(withItems ?? { sellerName: null, ...paid, items: [] });
   }
 
   async listMine(userId: string): Promise<Order[]> {

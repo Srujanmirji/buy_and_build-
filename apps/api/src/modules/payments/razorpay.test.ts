@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { test } from 'node:test';
 
-import { isTestKey, isValidPaymentSignature, readRazorpayConfig } from './razorpay.js';
+import {
+  isTestKey,
+  isValidPaymentSignature,
+  isValidWebhookSignature,
+  readRazorpayConfig,
+} from './razorpay.js';
 
 const CONFIG = { keyId: 'rzp_test_abc123', keySecret: 'a-secret-nobody-else-has' };
 
@@ -75,4 +80,19 @@ test('reads no config when the keys are unset, rather than throwing', () => {
 test('knows a test key from a live one', () => {
   assert.equal(isTestKey(CONFIG), true);
   assert.equal(isTestKey({ ...CONFIG, keyId: 'rzp_live_abc123' }), false);
+});
+
+test('a webhook is believed only when signed over the exact bytes sent', () => {
+  const secret = 'webhook-secret';
+  const body = Buffer.from('{"event":"payment.captured"}');
+  const signature = createHmac('sha256', secret).update(body).digest('hex');
+
+  assert.equal(isValidWebhookSignature(secret, body, signature), true);
+  // Re-serialised JSON is different bytes: it must not pass.
+  assert.equal(
+    isValidWebhookSignature(secret, Buffer.from('{"event": "payment.captured"}'), signature),
+    false,
+  );
+  assert.equal(isValidWebhookSignature('other-secret', body, signature), false);
+  assert.equal(isValidWebhookSignature(secret, body, 'not-hex'), false);
 });

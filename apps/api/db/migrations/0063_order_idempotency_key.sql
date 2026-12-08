@@ -1,0 +1,2 @@
+ALTER TABLE "orders"."orders" ADD COLUMN "idempotency_key" text;--> statement-breakpoint
+CREATE UNIQUE INDEX "orders_one_order_per_attempt_idx" ON "orders"."orders" USING btree ("user_id","idempotency_key") WHERE "orders"."orders"."idempotency_key" is not null;

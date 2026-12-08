@@ -300,6 +300,9 @@ test('a payment that settles nothing is reported, not invented', async () => {
     async markPaid() {
       return null;
     },
+    async findByRazorpayOrderForUser() {
+      return null;
+    },
   });
 
   await assert.rejects(

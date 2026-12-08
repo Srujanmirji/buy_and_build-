@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
 import { Link } from 'react-router';
 import { Button } from '@buybuild/ui/Button';
@@ -16,6 +16,14 @@ import { isDismissed, payWithRazorpay } from '../razorpay-checkout';
 import { FREE_DELIVERY_THRESHOLD_PAISE, priceCart } from '../pricing';
 import type { Sku } from '@buybuild/contracts/types';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+
+/** Waits between tries at confirming a payment Razorpay already took. */
+const CONFIRM_RETRY_DELAYS_MS = [1_000, 3_000, 9_000] as const;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** A fetch that never reached the server, as opposed to one the server refused. */
+const isConnectionLost = (error: unknown) => error instanceof TypeError;
 
 const DELIVERY_SLOTS = [
   'Today, 2 PM – 6 PM',
@@ -52,7 +60,14 @@ export function CheckoutPage() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [isPlacing, setIsPlacing] = useState(false);
   const [orderRef, setOrderRef] = useState<string | null>(null);
-  const [paymentState, setPaymentState] = useState<'paid' | 'unpaid'>('unpaid');
+  // 'checking': Razorpay said the payment went through but we could not confirm
+  // it yet. The webhook records it regardless, so the buyer is never told that
+  // nothing was taken.
+  const [paymentState, setPaymentState] = useState<'paid' | 'unpaid' | 'checking'>('unpaid');
+  // One key per checkout attempt: the same basket and address retried after a
+  // dropped connection reuses it, so the server returns the order it already
+  // placed rather than a second one. Anything changed is a new attempt.
+  const attempt = useRef<{ payload: string; key: string } | null>(null);
   const [isPaying, setIsPaying] = useState(false);
 
   const place = useSelectedPlace();
@@ -111,14 +126,19 @@ export function CheckoutPage() {
       // Ids and quantities only. Every amount is the server's to decide, and it
       // will refuse anything it cannot price from its own catalogue. The id is
       // the offer's, because a product no longer has one price.
-      const order = await placeOrder({
+      const request = {
         items: totals.lines.map((line) => ({ offerId: line.offerId, quantity: line.quantity })),
         deliveryName: fullName.trim(),
         deliveryPhone: phone.trim().replace(/[-\s]/g, '').replace(/^\+91/, ''),
         deliveryPincode: pincode.trim(),
         deliveryAddress: address.trim(),
         deliverySlot: slot,
-      });
+      };
+      const payload = JSON.stringify(request);
+      if (attempt.current?.payload !== payload) {
+        attempt.current = { payload, key: crypto.randomUUID() };
+      }
+      const order = await placeOrder(request, attempt.current.key);
 
       // Cleared only after the server confirms. Clearing first would lose the
       // basket on a failed request and leave nothing to retry with.
@@ -135,7 +155,13 @@ export function CheckoutPage() {
        */
       await attemptPayment(order.orderCode);
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : 'Could not place your order.');
+      setLoadError(
+        isConnectionLost(error)
+          ? 'Your connection dropped before we heard back. Press Place order again — you will not get a second order.'
+          : error instanceof Error
+            ? error.message
+            : 'Could not place your order.',
+      );
     } finally {
       setIsPlacing(false);
     }
@@ -158,20 +184,35 @@ export function CheckoutPage() {
         phone: phone.trim().replace(/[-\s]/g, '').replace(/^\+91/, ''),
       });
 
-      const paid = await confirmOrderPayment(result);
-      setPaymentState(paid.paymentStatus === 'paid' ? 'paid' : 'unpaid');
+      // Razorpay has the money now. Confirming is the only step left, so a
+      // failure here is retried, and never reported as "no payment taken".
+      setPaymentState(await confirmWithRetries(result));
     } catch (error) {
       if (isDismissed(error)) {
         // They closed the window. The order stands and can be paid later.
         setPaymentState('unpaid');
         return;
       }
-      // Anything else — payments switched off, a failed verification, a dropped
-      // connection — leaves a placed order that we collect on delivery.
+      // Anything else happened before Razorpay took money — payments switched
+      // off, the payment failed, a dropped connection opening it — so the order
+      // stands unpaid and we collect on delivery.
       setPaymentState('unpaid');
     } finally {
       setIsPaying(false);
     }
+  };
+
+  const confirmWithRetries = async (result: Parameters<typeof confirmOrderPayment>[0]) => {
+    for (const delay of [0, ...CONFIRM_RETRY_DELAYS_MS]) {
+      await wait(delay);
+      try {
+        const paid = await confirmOrderPayment(result);
+        return paid.paymentStatus === 'paid' ? ('paid' as const) : ('checking' as const);
+      } catch {
+        // Tried again below; after the last try the webhook still records it.
+      }
+    }
+    return 'checking' as const;
   };
 
   const inputClass =
@@ -222,6 +263,15 @@ export function CheckoutPage() {
               className="text-xs font-bold text-emerald-700 mt-6 leading-relaxed"
             >
               Payment received. We will call to confirm stock before dispatch.
+            </p>
+          ) : paymentState === 'checking' ? (
+            <p
+              role="status"
+              data-testid="order-payment-checking"
+              className="text-xs font-bold text-on-surface mt-6 leading-relaxed"
+            >
+              Razorpay has your payment and we are confirming it. It will show as paid in your
+              account within a few minutes — please do not pay again.
             </p>
           ) : (
             <p

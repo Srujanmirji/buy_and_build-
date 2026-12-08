@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, ilike, inArray, isNotNull, isNull, min, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gt, ilike, inArray, isNotNull, isNull, lt, min, or, sql } from 'drizzle-orm';
 import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
@@ -61,6 +61,7 @@ export interface NewOrder {
   subtotalPaise: number;
   totalPaise: number;
   userId: string;
+  idempotencyKey?: string | null;
 }
 
 const RETURN_ORDER = {
@@ -428,6 +429,7 @@ export class OrdersRepository {
           gstPaise: BigInt(input.gstPaise),
           deliveryPaise: BigInt(input.deliveryPaise),
           totalPaise: BigInt(input.totalPaise),
+          idempotencyKey: input.idempotencyKey ?? null,
         })
         .returning(RETURN_ORDER);
 
@@ -468,6 +470,28 @@ export class OrdersRepository {
       .returning(RETURN_ORDER);
 
     return row ?? null;
+  }
+
+  /**
+   * Razorpay orders opened between `newerThan` and `olderThan` and still unpaid:
+   * the ones to ask Razorpay about. Oldest first, so a backlog drains in order.
+   */
+  async listAwaitingPayment(olderThan: Date, newerThan: Date, limit: number): Promise<string[]> {
+    const rows = await this.database
+      .select({ razorpayOrderId: orders.razorpayOrderId })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.paymentStatus, 'pending'),
+          isNotNull(orders.razorpayOrderId),
+          lt(orders.updatedAt, olderThan),
+          gt(orders.updatedAt, newerThan),
+        ),
+      )
+      .orderBy(asc(orders.updatedAt))
+      .limit(limit);
+
+    return rows.flatMap((row) => (row.razorpayOrderId ? [row.razorpayOrderId] : []));
   }
 
   /**
@@ -616,6 +640,34 @@ export class OrdersRepository {
       .from(orders)
       .leftJoin(sellers, eq(sellers.id, orders.sellerId))
       .where(and(eq(orders.orderCode, orderCode), eq(orders.userId, userId)))
+      .limit(1);
+
+    if (!order) return null;
+    const [withItems] = await this.withItems([order]);
+    return withItems ?? null;
+  }
+
+  /** The order this customer already placed from this checkout attempt, if any. */
+  async findByIdempotencyKey(userId: string, idempotencyKey: string) {
+    const [order] = await this.database
+      .select(SELECT_ORDER)
+      .from(orders)
+      .leftJoin(sellers, eq(sellers.id, orders.sellerId))
+      .where(and(eq(orders.userId, userId), eq(orders.idempotencyKey, idempotencyKey)))
+      .limit(1);
+
+    if (!order) return null;
+    const [withItems] = await this.withItems([order]);
+    return withItems ?? null;
+  }
+
+  /** The customer's order collected against this Razorpay order, if it is theirs. */
+  async findByRazorpayOrderForUser(razorpayOrderId: string, userId: string) {
+    const [order] = await this.database
+      .select(SELECT_ORDER)
+      .from(orders)
+      .leftJoin(sellers, eq(sellers.id, orders.sellerId))
+      .where(and(eq(orders.razorpayOrderId, razorpayOrderId), eq(orders.userId, userId)))
       .limit(1);
 
     if (!order) return null;

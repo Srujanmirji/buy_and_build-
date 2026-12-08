@@ -75,12 +75,17 @@ export function fetchCatalogue(pincode?: string): Promise<Sku[]> {
   );
 }
 
-export function placeOrder(order: PlaceOrderRequest): Promise<Order> {
+/**
+ * Places an order. `idempotencyKey` names this checkout attempt: sent again
+ * after a dropped connection, it returns the order already placed instead of
+ * creating a second one.
+ */
+export function placeOrder(order: PlaceOrderRequest, idempotencyKey: string): Promise<Order> {
   return request(
     '/v1/orders',
     {
       body: JSON.stringify(order),
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
       method: 'POST',
     },
     zOrder,

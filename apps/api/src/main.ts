@@ -5,6 +5,7 @@ import { mkdir } from 'node:fs/promises';
 import pino from 'pino';
 import { connectRedis, responseCache } from './platform/cache/response-cache.js';
 import { R2Blobs, r2Settings } from './platform/storage/r2-blobs.js';
+import { assertLocalData } from './platform/runtime/local-data-guard.js';
 import { StorageService } from './platform/storage/storage.service.js';
 import { NotificationsRepository } from './modules/notifications/notifications.repository.js';
 import { NotificationsService } from './modules/notifications/notifications.service.js';
@@ -151,6 +152,8 @@ const r2 = process.env.FILE_STORAGE?.trim() === 'r2' ? r2Settings(process.env) :
 if (process.env.FILE_STORAGE?.trim() === 'r2' && !r2) {
   throw new Error('FILE_STORAGE=r2 needs R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET');
 }
+
+if (r2) assertLocalData('bucket', r2.bucket);
 
 if (!r2 && !storageRoot && process.env.NODE_ENV === 'production') {
   throw new Error('STORAGE_ROOT or the R2 settings are required in production — files need somewhere to live');
@@ -310,8 +313,9 @@ const catalogueService = new CatalogueService(new CatalogueRepository(database))
 // admin console reads and sets it. One source, so they cannot disagree.
 const payoutsRepository = new PayoutsRepository(database);
 
+const ordersService = new OrdersService(new OrdersRepository(database), geoRepository, notificationsService);
 const ordersRouter = createOrdersRouter(
-  new OrdersService(new OrdersRepository(database), geoRepository, notificationsService),
+  ordersService,
   identityService,
   catalogueService,
   publicReadCache,
@@ -438,8 +442,25 @@ process.once('SIGTERM', () => {
 });
 
 /**
- * Saved-search alerts, hourly. Production only: a local API shares the
- * production database, and must never message real buyers from a laptop.
+ * Payments nobody reported, every ten minutes: an order left pending after its
+ * buyer paid — browser gone, webhook lost — is looked up at Razorpay and
+ * recorded. Production only, like the alerts below. Safe on every instance at
+ * once: recording a payment is idempotent.
+ */
+if (process.env.NODE_ENV === 'production') {
+  const reconcile = () =>
+    ordersService
+      .reconcilePendingPayments()
+      .then((result) => {
+        if (result.recorded > 0) logger.warn(result, 'payments recorded by reconciliation');
+      })
+      .catch((error: unknown) => logger.error({ err: error }, 'payment reconciliation failed'));
+  setInterval(reconcile, 10 * 60 * 1000).unref();
+}
+
+/**
+ * Saved-search alerts, hourly. Production only: a local API must never
+ * message real buyers from a laptop, whatever database it was pointed at.
  * Several API instances may run it at once; each search is claimed in the
  * database before its alert goes out, so nobody is told twice.
  */
