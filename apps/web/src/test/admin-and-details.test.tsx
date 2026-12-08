@@ -319,6 +319,38 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     expect(screen.getByRole('button', { name: 'Add to Order' })).toBeInTheDocument();
   });
 
+  it("shows only the catalogue's own record for a material, and each related product once", async () => {
+    const withImage = (row: (typeof CATALOGUE)[number], imageUrl: string) => ({ ...row, imageUrl });
+    const [cement, otherCement] = CATALOGUE;
+    const { fetchCatalogue } = await import('../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue([
+      withImage(cement!, '/own-photo.jpg'),
+      // Two sellers offer the same product: two rows, one product.
+      withImage(otherCement!, '/other-photo.jpg'),
+      { ...withImage(otherCement!, '/other-photo.jpg'), offerId: 'offer-mat-102-second-seller' },
+    ]);
+
+    const memoryRouter = createMemoryRouter(appRoutes, { initialEntries: ['/materials/mat-101'] });
+    render(<RouterProvider router={memoryRouter} />);
+    const page = await screen.findByTestId('material-product-detail-page');
+
+    // Specifications come from the record, not a table typed in for one product.
+    expect(within(page).queryByText('IS 12269:2013')).toBeNull();
+    expect(within(page).getAllByText('50kg bag').length).toBeGreaterThan(0);
+    // The gallery shows this product's photo, never another product's.
+    const relatedSection = screen.getByRole('region', { name: 'You may also need' });
+    const outsideRelated = [...page.querySelectorAll('img')].filter(
+      (image) => !relatedSection.contains(image),
+    );
+    expect(outsideRelated.map((image) => image.getAttribute('src'))).toEqual(
+      expect.arrayContaining(['/own-photo.jpg']),
+    );
+    expect(outsideRelated.every((image) => image.getAttribute('src') === '/own-photo.jpg')).toBe(true);
+    expect(
+      within(relatedSection).getAllByRole('link', { name: /ACC Gold Water Shield Cement/ }),
+    ).toHaveLength(1);
+  });
+
   it('navigates from a listing card to that listing\'s own detail page', async () => {
     // The card used to link to a hard-coded fixture slug. It now carries the
     // listing code, and the detail page looks that code up — the failure this

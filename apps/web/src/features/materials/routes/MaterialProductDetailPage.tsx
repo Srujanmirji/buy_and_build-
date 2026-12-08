@@ -47,22 +47,8 @@ const CATEGORY_APPLICATIONS: Record<MaterialSKU['category'], string[]> = {
   'Kitchen & Bath': ['Modular kitchens', 'Utility areas', 'Renovations', 'New construction'],
 };
 
+/** Only what the catalogue records for this product: nothing is filled in by hand. */
 function getSpecifications(product: MaterialSKU) {
-  if (product.id === 'mat-101') {
-    return [
-      ['Product name', product.name],
-      ['Grade', 'OPC 53'],
-      ['Net quantity', '50 kg'],
-      ['Standard', 'IS 12269:2013'],
-      ['Compressive strength', '≥ 53 MPa at 28 days'],
-      ['Initial setting time', '≥ 30 minutes'],
-      ['Final setting time', '≤ 600 minutes'],
-      ['Heat of hydration', 'Low'],
-      ['Packaging', 'Moisture-proof bag'],
-      ['Shelf life', '3 months from packing'],
-    ];
-  }
-
   return [
     ['Product name', product.name],
     ['Brand', product.brand],
@@ -180,21 +166,18 @@ export function MaterialProductDetailPage() {
     return <Navigate to="/materials" replace />;
   }
 
-  const siblings = catalogue ?? [];
+  // The catalogue has a row per seller's offer, so one product can appear
+  // several times. Suggestions are products, so keep one row per SKU.
+  const siblings = [
+    ...new Map((catalogue ?? []).filter((item) => item.id !== product.id).map((item) => [item.id, item])).values(),
+  ];
   const relatedProducts = siblings
-    .filter((item) => item.id !== product.id && item.category === product.category)
-    .slice(0, 4);
-  const fallbackRelated = siblings.filter((item) => item.id !== product.id).slice(0, 4);
-  const displayedRelated = relatedProducts.length > 0 ? relatedProducts : fallbackRelated;
-  const galleryImages = Array.from(
-    new Set(
-      [
-        product.imageUrl,
-        product.category === 'Cement' ? '/ultratech_cement_bags.jpg' : undefined,
-        ...displayedRelated.map((item) => item.imageUrl),
-      ].filter((image): image is string => Boolean(image)),
-    ),
-  ).slice(0, 5);
+    .filter((item) => item.category === product.category)
+    .slice(0, RELATED_COUNT);
+  const displayedRelated = relatedProducts.length > 0 ? relatedProducts : siblings.slice(0, RELATED_COUNT);
+  // This product's own photo only: another product's picture would show a
+  // buyer something they are not ordering.
+  const galleryImages = product.imageUrl ? [product.imageUrl] : [];
   const specifications = getSpecifications(product);
   const totalPaise = product.pricePaise === null ? null : product.pricePaise * quantity;
 

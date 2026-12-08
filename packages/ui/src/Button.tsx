@@ -22,7 +22,7 @@ export function Button({
 
   const variantStyles = {
     primary:
-      'bg-primary-container text-on-primary-container shadow-[0_8px_20px_rgba(255,110,66,0.22)] hover:-translate-y-0.5 hover:bg-amber-600 hover:shadow-[0_12px_26px_rgba(255,110,66,0.28)] focus-visible:ring-primary-container',
+      'bg-primary-container text-on-primary-container shadow-[0_8px_20px_rgba(255,110,66,0.22)] hover:-translate-y-0.5 hover:shadow-[0_12px_26px_rgba(255,110,66,0.28)] focus-visible:ring-primary-container',
     secondary:
       'bg-primary text-on-primary shadow-[0_8px_20px_rgba(0,78,114,0.18)] hover:-translate-y-0.5 hover:bg-blue-600 focus-visible:ring-primary',
     outline:

@@ -205,7 +205,8 @@ export default {
         },
         'on-primary': {
           DEFAULT: '#FFFFFF',
-          container: '#FFFFFF',
+          // Ink, not white: white on the brand orange is 2.78:1, ink is 5.65:1.
+          container: '#092634',
         },
         secondary: {
           DEFAULT: '#092634',
