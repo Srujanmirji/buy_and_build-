@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { Outlet, ScrollRestoration } from 'react-router';
 import { SkipLink } from '../../shared/components/SkipLink';
+import { RouteFocus } from '../../shared/components/RouteFocus';
 import { Header } from './Header';
 import { MobileHeader } from './MobileHeader';
 import { PremiumPriceNotice } from '../../shared/components/PremiumPriceNotice';
@@ -19,6 +20,7 @@ export function AppShell() {
         forward rather than throwing it away. */}
       <ScrollRestoration />
       <SkipLink />
+      <RouteFocus />
       <Header />
       <MobileHeader />
       <PremiumPriceNotice />
