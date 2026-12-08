@@ -114,28 +114,30 @@ export class DeliveryService {
   }
 
   /**
-   * Records the handover, and how it was proven.
+   * Records the handover, proven by the code the customer reads off their order.
    *
-   * The customer reads a code off their order and gives it to the driver. When
-   * they are not there, the client's instruction is to deliver per their
-   * instructions and let the photograph stand as proof — so delivery is still
-   * recorded, and an absent customer never leaves a seller unpaid.
-   *
-   * Which of the two happened is stored, because they are not equally strong:
-   * a damage claim against a photograph-only delivery rests entirely on one
-   * picture taken by our own driver.
+   * A customer-absent delivery, proven by the driver's photograph, is refused
+   * until a photo can actually be uploaded and stored with the order. Until
+   * then it would be proven by nothing, and would still start the seller's
+   * payout clock on the driver's word alone.
    */
   async deliver(user: Driver, orderCode: string, input: unknown) {
     this.requireDriver(user);
 
     const body = (input ?? {}) as Record<string, unknown>;
     const given = typeof body.deliveryCode === 'string' ? body.deliveryCode.trim() : '';
-    const withoutCode = body.customerAbsent === true;
 
-    if (given === '' && !withoutCode) {
+    if (body.customerAbsent === true) {
+      throw new BadRequestError(
+        'PHOTO_PROOF_UNAVAILABLE',
+        'Delivering without the customer needs a photo, which cannot be uploaded yet. Get the code from the customer.',
+      );
+    }
+
+    if (given === '') {
       throw new BadRequestError(
         'DELIVERY_CODE_REQUIRED',
-        'Enter the code the customer gives you, or say they were not there.',
+        'Enter the code the customer gives you.',
       );
     }
 
@@ -150,7 +152,7 @@ export class DeliveryService {
       );
     }
 
-    if (!withoutCode && given !== order.deliveryCode) {
+    if (given !== order.deliveryCode) {
       throw new BadRequestError('DELIVERY_CODE_WRONG', 'That code does not match this order.');
     }
 
@@ -162,7 +164,7 @@ export class DeliveryService {
     const delivered = await this.repository.deliver(
       orderCode,
       user.id,
-      withoutCode ? 'photo' : 'otp',
+      'otp',
       holdDays,
       notifications &&
         (async (tx, audience, { payoutReleaseAt }) => {

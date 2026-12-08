@@ -5916,7 +5916,7 @@ export type DeliverOrderData = {
          */
         deliveryCode?: string;
         /**
-         * They were not there. Delivered per their instructions, with the photograph as proof. Must be said explicitly, so a driver cannot quietly downgrade every delivery to the weaker kind of evidence.
+         * They were not there. Refused with 400 PHOTO_PROOF_UNAVAILABLE until a delivery photo can be uploaded as proof; until then every delivery needs the customer's code.
          */
         customerAbsent?: boolean;
     };

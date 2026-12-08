@@ -4096,7 +4096,7 @@ export const zDeliverOrderBody = z.object({
         description: 'The six digits the customer gave.'
     }).optional(),
     customerAbsent: z.boolean().register(z.globalRegistry, {
-        description: 'They were not there. Delivered per their instructions, with the photograph as proof. Must be said explicitly, so a driver cannot quietly downgrade every delivery to the weaker kind of evidence.'
+        description: 'They were not there. Refused with 400 PHOTO_PROOF_UNAVAILABLE until a delivery photo can be uploaded as proof; until then every delivery needs the customer\'s code.'
     }).optional()
 });
 
