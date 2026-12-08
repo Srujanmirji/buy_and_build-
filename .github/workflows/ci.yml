@@ -24,7 +24,7 @@ jobs:
       - name: Destructive migrations need a backup
         if: github.event_name == 'pull_request'
         run: scripts/check-destructive-migrations.sh "origin/${{ github.base_ref }}"
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -53,7 +53,7 @@ jobs:
         shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: 24
