@@ -1,0 +1,163 @@
+import assert from 'node:assert/strict';
+import type { AddressInfo } from 'node:net';
+import test from 'node:test';
+
+import express, { type Router } from 'express';
+import { pino } from 'pino';
+
+import { ForbiddenError, UnauthorizedError } from '../../platform/http/app-error.js';
+import { createErrorHandler } from '../../platform/http/error.middleware.js';
+import { createAdsRouter } from '../ads/ads.routes.js';
+import { createListingDocumentsRouter } from '../estate/documents/listing-documents.routes.js';
+import { createEstateRouter } from '../estate/listings/listings.routes.js';
+import { createProjectsRouter } from '../estate/projects/projects.routes.js';
+import { createListingReportsRouter } from '../estate/reports/listing-reports.routes.js';
+import { createPageReportsRouter } from '../estate/reports/page-reports.routes.js';
+import { createAgentApplicationsRouter } from '../referral/agent-applications.routes.js';
+import { createReferralRouter } from '../referral/referral.routes.js';
+import { createSubjectReportsRouter } from '../reports/subject-reports.js';
+import { createServicesRouter } from '../trades/work/services.routes.js';
+import { createAdminRouter } from './admin.routes.js';
+
+/**
+ * Every admin route refuses a visitor with no session (401) and a signed-in
+ * buyer (403), before it touches any data.
+ *
+ * Routes are read from the routers themselves, so a new admin route is covered
+ * the moment it is added. The services behind them are stubs that fail if
+ * called: a route that reaches one has no guard in front of it.
+ */
+const BUYER_TOKEN = 'buyer-session';
+const SAMPLE_ID = '11111111-1111-4111-8111-111111111111';
+
+const identity = {
+  async requireUser(token: string | undefined) {
+    if (token !== BUYER_TOKEN) throw new UnauthorizedError('UNAUTHENTICATED', 'Sign in');
+    return { id: SAMPLE_ID, role: 'buyer', phone: '+919800000001' };
+  },
+  async requireAdmin(token: string | undefined) {
+    await identity.requireUser(token);
+    throw new ForbiddenError('ADMIN_REQUIRED', 'Admins only');
+  },
+};
+
+/** Any call on this fails the request with a 500 the test reports. */
+const unreachable = new Proxy(
+  {},
+  {
+    get: (_target, key) =>
+      key === 'then'
+        ? undefined
+        : () => {
+            throw new Error(`reached ${String(key)} without an admin check`);
+          },
+  },
+) as never;
+
+const id = identity as never;
+const pass: express.RequestHandler = (_request, _response, next) => next();
+
+/** Each router, where it is mounted, and which of its routes are admin-only. */
+const ROUTERS: Array<{
+  name: string;
+  mount: string;
+  router: Router;
+  adminOnly: (path: string) => boolean;
+}> = [
+  {
+    name: 'admin',
+    mount: '/v1/admin',
+    // prettier-ignore
+    router: createAdminRouter(unreachable, id, unreachable, unreachable, unreachable, unreachable, unreachable, unreachable, unreachable),
+    adminOnly: () => true,
+  },
+  ...(
+    [
+      // Mounted where main.ts and app.ts mount them, so paths cannot collide.
+      ['ads', '/v1/ads', createAdsRouter(unreachable, id, pass)],
+      ['projects', '/v1/projects', createProjectsRouter(unreachable, id, pass)],
+      ['page reports', '/v1/projects', createPageReportsRouter(unreachable, id)],
+      ['listings', '/v1/listings', createEstateRouter(unreachable, id, pass)],
+      ['listing documents', '/v1/listings', createListingDocumentsRouter(unreachable, id)],
+      ['listing reports', '/v1/listings', createListingReportsRouter(unreachable, id)],
+      [
+        'provider reports',
+        '/v1/providers',
+        createSubjectReportsRouter('/:code/reports', unreachable, id),
+      ],
+      [
+        'material reports',
+        '/v1/catalogue',
+        createSubjectReportsRouter('/skus/:code/reports', unreachable, id),
+      ],
+      [
+        'agent applications',
+        '/v1/agent-applications',
+        createAgentApplicationsRouter(unreachable, id, unreachable),
+      ],
+      ['referral', '/v1/referral', createReferralRouter(unreachable, id)],
+      ['services', '/v1/services', createServicesRouter(unreachable, id, unreachable, unreachable)],
+    ] as const
+  ).map(([name, mount, router]) => ({
+    name,
+    mount,
+    router,
+    adminOnly: (path: string) => path.split('/').includes('admin'),
+  })),
+];
+
+type Layer = { route?: { path: string | string[]; methods: Record<string, boolean> } };
+
+function adminRoutes() {
+  return ROUTERS.flatMap(({ name, mount, router, adminOnly }) =>
+    (router.stack as Layer[]).flatMap((layer) => {
+      if (!layer.route) return [];
+      const paths = Array.isArray(layer.route.path) ? layer.route.path : [layer.route.path];
+      const methods = Object.keys(layer.route.methods).filter((method) => method !== '_all');
+      return paths.filter(adminOnly).flatMap((path) =>
+        methods.map((method) => ({
+          label: `${name}: ${method.toUpperCase()} ${path}`,
+          method: method.toUpperCase(),
+          url: mount + path.replace(/:[A-Za-z]+/g, SAMPLE_ID),
+        })),
+      );
+    }),
+  );
+}
+
+test('every admin route refuses no session with 401 and a buyer with 403', async (t) => {
+  const app = express();
+  app.use(express.json());
+  for (const { mount, router } of ROUTERS) app.use(mount, router);
+  app.use(createErrorHandler(pino({ enabled: false })));
+  const server = app.listen(0);
+  t.after(() => server.close());
+  const { port } = server.address() as AddressInfo;
+
+  const routes = adminRoutes();
+  assert.ok(
+    routes.length >= 31,
+    `found only ${routes.length} admin routes; is the route list being read?`,
+  );
+
+  const call = (method: string, url: string, token?: string) =>
+    fetch(`http://127.0.0.1:${port}${url}`, {
+      method,
+      headers: {
+        'content-type': 'application/json',
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      ...(method === 'GET' || method === 'HEAD' ? {} : { body: '{}' }),
+    }).then((response) => response.status);
+
+  const wrong: string[] = [];
+  for (const route of routes) {
+    const anonymous = await call(route.method, route.url);
+    const buyer = await call(route.method, route.url, BUYER_TOKEN);
+    if (anonymous !== 401 || buyer !== 403) {
+      wrong.push(`${route.label} → no session ${anonymous}, buyer ${buyer}`);
+    }
+  }
+
+  assert.deepEqual(wrong, [], `admin routes without a working guard:\n${wrong.join('\n')}`);
+});

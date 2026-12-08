@@ -12,6 +12,9 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
  */
 const RAZORPAY_API = 'https://api.razorpay.com/v1';
 
+/** A Razorpay call that hangs must not hold a request, or the reconciler, forever. */
+const RAZORPAY_TIMEOUT_MS = 10_000;
+
 export interface RazorpayConfig {
   keyId: string;
   keySecret: string;
@@ -64,6 +67,7 @@ export async function createRazorpayOrder(
       'Content-Type': 'application/json',
     },
     method: 'POST',
+    signal: AbortSignal.timeout(RAZORPAY_TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -104,4 +108,56 @@ export function isValidPaymentSignature(
   // timingSafeEqual throws on a length mismatch, which would itself leak.
   if (given.length !== expected.length) return false;
   return timingSafeEqual(expected, given);
+}
+
+/**
+ * The secret Razorpay signs webhooks with — set in the Razorpay dashboard,
+ * separate from the key secret. Null until webhooks are switched on.
+ */
+export function readRazorpayWebhookSecret(): string | null {
+  return process.env.RAZORPAY_WEBHOOK_SECRET?.trim() || null;
+}
+
+/**
+ * Whether a webhook really came from Razorpay: an HMAC of the exact bytes it
+ * sent, so the body must be checked before anything parses and re-serialises it.
+ */
+export function isValidWebhookSignature(
+  secret: string,
+  rawBody: Buffer,
+  signature: string,
+): boolean {
+  const expected = createHmac('sha256', secret).update(rawBody).digest();
+  const given = Buffer.from(signature, 'hex');
+  if (given.length !== expected.length) return false;
+  return timingSafeEqual(expected, given);
+}
+
+/**
+ * The captured payment against a Razorpay order, if there is one.
+ *
+ * Asked of Razorpay directly, for orders whose payment we never heard about —
+ * the browser lost its connection and the webhook did not arrive either.
+ */
+export async function findCapturedPayment(
+  config: RazorpayConfig,
+  razorpayOrderId: string,
+): Promise<string | null> {
+  const response = await fetch(
+    `${RAZORPAY_API}/orders/${encodeURIComponent(razorpayOrderId)}/payments`,
+    {
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${config.keyId}:${config.keySecret}`).toString('base64')}`,
+      },
+      signal: AbortSignal.timeout(RAZORPAY_TIMEOUT_MS),
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(`Razorpay refused the payment lookup (${response.status})`);
+  }
+
+  const body = (await response.json()) as { items?: Array<{ id?: unknown; status?: unknown }> };
+  const captured = body.items?.find((item) => item.status === 'captured');
+  return typeof captured?.id === 'string' ? captured.id : null;
 }

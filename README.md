@@ -56,6 +56,11 @@ doppler login
 doppler setup             # once, from the repo root; reads doppler.yaml
 pnpm install
 pnpm env:pull             # writes apps/api/.env and apps/web/.env
+
+# Your own database. Never production: the API and db:migrate refuse a remote
+# host outside Railway unless ALLOW_REMOTE_DATA names it.
+brew install postgresql@18 && brew services start postgresql@18
+createdb buybuild         # DATABASE_URL=postgresql://localhost:5432/buybuild in the Doppler dev config
 pnpm db:migrate
 pnpm dev
 ```

@@ -98,7 +98,7 @@ export function ContactPanel({
 
       <a
         href={`tel:${contactState.phone}`}
-        className="w-full min-h-[44px] px-4 py-2.5 bg-primary-container hover:bg-primary text-on-primary-container font-bold text-sm rounded-xl transition-colors inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+        className="w-full min-h-[44px] px-4 py-2.5 bg-primary-container hover:bg-primary-fixed-dim text-on-primary-container font-bold text-sm rounded-xl transition-colors inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
       >
         Call {ownerName}
       </a>

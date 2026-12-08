@@ -177,10 +177,17 @@ export class IdentityRepository {
    * The window rolls over on its own — once it has passed, the count restarts
    * rather than needing anything swept up.
    */
-  async recordOtpRequest(phone: string, maxPerWindow: number, windowMinutes: number, lockMinutes: number) {
+  async recordOtpRequest(
+    phone: string,
+    maxPerWindow: number,
+    windowMinutes: number,
+    lockMinutes: number,
+    maxPerDay: number,
+  ) {
     const result = await this.database.execute(sql`
-      insert into identity.otp_attempts (phone, request_count, window_started_at, last_requested_at)
-      values (${phone}, 1, now(), now())
+      insert into identity.otp_attempts
+        (phone, request_count, window_started_at, last_requested_at, day_request_count, day_started_at)
+      values (${phone}, 1, now(), now(), 1, now())
       on conflict (phone) do update set
         -- A live lock is left exactly as it is: asking again must not extend it,
         -- or a script hammering the endpoint would lock the number forever.
@@ -196,8 +203,23 @@ export class IdentityRepository {
             then now()
           else identity.otp_attempts.window_started_at
         end,
+        day_request_count = case
+          when identity.otp_attempts.locked_until > now() then identity.otp_attempts.day_request_count
+          when identity.otp_attempts.day_started_at < now() - interval '1 day' then 1
+          else identity.otp_attempts.day_request_count + 1
+        end,
+        day_started_at = case
+          when identity.otp_attempts.locked_until > now() then identity.otp_attempts.day_started_at
+          when identity.otp_attempts.day_started_at < now() - interval '1 day' then now()
+          else identity.otp_attempts.day_started_at
+        end,
+        -- The daily cap is checked first: its lock runs to the end of the day,
+        -- where the hourly one would let the number start again in an hour.
         locked_until = case
           when identity.otp_attempts.locked_until > now() then identity.otp_attempts.locked_until
+          when identity.otp_attempts.day_started_at >= now() - interval '1 day'
+               and identity.otp_attempts.day_request_count + 1 > ${maxPerDay}
+            then identity.otp_attempts.day_started_at + interval '1 day'
           when identity.otp_attempts.window_started_at >= now() - ${sql.raw(`interval '${windowMinutes} minutes'`)}
                and identity.otp_attempts.request_count + 1 > ${maxPerWindow}
             then now() + ${sql.raw(`interval '${lockMinutes} minutes'`)}
@@ -229,6 +251,35 @@ export class IdentityRepository {
       .limit(1);
 
     return row?.lockedUntil ?? null;
+  }
+
+  /**
+   * Counts a wrong code, and locks the number once there have been `maxWrong`.
+   *
+   * The count restarts with each lock, so the next lock needs as many fresh
+   * guesses. Returns the lock, or null while guesses remain.
+   */
+  async recordWrongCode(phone: string, maxWrong: number, lockMinutes: number) {
+    const result = await this.database.execute(sql`
+      insert into identity.otp_attempts (phone, failed_code_count)
+      values (${phone}, 1)
+      on conflict (phone) do update set
+        failed_code_count = case
+          when identity.otp_attempts.failed_code_count + 1 >= ${maxWrong} then 0
+          else identity.otp_attempts.failed_code_count + 1
+        end,
+        locked_until = case
+          when identity.otp_attempts.failed_code_count + 1 >= ${maxWrong}
+            then greatest(
+              coalesce(identity.otp_attempts.locked_until, now()),
+              now() + ${sql.raw(`interval '${lockMinutes} minutes'`)}
+            )
+          else identity.otp_attempts.locked_until
+        end
+      returning locked_until
+    `);
+    const record = result.rows[0] as unknown as { locked_until: string | Date | null };
+    return record.locked_until === null ? null : new Date(record.locked_until);
   }
 
   /** Clears the counter once a number has actually signed in. */

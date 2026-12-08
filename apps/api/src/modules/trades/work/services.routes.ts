@@ -9,6 +9,9 @@ import {
   zReviewProviderEnquiry,
 } from '@buybuild/contracts/schemas';
 import { Router, raw, type Request } from 'express';
+
+import { ipLimit } from '../../../platform/http/ip-limit.js';
+import { shareOf } from '../../../platform/runtime/workers.js';
 import {
   zCreateServiceRequest,
   zCreateServiceQuote,
@@ -24,11 +27,7 @@ import {
   zServiceProviderReview,
   zServiceOfferingActive,
 } from '@buybuild/contracts/schemas';
-import {
-  BadRequestError,
-  NotFoundError,
-  TooManyRequestsError,
-} from '../../../platform/http/app-error.js';
+import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
 import { readSessionToken } from '../../identity/session-cookie.js';
 import type { IdentityService } from '../../identity/identity.service.js';
 import type { ServicesService } from './services.service.js';
@@ -342,16 +341,10 @@ export function createServicesRouter(
       ),
     );
   });
-  const enquiryAttempts = new Map<string, { count: number; reset: number }>();
-  router.post('/provider-enquiries', async (r, s) => {
-    const now = Date.now(),
-      key = r.ip ?? 'unknown';
-    for (const [ip, entry] of enquiryAttempts) if (entry.reset <= now) enquiryAttempts.delete(ip);
-    const entry = enquiryAttempts.get(key) ?? { count: 0, reset: now + 3600000 };
-    if (entry.count >= 5 || enquiryAttempts.size >= 10000)
-      throw new TooManyRequestsError('ENQUIRY_LIMIT', 'Please try again later.', 3600);
-    entry.count++;
-    enquiryAttempts.set(key, entry);
+  // Five an hour per visitor. Keyed on the visitor's address, not the proxy's,
+  // or one busy hour would refuse every customer on the site.
+  const enquiryLimit = ipLimit(60 * 60 * 1000, shareOf(5), 'ENQUIRY_LIMIT');
+  router.post('/provider-enquiries', enquiryLimit, async (r, s) => {
     s.json(await professionals.enquiry(parse(zProviderEnquiry, r.body)));
   });
   router.get('/professionals/:id/settings', async (r, s) => {

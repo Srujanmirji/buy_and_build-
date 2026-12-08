@@ -3,12 +3,12 @@ import { performance } from 'node:perf_hooks';
 
 import type { HealthResponse } from '@buybuild/contracts/types';
 import express, { type Express, type Request, type Router } from 'express';
-import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import type { Logger } from 'pino';
 
-import { NotFoundError, TooManyRequestsError } from './platform/http/app-error.js';
-import { clientIp } from './platform/http/client-ip.js';
+import { NotFoundError } from './platform/http/app-error.js';
+import { ipLimit } from './platform/http/ip-limit.js';
 import { shareOf } from './platform/runtime/workers.js';
+import { RAZORPAY_WEBHOOK_PATH } from './modules/orders/orders.routes.js';
 import { createErrorHandler } from './platform/http/error.middleware.js';
 
 const MAX_REQUEST_ID_LENGTH = 128;
@@ -56,36 +56,6 @@ function loadTestBypass(logger: Logger): ((request: Request) => boolean) | undef
  * In-memory, so each replica counts on its own — swap in a Redis store if
  * the counts ever need to be shared.
  */
-function ipLimit(
-  windowMs: number,
-  limit: number,
-  code: string,
-  skip?: (request: Request) => boolean,
-) {
-  return rateLimit({
-    windowMs,
-    limit,
-    ...(skip ? { skip } : {}),
-    standardHeaders: 'draft-8',
-    legacyHeaders: false,
-    // ipKeyGenerator folds an IPv6 address to its /56, so one household cannot
-    // walk its own address block to get a fresh bucket per request.
-    keyGenerator: (request) => ipKeyGenerator(clientIp(request)),
-    // We key on X-Real-IP, so the library's check of how X-Forwarded-For and
-    // `trust proxy` line up does not apply.
-    validate: { xForwardedForHeader: false },
-    handler: (_request, _response, next, options) => {
-      next(
-        new TooManyRequestsError(
-          code,
-          'Too many requests from this network. Try again shortly.',
-          Math.ceil(options.windowMs / 1000),
-        ),
-      );
-    },
-  });
-}
-
 export function createApp(
   logger: Logger,
   identityRouter?: Router,
@@ -150,7 +120,12 @@ export function createApp(
     response.status(200).json(body);
   });
 
-  app.use(express.json({ limit: '16kb' }));
+  // Razorpay signs the exact bytes of its webhook, so that one route reads its
+  // body raw (orders.routes.ts) and the JSON parser leaves it alone.
+  const parseJson = express.json({ limit: '16kb' });
+  app.use((request, response, next) =>
+    request.path === RAZORPAY_WEBHOOK_PATH ? next() : parseJson(request, response, next),
+  );
 
   // Reads and writes are counted apart. Indian mobile carriers put many
   // customers behind one address, so a read limit sized for one person refuses
