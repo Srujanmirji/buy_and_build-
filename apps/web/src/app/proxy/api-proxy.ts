@@ -4,6 +4,9 @@ import { apiUrl } from '@/shared/api/api-origin';
 /** Describe a connection between two hops, not the message; never forwarded. */
 const HOP_BY_HOP = ['connection', 'keep-alive', 'transfer-encoding', 'upgrade'];
 
+/** Longer than any API answer should take, so only a hung API reaches it. */
+const UPSTREAM_TIMEOUT_MS = 30_000;
+
 /**
  * Forward `/v1/*` to the API, unchanged.
  *
@@ -33,10 +36,16 @@ async function forward({ request }: LoaderFunctionArgs | ActionFunctionArgs): Pr
       ...(hasBody ? { duplex: 'half' } : {}),
       // A redirect is for the browser to follow, not for us.
       redirect: 'manual',
-      signal: request.signal,
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
     });
   } catch (error) {
     if (request.signal.aborted) throw error;
+    if (error instanceof DOMException && error.name === 'TimeoutError') {
+      return Response.json(
+        { type: 'about:blank', title: 'Gateway Timeout', status: 504 },
+        { status: 504, headers: { 'Content-Type': 'application/problem+json' } },
+      );
+    }
     // eslint-disable-next-line no-console
     console.error('API proxy failed', error);
     return Response.json(

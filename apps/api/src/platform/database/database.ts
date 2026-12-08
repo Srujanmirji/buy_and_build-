@@ -38,6 +38,27 @@ export const databasePool = new Pool({
   max: poolMax,
   // A saturated pool should fail a request in seconds, not hang it forever.
   connectionTimeoutMillis: 5_000,
+  // One slow query or a transaction left open must not hold a connection the
+  // other requests are waiting for. Migrations use their own connection.
+  statement_timeout: 10_000,
+  idle_in_transaction_session_timeout: 10_000,
 });
 
 export const database = drizzle({ client: databasePool });
+
+const PING_TIMEOUT_MS = 2_000;
+
+/** For /health: rejects unless Postgres answers within two seconds. */
+export async function pingDatabase(): Promise<void> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    await Promise.race([
+      databasePool.query('select 1'),
+      new Promise((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error('database ping timed out')), PING_TIMEOUT_MS);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}

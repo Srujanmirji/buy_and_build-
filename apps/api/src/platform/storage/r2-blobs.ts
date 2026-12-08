@@ -80,6 +80,9 @@ export class R2Blobs implements Blobs {
         region: 'auto',
         endpoint: `https://${config.accountId}.r2.cloudflarestorage.com`,
         credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
+        // A stalled R2 must fail a file read, not queue every later read
+        // behind it. The SDK still retries up to its default three attempts.
+        requestHandler: { connectionTimeout: 3_000, requestTimeout: 15_000 },
       });
   }
 
