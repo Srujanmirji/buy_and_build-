@@ -90,7 +90,7 @@ let cachedRaw: string | null = null;
 let cachedPlace: Place = DEFAULT_PLACE;
 
 function getSnapshot(): Place {
-  let raw: string | null = null;
+  let raw: string | null;
   try {
     raw = localStorage.getItem(STORAGE_KEY);
   } catch {
