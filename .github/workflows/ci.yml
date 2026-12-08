@@ -85,16 +85,50 @@ jobs:
             run_shard
           fi
 
+  # PGlite, used by the suites above, has one connection, so two transactions
+  # never wait on each other's row locks there. The *.locks.test.ts files race
+  # real transactions against a real server; elsewhere they skip.
+  lock-tests:
+    name: Backend lock tests (Postgres 18)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc # the version Railway builds with
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Test
+        working-directory: apps/api
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+        run: pnpm exec tsx --test 'src/**/*.locks.test.ts'
+
   # Branch protection requires a check with exactly this name. It passes only
   # when every job above passed, so the rule keeps meaning "all of CI is green".
   verify:
     name: Typecheck, lint, test, build
-    needs: [checks, backend-tests]
+    needs: [checks, backend-tests, lock-tests]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed
         run: |
-          echo "checks: ${{ needs.checks.result }}, backend tests: ${{ needs.backend-tests.result }}"
+          echo "checks: ${{ needs.checks.result }}, backend tests: ${{ needs.backend-tests.result }}, lock tests: ${{ needs.lock-tests.result }}"
           test "${{ needs.checks.result }}" = success
           test "${{ needs.backend-tests.result }}" = success
+          test "${{ needs.lock-tests.result }}" = success
