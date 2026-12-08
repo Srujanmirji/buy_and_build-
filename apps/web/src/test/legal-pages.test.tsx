@@ -119,8 +119,10 @@ describe('Legal, About & Contact pages', () => {
     ).toBeInTheDocument();
   });
 
-  it('reaches every legal and company page from the footer on any route', () => {
+  it('reaches every legal and company page from the footer on any route', async () => {
     renderAt('/');
+    // The home route has a loader, so the first render is a tick away.
+    await screen.findByRole('main');
 
     const footer = screen.getByRole('contentinfo');
     const expected: [string, string][] = [
@@ -136,8 +138,10 @@ describe('Legal, About & Contact pages', () => {
     }
   });
 
-  it('never points the footer privacy link at the account page', () => {
+  it('never points the footer privacy link at the account page', async () => {
     renderAt('/');
+    // The home route has a loader, so the first render is a tick away.
+    await screen.findByRole('main');
 
     const legalNav = screen.getByRole('navigation', { name: 'Legal' });
     expect(within(legalNav).getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');

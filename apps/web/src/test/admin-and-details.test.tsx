@@ -396,6 +396,7 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     expect(memoryRouter.state.location.pathname).toBe('/services');
 
     fireEvent.click(screen.getAllByRole('link', { name: 'A real posted provider' })[0]!);
-    expect(memoryRouter.state.location.pathname).toBe('/services/srv-live-1');
+    // The profile route's loader runs before the address changes.
+    await waitFor(() => expect(memoryRouter.state.location.pathname).toBe('/services/srv-live-1'));
   });
 });

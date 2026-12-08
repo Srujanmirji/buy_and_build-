@@ -6,8 +6,10 @@ import { appRoutes } from './appRouter';
 import { stubPremium } from './premiumTestUtils';
 
 describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
-  it('renders application shell with all required accessibility landmarks', () => {
+  it('renders application shell with all required accessibility landmarks', async () => {
     render(<App />);
+    // The home route has a loader, so the first render is a tick away.
+    await screen.findByRole('main');
 
     // Header, Main, Footer, and Navigation landmarks
     expect(screen.getAllByRole('banner').length).toBeGreaterThanOrEqual(1); // <header>
@@ -16,15 +18,19 @@ describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
     expect(screen.getAllByRole('navigation').length).toBeGreaterThanOrEqual(2); // Main & Mobile navs
   });
 
-  it('renders keyboard accessibility skip link targeting main content', () => {
+  it('renders keyboard accessibility skip link targeting main content', async () => {
     render(<App />);
+    // The home route has a loader, so the first render is a tick away.
+    await screen.findByRole('main');
     const skipLink = screen.getByText('Skip to main content');
     expect(skipLink).toBeInTheDocument();
     expect(skipLink).toHaveAttribute('href', '#main-content');
   });
 
-  it('renders brand logo and primary navigation links in Header', () => {
+  it('renders brand logo and primary navigation links in Header', async () => {
     render(<App />);
+    // The home route has a loader, so the first render is a tick away.
+    await screen.findByRole('main');
     const logos = screen.getAllByRole('link', { name: 'Buy N Build — home' });
     expect(logos.length).toBeGreaterThanOrEqual(1);
 
@@ -36,6 +42,8 @@ describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
   it('renders location indicator and Go Premium button', async () => {
     stubPremium();
     render(<App />);
+    // The home route has a loader, so the first render is a tick away.
+    await screen.findByRole('main');
 
     expect(screen.getAllByText('Dharwad').length).toBeGreaterThanOrEqual(1);
     expect(await screen.findByRole('link', { name: 'Go Premium' })).toHaveAttribute(
@@ -47,6 +55,8 @@ describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
   it('hides the Go Premium button when membership is switched off', async () => {
     stubPremium({ isEnabled: false, pricePaise: null, freeTrialMonths: null });
     render(<App />);
+    // The home route has a loader, so the first render is a tick away.
+    await screen.findByRole('main');
 
     // The location indicator proves the header rendered — the button is absent
     // because membership is off, not because the shell failed to mount.
@@ -56,8 +66,10 @@ describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
     );
   });
 
-  it('renders mobile bottom navigation bar with Home, Materials, Properties, Services, Account', () => {
+  it('renders mobile bottom navigation bar with Home, Materials, Properties, Services, Account', async () => {
     render(<App />);
+    // The home route has a loader, so the first render is a tick away.
+    await screen.findByRole('main');
     const mobileNav = screen.getByRole('navigation', { name: 'Mobile Navigation' });
     expect(mobileNav).toBeInTheDocument();
 

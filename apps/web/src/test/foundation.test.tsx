@@ -8,8 +8,10 @@ import { appRoutes } from './appRouter';
 import { requestedHosts } from './premiumTestUtils';
 
 describe('Task 01 — Frontend Foundation', () => {
-  it('renders application without crashing', () => {
+  it('renders application without crashing', async () => {
     render(<App />);
+    // The home route has a loader, so the first render is a tick away.
+    await screen.findByRole('main');
     const h1s = screen.getAllByRole('heading', { level: 1 });
     expect(h1s.length).toBeGreaterThanOrEqual(1);
     expect(h1s[0]).toHaveTextContent(/Build better|Buy N Build/);

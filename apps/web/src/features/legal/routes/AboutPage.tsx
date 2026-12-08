@@ -1,8 +1,14 @@
+import type { MetaFunction } from 'react-router';
 import { useEffect } from 'react';
 import { Link } from 'react-router';
 import { Card } from '@buybuild/ui/Card';
 import { Button } from '@buybuild/ui/Button';
 import { type MarketplaceIconName, MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+
+export const meta: MetaFunction = () => [
+  { title: 'About Us — Buy N Build' },
+  { name: 'description', content: 'Buy N Build brings property listings, construction materials and local services together in one marketplace.' },
+];
 
 interface Pillar {
   id: string;

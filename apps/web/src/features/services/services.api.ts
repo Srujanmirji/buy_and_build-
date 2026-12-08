@@ -4,13 +4,17 @@ import {
   zServiceOffering,
   zServiceMutationResult,
 } from '@buybuild/contracts/schemas';
+import { apiUrl } from '../../shared/api/api-origin';
 import { problemError } from '../../shared/api/problem';
 export async function serviceCall<T>(
   path: string,
   schema: { safeParse: (v: unknown) => { success: boolean; data?: T } },
   options: RequestInit = {},
 ): Promise<T> {
-  const response = await fetch(`/v1/services${path}`, { credentials: 'include', ...options });
+  const response = await fetch(apiUrl(`/v1/services${path}`), {
+    credentials: 'include',
+    ...options,
+  });
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) throw problemError(response, json, 'Could not load services.');
   const parsed = schema.safeParse(json);

@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
-import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { data, Link, Navigate, useNavigate, useParams } from 'react-router';
+import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
+import { loaded } from '../../../shared/api/problem';
+import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { ReportMaterial } from '../components/ReportMaterial';
 import { formatINR } from '@buybuild/utils/formatters';
 import { fetchCataloguePage } from '../../../shared/api/orders.api';
@@ -60,6 +63,32 @@ function getSpecifications(product: MaterialSKU) {
   ];
 }
 
+/**
+ * Only whether the product exists, and its name for the title. Prices depend
+ * on the buyer's pincode, which only the browser knows, so the page itself
+ * still loads them there. An unknown code is a real 404 rather than a page
+ * that redirects after it has loaded.
+ */
+export async function loader({ params }: LoaderFunctionArgs) {
+  const { items } = await loaded(fetchCataloguePage({ codes: [params.productId ?? ''], limit: 1 }));
+  const sku = items[0];
+  if (!sku) throw data('This product is not in the catalogue.', { status: 404 });
+  return { name: sku.name, brand: sku.brandName };
+}
+
+export const meta: MetaFunction<typeof loader> = ({ data: product }) =>
+  product
+    ? [
+        { title: `${product.name} — Buy N Build` },
+        {
+          name: 'description',
+          content: `${product.name} by ${product.brand}: compare sellers and prices near you on Buy N Build.`,
+        },
+      ]
+    : [{ title: 'Product not found — Buy N Build' }];
+
+export { RouteErrorBoundary as ErrorBoundary };
+
 /** Products suggested under one product's page. */
 const RELATED_COUNT = 4;
 
@@ -79,6 +108,7 @@ export function MaterialProductDetailPage() {
   const navigate = useNavigate();
   const [catalogue, setCatalogue] = useState<MaterialSKU[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let isCurrent = true;
@@ -114,7 +144,7 @@ export function MaterialProductDetailPage() {
     };
   // Refetched when the buyer moves: a shelf left over from the last
     // place shows the wrong sellers at the wrong prices.
-  }, [place.pincode, productId]);
+  }, [place.pincode, productId, attempt]);
 
   /**
    * Every seller of this product, cheapest first.
@@ -158,6 +188,27 @@ export function MaterialProductDetailPage() {
         className="bg-surface min-h-screen py-24 text-center text-sm font-bold text-on-surface-variant"
       >
         Loading product…
+      </div>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <div className="bg-surface min-h-screen px-4 py-24 text-center" role="alert">
+        <h1 className="text-lg font-bold text-on-surface">We could not load this product</h1>
+        <p className="mt-2 text-sm text-on-surface-variant">Check your connection and try again.</p>
+        <div className="mt-6 flex justify-center gap-3">
+          <button
+            type="button"
+            className="min-h-11 rounded-lg bg-primary px-5 text-sm font-bold text-on-primary"
+            onClick={() => setAttempt((n) => n + 1)}
+          >
+            Try again
+          </button>
+          <Link className="inline-flex min-h-11 items-center px-3 text-sm font-bold text-primary" to="/materials">
+            Back to materials
+          </Link>
+        </div>
       </div>
     );
   }

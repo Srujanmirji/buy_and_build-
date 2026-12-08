@@ -22,8 +22,10 @@ const LISTING = {
 };
 
 describe('Task 04 — Homepage & Discovery Hub', () => {
-  it('renders homepage hero section with main headline and search tabs', () => {
+  it('renders homepage hero section with main headline and search tabs', async () => {
     render(<App />);
+    // The home route has a loader, so the first render is a tick away.
+    await screen.findByRole('main');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       /Build better.\s*Find faster.\s*Live smarter./,
     );
@@ -33,8 +35,10 @@ describe('Task 04 — Homepage & Discovery Hub', () => {
     expect(screen.getByRole('tab', { name: /^Services$/ })).toBeInTheDocument();
   });
 
-  it('renders marketplace discovery and the three inventory sections', () => {
+  it('renders marketplace discovery and the three inventory sections', async () => {
     render(<App />);
+    // The home route has a loader, so the first render is a tick away.
+    await screen.findByRole('main');
 
     expect(screen.getByRole('heading', { name: 'Explore Our Marketplace' })).toBeInTheDocument();
     expect(
@@ -111,6 +115,8 @@ describe('Homepage popular property searches', () => {
   it('ask the search page in its own keys, so each chip narrows the results', async () => {
     const { listingQueryFromParams } = await import('../features/properties/property-filters');
     render(<App />);
+    // The home route has a loader, so the first render is a tick away.
+    await screen.findByRole('main');
 
     const queryFor = (name: string) => {
       const href = screen.getByRole('link', { name }).getAttribute('href') ?? '';

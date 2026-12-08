@@ -1,4 +1,4 @@
-import type { MetaFunction } from 'react-router';
+import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { HeroSection } from '../components/HeroSection';
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { FeaturedDiscovery } from '../components/FeaturedDiscovery';
@@ -10,13 +10,28 @@ import { CategoryDiscovery } from '../components/CategoryDiscovery';
  * after the page loaded, so the HTML every crawler and link preview read said
  * only "Buy N Build".
  */
-export const meta: MetaFunction = () => [
-  { title: "Buy N Build — India's 3-in-1 Marketplace" },
-  {
-    name: 'description',
-    content:
-      'Properties for sale and rent, construction materials from local sellers, and trusted local tradespeople — in one marketplace.',
-  },
+/** The address search engines should index this page under, from the request. */
+export function loader({ request }: LoaderFunctionArgs) {
+  return { canonicalUrl: new URL('/', request.url).toString() };
+}
+
+const HOME_TITLE = "Buy N Build — India's 3-in-1 Marketplace";
+const HOME_DESCRIPTION =
+  'Properties for sale and rent, construction materials from local sellers, and trusted local tradespeople — in one marketplace.';
+
+export const meta: MetaFunction<typeof loader> = ({ data }) => [
+  { title: HOME_TITLE },
+  { name: 'description', content: HOME_DESCRIPTION },
+  ...(data
+    ? [
+        { tagName: 'link', rel: 'canonical', href: data.canonicalUrl },
+        { property: 'og:url', content: data.canonicalUrl },
+      ]
+    : []),
+  { property: 'og:type', content: 'website' },
+  { property: 'og:site_name', content: 'Buy N Build' },
+  { property: 'og:title', content: HOME_TITLE },
+  { property: 'og:description', content: HOME_DESCRIPTION },
 ];
 
 /**

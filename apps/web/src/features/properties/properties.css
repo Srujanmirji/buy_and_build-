@@ -2022,6 +2022,9 @@
 }
 .property-search-layout {
   display: grid;
+  /* minmax(0, …) lets the results shrink to the screen; an auto column
+     grows to its widest child (the chip row) and the page scrolls sideways. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   padding: 24px 0 64px;
 }

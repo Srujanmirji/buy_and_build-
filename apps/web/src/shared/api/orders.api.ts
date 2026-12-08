@@ -1,3 +1,4 @@
+import { apiUrl } from './api-origin';
 import { problemError } from './problem';
 import { zOrder, zPaymentIntent, zSku } from '@buybuild/contracts/schemas';
 import type {
@@ -171,7 +172,7 @@ export function catalogueSearch(query: CatalogueQuery): string {
  * number of products that came back.
  */
 export async function fetchCataloguePage(query: CatalogueQuery): Promise<{ items: Sku[]; total: number }> {
-  const response = await fetch(`/v1/catalogue/skus${catalogueSearch(query)}`, { credentials: 'include' });
+  const response = await fetch(apiUrl(`/v1/catalogue/skus${catalogueSearch(query)}`), { credentials: 'include' });
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) throw problemError(response, json, 'Could not load the materials catalogue.');
 

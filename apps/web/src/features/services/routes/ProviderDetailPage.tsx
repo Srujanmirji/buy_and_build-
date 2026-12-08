@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
+import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
+import { loaded } from '../../../shared/api/problem';
+import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import type { ProfessionalDetail } from '@buybuild/contracts/types';
 import { zProfessionalDetail } from '@buybuild/contracts/schemas';
 import { formatPhone } from '@buybuild/utils/formatters';
@@ -18,6 +21,36 @@ import {
 } from '../directory-examples';
 import { serviceCall } from '../services.api';
 import '../../../styles/services-reference.css';
+
+/**
+ * Only whether the professional exists, and their name for the title. The
+ * profile itself still loads in the browser with the visitor's session, so
+ * nothing here depends on who is looking. An unknown code is a real 404.
+ */
+export async function loader({ params }: LoaderFunctionArgs) {
+  const example = findExampleProvider(params.providerCode);
+  if (example) return { name: example.provider.businessName };
+  const detail = await loaded(
+    serviceCall(
+      `/professionals/${encodeURIComponent(params.providerCode ?? '')}`,
+      zProfessionalDetail,
+    ),
+  );
+  return { name: detail.provider.businessName };
+}
+
+export const meta: MetaFunction<typeof loader> = ({ data }) =>
+  data
+    ? [
+        { title: `${data.name} — Buy N Build` },
+        {
+          name: 'description',
+          content: `${data.name}: services, ratings and reviews on Buy N Build.`,
+        },
+      ]
+    : [{ title: 'Professional not found — Buy N Build' }];
+
+export { RouteErrorBoundary as ErrorBoundary };
 
 export function ProviderDetailPage() {
   const { providerCode } = useParams();

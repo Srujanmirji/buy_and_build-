@@ -1,3 +1,4 @@
+import type { MetaFunction } from 'react-router';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Card } from '@buybuild/ui/Card';
@@ -5,6 +6,11 @@ import { Button } from '@buybuild/ui/Button';
 import { SUPPORT_EMAIL, GRIEVANCE_EMAIL, SUPPORT_PHONE } from '../legal-content';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
+
+export const meta: MetaFunction = () => [
+  { title: 'Contact Us — Buy N Build' },
+  { name: 'description', content: 'How to reach the Buy N Build team.' },
+];
 
 type EnquiryTopic =
   | 'material_order'
