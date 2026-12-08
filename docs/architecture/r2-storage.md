@@ -50,9 +50,9 @@ separate step, for public files only.
 | `R2_BUCKET` | `buybuild-files` |
 | `FILE_STORAGE` | `r2` to switch the API onto the bucket; absent keeps the volume |
 
-Set on the Railway API service, and in `apps/api/.env` locally. Local development points at the
-**same bucket**, because localhost already uses the production database: a photo uploaded
-locally creates a production row, and its file must be where production looks.
+Set on the Railway API service only. Local development keeps files on disk (`FILE_STORAGE`
+unset) beside its own local database; outside Railway the API refuses any bucket that
+`ALLOW_REMOTE_DATA` does not name, so a laptop never writes to production's files.
 
 ## Steps
 

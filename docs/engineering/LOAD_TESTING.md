@@ -75,7 +75,7 @@ cd apps/api
 railway run --service Postgres --environment staging -- sh -c '
   T=$(node -e "console.log(new URL(process.env.DATABASE_PUBLIC_URL).host)")
   case "$T" in <production-host>*|"") echo "REFUSING: $T"; exit 1;; esac
-  DATABASE_URL="$DATABASE_PUBLIC_URL" pnpm db:migrate'
+  DATABASE_URL="$DATABASE_PUBLIC_URL" ALLOW_REMOTE_DATA="${T%%:*}" pnpm db:migrate'
 ```
 
 Then, the same way (`DATABASE_URL="$DATABASE_PUBLIC_URL"` inside the `sh -c`):

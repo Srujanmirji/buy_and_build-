@@ -1,5 +1,6 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
+import { assertLocalData } from '../runtime/local-data-guard.js';
 import { shareOf } from '../runtime/workers.js';
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -9,6 +10,7 @@ if (!databaseUrl) {
 }
 
 const { hostname } = new URL(databaseUrl);
+assertLocalData('database', hostname);
 const usesRailwayProxy = hostname.endsWith('.proxy.rlwy.net');
 
 // Railway's Variables panel offers both DATABASE_URL (private) and
