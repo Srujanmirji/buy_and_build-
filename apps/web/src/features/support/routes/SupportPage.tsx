@@ -1,3 +1,4 @@
+import type { MetaFunction } from 'react-router';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Button } from '@buybuild/ui/Button';
@@ -6,6 +7,11 @@ import { Badge } from '@buybuild/ui/Badge';
 import { openSupportTicket } from '../support.api';
 import { SUPPORT_EMAIL, SUPPORT_PHONE } from '../../../shared/lib/contact-details';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+
+export const meta: MetaFunction = () => [
+  { title: 'Help & Support Center — Buy N Build' },
+  { name: 'description', content: 'Answers to common questions about properties, materials orders and services on Buy N Build.' },
+];
 
 interface FAQArticle {
   id: string;

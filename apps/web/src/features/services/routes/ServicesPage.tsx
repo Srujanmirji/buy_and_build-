@@ -1,6 +1,16 @@
+import type { MetaFunction } from 'react-router';
 import { useSearchParams } from 'react-router';
 import { ReferenceDirectory } from '../components/ReferenceDirectory';
 import { ServicesHome } from '../components/ServicesHome';
+
+export const meta: MetaFunction = () => [
+  { title: 'Local services and tradespeople — Buy N Build' },
+  {
+    name: 'description',
+    content:
+      'Find construction workers, home repair specialists and other local service providers near you, with ratings and reviews.',
+  },
+];
 
 /**
  * /services opens on the catalogue's sections. Any search or filter in the

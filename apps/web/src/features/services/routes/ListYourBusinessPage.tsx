@@ -1,3 +1,4 @@
+import type { MetaFunction } from 'react-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import type { PublicProvider, ServiceCatalogue } from '@buybuild/contracts/types';
@@ -44,6 +45,15 @@ import {
 } from '../onboarding-options';
 import '../../../styles/services-reference.css';
 import '../services-onboarding.css';
+
+export const meta: MetaFunction = () => [
+  { title: 'List my business or service — BuyNBuild' },
+  {
+    name: 'description',
+    content:
+      'List your business or trade on Buy N Build so buyers and builders near you can find you.',
+  },
+];
 
 export function ListYourBusinessPage() {
   const session = useSession(),

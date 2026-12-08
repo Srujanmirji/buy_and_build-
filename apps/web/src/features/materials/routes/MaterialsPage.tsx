@@ -1,3 +1,4 @@
+import type { MetaFunction } from 'react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -17,6 +18,11 @@ import {
   useCart,
 } from '../../../shared/stores/cart.store';
 import { type MarketplaceIconName, MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+
+export const meta: MetaFunction = () => [
+  { title: 'Construction Materials — Buy N Build' },
+  { name: 'description', content: 'Cement, steel, plywood, paint, electrical and plumbing supplies from local sellers, priced for your pincode.' },
+];
 
 /**
  * The same shell for every visitor: location and sign-in are read in the
