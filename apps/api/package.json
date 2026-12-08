@@ -20,7 +20,7 @@
     "@types/pg": "^8.21.0",
     "drizzle-kit": "^0.31.10",
     "tsx": "4.23.12",
-    "typescript": "^5.9.3"
+    "typescript": "^7.0.2"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1161.0",
