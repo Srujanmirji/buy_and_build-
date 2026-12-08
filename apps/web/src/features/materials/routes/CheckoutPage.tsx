@@ -1,3 +1,4 @@
+import type { MetaFunction } from 'react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
 import { Link } from 'react-router';
@@ -6,6 +7,7 @@ import { Card } from '@buybuild/ui/Card';
 import { EmptyState } from '@buybuild/ui/EmptyState';
 import { formatINR } from '@buybuild/utils/formatters';
 import { clearCart, removeFromCart, setQuantity, useCart } from '../../../shared/stores/cart.store';
+import { useIsHydrated } from '../../../shared/hooks/use-is-hydrated';
 import {
   confirmOrderPayment,
   fetchCataloguePage,
@@ -16,6 +18,10 @@ import { isDismissed, payWithRazorpay } from '../razorpay-checkout';
 import { FREE_DELIVERY_THRESHOLD_PAISE, priceCart } from '../pricing';
 import type { Sku } from '@buybuild/contracts/types';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+
+export const meta: MetaFunction = () => [
+  { title: 'Checkout — Buy N Build' },
+];
 
 /** Waits between tries at confirming a payment Razorpay already took. */
 const CONFIRM_RETRY_DELAYS_MS = [1_000, 3_000, 9_000] as const;
@@ -40,6 +46,8 @@ interface FormErrors {
 
 export function CheckoutPage() {
   const cart = useCart();
+  // The cart lives in this browser, so the server cannot know it is empty.
+  const isHydrated = useIsHydrated();
 
   /**
    * Prices come from the server, not from the cart.
@@ -300,9 +308,23 @@ export function CheckoutPage() {
     );
   }
 
+  if (!isHydrated) {
+    return (
+      <div className="bg-surface min-h-screen px-4 sm:px-6 lg:px-8 py-8">
+        <div className="max-w-container-max mx-auto">
+          <h1 className="font-heading font-black text-2xl sm:text-3xl text-on-surface">Checkout</h1>
+          <p role="status" className="mt-4 text-sm font-bold text-on-surface-variant">
+            Loading your cart…
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   if (cart.length === 0) {
     return (
       <div className="bg-surface min-h-screen px-4 sm:px-6 lg:px-8 py-14">
+        <h1 className="sr-only">Checkout</h1>
         <div className="max-w-xl mx-auto" data-testid="checkout-empty">
           <EmptyState
             icon={<MarketplaceIcon name="cart" className="h-7 w-7" />}
