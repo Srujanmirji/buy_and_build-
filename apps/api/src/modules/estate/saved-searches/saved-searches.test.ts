@@ -45,7 +45,13 @@ function build(options: {
       return 'n1';
     },
   };
-  return { service: new SavedSearchesService(repository as never, search as never, notifications as never), calls };
+  const logged: unknown[] = [];
+  const logger = { error: (context: unknown) => void logged.push(context) };
+  return {
+    service: new SavedSearchesService(repository as never, search as never, notifications as never, logger),
+    calls,
+    logged,
+  };
 }
 
 test('keeps only the search filters, and only a path under /properties/', async () => {
@@ -108,8 +114,8 @@ test('a search another instance already alerted is not sent twice', async () => 
   assert.equal(calls.recorded.length, 0);
 });
 
-test('one failing search does not stop the rest', async () => {
-  const { service } = build({
+test('one failing search does not stop the rest, and is logged', async () => {
+  const { service, logged } = build({
     due: [
       { id: 'a', apiQuery: { city: 'Broken' } },
       { id: 'b', apiQuery: { city: 'Dharwad' } },
@@ -118,6 +124,8 @@ test('one failing search does not stop the rest', async () => {
   });
 
   assert.deepEqual(await service.runAlerts(NOW), { checked: 2, alerted: 1 });
+  assert.equal(logged.length, 1);
+  assert.equal((logged[0] as { savedSearchId: string }).savedSearchId, 'a');
 });
 
 test('a saved PG search keeps who it is for, meals and sharing', async () => {

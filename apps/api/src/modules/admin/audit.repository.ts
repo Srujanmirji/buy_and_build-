@@ -1,5 +1,6 @@
 import { desc } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import type { Logger } from 'pino';
 
 import { users } from '../identity/identity.schema.js';
 import { auditEntries } from './audit.schema.js';
@@ -20,7 +21,10 @@ export interface NewAuditEntry {
  * ordinary.
  */
 export class AuditRepository {
-  constructor(private readonly database: NodePgDatabase) {}
+  constructor(
+    private readonly database: NodePgDatabase,
+    private readonly logger: Pick<Logger, 'error'>,
+  ) {}
 
   /**
    * Records an action.
@@ -29,7 +33,8 @@ export class AuditRepository {
    * describes has already happened — the withdrawal is settled, the listing is
    * approved — so throwing here would turn a completed action into an error
    * the admin sees, and tempt them to do it twice. A missing log line is bad;
-   * a double payout is worse.
+   * a double payout is worse. A missing line is still logged, with everything
+   * the row would have held, so it can be written back by hand.
    */
   async record(entry: NewAuditEntry): Promise<void> {
     try {
@@ -40,8 +45,9 @@ export class AuditRepository {
         subjectId: entry.subjectId,
         subjectType: entry.subjectType,
       });
-    } catch {
+    } catch (error) {
       // Nothing to do here that would help the caller. The action stands.
+      this.logger.error({ err: error, auditEntry: entry }, 'admin audit entry not recorded');
     }
   }
 
