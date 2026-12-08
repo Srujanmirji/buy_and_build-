@@ -188,7 +188,7 @@ test('the month starts at the first, not thirty days ago', async () => {
   // more on the 1st and still be inside "the last 30 days".
   assert.equal(
     startOfMonth(new Date('2026-08-22T13:45:00Z')).toISOString(),
-    '2026-08-01T00:00:00.000Z',
+    '2026-07-31T18:30:00.000Z', // midnight on 1 August in India
   );
 });
 

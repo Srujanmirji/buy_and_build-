@@ -27,10 +27,21 @@ from it loses up to a day (RPO 24 h) unless point-in-time recovery is enabled
 5. **Check it.** Table count and a few row counts against what you expect
    (`SELECT count(*) FROM identity.users;`, orders, listings), and that the
    newest `created_at` matches the backup time.
-6. **Re-erase** the accounts from step 2, by running account deletion for each
-   id before anyone can read them. There is no script for this yet; until there
-   is, an engineer runs `AccountDeletionService`'s erase path for each id from a
-   one-off script with the production environment. Do not skip it.
+6. **Re-erase** the accounts from step 2 before anyone can read them. Put the
+   ids in a file, one per line, inside the deployed API container, and run the
+   script there against the new database (its private URL from the new
+   Postgres service's Variables tab):
+   ```bash
+   railway ssh --service buy_and_build-
+   # inside the container:
+   cat > /tmp/ids.txt        # paste the ids, then Ctrl-D
+   cd apps/api && DATABASE_URL='<new database private URL>' \
+     node dist/src/scripts/re-erase-accounts.js /tmp/ids.txt
+   rm /tmp/ids.txt
+   ```
+   It erases exactly what account deletion erases and prints one line per id.
+   It does not delete files; it prints the keys of identity documents it found
+   so you can check they are already gone from R2.
 7. **Point the API at it.** Set the API service's `DATABASE_URL` to the new
    database (reference variable), redeploy, scale back up. The pre-deploy step
    applies any migration newer than the dump.

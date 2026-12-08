@@ -1,3 +1,5 @@
+import type { Logger } from 'pino';
+
 import { BadRequestError, ConflictError } from '../../../platform/http/app-error.js';
 import type { NotificationsService } from '../../notifications/notifications.service.js';
 import { savedSearchMatched } from '../../notifications/saved-search-messages.js';
@@ -47,6 +49,7 @@ export class SavedSearchesService {
     /** The public search, for counting what is new. */
     private readonly search: (filters: ListingSearch) => Promise<{ total: number }>,
     private readonly notifications?: Pick<NotificationsService, 'record'>,
+    private readonly logger?: Pick<Logger, 'error'>,
   ) {}
 
   list(userId: string) {
@@ -105,9 +108,13 @@ export class SavedSearchesService {
           );
         });
         if (sent) alerted += 1;
-      } catch {
-        // Left due; the next run tries again. A bad search must not stall the others.
-        await this.repository.touchChecked(saved.id, now).catch(() => undefined);
+      } catch (error) {
+        // Left due; the next run tries again. A bad search must not stall the
+        // others, but it is logged: one that fails every hour is a bug.
+        this.logger?.error({ err: error, savedSearchId: saved.id }, 'saved-search alert failed');
+        await this.repository.touchChecked(saved.id, now).catch((touchError: unknown) => {
+          this.logger?.error({ err: touchError, savedSearchId: saved.id }, 'saved search could not be marked checked');
+        });
       }
     }
     return { checked: due.length, alerted };
