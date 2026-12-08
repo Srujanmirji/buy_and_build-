@@ -36,7 +36,7 @@ export function readList<T>(key: string): T[] {
   // The same array for the same stored text, or React re-renders forever.
   if (cached && cached.raw === raw) return cached.value as T[];
 
-  let value: unknown[] = EMPTY;
+  let value: unknown[];
   try {
     const parsed: unknown = raw ? JSON.parse(raw) : EMPTY;
     value = Array.isArray(parsed) ? parsed : EMPTY;
