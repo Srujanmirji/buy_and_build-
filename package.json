@@ -20,8 +20,8 @@
   },
   "devDependencies": {
     "@hey-api/openapi-ts": "0.99.0",
-    "prettier": "^3.4.2",
-    "railway": "3.17.0",
-    "turbo": "^2.4.0"
+    "prettier": "^3.10.2",
+    "railway": "3.20.3",
+    "turbo": "^2.11.13"
   }
 }
