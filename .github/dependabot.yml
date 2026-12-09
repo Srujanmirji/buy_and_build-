@@ -26,6 +26,11 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@react-router/*"
         update-types: ["version-update:semver-major"]
+      # TypeScript 7 is the native compiler and drops the JavaScript API that
+      # @hey-api/openapi-ts uses to generate packages/contracts (0.99.0 supports
+      # TypeScript 6 at most). Remove this once openapi-ts supports 7.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
