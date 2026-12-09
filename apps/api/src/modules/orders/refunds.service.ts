@@ -1,0 +1,177 @@
+import type { Refund } from '@buybuild/contracts/types';
+import { zRefundRequest } from '@buybuild/contracts/schemas';
+
+import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
+import {
+  CashfreeError,
+  createCashfreeRefund,
+  getCashfreeRefund,
+  readCashfreeConfig,
+  type CashfreeConfig,
+  type CashfreeRefund,
+} from '../payments/cashfree.js';
+import type { RefundRow, RefundsRepository } from './refunds.repository.js';
+
+type Repository = Pick<RefundsRepository, 'listPending' | 'open' | 'settle'>;
+
+/** A refund Cashfree has not settled after this long is asked about directly. */
+const RECONCILE_AFTER_MS = 10 * 60 * 1000;
+const RECONCILE_BATCH = 50;
+
+/** Cashfree's `refund_note` is capped; the full reason stays in our row. */
+const CASHFREE_NOTE_MAX = 100;
+
+function toRefund(row: RefundRow, orderCode: string): Refund {
+  return {
+    amountPaise: Number(row.amountPaise),
+    createdAt: row.createdAt.toISOString(),
+    failureReason: row.failureReason,
+    orderCode,
+    reason: row.reason,
+    refundId: row.refundId,
+    settledAt: row.settledAt?.toISOString() ?? null,
+    status: row.status,
+  };
+}
+
+/**
+ * Money back to a buyer, through the gateway that took it.
+ *
+ * Admin-only, and every refund is written down before Cashfree is asked, so
+ * there is never money out that we have no row for. Cashfree's answer — on the
+ * request, by webhook, or when the reconciler asks — settles the row once.
+ */
+export class RefundsService {
+  constructor(private readonly repository: Repository) {}
+
+  async refund(orderCode: string, body: unknown, adminUserId: string): Promise<Refund> {
+    const parsed = zRefundRequest.safeParse(body);
+    if (!parsed.success || !Number.isInteger(parsed.data.amountPaise)) {
+      throw new BadRequestError(
+        'INVALID_REFUND',
+        'A refund needs a whole number of paise above zero, a reason of 3 to 200 characters and a refund id.',
+      );
+    }
+
+    const config = readCashfreeConfig();
+    if (!config) {
+      throw new ConflictError('PAYMENT_NOT_CONFIGURED', 'Online payment is not switched on yet.');
+    }
+
+    const reason = parsed.data.reason.trim();
+    const opened = await this.repository.open({
+      amountPaise: parsed.data.amountPaise,
+      orderCode,
+      reason,
+      refundId: parsed.data.refundId,
+      requestedBy: adminUserId,
+    });
+
+    if (!opened.ok) {
+      if (opened.refusal === 'NOT_FOUND')
+        throw new NotFoundError('ORDER_NOT_FOUND', 'No such order');
+      if (opened.refusal === 'ID_REUSED') {
+        throw new ConflictError(
+          'REFUND_ID_REUSED',
+          'This refund was already sent for a different order or amount. Start a new refund instead.',
+        );
+      }
+      if (opened.refusal === 'NOT_REFUNDABLE') {
+        throw new ConflictError(
+          'NOT_REFUNDABLE',
+          'Only an order paid online, and not already fully refunded, can be refunded here.',
+        );
+      }
+      throw new ConflictError(
+        'OVER_REFUND',
+        `That is more than is left to refund (${opened.refundablePaise ?? 0} paise).`,
+      );
+    }
+
+    const { gatewayOrderId, refund } = opened;
+    // A retry of a refund that already ended gets that ending back. One still
+    // pending is sent again with the same id: Cashfree makes it if the first
+    // try never arrived, and answers 409 if it did.
+    if (refund.status !== 'pending') return toRefund(refund, orderCode);
+    let answer: CashfreeRefund;
+    try {
+      answer = await createCashfreeRefund(config, {
+        amountPaise: Number(refund.amountPaise),
+        note: reason.slice(0, CASHFREE_NOTE_MAX),
+        orderId: gatewayOrderId,
+        refundId: refund.refundId,
+      });
+    } catch (error) {
+      // Cashfree said no outright: nothing was refunded, so the row is
+      // settled as failed and the amount is free to refund again. A 409 means
+      // it already has this refund; a timeout or 5xx may have made it. Both
+      // stay pending for the reconciler, which asks rather than guesses.
+      if (
+        error instanceof CashfreeError &&
+        error.status >= 400 &&
+        error.status < 500 &&
+        error.status !== 409
+      ) {
+        const failed = await this.repository.settle(refund.refundId, {
+          cfRefundId: null,
+          failureReason: error.message.slice(0, 300),
+          status: 'failed',
+        });
+        return toRefund(failed ?? refund, orderCode);
+      }
+      return toRefund(refund, orderCode);
+    }
+
+    return toRefund((await this.record(answer)) ?? refund, orderCode);
+  }
+
+  /** A refund a verified webhook reports. Settling twice is a no-op. */
+  async recordWebhookRefund(update: CashfreeRefund): Promise<void> {
+    await this.record(update);
+  }
+
+  /** Asks Cashfree about refunds still pending after a while. */
+  async reconcilePendingRefunds(now = new Date()): Promise<{ checked: number; settled: number }> {
+    const config = readCashfreeConfig();
+    if (!config) return { checked: 0, settled: 0 };
+
+    const pending = await this.repository.listPending(
+      new Date(now.getTime() - RECONCILE_AFTER_MS),
+      RECONCILE_BATCH,
+    );
+    let settled = 0;
+    for (const { gatewayOrderId, refundId } of pending) {
+      if (gatewayOrderId && (await this.reconcile(config, gatewayOrderId, refundId))) settled += 1;
+    }
+    return { checked: pending.length, settled };
+  }
+
+  private async reconcile(config: CashfreeConfig, gatewayOrderId: string, refundId: string) {
+    try {
+      return (
+        (await this.record(await getCashfreeRefund(config, gatewayOrderId, refundId))) !== null
+      );
+    } catch (error) {
+      // Cashfree has never heard of it: the request that opened it never
+      // arrived, so no money moved.
+      if (error instanceof CashfreeError && error.status === 404) {
+        const failed = await this.repository.settle(refundId, {
+          cfRefundId: null,
+          failureReason: 'Cashfree has no record of this refund.',
+          status: 'failed',
+        });
+        return failed !== null;
+      }
+      throw error;
+    }
+  }
+
+  private async record(update: CashfreeRefund): Promise<RefundRow | null> {
+    if (update.state === 'pending') return null;
+    return this.repository.settle(update.refundId, {
+      cfRefundId: update.cfRefundId,
+      failureReason: update.description,
+      status: update.state,
+    });
+  }
+}

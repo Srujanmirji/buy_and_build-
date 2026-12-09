@@ -1728,12 +1728,23 @@ export const zLedgerOrder = z.object({
         'refunded'
     ]),
     gatewayPaymentId: z.string().nullable(),
+    refundedPaise: z.int().register(z.globalRegistry, {
+        description: 'Money back with the buyer.'
+    }),
+    refundingPaise: z.int().register(z.globalRegistry, {
+        description: 'Refunds asked for that Cashfree has not settled yet.'
+    }),
     placedAt: z.iso.datetime(),
     paidAt: z.iso.datetime().nullable()
 });
 
 export const zAdminLedger = z.object({
-    collectedPaise: z.int(),
+    collectedPaise: z.int().register(z.globalRegistry, {
+        description: 'Every order paid online, including ones since refunded.'
+    }),
+    refundedPaise: z.int().register(z.globalRegistry, {
+        description: 'Money given back. Collected less this is what was kept.'
+    }),
     collectedThisMonthPaise: z.int(),
     awaitingPaymentPaise: z.int(),
     paidOrderCount: z.int(),
@@ -1743,6 +1754,31 @@ export const zAdminLedger = z.object({
     membershipRevenuePaise: z.int(),
     isMembershipOnSale: z.boolean(),
     recentOrders: z.array(zLedgerOrder)
+});
+
+export const zRefundRequest = z.object({
+    refundId: z.string().regex(/^rf[a-z0-9]{8,38}$/).register(z.globalRegistry, {
+        description: 'Chosen by the client once per refund and sent again on a retry, so a retried request returns the refund it already opened instead of refunding twice. Sent to Cashfree as its refund_id.'
+    }),
+    amountPaise: z.int().gte(1),
+    reason: z.string().min(3).max(200)
+});
+
+export const zRefund = z.object({
+    refundId: z.string().register(z.globalRegistry, {
+        description: 'Ours, as sent to Cashfree.'
+    }),
+    orderCode: z.string(),
+    amountPaise: z.int(),
+    reason: z.string(),
+    status: z.enum([
+        'pending',
+        'succeeded',
+        'failed'
+    ]),
+    failureReason: z.string().nullable(),
+    createdAt: z.iso.datetime(),
+    settledAt: z.iso.datetime().nullable()
 });
 
 export const zRevealedContact = z.object({
@@ -4581,6 +4617,17 @@ export const zSetUserDisabledResponse = z.object({
  * The financial ledger
  */
 export const zGetAdminLedgerResponse = zAdminLedger;
+
+export const zRefundOrderBody = zRefundRequest;
+
+export const zRefundOrderPath = z.object({
+    orderCode: z.string().max(40)
+});
+
+/**
+ * The refund, as it stands after asking Cashfree
+ */
+export const zRefundOrderResponse = zRefund;
 
 /**
  * Membership settings

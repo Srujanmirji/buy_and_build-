@@ -9,6 +9,7 @@ import type { GeoRepository } from '../geo/geo.repository.js';
 import type { PremiumService } from '../premium/premium.service.js';
 import type { PayoutsService } from '../payouts/payouts.service.js';
 import type { CatalogueService } from '../catalogue/catalogue.service.js';
+import type { RefundsService } from '../orders/refunds.service.js';
 import type { SellerService } from '../seller/seller.service.js';
 import type { SupportService } from '../support/support.service.js';
 import type { AdminRepository } from './admin.repository.js';
@@ -84,6 +85,7 @@ export function createAdminRouter(
   support: Pick<SupportService, 'listForReview' | 'respond'>,
   catalogue: Catalogue,
   payouts: Payouts,
+  refunds: Pick<RefundsService, 'refund'>,
 ): Router {
   const router = Router();
 
@@ -537,6 +539,27 @@ export function createAdminRouter(
       membershipRevenuePaise: 0,
       isMembershipOnSale: (await premium.getForAdmin()).isEnabled,
     });
+  });
+
+  router.post('/orders/:orderCode/refunds', async (request, response) => {
+    const admin = await identity.requireAdmin(readSessionToken(request));
+    const { orderCode } = request.params;
+
+    const refund = await refunds.refund(orderCode, request.body, admin.id);
+
+    await audit.record({
+      actorUserId: admin.id,
+      action: `order.refund.${refund.status}`,
+      subjectType: 'order',
+      subjectId: orderCode,
+      detail: {
+        amountPaise: refund.amountPaise,
+        reason: refund.reason,
+        refundId: refund.refundId,
+      },
+    });
+
+    response.status(201).json(refund);
   });
 
   router.get('/premium', async (request, response) => {

@@ -73,6 +73,21 @@ export interface CashfreePayment {
   paymentId: string;
 }
 
+/**
+ * Cashfree answered, and said no. Carries the HTTP status, because a refused
+ * refund (4xx) is settled as failed while a timeout or a 5xx leaves it for the
+ * reconciler: the refund may have been made.
+ */
+export class CashfreeError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'CashfreeError';
+  }
+}
+
 async function call(config: CashfreeConfig, path: string, init: RequestInit = {}) {
   const response = await fetch(`${BASE_URL[config.mode]}${path}`, {
     ...init,
@@ -87,7 +102,10 @@ async function call(config: CashfreeConfig, path: string, init: RequestInit = {}
 
   if (!response.ok) {
     const detail = await response.text().catch(() => '');
-    throw new Error(`Cashfree refused ${path} (${response.status}): ${detail.slice(0, 200)}`);
+    throw new CashfreeError(
+      response.status,
+      `Cashfree refused ${path} (${response.status}): ${detail.slice(0, 200)}`,
+    );
   }
   return (await response.json()) as unknown;
 }
@@ -174,6 +192,101 @@ export async function findSuccessfulPayment(
     }
   }
   return null;
+}
+
+/** Where a refund stands, in our words. */
+export type RefundState = 'pending' | 'succeeded' | 'failed';
+
+export interface CashfreeRefund {
+  /** Cashfree's own id for it, for finding it in the dashboard. */
+  cfRefundId: string | null;
+  /** Cashfree's words on why, when it failed. */
+  description: string | null;
+  /** Ours, the id the refund was opened with. */
+  refundId: string;
+  state: RefundState;
+}
+
+/**
+ * SUCCESS is money back with the buyer; CANCELLED and REJECTED are final
+ * refusals. PENDING, PENDING_APPROVAL and ONHOLD are all still in flight.
+ */
+function toRefundState(status: unknown): RefundState {
+  if (status === 'SUCCESS') return 'succeeded';
+  if (status === 'CANCELLED' || status === 'REJECTED') return 'failed';
+  return 'pending';
+}
+
+function toRefund(body: unknown): CashfreeRefund {
+  const refund = body as {
+    cf_refund_id?: unknown;
+    refund_id?: unknown;
+    refund_status?: unknown;
+    status_description?: unknown;
+  };
+  if (typeof refund?.refund_id !== 'string') {
+    throw new Error('Cashfree answered with a refund it did not describe');
+  }
+  const cfId = refund.cf_refund_id;
+  return {
+    cfRefundId: typeof cfId === 'string' || typeof cfId === 'number' ? String(cfId) : null,
+    description: typeof refund.status_description === 'string' ? refund.status_description : null,
+    refundId: refund.refund_id,
+    state: toRefundState(refund.refund_status),
+  };
+}
+
+/**
+ * Asks Cashfree to give money back on an order it collected.
+ *
+ * `refundId` is ours and Cashfree refuses one it has seen (409), so retrying
+ * the same refund can never pay it out twice. The amount is at most what was
+ * paid; Cashfree checks that too, and we check it first.
+ */
+export async function createCashfreeRefund(
+  config: CashfreeConfig,
+  input: { amountPaise: number; note: string; orderId: string; refundId: string },
+): Promise<CashfreeRefund> {
+  return toRefund(
+    await call(config, `/orders/${encodeURIComponent(input.orderId)}/refunds`, {
+      body: JSON.stringify({
+        refund_amount: toRupees(input.amountPaise),
+        refund_id: input.refundId,
+        refund_note: input.note,
+      }),
+      method: 'POST',
+    }),
+  );
+}
+
+/** A refund Cashfree already has, as it stands now. */
+export async function getCashfreeRefund(
+  config: CashfreeConfig,
+  orderId: string,
+  refundId: string,
+): Promise<CashfreeRefund> {
+  return toRefund(
+    await call(
+      config,
+      `/orders/${encodeURIComponent(orderId)}/refunds/${encodeURIComponent(refundId)}`,
+    ),
+  );
+}
+
+/**
+ * A refund a verified webhook reports, or null for anything else.
+ *
+ * Cashfree sends REFUND_STATUS_WEBHOOK only once a refund is settled one way
+ * or the other — never while it is in progress.
+ */
+export function refundUpdateIn(event: unknown): CashfreeRefund | null {
+  const body = event as { data?: { refund?: unknown }; type?: unknown } | null;
+  if (body?.type !== 'REFUND_STATUS_WEBHOOK') return null;
+  try {
+    return toRefund(body.data?.refund);
+  } catch {
+    return null;
+  }
 }
 
 /**

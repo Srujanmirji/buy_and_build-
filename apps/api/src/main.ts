@@ -49,6 +49,8 @@ import { ListingReportsService } from './modules/estate/reports/listing-reports.
 import { ListingPhotosService } from './modules/estate/photos/listing-photos.service.js';
 import { createGeoRouter } from './modules/geo/geo.routes.js';
 import { createAdminRouter } from './modules/admin/admin.routes.js';
+import { RefundsRepository } from './modules/orders/refunds.repository.js';
+import { RefundsService } from './modules/orders/refunds.service.js';
 import { DeliveryRepository } from './modules/delivery/delivery.repository.js';
 import { PayoutsRepository } from './modules/payouts/payouts.repository.js';
 import { PayoutsService } from './modules/payouts/payouts.service.js';
@@ -298,12 +300,14 @@ const catalogueService = new CatalogueService(new CatalogueRepository(database))
 const payoutsRepository = new PayoutsRepository(database);
 
 const ordersService = new OrdersService(new OrdersRepository(database), geoRepository, notificationsService);
+const refundsService = new RefundsService(new RefundsRepository(database));
 const ordersRouter = createOrdersRouter(
   ordersService,
   identityService,
   catalogueService,
   publicReadCache,
   rareReadCache,
+  refundsService,
 );
 ordersRouter.use(
   '/catalogue',
@@ -370,6 +374,7 @@ const server = createApp(
     supportService,
     catalogueService,
     new PayoutsService(payoutsRepository),
+    refundsService,
   ),
   createPremiumRouter(premiumService, identityService),
   createRevealsRouter(revealsService, identityService),
@@ -440,7 +445,19 @@ if (process.env.NODE_ENV === 'production') {
         if (result.recorded > 0) logger.warn(result, 'payments recorded by reconciliation');
       })
       .catch((error: unknown) => logger.error({ err: error }, 'payment reconciliation failed'));
-  setInterval(reconcile, 10 * 60 * 1000).unref();
+  // Refunds Cashfree settled without its webhook reaching us. Settling is
+  // idempotent too, so every instance may run it.
+  const reconcileRefunds = () =>
+    refundsService
+      .reconcilePendingRefunds()
+      .then((result) => {
+        if (result.settled > 0) logger.warn(result, 'refunds settled by reconciliation');
+      })
+      .catch((error: unknown) => logger.error({ err: error }, 'refund reconciliation failed'));
+  setInterval(() => {
+    void reconcile();
+    void reconcileRefunds();
+  }, 10 * 60 * 1000).unref();
 }
 
 /**

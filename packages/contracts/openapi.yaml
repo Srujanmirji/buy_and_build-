@@ -4087,6 +4087,51 @@ paths:
                 $ref: '#/components/schemas/AdminLedger'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/admin/orders/{orderCode}/refunds:
+    post:
+      operationId: refundOrder
+      summary: Give money back on an order paid through Cashfree
+      description: >-
+        Full or partial. The total refunded can never pass what was paid, and
+        each refund is sent to Cashfree once, under its own id. A refund
+        Cashfree refuses comes back with status `failed` and its reason; one
+        still in flight comes back `pending` and is settled by Cashfree's
+        webhook or the reconciler.
+      tags: [admin]
+      parameters:
+        - name: orderCode
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 40
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRequest'
+      responses:
+        '201':
+          description: The refund, as it stands after asking Cashfree
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            The order was not paid online, the amount is more than is left to
+            refund, or online payment is not switched on.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /v1/admin/premium:
     get:
       operationId: getAdminPremium
@@ -8549,7 +8594,18 @@ components:
           type: integer
     LedgerOrder:
       type: object
-      required: [id, orderCode, totalPaise, paymentStatus, gatewayPaymentId, placedAt, paidAt]
+      required:
+        [
+          id,
+          orderCode,
+          totalPaise,
+          paymentStatus,
+          gatewayPaymentId,
+          placedAt,
+          paidAt,
+          refundedPaise,
+          refundingPaise,
+        ]
       properties:
         id:
           type: string
@@ -8565,6 +8621,12 @@ components:
           type: string
           nullable: true
           description: Cashfree's payment id, for finding the payment in its dashboard.
+        refundedPaise:
+          type: integer
+          description: Money back with the buyer.
+        refundingPaise:
+          type: integer
+          description: Refunds asked for that Cashfree has not settled yet.
         placedAt:
           type: string
           format: date-time
@@ -8586,10 +8648,15 @@ components:
           membershipRevenuePaise,
           isMembershipOnSale,
           recentOrders,
+          refundedPaise,
         ]
       properties:
         collectedPaise:
           type: integer
+          description: Every order paid online, including ones since refunded.
+        refundedPaise:
+          type: integer
+          description: Money given back. Collected less this is what was kept.
         collectedThisMonthPaise:
           type: integer
         awaitingPaymentPaise:
@@ -8610,6 +8677,51 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/LedgerOrder'
+    RefundRequest:
+      type: object
+      required: [refundId, amountPaise, reason]
+      properties:
+        refundId:
+          type: string
+          pattern: '^rf[a-z0-9]{8,38}$'
+          description: >-
+            Chosen by the client once per refund and sent again on a retry, so a
+            retried request returns the refund it already opened instead of
+            refunding twice. Sent to Cashfree as its refund_id.
+        amountPaise:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 200
+    Refund:
+      type: object
+      required:
+        [refundId, orderCode, amountPaise, reason, status, failureReason, createdAt, settledAt]
+      properties:
+        refundId:
+          type: string
+          description: Ours, as sent to Cashfree.
+        orderCode:
+          type: string
+        amountPaise:
+          type: integer
+        reason:
+          type: string
+        status:
+          type: string
+          enum: [pending, succeeded, failed]
+        failureReason:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        settledAt:
+          type: string
+          format: date-time
+          nullable: true
     RevealedContact:
       type: object
       required: [subjectType, subjectCode, name, phone, revealsRemaining, wasAlreadyRevealed]
