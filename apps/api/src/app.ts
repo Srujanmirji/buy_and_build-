@@ -8,7 +8,7 @@ import type { Logger } from 'pino';
 import { NotFoundError, ServiceUnavailableError } from './platform/http/app-error.js';
 import { ipLimit } from './platform/http/ip-limit.js';
 import { shareOf } from './platform/runtime/workers.js';
-import { RAZORPAY_WEBHOOK_PATH } from './modules/orders/orders.routes.js';
+import { PAYMENT_WEBHOOK_PATH } from './modules/orders/orders.routes.js';
 import { createErrorHandler } from './platform/http/error.middleware.js';
 
 const MAX_REQUEST_ID_LENGTH = 128;
@@ -152,11 +152,11 @@ export function createApp(
     response.status(200).json(body);
   });
 
-  // Razorpay signs the exact bytes of its webhook, so that one route reads its
+  // Cashfree signs the exact bytes of its webhook, so that one route reads its
   // body raw (orders.routes.ts) and the JSON parser leaves it alone.
   const parseJson = express.json({ limit: '16kb' });
   app.use((request, response, next) =>
-    request.path === RAZORPAY_WEBHOOK_PATH ? next() : parseJson(request, response, next),
+    request.path === PAYMENT_WEBHOOK_PATH ? next() : parseJson(request, response, next),
   );
 
   // Reads and writes are counted apart. Indian mobile carriers put many

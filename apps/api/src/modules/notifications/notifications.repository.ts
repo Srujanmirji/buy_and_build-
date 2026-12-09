@@ -27,7 +27,7 @@ export class NotificationsRepository {
    * One row, or nothing when this event was already recorded.
    *
    * `on conflict do nothing` on the dedupe key is what makes a duplicate
-   * Razorpay webhook a no-op instead of a second "Order confirmed". A null key
+   * payment webhook a no-op instead of a second "Order confirmed". A null key
    * never conflicts, which is right for events that legitimately repeat.
    */
   async insert(executor: Executor, row: NewNotification): Promise<string | null> {

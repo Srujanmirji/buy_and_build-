@@ -42,7 +42,7 @@ You need:
    - Give both services a public domain: Railway → the service → Settings → Networking → **Generate Domain**, for the API and the website. `railway.ts` does not create them, so a rebuilt project has none until you do this.
    - Update the GitHub Actions values in ENVIRONMENT.md: `BACKUP_DATABASE_URL`, `SMOKE_API_URL` and `SMOKE_WEB_URL`.
    - Update the MSG91 and Google Cloud domain allow-lists if the domains changed.
-   - Update the Razorpay webhook URL if the API's domain changed.
+   - Update the Cashfree webhook URL if the API's domain changed.
 
 7. **Check it.**
    - Run the smoke workflow.

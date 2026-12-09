@@ -12,7 +12,7 @@ const OPEN = ['placed', 'confirmed', 'dispatched'] as const;
  * deliver it, so it must not block a deletion. Cash on delivery has no gateway
  * order, which is what tells the two apart.
  */
-const abandonedOnline = sql`(${orders.razorpayOrderId} is not null and ${orders.paymentStatus} in ('unpaid', 'pending', 'failed'))`;
+const abandonedOnline = sql`(${orders.gatewayOrderId} is not null and ${orders.paymentStatus} in ('unpaid', 'pending', 'failed'))`;
 
 /**
  * How many orders are still on their way to or from this person: bought by

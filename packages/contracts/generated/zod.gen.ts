@@ -1727,7 +1727,7 @@ export const zLedgerOrder = z.object({
         'failed',
         'refunded'
     ]),
-    razorpayPaymentId: z.string().nullable(),
+    gatewayPaymentId: z.string().nullable(),
     placedAt: z.iso.datetime(),
     paidAt: z.iso.datetime().nullable()
 });
@@ -2461,24 +2461,23 @@ export const zPlaceOrderRequest = z.object({
 });
 
 /**
- * Carries the publishable key only. The key secret signs payments and never leaves the server.
+ * Carries a payment session only. The client secret authenticates the server and signs webhooks, and never leaves the server.
  */
 export const zPaymentIntent = z.object({
-    razorpayOrderId: z.string(),
-    razorpayKeyId: z.string(),
+    paymentSessionId: z.string().register(z.globalRegistry, {
+        description: 'What Cashfree\'s checkout opens for this payment.'
+    }),
     amountPaise: z.int(),
     orderCode: z.string(),
     isTestMode: z.boolean().register(z.globalRegistry, {
-        description: 'True while running on Razorpay test keys, so the UI can say so.'
-    }).optional()
+        description: 'True while running on Cashfree\'s sandbox. The checkout must open in the same mode, and the UI says so.'
+    })
 }).register(z.globalRegistry, {
-    description: 'Carries the publishable key only. The key secret signs payments and never leaves the server.'
+    description: 'Carries a payment session only. The client secret authenticates the server and signs webhooks, and never leaves the server.'
 });
 
 export const zConfirmPaymentRequest = z.object({
-    razorpayOrderId: z.string().max(120),
-    razorpayPaymentId: z.string().max(120),
-    razorpaySignature: z.string().max(256)
+    orderCode: z.string().min(1).max(40)
 });
 
 /**

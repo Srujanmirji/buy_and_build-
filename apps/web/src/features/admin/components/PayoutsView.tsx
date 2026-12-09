@@ -15,7 +15,7 @@ import { formatINR } from '@buybuild/utils/formatters';
  * collected from customers; this is what it holds on somebody else's behalf.
  * Adding the two together is how a business believes it is richer than it is.
  *
- * Nothing here sends money. Until RazorpayX is live somebody settles up by hand
+ * Nothing here sends money. Until Cashfree Payouts is live somebody settles up by hand
  * against these figures, and this is the list they work from.
  */
 export function PayoutsView() {

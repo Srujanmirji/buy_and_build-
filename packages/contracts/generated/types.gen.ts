@@ -1541,7 +1541,10 @@ export type LedgerOrder = {
     orderCode: string;
     totalPaise: number;
     paymentStatus: 'unpaid' | 'pending' | 'paid' | 'failed' | 'refunded';
-    razorpayPaymentId: string | null;
+    /**
+     * Cashfree's payment id, for finding the payment in its dashboard.
+     */
+    gatewayPaymentId: string | null;
     placedAt: string;
     paidAt: string | null;
 };
@@ -2349,23 +2352,23 @@ export type PlaceOrderRequest = {
 };
 
 /**
- * Carries the publishable key only. The key secret signs payments and never leaves the server.
+ * Carries a payment session only. The client secret authenticates the server and signs webhooks, and never leaves the server.
  */
 export type PaymentIntent = {
-    razorpayOrderId: string;
-    razorpayKeyId: string;
+    /**
+     * What Cashfree's checkout opens for this payment.
+     */
+    paymentSessionId: string;
     amountPaise: number;
     orderCode: string;
     /**
-     * True while running on Razorpay test keys, so the UI can say so.
+     * True while running on Cashfree's sandbox. The checkout must open in the same mode, and the UI says so.
      */
-    isTestMode?: boolean;
+    isTestMode: boolean;
 };
 
 export type ConfirmPaymentRequest = {
-    razorpayOrderId: string;
-    razorpayPaymentId: string;
-    razorpaySignature: string;
+    orderCode: string;
 };
 
 /**
@@ -7887,7 +7890,7 @@ export type ConfirmOrderPaymentErrors = {
      */
     401: Problem;
     /**
-     * Razorpay's signature did not check out, so nothing was marked paid.
+     * Cashfree has no successful payment for this order, so nothing was marked paid.
      */
     402: Problem;
 };

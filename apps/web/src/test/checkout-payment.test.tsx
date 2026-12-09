@@ -9,7 +9,8 @@ import {
   placeOrder,
   startOrderPayment,
 } from '../shared/api/orders.api';
-import { payWithRazorpay } from '../features/materials/razorpay-checkout';
+import { payWithCashfree } from '../features/materials/cashfree-checkout';
+import { ApiError } from '../shared/api/problem';
 import { addToCart, clearCart } from '../shared/stores/cart.store';
 
 vi.mock('../shared/api/orders.api', async () => {
@@ -23,9 +24,8 @@ vi.mock('../shared/api/orders.api', async () => {
     confirmOrderPayment: vi.fn(),
   };
 });
-vi.mock('../features/materials/razorpay-checkout', () => ({
-  payWithRazorpay: vi.fn(),
-  isDismissed: () => false,
+vi.mock('../features/materials/cashfree-checkout', () => ({
+  payWithCashfree: vi.fn(),
 }));
 
 const CEMENT: Sku = {
@@ -48,11 +48,6 @@ const CEMENT: Sku = {
   imageUrl: null,
 };
 const ORDER = { orderCode: 'BNB-2026-123456', paymentStatus: 'unpaid' } as Order;
-const RAZORPAY_RESULT = {
-  razorpayOrderId: 'order_A',
-  razorpayPaymentId: 'pay_1',
-  razorpaySignature: 'sig',
-};
 
 async function placeTheOrder() {
   render(
@@ -70,14 +65,14 @@ async function placeTheOrder() {
   fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
 }
 
-describe('checkout after Razorpay takes the money', () => {
+describe('checkout after Cashfree takes the money', () => {
   beforeEach(() => {
     clearCart();
     addToCart(CEMENT as never, 5);
     vi.mocked(fetchCatalogue).mockResolvedValue([CEMENT]);
     vi.mocked(placeOrder).mockResolvedValue(ORDER);
     vi.mocked(startOrderPayment).mockResolvedValue({} as never);
-    vi.mocked(payWithRazorpay).mockResolvedValue(RAZORPAY_RESULT);
+    vi.mocked(payWithCashfree).mockResolvedValue('finished');
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -98,6 +93,43 @@ describe('checkout after Razorpay takes the money', () => {
     expect(screen.queryByTestId('order-unpaid')).toBeNull();
     // The first try and three retries.
     expect(confirmOrderPayment).toHaveBeenCalledTimes(4);
+  });
+
+  it('asks the server about the order, not about anything the browser says', async () => {
+    vi.mocked(confirmOrderPayment).mockResolvedValue({ ...ORDER, paymentStatus: 'paid' });
+    await placeTheOrder();
+
+    expect(await screen.findByTestId('order-paid')).toBeInTheDocument();
+    expect(confirmOrderPayment).toHaveBeenCalledWith({ orderCode: ORDER.orderCode });
+  });
+
+  it('keeps checking after a finished checkout even if Cashfree has no payment yet', async () => {
+    // A UPI payment can still be settling when the popup says it finished.
+    vi.mocked(confirmOrderPayment).mockRejectedValue(new ApiError(402, 'not verified'));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await placeTheOrder();
+    await screen.findByTestId('order-confirmation');
+    await act(() => vi.advanceTimersByTimeAsync(13_000));
+
+    expect(await screen.findByTestId('order-payment-checking')).toBeInTheDocument();
+    expect(screen.queryByTestId('order-unpaid')).toBeNull();
+  });
+
+  it('says nothing was taken when the popup was closed and Cashfree has no payment', async () => {
+    vi.mocked(payWithCashfree).mockResolvedValue('closed');
+    vi.mocked(confirmOrderPayment).mockRejectedValue(new ApiError(402, 'not verified'));
+    await placeTheOrder();
+
+    expect(await screen.findByTestId('order-unpaid')).toBeInTheDocument();
+    expect(confirmOrderPayment).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows paid when the popup was closed after a UPI payment went through', async () => {
+    vi.mocked(payWithCashfree).mockResolvedValue('closed');
+    vi.mocked(confirmOrderPayment).mockResolvedValue({ ...ORDER, paymentStatus: 'paid' });
+    await placeTheOrder();
+
+    expect(await screen.findByTestId('order-paid')).toBeInTheDocument();
   });
 
   it('shows paid once a retried confirmation goes through', async () => {

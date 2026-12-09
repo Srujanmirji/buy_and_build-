@@ -19,6 +19,10 @@ const ABORT_AFTER_MS = 10_000;
  * Content-Security-Policy headers are intersected by the browser, so the
  * policy must come from exactly one place.
  */
+const CASHFREE_SCRIPT = 'https://sdk.cashfree.com';
+const CASHFREE_API = 'https://sandbox.cashfree.com https://api.cashfree.com';
+const CASHFREE_UI_API = 'https://payments-test.cashfree.com https://payments.cashfree.com';
+
 function contentSecurityPolicy(nonce: string): string {
   return [
     "default-src 'self'",
@@ -28,16 +32,22 @@ function contentSecurityPolicy(nonce: string): string {
     // MSG91, hCaptcha or reCAPTCHA must be added here too. Google Maps serves
     // the map picker's and the listing area map's script and data; its tiles
     // are images, already allowed.
-    `script-src 'self' 'nonce-${nonce}' https://verify.msg91.com https://maps.googleapis.com`,
+    //
+    // Cashfree's checkout: its script, the API it calls, the iframe the popup
+    // runs in, and the form it posts into that iframe. Sandbox and production
+    // hosts both, because this page does not know which mode the API runs in.
+    // Read from the script itself (sdk.cashfree.com/js/v3/cashfree.js).
+    `script-src 'self' 'nonce-${nonce}' https://verify.msg91.com https://maps.googleapis.com ${CASHFREE_SCRIPT}`,
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
     "img-src 'self' data: https:",
     // places.googleapis.com: the listing page's nearby places (Places API, New).
-    "connect-src 'self' https://control.msg91.com https://msg91backup.phone91.com https://maps.googleapis.com https://places.googleapis.com",
+    `connect-src 'self' https://control.msg91.com https://msg91backup.phone91.com https://maps.googleapis.com https://places.googleapis.com ${CASHFREE_API} ${CASHFREE_UI_API}`,
+    `frame-src 'self' ${CASHFREE_SCRIPT} ${CASHFREE_API}`,
     "frame-ancestors 'none'",
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    `form-action 'self' ${CASHFREE_API}`,
   ].join('; ');
 }
 

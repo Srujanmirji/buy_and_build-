@@ -1,0 +1,150 @@
+# Cashfree Payment Gateway
+
+What we use from Cashfree PG, read from Cashfree's own docs on 9 December 2026.
+Each section links the page it came from. Re-read those pages before changing
+the integration: Cashfree versions its API by date and the details move.
+
+## Environments and authentication
+
+[API reference: Create Order](https://www.cashfree.com/docs/api-reference/payments/latest/orders/create)
+
+|            | Base URL                          |
+| ---------- | --------------------------------- |
+| Sandbox    | `https://sandbox.cashfree.com/pg` |
+| Production | `https://api.cashfree.com/pg`     |
+
+Every call sends:
+
+- `x-client-id` and `x-client-secret`, the App ID and Secret Key from the merchant dashboard;
+- `x-api-version: 2026-01-01`, the version the docs show by default (format `YYYY-MM-DD`, required);
+- optionally `x-request-id`, which Cashfree support can trace, and `x-idempotency-key` for safe retries.
+
+The client secret never reaches the browser. The browser only ever holds a
+`payment_session_id`.
+
+## Create an order
+
+`POST /orders`
+
+| Field                             | Rule                                                                                                                                             |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `order_id`                        | Ours. 3–45 characters, letters, digits, `_` and `-` only. **Must be unique for every Create Order request**, so a second attempt needs a new id. |
+| `order_amount`                    | **Rupees**, a number with up to two decimals (`10.15` is ₹10 and 15 paise). Minimum 1. We store paise, so this is `totalPaise / 100`.            |
+| `order_currency`                  | `INR`                                                                                                                                            |
+| `customer_details.customer_id`    | Required. Alphanumeric, 3–50 characters.                                                                                                         |
+| `customer_details.customer_phone` | Required. 10 digits (a `+` prefix for international numbers).                                                                                    |
+| `order_meta.return_url`           | Where a redirect checkout sends the buyer afterwards.                                                                                            |
+| `order_expiry_time`               | Optional ISO 8601 time; after it the order is `EXPIRED`.                                                                                         |
+
+The response carries `cf_order_id`, `order_id`, `order_status` and the
+`payment_session_id` the browser checkout needs.
+
+`order_status` is one of `ACTIVE` (no successful payment yet), `PAID`,
+`EXPIRED`, `TERMINATED` or `TERMINATION_REQUESTED`.
+
+`GET /orders/{order_id}` returns the same entity, so an `ACTIVE` order's
+session can be fetched again rather than opening a second order.
+
+## Look up payments for an order
+
+[API reference: Get Payments for an Order](https://www.cashfree.com/docs/api-reference/payments/latest/payments/get-payments-for-an-order)
+
+`GET /orders/{order_id}/payments` returns a list of payments. The fields we
+read:
+
+- `cf_payment_id`: Cashfree's payment id. A string in current versions; older
+  webhook versions send it as a number, so we always store `String(value)`.
+- `payment_status`: `SUCCESS`, `NOT_ATTEMPTED`, `FAILED`, `USER_DROPPED`,
+  `VOID`, `CANCELLED` or `PENDING`.
+- `payment_amount`: rupees, like `order_amount`.
+
+This is how the server checks a payment the browser says succeeded: it asks
+Cashfree, it does not trust a signature handed over by the browser.
+
+## Webhooks
+
+[Payment webhooks](https://www.cashfree.com/docs/api-reference/payments/latest/payments/webhooks),
+[Payloads and signatures](https://www.cashfree.com/docs/api-reference/webhooks/payloads-and-signatures),
+[Security checklist](https://www.cashfree.com/docs/payments/online/webhooks/security-checklist)
+
+Registered in the merchant dashboard under **Payment Gateway → Developers →
+Webhooks**, separately for sandbox and production.
+
+**Signature.** Headers `x-webhook-signature` and `x-webhook-timestamp`:
+
+```text
+signedPayload     = x-webhook-timestamp + rawBody
+expectedSignature = Base64(HMAC-SHA256(signedPayload, clientSecret))
+```
+
+- The key is the **client secret**. There is no separate webhook secret.
+- It must be computed over the raw body bytes. Parsing and re-serialising the
+  JSON changes numbers such as `170.00` and breaks the check.
+- After rotating the secret, Cashfree keeps signing in-flight webhooks with the
+  old one for a while.
+
+**Events** (field `type`): `PAYMENT_SUCCESS_WEBHOOK`, `PAYMENT_FAILED_WEBHOOK`,
+`PAYMENT_USER_DROPPED_WEBHOOK`, `PAYMENT_CHARGES_WEBHOOK`. Refunds send
+`REFUND_STATUS_WEBHOOK`.
+
+The fields we read from a payment webhook:
+
+| Value          | Path                          |
+| -------------- | ----------------------------- |
+| Our order id   | `data.order.order_id`         |
+| Payment id     | `data.payment.cf_payment_id`  |
+| Status         | `data.payment.payment_status` |
+| Amount, rupees | `data.payment.payment_amount` |
+
+**Delivery** is at least once. Retries happen on anything but a 200; the
+default policy retries three times at 2, 10 and 30 minutes, and the dashboard
+allows up to 10. From webhook version `2025-01-01` each delivery carries an
+`x-idempotency-key`. Our handler is idempotent on the payment id anyway.
+
+**Source addresses**, for a firewall rule if one is ever added:
+production `52.66.101.190`, `3.109.102.144`, `18.60.134.245`, `18.60.183.142`;
+sandbox `52.66.25.127`, `15.206.45.168`.
+
+## Refunds
+
+[API reference: Create Refund](https://www.cashfree.com/docs/api-reference/payments/latest/refunds/create)
+
+`POST /orders/{order_id}/refunds` with `refund_amount` (rupees, at most the
+payment), `refund_id` (ours, 3–40 characters, alphanumeric), an optional
+`refund_note` and `refund_speed` (`STANDARD` by default, or `INSTANT`). In
+sandbox, a `refund_note` of `SUCCESS`, `FAILED`, `PENDING` or `ACTIVE`
+simulates that outcome.
+
+## Web checkout
+
+[Web integration](https://www.cashfree.com/docs/payments/online/web/redirect)
+
+The SDK is a script, `https://sdk.cashfree.com/js/v3/cashfree.js`, or the npm
+package `@cashfreepayments/cashfree-js`. We load the script, as we did
+Razorpay's, so no dependency is added.
+
+```js
+const cashfree = Cashfree({ mode: 'sandbox' }); // or 'production'
+cashfree.checkout({ paymentSessionId, redirectTarget: '_modal' }).then((result) => {
+  // result.error: the buyer closed the popup, or the payment failed
+  // result.redirect: the popup could not open; the buyer goes to return_url
+  // result.paymentDetails: the payment finished; ask the server for the outcome
+});
+```
+
+`redirectTarget` is `_self` (the default), `_blank`, `_top`, `_modal` (a popup
+on the page) or a DOM element for an inline checkout.
+
+`result.paymentDetails` only says the popup finished. It is not proof of
+payment: the page then asks our API, and the API asks Cashfree.
+
+## Going live
+
+Our own checklist, not copied from a Cashfree page:
+
+1. Finish merchant KYC; Cashfree then issues production keys.
+2. Set the production App ID and Secret Key on the API, and set the mode to
+   production.
+3. Register the production webhook URL in the dashboard and send its test
+   event.
+4. Make one small real payment and refund it.

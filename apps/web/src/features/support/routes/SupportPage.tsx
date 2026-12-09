@@ -344,7 +344,7 @@ export function SupportPage() {
                     </Badge>
                   </div>
                   <p className="text-slate-600 text-xs leading-relaxed">
-                    GST tax invoices, Razorpay payment methods, bulk order rebates, and refunds.
+                    GST tax invoices, payment methods, bulk order rebates, and refunds.
                   </p>
                 </div>
               </div>

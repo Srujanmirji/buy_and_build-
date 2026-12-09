@@ -115,8 +115,8 @@ export function startOrderPayment(orderCode: string): Promise<PaymentIntent> {
 }
 
 /**
- * Hands Razorpay's answer to the server, which verifies the signature before
- * believing any of it. Nothing here decides that a payment happened.
+ * Asks the server whether the order is paid. The server asks Cashfree before
+ * believing it; nothing here decides that a payment happened.
  */
 export function confirmOrderPayment(input: ConfirmPaymentRequest): Promise<Order> {
   return request(

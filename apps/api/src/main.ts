@@ -428,7 +428,7 @@ process.once('SIGTERM', () => {
 
 /**
  * Payments nobody reported, every ten minutes: an order left pending after its
- * buyer paid — browser gone, webhook lost — is looked up at Razorpay and
+ * buyer paid — browser gone, webhook lost — is looked up at Cashfree and
  * recorded. Production only, like the alerts below. Safe on every instance at
  * once: recording a payment is idempotent.
  */

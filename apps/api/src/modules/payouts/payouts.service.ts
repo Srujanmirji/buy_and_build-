@@ -21,7 +21,7 @@ function paise(value: string | number | bigint | null): number {
 /**
  * When a seller's money may leave, and how much of it there is.
  *
- * Nothing here sends money. Until RazorpayX is live somebody settles up by hand
+ * Nothing here sends money. Until Cashfree Payouts is live somebody settles up by hand
  * against these figures, and when it is live this is what the transfer
  * reconciles against — which is why it is worth being right now rather than
  * later.

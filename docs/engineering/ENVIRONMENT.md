@@ -21,7 +21,7 @@ Outside Railway:
 | -------------- | ------------- | ------------------------------------------------------------------------- |
 | Uploads bucket | Cloudflare R2 | Listing photos and documents, when `FILE_STORAGE=r2`                      |
 | Backup bucket  | Cloudflare R2 | Nightly `pg_dump` files, kept 30 days (`.github/workflows/db-backup.yml`) |
-| Payments       | Razorpay      | Online checkout and its webhook                                           |
+| Payments       | Cashfree      | Online checkout and its webhook                                           |
 | OTP sign-in    | MSG91         | The website widget and the app's OTP                                      |
 | Maps           | Google Cloud  | The map picker and nearby places                                          |
 
@@ -40,9 +40,9 @@ No custom domain is attached to any service in the pull: only Railway's generate
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`                          | yes            | with R2             | yes    | An R2 token scoped to that one bucket, Object Read & Write.                                                                                  |
 | `MSG91_AUTH_KEY`                                                    | yes            | for sign-in         | yes    | MSG91 server key. Without it, sign-in answers "unavailable".                                                                                 |
 | `MSG91_OTP_TEMPLATE_ID`                                             | **no**         | for app sign-in     | no     | DLT-approved OTP template. Until it is set, the mobile app cannot sign in. The website's widget does not need it.                            |
-| `RAZORPAY_KEY_ID`                                                   | **no**         | for online payment  | no     | Publishable key. Without both Razorpay keys, checkout falls back to cash on delivery.                                                        |
-| `RAZORPAY_KEY_SECRET`                                               | **no**         | for online payment  | yes    | Signs and verifies payments.                                                                                                                 |
-| `RAZORPAY_WEBHOOK_SECRET`                                           | **no**         | for the webhook     | yes    | Without it the webhook answers 503, and only the reconciler records payments.                                                                |
+| `CASHFREE_CLIENT_ID`                                                | **no**         | for online payment  | no     | Cashfree App ID. Without both Cashfree keys, checkout falls back to cash on delivery.                                                        |
+| `CASHFREE_CLIENT_SECRET`                                            | **no**         | for online payment  | yes    | Cashfree Secret Key. Authenticates the API and checks webhook signatures.                                                                    |
+| `CASHFREE_ENV`                                                      | **no**         | no                  | no     | `production` for live money. Anything else, or unset, is sandbox.                                                                            |
 | `WEB_CONCURRENCY`                                                   | yes            | no                  | no     | API processes per replica. The database pool is shared out between them.                                                                     |
 | `DB_POOL_MAX`                                                       | no             | no                  | no     | Overrides the pool size per process. Default: 20, shared across `WEB_CONCURRENCY`.                                                           |
 | `LOG_LEVEL`                                                         | no             | no                  | no     | pino level. Default `info`.                                                                                                                  |
