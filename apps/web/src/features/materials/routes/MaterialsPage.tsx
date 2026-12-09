@@ -480,7 +480,7 @@ export function MaterialsPage() {
                 id="materials-sort"
                 value={sortBy}
                 onChange={(e) => updateFilter('sort', SORT_PARAM[e.target.value] === 'relevance' ? null : (SORT_PARAM[e.target.value] ?? null))}
-                className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 focus:outline-none cursor-pointer"
+                className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 cursor-pointer"
               >
                 <option value="Relevance">Relevance</option>
                 <option value="PriceLowHigh">Price: Low to High</option>

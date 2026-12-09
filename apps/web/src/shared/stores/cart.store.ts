@@ -140,7 +140,7 @@ let cachedRaw: string | null = null;
 let cachedCart: CartItem[] = [];
 
 function getSnapshot(): CartItem[] {
-  let raw: string | null = null;
+  let raw: string | null;
   try {
     raw = localStorage.getItem(STORAGE_KEY);
   } catch {

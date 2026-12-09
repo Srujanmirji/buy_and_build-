@@ -58,6 +58,19 @@
         "dev"
       ],
       "port": 3000
+    },
+    {
+      "name": "api-local",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "DATABASE_URL=postgresql://localhost:5432/buybuild",
+        "FILE_STORAGE=disk",
+        "pnpm",
+        "--filter",
+        "@buybuild/backend",
+        "dev"
+      ],
+      "port": 4000
     }
   ]
 }
