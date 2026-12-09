@@ -118,17 +118,60 @@ jobs:
           TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
         run: pnpm exec tsx --test 'src/**/*.locks.test.ts'
 
+  e2e:
+    name: Web end-to-end (sign-in, reveal, checkout)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        working-directory: apps/web
+        run: pnpm exec playwright install --with-deps chromium
+      # Starts the API and a production build of the web, against a database it
+      # builds and seeds itself (apps/api/scripts/e2e-database.mjs).
+      - name: Test
+        working-directory: apps/web
+        env:
+          E2E_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+        run: pnpm test:e2e
+      - name: Keep the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7
+
   # Branch protection requires a check with exactly this name. It passes only
   # when every job above passed, so the rule keeps meaning "all of CI is green".
   verify:
     name: Typecheck, lint, test, build
-    needs: [checks, backend-tests, lock-tests]
+    needs: [checks, backend-tests, lock-tests, e2e]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed
         run: |
-          echo "checks: ${{ needs.checks.result }}, backend tests: ${{ needs.backend-tests.result }}, lock tests: ${{ needs.lock-tests.result }}"
+          echo "checks: ${{ needs.checks.result }}, backend tests: ${{ needs.backend-tests.result }}, lock tests: ${{ needs.lock-tests.result }}, e2e: ${{ needs.e2e.result }}"
           test "${{ needs.checks.result }}" = success
           test "${{ needs.backend-tests.result }}" = success
           test "${{ needs.lock-tests.result }}" = success
+          test "${{ needs.e2e.result }}" = success

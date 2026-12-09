@@ -35,6 +35,8 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
+    // e2e/ is Playwright's, run by `pnpm test:e2e`.
+    include: ['src/**/*.test.{ts,tsx}'],
     css: true,
   },
 });

@@ -42,3 +42,8 @@ apps/api/.backups/
 # TypeScript incremental build state
 *.tsbuildinfo
 .vercel
+
+# Playwright (apps/web/e2e)
+apps/web/test-results/
+apps/web/playwright-report/
+apps/api/e2e-storage/
