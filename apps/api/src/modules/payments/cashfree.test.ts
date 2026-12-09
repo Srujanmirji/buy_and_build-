@@ -1,0 +1,129 @@
+import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
+import { test } from 'node:test';
+
+import {
+  isValidWebhookSignature,
+  readCashfreeConfig,
+  successfulPaymentIn,
+  toPaise,
+  toRupees,
+} from './cashfree.js';
+
+const SECRET = 'a-secret-nobody-else-has';
+const TIMESTAMP = '1746427759733';
+const BODY = Buffer.from('{"data":{"payment":{"payment_amount":170.00}},"type":"X"}');
+
+/** Cashfree's documented algorithm: base64(HMAC-SHA256(timestamp + rawBody, clientSecret)). */
+function sign(secret: string, timestamp: string, body: Buffer): string {
+  return createHmac('sha256', secret)
+    .update(timestamp + body.toString('utf8'))
+    .digest('base64');
+}
+
+test('accepts a webhook signed the way Cashfree documents', () => {
+  assert.equal(
+    isValidWebhookSignature(SECRET, {
+      rawBody: BODY,
+      signature: sign(SECRET, TIMESTAMP, BODY),
+      timestamp: TIMESTAMP,
+    }),
+    true,
+  );
+});
+
+test('refuses a webhook signed with the wrong secret', () => {
+  // The failure this guards: anyone able to POST "it was paid" and be believed.
+  assert.equal(
+    isValidWebhookSignature(SECRET, {
+      rawBody: BODY,
+      signature: sign('a-guess', TIMESTAMP, BODY),
+      timestamp: TIMESTAMP,
+    }),
+    false,
+  );
+});
+
+test('refuses a real signature moved to another timestamp or a re-serialised body', () => {
+  const signature = sign(SECRET, TIMESTAMP, BODY);
+
+  assert.equal(
+    isValidWebhookSignature(SECRET, { rawBody: BODY, signature, timestamp: '1746427759734' }),
+    false,
+  );
+  // 170.00 parsed and written back is 170: different bytes, so not the signed body.
+  const reserialised = Buffer.from(JSON.stringify(JSON.parse(BODY.toString('utf8'))));
+  assert.equal(
+    isValidWebhookSignature(SECRET, { rawBody: reserialised, signature, timestamp: TIMESTAMP }),
+    false,
+  );
+});
+
+test('refuses junk and missing headers without throwing', () => {
+  for (const [signature, timestamp] of [
+    ['', TIMESTAMP],
+    [sign(SECRET, TIMESTAMP, BODY), ''],
+    ['not base64 at all!', TIMESTAMP],
+    ['aa', TIMESTAMP],
+  ] as const) {
+    assert.equal(isValidWebhookSignature(SECRET, { rawBody: BODY, signature, timestamp }), false);
+  }
+});
+
+test('reads a successful payment from either webhook version', () => {
+  const event = (id: unknown) => ({
+    data: {
+      order: { order_id: 'BNB-2026-000001-a1b2c3' },
+      payment: { cf_payment_id: id, payment_amount: 2560.5, payment_status: 'SUCCESS' },
+    },
+    type: 'PAYMENT_SUCCESS_WEBHOOK',
+  });
+
+  assert.deepEqual(successfulPaymentIn(event('1453002795')), {
+    amountPaise: 256050,
+    orderId: 'BNB-2026-000001-a1b2c3',
+    paymentId: '1453002795',
+  });
+  // Version 2023-08-01 sends the id as a number.
+  assert.equal(successfulPaymentIn(event(1453002795))?.paymentId, '1453002795');
+});
+
+test('ignores events that are not a successful payment', () => {
+  const failed = {
+    data: {
+      order: { order_id: 'o' },
+      payment: { cf_payment_id: '1', payment_amount: 1, payment_status: 'FAILED' },
+    },
+    type: 'PAYMENT_FAILED_WEBHOOK',
+  };
+  assert.equal(successfulPaymentIn(failed), null);
+  assert.equal(successfulPaymentIn({ ...failed, type: 'PAYMENT_SUCCESS_WEBHOOK' }), null);
+  assert.equal(successfulPaymentIn({ type: 'PAYMENT_SUCCESS_WEBHOOK' }), null);
+  assert.equal(successfulPaymentIn(null), null);
+});
+
+test('converts between paise and rupees without floating-point drift', () => {
+  assert.equal(toRupees(1015), 10.15);
+  assert.equal(toPaise(10.15), 1015);
+  assert.equal(toPaise(0.29), 29);
+  assert.equal(toPaise(toRupees(268200)), 268200);
+});
+
+test('stays in sandbox unless production is asked for by name', (t) => {
+  const saved = { ...process.env };
+  t.after(() => {
+    process.env = saved;
+  });
+
+  delete process.env.CASHFREE_CLIENT_ID;
+  assert.equal(readCashfreeConfig(), null);
+
+  process.env.CASHFREE_CLIENT_ID = 'id';
+  process.env.CASHFREE_CLIENT_SECRET = 'secret';
+  delete process.env.CASHFREE_ENV;
+  assert.equal(readCashfreeConfig()?.mode, 'sandbox');
+  process.env.CASHFREE_ENV = 'prod';
+  assert.equal(readCashfreeConfig()?.mode, 'sandbox');
+  process.env.CASHFREE_ENV = 'production';
+  assert.equal(readCashfreeConfig()?.mode, 'production');
+});

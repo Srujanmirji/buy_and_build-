@@ -56,7 +56,7 @@ async function setup() {
   );
   const order = await one(
     `insert into orders.orders
-       (order_code, user_id, seller_id, status, payment_status, razorpay_payment_id, paid_at,
+       (order_code, user_id, seller_id, status, payment_status, gateway_payment_id, paid_at,
         delivery_name, delivery_phone, delivery_pincode, delivery_address, delivery_slot,
         subtotal_paise, gst_paise, delivery_paise, total_paise)
      values ('BNB-2026-000123', $1, $2, 'confirmed', 'paid', 'pay_test_1', now(), 'Anand', '9800000001',

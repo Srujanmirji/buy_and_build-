@@ -87,7 +87,7 @@ export class PayoutsRepository {
    * Orders whose window has closed and whose money has not been sent.
    *
    * The list somebody works from when settling up by hand, which is how this
-   * happens until RazorpayX is live.
+   * happens until Cashfree Payouts is live.
    */
   async dueForRelease(limit = 200) {
     return this.database

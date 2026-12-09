@@ -39,8 +39,8 @@ export const payoutEntryType = payoutsSchema.enum('payout_entry_type', [
  *
  * The platform's own stock writes nothing here. There is nobody to owe.
  *
- * This is needed whether or not Razorpay Route is live. Until it is, payments
- * arrive whole and somebody settles up by hand against these rows; once it is,
+ * This is needed whether or not automatic payouts are live. Until they are, payments
+ * arrive whole and somebody settles up by hand against these rows; once they are,
  * this is what the split reconciles against.
  */
 export const ledgerEntries = payoutsSchema.table(

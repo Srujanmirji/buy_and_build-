@@ -139,7 +139,7 @@ export class AdminRepository {
           orderCode: orders.orderCode,
           totalPaise: orders.totalPaise,
           paymentStatus: orders.paymentStatus,
-          razorpayPaymentId: orders.razorpayPaymentId,
+          gatewayPaymentId: orders.gatewayPaymentId,
           placedAt: orders.placedAt,
           paidAt: orders.paidAt,
         })
@@ -161,7 +161,7 @@ export class AdminRepository {
         orderCode: row.orderCode,
         totalPaise: Number(row.totalPaise),
         paymentStatus: row.paymentStatus,
-        razorpayPaymentId: row.razorpayPaymentId,
+        gatewayPaymentId: row.gatewayPaymentId,
         placedAt: row.placedAt.toISOString(),
         paidAt: row.paidAt?.toISOString() ?? null,
       })),

@@ -62,7 +62,7 @@ export const notifications = notificationsSchema.table(
     link: text('link'),
     /**
      * Set for events that happen once per thing — `order:BNB-…:confirmed`.
-     * Razorpay sends duplicate webhooks; this is what stops a second "Order
+     * The payment gateway sends duplicate webhooks; this is what stops a second "Order
      * confirmed". Null for events that legitimately repeat. Postgres allows
      * any number of nulls under a unique index.
      */

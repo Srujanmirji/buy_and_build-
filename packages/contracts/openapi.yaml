@@ -3579,7 +3579,7 @@ paths:
       summary: Orders whose hold has expired
       description: >-
         The list somebody works from when settling up by hand, which is how this
-        happens until RazorpayX is live.
+        happens until Cashfree Payouts is live.
       tags: [admin]
       security: [{ sessionCookie: [] }, { bearerAuth: [] }]
       responses:
@@ -4585,10 +4585,11 @@ paths:
       operationId: startOrderPayment
       summary: Open a payment for an order
       description: >-
-        Creates the Razorpay order the checkout widget collects against. The
-        amount comes from the stored order, never from the caller. Returns 409
-        when payments are not configured yet, so the app can fall back to
-        pay-on-delivery while merchant KYC is pending.
+        Opens the Cashfree order the checkout collects against, or reuses the
+        one already open. The amount comes from the stored order, never from
+        the caller. Returns 409 when payments are not configured yet, so the
+        app can fall back to pay-on-delivery while the merchant account is
+        pending, and when the order is already paid.
       security:
         - sessionCookie: []
       parameters:
@@ -4615,11 +4616,12 @@ paths:
       tags:
         - Orders
       operationId: confirmOrderPayment
-      summary: Confirm a payment Razorpay says succeeded
+      summary: Confirm a payment after the checkout closes
       description: >-
-        The browser reports the success; the server verifies Razorpay's
-        signature before believing it. An unsigned or mis-signed claim is
-        refused — the browser is not a source of truth about money.
+        The browser says the checkout finished; the server asks Cashfree for
+        the order's payments before believing it, and records a successful one
+        for the order's full amount. Without one the claim is refused — the
+        browser is not a source of truth about money.
       security:
         - sessionCookie: []
       requestBody:
@@ -8547,7 +8549,7 @@ components:
           type: integer
     LedgerOrder:
       type: object
-      required: [id, orderCode, totalPaise, paymentStatus, razorpayPaymentId, placedAt, paidAt]
+      required: [id, orderCode, totalPaise, paymentStatus, gatewayPaymentId, placedAt, paidAt]
       properties:
         id:
           type: string
@@ -8559,9 +8561,10 @@ components:
         paymentStatus:
           type: string
           enum: [unpaid, pending, paid, failed, refunded]
-        razorpayPaymentId:
+        gatewayPaymentId:
           type: string
           nullable: true
+          description: Cashfree's payment id, for finding the payment in its dashboard.
         placedAt:
           type: string
           format: date-time
@@ -9742,33 +9745,32 @@ components:
       type: object
       additionalProperties: false
       required:
-        - razorpayOrderId
-        - razorpayKeyId
+        - paymentSessionId
         - amountPaise
         - orderCode
+        - isTestMode
       description: >-
-        Carries the publishable key only. The key secret signs payments and
-        never leaves the server.
+        Carries a payment session only. The client secret authenticates the
+        server and signs webhooks, and never leaves the server.
       properties:
-        razorpayOrderId: { type: string }
-        razorpayKeyId: { type: string }
+        paymentSessionId:
+          type: string
+          description: What Cashfree's checkout opens for this payment.
         amountPaise: { type: integer }
         orderCode: { type: string }
         isTestMode:
           type: boolean
-          description: True while running on Razorpay test keys, so the UI can say so.
+          description: >-
+            True while running on Cashfree's sandbox. The checkout must open in
+            the same mode, and the UI says so.
 
     ConfirmPaymentRequest:
       type: object
       additionalProperties: false
       required:
-        - razorpayOrderId
-        - razorpayPaymentId
-        - razorpaySignature
+        - orderCode
       properties:
-        razorpayOrderId: { type: string, maxLength: 120 }
-        razorpayPaymentId: { type: string, maxLength: 120 }
-        razorpaySignature: { type: string, maxLength: 256 }
+        orderCode: { type: string, minLength: 1, maxLength: 40 }
 
     OrderItem:
       type: object
@@ -11225,7 +11227,7 @@ components:
             $ref: '#/components/schemas/Problem'
 
     PaymentNotVerified:
-      description: Razorpay's signature did not check out, so nothing was marked paid.
+      description: Cashfree has no successful payment for this order, so nothing was marked paid.
       content:
         application/problem+json:
           schema:

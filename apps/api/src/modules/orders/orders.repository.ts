@@ -69,8 +69,8 @@ const RETURN_ORDER = {
   deliveryCode: orders.deliveryCode,
   deliveredAt: orders.deliveredAt,
   paymentStatus: orders.paymentStatus,
-  razorpayOrderId: orders.razorpayOrderId,
-  razorpayPaymentId: orders.razorpayPaymentId,
+  gatewayOrderId: orders.gatewayOrderId,
+  gatewayPaymentId: orders.gatewayPaymentId,
   paidAt: orders.paidAt,
   orderCode: orders.orderCode,
   status: orders.status,
@@ -461,29 +461,51 @@ export class OrdersRepository {
     });
   }
 
-  /** Records the Razorpay order this one will be collected against. */
-  async attachRazorpayOrder(orderId: string, userId: string, razorpayOrderId: string) {
+  /**
+   * Records the gateway order this one will be collected against — only if
+   * the order still carries `replacing`, the gateway order the caller saw.
+   *
+   * Two "Pay" presses at once would otherwise each open a gateway order, and
+   * the second would overwrite the first: a payment made in the first window
+   * would then match no order. The loser gets null and opens nothing.
+   */
+  async attachGatewayOrder(
+    orderId: string,
+    userId: string,
+    gatewayOrderId: string,
+    replacing: string | null,
+  ) {
     const [row] = await this.database
       .update(orders)
-      .set({ razorpayOrderId, paymentStatus: 'pending', updatedAt: new Date() })
-      .where(and(eq(orders.id, orderId), eq(orders.userId, userId)))
+      .set({ gatewayOrderId, paymentStatus: 'pending', updatedAt: new Date() })
+      .where(
+        and(
+          eq(orders.id, orderId),
+          eq(orders.userId, userId),
+          // Never reopen a paid order, even one paid a moment ago.
+          inArray(orders.paymentStatus, ['unpaid', 'pending']),
+          replacing === null
+            ? isNull(orders.gatewayOrderId)
+            : eq(orders.gatewayOrderId, replacing),
+        ),
+      )
       .returning(RETURN_ORDER);
 
     return row ?? null;
   }
 
   /**
-   * Razorpay orders opened between `newerThan` and `olderThan` and still unpaid:
-   * the ones to ask Razorpay about. Oldest first, so a backlog drains in order.
+   * Gateway orders opened between `newerThan` and `olderThan` and still unpaid:
+   * the ones to ask the gateway about. Oldest first, so a backlog drains in order.
    */
   async listAwaitingPayment(olderThan: Date, newerThan: Date, limit: number): Promise<string[]> {
     const rows = await this.database
-      .select({ razorpayOrderId: orders.razorpayOrderId })
+      .select({ gatewayOrderId: orders.gatewayOrderId })
       .from(orders)
       .where(
         and(
           eq(orders.paymentStatus, 'pending'),
-          isNotNull(orders.razorpayOrderId),
+          isNotNull(orders.gatewayOrderId),
           lt(orders.updatedAt, olderThan),
           gt(orders.updatedAt, newerThan),
         ),
@@ -491,14 +513,14 @@ export class OrdersRepository {
       .orderBy(asc(orders.updatedAt))
       .limit(limit);
 
-    return rows.flatMap((row) => (row.razorpayOrderId ? [row.razorpayOrderId] : []));
+    return rows.flatMap((row) => (row.gatewayOrderId ? [row.gatewayOrderId] : []));
   }
 
   /**
    * Marks an order paid.
    *
-   * Scoped to the order that actually opened this Razorpay order, and refuses
-   * one already settled. Razorpay can deliver the same success more than once —
+   * Scoped to the order that actually opened this gateway order, and refuses
+   * one already settled. The gateway can deliver the same success more than once —
    * a retried callback, a webhook arriving beside it — and an order that can be
    * paid twice is an order that can be refunded twice.
    */
@@ -518,8 +540,13 @@ export class OrdersRepository {
    * payment, and a unique index refuses a second sale entry even if it did.
    */
   async markPaid(
-    razorpayOrderId: string,
-    razorpayPaymentId: string,
+    gatewayOrderId: string,
+    gatewayPaymentId: string,
+    /**
+     * What the gateway says was paid. Only an order whose total is exactly this
+     * is marked paid: a payment for less than the order is not the order paid.
+     */
+    amountPaise: number,
     /**
      * Runs inside this transaction, after the duplicate-payment guard — so it
      * runs once per real payment, and rolls back with it. The orders module
@@ -532,13 +559,17 @@ export class OrdersRepository {
         .update(orders)
         .set({
           paymentStatus: 'paid',
-          razorpayPaymentId,
+          gatewayPaymentId,
           paidAt: new Date(),
           status: 'confirmed',
           updatedAt: new Date(),
         })
         .where(
-          and(eq(orders.razorpayOrderId, razorpayOrderId), eq(orders.paymentStatus, 'pending')),
+          and(
+            eq(orders.gatewayOrderId, gatewayOrderId),
+            eq(orders.paymentStatus, 'pending'),
+            eq(orders.totalPaise, BigInt(amountPaise)),
+          ),
         )
         .returning(RETURN_ORDER);
 
@@ -654,20 +685,6 @@ export class OrdersRepository {
       .from(orders)
       .leftJoin(sellers, eq(sellers.id, orders.sellerId))
       .where(and(eq(orders.userId, userId), eq(orders.idempotencyKey, idempotencyKey)))
-      .limit(1);
-
-    if (!order) return null;
-    const [withItems] = await this.withItems([order]);
-    return withItems ?? null;
-  }
-
-  /** The customer's order collected against this Razorpay order, if it is theirs. */
-  async findByRazorpayOrderForUser(razorpayOrderId: string, userId: string) {
-    const [order] = await this.database
-      .select(SELECT_ORDER)
-      .from(orders)
-      .leftJoin(sellers, eq(sellers.id, orders.sellerId))
-      .where(and(eq(orders.razorpayOrderId, razorpayOrderId), eq(orders.userId, userId)))
       .limit(1);
 
     if (!order) return null;

@@ -6,6 +6,30 @@ Write an entry when you make a choice someone (including the AI, including futur
 
 ---
 
+## 2026-12-09 — Payments go through Cashfree, not Razorpay
+
+**Decision:** Cashfree Payment Gateway replaces Razorpay for website (and
+later Android) checkout. Razorpay's code, env keys and webhook are gone. The
+order columns are now `gateway_order_id` and `gateway_payment_id`, renamed in
+place so existing rows keep their values.
+
+**Who decided:** the client.
+
+**How it works:** the API opens a Cashfree order for the stored total and the
+browser opens Cashfree's popup with the session id. The order is marked paid
+from Cashfree's signed webhook, or when the API itself asks Cashfree for the
+order's payments (after the popup closes, and every ten minutes for orders left
+pending). Only a payment for the order's exact total marks it paid. Cashfree's
+script is loaded from its own host, so no npm package was added. Details and
+sources: `docs/payments/CASHFREE.md`.
+
+**Not done yet:** refunds through Cashfree, and Cashfree Payouts to sellers.
+
+**Revisit if:** Cashfree's fees or approval stall, or Android needs a flow the
+web script cannot give (Cashfree's React Native SDK is a new dependency).
+
+---
+
 ## 2026-11-21 — The app stays React Native; iPhone controls become SwiftUI
 
 **Decision:** No rewrite into Swift and Kotlin. The app stays one Expo / React

@@ -456,6 +456,13 @@
       "when": 1796700672160,
       "tag": "0064_otp_daily_cap_and_wrong_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796819441893,
+      "tag": "0065_payment_gateway_columns",
+      "breakpoints": true
     }
   ]
 }

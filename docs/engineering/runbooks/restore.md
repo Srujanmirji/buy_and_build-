@@ -46,8 +46,8 @@ from it loses up to a day (RPO 24 h) unless point-in-time recovery is enabled
    database (reference variable), redeploy, scale back up. The pre-deploy step
    applies any migration newer than the dump.
 8. **Reconcile payments.** Orders placed after the backup are gone from the
-   database but their payments exist at Razorpay, and the reconcile job only
-   checks orders it still has. In the Razorpay dashboard, list captured
+   database but their payments exist at Cashfree, and the reconcile job only
+   checks orders it still has. In the Cashfree dashboard, list successful
    payments between the backup time and the incident, and refund or re-create
    each order by hand.
 9. Keep the old database, renamed, for a week in case something was missed.

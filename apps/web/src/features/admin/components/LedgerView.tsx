@@ -123,7 +123,7 @@ export function LedgerView() {
                       <th className="px-5 py-3">Order</th>
                       <th className="px-5 py-3">Amount</th>
                       <th className="px-5 py-3">Status</th>
-                      <th className="px-5 py-3">Razorpay payment</th>
+                      <th className="px-5 py-3">Cashfree payment</th>
                       <th className="px-5 py-3">Placed</th>
                     </tr>
                   </thead>
@@ -144,7 +144,7 @@ export function LedgerView() {
                           </span>
                         </td>
                         <td className="px-5 py-3 font-semibold text-slate-600">
-                          {order.razorpayPaymentId ?? '—'}
+                          {order.gatewayPaymentId ?? '—'}
                         </td>
                         <td className="px-5 py-3 font-semibold text-slate-500">
                           {new Date(order.placedAt).toLocaleDateString('en-IN')}

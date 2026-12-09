@@ -18,6 +18,6 @@ test('a product added from its page is ordered for cash on delivery', async ({ p
 
   await expect(page.getByText('Order placed')).toBeVisible();
   await expect(page.getByText(/Your order reference is BNB-\d{4}-\d+/)).toBeVisible();
-  // No Razorpay keys in this run, so nothing may claim a payment was taken.
+  // No Cashfree keys in this run, so nothing may claim a payment was taken.
   await expect(page.getByText('No payment has been taken.')).toBeVisible();
 });

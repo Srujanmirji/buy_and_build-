@@ -94,12 +94,13 @@ export const orders = ordersSchema.table(
 
     paymentStatus: paymentStatus('payment_status').notNull().default('unpaid'),
     /**
-     * Razorpay's own identifiers, kept so a payment can be traced back to a
-     * dashboard entry when a customer disputes one. The order id is created
-     * before the customer pays; the payment id only exists afterwards.
+     * The payment gateway's identifiers (Cashfree today), kept so a payment
+     * can be traced back to a dashboard entry when a customer disputes one.
+     * The gateway order is opened before the customer pays; the payment id
+     * only exists afterwards.
      */
-    razorpayOrderId: text('razorpay_order_id'),
-    razorpayPaymentId: text('razorpay_payment_id'),
+    gatewayOrderId: text('gateway_order_id'),
+    gatewayPaymentId: text('gateway_payment_id'),
     paidAt: timestamp('paid_at', { withTimezone: true }),
 
     /**
@@ -177,15 +178,15 @@ export const orders = ordersSchema.table(
     uniqueIndex('orders_one_order_per_attempt_idx')
       .on(table.userId, table.idempotencyKey)
       .where(sql`${table.idempotencyKey} is not null`),
-    // One Razorpay payment settles one order. Without this a replayed callback
+    // One gateway payment settles one order. Without this a replayed callback
     // could mark a second order paid with the same payment.
     uniqueIndex('orders_one_order_per_payment_idx')
-      .on(table.razorpayPaymentId)
-      .where(sql`${table.razorpayPaymentId} is not null`),
+      .on(table.gatewayPaymentId)
+      .where(sql`${table.gatewayPaymentId} is not null`),
     check(
       'orders_paid_needs_evidence',
       sql`${table.paymentStatus} <> 'paid'
-        or (${table.razorpayPaymentId} is not null and ${table.paidAt} is not null)`,
+        or (${table.gatewayPaymentId} is not null and ${table.paidAt} is not null)`,
     ),
   ],
 );

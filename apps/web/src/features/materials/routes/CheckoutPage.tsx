@@ -14,7 +14,8 @@ import {
   placeOrder,
   startOrderPayment,
 } from '../../../shared/api/orders.api';
-import { isDismissed, payWithRazorpay } from '../razorpay-checkout';
+import { payWithCashfree, type CheckoutOutcome } from '../cashfree-checkout';
+import { ApiError } from '../../../shared/api/problem';
 import { FREE_DELIVERY_THRESHOLD_PAISE, priceCart } from '../pricing';
 import type { Sku } from '@buybuild/contracts/types';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
@@ -23,7 +24,7 @@ export const meta: MetaFunction = () => [
   { title: 'Checkout — Buy N Build' },
 ];
 
-/** Waits between tries at confirming a payment Razorpay already took. */
+/** Waits between tries at confirming a payment Cashfree already took. */
 const CONFIRM_RETRY_DELAYS_MS = [1_000, 3_000, 9_000] as const;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -68,7 +69,7 @@ export function CheckoutPage() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [isPlacing, setIsPlacing] = useState(false);
   const [orderRef, setOrderRef] = useState<string | null>(null);
-  // 'checking': Razorpay said the payment went through but we could not confirm
+  // 'checking': Cashfree said the payment went through but we could not confirm
   // it yet. The webhook records it regardless, so the buyer is never told that
   // nothing was taken.
   const [paymentState, setPaymentState] = useState<'paid' | 'unpaid' | 'checking'>('unpaid');
@@ -187,40 +188,45 @@ export function CheckoutPage() {
     setIsPaying(true);
     try {
       const intent = await startOrderPayment(orderCode);
-      const result = await payWithRazorpay(intent, {
-        name: fullName.trim(),
-        phone: phone.trim().replace(/[-\s]/g, '').replace(/^\+91/, ''),
-      });
+      const outcome = await payWithCashfree(intent);
+      // The browser is leaving for Cashfree's own page; the webhook records
+      // whatever happens there.
+      if (outcome === 'redirected') return;
 
-      // Razorpay has the money now. Confirming is the only step left, so a
-      // failure here is retried, and never reported as "no payment taken".
-      setPaymentState(await confirmWithRetries(result));
-    } catch (error) {
-      if (isDismissed(error)) {
-        // They closed the window. The order stands and can be paid later.
-        setPaymentState('unpaid');
-        return;
-      }
-      // Anything else happened before Razorpay took money — payments switched
-      // off, the payment failed, a dropped connection opening it — so the order
-      // stands unpaid and we collect on delivery.
+      // Even a closed popup is checked once: a buyer can pay by UPI and close
+      // the window before it says so.
+      setPaymentState(await confirmWithRetries(orderCode, outcome));
+    } catch {
+      // This happened before Cashfree took money — payments switched off, a
+      // dropped connection opening it — so the order stands unpaid and we
+      // collect on delivery.
       setPaymentState('unpaid');
     } finally {
       setIsPaying(false);
     }
   };
 
-  const confirmWithRetries = async (result: Parameters<typeof confirmOrderPayment>[0]) => {
+  /**
+   * Asks the server, which asks Cashfree, whether the payment went through.
+   *
+   * After a finished checkout the money has moved, so a failure is retried and
+   * never reported as "no payment taken". After a closed popup, Cashfree having
+   * no successful payment (402) is the ordinary answer: nothing was taken.
+   */
+  const confirmWithRetries = async (orderCode: string, outcome: CheckoutOutcome) => {
     for (const delay of [0, ...CONFIRM_RETRY_DELAYS_MS]) {
       await wait(delay);
       try {
-        const paid = await confirmOrderPayment(result);
+        const paid = await confirmOrderPayment({ orderCode });
         return paid.paymentStatus === 'paid' ? ('paid' as const) : ('checking' as const);
-      } catch {
+      } catch (error) {
+        if (outcome === 'closed' && error instanceof ApiError && error.status === 402) {
+          return 'unpaid' as const;
+        }
         // Tried again below; after the last try the webhook still records it.
       }
     }
-    return 'checking' as const;
+    return outcome === 'closed' ? ('unpaid' as const) : ('checking' as const);
   };
 
   const inputClass =
@@ -278,7 +284,7 @@ export function CheckoutPage() {
               data-testid="order-payment-checking"
               className="text-xs font-bold text-on-surface mt-6 leading-relaxed"
             >
-              Razorpay has your payment and we are confirming it. It will show as paid in your
+              Your payment went through and we are confirming it. It will show as paid in your
               account within a few minutes — please do not pay again.
             </p>
           ) : (

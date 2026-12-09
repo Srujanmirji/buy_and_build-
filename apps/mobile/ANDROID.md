@@ -113,6 +113,7 @@ because Google changes them.
   - the React Native SDK
   - Payouts: beneficiaries, transfers and webhooks
   - the sandbox keys and the go-live steps
+  - Done for the payment gateway (orders, webhooks, refunds, web checkout, sandbox, go-live). The React Native SDK and Payouts are still to read.
 - [ ] **0.3 Review the foundations PR** (theme, components, tab bars) on Android: Material 3 behaviour, 48 dp targets and the outline contrast.
 
 ## 1. Cashfree payments — replaces Razorpay
@@ -120,19 +121,19 @@ because Google changes them.
 Razorpay is used throughout the API today: `apps/api/src/modules/payments`
 and about 15 files. Do this before checkout goes live.
 
-- [ ] **1.1 One payment provider** inside `modules/payments`, with Cashfree behind it.
+- [x] **1.1 One payment provider** inside `modules/payments`, with Cashfree behind it.
   - `POST /v1/orders/{code}/payment` creates a Cashfree order and returns its session ID. The amount always comes from the stored order, in whole paise.
   - Keep the endpoint shapes so the website changes as little as possible. Update `openapi.yaml`, then `pnpm gen:contracts`.
-- [ ] **1.2 Webhook.**
+- [x] **1.2 Webhook.**
   - Mark an order paid **only** from Cashfree's webhook, after the signature check.
   - The handler is safe to run twice.
   - The app's redirect is never proof of payment.
 - [ ] **1.3 Refunds** through Cashfree.
-- [ ] **1.4 Remove Razorpay.**
+- [x] **1.4 Remove Razorpay.**
   - Code, env keys and `.env.example`.
   - Update `AGENTS.md` ("Payments: Razorpay" becomes Cashfree) and add an entry to `docs/architecture/DECISIONS.md`.
   - Tests pass.
-- [ ] **1.5 Website checkout** works against the new endpoints.
+- [x] **1.5 Website checkout** works against the new endpoints.
 
 ## 2. Cashfree payouts — the first automatic transfers
 

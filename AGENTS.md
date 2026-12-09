@@ -14,7 +14,7 @@ Buy & Build — an Indian marketplace combining property listings, construction 
 - **DB:** PostgreSQL 16 + PostGIS, Drizzle ORM
 - **Cache/queue:** Redis + BullMQ
 - **Monorepo:** pnpm workspaces + Turborepo
-- **Payments:** Razorpay (web/Android), Apple IAP (iOS subscriptions only)
+- **Payments:** Cashfree (web/Android), Apple IAP (iOS subscriptions only)
 
 ## Commands
 
@@ -67,5 +67,5 @@ When locked, the phone number **must be absent from the API response and from ev
 - Locked-contact leakage is the failure mode here. Check every serializer.
 - N+1 queries are the top perf killer. Batch subscription/entitlement lookups; never query per row in a list.
 - Filter and search state lives in the **URL**, not React state — results must be shareable and crawlable.
-- Razorpay payment state comes from **webhooks only**, never the client redirect. Handlers must be idempotent.
+- Payment state comes from Cashfree's **signed webhook** or a server-side lookup at Cashfree, never the client redirect. Handlers must be idempotent.
 - Geo queries need the GiST index. A missing one turns 8ms into 2s and still looks fine in review.
