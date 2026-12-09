@@ -128,7 +128,8 @@ and about 15 files. Do this before checkout goes live.
   - Mark an order paid **only** from Cashfree's webhook, after the signature check.
   - The handler is safe to run twice.
   - The app's redirect is never proof of payment.
-- [ ] **1.3 Refunds** through Cashfree.
+- [x] **1.3 Refunds** through Cashfree.
+  - Admin-only, full or partial, capped at what was paid. Settled by webhook or reconciler. See `docs/payments/CASHFREE.md`.
 - [x] **1.4 Remove Razorpay.**
   - Code, env keys and `.env.example`.
   - Update `AGENTS.md` ("Payments: Razorpay" becomes Cashfree) and add an entry to `docs/architecture/DECISIONS.md`.

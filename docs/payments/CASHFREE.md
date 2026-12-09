@@ -115,6 +115,31 @@ payment), `refund_id` (ours, 3–40 characters, alphanumeric), an optional
 sandbox, a `refund_note` of `SUCCESS`, `FAILED`, `PENDING` or `ACTIVE`
 simulates that outcome.
 
+Look one up with `GET /orders/{order_id}/refunds/{refund_id}`. Statuses:
+`SUCCESS`, `PENDING`, `PENDING_APPROVAL`, `ONHOLD`, `CANCELLED`, `REJECTED`.
+
+### How we use it
+
+- Only an admin refunds, from the ledger (`POST /v1/admin/orders/{code}/refunds`),
+  with an amount in paise and a reason. Every attempt is written to the audit log.
+- The refund row is written **before** Cashfree is called, inside a transaction
+  that locks the order row. Pending and succeeded refunds together can never pass
+  what was paid, even when two admins click at once. Failed refunds don't count.
+- Our `refund_id` is random and stored first, so a retry with the same id gets
+  Cashfree's 409, not a second refund.
+- A 4xx from Cashfree (other than 409) fails the refund at once. A 409, 5xx or
+  timeout leaves it pending: we don't know, so we don't guess.
+- A pending refund is settled by the signed `REFUND_STATUS_WEBHOOK` (same
+  signature as payments), or by the reconciler, which looks up refunds pending
+  over 10 minutes every 10 minutes. A lookup 404 fails the refund. A refund only
+  moves out of pending once; later answers are ignored.
+- The order becomes `refunded` when succeeded refunds equal the order total.
+  A partial refund leaves it `paid`.
+- **Dashboard setup:** the webhook endpoint must have refund events switched on,
+  or refunds settle only through the reconciler.
+- Not built: buyer-initiated refunds, automatic refunds on cancel, Payouts.
+  Seller payouts don't yet subtract refunds.
+
 ## Web checkout
 
 [Web integration](https://www.cashfree.com/docs/payments/online/web/redirect)

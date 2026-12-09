@@ -714,3 +714,13 @@ named ServiceWorkspacePage so its admin mode survives production route transform
 **Rejected:** Building StoreKit 2 now. That is large work across the app and the API for a product nobody can buy even on the web, and it needs App Store Connect setup (subscription products and the server notification URL) that would sit unused.
 
 **Revisit if:** any premium purchase path is planned on any platform, or the iOS app is about to show a premium price or upgrade prompt.
+
+## 2026-12-09 — Refunds are admin-only and capped in the database
+
+**Decision:** Refunds go through Cashfree's refund API, started only by an admin from the ledger, full or partial, with a reason in the audit log. Each refund is a row in `orders.refunds`, written before Cashfree is called, under a row lock on the order, so pending plus succeeded refunds can never exceed what was paid. An unclear answer from Cashfree (409, 5xx, timeout) leaves the refund pending; the signed webhook or the 10-minute reconciler settles it, once.
+
+**Why:** Money going out needs the same guarantees as money coming in: one source of truth, no double refunds on a retry or a double click, and no state taken from anything but Cashfree.
+
+**Rejected:** Buyer self-serve refunds and automatic refunds on cancel (no policy agreed yet). Trusting the create response alone (it is often PENDING). Counting the cap in application code without a lock (two admins could each refund the full amount).
+
+**Revisit if:** buyers need to request refunds themselves, cancellations should refund automatically, or seller payouts must net out refunds (they don't yet).
