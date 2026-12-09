@@ -38,7 +38,8 @@ export default defineRailway(() => {
     // deploy rolls out, so every migration must be expand-contract (see
     // docs/engineering/migrations.md).
     deploy: {
-      preDeployCommand: "sh -c 'cd apps/api && exec node ../../node_modules/drizzle-kit/bin.cjs migrate --config=db/drizzle.config.ts'",
+      // A list, as Railway stores it, so `railway config plan` shows no change.
+      preDeployCommand: ["sh -c 'cd apps/api && exec node ../../node_modules/drizzle-kit/bin.cjs migrate --config=db/drizzle.config.ts'"],
       drainingSeconds: 15,
       overlapSeconds: 0,
       restartPolicyType: "ON_FAILURE",
