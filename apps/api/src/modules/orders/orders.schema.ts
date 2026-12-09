@@ -101,6 +101,14 @@ export const orders = ordersSchema.table(
      */
     gatewayOrderId: text('gateway_order_id'),
     gatewayPaymentId: text('gateway_payment_id'),
+    /**
+     * Razorpay's columns, before Cashfree. Nothing reads or writes them; they
+     * stay one release so the previous version keeps working while a deploy
+     * runs the migration (docs/engineering/migrations.md, expand then
+     * contract). Drop them in the next release.
+     */
+    legacyRazorpayOrderId: text('razorpay_order_id'),
+    legacyRazorpayPaymentId: text('razorpay_payment_id'),
     paidAt: timestamp('paid_at', { withTimezone: true }),
 
     /**

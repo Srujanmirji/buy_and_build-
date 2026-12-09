@@ -1,5 +1,5 @@
 {
-  "id": "b629aead-44af-4b1b-b9b8-7f58a5ec4c51",
+  "id": "8c031300-bdb8-4804-945b-caa0cfe444e1",
   "prevId": "bd0058cf-f8d6-4d13-8433-3e20b77e5284",
   "version": "7",
   "dialect": "postgresql",
@@ -5908,6 +5908,18 @@
         },
         "gateway_payment_id": {
           "name": "gateway_payment_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "razorpay_order_id": {
+          "name": "razorpay_order_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "razorpay_payment_id": {
+          "name": "razorpay_payment_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false
