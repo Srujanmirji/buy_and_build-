@@ -268,3 +268,52 @@ export const orderItems = ordersSchema.table(
     index('order_items_by_order_idx').on(table.orderId),
   ],
 );
+
+/** Where a refund stands: asked for, money back, or refused. */
+export const refundStatus = ordersSchema.enum('refund_status', ['pending', 'succeeded', 'failed']);
+
+/**
+ * Money given back on an order, through Cashfree.
+ *
+ * One row per refund asked for, never edited except to settle it. Partial
+ * refunds are separate rows, so how much went back is a sum, not a number
+ * somebody typed. The total can never pass what the order was paid: the row
+ * that asks for a refund is written while the order row is locked, after
+ * adding up every refund not refused.
+ */
+export const refunds = ordersSchema.table(
+  'refunds',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id),
+    /** Ours, sent to Cashfree, which refuses one it has seen: a retry cannot pay twice. */
+    refundId: text('refund_id').notNull(),
+    amountPaise: bigint('amount_paise', { mode: 'bigint' }).notNull(),
+    reason: text('reason').notNull(),
+    status: refundStatus('status').notNull().default('pending'),
+    /** Cashfree's id for it, once Cashfree has answered. */
+    cfRefundId: text('cf_refund_id'),
+    /** Cashfree's words, when a refund is refused. */
+    failureReason: text('failure_reason'),
+    requestedBy: uuid('requested_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    settledAt: timestamp('settled_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('refunds_refund_id_idx').on(table.refundId),
+    index('refunds_by_order_idx').on(table.orderId),
+    // The reconciler looks only at refunds still waiting on Cashfree.
+    index('refunds_pending_idx')
+      .on(table.createdAt)
+      .where(sql`${table.status} = 'pending'`),
+    check('refunds_amount_positive', sql`${table.amountPaise} > 0`),
+    check(
+      'refunds_settled_when_final',
+      sql`(${table.status} = 'pending') = (${table.settledAt} is null)`,
+    ),
+  ],
+);

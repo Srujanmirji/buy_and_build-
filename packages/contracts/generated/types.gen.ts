@@ -1545,12 +1545,27 @@ export type LedgerOrder = {
      * Cashfree's payment id, for finding the payment in its dashboard.
      */
     gatewayPaymentId: string | null;
+    /**
+     * Money back with the buyer.
+     */
+    refundedPaise: number;
+    /**
+     * Refunds asked for that Cashfree has not settled yet.
+     */
+    refundingPaise: number;
     placedAt: string;
     paidAt: string | null;
 };
 
 export type AdminLedger = {
+    /**
+     * Every order paid online, including ones since refunded.
+     */
     collectedPaise: number;
+    /**
+     * Money given back. Collected less this is what was kept.
+     */
+    refundedPaise: number;
     collectedThisMonthPaise: number;
     awaitingPaymentPaise: number;
     paidOrderCount: number;
@@ -1560,6 +1575,25 @@ export type AdminLedger = {
     membershipRevenuePaise: number;
     isMembershipOnSale: boolean;
     recentOrders: Array<LedgerOrder>;
+};
+
+export type RefundRequest = {
+    amountPaise: number;
+    reason: string;
+};
+
+export type Refund = {
+    /**
+     * Ours, as sent to Cashfree.
+     */
+    refundId: string;
+    orderCode: string;
+    amountPaise: number;
+    reason: string;
+    status: 'pending' | 'succeeded' | 'failed';
+    failureReason: string | null;
+    createdAt: string;
+    settledAt: string | null;
 };
 
 export type RevealedContact = {
@@ -7328,6 +7362,45 @@ export type GetAdminLedgerResponses = {
 };
 
 export type GetAdminLedgerResponse = GetAdminLedgerResponses[keyof GetAdminLedgerResponses];
+
+export type RefundOrderData = {
+    body: RefundRequest;
+    path: {
+        orderCode: string;
+    };
+    query?: never;
+    url: '/v1/admin/orders/{orderCode}/refunds';
+};
+
+export type RefundOrderErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The order was not paid online, the amount is more than is left to refund, or online payment is not switched on.
+     */
+    409: Problem;
+};
+
+export type RefundOrderError = RefundOrderErrors[keyof RefundOrderErrors];
+
+export type RefundOrderResponses = {
+    /**
+     * The refund, as it stands after asking Cashfree
+     */
+    201: Refund;
+};
+
+export type RefundOrderResponse = RefundOrderResponses[keyof RefundOrderResponses];
 
 export type GetAdminPremiumData = {
     body?: never;

@@ -5,12 +5,14 @@ import { BadRequestError, ServiceUnavailableError } from '../../platform/http/ap
 import {
   isValidWebhookSignature,
   readCashfreeConfig,
+  refundUpdateIn,
   successfulPaymentIn,
 } from '../payments/cashfree.js';
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
 import type { CatalogueService } from '../catalogue/catalogue.service.js';
 import type { OrdersService } from './orders.service.js';
+import type { RefundsService } from './refunds.service.js';
 
 type Orders = Pick<
   OrdersService,
@@ -40,6 +42,8 @@ export function createOrdersRouter(
   publicReadCache: RequestHandler = (_request, _response, next) => next(),
   // Categories change when an admin edits them.
   rareReadCache: RequestHandler = (_request, _response, next) => next(),
+  // Refund events share the payment webhook: Cashfree signs both the same way.
+  refunds?: Pick<RefundsService, 'recordWebhookRefund'>,
 ): Router {
   const router = Router();
 
@@ -140,8 +144,11 @@ export function createOrdersRouter(
 
       // Failed and abandoned payments change nothing here: the order stays
       // pending, and the buyer can try again.
-      const payment = successfulPaymentIn(JSON.parse(rawBody.toString('utf8')));
+      const event: unknown = JSON.parse(rawBody.toString('utf8'));
+      const payment = successfulPaymentIn(event);
       if (payment) await orders.recordWebhookPayment(payment.orderId, payment);
+      const refund = refundUpdateIn(event);
+      if (refund && refunds) await refunds.recordWebhookRefund(refund);
 
       response.status(200).json({ received: true });
     },

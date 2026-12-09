@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import {
   isValidWebhookSignature,
   readCashfreeConfig,
+  refundUpdateIn,
   successfulPaymentIn,
   toPaise,
   toRupees,
@@ -126,4 +127,24 @@ test('stays in sandbox unless production is asked for by name', (t) => {
   assert.equal(readCashfreeConfig()?.mode, 'sandbox');
   process.env.CASHFREE_ENV = 'production';
   assert.equal(readCashfreeConfig()?.mode, 'production');
+});
+
+test('a refund webhook says how the refund ended, in our words', () => {
+  const event = (status: string) => ({
+    data: { refund: { cf_refund_id: 11325632, refund_id: 'rfab12', refund_status: status } },
+    type: 'REFUND_STATUS_WEBHOOK',
+  });
+
+  assert.deepEqual(refundUpdateIn(event('SUCCESS')), {
+    cfRefundId: '11325632',
+    description: null,
+    refundId: 'rfab12',
+    state: 'succeeded',
+  });
+  assert.equal(refundUpdateIn(event('CANCELLED'))?.state, 'failed');
+  assert.equal(refundUpdateIn(event('ONHOLD'))?.state, 'pending');
+  // Not a refund event, or one with no id of ours: nothing to settle.
+  assert.equal(refundUpdateIn({ ...event('SUCCESS'), type: 'PAYMENT_SUCCESS_WEBHOOK' }), null);
+  assert.equal(refundUpdateIn({ data: { refund: {} }, type: 'REFUND_STATUS_WEBHOOK' }), null);
+  assert.equal(refundUpdateIn(null), null);
 });
