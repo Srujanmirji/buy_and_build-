@@ -5,6 +5,7 @@ import {
   zAdminOverview,
   zAuditEntry,
   zAdminLedger,
+  zRefund,
   zAdminUser,
   zAgentApplicationReview,
   zApprovedAgent,
@@ -22,6 +23,8 @@ import {
   zCategory,
 } from '@buybuild/contracts/schemas';
 import type {
+  Refund,
+  RefundRequest,
   ApplicationDocument,
   AdminBrand,
   MergeBrandsRequest,
@@ -159,6 +162,24 @@ export async function fetchAdminLedger(): Promise<AdminLedger> {
   if (!response.ok) throw await problemFrom(response, 'Could not load the ledger.');
 
   const parsed = zAdminLedger.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/**
+ * Asks the server to give money back through Cashfree. The server checks the
+ * amount against what is left to refund; this only carries the request.
+ */
+export async function refundOrder(orderCode: string, input: RefundRequest): Promise<Refund> {
+  const response = await fetch(`/v1/admin/orders/${encodeURIComponent(orderCode)}/refunds`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not refund this order.');
+
+  const parsed = zRefund.safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
 }
