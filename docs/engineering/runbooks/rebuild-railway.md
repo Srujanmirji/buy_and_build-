@@ -1,0 +1,55 @@
+# Rebuilding the Railway project from zero
+
+Use this if the Railway project is lost or damaged beyond repair. The recovery target is 4 hours. **These steps have not been timed yet.** Time them once on a scratch project, then write the time here.
+
+You need:
+
+- the Railway CLI, logged in to the team workspace
+- every secret listed in [ENVIRONMENT.md](../ENVIRONMENT.md), from the team's password manager
+- the newest backup in the R2 backup bucket (see [restore.md](restore.md))
+
+## Steps
+
+1. **Create an empty project**, and link this repository to it from the repo root:
+
+   ```bash
+   railway init
+   ```
+
+   Give it the name `powerful-enthusiasm`, so it matches `project(...)` in `.railway/railway.ts`, or change the name there.
+
+2. **Create the resources.** This makes the API, the website, Postgres, Redis and both volumes:
+
+   ```bash
+   railway config plan
+   ```
+
+   Read the plan. It should only create resources. Then run:
+
+   ```bash
+   railway config apply
+   ```
+
+3. **Set the variables** in the dashboard, service by service, from ENVIRONMENT.md:
+   - Set `DATABASE_URL` as a reference to `${{Postgres.DATABASE_URL}}`, and `REDIS_URL` to `${{Redis.REDIS_URL}}`. Don't paste the URLs.
+   - Set the website's `VITE_*` values before its first build. They are compiled into it.
+
+4. **Restore the data.** Follow [restore.md](restore.md) to load the newest dump into the new Postgres through its public proxy URL.
+
+5. **Deploy.** Deploy the API first. Its pre-deploy step applies any migrations newer than the dump. Then deploy the website.
+
+6. **Point traffic at it.**
+   - Update the GitHub Actions values in ENVIRONMENT.md: `BACKUP_DATABASE_URL`, `SMOKE_API_URL` and `SMOKE_WEB_URL`.
+   - Update the MSG91 and Google Cloud domain allow-lists if the domains changed.
+   - Update the Razorpay webhook URL if the API's domain changed.
+
+7. **Check it.**
+   - Run the smoke workflow.
+   - Sign in.
+   - Open a listing.
+   - Place a test order.
+
+## Notes
+
+- Uploaded files are in R2, not on Railway, so they survive the loss of the project. They are only reachable if the R2 keys are set again.
+- Railway's generated domains change when a project is rebuilt. A custom domain would avoid the steps in 6.

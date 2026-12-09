@@ -1,9 +1,27 @@
-import { defineRailway, github, project, service } from "railway/iac";
+import { defineRailway, github, postgres, project, redis, service, volume } from "railway/iac";
 // This repository manages only its own resources in the environment. Other
 // repositories export their own partial name.
 // See https://docs.railway.com/infrastructure-as-code#multi-repo-projects
 export const partial = "buy_and_build-";
 export default defineRailway(() => {
+  // Postgres and Redis as they run in production, copied from `railway config
+  // pull` on 9 Dec 2026, so a lost project can be rebuilt from this file. Their
+  // passwords and URLs are Railway's own variables and are not written here.
+  // Postgres has a public TCP proxy on 5432: the nightly backup (db-backup.yml)
+  // and local tools reach it through DATABASE_PUBLIC_URL.
+  const Postgres = postgres("Postgres", { region: "asia-southeast1-eqsg3a", volume: { allowOnlineResize: true, region: "asia-southeast1-eqsg3a", sizeMB: 5000 } });
+  Postgres.deploy = { limitOverride: { containers: { cpu: 2, memoryBytes: 2000000000 } }, multiRegionConfig: { "asia-southeast1-eqsg3a": { numReplicas: 1 } } };
+  Postgres.networking = { privateNetworkEndpoint: "postgres", tcpProxies: { "5432": {} } };
+  // A cache, not a store: nothing is saved to disk (--save ''), and the oldest
+  // keys go first when 256 MB is full.
+  const Redis = redis("Redis", { region: "asia-southeast1-eqsg3a", volume: { allowOnlineResize: true, region: "asia-southeast1-eqsg3a", sizeMB: 500 } });
+  Redis.deploy = { limitOverride: { containers: { cpu: 1, memoryBytes: 2000000000 } }, multiRegionConfig: { "asia-southeast1-eqsg3a": { numReplicas: 1 } }, startCommand: "/bin/sh -c \"rm -rf $RAILWAY_VOLUME_MOUNT_PATH/lost+found/ && exec docker-entrypoint.sh redis-server --requirepass $REDIS_PASSWORD --maxmemory 256mb --maxmemory-policy allkeys-lru --save '' --dir $RAILWAY_VOLUME_MOUNT_PATH\"" };
+  Redis.networking = { privateNetworkEndpoint: "redis" };
+  // Alerts at 80, 95 and 100 % full. A volume can grow while online; shrinking
+  // or removing one is destructive, and `railway config apply` asks first.
+  const postgresVolume = volume("postgres-volume", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "asia-southeast1-eqsg3a", sizeMB: 5000 });
+  const redisVolume = volume("redis-volume", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "asia-southeast1-eqsg3a", sizeMB: 500 });
+
   const buy_and_build = service("buy_and_build-", {
     source: github("Srujanmirji/buy_and_build-", { branch: "main", checkSuites: true }),
     build: { buildCommand: "pnpm install --frozen-lockfile --prod=false && pnpm --filter @buybuild/backend build", buildEnvironment: "V3", builder: "RAILPACK", watchPatterns: ["apps/api/**", "packages/contracts/**", "packages/config/**", "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"] },
@@ -42,11 +60,13 @@ export default defineRailway(() => {
     healthcheck: "/robots.txt",
     healthcheckTimeout: 60,
     replicas: { "asia-southeast1-eqsg3a": 1 },
-    deploy: { drainingSeconds: 15, overlapSeconds: 0, restartPolicyType: "ON_FAILURE", restartPolicyMaxRetries: 5 },
+    deploy: { drainingSeconds: 15, limitOverride: { containers: { cpu: 2, memoryBytes: 2000000000 } }, overlapSeconds: 0, restartPolicyType: "ON_FAILURE", restartPolicyMaxRetries: 5 },
   });
 
   return project("powerful-enthusiasm", {
+    // Variable values stay out of this file: their names, purposes and owners
+    // are listed in docs/engineering/ENVIRONMENT.md.
     variables: { managed: false },
-    resources: [buy_and_build, web],
+    resources: [Postgres, Redis, buy_and_build, web, postgresVolume, redisVolume],
   });
 });
