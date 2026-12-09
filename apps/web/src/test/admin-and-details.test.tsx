@@ -319,6 +319,23 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     expect(screen.getByRole('button', { name: 'Add to Order' })).toBeInTheDocument();
   });
 
+  it('puts the chosen quantity in the cart when Add to Order is pressed on a product page', async () => {
+    const { fetchCatalogue } = await import('../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue(CATALOGUE);
+    const { getCart } = await import('../shared/stores/cart.store');
+
+    render(<RouterProvider router={createMemoryRouter(appRoutes, { initialEntries: ['/materials/mat-101'] })} />);
+    await screen.findByTestId('material-product-detail-page');
+    fireEvent.click(screen.getByRole('button', { name: 'Increase quantity' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Order' }));
+
+    // The label alone used to change: checkout then opened on an empty cart.
+    // One above the minimum order of 5 the page starts at.
+    expect(getCart()).toEqual([
+      expect.objectContaining({ sku: expect.objectContaining({ offerId: CATALOGUE[0]!.offerId }), quantity: 6 }),
+    ]);
+  });
+
   it("shows only the catalogue's own record for a material, and each related product once", async () => {
     const withImage = (row: (typeof CATALOGUE)[number], imageUrl: string) => ({ ...row, imageUrl });
     const [cement, otherCement] = CATALOGUE;

@@ -370,8 +370,12 @@ export function MaterialProductDetailPage() {
                 </div>
                 <button
                   type="button"
-                  disabled={!product.inStock}
-                  onClick={() => setIsAdded(true)}
+                  disabled={!product.inStock || !isBuyable(product)}
+                  onClick={() => {
+                    if (!isBuyable(product)) return;
+                    addToCart(product, quantity);
+                    setIsAdded(true);
+                  }}
                   className="min-h-[48px] rounded-xl bg-brand-ink px-6 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-brand-green disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {isAdded ? (
