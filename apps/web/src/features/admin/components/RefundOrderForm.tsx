@@ -26,6 +26,9 @@ export function RefundOrderForm({
   const [isConfirming, setIsConfirming] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState('');
+  // Picked once per form, so a retry after a lost answer reuses it and the
+  // server returns the refund already opened instead of making a second.
+  const [refundId] = useState(() => `rf${crypto.randomUUID().replaceAll('-', '')}`);
   const amountId = useId();
   const reasonId = useId();
   const errorId = useId();
@@ -44,7 +47,9 @@ export function RefundOrderForm({
     setIsSending(true);
     setError('');
     try {
-      onRefunded(await refundOrder(order.orderCode, { amountPaise, reason: reason.trim() }));
+      onRefunded(
+        await refundOrder(order.orderCode, { amountPaise, reason: reason.trim(), refundId }),
+      );
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not refund this order.');
       setIsConfirming(false);

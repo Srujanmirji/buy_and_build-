@@ -26,7 +26,7 @@ export type RefundRow = {
 };
 
 /** Why a refund could not even be asked for. */
-export type OpenRefusal = 'NOT_FOUND' | 'NOT_REFUNDABLE' | 'OVER_REFUND';
+export type OpenRefusal = 'ID_REUSED' | 'NOT_FOUND' | 'NOT_REFUNDABLE' | 'OVER_REFUND';
 
 export type OpenResult =
   | { ok: true; gatewayOrderId: string; refund: RefundRow }
@@ -42,6 +42,10 @@ export class RefundsRepository {
    * under that lock, so two refunds asked for at once cannot together give
    * back more than was paid. Writing it first means a refund Cashfree makes is
    * never one we have no record of, even if the answer is lost on the way back.
+   *
+   * The refund id comes from the client, once per refund. A retry with the
+   * same id gets the refund it already opened back, never a second one; the
+   * same id for another order or amount is refused.
    */
   async open(input: {
     amountPaise: number;
@@ -63,6 +67,20 @@ export class RefundsRepository {
         .for('update');
 
       if (!order) return { ok: false, refusal: 'NOT_FOUND' };
+
+      const [existing] = await tx
+        .select({ ...RETURN_REFUND, orderId: refunds.orderId })
+        .from(refunds)
+        .where(eq(refunds.refundId, input.refundId));
+      if (existing) {
+        const { orderId, ...refund } = existing;
+        if (orderId !== order.id || refund.amountPaise !== BigInt(input.amountPaise)) {
+          return { ok: false, refusal: 'ID_REUSED' };
+        }
+        // gatewayOrderId is set on every order a refund was opened for.
+        return { ok: true, gatewayOrderId: order.gatewayOrderId ?? '', refund };
+      }
+
       // Only money Cashfree collected can go back through Cashfree. A
       // cash-on-delivery order is refunded by hand.
       if (order.paymentStatus !== 'paid' || !order.gatewayOrderId) {
@@ -110,6 +128,16 @@ export class RefundsRepository {
     },
   ): Promise<RefundRow | null> {
     return this.database.transaction(async (tx) => {
+      // Lock the order first, as open() does, so refunds on one order settle
+      // one at a time. Otherwise two partial refunds settling together could
+      // each miss the other's amount and leave a fully refunded order paid.
+      await tx.execute(sql`
+        select o.id from orders.orders o
+          join orders.refunds r on r.order_id = o.id
+         where r.refund_id = ${refundId}
+           for update of o
+      `);
+
       const [settled] = await tx
         .update(refunds)
         .set({

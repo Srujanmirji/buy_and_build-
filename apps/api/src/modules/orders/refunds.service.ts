@@ -1,5 +1,3 @@
-import { randomBytes } from 'node:crypto';
-
 import type { Refund } from '@buybuild/contracts/types';
 import { zRefundRequest } from '@buybuild/contracts/schemas';
 
@@ -51,7 +49,7 @@ export class RefundsService {
     if (!parsed.success || !Number.isInteger(parsed.data.amountPaise)) {
       throw new BadRequestError(
         'INVALID_REFUND',
-        'A refund needs a whole number of paise above zero and a reason of 3 to 200 characters.',
+        'A refund needs a whole number of paise above zero, a reason of 3 to 200 characters and a refund id.',
       );
     }
 
@@ -65,14 +63,19 @@ export class RefundsService {
       amountPaise: parsed.data.amountPaise,
       orderCode,
       reason,
-      // Letters and digits only: Cashfree's refund ids allow nothing else.
-      refundId: `rf${randomBytes(8).toString('hex')}`,
+      refundId: parsed.data.refundId,
       requestedBy: adminUserId,
     });
 
     if (!opened.ok) {
       if (opened.refusal === 'NOT_FOUND')
         throw new NotFoundError('ORDER_NOT_FOUND', 'No such order');
+      if (opened.refusal === 'ID_REUSED') {
+        throw new ConflictError(
+          'REFUND_ID_REUSED',
+          'This refund was already sent for a different order or amount. Start a new refund instead.',
+        );
+      }
       if (opened.refusal === 'NOT_REFUNDABLE') {
         throw new ConflictError(
           'NOT_REFUNDABLE',
@@ -86,6 +89,10 @@ export class RefundsService {
     }
 
     const { gatewayOrderId, refund } = opened;
+    // A retry of a refund that already ended gets that ending back. One still
+    // pending is sent again with the same id: Cashfree makes it if the first
+    // try never arrived, and answers 409 if it did.
+    if (refund.status !== 'pending') return toRefund(refund, orderCode);
     let answer: CashfreeRefund;
     try {
       answer = await createCashfreeRefund(config, {

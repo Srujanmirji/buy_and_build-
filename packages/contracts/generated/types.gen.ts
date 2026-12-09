@@ -1578,6 +1578,10 @@ export type AdminLedger = {
 };
 
 export type RefundRequest = {
+    /**
+     * Chosen by the client once per refund and sent again on a retry, so a retried request returns the refund it already opened instead of refunding twice. Sent to Cashfree as its refund_id.
+     */
+    refundId: string;
     amountPaise: number;
     reason: string;
 };

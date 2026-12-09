@@ -125,8 +125,13 @@ Look one up with `GET /orders/{order_id}/refunds/{refund_id}`. Statuses:
 - The refund row is written **before** Cashfree is called, inside a transaction
   that locks the order row. Pending and succeeded refunds together can never pass
   what was paid, even when two admins click at once. Failed refunds don't count.
-- Our `refund_id` is random and stored first, so a retry with the same id gets
-  Cashfree's 409, not a second refund.
+- The admin form picks the `refund_id` once per refund and sends it with the
+  request; we store it before calling Cashfree. A retry with the same id returns
+  the refund already opened (asking Cashfree again with that id only while it is
+  pending, which gets a 409 if it exists), never a second one. The same id for
+  another order or amount is refused.
+- Settling a refund locks its order first, so refunds on one order settle one
+  at a time and the order is marked refunded even when two finish together.
 - A 4xx from Cashfree (other than 409) fails the refund at once. A 409, 5xx or
   timeout leaves it pending: we don't know, so we don't guess.
 - A pending refund is settled by the signed `REFUND_STATUS_WEBHOOK` (same

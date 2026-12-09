@@ -8679,8 +8679,15 @@ components:
             $ref: '#/components/schemas/LedgerOrder'
     RefundRequest:
       type: object
-      required: [amountPaise, reason]
+      required: [refundId, amountPaise, reason]
       properties:
+        refundId:
+          type: string
+          pattern: '^rf[a-z0-9]{8,38}$'
+          description: >-
+            Chosen by the client once per refund and sent again on a retry, so a
+            retried request returns the refund it already opened instead of
+            refunding twice. Sent to Cashfree as its refund_id.
         amountPaise:
           type: integer
           minimum: 1

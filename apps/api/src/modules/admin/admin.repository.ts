@@ -146,8 +146,11 @@ export class AdminRepository {
           placedAt: orders.placedAt,
           paidAt: orders.paidAt,
           // Per row, but in the same query: twenty orders, one round trip.
-          refundedPaise: sql<string>`(select coalesce(sum(r.amount_paise), 0) from orders.refunds r where r.order_id = ${orders.id} and r.status = 'succeeded')`,
-          refundingPaise: sql<string>`(select coalesce(sum(r.amount_paise), 0) from orders.refunds r where r.order_id = ${orders.id} and r.status = 'pending')`,
+          // The outer id is written out in full: in a single-table select
+          // Drizzle renders ${orders.id} as a bare "id", which inside the
+          // subquery would mean the refund's own id.
+          refundedPaise: sql<string>`(select coalesce(sum(r.amount_paise), 0) from orders.refunds r where r.order_id = "orders"."orders"."id" and r.status = 'succeeded')`,
+          refundingPaise: sql<string>`(select coalesce(sum(r.amount_paise), 0) from orders.refunds r where r.order_id = "orders"."orders"."id" and r.status = 'pending')`,
         })
         .from(orders)
         .orderBy(desc(orders.placedAt))

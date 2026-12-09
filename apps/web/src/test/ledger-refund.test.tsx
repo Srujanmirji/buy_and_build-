@@ -73,9 +73,28 @@ describe('refunding an order from the ledger', () => {
     expect(refundOrder).toHaveBeenCalledWith('BB-0001', {
       amountPaise: 56000,
       reason: 'One bag short',
+      refundId: expect.stringMatching(/^rf[a-z0-9]{32}$/),
     });
     // The figures are counted again after a refund.
     expect(fetchAdminLedger).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends the same refund id again when the first try fails', async () => {
+    vi.mocked(fetchAdminLedger).mockResolvedValue(ledger(PAID));
+    vi.mocked(refundOrder)
+      .mockRejectedValueOnce(new Error('Network error'))
+      .mockResolvedValueOnce(refund('succeeded'));
+    await openRefund('560');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Review refund' }));
+    fireEvent.click(screen.getByRole('button', { name: /Yes, refund/ }));
+    expect(await screen.findByText('Network error')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Review refund' }));
+    fireEvent.click(screen.getByRole('button', { name: /Yes, refund/ }));
+    expect(await screen.findByText(/refunded on BB-0001/)).toBeInTheDocument();
+
+    const [first, second] = vi.mocked(refundOrder).mock.calls;
+    expect(second![1].refundId).toBe(first![1].refundId);
   });
 
   it('will not offer more than is left to refund', async () => {

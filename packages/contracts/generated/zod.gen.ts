@@ -1757,6 +1757,9 @@ export const zAdminLedger = z.object({
 });
 
 export const zRefundRequest = z.object({
+    refundId: z.string().regex(/^rf[a-z0-9]{8,38}$/).register(z.globalRegistry, {
+        description: 'Chosen by the client once per refund and sent again on a retry, so a retried request returns the refund it already opened instead of refunding twice. Sent to Cashfree as its refund_id.'
+    }),
     amountPaise: z.int().gte(1),
     reason: z.string().min(3).max(200)
 });

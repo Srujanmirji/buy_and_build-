@@ -12,6 +12,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import pino from 'pino';
 
 import { createApp } from '../../app.js';
+import { AdminRepository } from '../admin/admin.repository.js';
 import { closeAfterEach } from '../../platform/database/test-databases.js';
 import { OrdersRepository } from './orders.repository.js';
 import { createOrdersRouter } from './orders.routes.js';
@@ -32,6 +33,10 @@ const CLIENT_SECRET = 'test-client-secret';
 const realFetch = globalThis.fetch;
 process.env.CASHFREE_CLIENT_ID = 'TEST-refunds';
 process.env.CASHFREE_CLIENT_SECRET = CLIENT_SECRET;
+
+let refundIds = 0;
+/** A fresh refund id, as the admin form picks once per refund. */
+const newRefundId = () => `rftest${String((refundIds += 1)).padStart(6, '0')}`;
 
 /** ₹2,560, paid through Cashfree order `cf_A`. */
 const TOTAL_PAISE = 256000;
@@ -117,7 +122,7 @@ test('a full refund that Cashfree completes marks the order refunded', async (t)
 
   const refund = await service.refund(
     'BB-0001',
-    { amountPaise: TOTAL_PAISE, reason: 'Cement arrived damaged' },
+    { amountPaise: TOTAL_PAISE, reason: 'Cement arrived damaged', refundId: newRefundId() },
     adminId,
   );
 
@@ -134,10 +139,18 @@ test('a partial refund leaves the order paid, and the rest stays refundable', as
   const { adminId, orderStatus, service } = await setup();
   stubCashfree(t, (call) => cfRefund(call, 'SUCCESS'));
 
-  await service.refund('BB-0001', { amountPaise: 56000, reason: 'One bag short' }, adminId);
+  await service.refund(
+    'BB-0001',
+    { amountPaise: 56000, reason: 'One bag short', refundId: newRefundId() },
+    adminId,
+  );
   assert.equal(await orderStatus(), 'paid');
 
-  await service.refund('BB-0001', { amountPaise: 200000, reason: 'Order cancelled' }, adminId);
+  await service.refund(
+    'BB-0001',
+    { amountPaise: 200000, reason: 'Order cancelled', refundId: newRefundId() },
+    adminId,
+  );
   assert.equal(await orderStatus(), 'refunded');
 });
 
@@ -145,10 +158,19 @@ test('more than is left to refund is refused before Cashfree is asked', async (t
   const { adminId, rows, service } = await setup();
   const calls = stubCashfree(t, (call) => cfRefund(call, 'PENDING'));
 
-  await service.refund('BB-0001', { amountPaise: 200000, reason: 'Order cancelled' }, adminId);
+  await service.refund(
+    'BB-0001',
+    { amountPaise: 200000, reason: 'Order cancelled', refundId: newRefundId() },
+    adminId,
+  );
   // 200000 is still pending, so only 56000 is left.
   await assert.rejects(
-    () => service.refund('BB-0001', { amountPaise: 56001, reason: 'And a bit more' }, adminId),
+    () =>
+      service.refund(
+        'BB-0001',
+        { amountPaise: 56001, reason: 'And a bit more', refundId: newRefundId() },
+        adminId,
+      ),
     /more than is left to refund \(56000 paise\)/,
   );
   assert.equal(calls.length, 1);
@@ -160,8 +182,16 @@ test('two refunds asked for at once cannot together pass what was paid', async (
   stubCashfree(t, (call) => cfRefund(call, 'PENDING'));
 
   const results = await Promise.allSettled([
-    service.refund('BB-0001', { amountPaise: 200000, reason: 'Duplicate click' }, adminId),
-    service.refund('BB-0001', { amountPaise: 200000, reason: 'Duplicate click' }, adminId),
+    service.refund(
+      'BB-0001',
+      { amountPaise: 200000, reason: 'Duplicate click', refundId: newRefundId() },
+      adminId,
+    ),
+    service.refund(
+      'BB-0001',
+      { amountPaise: 200000, reason: 'Duplicate click', refundId: newRefundId() },
+      adminId,
+    ),
   ]);
 
   assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
@@ -179,7 +209,7 @@ test('a refund Cashfree refuses is failed, and the amount can be refunded again'
 
   const failed = await service.refund(
     'BB-0001',
-    { amountPaise: TOTAL_PAISE, reason: 'Order cancelled' },
+    { amountPaise: TOTAL_PAISE, reason: 'Order cancelled', refundId: newRefundId() },
     adminId,
   );
   assert.equal(failed.status, 'failed');
@@ -189,7 +219,7 @@ test('a refund Cashfree refuses is failed, and the amount can be refunded again'
   refuse = false;
   const retried = await service.refund(
     'BB-0001',
-    { amountPaise: TOTAL_PAISE, reason: 'Order cancelled' },
+    { amountPaise: TOTAL_PAISE, reason: 'Order cancelled', refundId: newRefundId() },
     adminId,
   );
   assert.equal(retried.status, 'succeeded');
@@ -205,7 +235,7 @@ test('a refund whose answer never came back stays pending, not failed', async (t
 
   const refund = await service.refund(
     'BB-0001',
-    { amountPaise: TOTAL_PAISE, reason: 'Order cancelled' },
+    { amountPaise: TOTAL_PAISE, reason: 'Order cancelled', refundId: newRefundId() },
     adminId,
   );
   assert.equal(refund.status, 'pending');
@@ -216,11 +246,21 @@ test('only an order paid online can be refunded here', async (t) => {
   const calls = stubCashfree(t, (call) => cfRefund(call, 'SUCCESS'));
 
   await assert.rejects(
-    () => service.refund('BB-0001', { amountPaise: 100, reason: 'Goodwill' }, adminId),
+    () =>
+      service.refund(
+        'BB-0001',
+        { amountPaise: 100, reason: 'Goodwill', refundId: newRefundId() },
+        adminId,
+      ),
     /Only an order paid online/,
   );
   await assert.rejects(
-    () => service.refund('BB-9999', { amountPaise: 100, reason: 'Goodwill' }, adminId),
+    () =>
+      service.refund(
+        'BB-9999',
+        { amountPaise: 100, reason: 'Goodwill', refundId: newRefundId() },
+        adminId,
+      ),
     /No such order/,
   );
   assert.equal(calls.length, 0);
@@ -251,8 +291,16 @@ test('the reconciler settles a pending refund from Cashfree, and fails one it ne
       : { body: { message: 'refund not found' }, status: 404 };
   });
 
-  await service.refund('BB-0001', { amountPaise: 56000, reason: 'One bag short' }, adminId);
-  await service.refund('BB-0001', { amountPaise: 1000, reason: 'Delivery late' }, adminId);
+  await service.refund(
+    'BB-0001',
+    { amountPaise: 56000, reason: 'One bag short', refundId: newRefundId() },
+    adminId,
+  );
+  await service.refund(
+    'BB-0001',
+    { amountPaise: 1000, reason: 'Delivery late', refundId: newRefundId() },
+    adminId,
+  );
   await pg.exec(`update orders.refunds set created_at = now() - interval '1 hour'`);
 
   const result = await service.reconcilePendingRefunds();
@@ -268,7 +316,11 @@ test('the reconciler settles a pending refund from Cashfree, and fails one it ne
 test("Cashfree's signed refund webhook settles the refund, once", async (t) => {
   const { adminId, db, orderStatus, rows, service } = await setup();
   stubCashfree(t, (call) => cfRefund(call, 'PENDING'));
-  await service.refund('BB-0001', { amountPaise: TOTAL_PAISE, reason: 'Order cancelled' }, adminId);
+  await service.refund(
+    'BB-0001',
+    { amountPaise: TOTAL_PAISE, reason: 'Order cancelled', refundId: newRefundId() },
+    adminId,
+  );
   const refundId = (await rows())[0]!.refund_id;
 
   const orders = new OrdersService(new OrdersRepository(db as never));
@@ -314,4 +366,68 @@ test("Cashfree's signed refund webhook settles the refund, once", async (t) => {
   assert.equal((await send()).status, 200);
   assert.equal((await rows())[0]!.status, 'succeeded');
   assert.equal(await orderStatus(), 'refunded');
+});
+
+test('a retried refund returns the one already opened, never a second', async (t) => {
+  const { adminId, rows, service } = await setup();
+  let answer: 'lost' | 'exists' | 'ok' = 'lost';
+  const calls = stubCashfree(t, (call) =>
+    answer === 'lost'
+      ? { body: { message: 'upstream' }, status: 502 }
+      : answer === 'exists'
+        ? { body: { message: 'refund_id already exists' }, status: 409 }
+        : cfRefund(call, 'SUCCESS'),
+  );
+  const body = { amountPaise: 10000, reason: 'One bag short', refundId: newRefundId() };
+
+  // The first answer is lost: the refund may or may not exist at Cashfree.
+  assert.equal((await service.refund('BB-0001', body, adminId)).status, 'pending');
+  // The retry sends the same id again, so Cashfree refuses a duplicate.
+  answer = 'exists';
+  assert.equal((await service.refund('BB-0001', body, adminId)).status, 'pending');
+  assert.deepEqual(
+    calls.map((call) => call.body?.refund_id),
+    [body.refundId, body.refundId],
+  );
+
+  answer = 'ok';
+  await service.recordWebhookRefund({
+    cfRefundId: '778',
+    description: null,
+    refundId: body.refundId,
+    state: 'succeeded',
+  });
+  // Once it has ended, a retry just reports it; Cashfree is not asked again.
+  assert.equal((await service.refund('BB-0001', body, adminId)).status, 'succeeded');
+  assert.equal(calls.length, 2);
+  assert.equal((await rows()).length, 1);
+
+  await assert.rejects(
+    () => service.refund('BB-0001', { ...body, amountPaise: 20000 }, adminId),
+    /already sent for a different order or amount/,
+  );
+});
+
+
+test('the ledger shows what each order has refunded and has in progress', async (t) => {
+  const { adminId, db, service } = await setup();
+  let status = 'SUCCESS';
+  stubCashfree(t, (call) => cfRefund(call, status));
+  await service.refund(
+    'BB-0001',
+    { amountPaise: 56000, reason: 'One bag short', refundId: newRefundId() },
+    adminId,
+  );
+  status = 'PENDING';
+  await service.refund(
+    'BB-0001',
+    { amountPaise: 1000, reason: 'Delivery late', refundId: newRefundId() },
+    adminId,
+  );
+
+  const ledger = await new AdminRepository(db as never).getLedger(new Date(0));
+
+  assert.equal(ledger.refundedPaise, 56000);
+  assert.equal(ledger.recentOrders[0]!.refundedPaise, 56000);
+  assert.equal(ledger.recentOrders[0]!.refundingPaise, 1000);
 });
