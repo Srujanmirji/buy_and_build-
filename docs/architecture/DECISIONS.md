@@ -10,8 +10,9 @@ Write an entry when you make a choice someone (including the AI, including futur
 
 **Decision:** Cashfree Payment Gateway replaces Razorpay for website (and
 later Android) checkout. Razorpay's code, env keys and webhook are gone. The
-order columns are now `gateway_order_id` and `gateway_payment_id`, renamed in
-place so existing rows keep their values.
+order columns are now `gateway_order_id` and `gateway_payment_id`, added with
+the Razorpay ids copied across. The old `razorpay_*` columns stay one release
+so the previous version survives the deploy; drop them in the next one.
 
 **Who decided:** the client.
 
