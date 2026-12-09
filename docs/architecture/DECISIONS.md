@@ -680,3 +680,13 @@ outside the application and are not imported as BuyNBuild inventory.
 React Router wraps default route exports with route props. Shared views receiving
 custom props must be imported by named export: the admin services wrapper uses the
 named ServiceWorkspacePage so its admin mode survives production route transforms.
+
+## 2026-12-09 — StoreKit 2 waits until a subscription is sold
+
+**Decision:** Nobody can buy a subscription today, on any platform, so the iOS app does not get StoreKit yet. StoreKit 2 purchases, with the API verifying each transaction before it grants premium, ship in the same change that first lets anyone buy a subscription. Until then, the iOS app shows no premium price, no upgrade button and no link to a page that sells one. The 2026-08-04 decision still stands: when subscriptions do go on sale, iOS sells them through Apple and the web and Android through Razorpay.
+
+**Why:** The premium module only serves the current price and a price-change notice. It has no purchase route, and the mobile app never calls it. Contact reveals use the free monthly allowance. App Review Guideline 3.1.1 (checked 9 Dec 2026, page last updated 16 Oct 2026) requires in-app purchase to unlock features such as subscriptions. Outside the US storefront it also forbids buttons, links or other calls to action that lead to another way to pay. Neither rule applies while there is nothing to buy. The materials cart stays on Razorpay under 3.1.3(e): physical goods must use a payment method other than in-app purchase.
+
+**Rejected:** Building StoreKit 2 now. That is large work across the app and the API for a product nobody can buy even on the web, and it needs App Store Connect setup (subscription products and the server notification URL) that would sit unused.
+
+**Revisit if:** any premium purchase path is planned on any platform, or the iOS app is about to show a premium price or upgrade prompt.
