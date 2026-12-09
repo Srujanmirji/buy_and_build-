@@ -3,7 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { createReadableStreamFromReadable } from '@react-router/node';
 import { renderToPipeableStream } from 'react-dom/server';
 import { ServerRouter } from 'react-router';
-import type { EntryContext } from 'react-router';
+import type { EntryContext, HandleErrorFunction } from 'react-router';
+
+import { logServerError, requestIdOf } from '@/shared/lib/server-log';
 
 /** A render that has not finished by now is a failure, not a slow page. */
 const ABORT_AFTER_MS = 10_000;
@@ -85,6 +87,7 @@ export default function handleRequest(
           const body = new PassThrough();
 
           responseHeaders.set('Content-Type', 'text/html');
+          responseHeaders.set('x-request-id', requestIdOf(request));
           if (import.meta.env.PROD) {
             responseHeaders.set('Content-Security-Policy', contentSecurityPolicy(nonce));
             for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
@@ -106,11 +109,8 @@ export default function handleRequest(
         },
         onError(error: unknown) {
           didRenderFail = true;
-          // The platform's log is the only sink the render server has — there
-          // is no pino here as there is in the API, and a swallowed render
-          // error is one nobody ever hears about.
-          // eslint-disable-next-line no-console
-          console.error(error);
+          // A swallowed render error is one nobody ever hears about.
+          logServerError('render failed', request, error, 500);
         },
       },
     );
@@ -118,3 +118,13 @@ export default function handleRequest(
     setTimeout(abort, ABORT_AFTER_MS);
   });
 }
+
+/**
+ * Errors thrown by a loader or action. React Router would print them with
+ * console.error; this gives them the request id and path. A request the
+ * visitor walked away from is not an error.
+ */
+export const handleError: HandleErrorFunction = (error, { request }) => {
+  if (request.signal.aborted) return;
+  logServerError('loader or action failed', request, error);
+};
