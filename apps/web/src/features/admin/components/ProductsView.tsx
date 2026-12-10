@@ -728,7 +728,7 @@ function ProductForm({
           />
         </Field>
 
-        <Field label="GST %" hint="Cement is 28, steel is 18. Follows the goods, not the seller.">
+        <Field label="GST %" hint="Type the percentage. Follows the goods, not the seller.">
           <input
             aria-label="GST percent"
             value={gstPercent}
