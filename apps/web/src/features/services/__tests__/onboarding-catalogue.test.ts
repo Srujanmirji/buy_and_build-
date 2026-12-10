@@ -34,7 +34,9 @@ describe('onboarding catalogue', () => {
 
     // Additive: running the seed again changes nothing.
     const count = rows.length;
-    await db.exec(readFileSync(join(migrations, '0055_sheet1_service_categories.sql'), 'utf8'));
+    for (const seed of ['0055_sheet1_service_categories.sql', '0070_sheet1_construction_contractors.sql']) {
+      await db.exec(readFileSync(join(migrations, seed), 'utf8'));
+    }
     const again = await db.query<{ n: number }>(
       'select count(*)::int as n from trades.service_categories where is_active',
     );
