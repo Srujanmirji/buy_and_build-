@@ -1552,6 +1552,36 @@ export type SellerApplicationReview = {
     submittedAt: string | null;
 };
 
+export type AdminListingPage = {
+    items: Array<AdminListing>;
+    /**
+     * Whether a next page exists.
+     */
+    hasMore: boolean;
+};
+
+export type AdminListing = {
+    id: string;
+    listingCode: string;
+    title: string;
+    status: 'draft' | 'pending_review' | 'under_review' | 'published' | 'changes_required' | 'paused' | 'unavailable' | 'rejected' | 'expired' | 'archived';
+    city: string;
+    localityPublic: string;
+    /**
+     * The reason the owner was given when it was rejected or taken down.
+     */
+    reviewerFeedback: string | null;
+    createdAt: string;
+    owner: {
+        id: string;
+        fullName: string | null;
+        /**
+         * E.164, as stored.
+         */
+        phone: string;
+    };
+};
+
 export type AdminUser = {
     id: string;
     phone: string;
@@ -7454,6 +7484,51 @@ export type ReviewSellerApplicationResponses = {
 };
 
 export type ReviewSellerApplicationResponse = ReviewSellerApplicationResponses[keyof ReviewSellerApplicationResponses];
+
+export type SearchAdminListingsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        q?: string;
+        status?: 'draft' | 'pending_review' | 'under_review' | 'published' | 'changes_required' | 'paused' | 'unavailable' | 'rejected' | 'expired' | 'archived';
+        /**
+         * The whole city name, in any case.
+         */
+        city?: string;
+        limit?: number;
+        /**
+         * Rows to skip, for the second page onwards.
+         */
+        offset?: number;
+    };
+    url: '/v1/admin/listings';
+};
+
+export type SearchAdminListingsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SearchAdminListingsError = SearchAdminListingsErrors[keyof SearchAdminListingsErrors];
+
+export type SearchAdminListingsResponses = {
+    /**
+     * One page of matching listings.
+     */
+    200: AdminListingPage;
+};
+
+export type SearchAdminListingsResponse = SearchAdminListingsResponses[keyof SearchAdminListingsResponses];
 
 export type ListAdminUsersData = {
     body?: never;

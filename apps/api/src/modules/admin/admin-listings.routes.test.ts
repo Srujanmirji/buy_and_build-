@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import test from 'node:test';
+
+import pino from 'pino';
+
+import { createApp } from '../../app.js';
+import { ForbiddenError } from '../../platform/http/app-error.js';
+import { createAdminRouter } from './admin.routes.js';
+
+/** The search's filters arrive as query text; anything malformed is a 400. */
+const ROW = {
+  id: '6f1c2b0e-4f7a-4d2b-9c1e-2a3b4c5d6e7f',
+  listingCode: 'PROP-2026-000001',
+  title: '2 BHK near the park',
+  status: 'published',
+  city: 'Hubballi',
+  localityPublic: 'Vidyanagar',
+  reviewerFeedback: null,
+  createdAt: new Date('2026-12-01T10:00:00Z'),
+  owner: { id: '11111111-1111-4111-8111-111111111111', fullName: null, phone: '+919845012345' },
+};
+
+async function withServer(run: (base: string, calls: unknown[]) => Promise<void>, isAdmin = true) {
+  const calls: unknown[] = [];
+  const repository = {
+    searchListings: async (input: unknown) => {
+      calls.push(input);
+      return { rows: [ROW], hasMore: true };
+    },
+  };
+  const identity = {
+    requireAdmin: async () => {
+      if (!isAdmin) throw new ForbiddenError('ADMIN_REQUIRED', 'Admins only');
+      return { id: 'admin-1' };
+    },
+  };
+  const none = {} as never;
+  // prettier-ignore
+  const admin = createAdminRouter(repository as never, identity as never, none, none, none, none, none, none, none, none);
+  // createApp's routers are positional; the admin one is the eighth.
+  // prettier-ignore
+  const server = createApp(pino({ level: 'silent' }), undefined, undefined, undefined, undefined, undefined, undefined, undefined, admin).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  assert(address && typeof address === 'object');
+
+  try {
+    await run(`http://127.0.0.1:${address.port}/v1/admin/listings`, calls);
+  } finally {
+    server.close();
+    await once(server, 'close');
+  }
+}
+
+test('filters pass through trimmed, with paging defaults, and rows come back as the contract', async () => {
+  await withServer(async (base, calls) => {
+    const response = await fetch(`${base}?q=%20PROP-2026-000001%20&status=published&city=Hubballi`);
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      items: [{ ...ROW, createdAt: '2026-12-01T10:00:00.000Z' }],
+      hasMore: true,
+    });
+    assert.deepEqual(calls, [
+      { query: 'PROP-2026-000001', status: 'published', city: 'Hubballi', limit: 25, offset: 0 },
+    ]);
+  });
+});
+
+test('blank filters are no filter', async () => {
+  await withServer(async (base, calls) => {
+    assert.equal((await fetch(`${base}?q=%20&status=&city=`)).status, 200);
+    assert.deepEqual(calls, [
+      { query: undefined, status: undefined, city: undefined, limit: 25, offset: 0 },
+    ]);
+  });
+});
+
+test('a signed-in buyer is refused before anything is searched', async () => {
+  await withServer(async (base, calls) => {
+    assert.equal((await fetch(`${base}?q=9845012345`)).status, 403);
+    assert.deepEqual(calls, []);
+  }, false);
+});
+
+test('a bad status, limit or offset is a 400 and nothing is searched', async () => {
+  await withServer(async (base, calls) => {
+    for (const query of [
+      'status=live',
+      'limit=0',
+      'limit=101',
+      'limit=ten',
+      'offset=-1',
+      'offset=10001',
+      'offset=1.5',
+      'q=' + 'x'.repeat(101),
+      // A repeated parameter arrives as a list, not text.
+      'q=a&q=b',
+      'limit=1&limit=2',
+    ]) {
+      assert.equal((await fetch(`${base}?${query}`)).status, 400, query);
+    }
+    assert.deepEqual(calls, []);
+  });
+});

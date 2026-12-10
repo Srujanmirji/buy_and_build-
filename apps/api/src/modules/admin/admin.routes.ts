@@ -1,3 +1,4 @@
+import { zAdminListing } from '@buybuild/contracts/schemas';
 import { Router } from 'express';
 
 import type { IdentityService } from '../identity/identity.service.js';
@@ -462,6 +463,16 @@ export function createAdminRouter(
     });
   });
 
+  router.get('/listings', async (request, response) => {
+    await identity.requireAdmin(readSessionToken(request));
+    const { rows, hasMore } = await repository.searchListings(readListingSearch(request.query));
+
+    response.status(200).json({
+      items: rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })),
+      hasMore,
+    });
+  });
+
   router.get('/users', async (request, response) => {
     await identity.requireAdmin(readSessionToken(request));
 
@@ -586,4 +597,41 @@ export function createAdminRouter(
   });
 
   return router;
+}
+
+const SEARCH_TEXT_MAX = 100;
+
+/** The listing search's query string, checked; blank filters are no filter. */
+function readListingSearch(query: Record<string, unknown>) {
+  const text = (name: string) => {
+    const value = query[name];
+    if (value === undefined) return undefined;
+    if (typeof value !== 'string' || value.trim().length > SEARCH_TEXT_MAX) {
+      throw new BadRequestError('INVALID_QUERY', `${name} must be text of at most ${SEARCH_TEXT_MAX} characters`);
+    }
+    return value.trim() || undefined;
+  };
+  const whole = (name: string, fallback: number, min: number, max: number) => {
+    const value = query[name];
+    if (value === undefined) return fallback;
+    const parsed = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : NaN;
+    if (!(parsed >= min && parsed <= max)) {
+      throw new BadRequestError('INVALID_QUERY', `${name} must be a whole number from ${min} to ${max}`);
+    }
+    return parsed;
+  };
+
+  const statusText = text('status');
+  const status = statusText === undefined ? undefined : zAdminListing.shape.status.safeParse(statusText);
+  if (status && !status.success) {
+    throw new BadRequestError('INVALID_QUERY', 'status is not a listing status');
+  }
+
+  return {
+    query: text('q'),
+    status: status?.data,
+    city: text('city'),
+    limit: whole('limit', 25, 1, 100),
+    offset: whole('offset', 0, 0, 10_000),
+  };
 }

@@ -1,8 +1,9 @@
-import { and, asc, count, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, isNull, or, type SQL, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { listings } from '../estate/estate.schema.js';
 import { agentApplications, users } from '../identity/identity.schema.js';
+import { normalisePhone } from '../identity/identity.service.js';
 import { orders, refunds } from '../orders/orders.schema.js';
 import { contactReveals } from '../reveals/reveals.schema.js';
 import { agents, ledgerEntries } from '../referral/referral.schema.js';
@@ -229,6 +230,53 @@ export class AdminRepository {
       .limit(input.limit ?? 100);
   }
 
+  /**
+   * Any listing, in any status, from what a complaint names: its code, its
+   * owner's number, or words from its title or the owner's name.
+   *
+   * The code and the number are exact matches on unique indexes, which is how
+   * nearly every complaint arrives. Newest first, with the id breaking ties so
+   * pages neither repeat nor skip a row.
+   *
+   * ponytail: title, name and city searches, and the unfiltered newest-first
+   * list, scan and sort every listing; fine at today's size. An index on
+   * (created_at desc, id desc) and a trigram index on title are the upgrade.
+   */
+  async searchListings(input: {
+    query?: string;
+    status?: (typeof listings.status.enumValues)[number];
+    city?: string;
+    limit: number;
+    offset: number;
+  }) {
+    const filters: SQL[] = [];
+    if (input.query) filters.push(listingMatch(input.query));
+    if (input.status) filters.push(eq(listings.status, input.status));
+    if (input.city) filters.push(sql`lower(${listings.city}) = ${input.city.toLowerCase()}`);
+
+    const rows = await this.database
+      .select({
+        id: listings.id,
+        listingCode: listings.listingCode,
+        title: listings.title,
+        status: listings.status,
+        city: listings.city,
+        localityPublic: listings.localityPublic,
+        reviewerFeedback: listings.reviewerFeedback,
+        createdAt: listings.createdAt,
+        owner: { id: users.id, fullName: users.fullName, phone: users.phone },
+      })
+      .from(listings)
+      .innerJoin(users, eq(listings.postedByUserId, users.id))
+      .where(and(...filters))
+      .orderBy(desc(listings.createdAt), desc(listings.id))
+      // One more than asked for says whether there is a next page, without a count.
+      .limit(input.limit + 1)
+      .offset(input.offset);
+
+    return { rows: rows.slice(0, input.limit), hasMore: rows.length > input.limit };
+  }
+
   async findUser(userId: string) {
     const [row] = await this.database
       .select({
@@ -254,4 +302,24 @@ export class AdminRepository {
 
     return row ?? null;
   }
+}
+
+/** A number as a caller reads it out: digits, with spaces, dashes, brackets or a leading +. */
+const SPOKEN_PHONE = /^\+?[\d\s().-]{10,20}$/;
+
+/** What a search box query means: a listing code, an owner's number, or words. */
+function listingMatch(query: string): SQL {
+  // PROP-2026-482913, however it was read out: any case, spaces or dashes.
+  const code = /^PROP[\s-]*(\d{4})[\s-]*(\d+)$/i.exec(query);
+  if (code) return eq(listings.listingCode, `PROP-${code[1]}-${code[2]}`);
+
+  const digits = query.replace(/\D/g, '');
+  if (SPOKEN_PHONE.test(query) && digits.length >= 10 && digits.length <= 15) {
+    // A trunk 0 or an international 00 is dialling, not part of the number.
+    const dialled = query.trimStart().startsWith('+') ? query : digits.replace(/^0+/, '');
+    return eq(users.phone, normalisePhone(dialled));
+  }
+
+  const like = `%${query.replace(/[\\%_]/g, (match) => `\\${match}`)}%`;
+  return or(ilike(listings.title, like), ilike(users.fullName, like))!;
 }

@@ -7,6 +7,7 @@ import {
   zAdminLedger,
   zRefund,
   zAdminUser,
+  zAdminListingPage,
   zAgentApplicationReview,
   zApprovedAgent,
   zSellerApplicationReview,
@@ -23,6 +24,7 @@ import {
   zCategory,
 } from '@buybuild/contracts/schemas';
 import type {
+  AdminListingPage,
   Refund,
   RefundRequest,
   ApplicationDocument,
@@ -180,6 +182,29 @@ export async function refundOrder(orderCode: string, input: RefundRequest): Prom
   if (!response.ok) throw await problemFrom(response, 'Could not refund this order.');
 
   const parsed = zRefund.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/** Filters a listing search can carry; blank ones are left off the request. */
+export type AdminListingFilters = {
+  q?: string;
+  status?: string;
+  city?: string;
+  offset?: number;
+  limit?: number;
+};
+
+export async function fetchAdminListings(filters: AdminListingFilters): Promise<AdminListingPage> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== '') params.set(key, String(value));
+  }
+
+  const response = await fetch(`/v1/admin/listings?${params}`, { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load listings.');
+
+  const parsed = zAdminListingPage.safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
 }
