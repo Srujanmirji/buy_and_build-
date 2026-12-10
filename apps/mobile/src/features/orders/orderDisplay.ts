@@ -59,3 +59,13 @@ export function deliveryCodeToShow(
 export function spokenDigits(code: string): string {
   return code.split('').join(' ');
 }
+
+/**
+ * Whether the buyer can still cancel. The server says the same and re-checks
+ * with Cashfree, so a payment going through meanwhile is refused, not lost.
+ */
+export function canCancel(order: Pick<Order, 'status' | 'paymentStatus'>): boolean {
+  return (
+    order.status === 'placed' && (order.paymentStatus === 'unpaid' || order.paymentStatus === 'pending')
+  );
+}

@@ -42,6 +42,18 @@ export function getOrder(orderCode: string): Promise<Order> {
 }
 
 /**
+ * Cancels an order nobody has paid for. The server ends any payment window
+ * open at Cashfree first, and refuses (409, with its reason) if a payment is
+ * still going through or the order turns out to be paid.
+ */
+export function cancelOrder(orderCode: string): Promise<Order> {
+  return apiRequest(`/v1/orders/${encodeURIComponent(orderCode)}/cancel`, parsedWith(zOrder), {
+    method: 'POST',
+    fallbackError: 'Could not cancel the order.',
+  });
+}
+
+/**
  * The server's word for "we do not deliver there".
  *
  * Worth naming rather than matching on a sentence: the copy can change, the

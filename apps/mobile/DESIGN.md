@@ -187,6 +187,24 @@ pair in both palettes is checked by `src/lib/theme.test.ts`.
 
 Newest first.
 
+**2026-12-11 — Order details: cancel an unpaid order, pay on the website (M7).**
+A placed order nobody has paid for gets a "Not paid yet" card in place of the
+"arrives with task 3.5" line. It holds two buttons:
+- "Pay on the website" opens Your orders on the site. App Review 3.1.3(e)
+  requires physical goods to be paid for outside in-app purchase, so linking
+  there is allowed. Paying inside the app waits on the Cashfree SDK (D-2).
+- "Cancel order" (destructive variant) asks first in a system alert. The
+  alert follows the HIG Alerts page: confirm an uncommon action that can't be
+  undone, give a safe way out, and don't put the destructive style on the
+  button that does what the person chose. We deviate from it in one place: the
+  safe button is "Keep Order", not "Cancel", because "Cancel" next to
+  "Cancel Order" is ambiguous.
+
+A refused cancel shows the server's reason and reloads the order. A
+successful one is announced. The card says unpaid orders are cancelled after
+3 days, as the server does. Google Play's rule for paying for physical goods
+outside Play Billing was not verified: its help centre needs JavaScript to load.
+
 **2026-12-06 — Screen 20, Notifications, built (IOS.md 2.3).**
 Code-led decisions within the approved screen:
 

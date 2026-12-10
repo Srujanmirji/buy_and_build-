@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import {
+  AccessibilityInfo,
   ActivityIndicator,
+  Alert,
   AppState,
   Pressable,
   RefreshControl,
@@ -14,10 +16,13 @@ import {
 import {
   ORDER_STATUS,
   PAYMENT_STATUS,
+  canCancel,
   deliveryCodeToShow,
   spokenDigits,
 } from '@/features/orders/orderDisplay';
-import { getOrder } from '@/features/orders/orders.client';
+import { cancelOrder, getOrder } from '@/features/orders/orders.client';
+import { openSitePage } from '@/features/account/legalLinks';
+import { Button } from '@/features/ui/Button';
 import { formatINR } from '@buybuild/utils/formatters';
 import { colors, fonts, radius } from '@/lib/theme';
 
@@ -45,6 +50,7 @@ export default function OrderDetail() {
     return () => subscription.remove();
   }, []);
   const isWatching = isFocused && appState === 'active';
+  const queryClient = useQueryClient();
 
   const { data: order, error, isPending, refetch } = useQuery({
     queryKey: ['order', code],
@@ -56,6 +62,23 @@ export default function OrderDetail() {
       if (!isWatching) return false;
       const status = query.state.data?.status;
       return status === 'delivered' || status === 'cancelled' ? false : 60_000;
+    },
+  });
+  const cancel = useMutation({
+    // A reload already on its way could land after the cancel and put the old,
+    // unpaid order back on screen; stop it first.
+    onMutate: () => queryClient.cancelQueries({ queryKey: ['order', code] }),
+    mutationFn: () => cancelOrder(code),
+    onSuccess: (cancelled) => {
+      queryClient.setQueryData(['order', code], cancelled);
+      void queryClient.invalidateQueries({ queryKey: ['my-orders'] });
+      AccessibilityInfo.announceForAccessibility(`Order ${cancelled.orderCode} cancelled.`);
+    },
+    onError: (failure) => {
+      // The server's own reason: a payment still going through, or the order
+      // paid or cancelled meanwhile. Reload so the screen shows which.
+      Alert.alert('Couldn’t cancel this order', failure.message);
+      void refetch();
     },
   });
   // Only a pull shows the spinner; the background reload above stays quiet.
@@ -87,6 +110,19 @@ export default function OrderDetail() {
   }
 
   const deliveryCode = deliveryCodeToShow(order);
+
+  // HIG Alerts: confirm an uncommon action that can't be undone, with a safe
+  // way out. "Keep Order", not "Cancel", beside "Cancel Order"; and no
+  // destructive style on the button that does what the person chose.
+  const confirmCancel = () =>
+    Alert.alert(
+      `Cancel order ${order.orderCode}?`,
+      'Nothing has been paid, so nothing will be charged. This can’t be undone: to buy these materials later, place a new order.',
+      [
+        { text: 'Keep Order', style: 'cancel' },
+        { text: 'Cancel Order', onPress: () => cancel.mutate() },
+      ],
+    );
 
   return (
     <ScrollView
@@ -164,9 +200,31 @@ export default function OrderDetail() {
         Placing and paying are deliberately separate. If they were one action,
         a customer who abandoned the payment would lose an order the server had
         already priced and stored, and would have to fill the form again.
+
+        Paying in the app needs the Cashfree SDK (a new dependency, D-2), so
+        for now it is paid on the website. App Review 3.1.3(e): physical goods
+        are paid for outside in-app purchase, so pointing there is allowed.
       */}
-      {order.paymentStatus === 'unpaid' && (
-        <Text style={styles.muted}>Paying from the app arrives with task 3.5.</Text>
+      {canCancel(order) && (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Not paid yet</Text>
+          <Text style={styles.cardBody}>
+            Pay for this order on the website: sign in, open Your orders and choose Pay now. An order
+            not paid within 3 days is cancelled.
+          </Text>
+          <Button
+            label="Pay on the website"
+            variant="secondary"
+            onPress={() => openSitePage('/account/orders')}
+            accessibilityHint="Opens the website in your browser."
+          />
+          <Button
+            label="Cancel order"
+            variant="destructive"
+            isLoading={cancel.isPending}
+            onPress={confirmCancel}
+          />
+        </View>
       )}
 
       <Pressable onPress={() => router.navigate('/materials')} accessibilityRole="button">
