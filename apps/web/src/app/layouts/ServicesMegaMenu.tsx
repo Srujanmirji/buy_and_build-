@@ -82,7 +82,7 @@ function columnsFor(tab: TabType, city: string): MenuColumn[] {
         {
           heading: 'Grow',
           links: [
-            { label: 'Get BnB Assured', to: '/account' },
+            { label: 'BnB Assured (coming soon)', to: '/services/plans' },
             { label: 'Your business account', to: '/account' },
           ],
         },

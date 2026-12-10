@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { InterestDialog } from '../components/InterestDialog';
@@ -119,10 +119,13 @@ describe('Business dashboard', () => {
     expect(await screen.findByText('23')).toBeInTheDocument();
     expect(screen.getByText('Name hidden')).toBeInTheDocument();
     expect(screen.getByText(/Interested in Leak repair · Vidyagiri/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /See plans/ })).toHaveAttribute(
-      'href',
-      '/services/plans',
-    );
+    // BnB Assured cannot be bought yet: no price, nothing to subscribe to.
+    const upsell = screen.getByRole('region', { name: /your service/ });
+    expect(upsell).toHaveTextContent(/coming soon/i);
+    expect(upsell).not.toHaveTextContent(/₹|subscribe/i);
+    expect(
+      within(upsell).getByRole('link', { name: /What BnB Assured will include/ }),
+    ).toHaveAttribute('href', '/services/plans');
   });
 
   it('invites someone with no business to list one', async () => {

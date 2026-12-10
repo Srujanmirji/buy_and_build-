@@ -145,14 +145,14 @@ function InterestPanel({ provider }: { provider: PublicProvider }) {
             <h3 id="upsell-heading">
               {summary.thisMonth
                 ? `${summary.thisMonth} ${summary.thisMonth === 1 ? 'person wants' : 'people want'} your service.`
-                : 'Be the first business people see.'}
+                : 'Nobody has asked yet this month.'}
             </h3>
             <p>
-              Subscribe to see who is interested and respond to them, show your number to everyone,
+              Coming soon: see who is interested and respond to them, show your number to everyone,
               and appear first in your area.
             </p>
-            <Link className="svc-btn svc-btn-primary" to="/services/plans">
-              See plans — ₹499/month
+            <Link className="svc-btn svc-btn-outline" to="/services/plans">
+              What BnB Assured will include
             </Link>
           </section>
 
