@@ -27,6 +27,10 @@ const DELIVERY_VIEW = {
   deliveryAddress: orders.deliveryAddress,
 };
 
+/** Wrong delivery codes allowed before the code locks. */
+const CODE_TRIES = 5;
+const CODE_LOCK_MINUTES = 60;
+
 /** Enough open work to choose from, without handing out the whole country's. */
 const OPEN_JOBS_SHOWN = 100;
 
@@ -98,6 +102,59 @@ export class DeliveryRepository {
   }
 
   /**
+   * Checks a code against the order and counts it if it is wrong.
+   *
+   * The row is locked for the whole check, so tries on one order run one after
+   * another: a burst of guesses sent at once is counted guess by guess, and the
+   * sixth finds the lock the fifth set. Null when the order is not this
+   * driver's dispatched job, which is not a guess and is not counted.
+   */
+  async tryDeliveryCode(
+    orderCode: string,
+    driverId: string,
+    given: string,
+  ): Promise<'right' | 'wrong' | 'locked' | null> {
+    return this.database.transaction(async (tx) => {
+      const [order] = await tx
+        .select({
+          deliveryCode: orders.deliveryCode,
+          // Compared on the database clock, the one that set the lock, so a
+          // worker whose clock runs fast cannot end it early.
+          isLocked: sql<boolean>`coalesce(${orders.deliveryCodeLockedUntil} > now(), false)`,
+        })
+        .from(orders)
+        .where(
+          and(
+            eq(orders.orderCode, orderCode),
+            eq(orders.driverId, driverId),
+            eq(orders.status, 'dispatched'),
+          ),
+        )
+        .for('update');
+
+      if (order === undefined) return null;
+      if (order.isLocked) return 'locked';
+
+      const isRight = given === order.deliveryCode;
+      await tx
+        .update(orders)
+        .set(
+          isRight
+            ? { deliveryCodeAttempts: 0, deliveryCodeLockedUntil: null }
+            : {
+                deliveryCodeAttempts: sql`${orders.deliveryCodeAttempts} + 1`,
+                // Once five are used up, every further wrong code locks it again.
+                deliveryCodeLockedUntil: sql`case when ${orders.deliveryCodeAttempts} + 1 >= ${CODE_TRIES}
+                  then now() + make_interval(mins => ${CODE_LOCK_MINUTES}) end`,
+              },
+        )
+        .where(eq(orders.orderCode, orderCode));
+
+      return isRight ? 'right' : 'wrong';
+    });
+  }
+
+  /**
    * Takes the job and marks it collected, in one step.
    *
    * The `where` is the guard, not a check the caller made first: a second
@@ -148,7 +205,8 @@ export class DeliveryRepository {
    * Scoped to the driver who took it, so one driver cannot close another's
    * job, and to `dispatched`, so an order cannot be delivered twice — the
    * second attempt matches nothing and the seller is never credited twice, nor
-   * given a second, later release date.
+   * given a second, later release date. And to `paid`: an order refunded on
+   * its way must not start a payout clock for money the buyer has back.
    *
    * The release date is stamped here, in the same statement, from the hold
    * period in force at this moment. Working it out later would mean a seller's
@@ -184,6 +242,7 @@ export class DeliveryRepository {
             eq(orders.orderCode, orderCode),
             eq(orders.driverId, driverId),
             eq(orders.status, 'dispatched'),
+            eq(orders.paymentStatus, 'paid'),
           ),
         )
         .returning({

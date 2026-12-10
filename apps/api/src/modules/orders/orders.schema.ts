@@ -125,6 +125,13 @@ export const orders = ordersSchema.table(
      * credential, and the order it belongs to is already owner-scoped.
      */
     deliveryCode: text('delivery_code'),
+    /**
+     * Wrong codes tried, and when guessing may start again. Five wrong lock
+     * the code for an hour; the right one clears the count. Kept on the row,
+     * not in a per-process rate limiter, so it holds across every worker.
+     */
+    deliveryCodeAttempts: integer('delivery_code_attempts').notNull().default(0),
+    deliveryCodeLockedUntil: timestamp('delivery_code_locked_until', { withTimezone: true }),
 
     /**
      * How delivery was proven. These are not equally strong and the difference

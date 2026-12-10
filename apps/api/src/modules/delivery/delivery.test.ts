@@ -23,6 +23,11 @@ function buildService(order: Record<string, unknown> | null = {
     async findForDriver() {
       return order;
     },
+    async tryDeliveryCode(_orderCode: string, driverId: string, given: string) {
+      // The real query only checks this driver's dispatched job.
+      if (order?.driverId !== driverId || order.status !== 'dispatched') return null;
+      return given === order.deliveryCode ? 'right' : 'wrong';
+    },
     async dispatch(orderCode: string, driverId: string, deliveryCode: string) {
       // The real query only matches a paid, confirmed, unclaimed order.
       if (order?.status !== 'confirmed' || order.paymentStatus !== 'paid' || order.driverId) {
