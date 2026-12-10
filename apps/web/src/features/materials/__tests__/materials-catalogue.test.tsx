@@ -103,7 +103,9 @@ describe('Materials shelf, paged and filtered on the server', () => {
         offset: 0,
       }),
     );
-    expect(screen.getByRole('checkbox', { name: 'UltraTech' })).toBeChecked();
+    // A brand is a pill that reads as pressed, and its chip sits above the results.
+    expect(screen.getByRole('button', { name: 'UltraTech', pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove filter UltraTech' })).toBeInTheDocument();
   });
 
   test('"Show more" asks for the next products and adds them below', async () => {
@@ -113,7 +115,7 @@ describe('Materials shelf, paged and filtered on the server', () => {
       .mockResolvedValueOnce({ items: CATALOGUE.slice(0, 2), total: 3 })
       .mockResolvedValueOnce({ items: CATALOGUE.slice(2), total: 3 });
     render(
-      <MemoryRouter initialEntries={['/materials']}>
+      <MemoryRouter initialEntries={['/materials?view=all']}>
         <MaterialsPage />
       </MemoryRouter>,
     );

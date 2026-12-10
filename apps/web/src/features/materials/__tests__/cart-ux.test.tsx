@@ -1,0 +1,113 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { MaterialsPage } from '../routes/MaterialsPage';
+import { CheckoutPage } from '../routes/CheckoutPage';
+
+vi.mock('../../../shared/api/orders.api', async () => {
+  const { pagedFrom } = await import('../../../test/catalogue-page-mock');
+  const fetchCatalogue = vi.fn();
+  return { fetchCatalogue, fetchCataloguePage: pagedFrom(fetchCatalogue), placeOrder: vi.fn() };
+});
+
+const BASE = {
+  category: 'cement', categoryName: 'Cement', brand: 'ultratech', brandName: 'UltraTech', specification: '50kg',
+  mrpPaise: null, gstRateBp: 2800, inStock: true, isQrVerified: false, ratingCount: 0,
+};
+const CEMENT = { ...BASE, id: 'u1', offerId: 'offer-cement', skuCode: 'mat-101', sellerId: 'seller-a',
+  sellerName: 'Hubballi Traders', name: 'UltraTech Cement', pricePaise: 38000, unit: 'bag', minOrderQty: 1 };
+const PAINT = { ...BASE, id: 'u2', offerId: 'offer-paint', skuCode: 'mat-202', sellerId: 'seller-b',
+  sellerName: 'Asian Depot', name: 'Asian Paints 1L', pricePaise: 90000, unit: 'can', minOrderQty: 1 };
+
+function seedTwoSellers() {
+  const line = (sku: typeof CEMENT, quantity: number) => ({
+    sku: { id: sku.skuCode, offerId: sku.offerId, sellerId: sku.sellerId, sellerName: sku.sellerName, name: sku.name,
+           brand: sku.brandName, pricePaise: sku.pricePaise, unit: sku.unit, minOrderQty: 1 },
+    quantity,
+  });
+  localStorage.setItem('buybuild_cart_v1', JSON.stringify([line(CEMENT, 2), line(PAINT, 1)]));
+}
+
+async function stubCatalogue() {
+  const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+  vi.mocked(fetchCatalogue).mockResolvedValue([CEMENT, PAINT] as never);
+}
+
+describe('cart drawer', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.clearAllMocks();
+  });
+
+  it('groups the cart by seller, each with its own delivery', async () => {
+    await stubCatalogue();
+    seedTwoSellers();
+    const user = userEvent.setup();
+    render(<MemoryRouter initialEntries={['/materials?view=all']}><MaterialsPage /></MemoryRouter>);
+
+    await user.click(await screen.findByRole('button', { name: /^Cart/i }));
+
+    const groups = await screen.findAllByTestId('cart-seller-group');
+    expect(groups).toHaveLength(2);
+    expect(groups[0]).toHaveTextContent('Sold by Hubballi Traders');
+    expect(groups[1]).toHaveTextContent('Sold by Asian Depot');
+    expect(groups[0]).toHaveTextContent(/Delivery ₹250/);
+    // The subtotal is not called "payable": GST and delivery come later.
+    expect(screen.queryByText(/Total Payable/i)).not.toBeInTheDocument();
+  });
+
+  it('the plus and minus buttons change the right line', async () => {
+    await stubCatalogue();
+    seedTwoSellers();
+    const user = userEvent.setup();
+    render(<MemoryRouter initialEntries={['/materials?view=all']}><MaterialsPage /></MemoryRouter>);
+
+    await user.click(await screen.findByRole('button', { name: /^Cart/i }));
+    await user.click(await screen.findByRole('button', { name: 'More UltraTech Cement' }));
+
+    const saved = JSON.parse(localStorage.getItem('buybuild_cart_v1') ?? '[]') as { sku: { offerId: string }; quantity: number }[];
+    expect(saved.find((l) => l.sku.offerId === 'offer-cement')?.quantity).toBe(3);
+    expect(saved.find((l) => l.sku.offerId === 'offer-paint')?.quantity).toBe(1);
+  });
+});
+
+describe('checkout page layout', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.clearAllMocks();
+  });
+
+  it('is in numbered steps: delivery, items, payment', async () => {
+    await stubCatalogue();
+    seedTwoSellers();
+    render(<MemoryRouter><CheckoutPage /></MemoryRouter>);
+
+    const headings = (await screen.findAllByRole('heading', { level: 2 })).map((h) => h.textContent);
+    expect(headings.slice(0, 3)).toEqual(['1Delivery details', '2Review your items', '3Payment']);
+  });
+
+  it('only offers paying on delivery, and says the rest are coming', async () => {
+    await stubCatalogue();
+    seedTwoSellers();
+    render(<MemoryRouter><CheckoutPage /></MemoryRouter>);
+
+    const box = await screen.findByTestId('payment-methods');
+    expect(within(box).getByRole('radio', { name: /Pay on delivery/i })).toBeChecked();
+    for (const name of [/UPI/i, /Credit or debit card/i, /Net banking/i]) {
+      expect(within(box).getByRole('radio', { name })).toBeDisabled();
+    }
+    expect(within(box).getAllByText(/Coming soon/i)).toHaveLength(3);
+  });
+
+  it('lists each seller\'s order in the summary', async () => {
+    await stubCatalogue();
+    seedTwoSellers();
+    render(<MemoryRouter><CheckoutPage /></MemoryRouter>);
+
+    const split = await screen.findByTestId('order-split');
+    expect(split).toHaveTextContent(/2 orders, one per seller/);
+    expect(split).toHaveTextContent('Hubballi Traders');
+    expect(split).toHaveTextContent('Asian Depot');
+  });
+});

@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import { withFreshCode } from '../../platform/database/unique-code.js';
 import { BadRequestError } from '../../platform/http/app-error.js';
 import { serviceTypeAliases } from '@buybuild/contracts/service-taxonomy';
 import { providerInterests, serviceCategories, providers } from './trades.schema.js';
@@ -219,27 +220,28 @@ export class TradesRepository {
           'Choose active service categories for the other services you do.',
         );
     }
-    const [row] = await this.database
-      .insert(providers)
-      .values({
-        listingCode: `SRV-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`,
-        postedByUserId: input.postedByUserId,
-        businessName: input.businessName,
-        category: input.category,
-        alsoCategories: also,
-        about: input.about ?? '',
-        locality: input.locality,
-        city: input.city,
-        pincode: input.pincode,
-        experienceYears: input.experienceYears ?? 0,
-        projectsCompleted: input.projectsCompleted ?? 0,
-        status: 'published',
-        publishedAt: new Date(),
-      })
-      .returning(SELECT_PUBLIC);
-
-    if (!row) throw new Error('Provider insert returned no row');
-    return row;
+    return withFreshCode('SRV', async (listingCode) => {
+      const [row] = await this.database
+        .insert(providers)
+        .values({
+          listingCode,
+          postedByUserId: input.postedByUserId,
+          businessName: input.businessName,
+          category: input.category,
+          alsoCategories: also,
+          about: input.about ?? '',
+          locality: input.locality,
+          city: input.city,
+          pincode: input.pincode,
+          experienceYears: input.experienceYears ?? 0,
+          projectsCompleted: input.projectsCompleted ?? 0,
+          status: 'published',
+          publishedAt: new Date(),
+        })
+        .onConflictDoNothing({ target: providers.listingCode })
+        .returning(SELECT_PUBLIC);
+      return row;
+    });
   }
 
   /** Everything this user has listed, whatever its status. */

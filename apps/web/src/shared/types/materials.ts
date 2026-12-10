@@ -15,17 +15,15 @@ export interface MaterialSKU {
    * one the customer picked.
    */
   offerId: string | null;
+  /**
+   * Who sells it, as the server knows them. Null for the platform's own stock.
+   * Optional because a basket saved before this field existed does not have it.
+   */
+  sellerId?: string | null;
   sellerName: string | null;
   name: string;
-  category:
-    | 'Cement'
-    | 'Steel'
-    | 'Plywood'
-    | 'Paints'
-    | 'Electrical'
-    | 'Plumbing'
-    | 'Hardware'
-    | 'Kitchen & Bath';
+  /** The label the screen shows. The admin maintains the list, so it is open-ended. */
+  category: string;
   brand: string;
   specification: string;
   /**

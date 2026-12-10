@@ -39,9 +39,106 @@ export interface PricedLine {
   unitPricePaise: number;
   /** Set when the cart's price is stale; the server's price is what is charged. */
   wasPricePaise?: number;
+  /**
+   * Who ships this line. The server places one order per seller, so this is
+   * what decides which order a line lands in. The platform's own stock has no
+   * seller and is its own group.
+   */
+  sellerKey: string;
+  sellerName: string;
+}
+
+/** One seller's share of a basket: it becomes one order, with its own delivery. */
+export interface SellerGroup {
+  sellerKey: string;
+  sellerName: string;
+  lines: PricedLine[];
+  subtotalPaise: number;
+  gstPaise: number;
+  deliveryPaise: number;
+  totalPaise: number;
+}
+
+export const PLATFORM_SELLER_KEY = 'platform';
+export const PLATFORM_SELLER_NAME = 'Buy N Build';
+
+/**
+ * Splits priced lines by seller, keeping the order sellers first appear in.
+ *
+ * Free delivery is judged per seller: each is a separate truck from a separate
+ * depot, so ₹1,000 from one seller and ₹1,000 from another is not a ₹2,000
+ * delivery.
+ */
+export function groupBySeller(lines: PricedLine[]): SellerGroup[] {
+  const groups = new Map<string, PricedLine[]>();
+  for (const line of lines) {
+    groups.set(line.sellerKey, [...(groups.get(line.sellerKey) ?? []), line]);
+  }
+
+  return [...groups.entries()].map(([sellerKey, groupLines]) => {
+    const subtotalPaise = groupLines.reduce((sum, line) => sum + line.subtotalPaise, 0);
+    const gstPaise = groupLines.reduce((sum, line) => sum + line.gstPaise, 0);
+    const deliveryPaise =
+      subtotalPaise === 0 || subtotalPaise >= FREE_DELIVERY_THRESHOLD_PAISE
+        ? 0
+        : FLAT_DELIVERY_PAISE;
+
+    return {
+      sellerKey,
+      sellerName: groupLines[0]?.sellerName ?? PLATFORM_SELLER_NAME,
+      lines: groupLines,
+      subtotalPaise,
+      gstPaise,
+      deliveryPaise,
+      totalPaise: subtotalPaise + gstPaise + deliveryPaise,
+    };
+  });
+}
+
+/** One seller's share of the cart as the buyer first sees it, before checkout re-prices it. */
+export interface CartSellerGroup {
+  sellerKey: string;
+  sellerName: string;
+  items: CartItem[];
+  subtotalPaise: number;
+  deliveryPaise: number;
+}
+
+/**
+ * Groups the cart's own lines by seller, for the cart drawer.
+ *
+ * Uses what the cart saved, so it is a preview: checkout prices the same split
+ * from the server's catalogue. A basket saved before lines carried a seller id
+ * falls back to the seller's name, then to the platform's own stock.
+ */
+export function groupCartBySeller(items: CartItem[]): CartSellerGroup[] {
+  const groups = new Map<string, CartItem[]>();
+  for (const item of items) {
+    const key = item.sku.sellerId ?? item.sku.sellerName ?? PLATFORM_SELLER_KEY;
+    groups.set(key, [...(groups.get(key) ?? []), item]);
+  }
+
+  return [...groups.entries()].map(([sellerKey, groupItems]) => {
+    const subtotalPaise = groupItems.reduce(
+      (sum, item) => sum + item.sku.pricePaise * item.quantity,
+      0,
+    );
+    return {
+      sellerKey,
+      sellerName: groupItems[0]?.sku.sellerName ?? PLATFORM_SELLER_NAME,
+      items: groupItems,
+      subtotalPaise,
+      deliveryPaise:
+        subtotalPaise === 0 || subtotalPaise >= FREE_DELIVERY_THRESHOLD_PAISE
+          ? 0
+          : FLAT_DELIVERY_PAISE,
+    };
+  });
 }
 
 export interface PricedCart {
+  /** One entry per seller; each is placed as its own order. */
+  groups: SellerGroup[];
   deliveryPaise: number;
   gstPaise: number;
   lines: PricedLine[];
@@ -117,6 +214,8 @@ export function priceCart(items: CartItem[], catalogue: Sku[]): PricedCart {
       // 28% and steel at 18%, so one rate over the basket is wrong for both.
       gstPaise: Math.round((subtotalPaise * sku.gstRateBp) / BASIS_POINTS),
       ...(sku.pricePaise === item.sku.pricePaise ? {} : { wasPricePaise: item.sku.pricePaise }),
+      sellerKey: sku.sellerId ?? PLATFORM_SELLER_KEY,
+      sellerName: sku.sellerName ?? PLATFORM_SELLER_NAME,
     });
 
     if (sku.pricePaise !== item.sku.pricePaise) {
@@ -126,10 +225,12 @@ export function priceCart(items: CartItem[], catalogue: Sku[]): PricedCart {
 
   const subtotalPaise = lines.reduce((sum, line) => sum + line.subtotalPaise, 0);
   const gstPaise = lines.reduce((sum, line) => sum + line.gstPaise, 0);
-  const deliveryPaise =
-    subtotalPaise === 0 || subtotalPaise >= FREE_DELIVERY_THRESHOLD_PAISE ? 0 : FLAT_DELIVERY_PAISE;
+  // Summed per seller, not judged on the whole basket: see groupBySeller.
+  const groups = groupBySeller(lines);
+  const deliveryPaise = groups.reduce((sum, group) => sum + group.deliveryPaise, 0);
 
   return {
+    groups,
     lines,
     subtotalPaise,
     gstPaise,
