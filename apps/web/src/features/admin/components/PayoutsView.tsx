@@ -261,16 +261,17 @@ function BalancesTable({ balances }: { balances: SellerBalance[] }) {
 }
 
 /**
- * A refund after a seller was paid leaves the seller owing it back. Said in
- * words, not with a minus sign that is easy to miss: it comes off their next
- * payout, and nobody should send them money until it has.
+ * Below zero, the seller owes money back: usually a refund after they were
+ * paid, sometimes a correction made by hand. Said in words, not with a minus
+ * sign that is easy to miss: it comes off their next payout, and nobody should
+ * send them money until it has.
  */
 function PayableCell({ owedNowPaise }: { owedNowPaise: number }) {
   if (owedNowPaise < 0) {
     return (
       <td className="p-3 text-right font-black tabular-nums text-rose-700">
         Owes {formatINR(-owedNowPaise)} back
-        <span className="block text-xs font-normal">Refund after payout</span>
+        <span className="block text-xs font-normal">Comes off the next payout</span>
       </td>
     );
   }
