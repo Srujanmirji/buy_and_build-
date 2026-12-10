@@ -30,6 +30,11 @@ test('every filter becomes the parameter the API reads', () => {
   );
 });
 
+test('a later page asks from its offset; the first page sends none', () => {
+  assert.equal(searchQuery('sale', EMPTY_FILTERS, 120), 'purpose=sale&limit=60&offset=120');
+  assert.equal(searchQuery('sale', EMPTY_FILTERS, 0), 'purpose=sale&limit=60');
+});
+
 test('a budget from the other purpose is ignored, not misapplied', () => {
   assert.equal(searchQuery('sale', { ...EMPTY_FILTERS, budget: '10k-25k' }), 'purpose=sale&limit=60');
 });

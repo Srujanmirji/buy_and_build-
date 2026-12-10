@@ -332,3 +332,22 @@ test('a place matches the city the seller typed or the district of its pincode',
   assert.deepEqual(await found('bengaluru urban'), { titles: ['Bengaluru flat'], total: 1 });
   assert.deepEqual(await found('Mysuru'), { titles: [], total: 0 });
 });
+
+test('listings at the same price page in one fixed order, so none is skipped', async () => {
+  // The app pages with limit and offset. If equal prices could come back in a
+  // different order on each request, a listing could fall between two pages
+  // and silently never be shown.
+  const { estate, post } = await setup();
+  const ids: string[] = [];
+  for (let i = 0; i < 6; i++) ids.push((await post({ title: `Same price ${i}` })).id);
+  const byId = [...ids].sort();
+
+  for (const sort of ['price_low_high', 'price_high_low'] as const) {
+    const paged: string[] = [];
+    for (let offset = 0; offset < ids.length; offset += 2) {
+      const { items } = await estate.search({ city: 'Hubballi', sort, limit: 2, offset });
+      paged.push(...items.map((item) => item.id));
+    }
+    assert.deepEqual(paged, byId, `${sort}: every listing once, ties broken by id`);
+  }
+});

@@ -123,12 +123,16 @@ export function searchParams(purpose: Purpose, filters: SearchFilters): Record<s
   );
 }
 
-/** The search's query string. 60 is the API's ceiling; see searchListings. */
-export function searchQuery(purpose: Purpose, filters: SearchFilters): string {
+/** Listings per page of search: the API's ceiling. */
+export const LISTING_PAGE_SIZE = 60;
+
+/** The search's query string. `offset` is how many are already loaded; the first page sends none. */
+export function searchQuery(purpose: Purpose, filters: SearchFilters, offset = 0): string {
   const { purpose: _purpose, ...rest } = searchParams(purpose, filters);
   const ordered = {
     purpose,
-    limit: '60',
+    limit: String(LISTING_PAGE_SIZE),
+    ...(offset > 0 ? { offset: String(offset) } : {}),
     ...rest,
     ...(filters.sort === 'recent' ? {} : { sort: filters.sort }),
   };

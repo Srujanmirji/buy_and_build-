@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { FlatList, RefreshControl, StyleSheet } from 'react-native';
+import { AccessibilityInfo, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { dealNoun, dealOf, dealSearch } from '@/features/estate/deals';
 import type { ListingPurpose } from '@/features/estate/estate.client';
 import { FilterSheet } from '@/features/estate/FilterSheet';
@@ -10,9 +10,11 @@ import { SortSheet } from '@/features/estate/SortSheet';
 import { searchFromParam } from '@/features/estate/savedSearch';
 import { activeFilterCount, type SearchFilters } from '@/features/estate/searchFilters';
 import { fromRouteParams, toRouteParams } from '@/features/estate/searchRoute';
-import { useListings } from '@/features/estate/useListings';
+import { useListingPages } from '@/features/estate/useListings';
+import { Button } from '@/features/ui/Button';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
+import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 /**
@@ -38,11 +40,19 @@ export default function Search() {
 
   const [isFiltering, setFiltering] = useState(false);
   const [isSorting, setSorting] = useState(false);
-  const listings = useListings(purpose, filters);
+  const listings = useListingPages(purpose, filters);
   // One clock per render, so every card's "2 days ago" agrees.
   const now = new Date();
   const deal = dealOf(purpose, filters);
   const noun = dealNoun(deal);
+
+  // Spoken, not only shown: VoiceOver does not read text that merely appears,
+  // and a second failure leaves the same text on screen. Once per failure.
+  const loadMoreError = `Couldn't load more ${noun}. Try again.`;
+  const { isFetchNextPageError, errorUpdateCount } = listings;
+  useEffect(() => {
+    if (isFetchNextPageError) AccessibilityInfo.announceForAccessibility(loadMoreError);
+  }, [isFetchNextPageError, errorUpdateCount, loadMoreError]);
 
   const show = (nextPurpose: ListingPurpose, next: SearchFilters) =>
     router.setParams(toRouteParams(nextPurpose, next));
@@ -102,6 +112,25 @@ export default function Search() {
             />
           )
         }
+        ListFooterComponent={
+          // A button, not load-on-scroll, as on Services: the count above says
+          // how many there are, and the person decides whether to see more.
+          listings.hasNextPage ? (
+            <View style={styles.footer}>
+              {isFetchNextPageError ? (
+                <Text style={[textStyles.footnote, styles.footerError, { color: c.error }]}>
+                  {loadMoreError}
+                </Text>
+              ) : null}
+              <Button
+                label="Load more"
+                variant="secondary"
+                isLoading={listings.isFetchingNextPage}
+                onPress={() => void listings.fetchNextPage()}
+              />
+            </View>
+          ) : null
+        }
       />
 
       <FilterSheet
@@ -129,4 +158,6 @@ export default function Search() {
 
 const styles = StyleSheet.create({
   page: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24, gap: 16, flexGrow: 1 },
+  footer: { gap: 8 },
+  footerError: { textAlign: 'center' },
 });

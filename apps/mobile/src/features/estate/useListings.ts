@@ -1,4 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from '@tanstack/react-query';
+import type { ListingSearchResult } from '@buybuild/contracts/types';
+import { mergePages } from '@/lib/pages';
 import type { ListingAction } from './myListings';
 import {
   deleteListing,
@@ -14,11 +22,47 @@ import {
 } from './estate.client';
 import type { SearchFilters } from './searchFilters';
 
+const singleKey = (purpose: ListingPurpose, filters: SearchFilters) => ['listings', purpose, filters];
+const pagesKey = (purpose: ListingPurpose, filters: SearchFilters) => ['listings', 'pages', purpose, filters];
+
+/**
+ * One page of a search: the filter sheet's "Show N" count and the home
+ * carousel. Starts from the search screen's first page when it has one, so
+ * opening Filters on the current search shows the count at once.
+ */
 export function useListings(purpose: ListingPurpose, filters: SearchFilters, isEnabled = true) {
+  const queryClient = useQueryClient();
   return useQuery({
-    queryKey: ['listings', purpose, filters],
+    queryKey: singleKey(purpose, filters),
     queryFn: () => searchListings(purpose, filters),
     enabled: isEnabled,
+    initialData: () =>
+      queryClient.getQueryData<InfiniteData<ListingSearchResult, number>>(pagesKey(purpose, filters))
+        ?.pages[0],
+    initialDataUpdatedAt: () => queryClient.getQueryState(pagesKey(purpose, filters))?.dataUpdatedAt,
+  });
+}
+
+/**
+ * The search screen's results a page at a time; `data` is every loaded page as
+ * one list. Its own key under 'listings', so an owner's action still refreshes
+ * it, without sharing a cache entry with useListings' single page. It starts
+ * from that page when the filter sheet has just fetched it, so applying filters
+ * shows the results it previewed instead of a skeleton and a second request.
+ */
+export function useListingPages(purpose: ListingPurpose, filters: SearchFilters) {
+  const queryClient = useQueryClient();
+  return useInfiniteQuery({
+    queryKey: pagesKey(purpose, filters),
+    queryFn: ({ pageParam }) => searchListings(purpose, filters, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (_last, pages) => mergePages(pages).nextOffset ?? undefined,
+    select: (data) => mergePages(data.pages),
+    initialData: () => {
+      const first = queryClient.getQueryData<ListingSearchResult>(singleKey(purpose, filters));
+      return first ? { pages: [first], pageParams: [0] } : undefined;
+    },
+    initialDataUpdatedAt: () => queryClient.getQueryState(singleKey(purpose, filters))?.dataUpdatedAt,
   });
 }
 

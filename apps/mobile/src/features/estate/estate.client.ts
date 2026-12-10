@@ -46,13 +46,15 @@ export type ListingPurpose = PublicListing['purpose'];
  * nothing on these screens that could leak a contact, because it never
  * arrives.
  *
- * ponytail: 60 is the API's ceiling and it has no paging, so a 61st listing
- * would silently not appear. Fine at eight. Add an offset to the endpoint
- * before the client lists more than about fifty.
+ * One page at a time; `offset` is how many are already loaded.
  */
-export function searchListings(purpose: ListingPurpose, filters: SearchFilters): Promise<ListingSearchResult> {
+export function searchListings(
+  purpose: ListingPurpose,
+  filters: SearchFilters,
+  offset = 0,
+): Promise<ListingSearchResult> {
   return apiRequest(
-    `/v1/listings/search?${searchQuery(purpose, filters)}`,
+    `/v1/listings/search?${searchQuery(purpose, filters, offset)}`,
     parsedWith(zListingSearchResult),
     { anonymous: true, fallbackError: 'Could not load properties.' },
   );
