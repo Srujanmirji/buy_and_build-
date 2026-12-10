@@ -124,6 +124,92 @@ describe('checkout after Cashfree takes the money', () => {
     expect(confirmOrderPayment).toHaveBeenCalledTimes(1);
   });
 
+  it('says it cannot tell yet when the popup was closed and no check reached Cashfree', async () => {
+    // A buyer can pay by UPI and close the popup; Cashfree being unreachable
+    // proves nothing either way, so neither "unpaid" nor "it went through".
+    vi.mocked(payWithCashfree).mockResolvedValue('closed');
+    vi.mocked(confirmOrderPayment).mockRejectedValue(new ApiError(503, 'Cashfree unreachable'));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await placeTheOrder();
+    await screen.findByTestId('order-confirmation');
+    await act(() => vi.advanceTimersByTimeAsync(13_000));
+
+    const unknown = await screen.findByTestId('order-payment-unknown');
+    expect(unknown).toHaveTextContent(
+      'We could not check your payment yet. If money left your account, this order will show as confirmed in your account and we will send you a notification — please do not pay again. If it did not, a member of the team will call to confirm stock and collect payment before dispatch.',
+    );
+    // Announced, since it arrives after the buyer has stopped looking.
+    expect(unknown).toHaveAttribute('role', 'status');
+    expect(screen.queryByTestId('order-unpaid')).toBeNull();
+    expect(screen.queryByTestId('order-payment-checking')).toBeNull();
+    // The first try and three retries.
+    expect(confirmOrderPayment).toHaveBeenCalledTimes(4);
+  });
+
+  it('says it cannot tell yet when the popup was closed and the connection kept dropping', async () => {
+    vi.mocked(payWithCashfree).mockResolvedValue('closed');
+    vi.mocked(confirmOrderPayment).mockRejectedValue(new TypeError('Failed to fetch'));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await placeTheOrder();
+    await screen.findByTestId('order-confirmation');
+    await act(() => vi.advanceTimersByTimeAsync(13_000));
+
+    expect(await screen.findByTestId('order-payment-unknown')).toBeInTheDocument();
+    expect(screen.queryByTestId('order-unpaid')).toBeNull();
+  });
+
+  it('says nothing was taken once a retried check reaches Cashfree and it has no payment', async () => {
+    vi.mocked(payWithCashfree).mockResolvedValue('closed');
+    vi.mocked(confirmOrderPayment)
+      .mockRejectedValueOnce(new ApiError(503, 'Cashfree unreachable'))
+      .mockRejectedValue(new ApiError(402, 'not verified'));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await placeTheOrder();
+    await screen.findByTestId('order-confirmation');
+    await act(() => vi.advanceTimersByTimeAsync(13_000));
+
+    expect(await screen.findByTestId('order-unpaid')).toBeInTheDocument();
+    expect(screen.queryByTestId('order-payment-unknown')).toBeNull();
+    expect(confirmOrderPayment).toHaveBeenCalledTimes(2);
+  });
+
+  it('names the order it cannot check when the basket was split between sellers', async () => {
+    clearCart();
+    const fromHubballi = { ...CEMENT, sellerId: 'seller-a', sellerName: 'Hubballi Traders' };
+    const fromAsian = {
+      ...CEMENT,
+      id: '33333333-3333-4333-8333-333333333333',
+      offerId: 'offer-paint',
+      skuCode: 'mat-202',
+      name: 'Primer',
+      sellerId: 'seller-b',
+      sellerName: 'Asian Depot',
+    };
+    addToCart(fromHubballi as never, 5);
+    addToCart(fromAsian as never, 5);
+    vi.mocked(fetchCatalogue).mockResolvedValue([fromHubballi, fromAsian]);
+    vi.mocked(placeOrder)
+      .mockResolvedValueOnce({ ...ORDER, orderCode: 'BNB-A' })
+      .mockResolvedValueOnce({ ...ORDER, orderCode: 'BNB-B' });
+    // The first seller's checkout finished and is paid; the second popup was closed.
+    vi.mocked(payWithCashfree).mockResolvedValueOnce('finished').mockResolvedValueOnce('closed');
+    vi.mocked(confirmOrderPayment).mockImplementation(async ({ orderCode }) => {
+      if (orderCode === 'BNB-A') return { ...ORDER, orderCode, paymentStatus: 'paid' };
+      throw new ApiError(503, 'Cashfree unreachable');
+    });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await placeTheOrder();
+    await screen.findByTestId('order-confirmation');
+    await act(() => vi.advanceTimersByTimeAsync(13_000));
+
+    expect(await screen.findByTestId('order-payment-unknown')).toHaveTextContent(
+      /the order marked “Payment not confirmed yet” will show as confirmed/,
+    );
+    const placed = screen.getByTestId('placed-orders');
+    expect(placed).toHaveTextContent('BNB-A · Hubballi Traders · Paid');
+    expect(placed).toHaveTextContent('BNB-B · Asian Depot · Payment not confirmed yet');
+  });
+
   it('shows paid when the popup was closed after a UPI payment went through', async () => {
     vi.mocked(payWithCashfree).mockResolvedValue('closed');
     vi.mocked(confirmOrderPayment).mockResolvedValue({ ...ORDER, paymentStatus: 'paid' });
