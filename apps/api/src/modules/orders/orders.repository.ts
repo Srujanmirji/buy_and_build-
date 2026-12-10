@@ -3,12 +3,19 @@ import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { brands, categories, offers, skus } from '../catalogue/catalogue.schema.js';
-import { sellerPincodes, sellers } from '../identity/identity.schema.js';
+import { sellerPincodes, sellers, users } from '../identity/identity.schema.js';
 import { ledgerEntries } from '../payouts/payouts.schema.js';
 import type { Executor } from '../notifications/notifications.repository.js';
 import type { OrderAudience } from '../notifications/order-messages.js';
 import { withFreshCode } from '../../platform/database/unique-code.js';
 import { orderItems, orders, orderStatus } from './orders.schema.js';
+
+/**
+ * A seller who may sell: not suspended, and his account not disabled by an
+ * admin. Two separate switches, and either one takes him off sale. Needs
+ * `users` joined on `sellers.userId`.
+ */
+const SELLER_OPEN = and(eq(sellers.status, 'active'), isNull(users.disabledAt));
 
 export interface SkuPage {
   limit: number;
@@ -207,8 +214,8 @@ export class OrdersRepository {
    *
    * An offer with no seller is the platform's own stock and reaches everywhere.
    * A seller's offer reaches only the pincodes he registered, and only while he
-   * is active — a suspended seller disappears from every shelf at once, which
-   * is the point of suspending him.
+   * is active — a suspended or disabled seller disappears from every shelf at
+   * once, which is the point of taking him off.
    *
    * With no pincode, only the platform's own stock is priced. Everything else
    * is an enquiry, because with no location there is no way to say which
@@ -262,11 +269,12 @@ export class OrdersRepository {
             this.database
               .select({ one: sql`1` })
               .from(sellers)
+              .innerJoin(users, eq(users.id, sellers.userId))
               .innerJoin(sellerPincodes, eq(sellerPincodes.sellerId, sellers.id))
               .where(
                 and(
                   eq(sellers.id, table.sellerId),
-                  eq(sellers.status, 'active'),
+                  SELLER_OPEN,
                   isNotNull(sellers.commissionBp),
                   eq(sellerPincodes.pincode, pincode),
                 ),
@@ -388,9 +396,9 @@ export class OrdersRepository {
   /**
    * The rows an order will be priced from, addressed by offer.
    *
-   * Only live offers on live products from sellers who are not suspended, so a
-   * withdrawn id simply goes missing and the service refuses the order rather
-   * than billing for something nobody is selling any more.
+   * Only live offers on live products from sellers who are not suspended or
+   * disabled, so a withdrawn id simply goes missing and the service refuses
+   * the order rather than billing for something nobody is selling any more.
    *
    * `commissionBp` comes back with them because it has to be snapshotted onto
    * the line at the moment of sale — reading it later would let a rate change
@@ -405,13 +413,14 @@ export class OrdersRepository {
       .innerJoin(categories, eq(categories.slug, skus.category))
       .innerJoin(brands, eq(brands.slug, skus.brand))
       .leftJoin(sellers, eq(sellers.id, offers.sellerId))
+      .leftJoin(users, eq(users.id, sellers.userId))
       .where(
         and(
           inArray(offers.id, offerIds),
           eq(skus.isActive, true),
           eq(offers.isActive, true),
           // Platform stock has no seller to be suspended.
-          or(isNull(offers.sellerId), eq(sellers.status, 'active')),
+          or(isNull(offers.sellerId), SELLER_OPEN),
         ),
       );
   }
@@ -439,7 +448,8 @@ export class OrdersRepository {
         ),
       })
       .from(sellers)
-      .where(and(eq(sellers.id, sellerId), eq(sellers.status, 'active')));
+      .innerJoin(users, eq(users.id, sellers.userId))
+      .where(and(eq(sellers.id, sellerId), SELLER_OPEN));
 
     return row ?? null;
   }

@@ -724,6 +724,9 @@ export class EstateRepository {
    * The listing row is locked for the length of the insert, so two uploads
    * arriving together cannot both see 19 photos and make 21, and cannot both
    * decide they are the first and fight over the one-cover index.
+   *
+   * A new photo puts a reviewed listing back in the moderation queue, as an
+   * edit does: the reviewer approved the photos they saw, not this one.
    */
   async addPhoto(
     input: {
@@ -754,6 +757,7 @@ export class EstateRepository {
       const sortOrder = existing.reduce((highest, photo) => Math.max(highest, photo.sortOrder), -1) + 1;
 
       await tx.insert(listingMedia).values({ ...input, kind: 'photo', isCover, sortOrder });
+      await tx.update(listings).set({ reviewedAt: null }).where(eq(listings.id, input.listingId));
 
       return { added: true, isCover };
     });
@@ -846,7 +850,11 @@ export class EstateRepository {
     return row ?? null;
   }
 
-  /** Marks the upload finished and drops the listing's earlier video; returns its files to delete. */
+  /**
+   * Marks the upload finished and drops the listing's earlier video; returns
+   * its files to delete. The finished video is new to buyers, so a reviewed
+   * listing goes back in the moderation queue, as it does for a new photo.
+   */
   async finishVideo(
     uploadId: string,
     listingId: string,
@@ -866,6 +874,7 @@ export class EstateRepository {
         )
         .returning({ storageKey: listingMedia.storageKey });
       await tx.update(listingMedia).set({ storageKey, url }).where(eq(listingMedia.id, uploadId));
+      await tx.update(listings).set({ reviewedAt: null }).where(eq(listings.id, listingId));
       return old.map((item) => item.storageKey).filter((key): key is string => key !== null);
     });
   }
@@ -985,7 +994,8 @@ export class EstateRepository {
    *
    * `reviewedAt` is cleared, which puts an already-reviewed listing back in the
    * moderation queue: a reviewer approved the words they read, not the
-   * listing's name, so a listing edited afterwards has not been reviewed. The
+   * listing's name, so a listing edited afterwards has not been reviewed (new
+   * photos and video do the same, in addPhoto and finishVideo). The
    * referral award is paid at most once per listing, so this cannot pay twice.
    */
   async updateOwned(listingId: string, userId: string, patch: ListingEdit) {
