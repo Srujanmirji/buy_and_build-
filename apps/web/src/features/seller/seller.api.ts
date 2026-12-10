@@ -18,14 +18,8 @@ import type { SellerApplication } from './types';
 /**
  * What actually leaves the browser.
  *
- * types.ts carries a standing warning on `account.password` and
- * `confirmPassword`: they are only safe while the seller draft is never
- * persisted, and they must be stripped before it ever is. This is that moment.
- * The server drops them too, but a password that is never sent cannot be
- * logged by a proxy, an access log or an error report on the way.
- *
- * `account` goes no further than this for the same reason — the name, phone
- * and email on it are already on the account doing the submitting.
+ * `account` goes no further than this: the name and phone on it are read
+ * from the session, so they are already on the account doing the submitting.
  */
 function withoutCredentials(application: SellerApplication) {
   const copy: Partial<SellerApplication> = { ...application };

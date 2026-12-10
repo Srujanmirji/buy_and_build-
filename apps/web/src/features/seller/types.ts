@@ -40,21 +40,10 @@ export interface DocumentUpload {
   uploadedAt: string;
 }
 
+/** Who is applying: read from the signed-in session, never typed in. */
 export interface SellerAccountForm {
   fullName: string;
   mobile: string;
-  email: string;
-  // These are safe today only because the seller draft is never persisted —
-  // it lives in SellerPage's useState and dies with the tab. If seller drafts
-  // ever gain storage (the agent flow's AgentService.saveDraft pattern), strip
-  // both fields off the persisted object FIRST, or credentials land on disk in
-  // plaintext.
-  password?: string;
-  confirmPassword?: string;
-  preferredLanguage: string;
-  acceptedTerms: boolean;
-  isMobileVerified: boolean;
-  isEmailVerified: boolean;
 }
 
 export interface SellerSellingTypeForm {
