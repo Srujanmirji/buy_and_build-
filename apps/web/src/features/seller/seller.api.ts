@@ -1,12 +1,15 @@
 import { problemFrom } from '../../shared/api/problem';
 import {
   zApplicationDocument,
+  zSellerOrderPage,
   zSellerProductPage,
   zSellerApplicationStatus,
   zSellerWorkspace,
 } from '@buybuild/contracts/schemas';
 import type {
   ApplicationDocument,
+  SellerOrder,
+  SellerOrderPage,
   SellerProductPage,
   SaveOfferRequest,
   SellerApplicationStatus,
@@ -221,3 +224,33 @@ export const SELLER_DOCUMENTS: DocumentApi = {
   upload: uploadApplicationDocument,
   remove: removeApplicationDocument,
 };
+
+export type SellerOrderStatus = SellerOrder['status'];
+
+export interface SellerOrderQuery {
+  status?: SellerOrderStatus;
+  page?: number;
+  limit?: number;
+}
+
+/**
+ * One page of the orders placed with this seller, with a count per status.
+ *
+ * No buyer name, phone or address comes back: the platform delivers, so the
+ * seller needs what to pack and when, not who it is for.
+ */
+export async function fetchSellerOrders(query: SellerOrderQuery = {}): Promise<SellerOrderPage> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined) params.set(key, String(value));
+  }
+  const suffix = params.toString() === '' ? '' : `?${params}`;
+
+  const response = await fetch(`/v1/seller/orders${suffix}`, { credentials: 'include' });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not load your orders.');
+
+  const parsed = zSellerOrderPage.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}

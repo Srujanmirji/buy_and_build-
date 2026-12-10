@@ -3394,6 +3394,50 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
 
+  /v1/seller/orders:
+    get:
+      operationId: listSellerOrders
+      summary: The orders placed with this seller
+      description: >-
+        Newest first, one page at a time, with a count per status so the
+        screen can label its tabs without asking once per tab. The buyer's
+        name, phone and address are not in it: the platform delivers, so the
+        seller needs to know what to pack and when, not who it is for.
+      tags: [seller]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [placed, confirmed, dispatched, delivered, cancelled]
+          description: Only orders in this state. Omit for all of them.
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: One page of this seller's orders.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrderPage'
+        '400':
+          description: A status, page or limit that is not one of the allowed values.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /v1/catalogue/categories:
     get:
       operationId: listCategories
@@ -9398,6 +9442,103 @@ components:
           type: array
           maxItems: 500
           items: { type: string, format: uuid }
+
+    SellerOrderPage:
+      type: object
+      additionalProperties: false
+      description: One page of the orders placed with a seller.
+      required: [items, total, page, limit, counts]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerOrder'
+        total:
+          type: integer
+          description: Matching this filter, not every order overall.
+        page: { type: integer }
+        limit: { type: integer }
+        counts:
+          $ref: '#/components/schemas/SellerOrderCounts'
+
+    SellerOrderCounts:
+      type: object
+      additionalProperties: false
+      description: How many of this seller's orders are in each state, whatever the filter.
+      required: [placed, confirmed, dispatched, delivered, cancelled]
+      properties:
+        placed: { type: integer }
+        confirmed: { type: integer }
+        dispatched: { type: integer }
+        delivered: { type: integer }
+        cancelled: { type: integer }
+
+    SellerOrder:
+      type: object
+      additionalProperties: false
+      description: >-
+        An order as its seller sees it: what to pack, where it is going by
+        pincode, and what he keeps. No buyer name, phone or address.
+      required:
+        - orderCode
+        - status
+        - paymentStatus
+        - placedAt
+        - paidAt
+        - dispatchedAt
+        - deliveredAt
+        - deliveryPincode
+        - deliverySlot
+        - items
+        - subtotalPaise
+        - gstPaise
+        - deliveryPaise
+        - totalPaise
+        - commissionPaise
+        - sellerSharePaise
+      properties:
+        orderCode: { type: string }
+        status:
+          type: string
+          enum: [placed, confirmed, dispatched, delivered, cancelled]
+        paymentStatus:
+          type: string
+          enum: [unpaid, pending, paid, failed, refunded]
+        placedAt: { type: string, format: date-time }
+        paidAt: { type: string, format: date-time, nullable: true }
+        dispatchedAt: { type: string, format: date-time, nullable: true }
+        deliveredAt: { type: string, format: date-time, nullable: true }
+        deliveryPincode: { type: string }
+        deliverySlot: { type: string }
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerOrderItem'
+        subtotalPaise: { type: integer }
+        gstPaise: { type: integer }
+        deliveryPaise: { type: integer }
+        totalPaise: { type: integer }
+        commissionPaise:
+          type: integer
+          description: The platform's cut, summed from the rate snapshotted on each line.
+        sellerSharePaise:
+          type: integer
+          description: >-
+            The total less the commission: the same figure the payout ledger
+            records when the order is paid.
+
+    SellerOrderItem:
+      type: object
+      additionalProperties: false
+      required: [skuCode, name, unit, quantity, unitPricePaise, lineSubtotalPaise, lineGstPaise]
+      properties:
+        skuCode: { type: string }
+        name: { type: string }
+        unit: { type: string }
+        quantity: { type: integer }
+        unitPricePaise: { type: integer }
+        lineSubtotalPaise: { type: integer }
+        lineGstPaise: { type: integer }
 
     SellerProductPage:
       type: object

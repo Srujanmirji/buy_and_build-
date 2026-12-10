@@ -1,3 +1,4 @@
+import type { OrdersService } from '../orders/orders.service.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import { sellerApplicationReviewed } from '../notifications/review-messages.js';
 import {
@@ -117,6 +118,8 @@ export class SellerService {
     private readonly storage: Storage,
     /** Optional so existing tests construct the service unchanged. */
     private readonly notifications?: Pick<NotificationsService, 'record'>,
+    /** Orders are the orders module's; this only asks it for one seller's. */
+    private readonly orderBook?: Pick<OrdersService, 'listForSeller'>,
   ) {}
 
   async mine(userId: string) {
@@ -505,6 +508,19 @@ export class SellerService {
         mrpPaise: offer.mrpPaise === null ? null : Number(offer.mrpPaise),
       })),
     };
+  }
+
+  /**
+   * The orders placed with this seller.
+   *
+   * The seller id comes from `requireSeller`, never from the request, so an
+   * account can only ever see its own orders, and a suspended seller none.
+   */
+  async orders(userId: string, query: Record<string, unknown>) {
+    const seller = await this.requireSeller(userId);
+    if (!this.orderBook) throw new Error('SellerService was built without the orders service.');
+
+    return this.orderBook.listForSeller(seller.id, query);
   }
 
   /**
