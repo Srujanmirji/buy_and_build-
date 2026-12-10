@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  canCancel,
   deliveryCodeToShow,
   newestFirst,
   orderItemsLine,
@@ -58,4 +59,15 @@ test('the delivery code is shown only while the order is on its way', () => {
 test('a screen reader reads the code digit by digit', () => {
   // Read as one number, "482193" becomes "four hundred eighty-two thousand…".
   assert.equal(spokenDigits('482193'), '4 8 2 1 9 3');
+});
+
+test('only a placed order nobody has paid for can be cancelled', () => {
+  const statuses = ['placed', 'confirmed', 'dispatched', 'delivered', 'cancelled'] as const;
+  const payments = ['unpaid', 'pending', 'paid', 'failed', 'refunded'] as const;
+  const cancellable = statuses.flatMap((status) =>
+    payments
+      .filter((paymentStatus) => canCancel({ status, paymentStatus }))
+      .map((paymentStatus) => `${status}/${paymentStatus}`),
+  );
+  assert.deepEqual(cancellable, ['placed/unpaid', 'placed/pending']);
 });
