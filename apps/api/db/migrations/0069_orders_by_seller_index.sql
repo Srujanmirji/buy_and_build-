@@ -1,0 +1,1 @@
+CREATE INDEX "orders_by_seller_idx" ON "orders"."orders" USING btree ("seller_id","placed_at" DESC NULLS LAST);

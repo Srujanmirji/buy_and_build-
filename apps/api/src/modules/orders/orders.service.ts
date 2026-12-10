@@ -7,6 +7,7 @@ import type {
   Order,
   PaymentIntent,
   PlaceOrderRequest,
+  SellerOrderPage,
   Sku,
 } from '@buybuild/contracts/types';
 
@@ -24,7 +25,14 @@ import {
   type ReconcileFailure,
 } from '../payments/cashfree.js';
 import type { DeliveryRateRow, GeoRepository } from '../geo/geo.repository.js';
-import type { NewOrderLine, OrdersRepository, SkuPage, SkuQuery, SkuSort } from './orders.repository.js';
+import type {
+  NewOrderLine,
+  OrdersRepository,
+  OrderStatus,
+  SkuPage,
+  SkuQuery,
+  SkuSort,
+} from './orders.repository.js';
 
 /** Left this long, a payment's webhook should have arrived; ask Cashfree instead. */
 const RECONCILE_AFTER_MS = 15 * 60 * 1000;
@@ -45,6 +53,7 @@ type Repository = Pick<
   | 'countActiveSkus'
   | 'listActiveSkus'
   | 'listAwaitingPayment'
+  | 'listForSeller'
   | 'listForUser'
   | 'markPaid'
 >;
@@ -730,4 +739,102 @@ export class OrdersService {
     if (!row) throw new NotFoundError('ORDER_NOT_FOUND', 'No such order');
     return toOrder(row);
   }
+
+  /**
+   * The orders placed with one seller.
+   *
+   * Takes a seller id, never a user id: the caller is the seller module,
+   * which has already checked that this account is an active seller. Nothing
+   * here can widen the list beyond that one seller.
+   *
+   * The seller's share is the total less the commission, the same figure the
+   * payout ledger records in `markPaid`.
+   */
+  async listForSeller(sellerId: string, query: Record<string, unknown>): Promise<SellerOrderPage> {
+    const filter = toSellerOrderFilter(query);
+    const { rows, total, counts } = await this.repository.listForSeller(sellerId, filter);
+
+    const byStatus = { placed: 0, confirmed: 0, dispatched: 0, delivered: 0, cancelled: 0 };
+    for (const row of counts) byStatus[row.status] = row.count;
+
+    return {
+      items: rows.map((row) => {
+        const commissionPaise = row.items.reduce(
+          (sum, item) => sum + Number(item.commissionPaise),
+          0,
+        );
+        const totalPaise = Number(row.totalPaise);
+
+        return {
+          orderCode: row.orderCode,
+          status: row.status,
+          paymentStatus: row.paymentStatus,
+          placedAt: row.placedAt.toISOString(),
+          paidAt: row.paidAt?.toISOString() ?? null,
+          dispatchedAt: row.dispatchedAt?.toISOString() ?? null,
+          deliveredAt: row.deliveredAt?.toISOString() ?? null,
+          deliveryPincode: row.deliveryPincode,
+          deliverySlot: row.deliverySlot,
+          items: row.items.map((item) => ({
+            skuCode: item.skuCode,
+            name: item.name,
+            unit: item.unit,
+            quantity: item.quantity,
+            unitPricePaise: Number(item.unitPricePaise),
+            lineSubtotalPaise: Number(item.lineSubtotalPaise),
+            lineGstPaise: Number(item.lineGstPaise),
+          })),
+          subtotalPaise: Number(row.subtotalPaise),
+          gstPaise: Number(row.gstPaise),
+          deliveryPaise: Number(row.deliveryPaise),
+          totalPaise,
+          commissionPaise,
+          sellerSharePaise: totalPaise - commissionPaise,
+        };
+      }),
+      total,
+      page: filter.page,
+      limit: filter.limit,
+      counts: byStatus,
+    };
+  }
+}
+
+const ORDER_STATUSES: readonly OrderStatus[] = [
+  'placed',
+  'confirmed',
+  'dispatched',
+  'delivered',
+  'cancelled',
+];
+const SELLER_ORDER_PAGE_SIZE = 20;
+const MAX_SELLER_ORDER_PAGE_SIZE = 100;
+
+/**
+ * A query string is whatever somebody typed.
+ *
+ * An unknown status is refused rather than read as "all": a tab that quietly
+ * shows every order under the wrong heading is worse than an error. Page and
+ * limit fall back, as the seller's product list does.
+ */
+function toSellerOrderFilter(query: Record<string, unknown>) {
+  const asPositiveInt = (value: unknown, fallback: number, max: number) => {
+    const n = Number.parseInt(String(value ?? ''), 10);
+    return Number.isInteger(n) && n >= 1 ? Math.min(n, max) : fallback;
+  };
+
+  const raw = query.status;
+  let status: OrderStatus | null = null;
+  if (raw !== undefined && raw !== '') {
+    status = ORDER_STATUSES.find((value) => value === raw) ?? null;
+    if (status === null) {
+      throw new BadRequestError('INVALID_FILTER', `status is one of ${ORDER_STATUSES.join(', ')}.`);
+    }
+  }
+
+  return {
+    status,
+    page: asPositiveInt(query.page, 1, 100_000),
+    limit: asPositiveInt(query.limit, SELLER_ORDER_PAGE_SIZE, MAX_SELLER_ORDER_PAGE_SIZE),
+  };
 }

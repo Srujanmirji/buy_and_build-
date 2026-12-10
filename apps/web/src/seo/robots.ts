@@ -20,6 +20,7 @@ export function loader({ request }: LoaderFunctionArgs) {
     'Disallow: /auth',
     'Disallow: /agent/',
     'Disallow: /seller/materials',
+    'Disallow: /seller/orders',
     'Disallow: /dev-login',
     'Disallow: /error/',
     'Disallow: /properties?',

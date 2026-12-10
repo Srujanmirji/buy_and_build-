@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import type { SellerProductQuery } from '../seller.api';
 import type { SellerProduct, SellerWorkspace } from '@buybuild/contracts/types';
 import { formatINR } from '@buybuild/utils/formatters';
@@ -105,7 +106,12 @@ export function SellerMaterialsPage() {
   return (
     <div className="max-w-4xl mx-auto p-6 space-y-8">
       <header className="space-y-1">
-        <h1 className="text-2xl font-extrabold text-on-surface">{workspace.businessName}</h1>
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h1 className="text-2xl font-extrabold text-on-surface">{workspace.businessName}</h1>
+          <Link to="/seller/orders" className="text-sm font-bold text-primary underline">
+            Your orders →
+          </Link>
+        </div>
         <ReadinessNotice workspace={workspace} />
       </header>
 

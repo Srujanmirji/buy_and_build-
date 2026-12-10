@@ -8,7 +8,7 @@ import { ledgerEntries } from '../payouts/payouts.schema.js';
 import type { Executor } from '../notifications/notifications.repository.js';
 import type { OrderAudience } from '../notifications/order-messages.js';
 import { withFreshCode } from '../../platform/database/unique-code.js';
-import { orderItems, orders } from './orders.schema.js';
+import { orderItems, orders, orderStatus } from './orders.schema.js';
 
 /**
  * A seller who may sell: not suspended, and his account not disabled by an
@@ -159,6 +159,45 @@ const SKU_WITH_OFFER = {
  * they cannot drift into disagreeing about an order.
  */
 const SELECT_ORDER = { ...RETURN_ORDER, sellerName: sellers.businessName };
+
+/** An order as its seller sees it: no buyer name, phone or address. */
+const SELLER_ORDER = {
+  id: orders.id,
+  orderCode: orders.orderCode,
+  status: orders.status,
+  paymentStatus: orders.paymentStatus,
+  placedAt: orders.placedAt,
+  paidAt: orders.paidAt,
+  dispatchedAt: orders.dispatchedAt,
+  deliveredAt: orders.deliveredAt,
+  deliveryPincode: orders.deliveryPincode,
+  deliverySlot: orders.deliverySlot,
+  subtotalPaise: orders.subtotalPaise,
+  gstPaise: orders.gstPaise,
+  deliveryPaise: orders.deliveryPaise,
+  totalPaise: orders.totalPaise,
+};
+
+const SELLER_ORDER_ITEM = {
+  orderId: orderItems.orderId,
+  skuCode: orderItems.skuCode,
+  name: orderItems.name,
+  unit: orderItems.unit,
+  quantity: orderItems.quantity,
+  unitPricePaise: orderItems.unitPricePaise,
+  lineSubtotalPaise: orderItems.lineSubtotalPaise,
+  lineGstPaise: orderItems.lineGstPaise,
+  commissionPaise: orderItems.commissionPaise,
+};
+
+export type OrderStatus = (typeof orderStatus.enumValues)[number];
+
+export interface SellerOrderFilter {
+  /** Null for every state. */
+  status: OrderStatus | null;
+  page: number;
+  limit: number;
+}
 
 export class OrdersRepository {
   constructor(private readonly database: NodePgDatabase) {}
@@ -658,6 +697,63 @@ export class OrdersRepository {
       .limit(1);
 
     return row ?? null;
+  }
+
+  /**
+   * One page of the orders placed with a seller, newest first, with how many
+   * sit in each state whatever the filter.
+   *
+   * Selects no buyer name, phone or address. The platform delivers, so the
+   * seller needs what to pack and when; a column left out here cannot leak
+   * through any serializer above it.
+   *
+   * The page's lines come back in one query, commission included, rather than
+   * one query per order.
+   */
+  async listForSeller(sellerId: string, filter: SellerOrderFilter) {
+    const mine = eq(orders.sellerId, sellerId);
+    const where = filter.status === null ? mine : and(mine, eq(orders.status, filter.status));
+
+    const [rows, totals, counts] = await Promise.all([
+      this.database
+        .select(SELLER_ORDER)
+        .from(orders)
+        .where(where)
+        .orderBy(desc(orders.placedAt))
+        .limit(filter.limit)
+        .offset((filter.page - 1) * filter.limit),
+      this.database
+        .select({ total: sql<number>`count(*)::int` })
+        .from(orders)
+        .where(where),
+      this.database
+        .select({ status: orders.status, count: sql<number>`count(*)::int` })
+        .from(orders)
+        .where(mine)
+        .groupBy(orders.status),
+    ]);
+
+    const items =
+      rows.length === 0
+        ? []
+        : await this.database
+            .select(SELLER_ORDER_ITEM)
+            .from(orderItems)
+            .where(
+              inArray(
+                orderItems.orderId,
+                rows.map((row) => row.id),
+              ),
+            );
+
+    return {
+      rows: rows.map((row) => ({
+        ...row,
+        items: items.filter((item) => item.orderId === row.id),
+      })),
+      total: totals[0]?.total ?? 0,
+      counts,
+    };
   }
 
   async listForUser(userId: string, limit = 50) {

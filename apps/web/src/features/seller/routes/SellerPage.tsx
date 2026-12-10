@@ -182,6 +182,9 @@ export function SellerPage() {
         <Link to="/seller/materials" className="font-bold text-emerald-800 underline">
           Set your prices and delivery areas →
         </Link>
+        <Link to="/seller/orders" className="ml-4 font-bold text-emerald-800 underline">
+          See your orders →
+        </Link>
       </div>
     ) : null;
 

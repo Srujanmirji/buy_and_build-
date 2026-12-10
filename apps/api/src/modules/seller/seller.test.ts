@@ -480,3 +480,52 @@ test('a suspended seller cannot change what he charges to deliver', async () => 
     /suspended/,
   );
 });
+
+test('asks for orders by the signed-in seller, whatever the query says', async () => {
+  const asked: { sellerId: string; query: Record<string, unknown> }[] = [];
+  const repository = {
+    async findSellerForUser() {
+      return { id: 'seller-1', status: 'active', commissionBp: 250 };
+    },
+  };
+  const service = new SellerService(repository as never, {} as never, undefined, {
+    async listForSeller(sellerId: string, query: Record<string, unknown>) {
+      asked.push({ sellerId, query });
+      return {
+        items: [],
+        total: 0,
+        page: 1,
+        limit: 20,
+        counts: { placed: 0, confirmed: 0, dispatched: 0, delivered: 0, cancelled: 0 },
+      };
+    },
+  });
+
+  await service.orders('user-1', { sellerId: 'seller-2', status: 'confirmed' });
+
+  assert.equal(asked[0]?.sellerId, 'seller-1');
+});
+
+test('a suspended seller sees no orders', async () => {
+  const repository = {
+    async findSellerForUser() {
+      return { id: 'seller-1', status: 'suspended', commissionBp: 250 };
+    },
+  };
+  let asked = false;
+  const service = new SellerService(repository as never, {} as never, undefined, {
+    async listForSeller() {
+      asked = true;
+      return {
+        items: [],
+        total: 0,
+        page: 1,
+        limit: 20,
+        counts: { placed: 0, confirmed: 0, dispatched: 0, delivered: 0, cancelled: 0 },
+      };
+    },
+  });
+
+  await assert.rejects(service.orders('user-1', {}), { code: 'SELLER_SUSPENDED' });
+  assert.equal(asked, false);
+});
