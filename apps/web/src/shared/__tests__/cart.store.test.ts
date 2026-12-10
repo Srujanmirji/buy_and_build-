@@ -43,7 +43,7 @@ describe('cartStore', () => {
 
   it('drops the line when quantity is set to zero or below', () => {
     addToCart(sku('a', 10000), 2);
-    setQuantity('a', 0);
+    setQuantity(sku('a', 10000), 0);
 
     expect(getCart()).toHaveLength(0);
   });
@@ -51,9 +51,28 @@ describe('cartStore', () => {
   it('removes only the named SKU', () => {
     addToCart(sku('a', 10000), 1);
     addToCart(sku('b', 20000), 1);
-    removeFromCart('a');
+    removeFromCart(sku('a', 10000));
 
     expect(getCart().map((i) => i.sku.id)).toEqual(['b']);
+  });
+
+  it('edits one seller\'s offer of a product and leaves the other seller\'s alone', () => {
+    // The same cement from two sellers: one product id, two offers. Checkout
+    // and Remove once passed the product id, so they touched the wrong line or
+    // none; they now hand over the line itself.
+    const fromA = { ...sku('cement', 38000), offerId: 'offer-a' };
+    const fromB = { ...sku('cement', 37000), offerId: 'offer-b' };
+    addToCart(fromA, 5);
+    addToCart(fromB, 5);
+
+    setQuantity(fromB, 8);
+    expect(getCart().map((i) => [i.sku.offerId, i.quantity])).toEqual([
+      ['offer-a', 5],
+      ['offer-b', 8],
+    ]);
+
+    removeFromCart(fromA);
+    expect(getCart().map((i) => i.sku.offerId)).toEqual(['offer-b']);
   });
 
   it('survives a corrupted storage payload rather than throwing', () => {

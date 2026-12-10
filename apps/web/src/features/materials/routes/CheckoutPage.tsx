@@ -16,7 +16,7 @@ import {
 } from '../../../shared/api/orders.api';
 import { payWithCashfree, type CheckoutOutcome } from '../cashfree-checkout';
 import { ApiError } from '../../../shared/api/problem';
-import { FREE_DELIVERY_THRESHOLD_PAISE, priceCart } from '../pricing';
+import { FREE_DELIVERY_THRESHOLD_PAISE, priceCart, type PricedLine } from '../pricing';
 import type { Sku } from '@buybuild/contracts/types';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
@@ -82,6 +82,61 @@ function StepHeading({ id, step, title }: { id: string; step: number; title: str
 }
 
 const ORDER_STAGES = ['Placed', 'Confirmed', 'Dispatched', 'Delivered'] as const;
+
+/** The order API's own limit on one line (zPlaceOrderLine). */
+const MAX_LINE_QUANTITY = 10_000;
+const isOrderable = (quantity: number) =>
+  Number.isInteger(quantity) && quantity >= 1 && quantity <= MAX_LINE_QUANTITY;
+
+/**
+ * One checkout line's quantity box.
+ *
+ * It holds what the buyer is typing. Tied straight to the cart, a cleared box
+ * snapped back to the old number, so deleting 5 and typing 12 ordered 512.
+ *
+ * Each whole number from 1 to the API's limit reaches the cart as it is typed,
+ * so the totals follow along. Typing passes through shorter numbers on the way
+ * (15000 is 1, 15, 150, 1500 first), so leaving the box with something it
+ * cannot order puts back the quantity from before the edit, not the last
+ * number that happened to be valid. Removing a line is the Remove button's
+ * job, not an empty box's.
+ */
+function LineQuantity({ id, line }: { id: string; line: PricedLine }) {
+  const [draft, setDraft] = useState(String(line.quantity));
+  const beforeEdit = useRef(line.quantity);
+  // The cart can change outside this box too (the drawer, another tab).
+  const [shown, setShown] = useState(line.quantity);
+  if (shown !== line.quantity) {
+    setShown(line.quantity);
+    setDraft(String(line.quantity));
+  }
+
+  return (
+    <input
+      id={id}
+      type="number"
+      inputMode="numeric"
+      required
+      min={1}
+      max={MAX_LINE_QUANTITY}
+      value={draft}
+      onFocus={() => {
+        beforeEdit.current = line.quantity;
+      }}
+      onChange={(e) => {
+        setDraft(e.target.value);
+        const next = Number(e.target.value);
+        if (isOrderable(next)) setQuantity(line, next);
+      }}
+      onBlur={() => {
+        const kept = isOrderable(Number(draft)) ? line.quantity : beforeEdit.current;
+        if (kept !== line.quantity) setQuantity(line, kept);
+        setDraft(String(kept));
+      }}
+      className="w-20 px-3 py-2 rounded-lg border border-outline-variant text-sm font-bold text-center bg-surface-container-lowest"
+    />
+  );
+}
 
 export function CheckoutPage() {
   const cart = useCart();
@@ -210,7 +265,7 @@ export function CheckoutPage() {
         // first would lose the basket on a failed request and leave nothing to
         // retry with, and a later seller failing must not lose this one's items
         // from the order history or double-order them on a retry.
-        for (const line of group.lines) removeFromCart(line.offerId);
+        for (const line of group.lines) removeFromCart(line);
       }
 
       setPlacedOrders(placed);
@@ -668,16 +723,7 @@ export function CheckoutPage() {
                                   <label htmlFor={quantityId} className="sr-only">
                                     Quantity for {line.name}
                                   </label>
-                                  <input
-                                    id={quantityId}
-                                    type="number"
-                                    min={1}
-                                    value={line.quantity}
-                                    onChange={(e) =>
-                                      setQuantity(line.offerId, Number(e.target.value))
-                                    }
-                                    className="w-20 px-3 py-2 rounded-lg border border-outline-variant text-sm font-bold text-center bg-surface-container-lowest"
-                                  />
+                                  <LineQuantity id={quantityId} line={line} />
                                   <span className="text-xs text-on-surface-variant">
                                     {line.unit}
                                   </span>
@@ -689,7 +735,7 @@ export function CheckoutPage() {
 
                                 <button
                                   type="button"
-                                  onClick={() => removeFromCart(line.offerId)}
+                                  onClick={() => removeFromCart(line)}
                                   aria-label={`Remove ${line.name}`}
                                   className="text-xs font-bold text-error hover:underline"
                                 >

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { appRoutes } from './appRouter';
@@ -335,6 +335,80 @@ describe('Task 06 — Admin Portal & Detail Experiences', () => {
     expect(getCart()).toEqual([
       expect.objectContaining({ sku: expect.objectContaining({ offerId: CATALOGUE[0]!.offerId }), quantity: 6 }),
     ]);
+  });
+
+  it('keeps the chosen quantity when the product page reloads its prices', async () => {
+    // Moving pincode reloads the sellers and prices. The quantity used to
+    // snap back to the minimum, so the buyer added fewer than they had chosen.
+    const { fetchCatalogue } = await import('../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue(CATALOGUE);
+    const { getCart } = await import('../shared/stores/cart.store');
+    const { DEFAULT_PLACE, setStoredPlace } = await import('../shared/stores/location.store');
+
+    render(<RouterProvider router={createMemoryRouter(appRoutes, { initialEntries: ['/materials/mat-101'] })} />);
+    await screen.findByTestId('material-product-detail-page');
+    fireEvent.click(screen.getByRole('button', { name: 'Increase quantity' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Increase quantity' }));
+
+    act(() => setStoredPlace({ ...DEFAULT_PLACE, pincode: '580030' }));
+    await screen.findByRole('status');
+    fireEvent.click(await screen.findByRole('button', { name: 'Add to Order' }));
+
+    expect(getCart()).toEqual([expect.objectContaining({ quantity: 7 })]);
+    act(() => setStoredPlace(DEFAULT_PLACE));
+  });
+
+  it('starts another product at its own minimum, not at the quantity chosen for this one', async () => {
+    // A related product opens on the same page, which stays mounted; the
+    // choice is remembered against the product it was made on.
+    const { fetchCatalogue } = await import('../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue(CATALOGUE);
+    const { getCart } = await import('../shared/stores/cart.store');
+
+    render(<RouterProvider router={createMemoryRouter(appRoutes, { initialEntries: ['/materials/mat-101'] })} />);
+    await screen.findByTestId('material-product-detail-page');
+    fireEvent.click(screen.getByRole('button', { name: 'Increase quantity' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Increase quantity' }));
+
+    // The page's own reload (it sends the pincode; the route's loader does not)
+    // is held until the page is seen reloading, so the click below cannot land
+    // on the moment before the reload replaces the page.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    vi.mocked(fetchCatalogue).mockImplementation(async (...args: unknown[]) => {
+      // pagedFrom hands this mock fetchCataloguePage's own query.
+      if ((args[0] as { pincode?: string } | undefined)?.pincode) await held;
+      return CATALOGUE;
+    });
+    const related = screen.getByRole('region', { name: 'You may also need' });
+    fireEvent.click(within(related).getAllByRole('link', { name: /ACC Gold Water Shield Cement/ })[0]!);
+    await screen.findByRole('status');
+    release();
+    await screen.findByRole('heading', { level: 1, name: /ACC Gold Water Shield Cement/ });
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Order' }));
+
+    expect(getCart()).toEqual([
+      expect.objectContaining({ sku: expect.objectContaining({ offerId: 'offer-mat-102' }), quantity: 5 }),
+    ]);
+  });
+
+  it('raises the chosen quantity to a new cheapest seller\'s higher minimum', async () => {
+    const { fetchCatalogue } = await import('../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue(CATALOGUE);
+    const { getCart } = await import('../shared/stores/cart.store');
+    const { DEFAULT_PLACE, setStoredPlace } = await import('../shared/stores/location.store');
+
+    render(<RouterProvider router={createMemoryRouter(appRoutes, { initialEntries: ['/materials/mat-101'] })} />);
+    await screen.findByTestId('material-product-detail-page');
+    fireEvent.click(screen.getByRole('button', { name: 'Increase quantity' }));
+
+    // At the new pincode the cheapest seller sells no fewer than 10.
+    vi.mocked(fetchCatalogue).mockResolvedValue([{ ...CATALOGUE[0]!, minOrderQty: 10 }, ...CATALOGUE.slice(1)]);
+    act(() => setStoredPlace({ ...DEFAULT_PLACE, pincode: '580030' }));
+    await screen.findByRole('status');
+    fireEvent.click(await screen.findByRole('button', { name: 'Add to Order' }));
+
+    expect(getCart()).toEqual([expect.objectContaining({ quantity: 10 })]);
   });
 
   it("shows only the catalogue's own record for a material, and each related product once", async () => {
