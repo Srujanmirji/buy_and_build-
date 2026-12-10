@@ -63,6 +63,21 @@ export const POST_STEPS = [
   { title: 'Amenities and rules', lead: 'What comes with it, and your terms.' },
 ] as const;
 
+/**
+ * The kinds of property this form can post. No PG: the API needs who a PG is
+ * for and its room options, which this form does not collect, so a PG could
+ * only fail on submit. The website posts PGs; PG browsing in the app is unchanged.
+ */
+export const POST_TYPES: readonly { id: PropertyType; label: string }[] = [
+  { id: 'apartment', label: 'Flat' },
+  { id: 'villa', label: 'House or villa' },
+  { id: 'builder_floor', label: 'Builder floor' },
+  { id: 'plot', label: 'Plot' },
+  { id: 'commercial_office', label: 'Office' },
+  { id: 'commercial_shop', label: 'Shop' },
+  { id: 'warehouse', label: 'Warehouse' },
+];
+
 /** Homes have rooms and furnishing; a plot, shop or warehouse does not. */
 export function isHome(type: PropertyType): boolean {
   return ['apartment', 'villa', 'builder_floor', 'serviced_apartment', 'farmhouse', 'other_residential'].includes(type);
