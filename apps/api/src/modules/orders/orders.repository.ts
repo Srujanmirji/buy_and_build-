@@ -7,6 +7,7 @@ import { sellerPincodes, sellers } from '../identity/identity.schema.js';
 import { ledgerEntries } from '../payouts/payouts.schema.js';
 import type { Executor } from '../notifications/notifications.repository.js';
 import type { OrderAudience } from '../notifications/order-messages.js';
+import { withFreshCode } from '../../platform/database/unique-code.js';
 import { orderItems, orders } from './orders.schema.js';
 
 export interface SkuPage {
@@ -414,26 +415,28 @@ export class OrdersRepository {
    */
   async create(input: NewOrder) {
     return this.database.transaction(async (tx) => {
-      const [order] = await tx
-        .insert(orders)
-        .values({
-          orderCode: `BNB-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`,
-          userId: input.userId,
-          deliveryName: input.deliveryName,
-          deliveryPhone: input.deliveryPhone,
-          deliveryPincode: input.deliveryPincode,
-          deliveryAddress: input.deliveryAddress,
-          deliverySlot: input.deliverySlot,
-          sellerId: input.sellerId,
-          subtotalPaise: BigInt(input.subtotalPaise),
-          gstPaise: BigInt(input.gstPaise),
-          deliveryPaise: BigInt(input.deliveryPaise),
-          totalPaise: BigInt(input.totalPaise),
-          idempotencyKey: input.idempotencyKey ?? null,
-        })
-        .returning(RETURN_ORDER);
-
-      if (!order) throw new Error('Order insert returned no row');
+      const order = await withFreshCode('BNB', async (orderCode) => {
+        const [row] = await tx
+          .insert(orders)
+          .values({
+            orderCode,
+            userId: input.userId,
+            deliveryName: input.deliveryName,
+            deliveryPhone: input.deliveryPhone,
+            deliveryPincode: input.deliveryPincode,
+            deliveryAddress: input.deliveryAddress,
+            deliverySlot: input.deliverySlot,
+            sellerId: input.sellerId,
+            subtotalPaise: BigInt(input.subtotalPaise),
+            gstPaise: BigInt(input.gstPaise),
+            deliveryPaise: BigInt(input.deliveryPaise),
+            totalPaise: BigInt(input.totalPaise),
+            idempotencyKey: input.idempotencyKey ?? null,
+          })
+          .onConflictDoNothing({ target: orders.orderCode })
+          .returning(RETURN_ORDER);
+        return row;
+      });
 
       const items = await tx
         .insert(orderItems)

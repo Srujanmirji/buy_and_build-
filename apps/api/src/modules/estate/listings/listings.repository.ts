@@ -2,6 +2,7 @@ import type { Executor } from '../../notifications/notifications.repository.js';
 import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import { withFreshCode } from '../../../platform/database/unique-code.js';
 import { listingDocuments, listingMedia, listings, shortlistedListings, type PgRoomOption } from '../estate.schema.js';
 
 /** A saved list long enough for any real search; the read stays bounded. */
@@ -346,85 +347,86 @@ export class EstateRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
   async create(input: NewListing) {
-    const [row] = await this.database
-      .insert(listings)
-      .values({
-        title: input.title,
-        description: input.description ?? '',
-        purpose: input.purpose,
-        propertyType: input.propertyType,
-        localityPublic: input.localityPublic,
-        city: input.city,
-        state: input.state,
-        pincode: input.pincode,
-        latitude: input.latitude,
-        longitude: input.longitude,
-        postedByUserId: input.postedByUserId,
-        relationship: input.relationship,
-        referralCode: input.referralCode,
-        // Generated here rather than by the client: a caller-supplied code
-        // could collide with, or impersonate, an existing listing.
-        listingCode: `PROP-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`,
-        // Live immediately — sellers should not wait on a queue to be visible.
-        // `reviewedAt` staying null is what marks it as not yet checked, so no
-        // extra column is needed to tell "live" from "live and reviewed".
-        status: 'published',
-        publishedAt: new Date(),
-        // The columns are bigint-mode, so drizzle wants a BigInt rather than a
-        // string. Money stays integer paise either way.
-        salePricePaise:
-          input.salePricePaise === undefined ? undefined : BigInt(input.salePricePaise),
-        monthlyRentPaise:
-          input.monthlyRentPaise === undefined ? undefined : BigInt(input.monthlyRentPaise),
-        maintenancePaise:
-          input.maintenancePaise === undefined ? undefined : BigInt(input.maintenancePaise),
-        securityDepositPaise:
-          input.securityDepositPaise === undefined ? undefined : BigInt(input.securityDepositPaise),
-        bedrooms: input.bedrooms,
-        bathrooms: input.bathrooms,
-        balconies: input.balconies,
-        builtUpAreaSqft: input.builtUpAreaSqft,
-        carpetAreaSqft: input.carpetAreaSqft,
-        superBuiltUpAreaSqft: input.superBuiltUpAreaSqft,
-        propertySubtype: input.propertySubtype,
-        locatedIn: input.locatedIn,
-        isAllInclusivePrice: input.isAllInclusivePrice,
-        isTaxExcluded: input.isTaxExcluded,
-        bookingAmountPaise: input.bookingAmountPaise,
-        annualDuesPaise: input.annualDuesPaise,
-        plotAreaSqft: input.plotAreaSqft,
-        furnishing: input.furnishing,
-        propertyAgeYears: input.propertyAgeYears,
-        totalFloors: input.totalFloors,
-        propertyFloor: input.propertyFloor,
-        facing: input.facing,
-        ownershipType: input.ownershipType,
-        parking: input.parking,
-        amenities: input.amenities,
-        furnishingItems: input.furnishingItems,
-        isPriceNegotiable: input.isPriceNegotiable,
-        availableFrom: input.availableFrom,
-        preferredTenants: input.preferredTenants,
-        nonVegAllowed: input.nonVegAllowed,
-        petsAllowed: input.petsAllowed,
-        isMaintenanceIncluded: input.isMaintenanceIncluded,
-        waterSupply: input.waterSupply,
-        hasGatedSecurity: input.hasGatedSecurity,
-        lockInMonths: input.lockInMonths,
-        noticeMonths: input.noticeMonths,
-        possessionStatus: input.possessionStatus,
-        pgFor: input.pgFor,
-        pgSuitableFor: input.pgSuitableFor,
-        meals: input.meals,
-        gateClosesAt: input.gateClosesAt,
-        guestsAllowed: input.guestsAllowed,
-        pgName: input.pgName,
-        pgRoomOptions: input.pgRoomOptions,
-      })
-      .returning(SELECT_LISTING);
-
-    if (!row) throw new Error('Listing insert returned no row');
-    return row;
+    return withFreshCode('PROP', async (listingCode) => {
+      const [row] = await this.database
+        .insert(listings)
+        .values({
+          title: input.title,
+          description: input.description ?? '',
+          purpose: input.purpose,
+          propertyType: input.propertyType,
+          localityPublic: input.localityPublic,
+          city: input.city,
+          state: input.state,
+          pincode: input.pincode,
+          latitude: input.latitude,
+          longitude: input.longitude,
+          postedByUserId: input.postedByUserId,
+          relationship: input.relationship,
+          referralCode: input.referralCode,
+          // Generated here rather than by the client: a caller-supplied code
+          // could collide with, or impersonate, an existing listing.
+          listingCode,
+          // Live immediately — sellers should not wait on a queue to be visible.
+          // `reviewedAt` staying null is what marks it as not yet checked, so no
+          // extra column is needed to tell "live" from "live and reviewed".
+          status: 'published',
+          publishedAt: new Date(),
+          // The columns are bigint-mode, so drizzle wants a BigInt rather than a
+          // string. Money stays integer paise either way.
+          salePricePaise:
+            input.salePricePaise === undefined ? undefined : BigInt(input.salePricePaise),
+          monthlyRentPaise:
+            input.monthlyRentPaise === undefined ? undefined : BigInt(input.monthlyRentPaise),
+          maintenancePaise:
+            input.maintenancePaise === undefined ? undefined : BigInt(input.maintenancePaise),
+          securityDepositPaise:
+            input.securityDepositPaise === undefined ? undefined : BigInt(input.securityDepositPaise),
+          bedrooms: input.bedrooms,
+          bathrooms: input.bathrooms,
+          balconies: input.balconies,
+          builtUpAreaSqft: input.builtUpAreaSqft,
+          carpetAreaSqft: input.carpetAreaSqft,
+          superBuiltUpAreaSqft: input.superBuiltUpAreaSqft,
+          propertySubtype: input.propertySubtype,
+          locatedIn: input.locatedIn,
+          isAllInclusivePrice: input.isAllInclusivePrice,
+          isTaxExcluded: input.isTaxExcluded,
+          bookingAmountPaise: input.bookingAmountPaise,
+          annualDuesPaise: input.annualDuesPaise,
+          plotAreaSqft: input.plotAreaSqft,
+          furnishing: input.furnishing,
+          propertyAgeYears: input.propertyAgeYears,
+          totalFloors: input.totalFloors,
+          propertyFloor: input.propertyFloor,
+          facing: input.facing,
+          ownershipType: input.ownershipType,
+          parking: input.parking,
+          amenities: input.amenities,
+          furnishingItems: input.furnishingItems,
+          isPriceNegotiable: input.isPriceNegotiable,
+          availableFrom: input.availableFrom,
+          preferredTenants: input.preferredTenants,
+          nonVegAllowed: input.nonVegAllowed,
+          petsAllowed: input.petsAllowed,
+          isMaintenanceIncluded: input.isMaintenanceIncluded,
+          waterSupply: input.waterSupply,
+          hasGatedSecurity: input.hasGatedSecurity,
+          lockInMonths: input.lockInMonths,
+          noticeMonths: input.noticeMonths,
+          possessionStatus: input.possessionStatus,
+          pgFor: input.pgFor,
+          pgSuitableFor: input.pgSuitableFor,
+          meals: input.meals,
+          gateClosesAt: input.gateClosesAt,
+          guestsAllowed: input.guestsAllowed,
+          pgName: input.pgName,
+          pgRoomOptions: input.pgRoomOptions,
+        })
+        .onConflictDoNothing({ target: listings.listingCode })
+        .returning(SELECT_LISTING);
+      return row;
+    });
   }
 
   /**
