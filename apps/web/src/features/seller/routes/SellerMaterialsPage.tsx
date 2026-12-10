@@ -418,8 +418,8 @@ function Prices({
     <section className="space-y-3">
       <h2 className="text-lg font-bold text-on-surface">What you charge</h2>
       <p className="text-sm text-on-surface-variant">
-        You price products we already list; you do not add your own. GST is the product&apos;s, not
-        yours — cement is taxed at 28% and steel at 18% whoever sells it.
+        You price products we already list; you do not add your own. GST is set on the product, not
+        by you, so every seller of a product charges the same rate.
       </p>
 
       <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-outline-variant p-4">

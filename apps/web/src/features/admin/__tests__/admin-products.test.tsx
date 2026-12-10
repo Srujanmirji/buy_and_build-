@@ -133,6 +133,21 @@ describe('The product list in the console', () => {
     );
   });
 
+  test('the GST field suggests no rate for any kind of goods', async () => {
+    // The hint once said "Cement is 28", which went stale and would steer an
+    // admin to the wrong rate. Any example rate does the same, and 18 is the
+    // default the console flags as unconfirmed. The rate is the admin's call.
+    vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(page([]) as never);
+
+    render(<ProductsView />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /Add a product/i })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: /Add a product/i }));
+
+    const field = screen.getByLabelText('GST percent').closest('label');
+    expect(field).toHaveTextContent(/not the seller/i);
+    expect(field).not.toHaveTextContent(/cement|steel|\d/i);
+  });
+
   test('a GST rate finer than basis points is refused before it is sent', async () => {
     const save = vi.spyOn(client, 'saveProduct').mockResolvedValue(product() as never);
     vi.spyOn(client, 'fetchAdminProducts').mockResolvedValue(page([]) as never);

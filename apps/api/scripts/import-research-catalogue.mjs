@@ -36,9 +36,11 @@ const brandFor = (r) => {
   return 'Unbranded';
 };
 
-// Cement is 28% in India, and the column default is 18%. Everything else keeps
-// the default and needs confirming — see the open GST item in docs/product/TASKS.md.
-const gstFor = (r) => (r.category === 'cement' ? 2800 : 1800);
+// No GST rate is guessed here: rates change by notification, and a hardcoded
+// one goes stale. Every row takes the column default (18%) and arrives
+// inactive. The console's "Unconfirmed 18% GST" filter lists every product
+// still at 18%, so check the rate there before activating one. Nothing stops
+// activation at an unchecked 18%, and a product truly at 18% stays listed.
 
 const url = fs.readFileSync('apps/api/.env', 'utf8').match(/DATABASE_URL=(.*)/)[1].trim();
 const client = new Client({ connectionString: url });
@@ -53,11 +55,11 @@ try {
     const code = `imp-${String(i + 1).padStart(4, '0')}`;
     const res = await client.query(
       `insert into catalogue.skus
-         (sku_code, name, category, brand, specification, unit, gst_rate_bp, is_active)
-       values ($1,$2,$3,$4,$5,$6,$7,false)
+         (sku_code, name, category, brand, specification, unit, is_active)
+       values ($1,$2,$3,$4,$5,$6,false)
        on conflict (sku_code) do nothing
        returning sku_code`,
-      [code, r.name, r.category, brandFor(r), r.specification ?? '', (r.unit || 'unit').toLowerCase(), gstFor(r)],
+      [code, r.name, r.category, brandFor(r), r.specification ?? '', (r.unit || 'unit').toLowerCase()],
     );
     res.rowCount ? inserted++ : skipped++;
   }

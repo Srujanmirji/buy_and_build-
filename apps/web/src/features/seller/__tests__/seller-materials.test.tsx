@@ -123,6 +123,18 @@ describe("A seller's own shop", () => {
     expect(screen.queryByTestId('seller-notice')).not.toBeInTheDocument();
   });
 
+  test('says GST follows the product without naming a rate that can go stale', async () => {
+    // Rates are set per product and change by notification. A rate written
+    // into the copy (it once said cement is 28%) outlives the change.
+    vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(workspace() as never);
+
+    renderPage();
+
+    const intro = await screen.findByText(/you do not add your own/i);
+    expect(intro).toHaveTextContent(/GST/);
+    expect(intro).not.toHaveTextContent(/\d\s*%/);
+  });
+
   test('a suspended seller is told plainly', async () => {
     vi.spyOn(client, 'fetchSellerWorkspace').mockResolvedValue(
       workspace({ status: 'suspended' }) as never,
