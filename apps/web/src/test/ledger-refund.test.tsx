@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { AdminLedger, LedgerOrder } from '@buybuild/contracts/types';
 import { LedgerView } from '../features/admin/components/LedgerView';
 import { fetchAdminLedger, refundOrder } from '../features/admin/admin.api';
@@ -75,8 +75,9 @@ describe('refunding an order from the ledger', () => {
       reason: 'One bag short',
       refundId: expect.stringMatching(/^rf[a-z0-9]{32}$/),
     });
-    // The figures are counted again after a refund.
-    expect(fetchAdminLedger).toHaveBeenCalledTimes(2);
+    // The figures are counted again after a refund. The recount is an effect
+    // of the render that shows the outcome, so it can land just after it.
+    await waitFor(() => expect(fetchAdminLedger).toHaveBeenCalledTimes(2));
   });
 
   it('sends the same refund id again when the first try fails', async () => {

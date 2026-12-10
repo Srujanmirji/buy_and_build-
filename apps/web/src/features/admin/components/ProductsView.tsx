@@ -93,11 +93,15 @@ export function ProductsView() {
   // request per keystroke. `narrow` is left out of the deps on purpose: it only
   // calls state setters, so a fresh copy each render changes nothing — but
   // listing it would restart the timer on every render and the search would
-  // never fire.
+  // never fire. Nothing typed, nothing to do: on mount this used to ask for the
+  // same page again, and the loading screen it showed took any form just
+  // opened with it.
+  const searchedFor = query.q ?? '';
   useEffect(() => {
+    if (search === searchedFor) return;
     const id = setTimeout(() => narrow({ q: search }), 300);
     return () => clearTimeout(id);
-  }, [search]);
+  }, [search, searchedFor]);
 
   const onSaved = (saved: AdminProduct) => {
     setProducts((current) => current.map((p) => (p.id === saved.id ? saved : p)));

@@ -1,5 +1,5 @@
-import { describe, expect, test, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, expect, test, vi, beforeEach, afterEach } from 'vitest';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { LoginForm } from '../components/LoginForm';
 import * as otp from '../../../shared/api/otp-auth.api';
 
@@ -26,11 +26,16 @@ describe('the role sign-in hands onward', () => {
     vi.spyOn(otp, 'sendPhoneOtp').mockResolvedValue(undefined as never);
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   test.each(['admin', 'driver', 'agent', 'buyer'] as const)(
     'a %s is passed on as a %s, not flattened to buyer',
     async (role) => {
       vi.spyOn(otp, 'verifyPhoneOtp').mockResolvedValue(session(role) as never);
       const onLoginSuccess = vi.fn();
+      vi.useFakeTimers({ shouldAdvanceTime: true });
 
       const { container } = render(<LoginForm onLoginSuccess={onLoginSuccess} />);
 
@@ -49,7 +54,14 @@ describe('the role sign-in hands onward', () => {
         if (box) fireEvent.change(box, { target: { value: digit } });
       });
 
-      await waitFor(() => expect(onLoginSuccess).toHaveBeenCalled());
+      // The hand-off waits out a 900 ms "Verified" frame. On real timers that
+      // ate nearly all of waitFor's 1 s, and a busy machine failed it. So the
+      // test's clock is stepped past it: stepped, not jumped, because the
+      // pause is set by an effect that may not have run yet.
+      for (let step = 0; step < 20 && onLoginSuccess.mock.calls.length === 0; step += 1) {
+        await act(() => vi.advanceTimersByTimeAsync(100));
+      }
+      expect(onLoginSuccess).toHaveBeenCalled();
       expect(onLoginSuccess.mock.calls[0]?.[2]).toBe(role);
     },
   );

@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { AdminListing, AdminListingPage } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
@@ -99,8 +99,11 @@ export function ListingSearch() {
     };
   }, [q, status, city, offset, attempt]);
 
-  // After Next or Previous, start reading the new page from its top.
-  useEffect(() => {
+  // After Next or Previous, start reading the new page from its top. A layout
+  // effect, so it has always run for the page on screen before the next click:
+  // a passive one could still be pending when Next is pressed, and would then
+  // spend the focus request on the page being left, not the one arriving.
+  useLayoutEffect(() => {
     if (page && shouldFocusResults.current) {
       shouldFocusResults.current = false;
       resultsRef.current?.focus();

@@ -1,5 +1,5 @@
-import { describe, test, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { AuthPage } from '../routes/AuthPage';
 
@@ -64,6 +64,10 @@ describe('User Login & Personalization Onboarding System', () => {
     sessionStorage.clear();
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   test('1. AuthPage offers phone entry and nothing else', () => {
     render(
       <MemoryRouter initialEntries={['/auth']}>
@@ -111,6 +115,10 @@ describe('User Login & Personalization Onboarding System', () => {
   });
 
   test('4. Mobile OTP verification accepts a valid MSG91 verification', async () => {
+    // The "Verified" frame holds for 900 ms before the hand-off. On real
+    // timers that ate nearly all of findBy's 1 s, so a busy machine failed it.
+    // Stepped on the test's clock below instead.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     render(
       <MemoryRouter initialEntries={['/auth']}>
         <AuthPage />
@@ -130,6 +138,11 @@ describe('User Login & Personalization Onboarding System', () => {
     fireEvent.change(screen.getByLabelText(/Digit 1/i), { target: { value: '123456' } });
 
     expect(await screen.findByTestId('otp-verified')).toBeInTheDocument();
+    // Stepped rather than jumped: the pause is set by an effect that may not
+    // have run yet when the frame first shows.
+    for (let step = 0; step < 20 && !screen.queryByTestId('basic-details-form'); step += 1) {
+      await act(() => vi.advanceTimersByTimeAsync(100));
+    }
     expect(await screen.findByTestId('basic-details-form')).toBeInTheDocument();
   });
 
