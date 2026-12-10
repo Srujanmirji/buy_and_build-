@@ -136,6 +136,9 @@ const LAND_TYPES: ReadonlySet<string> = new Set(['plot', 'agricultural']);
 const HOME_TYPES: ReadonlySet<string> = new Set([
   'apartment',
   'villa',
+  'independent_house',
+  'duplex',
+  'penthouse',
   'builder_floor',
   'serviced_apartment',
   'farmhouse',

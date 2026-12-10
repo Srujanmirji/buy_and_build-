@@ -130,7 +130,7 @@ export type BuilderPage = {
 };
 
 export type ProjectConfiguration = {
-    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg';
+    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg' | 'independent_house' | 'duplex' | 'penthouse';
     bedrooms?: number | null;
     carpetAreaSqft?: number | null;
     builtUpAreaSqft?: number | null;
@@ -519,7 +519,7 @@ export type SubmitListingRequest = {
     title: string;
     description?: string;
     purpose: 'sale' | 'rent';
-    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg';
+    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg' | 'independent_house' | 'duplex' | 'penthouse';
     localityPublic: string;
     city: string;
     state: string;
@@ -549,6 +549,50 @@ export type SubmitListingRequest = {
      * Where a shop or showroom sits.
      */
     locatedIn?: 'mall' | 'commercial_project' | 'residential_project' | 'retail_complex' | 'high_street' | 'other';
+    /**
+     * Sale only. A new property from the builder, or a resale.
+     */
+    transactionType?: 'new' | 'resale';
+    /**
+     * Rent only. A monthly rental or a lease.
+     */
+    rentMode?: 'rent' | 'lease';
+    /**
+     * Rent only. The whole home, or a share of it.
+     */
+    occupancy?: 'whole' | 'sharing';
+    /**
+     * The unit the poster gave the area in, for display. Areas are still sent and stored in sq ft.
+     */
+    areaUnit?: 'sqft' | 'sqyd' | 'sqm' | 'acre' | 'hectare' | 'cents' | 'marla' | 'bigha';
+    /**
+     * The neighbourhood inside the locality. Public.
+     */
+    subLocality?: string;
+    /**
+     * A nearby landmark. Public.
+     */
+    landmark?: string;
+    /**
+     * Tower or block in a society. Public.
+     */
+    towerName?: string;
+    /**
+     * The society or project name. Public.
+     */
+    projectName?: string;
+    /**
+     * How to reach the property. Public.
+     */
+    directions?: string;
+    /**
+     * Flat
+     */
+    unitNoPrivate?: string;
+    /**
+     * The full written address. Never shown to the public.
+     */
+    exactAddressPrivate?: string;
     /**
      * Who a PG takes. Required on a PG, absent on anything else.
      */
@@ -684,7 +728,7 @@ export type Listing = {
 export type UpdateListingRequest = {
     title?: string;
     description?: string;
-    propertyType?: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg';
+    propertyType?: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg' | 'independent_house' | 'duplex' | 'penthouse';
     localityPublic?: string;
     city?: string;
     state?: string;
@@ -710,6 +754,50 @@ export type UpdateListingRequest = {
      * Where a shop or showroom sits.
      */
     locatedIn?: 'mall' | 'commercial_project' | 'residential_project' | 'retail_complex' | 'high_street' | 'other';
+    /**
+     * Sale only. A new property from the builder, or a resale.
+     */
+    transactionType?: 'new' | 'resale';
+    /**
+     * Rent only. A monthly rental or a lease.
+     */
+    rentMode?: 'rent' | 'lease';
+    /**
+     * Rent only. The whole home, or a share of it.
+     */
+    occupancy?: 'whole' | 'sharing';
+    /**
+     * The unit the poster gave the area in, for display. Areas are still sent and stored in sq ft.
+     */
+    areaUnit?: 'sqft' | 'sqyd' | 'sqm' | 'acre' | 'hectare' | 'cents' | 'marla' | 'bigha';
+    /**
+     * The neighbourhood inside the locality. Public.
+     */
+    subLocality?: string;
+    /**
+     * A nearby landmark. Public.
+     */
+    landmark?: string;
+    /**
+     * Tower or block in a society. Public.
+     */
+    towerName?: string;
+    /**
+     * The society or project name. Public.
+     */
+    projectName?: string;
+    /**
+     * How to reach the property. Public.
+     */
+    directions?: string;
+    /**
+     * Flat
+     */
+    unitNoPrivate?: string;
+    /**
+     * The full written address. Never shown to the public.
+     */
+    exactAddressPrivate?: string;
     /**
      * Who a PG takes. Required on a PG, absent on anything else.
      */
@@ -1084,7 +1172,7 @@ export type PublicListing = {
     title: string;
     description?: string;
     purpose: 'sale' | 'rent';
-    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg';
+    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg' | 'independent_house' | 'duplex' | 'penthouse';
     localityPublic: string;
     city: string;
     state: string;
@@ -1108,6 +1196,18 @@ export type PublicListing = {
      * Where a shop or showroom sits.
      */
     locatedIn?: 'mall' | 'commercial_project' | 'residential_project' | 'retail_complex' | 'high_street' | 'other';
+    transactionType?: 'new' | 'resale';
+    rentMode?: 'rent' | 'lease';
+    occupancy?: 'whole' | 'sharing';
+    /**
+     * The unit the poster gave the area in. Areas are in sq ft; convert for display.
+     */
+    areaUnit?: 'sqft' | 'sqyd' | 'sqm' | 'acre' | 'hectare' | 'cents' | 'marla' | 'bigha';
+    subLocality?: string | null;
+    landmark?: string | null;
+    towerName?: string | null;
+    projectName?: string | null;
+    directions?: string | null;
     /**
      * Who a PG takes. Required on a PG, absent on anything else.
      */
