@@ -321,6 +321,7 @@ test('the first "Pay" opens a Cashfree order for the stored amount', async (t) =
     payment_session_id: 'session_B',
   }));
 
+  const before = Date.now();
   const intent = await service.startPayment('BB-0001', userId);
 
   assert.equal(intent.paymentSessionId, 'session_B');
@@ -340,6 +341,9 @@ test('the first "Pay" opens a Cashfree order for the stored amount', async (t) =
     },
   );
   assert.equal((await state()).gateway_order_id, (sent.body as { order_id: string }).order_id);
+  // An abandoned payment window closes itself after 30 minutes.
+  const expiresAt = Date.parse((sent.body as { order_expiry_time: string }).order_expiry_time);
+  assert.equal(Math.round((expiresAt - before) / 60_000), 30);
 });
 
 test('the reconciler records a successful payment nobody reported', async (t) => {

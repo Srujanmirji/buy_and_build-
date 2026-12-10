@@ -5187,6 +5187,15 @@ export const zStartOrderPaymentPath = z.object({
  */
 export const zStartOrderPaymentResponse = zPaymentIntent;
 
+export const zCancelOrderPath = z.object({
+    orderCode: z.string()
+});
+
+/**
+ * The cancelled order.
+ */
+export const zCancelOrderResponse = zOrder;
+
 export const zConfirmOrderPaymentBody = zConfirmPaymentRequest;
 
 /**
