@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lte, min, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { sellers } from '../identity/identity.schema.js';
@@ -93,7 +93,8 @@ export class PayoutsRepository {
    * A `payout` entry has no order, so it is counted on its own rather than
    * through the join.
    */
-  async sellerBalances() {
+  /** Every seller's balance, or one seller's when `sellerId` is given. */
+  async sellerBalances(sellerId?: string) {
     const money = (condition: ReturnType<typeof and>) =>
       sql<string>`coalesce(sum(${ledgerEntries.amountPaise}) filter (where ${condition}), 0)`;
 
@@ -115,8 +116,58 @@ export class PayoutsRepository {
       .from(ledgerEntries)
       .innerJoin(sellers, eq(sellers.id, ledgerEntries.sellerId))
       .leftJoin(orders, eq(orders.id, ledgerEntries.orderId))
+      .where(sellerId === undefined ? undefined : eq(ledgerEntries.sellerId, sellerId))
       .groupBy(sellers.id, sellers.businessName)
       .orderBy(sellers.businessName);
+  }
+
+  /**
+   * One seller's ledger, newest first, a page at a time, and when their
+   * earliest held money comes out of its hold.
+   */
+  async statementEntries(sellerId: string, page: number, limit: number) {
+    const mine = eq(ledgerEntries.sellerId, sellerId);
+    // Orders still inside their hold that have money left in them: a fully
+    // refunded order keeps its release date but releases nothing.
+    const heldOrders = this.database
+      .select({ releaseAt: sql<Date>`${orders.payoutReleaseAt}`.as('release_at') })
+      .from(ledgerEntries)
+      .innerJoin(orders, eq(orders.id, ledgerEntries.orderId))
+      .where(
+        and(
+          mine,
+          inArray(ledgerEntries.entryType, ['sale', 'refund']),
+          gt(orders.payoutReleaseAt, sql`now()`),
+        ),
+      )
+      .groupBy(orders.id, orders.payoutReleaseAt)
+      .having(sql`sum(${ledgerEntries.amountPaise}) > 0`)
+      .as('held_orders');
+    const [items, [counted], [held]] = await Promise.all([
+      this.database
+        .select({
+          id: ledgerEntries.id,
+          entryType: ledgerEntries.entryType,
+          amountPaise: ledgerEntries.amountPaise,
+          grossPaise: ledgerEntries.grossPaise,
+          commissionPaise: ledgerEntries.commissionPaise,
+          orderCode: orders.orderCode,
+          note: ledgerEntries.note,
+          createdAt: ledgerEntries.createdAt,
+        })
+        .from(ledgerEntries)
+        .leftJoin(orders, eq(orders.id, ledgerEntries.orderId))
+        .where(mine)
+        .orderBy(desc(ledgerEntries.createdAt), desc(ledgerEntries.id))
+        .limit(limit)
+        .offset((page - 1) * limit),
+      this.database.select({ total: count() }).from(ledgerEntries).where(mine),
+      this.database
+        .select({ nextReleaseAt: min(heldOrders.releaseAt) })
+        .from(heldOrders),
+    ]);
+
+    return { items, total: counted?.total ?? 0, nextReleaseAt: held?.nextReleaseAt ?? null };
   }
 
   /**

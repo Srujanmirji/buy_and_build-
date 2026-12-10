@@ -290,20 +290,23 @@ estateRouter.use(
 
 const geoRepository = new GeoRepository(database);
 const ordersService = new OrdersService(new OrdersRepository(database), geoRepository, notificationsService);
+// Shared: delivery reads the hold period to stamp a release date, and the
+// admin console reads and sets it. One source, so they cannot disagree.
+const payoutsRepository = new PayoutsRepository(database);
+const payoutsService = new PayoutsService(payoutsRepository);
+
 const sellerService = new SellerService(
   new SellerRepository(database),
   storage,
   notificationsService,
   ordersService,
+  payoutsService,
 );
 const supportService = new SupportService(new SupportRepository(database), notificationsService);
 const premiumService = new PremiumService(new PremiumRepository(database));
 
 const catalogueService = new CatalogueService(new CatalogueRepository(database));
 
-// Shared: delivery reads the hold period to stamp a release date, and the
-// admin console reads and sets it. One source, so they cannot disagree.
-const payoutsRepository = new PayoutsRepository(database);
 
 const refundsService = new RefundsService(new RefundsRepository(database));
 const ordersRouter = createOrdersRouter(
@@ -378,7 +381,7 @@ const server = createApp(
     sellerService,
     supportService,
     catalogueService,
-    new PayoutsService(payoutsRepository),
+    payoutsService,
     refundsService,
   ),
   createPremiumRouter(premiumService, identityService),

@@ -1,4 +1,9 @@
-import type { PayoutBatch, PayoutDuePage } from '@buybuild/contracts/types';
+import type {
+  PayoutBatch,
+  PayoutDuePage,
+  SellerStatement,
+  SellerStatementSummary,
+} from '@buybuild/contracts/types';
 import { zPayoutRequest } from '@buybuild/contracts/schemas';
 
 import { BadRequestError, ConflictError } from '../../platform/http/app-error.js';
@@ -6,7 +11,12 @@ import { DUE_PAGE_SIZE, type PayoutsRepository } from './payouts.repository.js';
 
 type Repository = Pick<
   PayoutsRepository,
-  'dueForRelease' | 'holdDays' | 'recordPayout' | 'sellerBalances' | 'setHoldDays'
+  | 'dueForRelease'
+  | 'holdDays'
+  | 'recordPayout'
+  | 'sellerBalances'
+  | 'setHoldDays'
+  | 'statementEntries'
 >;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -22,6 +32,37 @@ const MAX_HOLD_DAYS = 90;
  */
 function paise(value: string | number | bigint | null): number {
   return Number(value ?? 0);
+}
+
+type BalanceRow = Awaited<ReturnType<PayoutsRepository['sellerBalances']>>[number];
+
+const STATEMENT_PAGE_SIZE = 20;
+const MAX_STATEMENT_PAGE_SIZE = 100;
+
+/**
+ * A seller's balance in paise. The admin balances screen and the seller's own
+ * statement both go through this, so the two can never disagree.
+ */
+function toAmounts(row: BalanceRow | undefined): SellerStatementSummary {
+  const releasable = paise(row?.releasablePaise ?? null);
+  const paidOut = paise(row?.paidOutPaise ?? null);
+  const adjustment = paise(row?.adjustmentPaise ?? null);
+  return {
+    awaitingDeliveryPaise: paise(row?.awaitingDeliveryPaise ?? null),
+    heldPaise: paise(row?.heldPaise ?? null),
+    releasablePaise: releasable,
+    paidOutPaise: paidOut,
+    adjustmentPaise: adjustment,
+    // What is actually payable right now: released money, less what has
+    // already gone out, plus or minus any correction. Derived rather than
+    // stored, like every other balance here.
+    owedNowPaise: releasable - paidOut + adjustment,
+  };
+}
+
+function whole(value: unknown, fallback: number, max: number): number {
+  const asked = Number.parseInt(String(value ?? ''), 10);
+  return Number.isInteger(asked) && asked >= 1 ? Math.min(asked, max) : fallback;
 }
 
 /**
@@ -68,18 +109,44 @@ export class PayoutsService {
     return rows.map((row) => ({
       sellerId: row.sellerId,
       sellerName: row.sellerName,
-      awaitingDeliveryPaise: paise(row.awaitingDeliveryPaise),
-      heldPaise: paise(row.heldPaise),
-      releasablePaise: paise(row.releasablePaise),
-      paidOutPaise: paise(row.paidOutPaise),
-      adjustmentPaise: paise(row.adjustmentPaise),
-      // What is actually payable right now: released money, less what has
-      // already gone out, plus or minus any correction. Derived rather than
-      // stored, like every other balance here.
-      owedNowPaise:
-        paise(row.releasablePaise) - paise(row.paidOutPaise) + paise(row.adjustmentPaise),
+      ...toAmounts(row),
     }));
   }
+
+  /**
+   * One seller's statement: their balance and a page of their ledger.
+   *
+   * Takes a seller id the caller has already established from the session —
+   * the seller module's `requireSeller` — and never one from the request.
+   */
+  async statement(sellerId: string, query: Record<string, unknown> = {}): Promise<SellerStatement> {
+    const page = whole(query.page, 1, MAX_PAGE);
+    const limit = whole(query.limit, STATEMENT_PAGE_SIZE, MAX_STATEMENT_PAGE_SIZE);
+    const [[row], entries] = await Promise.all([
+      this.repository.sellerBalances(sellerId),
+      this.repository.statementEntries(sellerId, page, limit),
+    ]);
+    const summary = toAmounts(row);
+
+    return {
+      summary,
+      nextReleaseAt: entries.nextReleaseAt === null ? null : new Date(entries.nextReleaseAt).toISOString(),
+      items: entries.items.map((entry) => ({
+        id: entry.id,
+        entryType: entry.entryType,
+        amountPaise: paise(entry.amountPaise),
+        grossPaise: entry.grossPaise === null ? null : paise(entry.grossPaise),
+        commissionPaise: entry.commissionPaise === null ? null : paise(entry.commissionPaise),
+        orderCode: entry.orderCode,
+        note: entry.note,
+        createdAt: entry.createdAt.toISOString(),
+      })),
+      total: entries.total,
+      page,
+      limit,
+    };
+  }
+
 
   /**
    * The orders somebody works from when settling up by hand: net of refunds,
@@ -91,8 +158,7 @@ export class PayoutsService {
     if (sellerId !== undefined && !UUID.test(sellerId)) {
       throw new BadRequestError('INVALID_FILTER', 'sellerId must be a seller id.');
     }
-    const asked = Number.parseInt(String(query.page ?? ''), 10);
-    const page = Number.isInteger(asked) && asked >= 1 ? Math.min(asked, MAX_PAGE) : 1;
+    const page = whole(query.page, 1, MAX_PAGE);
 
     const { items, total, owedBackPaise } = await this.repository.dueForRelease({ sellerId, page });
 
