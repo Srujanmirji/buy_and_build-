@@ -34,7 +34,7 @@ const PILLARS: Pillar[] = [
     icon: 'brick',
     title: 'Materials',
     description:
-      'Cement, TMT steel, bricks, aggregates, electrical, and finishing materials from verified dealers — with transparent bulk pricing, GST invoicing, and scheduled site delivery.',
+      'Cement, TMT steel, bricks, aggregates, electrical, and finishing materials from sellers near you, priced for your pincode and delivered to your site in a slot you choose.',
     to: '/materials',
     linkLabel: 'Order materials',
   },

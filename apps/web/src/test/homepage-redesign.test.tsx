@@ -183,12 +183,21 @@ describe('Redesigned homepage behavior', () => {
     expect(within(section).queryByText(/\/ 5/)).not.toBeInTheDocument();
   });
 
-  it('shows a crossed-out material price only when the real MRP is higher', async () => {
+  it('shows the material price with GST, and no crossed-out MRP below it', async () => {
+    // ₹380 + 18% is ₹448.40, so an MRP of ₹420 is no discount at all.
     vi.mocked(fetchCatalogue).mockResolvedValue([{ ...CEMENT, mrpPaise: 42000 }]);
     renderDiscovery();
-    const price = await screen.findByText('₹420');
-    expect(price.tagName).toBe('DEL');
-    expect(screen.getByText('₹380')).toBeInTheDocument();
+    expect(await screen.findByText('₹448.40')).toBeInTheDocument();
+    expect(screen.queryByText('₹420')).toBeNull();
+    expect(screen.queryByText('₹380')).toBeNull();
+  });
+
+  it('crosses out the MRP when it is above the price with GST', async () => {
+    vi.mocked(fetchCatalogue).mockResolvedValue([{ ...CEMENT, mrpPaise: 50000 }]);
+    renderDiscovery();
+    const mrp = await screen.findByText('MRP ₹500');
+    expect(mrp.tagName).toBe('DEL');
+    expect(screen.getByText('₹448.40')).toBeInTheDocument();
   });
 
   it('settles each list independently and recovers a failed section', async () => {

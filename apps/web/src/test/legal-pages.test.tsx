@@ -60,6 +60,12 @@ describe('Legal, About & Contact pages', () => {
     expect(screen.getByText(/Buy N Build is an intermediary/)).toBeInTheDocument();
   });
 
+  it('promises nothing about materials that the marketplace does not do', async () => {
+    renderAt('/about');
+    expect(await screen.findByText(/TMT steel/)).toBeInTheDocument();
+    expect(screen.queryByText(/verified dealers|GST invoicing/i)).toBeNull();
+  });
+
   it('renders the About page with links into all three marketplaces', async () => {
     renderAt('/about');
 

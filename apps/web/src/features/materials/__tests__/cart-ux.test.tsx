@@ -70,6 +70,52 @@ describe('cart drawer', () => {
     expect(saved.find((l) => l.sku.offerId === 'offer-cement')?.quantity).toBe(3);
     expect(saved.find((l) => l.sku.offerId === 'offer-paint')?.quantity).toBe(1);
   });
+
+  it('marks the drawer\'s prices as before GST, beside shelf prices that include it', async () => {
+    await stubCatalogue();
+    seedTwoSellers();
+    const user = userEvent.setup();
+    render(<MemoryRouter initialEntries={['/materials?view=all']}><MaterialsPage /></MemoryRouter>);
+
+    // The shelf shows each price with its 28% GST: ₹380 is ₹486.40.
+    expect((await screen.findAllByText('₹486.40')).length).toBeGreaterThan(0);
+    // The cart's total is before GST, and says so: 2 × ₹380 + ₹900.
+    // Both places it shows: the cart button and the floating bar.
+    expect(screen.getAllByText(/₹1,660 \+ GST/)).toHaveLength(2);
+
+    await user.click(await screen.findByRole('button', { name: /^Cart/i }));
+    await screen.findByText('Your Order');
+
+    // Each line's unit price and its total. Unmarked, ₹380 here beside ₹486 on
+    // the shelf would read as two prices for one bag.
+    expect(screen.getByText('₹380 / bag + GST')).toBeInTheDocument();
+    expect(screen.getByText('₹900 / can + GST')).toBeInTheDocument();
+    expect(screen.getAllByText(/^₹[\d,]+ \+ GST$/).length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('shelf prices', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.clearAllMocks();
+  });
+
+  it('strikes out the MRP and shows the saving only against the price with GST', async () => {
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue([
+      // ₹300 + 18% is ₹354 against ₹400: 11.5%, shown as 11.
+      { ...CEMENT, pricePaise: 30000, gstRateBp: 1800, mrpPaise: 40000 },
+      // ₹900 + 28% is ₹1,152, above its ₹1,000 MRP: no discount.
+      { ...PAINT, mrpPaise: 100000 },
+    ] as never);
+    render(<MemoryRouter initialEntries={['/materials?view=all']}><MaterialsPage /></MemoryRouter>);
+
+    expect((await screen.findAllByText('₹354')).length).toBeGreaterThan(0);
+    expect(screen.getByText('MRP ₹400')).toBeInTheDocument();
+    expect(screen.getByText('11% OFF')).toBeInTheDocument();
+    expect(screen.queryByText('MRP ₹1,000')).toBeNull();
+    expect(screen.getAllByText(/% OFF/)).toHaveLength(1);
+  });
 });
 
 describe('checkout page layout', () => {
