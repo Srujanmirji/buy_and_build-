@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ModerationQueueItem } from '@buybuild/contracts/types';
 import { ListingModerationQueue } from '../components/ListingModerationQueue';
 import { ApiError } from '../../../shared/api/problem';
 
@@ -20,7 +21,7 @@ vi.mock('../../../shared/api/listings.api', () => ({
 
 const PHOTO_ID = '0b8a3f8e-6a0c-4b4e-9d2f-1f6f3c1e2a10';
 
-const ITEM = {
+const ITEM: ModerationQueueItem = {
   id: 'listing-1',
   listingCode: 'PROP-2026-000001',
   title: '3 BHK near Gokul Road',
