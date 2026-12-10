@@ -1,7 +1,12 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render as renderBare, screen, waitFor, fireEvent } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router';
 import { PayoutsView } from '../components/PayoutsView';
 import * as client from '../admin.api';
+
+const render = (ui: ReactElement) =>
+  renderBare(<MemoryRouter initialEntries={['/admin?tab=payouts']}>{ui}</MemoryRouter>);
 
 const balance = (over: Record<string, unknown> = {}) => ({
   sellerId: 'seller-1',
@@ -22,7 +27,13 @@ function stub({
 } = {}) {
   vi.spyOn(client, 'fetchPayoutSettings').mockResolvedValue({ holdDays } as never);
   vi.spyOn(client, 'fetchSellerBalances').mockResolvedValue(balances as never);
-  vi.spyOn(client, 'fetchPayoutsDue').mockResolvedValue(due as never);
+  vi.spyOn(client, 'fetchPayoutsDue').mockResolvedValue({
+    items: due,
+    total: due.length,
+    owedBackPaise: null,
+    page: 1,
+    limit: 200,
+  } as never);
 }
 
 describe('what the platform owes its sellers', () => {
@@ -83,9 +94,7 @@ describe('what the platform owes its sellers', () => {
     fireEvent.change(screen.getByLabelText(/days/i), { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: /save/i }));
 
-    await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent(/from now on/i),
-    );
+    expect(await screen.findByText(/from now on/i)).toHaveAttribute('role', 'status');
     expect(client.savePayoutHoldDays).toHaveBeenCalledWith(2);
   });
 

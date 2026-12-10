@@ -185,6 +185,9 @@ export function SellerPage() {
         <Link to="/seller/orders" className="ml-4 font-bold text-emerald-800 underline">
           See your orders →
         </Link>
+        <Link to="/seller/earnings" className="ml-4 font-bold text-emerald-800 underline">
+          See your earnings →
+        </Link>
       </div>
     ) : null;
 

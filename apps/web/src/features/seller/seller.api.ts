@@ -2,6 +2,7 @@ import { problemFrom } from '../../shared/api/problem';
 import {
   zApplicationDocument,
   zSellerOrderPage,
+  zSellerStatement,
   zSellerProductPage,
   zSellerApplicationStatus,
   zSellerWorkspace,
@@ -10,6 +11,7 @@ import type {
   ApplicationDocument,
   SellerOrder,
   SellerOrderPage,
+  SellerStatement,
   SellerProductPage,
   SaveOfferRequest,
   SellerApplicationStatus,
@@ -251,6 +253,27 @@ export async function fetchSellerOrders(query: SellerOrderQuery = {}): Promise<S
   if (!response.ok) throw await problemFrom(response, 'Could not load your orders.');
 
   const parsed = zSellerOrderPage.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+/**
+ * The signed-in seller's balance and one page of their ledger. The server
+ * takes the seller from the session; nothing here names one.
+ */
+export async function fetchSellerStatement(
+  query: { page?: number; limit?: number } = {},
+): Promise<SellerStatement> {
+  const params = new URLSearchParams();
+  if (query.page !== undefined && query.page > 1) params.set('page', String(query.page));
+  if (query.limit !== undefined) params.set('limit', String(query.limit));
+  const suffix = params.toString() === '' ? '' : `?${params}`;
+
+  const response = await fetch(`/v1/seller/statement${suffix}`, { credentials: 'include' });
+
+  if (!response.ok) throw await problemFrom(response, 'Could not load your earnings.');
+
+  const parsed = zSellerStatement.safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
 }

@@ -17,6 +17,7 @@ import {
   zAdminSeller,
   zAdminBrand,
   zAdminProduct,
+  zPayoutBatch,
   zPayoutDuePage,
   zPayoutSettings,
   zSellerBalance,
@@ -31,7 +32,9 @@ import type {
   AdminBrand,
   MergeBrandsRequest,
   SaveBrandRequest,
-  PayoutDue,
+  PayoutBatch,
+  PayoutDuePage,
+  PayoutRequest,
   PayoutSettings,
   SellerBalance,
   AdminProductPage,
@@ -527,16 +530,40 @@ export async function fetchSellerBalances(): Promise<SellerBalance[]> {
 }
 
 /**
- * The orders somebody works from when settling up by hand: the first page,
- * oldest release first. Paging and the seller filter arrive with M2's screen.
+ * One page of the orders somebody works from when settling up by hand, oldest
+ * release first. With a seller, also what that seller owes back.
  */
-export async function fetchPayoutsDue(): Promise<PayoutDue[]> {
-  const response = await fetch('/v1/admin/payouts/due', { credentials: 'include' });
+export async function fetchPayoutsDue(
+  query: { sellerId?: string; page?: number } = {},
+): Promise<PayoutDuePage> {
+  const params = new URLSearchParams();
+  if (query.sellerId) params.set('sellerId', query.sellerId);
+  if (query.page && query.page > 1) params.set('page', String(query.page));
+  const search = params.toString();
+
+  const response = await fetch(`/v1/admin/payouts/due${search ? `?${search}` : ''}`, {
+    credentials: 'include',
+  });
   if (!response.ok) throw await problemFrom(response, 'Could not load what is due.');
 
   const parsed = zPayoutDuePage.safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
-  return parsed.data.items;
+  return parsed.data;
+}
+
+/** Records a bank transfer to a seller against the orders it paid for. */
+export async function recordPayout(input: PayoutRequest): Promise<PayoutBatch> {
+  const response = await fetch('/v1/admin/payouts', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not record this payout.');
+
+  const parsed = zPayoutBatch.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
 }
 
 
