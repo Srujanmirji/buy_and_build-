@@ -221,8 +221,24 @@ test('an undelivered order blocks deletion, before any code is spent', async () 
   const check = await deletion.check(buyer.token);
   assert.equal(check.canDelete, false);
   assert.equal(check.blockers[0]?.kind, 'open_order');
+  // It may be stuck rather than slow, so the person is told who can end it.
+  assert.equal(
+    check.blockers[0]?.message,
+    'You have 1 order that is not delivered yet. Wait for it to arrive, or if it’s stuck, contact support and we’ll cancel and refund it.',
+  );
   await assert.rejects(deletion.deleteAccount(buyer.token, { accessToken: BUYER }), /not delivered yet/);
   assert.equal(codesChecked, 0);
+});
+
+test('more than one undelivered order is counted in the message', async () => {
+  const { signIn, deletion } = await setup({ countOpenOrders: async () => 2 });
+  const buyer = await signIn(BUYER);
+
+  const check = await deletion.check(buyer.token);
+  assert.equal(
+    check.blockers[0]?.message,
+    'You have 2 orders that are not delivered yet. Wait for them to arrive, or if one is stuck, contact support and we’ll cancel and refund it.',
+  );
 });
 
 test('with nothing owed and nothing on its way, deletion is allowed', async () => {

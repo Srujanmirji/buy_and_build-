@@ -111,7 +111,7 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
               {blocker.message}
             </Text>
           ))}
-          <Text style={[textStyles.footnote, { color: c.muted }]}>Need help? Contact support from Account › Help.</Text>
+          <Text style={[textStyles.footnote, { color: c.muted }]}>Need help? Contact support from Account › Help and support.</Text>
         </View>
       ) : null}
 
