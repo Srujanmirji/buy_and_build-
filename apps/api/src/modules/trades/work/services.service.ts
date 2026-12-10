@@ -14,7 +14,12 @@ import type {
   ServiceOffering,
   SendServiceMessage,
 } from '@buybuild/contracts/types';
-import { ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
+import {
+  CONTACT_DETAILS_MESSAGE,
+  hasContactDetails,
+  scrubContactDetails as clean,
+} from '@buybuild/contracts/contact-details';
+import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
 import type { ServicesRepository } from './services.repository.js';
 
 const refuse = (message: string): never => {
@@ -23,8 +28,13 @@ const refuse = (message: string): never => {
 const missing = (): never => {
   throw new NotFoundError('SERVICE_NOT_FOUND', 'No such service record.');
 };
-const clean = (text: string) =>
-  text.replace(/(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}/g, '[contact details removed]');
+/** A package as shown: rows saved before packages were checked may still hold a number. */
+const shown = <T extends { title: string; unit: string; inclusions: string }>(o: T): T => ({
+  ...o,
+  title: clean(o.title),
+  unit: clean(o.unit),
+  inclusions: clean(o.inclusions),
+});
 const terminal = new Set(['completed', 'cancelled', 'rejected']);
 /** One workflow domain, with transactions covering terms, capacity and state history. */
 export class ServicesService {
@@ -108,13 +118,17 @@ export class ServicesService {
     const rows = await this.repository.offerings(false, { providerCode, serviceId });
     const slots = await this.repository.slots(rows.map((r) => r.id));
     return rows.map((r) => ({
-      ...r,
+      ...shown(r),
       slots: slots
         .filter((s) => s.offeringId === r.id && s.startsAt > new Date())
         .map((s) => ({ ...s, startsAt: s.startsAt.toISOString(), endsAt: s.endsAt.toISOString() })),
     }));
   }
   async offering(userId: string, input: SaveServiceOffering) {
+    // A package is public, so a number in it would skip contact access, as one
+    // in a business name would (TradesService.list refuses those the same way).
+    if ([input.title, input.unit, input.inclusions].some(hasContactDetails))
+      throw new BadRequestError('CONTACT_DETAILS_IN_LISTING', CONTACT_DETAILS_MESSAGE);
     await this.provider(this.repository, input.providerId, userId);
     const d = await this.definition(this.repository, input.serviceId);
     const p = await this.repository.provider(input.providerId);
@@ -307,7 +321,7 @@ export class ServicesService {
         scheduledStart: slot.startsAt,
         scheduledEnd: slot.endsAt,
         pricePaise: price,
-        scope: `${o.title} · ${input.quantity} ${o.unit}\n${o.inclusions}${consultation ? `\nMode: ${consultation.mode}\nNotes: ${consultation.notes}` : ''}`,
+        scope: `${clean(o.title)} · ${input.quantity} ${clean(o.unit)}\n${clean(o.inclusions)}${consultation ? `\nMode: ${consultation.mode}\nNotes: ${consultation.notes}` : ''}`,
         address:
           consultation && consultation.mode !== 'site_visit'
             ? 'Remote consultation'
@@ -510,15 +524,17 @@ export class ServicesService {
                   : a;
       }
       await store.updateJob(id, patch);
+      // Only the user's words are scrubbed: the appointment line is the
+      // server's own, and its ISO dates would read as digit runs.
       const detail = [
-        input.reason ?? input.scope ?? '',
+        clean(input.reason ?? input.scope ?? ''),
         patch.scheduledStart
           ? `Appointment: ${patch.scheduledStart.toISOString()} to ${patch.scheduledEnd!.toISOString()}`
           : '',
       ]
         .filter(Boolean)
         .join(' · ');
-      await this.event(store, id, userId, a, clean(detail));
+      await this.event(store, id, userId, a, detail);
       return { id };
     });
     if ('codeError' in result)
@@ -660,7 +676,7 @@ export class ServicesService {
       offerings: offerings
         .filter((o) => admin || ids.includes(o.providerId))
         .map((o) => ({
-          ...o,
+          ...shown(o),
           slots: slots
             .filter((s) => s.offeringId === o.id)
             .map((s) => ({

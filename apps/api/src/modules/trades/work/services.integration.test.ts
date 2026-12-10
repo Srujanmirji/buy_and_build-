@@ -208,6 +208,13 @@ test('quote revisions freeze the latest terms, scheduling requires dates, and di
       endsAt = new Date(Date.now() + 90000000).toISOString();
     await x.service.action(x.owner, job.id, { action: 'schedule', startsAt, endsAt });
     assert.equal((await x.service.workspace(x.customer)).jobs[0]!.scheduledStart, startsAt);
+    // The appointment line is written by the server, so its dates are not
+    // contact details and must survive the scrub of the user's own words.
+    const { rows } = await x.pg.query<{ detail: string }>(
+      `select detail from trades.service_events where job_id = $1 and action = 'schedule'`,
+      [job.id],
+    );
+    assert.ok(rows[0]!.detail.includes(startsAt), rows[0]!.detail);
     await x.service.action(x.customer, job.id, {
       action: 'dispute',
       reason: 'Provider requested a different date',
@@ -377,6 +384,88 @@ test('arrival-code guessing is locked and notifications are persisted without ex
     assert.ok(
       !JSON.stringify((await x.service.workspace(x.owner)).jobs[0]).includes('codeAttempts'),
     );
+  } finally {
+    await x.pg.close();
+  }
+});
+
+test('a package with contact details in its title, unit or inclusions is refused and not saved', async () => {
+  const x = await setup();
+  try {
+    const base = {
+      providerId: x.provider,
+      serviceId: 'plumbers',
+      title: 'Tap inspection',
+      pricePaise: 15000,
+      unit: 'visit',
+      inclusions: 'Inspect and diagnose the tap',
+      pincodes: ['580021'],
+    };
+    for (const field of ['title', 'unit', 'inclusions'] as const) {
+      await assert.rejects(
+        x.service.offering(x.owner, { ...base, [field]: 'WhatsApp 98450 12345' }),
+        (error: { code?: string }) => error.code === 'CONTACT_DETAILS_IN_LISTING',
+        field,
+      );
+    }
+    const { rows } = await x.pg.query(`select id from trades.service_offerings`);
+    assert.equal(rows.length, 0);
+  } finally {
+    await x.pg.close();
+  }
+});
+
+test('a package saved with a number before the check is shown without it', async () => {
+  // Rows written before the refusal existed are scrubbed when read, so no
+  // production data has to be rewritten for them to stop leaking.
+  const x = await setup();
+  try {
+    await x.pg.query(
+      `insert into trades.service_offerings (provider_id, service_id, title, price_paise, unit, inclusions, pincodes)
+       values ($1, 'plumbers', 'Tap fix call 9845012345', 15000, 'visit', 'Mail me at a@b.com', '{580021}')`,
+      [x.provider],
+    );
+    const shown = [
+      ...(await x.service.offerings('SRV-TEST')),
+      ...(await x.service.workspace(x.owner)).offerings,
+    ];
+    assert.equal(shown.length, 2);
+    for (const offering of shown) {
+      assert.equal(offering.title, 'Tap fix call [contact details removed]');
+      assert.equal(offering.inclusions, 'Mail me at [contact details removed]');
+    }
+  } finally {
+    await x.pg.close();
+  }
+});
+
+test('booking a package saved with a number does not copy the number into the job', async () => {
+  const x = await setup();
+  try {
+    const offering = (
+      await x.pg.query<{ id: string }>(
+        `insert into trades.service_offerings (provider_id, service_id, title, price_paise, unit, inclusions, pincodes)
+         values ($1, 'plumbers', 'Tap fix 9845012345', 15000, 'visit', 'WhatsApp 98450 12345', '{580021}')
+         returning id`,
+        [x.provider],
+      )
+    ).rows[0]!;
+    const slot = await x.service.slot(x.owner, offering.id, {
+      startsAt: new Date(Date.now() + 86400000).toISOString(),
+      endsAt: new Date(Date.now() + 90000000).toISOString(),
+      capacity: 1,
+    });
+    await x.service.book(x.customer, {
+      offeringId: offering.id,
+      slotId: slot.id,
+      quantity: 1,
+      pincode: '580021',
+      address: 'House 12, Vidyanagar',
+      idempotencyKey: crypto.randomUUID(),
+    });
+    const scope = (await x.service.workspace(x.customer)).jobs[0]!.scope;
+    assert.ok(scope.startsWith('Tap fix [contact details removed]'), scope);
+    assert.ok(!scope.replace(/\D/g, '').includes('9845012345'), scope);
   } finally {
     await x.pg.close();
   }
