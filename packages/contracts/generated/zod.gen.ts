@@ -632,6 +632,12 @@ export const zPlaceSummaryLink = z.object({
     })
 });
 
+export const zTakeDownListingRequest = z.object({
+    reason: z.string().max(1000).register(z.globalRegistry, {
+        description: 'Shown to the owner in full, so it must be customer-safe. Blank is refused.'
+    })
+});
+
 export const zModerateListingRequest = z.object({
     decision: z.enum(['approve', 'reject']).register(z.globalRegistry, {
         description: '`approve` keeps the live listing and pays the referring agent. `reject` takes it down.'
@@ -3426,6 +3432,17 @@ export const zGetLocalityPlaceResponse = zPlaceSummary;
 export const zGetModerationQueueResponse = z.array(zListing).register(z.globalRegistry, {
     description: 'Live listings nobody has checked yet, oldest first. Nothing here is hidden from users; this is post-moderation.'
 });
+
+export const zTakeDownListingBody = zTakeDownListingRequest;
+
+export const zTakeDownListingPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The listing, now rejected.
+ */
+export const zTakeDownListingResponse = zListing;
 
 export const zModerateListingBody = zModerateListingRequest;
 

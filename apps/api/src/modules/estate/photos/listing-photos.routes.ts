@@ -13,7 +13,7 @@ type Identity = Pick<IdentityService, 'requireUser'>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** A malformed id is a missing thing, not a database error. */
-function uuidParam(value: string | undefined): string {
+export function uuidParam(value: string | undefined): string {
   if (value === undefined || !UUID.test(value)) {
     throw new NotFoundError('NOT_FOUND', 'Not found.');
   }

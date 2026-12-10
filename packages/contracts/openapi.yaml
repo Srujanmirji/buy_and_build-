@@ -1018,6 +1018,49 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /v1/listings/admin/{listingId}/take-down:
+    post:
+      tags:
+        - Listings
+      operationId: takeDownListing
+      summary: Take down any listing the public can reach, or could again
+      description: >-
+        For a complaint that arrives outside the app, such as fraud reported by
+        phone. Works on a published, paused, sold or rented, hidden or expired
+        listing, and moves it to rejected with the reason, which the owner reads.
+        Any open buyer reports on it are closed in the same step. A referral award
+        already paid is not reversed.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TakeDownListingRequest'
+      responses:
+        '200':
+          description: The listing, now rejected.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /v1/listings/admin/{listingId}/moderate:
     patch:
       tags:
@@ -7539,6 +7582,16 @@ components:
             the other localities in the same city that do.
           items:
             $ref: '#/components/schemas/PlaceSummaryLink'
+
+    TakeDownListingRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          maxLength: 1000
+          description: Shown to the owner in full, so it must be customer-safe. Blank is refused.
 
     ModerateListingRequest:
       type: object
