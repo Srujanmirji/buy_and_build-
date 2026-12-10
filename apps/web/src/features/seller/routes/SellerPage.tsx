@@ -227,12 +227,10 @@ export function SellerPage() {
 
       {activeStep === 1 && (
         <AccountStep
-          initialData={application.account}
           onNext={(data: SellerAccountForm) => {
             setApplication((prev) => ({ ...prev, account: data }));
             navigateToStep(2);
           }}
-          onSaveDraft={handleSaveDraft}
         />
       )}
 
