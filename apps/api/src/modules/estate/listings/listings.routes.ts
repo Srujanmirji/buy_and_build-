@@ -2,6 +2,7 @@ import {
   zModerateListingRequest,
   zSetListingAvailabilityRequest,
   zSetListingPausedRequest,
+  zStartListingDraftRequest,
   zSubmitListingRequest,
   zTakeDownListingRequest,
   zUpdateListingRequest,
@@ -20,6 +21,8 @@ type Estate = Pick<
   | 'deleteOwned'
   | 'findPublic'
   | 'listMine'
+  | 'publish'
+  | 'startDraft'
   | 'moderate'
   | 'moderationQueue'
   | 'takeDown'
@@ -113,6 +116,24 @@ export function createEstateRouter(
     }
 
     response.status(201).json(await estate.submit(parsed.data, user.id));
+  });
+
+  /** The form's first step, saved as a draft. Before '/:listingId' so neither shadows the other. */
+  router.post('/drafts', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    const parsed = zStartListingDraftRequest.safeParse(request.body);
+
+    if (!parsed.success) {
+      throw new BadRequestError('INVALID_REQUEST_BODY', 'Request body is not a valid draft');
+    }
+
+    response.status(201).json(await estate.startDraft(parsed.data, user.id));
+  });
+
+  router.post('/:listingId/publish', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+
+    response.status(200).json(await estate.publish(uuidParam(request.params.listingId), user.id));
   });
 
   router.get('/', async (request, response) => {

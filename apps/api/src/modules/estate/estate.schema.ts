@@ -320,7 +320,8 @@ export const listings = estateSchema.table(
     check(
       'listings_pg_shape_check',
       sql`case when ${table.propertyType}::text = 'pg'
-        then ${table.purpose} = 'rent' and ${table.pgFor} is not null and jsonb_array_length(${table.pgRoomOptions}) between 1 and 6
+        then ${table.purpose} = 'rent' and jsonb_array_length(${table.pgRoomOptions}) <= 6
+          and (${table.status} = 'draft' or (${table.pgFor} is not null and jsonb_array_length(${table.pgRoomOptions}) >= 1))
         else ${table.pgFor} is null and jsonb_array_length(${table.pgRoomOptions}) = 0 end`,
     ),
     check('listings_water_supply_check', sql`${table.waterSupply} in ('corporation', 'borewell', 'both', 'none')`),

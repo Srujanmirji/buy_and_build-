@@ -110,7 +110,8 @@ export function MyListingCard({
                 {listing.title}
               </Link>
             ) : (
-              listing.title
+              // A draft has no title until a later step of the form gives it one.
+              listing.title || 'Untitled draft'
             )}
           </p>
           <p className="text-xs text-on-surface-variant">

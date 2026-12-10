@@ -559,8 +559,9 @@ paths:
       operationId: submitListing
       summary: Submit a property listing for moderation
       description: >-
-        Publishes the listing immediately — sellers do not wait on a queue to be
-        visible. A quoted referral code is recorded but pays nothing yet: the
+        An owner's listing is published immediately and reviewed afterwards. An
+        agent's or builder's (any relationship but owner) waits in
+        `pending_review`, unseen, until an admin approves it. A quoted referral code is recorded but pays nothing yet: the
         award fires when the listing passes review, because posting is something
         an agent can cause at will and a payout on submission is a payout for
         junk.
@@ -602,6 +603,69 @@ paths:
                   $ref: '#/components/schemas/Listing'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+
+  /v1/listings/drafts:
+    post:
+      tags:
+        - Listings
+      operationId: startListingDraft
+      summary: Start a listing as a draft from the first step of the form
+      description: >-
+        Saves a draft from the first choices: what the property is, whether it is
+        for sale or rent, and how the poster may list it. Nobody else can see a
+        draft. Later steps save through updateListing, which checks each detail
+        it is given but asks for no price yet; publishListingDraft checks that
+        the whole listing is complete.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartListingDraftRequest'
+      responses:
+        '201':
+          description: The draft.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/listings/{listingId}/publish:
+    post:
+      tags:
+        - Listings
+      operationId: publishListingDraft
+      summary: Publish a finished draft
+      description: >-
+        Checks the stored draft is complete (`DRAFT_INCOMPLETE` names what is
+        missing; a price, rent or PG rooms are checked as on submit). An owner's
+        listing goes live at once; an agent's or builder's waits in
+        `pending_review` for an admin. Anything but a draft answers 409.
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The listing, as it now stands.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ListingStateConflict'
 
   /v1/listings/{listingId}:
     delete:
@@ -7253,6 +7317,27 @@ components:
           properties:
             agentCode:
               type: string
+
+    StartListingDraftRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - purpose
+        - propertyType
+        - relationship
+      properties:
+        relationship:
+          $ref: '#/components/schemas/SubmitListingRequest/properties/relationship'
+        purpose:
+          $ref: '#/components/schemas/SubmitListingRequest/properties/purpose'
+        propertyType:
+          $ref: '#/components/schemas/SubmitListingRequest/properties/propertyType'
+        city:
+          $ref: '#/components/schemas/SubmitListingRequest/properties/city'
+        state:
+          $ref: '#/components/schemas/SubmitListingRequest/properties/state'
+        referralCode:
+          $ref: '#/components/schemas/SubmitListingRequest/properties/referralCode'
 
     SubmitListingRequest:
       type: object

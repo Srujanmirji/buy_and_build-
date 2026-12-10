@@ -40,6 +40,8 @@ export function AgentListingsPage() {
   // Set by the form after a successful publish, so the agent gets confirmation
   // on the page they land on rather than a toast they may miss mid-navigation.
   const publishedCode = searchParams.get('published');
+  // An agent's or builder's listing waits for an admin before buyers see it.
+  const isWaiting = searchParams.get('waiting') === '1';
 
   const load = useCallback(async () => {
     try {
@@ -70,8 +72,9 @@ export function AgentListingsPage() {
             className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-bold flex items-start justify-between gap-4"
           >
             <span>
-              {publishedCode} is live. Buyers can see it now — our team reviews listings
-              afterwards, and any referral code you entered is paid once it passes.
+              {isWaiting
+                ? `${publishedCode} is waiting for approval. Buyers will see it once our team approves it, and any referral code you entered is paid then.`
+                : `${publishedCode} is live. Buyers can see it now — our team reviews listings afterwards, and any referral code you entered is paid once it passes.`}
             </span>
             <button
               type="button"

@@ -511,6 +511,21 @@ export type AdminWithdrawalRequest = WithdrawalRequest & {
     agentCode: string;
 };
 
+export type StartListingDraftRequest = {
+    /**
+     * How the poster is entitled to list this property. Required, and deliberately not defaulted — who is authorised to sell a property is a legal question, not a form convenience.
+     */
+    relationship: 'owner' | 'authorized_agent' | 'exclusive_agent' | 'developer_rep';
+    purpose: 'sale' | 'rent';
+    propertyType: 'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg' | 'independent_house' | 'duplex' | 'penthouse';
+    city?: string;
+    state?: string;
+    /**
+     * The agent code quoted while posting. Paid only on approval.
+     */
+    referralCode?: string;
+};
+
 export type SubmitListingRequest = {
     /**
      * How the poster is entitled to list this property. Required, and deliberately not defaulted — who is authorised to sell a property is a legal question, not a form convenience.
@@ -4387,6 +4402,74 @@ export type SubmitListingResponses = {
 };
 
 export type SubmitListingResponse = SubmitListingResponses[keyof SubmitListingResponses];
+
+export type StartListingDraftData = {
+    body: StartListingDraftRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/listings/drafts';
+};
+
+export type StartListingDraftErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type StartListingDraftError = StartListingDraftErrors[keyof StartListingDraftErrors];
+
+export type StartListingDraftResponses = {
+    /**
+     * The draft.
+     */
+    201: Listing;
+};
+
+export type StartListingDraftResponse = StartListingDraftResponses[keyof StartListingDraftResponses];
+
+export type PublishListingDraftData = {
+    body?: never;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/listings/{listingId}/publish';
+};
+
+export type PublishListingDraftErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * The listing is not in a state this change applies to: only a live listing can be paused or marked sold or rented, and only a paused or sold one brought back.
+     */
+    409: Problem;
+};
+
+export type PublishListingDraftError = PublishListingDraftErrors[keyof PublishListingDraftErrors];
+
+export type PublishListingDraftResponses = {
+    /**
+     * The listing, as it now stands.
+     */
+    200: Listing;
+};
+
+export type PublishListingDraftResponse = PublishListingDraftResponses[keyof PublishListingDraftResponses];
 
 export type DeleteListingData = {
     body?: never;

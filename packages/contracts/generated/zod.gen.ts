@@ -589,6 +589,43 @@ export const zReferralAdminOverview = z.object({
     pendingWithdrawals: z.array(zAdminWithdrawalRequest)
 });
 
+export const zStartListingDraftRequest = z.object({
+    relationship: z.enum([
+        'owner',
+        'authorized_agent',
+        'exclusive_agent',
+        'developer_rep'
+    ]).register(z.globalRegistry, {
+        description: 'How the poster is entitled to list this property. Required, and deliberately not defaulted — who is authorised to sell a property is a legal question, not a form convenience.'
+    }),
+    purpose: z.enum(['sale', 'rent']),
+    propertyType: z.enum([
+        'apartment',
+        'villa',
+        'plot',
+        'commercial_office',
+        'commercial_shop',
+        'warehouse',
+        'industrial',
+        'agricultural',
+        'builder_floor',
+        'serviced_apartment',
+        'farmhouse',
+        'other_residential',
+        'hospitality',
+        'other_commercial',
+        'pg',
+        'independent_house',
+        'duplex',
+        'penthouse'
+    ]),
+    city: z.string().min(1).max(120).optional(),
+    state: z.string().min(1).max(120).optional(),
+    referralCode: z.string().regex(/^[A-Z0-9]{4,16}$/).register(z.globalRegistry, {
+        description: 'The agent code quoted while posting. Paid only on approval.'
+    }).optional()
+});
+
 export const zSetListingPausedRequest = z.object({
     isPaused: z.boolean()
 });
@@ -4480,6 +4517,22 @@ export const zSubmitListingBody = zSubmitListingRequest;
  * The listing was submitted.
  */
 export const zSubmitListingResponse = zListing;
+
+export const zStartListingDraftBody = zStartListingDraftRequest;
+
+/**
+ * The draft.
+ */
+export const zStartListingDraftResponse = zListing;
+
+export const zPublishListingDraftPath = z.object({
+    listingId: z.uuid()
+});
+
+/**
+ * The listing, as it now stands.
+ */
+export const zPublishListingDraftResponse = zListing;
 
 export const zDeleteListingPath = z.object({
     listingId: z.uuid()

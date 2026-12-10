@@ -133,6 +133,8 @@ test('brokerage is an agent term; turning brokers away is an owner choice', asyn
 
   const agentListing = await sale({ relationship: 'authorized_agent', brokerageBp: 150 });
   const ownerListing = await sale({ noBrokerResponses: true });
+  // An agent's listing waits for an admin; let it through.
+  await pg.query(`update estate.listings set status = 'published', published_at = now() where id = $1 and status = 'pending_review'`, [agentListing.id]);
 
   assert.equal((await estate.findPublic(agentListing.listingCode)).brokerageBp, 150);
   const { rows } = await pg.query<{ no_broker_responses: boolean }>(
