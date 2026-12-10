@@ -8,6 +8,7 @@ import {
   zVideoUpload,
   zListingVerificationResult,
   zListingReportReceipt,
+  zModerationQueueItem,
   zModerationResult,
   zReportedListingSummary,
   zResolveListingReportsResult,
@@ -22,6 +23,7 @@ import type {
   UpdateListingRequest,
   ListingReportReceipt,
   ModerateListingRequest,
+  ModerationQueueItem,
   ModerationResult,
   ReportListingRequest,
   ReportedListingSummary,
@@ -96,11 +98,11 @@ export function fetchMyListings(): Promise<Listing[]> {
   return request('/v1/listings', {}, zListingArray, 'Could not load your listings.');
 }
 
-export function fetchModerationQueue(): Promise<Listing[]> {
+export function fetchModerationQueue(): Promise<ModerationQueueItem[]> {
   return request(
     '/v1/listings/admin/queue',
     {},
-    zListingArray,
+    zModerationQueueItem.array(),
     'Could not load the moderation queue.',
   );
 }

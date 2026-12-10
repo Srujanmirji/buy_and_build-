@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Listing } from '@buybuild/contracts/types';
+import type { ModerationQueueItem } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
+import { ListingReviewContent } from './ListingReviewContent';
 import { ListingVerification } from './ListingVerification';
 import { fetchModerationQueue, moderateListing } from '../../../shared/api/listings.api';
+import { ApiError } from '../../../shared/api/problem';
 import { PAISE_PER_POINT } from '../../../shared/types/referral';
 import { formatINR } from '@buybuild/utils/formatters';
 
@@ -15,7 +17,7 @@ import { formatINR } from '@buybuild/utils/formatters';
  * having listings posted under their code.
  */
 export function ListingModerationQueue() {
-  const [items, setItems] = useState<Listing[]>([]);
+  const [items, setItems] = useState<ModerationQueueItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -66,6 +68,11 @@ export function ListingModerationQueue() {
       setItems((prev) => prev.filter((entry) => entry.id !== id));
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Could not moderate this listing.');
+      // 404: someone else reviewed it, reports hid it, or the owner paused or
+      // sold it since the queue loaded. There is nothing left to decide.
+      if (error instanceof ApiError && error.status === 404) {
+        setItems((prev) => prev.filter((entry) => entry.id !== id));
+      }
     } finally {
       setBusyId(null);
     }
@@ -145,7 +152,8 @@ export function ListingModerationQueue() {
                 key={item.id}
                 className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-wrap items-start justify-between gap-4"
               >
-                <div className="min-w-0 grow">
+                {/* basis, not content width: a long description would push the buttons below it. */}
+                <div className="min-w-0 flex-1 basis-72">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
                       {item.listingCode}
@@ -156,6 +164,11 @@ export function ListingModerationQueue() {
                     <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
                       Live
                     </span>
+                    {item.hasContactDetails && (
+                      <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-100 text-rose-900">
+                        Possible contact details in the text
+                      </span>
+                    )}
                     {item.referralCode && (
                       <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
                         Referral {item.referralCode}
@@ -175,6 +188,15 @@ export function ListingModerationQueue() {
                     {price ? formatINR(price) : 'No price given'} · submitted{' '}
                     {new Date(item.createdAt).toLocaleDateString('en-IN')}
                   </p>
+
+                  <ListingReviewContent
+                    title={item.title}
+                    listingCode={item.listingCode}
+                    description={item.description}
+                    photos={item.photos}
+                    video={item.video}
+                    voiceOver={item.voiceOver}
+                  />
 
                   <ListingVerification listingId={item.id} isVerified={item.isVerified} />
                 </div>

@@ -8,6 +8,7 @@ import type {
   Shortlist,
   SimilarListings,
   ModerateListingRequest,
+  ModerationQueueItem,
   ModerationResult,
   SetListingAvailabilityRequest,
   SetListingPausedRequest,
@@ -15,6 +16,7 @@ import type {
   UpdateListingRequest,
 } from '@buybuild/contracts/types';
 
+import { scrubContactDetails } from '@buybuild/contracts/contact-details';
 import type { AuditRepository } from '../../admin/audit.repository.js';
 import type { ReferralService } from '../../referral/referral.service.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
@@ -36,6 +38,7 @@ type Repository = Pick<
   | 'moveStatus'
   | 'updateOwned'
   | 'listAwaitingReview'
+  | 'listMediaFor'
   | 'listPhotos'
   | 'setModerationResult'
   | 'addToShortlist'
@@ -511,9 +514,42 @@ export class EstateService {
     return this.repository.listCodesPostedBy(userId);
   }
 
-  /** Live listings nobody has checked yet. Nothing here is hidden from users. */
-  async moderationQueue(): Promise<Listing[]> {
-    return (await this.repository.listAwaitingReview()).map(toListing);
+  /**
+   * Live listings nobody has checked yet, with what the moderator is about to
+   * approve: the text, the photos and the video. Nothing here is hidden from users.
+   */
+  async moderationQueue(): Promise<ModerationQueueItem[]> {
+    const rows = await this.repository.listAwaitingReview();
+    const media = await this.repository.listMediaFor(rows.map((row) => row.id));
+
+    return rows.map((row) => {
+      const own = media.filter((item) => item.listingId === row.id);
+      const video = own.find((item) => item.kind === 'video');
+      const voiceOver = own.find((item) => item.kind === 'voice_over');
+      const text = `${row.title}\n${row.description}`;
+      return {
+        ...toListing(row),
+        description: row.description,
+        photos: own
+          .filter((item) => item.kind === 'photo')
+          .map(({ id, url, isCover }) => ({ id, url, isCover })),
+        // Only a finished MP4 or WebM, as on the public page.
+        video:
+          video && (video.contentType === 'video/mp4' || video.contentType === 'video/webm')
+            ? { id: video.id, url: video.url, contentType: video.contentType }
+            : null,
+        voiceOver:
+          voiceOver && VOICE_OVER_TYPES.has(voiceOver.contentType ?? '')
+            ? {
+                id: voiceOver.id,
+                url: voiceOver.url,
+                contentType: voiceOver.contentType as ListingVoiceOver['contentType'],
+              }
+            : null,
+        // Scrubbing keeps platform codes, so quoting PROP-2026-000001 is not flagged.
+        hasContactDetails: scrubContactDetails(text) !== text,
+      };
+    });
   }
 
   /**
