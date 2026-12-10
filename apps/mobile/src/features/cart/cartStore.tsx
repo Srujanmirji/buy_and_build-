@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { Sku } from '@buybuild/contracts/types';
+import type { PlaceOrderRequest, Sku } from '@buybuild/contracts/types';
+import { keyForAttempt } from '@/features/orders/idempotency';
 import { addToCart, removeFromCart, setQuantity } from './cart';
 import type { CartLine } from './cart';
 
@@ -22,6 +23,18 @@ interface CartValue {
   setLineQuantity: (offerId: string, quantity: number, minOrderQty: number) => void;
   remove: (offerId: string) => void;
   clear: () => void;
+  /**
+   * The Idempotency-Key for this exact order request. Held here rather than
+   * on the checkout screen so it survives leaving checkout and coming back:
+   * a retry of the same request must reuse it, whatever happened in between.
+   */
+  checkoutKey: (request: PlaceOrderRequest) => string;
+  /**
+   * The last request a key was made for, until the cart is cleared. Checkout
+   * starts its form from it, so a buyer who left and came back retries the
+   * same request, and so the same key, rather than one retyped from memory.
+   */
+  lastAttempt: () => PlaceOrderRequest | null;
 }
 
 const CartContext = createContext<CartValue | null>(null);
@@ -42,7 +55,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const clear = useCallback(() => setLines([]), []);
+  const attemptKeys = useRef(new Map<string, string>());
+  const lastRequest = useRef<PlaceOrderRequest | null>(null);
+  const checkoutKey = useCallback((request: PlaceOrderRequest) => {
+    lastRequest.current = request;
+    return keyForAttempt(attemptKeys.current, JSON.stringify(request));
+  }, []);
+  const lastAttempt = useCallback(() => lastRequest.current, []);
+
+  // An emptied cart has been ordered (or abandoned); its keys are done with.
+  const clear = useCallback(() => {
+    setLines([]);
+    attemptKeys.current.clear();
+    lastRequest.current = null;
+  }, []);
 
   const value = useMemo(
     () => ({
@@ -54,8 +80,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setLineQuantity,
       remove,
       clear,
+      checkoutKey,
+      lastAttempt,
     }),
-    [lines, add, setLineQuantity, remove, clear],
+    [lines, add, setLineQuantity, remove, clear, checkoutKey, lastAttempt],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

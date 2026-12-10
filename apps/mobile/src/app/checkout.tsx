@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { priceCart } from '@/features/cart/cart';
 import { useCart } from '@/features/cart/cartStore';
+import { checkoutDefaults } from '@/features/orders/idempotency';
 import { PINCODE_NOT_SERVICEABLE, placeOrder } from '@/features/orders/orders.client';
 import { ApiError } from '@/lib/api';
 import { useCatalogue } from '@/features/catalogue/useCatalogue';
@@ -37,16 +38,21 @@ const DELIVERY_SLOTS = [
  */
 export default function Checkout() {
   const { user } = useSession();
-  const { lines, clear } = useCart();
+  const { lines, clear, checkoutKey, lastAttempt } = useCart();
   const { data } = useCatalogue();
 
   const totals = priceCart(lines, data ?? []);
 
-  const [fullName, setFullName] = useState(user?.fullName ?? '');
-  const [phone, setPhone] = useState(user?.phone.replace(/^\+91/, '') ?? '');
-  const [pincode, setPincode] = useState('');
-  const [address, setAddress] = useState('');
-  const [slot, setSlot] = useState(DELIVERY_SLOTS[0] ?? '');
+  // After an attempt that may have gone through, the form comes back exactly as
+  // it was sent, so a retry reuses that attempt's key.
+  const [initial] = useState(() =>
+    checkoutDefaults(lastAttempt(), user ?? null, DELIVERY_SLOTS[0] ?? ''),
+  );
+  const [fullName, setFullName] = useState(initial.fullName);
+  const [phone, setPhone] = useState(initial.phone);
+  const [pincode, setPincode] = useState(initial.pincode);
+  const [address, setAddress] = useState(initial.address);
+  const [slot, setSlot] = useState(initial.slot);
   const [error, setError] = useState('');
   const [isPlacing, setIsPlacing] = useState(false);
 
@@ -60,7 +66,7 @@ export default function Checkout() {
     setError('');
 
     try {
-      const order = await placeOrder({
+      const request = {
         // Ids and quantities only. Every amount is the server's to decide.
         items: totals.lines.map((line) => ({ offerId: line.sku.offerId, quantity: line.quantity })),
         deliveryName: fullName.trim(),
@@ -68,7 +74,10 @@ export default function Checkout() {
         deliveryPincode: pincode,
         deliveryAddress: address.trim(),
         deliverySlot: slot,
-      });
+      };
+      // The same request retried after a dropped connection reuses its key and
+      // gets the order already placed back, instead of placing a second one.
+      const order = await placeOrder(request, checkoutKey(request));
 
       // Cleared only once the server has the order. Clearing first loses the
       // basket on a failed request and leaves nothing to retry with.

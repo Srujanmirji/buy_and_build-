@@ -4649,6 +4649,20 @@ paths:
         catalogue — a client that sent amounts could name its own price.
       security:
         - sessionCookie: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: >-
+            Names this checkout attempt. Sent again (after a dropped
+            connection, say), it returns the order already placed under that
+            key instead of placing a second one, whatever the body says, so a
+            client must make a new key whenever the request changes. Scoped to
+            the signed-in customer. Refused with 400 INVALID_IDEMPOTENCY_KEY
+            unless it is 8–64 letters, digits, - or _.
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9_-]{8,64}$'
       requestBody:
         required: true
         content:

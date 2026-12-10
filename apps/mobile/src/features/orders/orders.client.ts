@@ -9,10 +9,13 @@ import { apiRequest, parsedWith } from '@/lib/api';
  * server prices every line from its own catalogue, applies GST per line, and
  * quotes delivery from the pincode. What comes back is what will be charged.
  */
-export function placeOrder(request: PlaceOrderRequest): Promise<Order> {
+export function placeOrder(request: PlaceOrderRequest, idempotencyKey: string): Promise<Order> {
   return apiRequest('/v1/orders', parsedWith(zOrder), {
     method: 'POST',
     body: request,
+    // Names this attempt: sent again after a dropped connection, it gets the
+    // order already placed back instead of creating a second one.
+    headers: { 'Idempotency-Key': idempotencyKey },
     fallbackError: 'Could not place your order.',
   });
 }

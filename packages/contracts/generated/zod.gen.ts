@@ -4908,6 +4908,12 @@ export const zListMyOrdersResponse = z.array(zOrder).register(z.globalRegistry, 
 
 export const zPlaceOrderBody = zPlaceOrderRequest;
 
+export const zPlaceOrderHeaders = z.object({
+    'Idempotency-Key': z.string().regex(/^[A-Za-z0-9_-]{8,64}$/).register(z.globalRegistry, {
+        description: 'Names this checkout attempt. Sent again (after a dropped connection, say), it returns the order already placed under that key instead of placing a second one, whatever the body says, so a client must make a new key whenever the request changes. Scoped to the signed-in customer. Refused with 400 INVALID_IDEMPOTENCY_KEY unless it is 8–64 letters, digits, - or _.'
+    }).optional()
+});
+
 /**
  * The order as recorded, priced by the server.
  */
